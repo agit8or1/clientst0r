@@ -39,6 +39,8 @@ EXPECTED_DEFAULTS = {
     'contracts_enabled': True, 'licensing_enabled': True, 'status_pages_enabled': True,
     'netconfig_enabled': True, 'backup_monitoring_enabled': True, 'mdm_enabled': True, 'field_ops_enabled': True,
     'onboarding_enabled': True, 'diagrams_enabled': True, 'readiness_enabled': True,
+    # Phase 118: new modules are off by default (owner rule).
+    'threat_exposure_enabled': False,
 }
 
 

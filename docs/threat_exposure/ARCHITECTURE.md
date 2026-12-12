@@ -1,0 +1,380 @@
+# Threat & Exposure Assessment — architecture (Phase 118)
+
+Owner: roadmap [Phase 118](../ROADMAP.md#phase-118). Specification: [REQUIREMENTS.md](REQUIREMENTS.md).
+Requirement status: [CHECKLIST.md](CHECKLIST.md). This document is the 118.1 review and design. Later
+sub-items extend it in the same commit as their code.
+
+Rules that hold everywhere:
+
+- **Higher score means higher risk.** Scores run from 0 (minimal) to 100 (maximum). Improvement means the score
+  goes down. Coverage, completeness and confidence are percentages where higher is better, and they are never
+  shown as risk scores.
+- **Unknown is neither secure nor a confirmed failure.** An empty or insufficient assessment has no score
+  (`NULL`) and shows "Insufficient data". It is never stored or shown as 0.
+- **Risk acceptance never lowers the technical score** and never suppresses a critical override.
+- **The engine computes every score.** No LLM sets a score, finding, evidence or verification. An optional AI
+  adjustment is bounded, labelled, audited and stored apart from the engine score.
+- **No offensive scanning, exploit testing or probing.** The module reads only documented inventory and
+  authorized, read-only integration data.
+- **The module is off by default.** Turning it off hides it and stops its jobs, and keeps every record.
+- **The threat risk score is independent of the customer health score.** The two run in opposite directions.
+  118.27 adds an optional, configurable contribution.
+
+## 1. Review of the existing implementation and the reuse map
+
+Phase 118 links to these records. It never copies them.
+
+| Area | What exists (module path) | How Phase 118 uses it |
+|---|---|---|
+| Customer 360 | `customer360/sections.py` `register_section(key, title, icon, template, order, visible, context, group, show_tab)`. Sections register from `register_*.py` modules or from an `AppConfig.ready`. Groups: profile, environment, business, operations, quality. Overview: `accounts/client_workspace.py` `overview()` KPIs; inclusion tags in `templates/accounts/workspace/_overview.html` (for example `client_health_panel`). Access: `customer360/access.py`, `customer360/secbak_access.py`. | 118.16 registers a "Threat & Exposure" section from `threat_exposure.apps` and adds an overview inclusion tag (compact risk summary). `visible()` must be cheap and read only stored results. |
+| Customer 360 security profile | `customer360/models/security.py`: `SecurityControl` (per customer and area: requirement, configured state, verification, `evidence_document`), `SecurityException`, `SecurityAssessment`. `customer360/security_observed.py` `observations_for(org)` builds observations at display time from security vendor connections, SIEM endpoints, RMM data, M365 cached data and software policies. | Control definitions carry `customer360_area`. The adapter (118.24) reads the documented and verified state of that area as a `clientst0r_record` observation, so nobody enters it twice. `RiskException.legacy_security_exception` links a formal acceptance to an existing Customer 360 exception. `security_observed` is the first observation source. |
+| Customer profile | `customer360.CustomerProfile` (industry, business type, employee count, account manager). Counts of locations, assets and vendor accounts are computed. Assigned technicians: `psa.CustomerTechnicianPreference`. | The business profile stores only fields that no other record holds. Industry, business type and employee count are read from `CustomerProfile`. The counts of locations, endpoints, servers and vendors are computed by the adapter. |
+| Health score | `health_score/`: 0–100, **higher is healthier**. Signals are registered with `@health_score.registry.signal(dimension, key, ...)`. Weights are in `HealthScoreConfig`. `CustomerHealthSnapshot.client`. | Kept independent. 118.27 registers an optional signal in the `security` dimension that converts the risk score to the health direction (`100 - risk`) and is off by default. |
+| Existing exposure score | `security_alerts/exposure.py` `compute_exposure_score(org)` (0–1000, alert-driven), cached on `Organization.exposure_score`; the "Threat Overview" page `security_alerts:threat_overview`. | Different measure (alert pressure). It is not reused as the risk score. Its open alerts and incidents feed observations (118.13 / 118.24). Phase 118 uses the URL prefix `/threat-exposure/` and the namespace `threat_exposure`, so nothing collides with it. |
+| Compliance | `compliance/` frameworks, checklists and evidence packs (`compliance_evidence` permission, `compliance/views.py:_user_can_access_pack`). Items have an `evidence_link` URL only. | Templates never claim compliance. 118.14 links governance answers to framework enrolment where one exists. |
+| Readiness | `readiness/scoring.py` `evaluate(org)`, `readiness/c360.py`. | Documentation gaps are an input to completeness (118.15). |
+| Assets | `assets.Asset` (os, EOL, firmware, warranty), `assets.Service` (criticality low / medium / high / critical), `assets.Relationship` (dependencies), `assets.Vulnerability` (cve, `create_remediation_ticket`), `assets.SoftwarePolicy`, `assets.Contact`. `assets.Vendor` is a global catalog. | Criticality ratings point at assets, services, locations, vendor accounts and processes. `Service.criticality` is read through `vocab.SERVICE_CRITICALITY_MAP` unless a rating overrides it. Dependencies stay `Relationship` rows. 118.25 correlates against `Vulnerability`. |
+| Applications and hosting | `customer360.BusinessApplication` (one-to-one with `assets.Service`; hosting, server assets, dependencies), `customer360.CloudService`, `customer360.HostingService`, `customer360.CustomerHostname` (fqdn, TLS expiry), `customer360.CustomerVendorAccount`. | `ExternalService` links all of them by foreign key or many-to-many. |
+| Domains, DNS, certificates | `customer360.CustomerDomain` (SPF, DKIM, DMARC, MTA-STS, DNSSEC), `DomainObservation`, `DomainFinding`; hostnames above; `monitoring.WebsiteMonitor` (certificate data); `monitoring.Expiration`. The `assets/domain_models.py` `Domain` and `SSLCertificate` classes are not installed models, so they are not used. | External services link domains, hostnames and website monitors. Email controls (118.10) read SPF, DKIM and DMARC from `CustomerDomain` and `DomainFinding`. |
+| Network | `monitoring.VLAN`, `monitoring.Subnet`, `netconfig.ConfigBackup`, `network_discovery`, `customer360.VPNConnection`, `customer360.HAGroup`. There is no firewall or NAT model. | Zones are `monitoring.VLAN`. The firewall is an `assets.Asset` (`ExternalService.firewall_asset`). Firewall and NAT rules are documented as text on the service. Configuration backups come from `netconfig`. |
+| RMM, M365, MDM | `integrations.RMMDevice` (`raw_data`; facts through `integrations/rmm_fields.py`; visibility through `integrations/rmm_visibility.py`), `integrations.M365Connection.cached_data`, `mdm.MdmDevice` (compliance, encryption). | 118.8 and 118.24 adapters turn them into observations: coverage numerators and denominators and protection ladder states. RMM visibility rules (`can_see_rmm_data`) apply to what is shown. |
+| Backups | `backup_monitoring` (`BackupJob`, `ProtectedSystem`, `AssetBackupCoverage`, `RestoreTest`), `customer360.BackupPlan`, `customer360.DisasterRecoveryPlan`, `customer360/backup_coverage.py`. | 118.12 reads coverage and restore tests. Backup success and restore success stay separate controls. |
+| Security alerts | `security_alerts.SecurityAlert` and `SecurityIncident` (customer match `Q(client_org=c) \| Q(organization=c, client_org__isnull=True)`). | Active incidents feed the `active_compromise` override and the incident timelines (118.13). |
+| Reports and PDF | `reports/pdf_export.py` `render_pdf(title, subtitle, kpis, tables, filename)` (ReportLab), `reports/generators.py`, `ReportTemplate`, `ScheduledReport`, `GeneratedReport`. The Business Overview lives in `executive/`. There is no QBR model; the AI QBR prompt is in `customer360/intelligence.py`. | 118.23 builds the Security & Risk report on the existing generator and PDF helper, and adds a section to scheduled and QBR-style reports. |
+| PSA | `psa.Ticket` (`organization`), `psa.Project` and `psa.Quote` (`client_org` = the customer). There is no generic ticket service; the patterns to follow are `backup_monitoring/tickets.py`, `readiness/tickets.py` and `customer360/roadmap_conversions.py` (`to_ticket`, `to_project`, quote conversion in `views_finance.py`). | `Finding.ticket`, `Finding.project` and `Finding.quote` are foreign keys. 118.17 follows the `roadmap_conversions` pattern with select_for_update deduplication and skips customers with an external PSA. |
+| Onboarding | `onboarding/registry.py` `register_step(StepCls, kinds=..., after=..., before=...)`. The new-customer sequence is in `onboarding/steps/core.py` (`customer`, `locations`, ..., `rmm`, `backup_monitoring`, ...). | See section 9: the assessment wizard registers its steps there (118.15). |
+| Permissions | `accounts/permission_registry.py` (one entry per `RoleTemplate` boolean), `accounts/role_seeds.py` (built-in definitions with seed versions), `accounts.models.derive_legacy_flags` (simple roles), `accounts/group_features.py`, `accounts.permission_utils` (`user_has_org_perm`, `orgs_with_perm`, `has_perm_for_org`, `staff_holds_everywhere`), `accounts.scope`, `core.tenancy`, `psa.visibility.is_msp_staff`. | Section 4 below. |
+| Module switches | `core.modules.MODULES` (Settings → Modules → Optional modules), `core.feature_gates` (`MODULE_SWITCHES` are the always-on switches; `require_feature`, `gate_patterns`, `TASK_SWITCHES`). | Section 5 below. |
+| Scheduler | `core.models.ScheduledTask` (`TASK_TYPES`, defaults in `get_or_create_defaults`), `core/management/commands/run_scheduler.py` `COMMAND_TASKS`, `task_allowed`. | Section 6 below. |
+| Audit | `audit.models.AuditLog.log(...)`; `audit/guard.py` `require_audit` (write-first for sensitive operations). | `threat_exposure/audit.py` `record()`. Exports and reports (118.23) use `require_audit`. |
+| Secure files | `files.Attachment` (private, served through `core/media_views.py` `MEDIA_REGISTRY`), `files/upload_rules.py` `check_file`, `docs.Document`. | Evidence links `files.Attachment` or `docs.Document`. The module adds no FileField of its own, so `MEDIA_REGISTRY` needs no entry. |
+| Design system | `docs/ux/SHARED_DESIGN_SYSTEM.md`, `--cs-` tokens, `{% page_header %}`, `ui-badge`, `ui-table-wrap`, `core/_empty_state.html`; CSP nonces on inline scripts. Navigation is `core/navigation.py`; `core.tests.test_nav_reachability` and `test_settings_menu` check it; `core/guide_coverage.py` requires a guide for every new navigation section. | Risk bands use text labels next to colour. The settings page sits in Settings → Modules, so no new navigation section is needed before 118.16 and 118.19 add one, together with its guide. |
+
+## 2. Data model (`threat_exposure` app)
+
+Every customer-scoped model inherits `CustomerScoped`: `organization` (FK `core.Organization`, CASCADE), `created_at`,
+`updated_at`, `created_by` and `updated_by`, with `OrganizationManager`. `check_same_customer()` refuses links to
+records of another customer.
+
+The models that hold answers or values also inherit `Provenanced`:
+- `provenance`: unknown / manual / customer_self_reported / integration_observed / ai_suggested / technician_verified
+- `provenance_sources` (JSON list of `{type, id, label}`; required for `ai_suggested`)
+- `provenance_at`, `confirmed_by`, `confirmed_at`
+
+Install-wide reference data has no customer. An install serves one MSP, and an Organization is a customer.
+
+### Install-wide configuration (`models/config.py`)
+
+| Model | Fields | Notes |
+|---|---|---|
+| `ThreatExposureSettings` (pk=1) | one boolean per `FEATURE_SWITCHES` entry (section 5), `ai_adjustment_mode` (off / suggest / auto, default off), `ai_adjustment_max_points` (0–25, default 10), `unknown_treatment` (pessimistic / conservative / neutral, default conservative), `insufficient_completeness` (25), `insufficient_confidence` (15), `provisional_completeness` (70), `provisional_confidence` (50), `default_freshness_days` (90), `reassessment_interval_days` (365), `evidence_retention_days` (1095) | `get()` returns an unsaved default when no row exists. The thresholds carry the engine's `ScoringModel` field names and defaults. |
+| `ScoringConfig` (pk=1) | `category_weights` (all 13 categories, whole numbers, total exactly 100), `band_thresholds` (Minimal 0, Low 20, Moderate 35, Elevated 50, High 70, Critical 85; strictly increasing), `revision` | `revision` goes up on every saved change and is stored with results and snapshots, so a methodology change can be told apart from a posture change. |
+| `CriticalOverrideRule` | `key`, `condition`, `floor`, `remediation`, `enabled`, `suppressed_by_compensating`, `is_builtin` | The engine's `OverrideRule` field for field (`to_engine()`). Seeded from the engine's `DEFAULT_OVERRIDE_RULES` (the 7 defaults of section 15). |
+| `IndustryTemplate` | `key`, `name`, `description`, `category_weights` (empty means the install weights), `band_thresholds`, `control_overrides` (`{control_key: {applicability, weight}}`), `review_interval_days`, `regulatory_notes`, `is_builtin`, `is_active`, `sort_order` | Seeded with the 13 templates of section 4. A template is a starting point and never a compliance claim. |
+| `ControlDefinition` | `key`, `category`, `group`, `title`, `description`, `guidance`, `applies_when` (applicability facts), `default_scope`, `weight` (1–10), `measures_coverage`, `uses_protection_ladder`, `customer360_area`, `critical_override`, `detail_schema`, `model_version`, `is_builtin`, `is_active`, `sort_order` | 347 built-in controls, seeded from the specification's lists for the 13 scored categories plus governance (`threat_exposure/seed_data.py`). |
+
+Applicability facts (`vocab.APPLICABILITY_FACTS`) include `has_external_services`, `uses_m365`, `has_remote_access`,
+`has_wireless`, `handles_regulated_data` and others. A control applies unless one of its facts is known to be false.
+An unknown fact keeps the control applicable, so a missing answer never hides a control.
+
+### Customer data (`models/customer.py`, `controls.py`, `exposure.py`, `findings.py`, `history.py`)
+
+| Model | Key fields | Links to existing records |
+|---|---|---|
+| `Assessment` | status (draft / in_progress / in_review / approved / expired / archived), template, lead_technician, assigned_technicians, started_on, due_on, completed_at, approved_at/by, next_review_on, expires_on, source (manual / onboarding / scheduled / ai_draft), notes | `IndustryTemplate`, users |
+| `BusinessProfile` (one per customer, Provenanced) | remote employees, operating hours, after-hours needs, regions, application and employee access countries, travel, customer-facing technology, revenue dependency, continuity, maximum downtime, downtime cost, seasonal needs, IT resources, MSP / customer / shared responsibilities, security budget, cyber insurance (yes/no/unknown, carrier, coverage, renewal), regulatory requirements | Reads `CustomerProfile` (industry, type, employees) and computed counts; `industry_template` |
+| `DataClassificationRecord` (Provenanced; unique per customer and class) | classification (13 classes), present (unknown allowed), residence, backup locations, access, external sharing, encryption, retention, impact of disclosure / destruction / unavailability | `applications` → `assets.Service`, `systems` → `assets.Asset` |
+| `BusinessProcess` (Provenanced) | name, description, maximum downtime | services, assets, locations, `customer360.CustomerVendorAccount` |
+| `CriticalityRating` (Provenanced) | criticality (mission critical … low impact), rationale | exactly one of asset / service / location / vendor account / process (check constraint); at most one rating per target |
+| `ControlAssessment` (Provenanced) | control, scope (customer / location / zone / service / remote workers / asset / population) with `scope_key`. The engine's `ControlResult` fields: `state` (the technical state: the 12 states of section 15 except accepted risk), coverage numerator / denominator (check: numerator ≤ denominator), `enforcement`, `protection_states` (list of ladder steps reached), `evidence_confidence` (0–1), `evidence_source`, `observed_at` (gives `evidence_age_days`), `freshness_limit_days`, `source_connected`, `compensating`, `accepted_risk` (a flag; the technical state is kept and passed as `underlying_state`), `justification` (required for not applicable). Also who marked it not applicable, last verified and by whom, evidence summary and `detail` (category JSON). `to_control_result()` returns the engine input; `display_state` reads stale like the engine. | `assessment`, `locations.Location`, `monitoring.VLAN` (zone), `ExternalService`, `assets.Asset`, `RiskException` |
+| `Observation` (append-only) | source (manual / customer self-reported / technician verification / integration / Clientst0r record), adapter key, observed at, last successful sync, raw status, raw payload (stored redacted), normalized status, confidence, confirmed or estimate, fresh until, evidence reference, superseded by | control, control assessment, `assets.Asset`, external service, `docs.Document`, `files.Attachment` |
+| `ValueConfirmation` (immutable) | target (content type and id), from / to provenance, sources, bulk batch id, note | the confirmed record |
+| `ExternalService` (Provenanced) | the general, hosting and network fields of section 5; the engine's `Scope.exposure` (internet-facing, partner, remote access, internal, isolated; default internet-facing) and `Scope.public_access_purpose` (worldwide public, customer-facing, employees only, partners only, vendor access; empty = not documented); justification; support status and end of life; responsibilities; ports, public IPs and countries as JSON; cached `risk_score` (NULL = not scored), `risk_scored_at`, `risk_model_version`; `detail` | contacts (owners), vendor account, technician, location, `customer360.HostingService`, `CloudService`, `BusinessApplication`, `assets.Service`, assets, `CustomerDomain`, `CustomerHostname`, `monitoring.WebsiteMonitor`, firewall asset, `monitoring.VLAN`. External safeguards are `ControlAssessment` rows with `scope_kind='service'`. |
+| `Finding` | `uid` (UUID), `dedup_key` (unique per customer; the engine's `Finding.dedup_key`), title, description, category, severity, risk contribution, business impact, evidence, detection source, first identified, last observed, responsible technician and party, remediation, labour, one-time and monthly cost, target date, status (13 workflow statuses; `vocab.FINDING_ENGINE_STATUS` maps each to the engine's open / reopened / in progress / resolved unverified / remediated verified / false positive, and accepted risk keeps counting), resolution evidence, verified at/by, resolved at, reopened count | control, control assessment, external service, override rule, assets, locations, observations, `psa.Ticket`, `psa.Project`, `psa.Quote`. Remediated only with `verified_at`. |
+| `RiskException` (never deleted) | identified risk, business impact, remediation, estimated cost, decision (8 statuses), decline reason, compensating controls, customer representative, technician, approved / accepted / expires / next review dates, acknowledgement (name, time, IP), correspondence, revoked at/by/reason | finding, `customer360.SecurityException`, assets, `assets.Contact`, `docs.Document` |
+| `CustomerThreatSettings` | per-customer overrides: `ai_adjustment_mode` (empty = inherit), `ai_adjustment_max_points` | — |
+| `ScoreResult` (append-only) | the engine's `AssessmentResult`: model version (`tea-2026.1`), config revision, inputs hash (`inputs_fingerprint`), `engine_score` (NULL = insufficient data), inherent score, residual estimate, uncertainty low / high, band and technical band, completeness, confidence, insufficient_data, provisional and its reasons, override floor, breakdown ("Why this score?"), adjustment and the engine's adjustment status, applied adjustment, clamped, `final_score`. `from_engine()` builds a row from a result. | assessment, `ScoreAdjustment` |
+| `ScoreAdjustment` | the engine's `ScoreAdjustment` input (points, reason, source, decision pending / accepted / rejected / reverted, model version, prompt version, decided by / at, cited records, `based_on` fingerprint; `to_engine()`), plus the mode at proposal, engine score, max points, override floor, the stored status (proposed / accepted / rejected / auto_applied / reverted / stale) and `final_score` (bounded on save) | result |
+| `AssessmentSnapshot` (immutable: save after create and delete both raise) | kind (daily / weekly / monthly / manual / before / after remediation / QBR / incident), reason, model version, config revision, engine / inherent / final score, the adjustment copied field by field, completeness, confidence, insufficient_data, change kind (posture / methodology / both / initial), payload JSON and its SHA-256 | assessment, result, previous snapshot |
+
+Indexes cover each customer-scoped query: organization with status, severity, category, state, control and
+time.
+
+**Design for extension.** The core is typed. Category-specific detail goes in `ControlAssessment.detail` and
+`ExternalService.detail`, described by `ControlDefinition.detail_schema`. When a category needs its own list of
+records, the category agent adds a small model (for example a remote access method in 118.9, an incident timeline
+in 118.13, a filtering category policy in 118.6) that inherits `CustomerScoped` / `Provenanced`. Such a model
+links back to `ControlAssessment` or `ExternalService` and never duplicates an existing record. New built-in
+controls are added by a data migration that calls `seed_data.seed` after the catalog is extended. Keys are never
+renamed.
+
+## 3. Feeding the scoring engine (118.3 adapter)
+
+The engine in `threat_exposure/scoring/` (118.3) is pure: plain data in, plain data out, no database. The adapter
+(`threat_exposure/adapter.py`, built with 118.3 / 118.24) turns the models into engine inputs:
+
+1. **Facts.** Computed from existing records and the business profile: counts of locations, assets and servers,
+   M365 connections, external services, remote access, vendors and regulated data classes. A fact that cannot be
+   established is `None` (unknown).
+2. **Configuration.** `ScoringConfig.category_weights` (or the assessment template's weights),
+   `band_thresholds`, enabled `CriticalOverrideRule`s, `ThreatExposureSettings.unknown_treatment` and the
+   thresholds, plus `config_revision`.
+3. **Controls.** For every active `ControlDefinition` that applies under the facts and the template overrides: the
+   customer's `ControlAssessment` rows. Missing rows count as unknown. Each row passes on its technical `state` (an
+   accepted risk becomes `state=accepted_risk` with the technical state as `underlying_state`, so it never earns
+   credit), coverage, protection ladder, evidence confidence and source, provenance, evidence age and freshness
+   limit, whether the source is connected, the scope and its criticality (`CriticalityRating`, else `Service.criticality`), and whether the scope is
+   internet-facing (external service).
+4. **Exposure and impact.** External services with exposure, public-access purpose, required countries and criticality. This makes the
+   scoring context-aware: a public website meant for worldwide access is not penalised for having no geographic
+   restriction. Data classification impacts and business profile dependency are also passed on.
+5. **Evidence.** The newest unsuperseded observation per control and scope: source, confidence and freshness. A
+   disconnected adapter adds nothing and never turns a control healthy.
+6. **Override triggers.** Confirmed conditions only: an open `SecurityIncident`, a control with
+   `critical_override` that is missing or failed and confirmed, and so on.
+7. **Exceptions.** Passed only so the output can list them. They never change the technical inputs.
+
+The configuration maps to the engine's `ScoringModel` through `threat_exposure.models.config.build_scoring_model()`
+(weights, bands, override rules, unknown mode, data sufficiency thresholds and the effective AI adjustment mode and
+maximum from `threat_exposure.adjustments.effective_ai_adjustment(org)`). Each control row maps to a `ControlResult`
+through `ControlAssessment.to_control_result()`, each external service to a `Scope` (`exposure`,
+`public_access_purpose`, criticality through `vocab.CRITICALITY_LEVEL`), and each finding to the engine's `Finding`
+(`dedup_key`, status through `vocab.FINDING_ENGINE_STATUS`).
+
+The output is stored as a `ScoreResult`: engine score, inherent score, completeness, confidence, insufficient
+data, provisional, override floor and breakdown. `inputs_hash` is a SHA-256 of the canonical inputs. It detects
+stale AI adjustments and avoids recalculating when nothing changed.
+
+Provenance in the engine:
+- `ai_suggested` and `customer_self_reported` values count, labelled.
+- They lower confidence and keep the result provisional.
+- An `ai_suggested` value is never `verified_effective`. A database check constraint and model validation both
+  enforce this.
+
+## 4. Permissions
+
+There are 25 role permissions. The 22 of section 27 are joined by three from the owner directions:
+`threat_ai_generate`, `threat_confirm_ai` and `threat_approve_ai_adjustments`. They are registered in
+`accounts/permission_registry.py` (module `threat`), and each is a `RoleTemplate` boolean (accounts 0080).
+
+| Key | Sensitivity | Customer-assignable |
+|---|---|---|
+| threat_view_scores | standard | yes (effective only while customer-facing visibility is on) |
+| threat_view_details | elevated | no |
+| threat_view_sensitive | sensitive | no |
+| threat_create_assessments, threat_edit_assessments | elevated | no |
+| threat_verify_controls | elevated | no |
+| threat_manage_evidence, threat_manage_findings | elevated | no |
+| threat_resolve_findings | elevated | no |
+| threat_approve_exceptions | sensitive | no |
+| threat_accept_risk | sensitive | yes (customers act only through 118.22 flows) |
+| threat_manage_scoring | sensitive | no |
+| threat_manage_templates | elevated | no |
+| threat_manage_integrations | sensitive | no |
+| threat_view_recommendations | standard | no |
+| threat_view_costs | sensitive | no |
+| threat_generate_reports | elevated | no |
+| threat_publish_reports | sensitive | no |
+| threat_view_history | standard | yes (effective only while customer-facing visibility is on) |
+| threat_manage_notifications | elevated | no |
+| threat_export | sensitive | no |
+| threat_view_global_dashboard | elevated | no |
+| threat_ai_generate | elevated (OPTIONAL AI) | no |
+| threat_confirm_ai | elevated | no |
+| threat_approve_ai_adjustments | sensitive (OPTIONAL AI) | no |
+
+Default grants:
+
+| Role | Grants |
+|---|---|
+| Superusers | Everything; unchanged |
+| Owner | Everything (the owner definition holds every key) |
+| Organization Administrator | Every key |
+| Manager (service manager) | Senior technician set, plus approve exceptions, accept risk, costs, publish reports, export, global dashboard and draft with AI |
+| L1 Tech | View scores, details, history and recommendations; create and edit assessments; manage evidence and findings |
+| L2 / L3 Tech | L1 plus sensitive detail, verify controls, resolve findings, generate reports and confirm AI values |
+| Security Analyst | L2 set plus the global dashboard |
+| Security Administrator | Manager set plus scoring, templates, integrations, notifications and AI adjustment approval |
+| Auditor | View scores, details and history, plus the global dashboard |
+| Customer Administrator | View scores and history (effective only while customer-facing visibility is on) |
+| Other customer roles | None |
+| Simple roles (no template) | Derived in `derive_legacy_flags`: everyone reads scores, details, history and recommendations; writers also work assessments; Owner / Admin get the management set; integrations, notifications and AI adjustment approval stay explicit grants |
+
+Migration accounts 0080 adds the fields. It gives untouched built-in roles their new definition: it recomputes the
+seed checksums the same way 0079 did and bumps their seed versions. Customized and custom roles get nothing.
+Access groups may grant the keys; `threat_view_sensitive` and `threat_view_costs` are at the Full level.
+
+**Enforcement.** `threat_exposure/access.py` is the only helper. Every view, API, export, report, search source and
+job uses it.
+- MSP staff need one grant that covers the whole customer (`orgs_with_perm`).
+- Customer users get only `threat_view_scores` and `threat_view_history`, only at their own customers and only
+  while customer-facing visibility is on.
+- Install-wide configuration needs the permission for every customer (`staff_holds_everywhere`) or a superuser.
+- A record of another customer returns 404.
+
+## 5. Switches and settings
+
+- **Module switch:** `core.SystemSetting.threat_exposure_enabled`, default **off**. It is listed in Settings →
+  Modules → Optional modules (`core.modules`, key `threat_exposure`).
+  - It is deliberately not one of `core.feature_gates.MODULE_SWITCHES`. Those switches are on for every new install;
+    new modules default off.
+  - Every route is wrapped by `gate_patterns(urlpatterns, 'threat_exposure_enabled')`, and the access helper also
+    fails closed.
+  - Off: pages return 404, links are hidden and jobs do nothing. No data is deleted.
+- **Feature switches** (`ThreatExposureSettings`, Settings → Modules → Threat & Exposure). Each one is effective only
+  while the module is on. The AI switches also need `psa_ai_enabled`.
+
+| Switch | Default |
+|---|---|
+| Customer risk dashboard | on |
+| MSP risk dashboard | on |
+| Assessment wizard | on |
+| External exposure inventory | on |
+| Automated scoring | on |
+| Historical snapshots | on |
+| Technical reports | on |
+| Automated findings | on |
+| Remediation planning | on |
+| Risk acceptance | on |
+| Threat intelligence | off |
+| Customer questionnaires | off |
+| Customer-facing risk visibility | off |
+| Customer reports | off |
+| AI assistance | off |
+| AI-generated assessment drafts | off |
+| Automated ticket creation | off |
+| Cost recommendations | off |
+| Electronic acknowledgement | off |
+| Scheduled assessments | off |
+| Notification rules | off |
+| Integration adapters | off |
+
+  The internal working parts default on, so turning the module on gives a working module. Anything that reaches
+  customers, automates an action, costs money, calls out or uses AI defaults off.
+- **AI score adjustment:** Off (default) / Suggest / Auto-apply (`auto`), maximum 0–25 points (default 10). A customer can
+  override both (`CustomerThreatSettings`). The setting is effective only with `psa_ai_enabled` and the AI
+  assistance switch.
+- **Weights and thresholds:** `ScoringConfig`. The weights must total 100.
+- Every change to settings, weights, thresholds, overrides and templates is audited with before and after values.
+
+## 6. Background jobs
+
+The module keeps the "no slow call while a page renders" rule. Its jobs run under the existing scheduler. The
+foundation registers no scheduled task. Each later item that needs one adds it in five places: `TASK_TYPES` with a
+core migration, `COMMAND_TASKS`, a default entry, the command, and a skip check (`threat_exposure.jobs.job_allowed()`,
+which needs the module and the job's feature switch). It is not added to `TASK_SWITCHES`, because that map is only
+for always-on module switches.
+
+| Job | Id |
+|---|---|
+| Recalculate customers whose inputs changed (incremental, by `inputs_hash`) | 118.3 / 118.16 |
+| Daily, weekly and monthly snapshots | 118.18 |
+| Exception expiry and review reminders | 118.22 |
+| Adapter synchronization | 118.24 |
+| Advisory correlation | 118.25 |
+
+The foundation ships `manage.py threat_exposure_maintenance`. It moves accepted risks and temporary exceptions past
+their expiry date to Expired, with audit. It does nothing while the module is off and is ready to be scheduled by
+118.22.
+
+## 7. Evidence, observations and conflicts
+
+- An observation is never edited. A newer one supersedes it (`superseded_by`), so history is kept.
+- Manual documentation is a `manual` observation. A technician check is a `technician_verification`. A customer
+  answer is `customer_self_reported`, and it stays self-reported until a technician confirms it. An existing
+  Clientst0r record is a `clientst0r_record` (for example a Customer 360 `SecurityControl` or a backup restore
+  test).
+- Freshness: an observation's `fresh_until` defaults to `default_freshness_days`; a control row's freshness is its
+  `observed_at` against `freshness_limit_days` (or the engine limit per evidence source). An expired observation makes the control
+  read as stale. It is never read as healthy.
+- Conflicts (118.24): when the newest manual and integration observations of the same control and scope disagree,
+  a review task is created, and both stay visible.
+- Files are uploaded through `files.Attachment` (`check_file`, private storage, `MEDIA_REGISTRY`) or linked as a
+  `docs.Document`. Raw payloads are stored redacted.
+- Retention: superseded observations older than `evidence_retention_days` may be pruned. Snapshots are kept, and
+  they carry their own payload.
+
+## 8. AI drafting, confirmation and score adjustment (OPTIONAL AI, built in 118.26)
+
+**Drafting:**
+- A user with `threat_ai_generate` asks for drafts. This needs the module, `psa_ai_enabled` and the
+  `ai_generated_assessment_enabled` switch.
+- The AI reads only records the requesting user may see. It uses the existing redaction and customer isolation of
+  `core.ai_gate` and `customer360/intelligence.py`.
+- It proposes values for profile fields, data classifications, control states and coverage, and external-service
+  details. It can also propose a whole assessment in one action.
+- Each value is written through the normal answer path with `provenance='ai_suggested'` and `provenance_sources`
+  naming the cited records. A value without sources is refused (`Provenanced.clean_provenance`).
+- An AI value can never be `verified_effective` (database constraint `te_ca_ai_not_verified`). It never creates
+  evidence, verifies, accepts, closes or sends anything.
+
+**Confirming:**
+- A user with `threat_confirm_ai` confirms values one at a time or in bulk.
+- `threat_exposure.provenance.confirm()` sets `technician_verified`, `confirmed_by` and `confirmed_at`, writes one
+  `ValueConfirmation` per value (with a shared `bulk_batch`) and writes an audit entry.
+- Rejecting a value sets it back to unknown or to the previous manual value, and is audited.
+
+**Score adjustment:**
+1. The engine produces a `ScoreResult`.
+2. If the effective mode (customer override, else install setting; off without AI) is Suggest or Auto-apply, 118.26
+   asks the AI for a signed adjustment with a reason and cited sources.
+3. A `ScoreAdjustment` is stored with the AI model, prompt version and the result's `inputs_hash`.
+4. The final score is bounded:
+   - by `history.bounded_final_score` on save;
+   - by the engine, which owns the authoritative rule: |points| ≤ maximum, never below a triggered critical-override
+     floor, clamped to 0–100.
+5. In Suggest mode, a holder of `threat_approve_ai_adjustments` accepts or rejects it
+   (`threat_exposure.adjustments.decide()`, audited). In Auto-apply mode it is
+   applied as `auto_applied` and can be reverted. Every decision is audited.
+6. When the inputs change, the adjustment becomes `stale`, is dropped and is requested again. It never blocks a
+   recalculation.
+7. Snapshots store the engine score, the adjustment and the final score separately. Changing the mode is recorded
+   as a methodology change.
+
+**What is shown:** customer views show the final score. Staff views also show the engine score and the adjustment.
+"Why this score?" lists the adjustment as its own line.
+
+## 9. Onboarding hook and editing at any time (built in 118.15)
+
+**Onboarding hook:**
+- The assessment wizard is a set of onboarding steps, registered from `threat_exposure.apps.ready()` with
+  `onboarding.registry.register_step(StepCls, kinds=(NEW_CUSTOMER,), after='backup_monitoring')`.
+- That places it after the RMM and backup steps, so their records exist to pre-fill from, and before the
+  document, approval and activation steps.
+- Steps:
+  1. business profile and data classification;
+  2. external services (skipped after confirmation when there are none);
+  3. the conditional category questions (Microsoft 365 questions only when a tenant is linked, remote access
+     questions only when remote access exists, regulated-data requirements only when such classes are present).
+- Each step is available only while the module and the wizard switch are on. Otherwise it shows "Available once
+  Threat & Exposure Assessment is enabled" and can be skipped, as the registry already does.
+- Answers are saved per step, so the session can be finished later. Pre-filled values carry their provenance
+  (`integration_observed`, or `ai_suggested` when AI is on).
+
+**Editing at any time:**
+- Every profile and assessment item has an edit form in the customer's Customer 360 Threat & Exposure section
+  (118.16), behind `threat_edit_assessments`.
+- The form uses the same answer path as the wizard. The change is audited with before and after values.
+- The provenance becomes `manual`, or `technician_verified` when the editor verifies it.
+- The customer is marked for background recalculation; nothing is computed while the page renders.
+- The next snapshot records the change as a posture change.
+
+## 10. Migrations and rollback
+
+| Migration | Change |
+|---|---|
+| `core 0143_systemsetting_threat_exposure_enabled` | Adds the module switch (default off) |
+| `accounts 0080_roletemplate_threat_exposure` | Adds 25 role booleans and grants them to untouched built-in roles; customized roles are not changed |
+| `tech_access 0013_owners_group_threat_exposure` | Gives the default Owners access group the new keys its Owner role now grants (nothing is widened) |
+| `threat_exposure 0001_initial` | All tables, indexes and constraints |
+| `threat_exposure 0002_seed_catalog` | Controls, templates, overrides, weights and the settings row; idempotent; only creates missing rows |
+
+Rollback options:
+- **Turn the module off.** This is the supported way to stop it. Everything stays.
+- **Full schema rollback,** after a backup:
+  1. Run `manage.py migrate threat_exposure zero`. This drops the module's tables and deletes the module's data.
+  2. Run `manage.py migrate tech_access 0012`, then `manage.py migrate accounts 0079`. This removes the 25 role fields. The seed versions moved by 0080 stay
+     at the new number, so run `manage.py seed_roles` after re-applying.
+  3. Run `manage.py migrate core 0142`. This removes the switch.
+
+Customer, asset, ticket and audit data outside the module is never touched by these migrations.

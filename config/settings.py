@@ -166,6 +166,7 @@ INSTALLED_APPS = [
     'api_access.apps.ApiAccessConfig',  # API and webhook network rules (Phase 81)
     'events.apps.EventsConfig',  # Shared operational event layer (Phase 82)
     'health_score.apps.HealthScoreConfig',
+    'threat_exposure.apps.ThreatExposureConfig',  # Phase 118 Threat & Exposure Assessment
     'onboarding.apps.OnboardingConfig',
 ]
 
