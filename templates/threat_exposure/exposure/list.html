@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}External exposure · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="External exposure" icon="fas fa-globe" %}
+{% ph_subtitle %}{{ org.name }} · externally accessible applications and services, each with its own risk score (0-100, higher means more risk). Scoring is context aware: a worldwide public website is not penalised for having no geographic restriction.{% end_ph_subtitle %}
+  {% if can_create %}<a class="btn btn-primary" href="{% url 'threat_exposure:service_create' org.pk %}">Add service</a>{% endif %}
+  {% if can_export %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:exposure_export' org.pk %}?{{ filters.urlencode }}">Export CSV</a>{% endif %}
+  {% if can_edit %}<form method="post" action="{% url 'threat_exposure:prefill' org.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="exposure"><button class="btn btn-outline-secondary" type="submit">Pre-fill from records</button></form>{% endif %}
+{% endpage_header %}
+{% include "threat_exposure/profile/_nav.html" with active="exposure" %}
+{% include "threat_exposure/profile/_score.html" with next="exposure" %}
+
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the exposure table">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-3"><label class="form-label mb-0" for="f-q">Search</label><input class="form-control form-control-sm" id="f-q" name="q" value="{{ filters.q|default:'' }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-type">Type</label><select class="form-select form-select-sm" id="f-type" name="app_type"><option value="">Any</option>{% for k, l in app_types %}<option value="{{ k }}"{% if filters.app_type == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-host">Hosting</label><select class="form-select form-select-sm" id="f-host" name="hosting_type"><option value="">Any</option>{% for k, l in hosting_types %}<option value="{{ k }}"{% if filters.hosting_type == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-exp">Exposure</label><select class="form-select form-select-sm" id="f-exp" name="exposure"><option value="">Any</option>{% for k, l in exposures %}<option value="{{ k }}"{% if filters.exposure == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-crit">Criticality</label><select class="form-select form-select-sm" id="f-crit" name="criticality"><option value="">Any</option>{% for k, l in criticalities %}<option value="{{ k }}"{% if filters.criticality == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-band">Risk band</label><select class="form-select form-select-sm" id="f-band" name="band"><option value="">Any</option>{% for k, l in bands %}<option value="{{ k }}"{% if filters.band == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="f-arch" name="archived" value="1"{% if filters.archived == '1' %} checked{% endif %}><label class="form-check-label" for="f-arch">Archived</label></div></div>
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+  </div>
+</form>
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">External exposure of {{ org.name }}</caption>
+      <thead><tr>
+        <th scope="col"><a href="?{{ query }}&amp;sort={% if sort == 'name' %}-{% endif %}name">Application</a></th>
+        <th scope="col"><a href="?{{ query }}&amp;sort={% if sort == 'hosting' %}-{% endif %}hosting">Hosting location</a></th>
+        <th scope="col"><a href="?{{ query }}&amp;sort={% if sort == 'criticality' %}-{% endif %}criticality">Business criticality</a></th>
+        <th scope="col"><a href="?{{ query }}&amp;sort={% if sort == 'exposure' %}-{% endif %}exposure">Exposure type</a></th>
+        {% for code, label in columns %}<th scope="col">{{ label }}</th>{% endfor %}
+        <th scope="col"><a href="?{{ query }}&amp;sort={% if sort == 'risk' %}-{% endif %}risk">Risk score</a></th>
+        <th scope="col"><a href="?{{ query }}&amp;sort={% if sort == 'verified' %}-{% endif %}verified">Last verified</a></th>
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:service_detail' org.pk r.svc.pk %}">{{ r.svc.name }}</a><div class="text-muted">{{ r.svc.get_app_type_display }}</div></th>
+        <td>{{ r.hosting }}</td>
+        <td>{{ r.crit_label }}</td>
+        <td>{{ r.svc.get_exposure_display }}{% if r.svc.public_access_purpose %}<div class="text-muted">{{ r.svc.get_public_access_purpose_display }}</div>{% endif %}</td>
+        {% for code, label, cell in r.cells %}<td><span class="ui-badge ui-badge--{{ cell.tone }}">{{ cell.label }}</span></td>{% endfor %}
+        <td>{% if r.svc.risk_score is not None %}<strong>{{ r.svc.risk_score }}</strong> <span class="ui-badge ui-badge--{{ r.band_tone }}">{{ r.band_label }}</span>{% else %}<span class="ui-badge ui-badge--neutral">Insufficient data</span>{% endif %}</td>
+        <td>{{ r.last_verified|date:"Y-m-d"|default:"Never" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="12" class="text-muted">No external services recorded{% if filters %} for this filter{% endif %}.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if suggestions and can_create %}
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Documented host names not yet in the inventory</h2></div>
+  <ul class="list-group list-group-flush small">
+    {% for h in suggestions %}<li class="list-group-item d-flex justify-content-between align-items-center"><span>{{ h.fqdn }} <span class="text-muted">{{ h.get_purpose_display }}</span></span><a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:service_create' org.pk %}?hostname={{ h.pk }}">Document as a service<span class="visually-hidden"> {{ h.fqdn }}</span></a></li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

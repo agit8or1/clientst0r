@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Edit business risk profile · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Edit business risk profile" icon="fas fa-building-shield" %}
+{% ph_subtitle %}{{ org.name }}. Empty means unknown. Saving is audited and recalculates the score.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:profile' org.pk %}">Back to profile</a>
+{% endpage_header %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">From Customer 360</h2></div>
+    <div class="card-body small">
+      <p class="mb-1">Industry: <strong>{{ c360.industry|default:"Not recorded" }}</strong> · Business type: <strong>{% if c360 %}{{ c360.get_business_type_display|default:"Not recorded" }}{% else %}Not recorded{% endif %}</strong> · Employees: <strong>{{ c360.employee_count|default_if_none:"Not recorded" }}</strong></p>
+      <p class="mb-0 text-muted">These live in the customer's Customer 360 profile and are not copied here. Counts derived from records can be overridden below.</p>
+    </div>
+  </div>
+  <div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Counts</h2></div>
+    <div class="card-body"><div class="row g-2">{% for f in form.count_fields %}<div class="col-12 col-md-4 col-xl">{% include "threat_exposure/profile/_field.html" %}</div>{% endfor %}</div></div>
+  </div>
+  <div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Business information</h2></div>
+    <div class="card-body"><div class="row g-2">{% for f in form.other_fields %}<div class="col-12 col-md-6">{% include "threat_exposure/profile/_field.html" %}</div>{% endfor %}</div>
+      {% if form.verified %}{% with f=form.verified %}{% include "threat_exposure/profile/_field.html" %}{% endwith %}{% endif %}
+    </div>
+  </div>
+  <button class="btn btn-primary" type="submit">Save profile</button>
+</form>
+{% endblock %}

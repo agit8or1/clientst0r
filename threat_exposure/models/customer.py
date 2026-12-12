@@ -80,6 +80,11 @@ class BusinessProfile(CustomerScoped, Provenanced):
     cyber_insurance_renewal = models.DateField(null=True, blank=True)
     regulatory_requirements = models.JSONField(default=list, blank=True,
                                                help_text='Names of regulations the customer reports.')
+    # 118.4: counts are read from records (locations, assets, vendor accounts,
+    # customer360.CustomerProfile.employee_count); a technician may override
+    # one, e.g. {"endpoints": 60}. Keys: threat_exposure.inputs.COUNT_KEYS.
+    count_overrides = models.JSONField(default=dict, blank=True,
+                                       help_text='Counts entered over the ones derived from records.')
     notes = models.TextField(blank=True)
 
     class Meta:

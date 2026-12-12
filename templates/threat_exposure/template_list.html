@@ -18,7 +18,8 @@
           <td class="small">{% if t.category_weights %}Own weights{% else %}Install weights{% endif %}</td>
           <td class="small">{{ t.review_interval_days }} days</td>
           <td class="small">{% if t.is_active %}<span class="badge text-bg-success">Offered</span>{% else %}<span class="badge text-bg-secondary">Hidden</span>{% endif %}{% if t.is_builtin %} <span class="badge text-bg-light">Built-in</span>{% endif %}</td>
-          <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:template_edit' t.pk %}">Edit<span class="visually-hidden"> {{ t.name }}</span></a></td>
+          <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:template_edit' t.pk %}">Edit<span class="visually-hidden"> {{ t.name }}</span></a>
+            <form method="post" action="{% url 'threat_exposure:template_duplicate' t.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Copy<span class="visually-hidden"> {{ t.name }}</span></button></form></td>
         </tr>
         {% empty %}
         <tr><td colspan="5" class="text-muted small">No templates are installed.</td></tr>

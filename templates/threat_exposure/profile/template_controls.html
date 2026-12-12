@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Control emphasis · {{ template_obj.name }}{% endblock %}
+{% block content %}
+{% page_header title="Control emphasis" icon="fas fa-sliders" %}
+{% ph_subtitle %}{{ template_obj.name }}. Mark controls required, recommended or not applicable for this industry, and optionally weight them inside their category (1-10, empty = catalog weight). A template is an assessment starting point and never claims regulatory compliance. Changes are audited and recalculate scores.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:template_edit' template_obj.pk %}">Template</a>
+{% endpage_header %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for key, label, rows in groups %}
+  <details class="card mb-2"{% if forloop.first %} open{% endif %}>
+    <summary class="card-header h6 mb-0">{{ label }} <span class="text-muted small">({{ rows|length }} controls)</span></summary>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 small">
+        <caption class="visually-hidden">{{ label }} controls</caption>
+        <thead><tr><th scope="col">Control</th><th scope="col">Emphasis</th><th scope="col">Weight</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr><th scope="row" class="fw-normal">{{ r.control.title }}{% if r.control.group %}<div class="text-muted">{{ r.control.group }} · catalog weight {{ r.control.weight }}</div>{% endif %}</th>
+          <td><label class="visually-hidden" for="app-{{ r.control.key }}">Emphasis of {{ r.control.title }}</label><select class="form-select form-select-sm" id="app-{{ r.control.key }}" name="app-{{ r.control.key }}"><option value="">Default</option><option value="required"{% if r.applicability == 'required' %} selected{% endif %}>Required</option><option value="recommended"{% if r.applicability == 'recommended' %} selected{% endif %}>Recommended</option><option value="not_applicable"{% if r.applicability == 'not_applicable' %} selected{% endif %}>Not applicable</option></select></td>
+          <td><label class="visually-hidden" for="w-{{ r.control.key }}">Weight of {{ r.control.title }}</label><input class="form-control form-control-sm" type="number" min="1" max="10" id="w-{{ r.control.key }}" name="w-{{ r.control.key }}" value="{{ r.weight }}"></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endfor %}
+  <button class="btn btn-primary mt-2" type="submit">Save control emphasis</button>
+</form>
+{% endblock %}

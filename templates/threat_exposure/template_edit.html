@@ -40,14 +40,10 @@
       </div>
     </div>
   </div>
-  {% if control_overrides %}
   <div class="card mb-3">
-    <div class="card-header"><h2 class="h6 mb-0">Control emphasis</h2></div>
-    <ul class="list-group list-group-flush small">
-      {% for key, spec in control_overrides %}<li class="list-group-item">{{ key }}: {{ spec.applicability|default:'' }}{% if spec.weight %}, weight {{ spec.weight }}{% endif %}</li>{% endfor %}
-    </ul>
+    <div class="card-header d-flex justify-content-between align-items-center"><h2 class="h6 mb-0">Control emphasis</h2><a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:template_controls' template_obj.pk %}">Edit control emphasis</a></div>
+    <div class="card-body small">{% if control_overrides %}{{ control_overrides|length }} control(s) carry an emphasis or weight in this template.{% else %}No control emphasis: every control uses the catalog defaults.{% endif %}</div>
   </div>
-  {% endif %}
   <button class="btn btn-primary" type="submit">Save template</button>
 </form>
 {% endblock %}

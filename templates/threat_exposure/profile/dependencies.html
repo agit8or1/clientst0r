@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Dependencies · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Dependencies" icon="fas fa-diagram-project" %}
+{% ph_subtitle %}{{ org.name }} · what depends on what. System dependencies are stored as asset relationships and application dependencies in Customer 360; nothing is copied.{% end_ph_subtitle %}
+  {% if can_edit %}<a class="btn btn-primary" href="{% url 'threat_exposure:profile_process_new' org.pk %}">Add business process</a>{% endif %}
+{% endpage_header %}
+{% include "threat_exposure/profile/_nav.html" with active="dependencies" %}
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Business processes</h2></div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Business processes and their dependencies</caption>
+      <thead><tr><th scope="col">Process</th><th scope="col">Applications</th><th scope="col">Systems</th><th scope="col">Locations</th><th scope="col">Vendors</th></tr></thead>
+      <tbody>
+      {% for p in processes %}
+      <tr><th scope="row" class="fw-normal">{% if can_edit %}<a href="{% url 'threat_exposure:profile_process_edit' org.pk p.pk %}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</th>
+        <td>{{ p.services.all|join:", "|default:"-" }}</td><td>{{ p.assets.all|join:", "|default:"-" }}</td>
+        <td>{{ p.locations.all|join:", "|default:"-" }}</td><td>{% for v in p.vendor_accounts.all %}{{ v.vendor|default:v }}{% if not forloop.last %}, {% endif %}{% empty %}-{% endfor %}</td></tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-muted">No business processes recorded.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">System dependencies</h2></div>
+  <ul class="list-group list-group-flush small">
+    {% for rel, src, dst in relationships %}
+    <li class="list-group-item d-flex justify-content-between align-items-center"><span>{{ src }} <span class="text-muted">depends on</span> {{ dst }}</span>
+      {% if can_edit %}<form method="post" class="m-0" data-confirm="Remove the dependency of {{ src }} on {{ dst }}?">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="relationship" value="{{ rel.pk }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Remove</button></form>{% endif %}</li>
+    {% empty %}
+    <li class="list-group-item text-muted">No system dependencies recorded.</li>
+    {% endfor %}
+  </ul>
+  {% if can_edit and assets %}
+  <div class="card-body">
+    <form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="add">
+      <div class="col-12 col-md-5"><label class="form-label small mb-0" for="dep-source">System</label><select class="form-select form-select-sm" id="dep-source" name="source">{% for pk, name in assets %}<option value="{{ pk }}">{{ name }}</option>{% endfor %}</select></div>
+      <div class="col-12 col-md-5"><label class="form-label small mb-0" for="dep-target">depends on</label><select class="form-select form-select-sm" id="dep-target" name="target">{% for pk, name in assets %}<option value="{{ pk }}">{{ name }}</option>{% endfor %}</select></div>
+      <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Add</button></div>
+    </form>
+  </div>
+  {% endif %}
+</div>
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Application dependencies (Customer 360)</h2></div>
+  <ul class="list-group list-group-flush small">
+    {% for a in applications %}
+    <li class="list-group-item">{{ a.service.name }}: depends on {{ a.depends_on.all|join:", "|default:"nothing recorded" }}; runs on {{ a.server_assets.all|join:", "|default:"no recorded server" }}{% if a.locations.all %}; used at {{ a.locations.all|join:", " }}{% endif %}</li>
+    {% empty %}
+    <li class="list-group-item text-muted">No business applications are documented in Customer 360.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}
