@@ -93,7 +93,8 @@ class ThreatExposureSettings(models.Model):
         default=365, validators=[MinValueValidator(7), MaxValueValidator(1825)])
     evidence_retention_days = models.PositiveIntegerField(
         default=1095, validators=[MinValueValidator(30)],
-        help_text='Observations older than this (and superseded) may be pruned; snapshots are kept.')
+        help_text='Superseded observations older than this may be pruned. Assessment snapshots older than this are '
+                  'pruned too, except each customer\'s newest and those linked to an incident record.')
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')

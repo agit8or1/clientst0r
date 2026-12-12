@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Snapshot {{ s.taken_at|date:"Y-m-d" }} · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/findings/_nav.html" %}
+{% page_header title="Assessment snapshot" icon="fas fa-camera" %}
+{% ph_subtitle %}{{ org.name }} · {{ s.get_kind_display }} · taken {{ s.taken_at|date:"Y-m-d H:i" }}{% if s.created_by %} by {{ s.created_by.get_username }}{% endif %} · model {{ s.model_version }}, configuration revision {{ s.config_revision }} · immutable{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="?reproduce=1">Reproduce this assessment</a>
+{% endpage_header %}
+{% if check %}
+  {% if check.ok %}<div class="alert alert-success small" role="status">Reproduced: the stored inputs under the stored model give engine score {{ check.engine_score|default_if_none:"insufficient data" }} and final score {{ check.final_score|default_if_none:"insufficient data" }}, the same as recorded.{% if not check.intact %} The payload checksum does not match.{% endif %}</div>
+  {% else %}<div class="alert alert-warning small" role="alert">Not reproduced{% if check.error %}: {{ check.error }}{% else %}: engine score {{ check.engine_score|default_if_none:"insufficient data" }} against {{ check.stored_engine|default_if_none:"insufficient data" }} recorded{% endif %}.</div>{% endif %}
+{% endif %}
+<div class="row g-3">
+  <div class="col-12 col-xl-5">
+    <section class="card mb-3" aria-labelledby="sc-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="sc-h">Scores</h2></div>
+      <div class="card-body small"><dl class="row mb-0">
+        <dt class="col-sm-6">Risk score (final)</dt><dd class="col-sm-6">{% if s.final_score is not None %}<strong>{{ s.final_score }}</strong>{% else %}Insufficient data{% endif %}</dd>
+        <dt class="col-sm-6">Engine score</dt><dd class="col-sm-6">{{ s.engine_score|default_if_none:"Insufficient data" }}</dd>
+        <dt class="col-sm-6">Inherent risk</dt><dd class="col-sm-6">{{ s.inherent_score|default_if_none:"—" }}</dd>
+        <dt class="col-sm-6">Completeness</dt><dd class="col-sm-6">{{ s.completeness|default_if_none:"—" }}%</dd>
+        <dt class="col-sm-6">Evidence confidence</dt><dd class="col-sm-6">{{ s.confidence|default_if_none:"—" }}%</dd>
+        <dt class="col-sm-6">Band</dt><dd class="col-sm-6">{{ scores.band|default:"—" }}</dd>
+        <dt class="col-sm-6">AI score adjustment (OPTIONAL AI)</dt><dd class="col-sm-6">{% if s.adjustment_status %}{{ s.adjustment_points|default_if_none:0|floatformat:"-1" }} points, {{ s.get_adjustment_status_display }}{% if s.adjustment_reason %}<div class="text-muted">{{ s.adjustment_reason }}</div>{% endif %}{% if s.adjustment_decided_by %}<div class="text-muted">Decided by {{ s.adjustment_decided_by.get_username }} {{ s.adjustment_decided_at|date:"Y-m-d" }}</div>{% endif %}{% else %}None{% endif %}</dd>
+      </dl></div>
+    </section>
+  </div>
+  <div class="col-12 col-xl-7">
+    <section class="card mb-3" aria-labelledby="ch-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ch-h">Change since the previous snapshot</h2></div>
+      <div class="card-body small">
+        {% if s.previous_id %}
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Score</dt><dd class="col-sm-8">{{ changes.previous_score|default_if_none:"Insufficient data" }} → {{ changes.new_score|default_if_none:"Insufficient data" }} ({{ s.get_change_kind_display }})</dd>
+          {% if cmp %}<dt class="col-sm-4">Security posture</dt><dd class="col-sm-8">{% include "threat_exposure/history/_delta.html" with d=cmp.posture.delta %}</dd>
+          <dt class="col-sm-4">Scoring method</dt><dd class="col-sm-8">{% include "threat_exposure/history/_delta.html" with d=cmp.methodology.delta %}</dd>{% endif %}
+          <dt class="col-sm-4">Reason</dt><dd class="col-sm-8">{{ changes.reason|default:"—" }}</dd>
+          <dt class="col-sm-4">Technician</dt><dd class="col-sm-8">{{ changes.technician|default:"Scheduled" }}</dd>
+          <dt class="col-sm-4">Model version</dt><dd class="col-sm-8">{{ changes.model_version.from }} → {{ changes.model_version.to }}</dd>
+          <dt class="col-sm-4">Policy changes</dt><dd class="col-sm-8">{{ changes.policy_changes|join:", "|default:"None" }}</dd>
+          <dt class="col-sm-4">Findings opened</dt><dd class="col-sm-8">{{ changes.findings_opened|length }}</dd>
+          <dt class="col-sm-4">Findings resolved</dt><dd class="col-sm-8">{{ changes.findings_resolved|length }}</dd>
+          <dt class="col-sm-4">Assets</dt><dd class="col-sm-8">{{ changes.assets_added_count|default:0 }} added{% for a in changes.assets_added|slice:":10" %}{% if forloop.first %}: {% endif %}{{ a.name }}{% if not forloop.last %}, {% endif %}{% endfor %}; {{ changes.assets_removed_count|default:0 }} removed</dd>
+          <dt class="col-sm-4">Evidence</dt><dd class="col-sm-8">{{ changes.evidence.new_observations|default:0 }} new observation(s)</dd>
+        </dl>
+        {% else %}<p class="mb-0 text-muted">First snapshot of this customer.</p>{% endif %}
+      </div>
+      {% if changes.controls_changed %}
+      <div class="table-responsive"><table class="table table-sm small mb-0">
+        <caption class="px-3">Controls changed ({{ changes.controls_changed_count }})</caption>
+        <thead><tr><th scope="col">Control and scope</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+        <tbody>{% for c in changes.controls_changed|slice:":50" %}<tr><th scope="row" class="fw-normal">{{ c.control }}</th><td>{{ c.from|default:"—" }}</td><td>{{ c.to|default:"—" }}</td></tr>{% endfor %}</tbody>
+      </table></div>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

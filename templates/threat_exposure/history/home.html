@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Risk history · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/findings/_nav.html" %}
+{% page_header title="Risk history and improvement timeline" icon="fas fa-chart-line" %}
+{% ph_subtitle %}{{ org.name }} · risk score 0-100, higher means more risk: a score going down is an improvement. Changes caused by the scoring method are shown apart from changes in security posture.{% end_ph_subtitle %}
+{% endpage_header %}
+{% if not snapshots_on %}<div class="alert alert-info small" role="status">Historical snapshots are off in the module settings; earlier snapshots stay visible.</div>{% endif %}
+
+<section class="card mb-3" aria-labelledby="cmp-h">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center"><h2 class="h6 mb-0 me-auto" id="cmp-h">Comparison</h2>
+    <form method="get" class="d-flex flex-wrap gap-1 align-items-end small" aria-label="Comparison period">
+      <label class="visually-hidden" for="cmp-p">Period</label>
+      <select class="form-select form-select-sm w-auto" id="cmp-p" name="period">{% for k, l, _d in periods %}<option value="{{ k }}"{% if period == k %} selected{% endif %}>{{ l }}</option>{% endfor %}<option value="custom"{% if period == 'custom' %} selected{% endif %}>Custom range</option></select>
+      <label class="visually-hidden" for="cmp-s">From</label><input class="form-control form-control-sm w-auto" type="date" id="cmp-s" name="start" value="{{ start|date:'Y-m-d' }}">
+      <label class="visually-hidden" for="cmp-e">To</label><input class="form-control form-control-sm w-auto" type="date" id="cmp-e" name="end" value="{{ end|date:'Y-m-d' }}">
+      <button class="btn btn-sm btn-outline-secondary">Compare</button>
+    </form>
+  </div>
+  <div class="card-body small">
+    {% if cmp %}
+      <p class="mb-2">From {{ cmp.old.taken_at|date:"Y-m-d" }}{% if cmp.earliest_available %} (the earliest snapshot in the range){% endif %} to {{ cmp.new.taken_at|date:"Y-m-d" }}:
+        {% if cmp.old.final_score is not None %}<strong>{{ cmp.old.final_score }}</strong>{% else %}Insufficient data{% endif %} →
+        {% if cmp.new.final_score is not None %}<strong>{{ cmp.new.final_score }}</strong>{% else %}Insufficient data{% endif %}</p>
+      {% if cmp.comparison %}
+      <dl class="row mb-2">
+        <dt class="col-sm-4">Total change</dt><dd class="col-sm-8">{% include "threat_exposure/history/_delta.html" with d=cmp.comparison.total.delta %}</dd>
+        <dt class="col-sm-4">Security posture</dt><dd class="col-sm-8">{% include "threat_exposure/history/_delta.html" with d=cmp.comparison.posture.delta %} <span class="text-muted">answers, evidence and findings</span></dd>
+        <dt class="col-sm-4">Scoring method</dt><dd class="col-sm-8">{% include "threat_exposure/history/_delta.html" with d=cmp.comparison.methodology.delta %} <span class="text-muted">{% if cmp.comparison.methodology_changed %}weights, thresholds, rules or the AI score adjustment changed{% else %}unchanged{% endif %}</span></dd>
+        {% if staff and cmp.comparison.adjustment %}<dt class="col-sm-4">AI score adjustment</dt><dd class="col-sm-8">{% include "threat_exposure/history/_delta.html" with d=cmp.comparison.adjustment.delta %} <span class="text-muted">part of the scoring method (OPTIONAL AI)</span></dd>{% endif %}
+        <dt class="col-sm-4">Findings</dt><dd class="col-sm-8">{{ cmp.findings_opened }} opened, {{ cmp.findings_resolved }} remediated and verified</dd>
+        {% if staff %}<dt class="col-sm-4">Controls changed</dt><dd class="col-sm-8">{{ cmp.changes.controls_changed_count }}</dd>
+        <dt class="col-sm-4">Assets</dt><dd class="col-sm-8">{{ cmp.changes.assets_added_count }} added, {{ cmp.changes.assets_removed_count }} removed</dd>
+        <dt class="col-sm-4">Evidence</dt><dd class="col-sm-8">{{ cmp.changes.evidence.new_observations }} new observation(s)</dd>
+        <dt class="col-sm-4">Policy changes</dt><dd class="col-sm-8">{{ cmp.changes.policy_changes|join:", "|default:"None" }}</dd>{% endif %}
+      </dl>
+      {% if staff %}<details><summary>By category</summary>
+        <table class="table table-sm small mb-0 mt-2"><caption class="visually-hidden">Change by category</caption>
+          <thead><tr><th scope="col">Category</th><th scope="col">Posture</th><th scope="col">Scoring method</th></tr></thead>
+          <tbody>{% for c in cmp.comparison.categories %}<tr><th scope="row" class="fw-normal">{{ c.label }}</th><td>{% include "threat_exposure/history/_delta.html" with d=c.posture.delta %}</td><td>{% include "threat_exposure/history/_delta.html" with d=c.methodology.delta %}</td></tr>{% endfor %}</tbody>
+        </table></details>{% endif %}
+      {% else %}<p class="text-muted mb-0">These snapshots cannot be reproduced, so the change is not split.</p>{% endif %}
+    {% else %}
+      <p class="text-muted mb-0">Fewer than two snapshots in this range.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="tl-h">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center"><h2 class="h6 mb-0 me-auto" id="tl-h">Security improvement timeline</h2>
+    {% if can_take %}<form method="post" action="{% url 'threat_exposure:snapshot_new' org.pk %}" class="d-flex flex-wrap gap-1 small">{% csrf_token %}
+      <label class="visually-hidden" for="sn-kind">Snapshot kind</label>
+      <select class="form-select form-select-sm w-auto" id="sn-kind" name="kind">{% for k, l in manual_kinds %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+      <label class="visually-hidden" for="sn-reason">Reason</label><input class="form-control form-control-sm w-auto" id="sn-reason" name="reason" placeholder="Reason">
+      <button class="btn btn-sm btn-outline-secondary">Take a snapshot</button></form>{% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Snapshots, oldest first</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Kind</th><th scope="col">Risk score</th>{% if staff %}<th scope="col">Engine score</th><th scope="col">AI adjustment</th>{% endif %}<th scope="col">Change</th><th scope="col">Cause</th><th scope="col">Findings</th></tr></thead>
+      <tbody>
+      {% for r in timeline %}{% with s=r.snapshot %}
+      <tr>
+        <th scope="row" class="fw-normal">{% if can_detail %}<a href="{% url 'threat_exposure:snapshot_detail' org.pk s.pk %}">{{ s.taken_at|date:"Y-m-d H:i" }}</a>{% else %}{{ s.taken_at|date:"Y-m-d" }}{% endif %}{% if s.reason %}<div class="text-muted">{{ s.reason }}</div>{% endif %}</th>
+        <td>{{ s.get_kind_display }}</td>
+        <td>{% if s.final_score is not None %}<strong>{{ s.final_score }}</strong>{% else %}<span class="ui-badge ui-badge--neutral">Insufficient data</span>{% endif %}</td>
+        {% if staff %}<td>{{ s.engine_score|default_if_none:"—" }}</td><td>{% if s.adjustment_status %}{{ s.adjustment_points|default_if_none:0|floatformat:"-1" }} ({{ s.get_adjustment_status_display }}){% else %}—{% endif %}</td>{% endif %}
+        <td>{% include "threat_exposure/history/_delta.html" with d=r.delta %}</td>
+        <td>{{ s.get_change_kind_display }}</td>
+        <td>{% if r.findings_resolved or r.findings_opened %}{{ r.findings_resolved }} resolved, {{ r.findings_opened }} opened{% else %}—{% endif %}</td>
+      </tr>{% endwith %}
+      {% empty %}<tr><td colspan="8">{% include "core/_empty_state.html" with compact=True title="No snapshots yet" text="Snapshots are taken daily, weekly and monthly while historical snapshots are on, and by hand before and after remediation, for business reviews and incidents." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

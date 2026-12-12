@@ -1,0 +1,1 @@
+{% if d is None %}<span class="text-muted">—</span>{% elif d < 0 %}<span class="ui-badge ui-badge--done">{{ d|floatformat:"-1" }} improvement</span>{% elif d > 0 %}<span class="ui-badge ui-badge--danger">+{{ d|floatformat:"-1" }} deterioration</span>{% else %}<span class="ui-badge ui-badge--neutral">0 unchanged</span>{% endif %}

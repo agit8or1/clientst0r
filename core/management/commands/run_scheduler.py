@@ -99,6 +99,9 @@ COMMAND_TASKS = {
     # the command does nothing while the module or "Automated scoring" is off.
     'threat_exposure_recalc': ('threat_exposure_recalculate', []),
     'threat_exposure_recalc_all': ('threat_exposure_recalculate', ['--all']),
+    # Phase 118.17 / 118.18 (each command checks the module and its switch).
+    'threat_exposure_findings': ('threat_exposure_findings', []),
+    'threat_exposure_snapshots': ('threat_exposure_snapshots', []),
 }
 
 

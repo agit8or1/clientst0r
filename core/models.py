@@ -1517,6 +1517,10 @@ class ScheduledTask(models.Model):
         # Does nothing while the module or "Automated scoring" is off.
         ('threat_exposure_recalc', 'Threat & Exposure: Recalculate Changed Customers'),
         ('threat_exposure_recalc_all', 'Threat & Exposure: Daily Recalculation'),
+        # Phase 118.17 / 118.18: Threat & Exposure findings and snapshots. Both do
+        # nothing while the module (off by default) or their switch is off.
+        ('threat_exposure_findings', 'Threat & Exposure: Automated Findings'),
+        ('threat_exposure_snapshots', 'Threat & Exposure: Scheduled Snapshots and Retention'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2336,6 +2340,22 @@ class ScheduledTask(models.Model):
                            'ageing and review dates show (does nothing while the module or Automated scoring '
                            'is off)',
             'interval_minutes': 1440,
+            'enabled': True,
+        },
+        {
+            # 118.17: idle unless Threat & Exposure and "Automated findings" are on.
+            'task_type': 'threat_exposure_findings',
+            'description': 'Create, update, reopen and clear Threat & Exposure findings from stored '
+                           'assessment data (automated tickets only with their own switch)',
+            'interval_minutes': 60,
+            'enabled': True,
+        },
+        {
+            # 118.18: idle unless Threat & Exposure and "Historical snapshots" are on;
+            # each kind is taken at most once a day, so a shorter interval is safe.
+            'task_type': 'threat_exposure_snapshots',
+            'description': 'Daily, weekly and monthly Threat & Exposure snapshots, then evidence retention',
+            'interval_minutes': 360,
             'enabled': True,
         },
     ]

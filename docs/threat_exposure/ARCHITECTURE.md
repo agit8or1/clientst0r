@@ -339,7 +339,8 @@ for always-on module switches.
 | Job | Id |
 |---|---|
 | Recalculate customers whose inputs changed (incremental, by `inputs_hash`) | 118.3 / 118.16 |
-| Daily, weekly and monthly snapshots | 118.18 |
+| Daily, weekly and monthly snapshots, then evidence retention (`threat_exposure_snapshots`, every 6 hours, each kind once a day) | 118.18 |
+| Automated findings (`threat_exposure_findings`, hourly; needs "Automated findings") | 118.17 |
 | Exception expiry and review reminders | 118.22 |
 | Adapter synchronization | 118.24 |
 | Advisory correlation | 118.25 |
@@ -481,6 +482,8 @@ their expiry date to Expired, with audit. It does nothing while the module is of
 | `threat_exposure 0003_resilience` | Backup system records, incident records and timelines (118.12-118.14) |
 | `threat_exposure 0004_merge_stage_b` | Merges the four 0003 migrations; no operations |
 | `threat_exposure 0005_wizard` | Wizard section states, comments, reusable answer sets, questionnaires and AI drafts (118.15, 118.26) |
+| `threat_exposure 0005_findings` | Finding lifecycle fields: origin, source reference, condition cleared, review date, customer approval request (118.17); retention help text (118.18) |
+| `core 0145_threat_exposure_findings_snapshot_tasks` | Scheduler task types `threat_exposure_findings` and `threat_exposure_snapshots` (118.17, 118.18) |
 
 Rollback options:
 - **Turn the module off.** This is the supported way to stop it. Everything stays.
@@ -594,3 +597,45 @@ Code: `threat_exposure/coverage/`.
 - **Scheduling.** `threat_exposure.jobs.SCHEDULED_TASKS`: `threat_exposure_recalc` (queue, every 15 minutes) and
   `threat_exposure_recalc_all` (`--all`, daily) in `ScheduledTask.TASK_TYPES` (core 0144), `run_scheduler.COMMAND_TASKS`
   and the defaults. The command does nothing while the module or "Automated scoring" is off.
+## 13. Findings and history (118.17, 118.18)
+
+**Findings** (`threat_exposure/findings_generate.py`, `remediation.py`, `views_findings.py`; pages under
+`/threat-exposure/<customer>/findings/` and `/threat-exposure/findings/` for every customer the user may see).
+- `Finding.origin` says where a finding came from: `manual` (recorded by a person), `candidate` (endpoint finding
+  candidate), `control_gap`, `override` or `detection`. The last three mirror a condition the engine already scores
+  through control rows or incidents (`MIRROR_ORIGINS`), so `inputs.build_inputs` leaves them out: nothing is scored
+  twice. Manual and candidate findings are engine inputs; their status maps through `vocab.FINDING_ENGINE_STATUS`.
+- Generation (`sync(org)`) reads stored records only: the latest `ScoreResult` breakdown (control nodes with status
+  `missing` or `stale`, triggered overrides; an override raised by a control merges into that control's finding with
+  severity critical), `prefill_endpoint.finding_candidates`, open `RemoteToolDetection` rows with a problem flag (not
+  stale) and `resilience.backup.system_rows` rows confirmed not recoverable. Unknown never raises a finding. Dedup keys:
+  `control:<key>@<scope>`, `override:<rule>@<source>`, `endpoint-protection:<endpoint>`, `remote-tool:<tool>`,
+  `backup-recovery:<system>`.
+- A finding seen again is updated in place (severity only ever raised automatically); a remediated one whose
+  condition returns is reopened; one whose source affirmatively shows the condition cleared, or whose ticket closed,
+  moves to Pending verification, which still counts. Only `remediation.verify` (needs `threat_resolve_findings`,
+  resolution evidence and, for generated findings, a source that no longer shows the condition) sets Remediated.
+- Ticket, project and quote follow `customer360/roadmap_conversions.py`: row lock, one of each per finding (a second
+  request returns the linked record), skipped while `is_psa_enabled_for_client` is false (which includes customers
+  with an external PSA). Automated tickets need "Automated ticket creation" and go only to new or reopened critical and
+  high findings without a ticket.
+- Accept risk creates a `RiskException` (accepted risk, expiry required, `threat_accept_risk`, "Risk acceptance"
+  switch), sets the finding to Accepted risk and flags a linked control `accepted_risk` (its technical state is kept).
+  Document exception creates one awaiting approval. The decision workflow is 118.22.
+- Evidence files are `files.Attachment` rows with entity type `threat_finding` (upload rules checked); the media
+  rule (`core/media_views._files_attachment`) serves them only to holders of `threat_view_details` at the customer.
+
+**History** (`threat_exposure/snapshots.py`, `snapshot_codec.py`, `views_history.py`; `/threat-exposure/<customer>/history/`).
+- `take(org, kind)` runs `recalc.recalculate(force=True)` (which hands back the engine result as
+  `row.engine_result`) and stores an `AssessmentSnapshot` with that row's scores, the adjustment field by field, and a
+  payload: the packed engine inputs and model (`snapshot_codec.engine_payload`), readable control states, finding
+  statuses, asset ids, evidence counts and policy (the model's weights, bands, rules, unknown mode, thresholds and AI
+  adjustment mode and maximum), and `changes` against the previous snapshot.
+- `snapshot_codec.reproduce` recomputes the stored inputs under the stored model; `reproduction_check` compares the
+  scores and the input fingerprint. `scoring.compare` on two reproduced results gives the posture and methodology
+  split (`change_kind`: initial, posture, methodology or both).
+- Comparisons pick the newest snapshot at or before each end of the range (the earliest one inside the range when none
+  is older, labelled). Retention (`prune`) removes snapshots older than `evidence_retention_days`, keeping each
+  customer's newest and those linked from an `IncidentRecord`; QuerySet deletion is the only path past the model's
+  immutability guard.
+
