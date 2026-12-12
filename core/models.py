@@ -1524,6 +1524,9 @@ class ScheduledTask(models.Model):
         ('threat_exposure_ai_adjust', 'Threat & Exposure: AI Score Adjustments (optional AI)'),
         # Phase 118.22: risk decision expiry, expiry and review reminders, assessment expiry.
         ('threat_exposure_maintenance', 'Threat & Exposure: Risk Decision Expiry and Reminders'),
+        # Phase 118.24: stored integration data into observations and conflicts (idle while the
+        # module or the "Integration adapters" switch is off).
+        ('threat_exposure_adapters', 'Threat & Exposure: Integration Adapters'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2377,6 +2380,16 @@ class ScheduledTask(models.Model):
             'description': 'Expire Threat & Exposure risk decisions past their date, send expiry and overdue '
                            'review reminders, expire approved assessments (does nothing while the module is off)',
             'interval_minutes': 360,
+            'enabled': True,
+        },
+        {
+            # 118.24: idle unless Threat & Exposure and "Integration adapters" are on. Reads only
+            # data the integrations already stored; no outside call.
+            'task_type': 'threat_exposure_adapters',
+            'description': 'Read stored integration data into Threat & Exposure observations, fill unanswered '
+                           'controls and detect conflicts (does nothing while the module or Integration '
+                           'adapters is off)',
+            'interval_minutes': 180,
             'enabled': True,
         },
     ]

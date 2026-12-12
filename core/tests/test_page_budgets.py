@@ -1113,3 +1113,75 @@ class ThreatScenarioPlannerBudgetTests(PageBudgetBase):
         self.scored(12)
         self.login(tech, self.org)
         self.assertEqual(self.counts(tech, plan), few[1])
+
+
+# 118.24: the Threat & Exposure integration pages (adapter status, conflicts
+# list, a conflict and a control's evidence history), (superuser, MSP
+# technician), module on, stored rows only (adapter runs, observations,
+# conflicts): no source is evaluated while a page renders. The count is fixed
+# whatever the number of observations or conflicts.
+# Measured 2026-12-12: 16/19, 13/16, 13/16 and 16/19.
+THREAT_ADAPTERS_BUDGETS = {
+    'threat_exposure:adapters_status': (19, 22),
+    'threat_exposure:adapters_conflicts': (16, 19),
+    'threat_exposure:adapters_conflict': (16, 19),
+    'threat_exposure:adapters_control': (19, 22),
+}
+
+
+class ThreatAdaptersBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+
+    def conflicts(self, org, n):
+        from datetime import timedelta as td
+
+        from threat_exposure.models import ControlAssessment, ControlDefinition, Observation, ObservationConflict
+        controls = list(ControlDefinition.objects.filter(category='monitoring', is_active=True).order_by('pk'))
+        start = ObservationConflict.objects.filter(organization=org).count()
+        out = []
+        now = timezone.now()
+        for i in range(start, start + n):
+            ctl = controls[i % len(controls)]
+            row, _c = ControlAssessment.objects.get_or_create(
+                organization=org, control=ctl, scope_key='customer',
+                defaults={'state': 'missing', 'provenance': 'manual'})
+            obs = Observation.objects.create(organization=org, control=ctl, control_assessment=row,
+                                             source='integration', adapter_key=f'budget{i}',
+                                             normalized_status='enabled_unverified', observed_at=now,
+                                             fresh_until=now + td(days=7), last_sync_at=now,
+                                             raw_payload={'source_connected': True})
+            out.append(ObservationConflict.objects.create(
+                organization=org, control=ctl, control_assessment=row, adapter_key=f'budget{i}', observation=obs,
+                recorded_state='missing', observed_state='enabled_unverified', summary=f'Budget {i}'))
+        return out
+
+    def counts(self, user, org, c):
+        self.login(user, org)
+        out = {}
+        for name in THREAT_ADAPTERS_BUDGETS:
+            if name.endswith('_conflict'):
+                args = [org.pk, c.pk]
+            elif name.endswith('_control'):
+                args = [org.pk, c.control_assessment_id]
+            else:
+                args = [org.pk]
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_adapter_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        org = self.orgs[0]
+        c = self.conflicts(org, 3)[0]
+        for column, user in ((0, self.superuser), (1, self.technician('budget_adapt_tech', orgs=[org]))):
+            few = self.counts(user, org, c)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_ADAPTERS_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.conflicts(org, 9)
+        self.conflicts(self.orgs[1], 4)
+        self.assertEqual(self.counts(user, org, c), few)

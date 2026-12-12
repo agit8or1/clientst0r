@@ -1,0 +1,12 @@
+{# One observation: `o`. #}
+<dl class="row mb-0">
+  <dt class="col-5">Normalized status</dt><dd class="col-7">{% include "threat_exposure/adapters/_state.html" with s=o.normalized_status %}</dd>
+  <dt class="col-5">Raw status</dt><dd class="col-7">{{ o.raw_status|default:"—" }}</dd>
+  <dt class="col-5">Source</dt><dd class="col-7">{{ o.get_source_display }}{% if o.adapter_key %} ({{ o.adapter_key }}){% endif %}</dd>
+  <dt class="col-5">Observed</dt><dd class="col-7">{{ o.observed_at|date:"Y-m-d H:i" }}</dd>
+  <dt class="col-5">Last successful sync</dt><dd class="col-7">{{ o.last_sync_at|date:"Y-m-d H:i"|default:"—" }}</dd>
+  <dt class="col-5">Fresh until</dt><dd class="col-7">{{ o.fresh_until|date:"Y-m-d H:i"|default:"no limit" }}{% if o.raw_payload.source_connected is False %} <span class="ui-badge ui-badge--warn">Source disconnected</span>{% endif %}</dd>
+  <dt class="col-5">Confidence</dt><dd class="col-7">{{ o.confidence }}%</dd>
+  <dt class="col-5">Evidence reference</dt><dd class="col-7 text-break">{{ o.evidence_reference|default:"—" }}</dd>
+</dl>
+{% if o.note %}<p class="mt-2 mb-0">{{ o.note }}</p>{% endif %}

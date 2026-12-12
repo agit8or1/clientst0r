@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load page_header %}
+{% load page_header threat_adapters %}
 {% block title %}{{ control.title }} - {{ org.name }}{% endblock %}
 {% block content %}
 {% page_header title=control.title icon="fas "|add:area.icon %}
@@ -11,7 +11,8 @@
     <div class="card">
       <div class="card-body">
         {% if control.guidance %}<p class="small text-muted">{{ control.guidance }}</p>{% endif %}
-        {% if row_view %}<p class="small">Current: <span class="ui-badge ui-badge--{{ row_view.tone }}">{{ row_view.state_label }}</span> · {{ row.get_provenance_display }}{% if row.observed_at %} · observed {{ row.observed_at|date:"Y-m-d H:i" }}{% endif %}{% if row_view.prefill %} · pre-filled: {{ row_view.prefill.note }}{% endif %}</p>{% endif %}
+        {% if row_view %}<p class="small">Current: <span class="ui-badge ui-badge--{{ row_view.tone }}">{{ row_view.state_label }}</span> · {{ row.get_provenance_display }}{% if row.observed_at %} · observed {{ row.observed_at|date:"Y-m-d H:i" }}{% endif %}{% if row_view.prefill %} · pre-filled: {{ row_view.prefill.note }}{% endif %}{% if row.pk %} · <a href="{% url 'threat_exposure:adapters_control' row.organization_id row.pk %}">evidence history</a>{% endif %}</p>{% endif %}
+        {% te_control_conflicts row %}
         {% if can_edit %}
         <form method="post" novalidate>
           {% csrf_token %}

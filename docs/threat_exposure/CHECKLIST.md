@@ -957,44 +957,44 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 18.1 | | Build an integration adapter architecture. | 118.24 | planned |
-| 18.2 | | Support existing integrations first and provide extensibility for: rem0te | 118.24 | planned |
-| 18.3 | | Support existing integrations first and provide extensibility for: OPNMGR | 118.24 | planned |
-| 18.4 | | Support existing integrations first and provide extensibility for: m0nitor | 118.24 | planned |
-| 18.5 | | Support existing integrations first and provide extensibility for: Microsoft 365 | 118.24 | planned |
-| 18.6 | | Support existing integrations first and provide extensibility for: Microsoft Entra | 118.24 | planned |
-| 18.7 | | Support existing integrations first and provide extensibility for: Microsoft Intune | 118.24 | planned |
-| 18.8 | | Support existing integrations first and provide extensibility for: Microsoft Defender | 118.24 | planned |
-| 18.9 | | Support existing integrations first and provide extensibility for: SentinelOne | 118.24 | planned |
-| 18.10 | | Support existing integrations first and provide extensibility for: NinjaOne | 118.24 | planned |
-| 18.11 | | Support existing integrations first and provide extensibility for: Other RMM platforms | 118.24 | planned |
-| 18.12 | | Support existing integrations first and provide extensibility for: Other EDR platforms | 118.24 | planned |
-| 18.13 | | Support existing integrations first and provide extensibility for: Firewall management platforms | 118.24 | planned |
-| 18.14 | | Support existing integrations first and provide extensibility for: DNS filtering platforms | 118.24 | planned |
-| 18.15 | | Support existing integrations first and provide extensibility for: Secure web gateways | 118.24 | planned |
-| 18.16 | | Support existing integrations first and provide extensibility for: Email security providers | 118.24 | planned |
-| 18.17 | | Support existing integrations first and provide extensibility for: Backup platforms | 118.24 | planned |
-| 18.18 | | Support existing integrations first and provide extensibility for: Vulnerability management platforms | 118.24 | planned |
-| 18.19 | | Support existing integrations first and provide extensibility for: SIEM and SOC platforms | 118.24 | planned |
-| 18.20 | | Support existing integrations first and provide extensibility for: Future WAF integrations | 118.24 | planned |
-| 18.21 | | For each observation store: Customer | 118.24 | planned |
-| 18.22 | | For each observation store: Asset | 118.24 | planned |
-| 18.23 | | For each observation store: Control | 118.24 | planned |
-| 18.24 | | For each observation store: Source | 118.24 | planned |
-| 18.25 | | For each observation store: Observation timestamp | 118.24 | planned |
-| 18.26 | | For each observation store: Last successful synchronization | 118.24 | planned |
-| 18.27 | | For each observation store: Raw status | 118.24 | planned |
-| 18.28 | | For each observation store: Normalized status | 118.24 | planned |
-| 18.29 | | For each observation store: Evidence reference | 118.24 | planned |
-| 18.30 | | For each observation store: Confidence | 118.24 | planned |
-| 18.31 | | For each observation store: Expiration or freshness period | 118.24 | planned |
-| 18.32 | | Allow manual documentation and verification when integrations are unavailable. | 118.24 | planned |
-| 18.33 | | Never fabricate integration support or successful observations. | 118.24 | planned |
-| 18.34 | | Clearly label planned or unsupported adapters. | 118.24 | planned |
-| 18.35 | | A disconnected integration must not silently mark a control healthy or erase historical evidence. | 118.24 | planned |
-| 18.36 | | Detect disagreements between manual documentation and observed integration data. | 118.24 | planned |
-| 18.37 | | Create review tasks when conflicting information exists. | 118.24 | planned |
-| 18.38 | | Use read-only integrations by default. | 118.24 | planned |
+| 18.1 | | Build an integration adapter architecture. | 118.24 | done v3.17.NEXT — `threat_exposure/adapters/` registry, one writer (`runner.apply`), job and pages |
+| 18.2 | | Support existing integrations first and provide extensibility for: rem0te | 118.24 | done v3.17.NEXT — read as an RMM provider (endpoint_local, prefill.monitoring, remote_access) |
+| 18.3 | | Support existing integrations first and provide extensibility for: OPNMGR | 118.24 | partial v3.17.NEXT — labelled planned: Clientst0r stores no OPNMGR data; registry slot ready |
+| 18.4 | | Support existing integrations first and provide extensibility for: m0nitor | 118.24 | partial v3.17.NEXT — labelled planned: Clientst0r stores no m0nitor data; registry slot ready |
+| 18.5 | | Support existing integrations first and provide extensibility for: Microsoft 365 | 118.24 | done v3.17.NEXT — identity_local, cloud_local, email_local from the stored sync |
+| 18.6 | | Support existing integrations first and provide extensibility for: Microsoft Entra | 118.24 | done v3.17.NEXT — conditional access and Entra device compliance (identity_local, endpoint_local) |
+| 18.7 | | Support existing integrations first and provide extensibility for: Microsoft Intune | 118.24 | done v3.17.NEXT — device management connections, Intune provider (endpoint_local) |
+| 18.8 | | Support existing integrations first and provide extensibility for: Microsoft Defender | 118.24 | partial v3.17.NEXT — connection health and alerts only; per-device protection state is not stored |
+| 18.9 | | Support existing integrations first and provide extensibility for: SentinelOne | 118.24 | partial v3.17.NEXT — connection health and alerts only; per-device protection state is not stored |
+| 18.10 | | Support existing integrations first and provide extensibility for: NinjaOne | 118.24 | done v3.17.NEXT — RMM provider (endpoint_local, prefill.monitoring, remote_access) |
+| 18.11 | | Support existing integrations first and provide extensibility for: Other RMM platforms | 118.24 | done v3.17.NEXT — every synced RMM provider |
+| 18.12 | | Support existing integrations first and provide extensibility for: Other EDR platforms | 118.24 | partial v3.17.NEXT — security vendor connections and alerts; Datto RMM antivirus state |
+| 18.13 | | Support existing integrations first and provide extensibility for: Firewall management platforms | 118.24 | partial v3.17.NEXT — firewall vendor connections, network configuration backups, UniFi |
+| 18.14 | | Support existing integrations first and provide extensibility for: DNS filtering platforms | 118.24 | partial v3.17.NEXT — no integration; documented Customer 360 profile state only; labelled |
+| 18.15 | | Support existing integrations first and provide extensibility for: Secure web gateways | 118.24 | partial v3.17.NEXT — labelled planned: no data stored |
+| 18.16 | | Support existing integrations first and provide extensibility for: Email security providers | 118.24 | partial v3.17.NEXT — domain records only (email_local); labelled |
+| 18.17 | | Support existing integrations first and provide extensibility for: Backup platforms | 118.24 | done v3.17.NEXT — backup monitoring (prefill.backup, prefill.monitoring) |
+| 18.18 | | Support existing integrations first and provide extensibility for: Vulnerability management platforms | 118.24 | partial v3.17.NEXT — labelled planned: no scanner data stored; correlation is 118.25 |
+| 18.19 | | Support existing integrations first and provide extensibility for: SIEM and SOC platforms | 118.24 | partial v3.17.NEXT — SIEM webhook endpoints only (prefill.monitoring) |
+| 18.20 | | Support existing integrations first and provide extensibility for: Future WAF integrations | 118.24 | partial v3.17.NEXT — labelled planned: no WAF integration exists |
+| 18.21 | | For each observation store: Customer | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.22 | | For each observation store: Asset | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.23 | | For each observation store: Control | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.24 | | For each observation store: Source | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.25 | | For each observation store: Observation timestamp | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.26 | | For each observation store: Last successful synchronization | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.27 | | For each observation store: Raw status | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.28 | | For each observation store: Normalized status | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.29 | | For each observation store: Evidence reference | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.30 | | For each observation store: Confidence | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.31 | | For each observation store: Expiration or freshness period | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.32 | | Allow manual documentation and verification when integrations are unavailable. | 118.24 | done v3.17.NEXT — controls without a source stay manual on the category pages; adapters never overwrite a person's answer |
+| 18.33 | | Never fabricate integration support or successful observations. | 118.24 | done v3.17.NEXT — only stored data is read; planned adapters observe nothing |
+| 18.34 | | Clearly label planned or unsupported adapters. | 118.24 | done v3.17.NEXT — registry page with available / partly available / planned labels |
+| 18.35 | | A disconnected integration must not silently mark a control healthy or erase historical evidence. | 118.24 | done v3.17.NEXT — stale or disconnected sources read stale (row and `adapters.evidence`); observations superseded, never deleted |
+| 18.36 | | Detect disagreements between manual documentation and observed integration data. | 118.24 | done v3.17.NEXT — `adapters.conflicts.detect` (answer and source disagreements) |
+| 18.37 | | Create review tasks when conflicting information exists. | 118.24 | done v3.17.NEXT — `ObservationConflict` review tasks, resolved with `threat_verify_controls`, audited |
+| 18.38 | | Use read-only integrations by default. | 118.24 | done v3.17.NEXT — adapters only read stored data; nothing is written to an integration |
 
 ## 19. Findings And Remediation
 

@@ -342,7 +342,7 @@ for always-on module switches.
 | Daily, weekly and monthly snapshots, then evidence retention (`threat_exposure_snapshots`, every 6 hours, each kind once a day) | 118.18 |
 | Automated findings (`threat_exposure_findings`, hourly; needs "Automated findings") | 118.17 |
 | Exception expiry and review reminders (`threat_exposure_maintenance`, every 6 hours) | 118.22 |
-| Adapter synchronization | 118.24 |
+| Integration adapters (`threat_exposure_adapters`, every 3 hours; needs "Integration adapters", off by default) | 118.24 |
 | Advisory correlation | 118.25 |
 
 `manage.py threat_exposure_maintenance` (foundation, scheduled by 118.22) expires risk decisions past their date and
@@ -485,6 +485,8 @@ sends the reminders (section 14), and expires approved assessments (118.15). It 
 | `core 0145_threat_exposure_findings_snapshot_tasks` | Scheduler task types `threat_exposure_findings` and `threat_exposure_snapshots` (118.17, 118.18) |
 | `threat_exposure 0008_reports` | `ThreatReport`: generated reports with frozen content, review and release (118.23) |
 | `threat_exposure 0008_scenarios_planner` | `ScoreEngineData` (the engine inputs and model of each customer's latest result) and `RemediationPlan` (saved, projected what-if plans) (118.20, 118.21) |
+| `threat_exposure 0010_adapters` | `AdapterRun` (latest run per customer and adapter) and `ObservationConflict` (118.24) |
+| `core 0148_adapters` | Scheduler task type `threat_exposure_adapters` (118.24) |
 
 Rollback options:
 - **Turn the module off.** This is the supported way to stop it. Everything stays.
@@ -795,3 +797,61 @@ findings with their tickets and projects, and the estimated cost from the findin
 - Access: MSP staff, the "Remediation planning" switch and `threat_view_recommendations`; costs need
   `threat_view_costs`. The Customer 360 "Remediation roadmap" section lists active plans; the overview's "Projected
   risk after remediation" shows the latest active plan, else its empty state.
+
+## 19. Integration adapters, observations and conflicts (118.24)
+
+**Registry** (`threat_exposure/adapters/`). An `Adapter` has a key (the `Observation.adapter_key` it writes), a
+label, what it reads, `observe(org, now)` returning `coverage.capture.Proposal` values and `sources(org, now)`
+returning the source lines (name, last successful sync, connected, stale). Adapters read only data that an
+integration has already stored; they make no outside call and never scan. Most wrap a stage B pre-fill service, and
+reuse its adapter key so the page refresh and the job keep one history:
+
+| Adapter | Wraps / reads |
+|---|---|
+| `identity_local` | `coverage.prefill_identity` (Microsoft 365 / Entra conditional access, MFA coverage) |
+| `cloud_local` | `coverage.prefill_cloud` (tenant settings, Secure Score records) |
+| `endpoint_local` | `coverage.prefill_endpoint` (RMM devices, device management, Entra device compliance, open security alerts; protection states and finding candidates refreshed first) |
+| `email_local` | `coverage.prefill_email` (stored domain checks: SPF, DKIM, DMARC, MTA-STS, DNSSEC) |
+| `website_monitor` | `prefill.certificate_answer` (website monitor certificate checks per external service) |
+| `prefill.backup` | `resilience.backup.suggestions` (backup monitoring jobs, connections, restore tests, plans) |
+| `prefill.monitoring` | `resilience.monitoring.suggestions` (security vendor connections, SIEM endpoints, RMM and backup connections, alert rules, SLA policies) |
+| `network_local` | `network.prefill_proposals` (firewall assets, network configuration backups, VLANs, UniFi) |
+| `remote_access` | `remote_access.detect` and `derive_controls` (RMM software inventory; they write their own rows) |
+| `customer360_security` | Customer 360 `SecurityControl` of each control's `customer360_area` (current verification, else documented configuration; unknown and not applicable are never turned into an answer); a `clientst0r_record` observation with provenance manual |
+
+`SECTION_18` lists every integration of spec section 18 with the adapters that cover it, or labels it planned (no
+data stored: OPNMGR, m0nitor, secure web gateways, vulnerability management, WAF) or partly available (EDR consoles:
+connection health and alerts only; DNS filtering: documented profile only; e-mail security: domain records only).
+The registry page is `/threat-exposure/settings/adapters/` (`threat_manage_scoring` for every customer).
+
+**Writer** (`adapters.runner.apply`). Every value becomes an append-only `Observation` (source, observed time, last
+successful sync, raw and normalized status, confidence, `fresh_until`, evidence reference, `raw_payload.source_connected`);
+an unchanged value adds nothing. A control row is written only when nobody answered it or a pre-fill wrote it and no
+person has touched or confirmed it since, and a synced value of one adapter is never replaced by a documentation value
+of another. `run_customer` runs every adapter in its own savepoint (one failing source keeps its previous data and
+never blocks the others), stores an `AdapterRun` per adapter, runs conflict detection, audits the run and queues a
+recalculation when anything changed. `manage.py threat_exposure_adapters` (scheduler, every 3 hours) runs every active
+customer while the module and "Integration adapters" are on; the status page's "Refresh from integrations" button does
+one customer (`threat_edit_assessments`).
+
+**Freshness and outages (scenario 6).** A stale or disconnected source writes `source_connected=False` on the rows it
+owns and an already expired `fresh_until`. Besides, `adapters.evidence.adjust` (called by `inputs.build_inputs` for each
+row) passes an integration-observed row whose adapter's newest live observation has expired or reports the source
+disconnected with `source_connected=False`, so the engine reads it as stale even before the next run. Old observations
+are superseded, never deleted.
+
+**Conflicts** (`adapters.conflicts`, `ObservationConflict`). The newest live, fresh, connected observation of each
+adapter is compared by class (in place / partly in place / missing or failing) with a person's answer (kind `answer`)
+and with the other adapters (kind `sources`). Unknown, stale and not applicable never conflict. Detection never
+changes the answer. An open conflict caps the evidence confidence of an answer that is not technician-verified at 0.3
+in the engine adapter (its state is unchanged). A holder of `threat_verify_controls` resolves it: keep the answer
+(reason required; the same disagreement is not raised again until the answer or the observation changes) or accept the
+observation (the row takes the observed values, provenance integration observed, and later runs keep it current).
+Each step is audited (`threat_conflict_detected`, `_resolved`, `_cleared`). Conflicts whose sources agree again are
+cleared automatically.
+
+**Pages** (`views_adapters.py`, Customer 360 section "Integration data and conflicts"): adapter status per customer
+(sources with last successful sync, last run, live and stale observation counts), the conflicts list, a conflict
+page with both sides and the resolution form, and a control's evidence history; the identity / endpoint / email /
+cloud control page and the network cell page show open conflicts. Stored rows only; budgets in
+`core/tests/test_page_budgets.py::ThreatAdaptersBudgetTests`.

@@ -24,6 +24,8 @@ SCHEDULED_TASKS = {
     # 118.22: risk decision expiry and reminders (expiry runs whenever the module is on, so an
     # expired acceptance is never kept; reminders need "Risk acceptance"), assessment expiry.
     'threat_exposure_maintenance': ('threat_exposure_maintenance', [], 'risk_acceptance_enabled'),
+    # 118.24: stored integration data -> observations, conflicts (needs "Integration adapters", off by default).
+    'threat_exposure_adapters': ('threat_exposure_adapters', [], 'integration_adapters_enabled'),
 }
 
 
