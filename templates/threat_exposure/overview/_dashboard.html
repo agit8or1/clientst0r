@@ -43,11 +43,19 @@ Higher score = more risk; band colours always carry a text label.
       {% elif d.severity %}
         <p class="te-empty mb-0"><i class="fas fa-circle-check" aria-hidden="true"></i><span>No open findings.</span></p>
       {% else %}
-        <p class="te-empty mb-0"><i class="fas fa-list-check" aria-hidden="true"></i><span>No findings are recorded yet. The findings lifecycle (roadmap 118.17) creates and tracks them.</span></p>
+        <p class="te-empty mb-0"><i class="fas fa-list-check" aria-hidden="true"></i><span>No findings are recorded yet. They are created from control gaps when "Automated findings" is on, or added on the Findings page.</span></p>
       {% endif %}
       <hr class="my-2">
       <h4 class="te-eyebrow">Remediation progress</h4>
-      <p class="te-empty mb-0"><i class="fas fa-bars-progress" aria-hidden="true"></i><span>Available in a later release: remediation progress is measured from the findings lifecycle (roadmap 118.17).</span></p>
+      {% if d.remediation and d.remediation.total %}
+        <div class="te-meter" role="img" aria-label="{{ d.remediation.remediated }} of {{ d.remediation.total }} findings remediated">
+          <span class="te-meter__track"><span class="te-meter__fill" style="width: {{ d.remediation.pct|stringformat:'.1f' }}%"></span></span>
+          <span class="te-meter__v">{{ d.remediation.pct|floatformat:0 }}%</span>
+        </div>
+        <p class="te-sub mb-0"><strong class="te-num">{{ d.remediation.remediated }}</strong> of {{ d.remediation.total }} remediated · {{ d.remediation.open }} open{% if d.remediation.overdue %} · <strong>{{ d.remediation.overdue }} overdue</strong>{% endif %}</p>
+      {% else %}
+        <p class="te-empty mb-0"><i class="fas fa-bars-progress" aria-hidden="true"></i><span>No findings to remediate yet.</span></p>
+      {% endif %}
     </div>
   </section>
 
