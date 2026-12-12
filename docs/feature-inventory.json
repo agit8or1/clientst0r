@@ -7088,7 +7088,7 @@
     "threat_exposure/adapters/conflicts.py",
     "threat_exposure/adapters/evidence.py",
     "threat_exposure/models/adapters.py",
-    "threat_exposure/migrations/0009_adapters.py",
+    "threat_exposure/migrations/0010_adapters.py",
     "core/migrations/0148_adapters.py",
     "threat_exposure/management/commands/threat_exposure_adapters.py",
     "threat_exposure/views_adapters.py",
