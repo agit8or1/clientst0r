@@ -1,0 +1,60 @@
+{# The controls of the area, per category and group, with the category-level not-applicable decision. #}
+{% for sec in sections %}
+<section class="card mb-3" aria-labelledby="cat-{{ sec.category }}-h" data-category="{{ sec.category }}">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <h2 class="h6 mb-0 me-auto" id="cat-{{ sec.category }}-h">{{ sec.label }}{% if not sec.scored %} <span class="text-muted small">(not weighted: changes applicability, required controls and review frequency)</span>{% endif %}</h2>
+    {% if sec.decision %}
+      {% if sec.decision.status == 'approved' %}<span class="ui-badge ui-badge--neutral">Category not applicable (approved by {{ sec.decision.decided_by.get_username|default:'—' }})</span>
+      {% else %}<span class="ui-badge ui-badge--warn">Not applicable requested; awaiting approval</span>{% endif %}
+    {% endif %}
+  </div>
+  {% if sec.scored %}
+  <div class="card-body border-bottom py-2 small">
+    {% if sec.decision %}
+      <p class="mb-1"><strong>Justification:</strong> {{ sec.decision.justification }} <span class="text-muted">— requested by {{ sec.decision.requested_by.get_username|default:'—' }}</span></p>
+      <form method="post" action="{% url 'threat_exposure:resilience_category_na' org.pk area sec.category %}" class="d-flex flex-wrap gap-2">{% csrf_token %}
+        <input type="hidden" name="decision_id" value="{{ sec.decision.pk }}">
+        {% if sec.decision.status == 'pending' and can_approve_na %}
+          <button class="btn btn-sm btn-outline-secondary" name="action" value="approve">Approve</button>
+          <button class="btn btn-sm btn-outline-secondary" name="action" value="reject">Reject</button>
+        {% endif %}
+        {% if can_edit %}<button class="btn btn-sm btn-outline-secondary" name="action" value="revoke">Revoke</button>{% endif %}
+      </form>
+    {% elif can_edit %}
+      <details><summary>Mark the whole category not applicable</summary>
+        <form method="post" action="{% url 'threat_exposure:resilience_category_na' org.pk area sec.category %}" class="mt-2">{% csrf_token %}
+          <input type="hidden" name="action" value="request">
+          <label class="form-label" for="na-{{ sec.category }}">Justification (another person with the approve-exceptions permission must approve it)</label>
+          <textarea class="form-control mb-2" name="justification" id="na-{{ sec.category }}" rows="2" required></textarea>
+          <button type="submit" class="btn btn-sm btn-outline-secondary">Request not applicable</button>
+        </form>
+      </details>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <caption class="visually-hidden">{{ sec.label }} controls</caption>
+      <thead><tr><th scope="col">Control</th><th scope="col">Scope</th><th scope="col">State</th><th scope="col">Source</th><th scope="col">Pre-fill from existing records</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      {% for grp in sec.groups %}
+      <tbody>
+        <tr class="table-light"><th scope="rowgroup" colspan="6" class="small">{{ grp.group }}</th></tr>
+        {% for row in grp.rows %}
+        <tr data-control="{{ row.control.key }}" data-scope="{{ row.scope_param }}" data-state="{{ row.display_state }}">
+          <th scope="row" class="fw-normal">{{ row.control.title }}{% if row.control.critical_override %} <span class="ui-badge ui-badge--danger" title="A confirmed failure triggers a critical override">Critical override</span>{% endif %}
+            {% if row.inapplicable_reason %}<div class="small text-muted">Profile says not applicable: {{ row.inapplicable_reason }} is false</div>{% endif %}</th>
+          <td class="small">{{ row.scope_label }}</td>
+          <td class="small"><span class="ui-badge ui-badge--{{ row.tone }}">{{ row.state_label }}</span>
+            {% if row.assessment.coverage_denominator %}<div class="text-muted">{{ row.assessment.coverage_numerator }} of {{ row.assessment.coverage_denominator }}</div>{% endif %}</td>
+          <td class="small">{% if row.assessment %}{{ row.provenance_label }}{% if row.assessment.observed_at %}<div class="text-muted">{{ row.assessment.observed_at|date:"Y-m-d" }}</div>{% endif %}{% if row.assessment.source_connected is False %}<div><span class="ui-badge ui-badge--warn">Source disconnected</span></div>{% endif %}{% else %}<span class="text-muted">Not recorded</span>{% endif %}</td>
+          <td class="small">{% if row.suggestion %}<span class="ui-badge ui-badge--{{ row.suggestion.tone }}">{{ row.suggestion.state_label }}</span>{% if row.suggestion.is_stale %} <span class="ui-badge ui-badge--warn">Stale source</span>{% endif %}
+            <div class="text-muted">{{ row.suggestion.summary }}</div>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:resilience_control_edit' org.pk area row.control.key %}?scope={{ row.scope_param }}">{% if can_edit %}Edit{% else %}View{% endif %}<span class="visually-hidden"> {{ row.control.title }}, {{ row.scope_label }}</span></a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+</section>
+{% endfor %}

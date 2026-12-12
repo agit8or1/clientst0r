@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Monitoring and incident response - {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/resilience/_area_nav.html" %}
+{% page_header title="Monitoring and incident response" icon="fas fa-satellite-dish" %}
+{% ph_subtitle %}{{ org.name }}: monitoring sources and their freshness, incident records and timelines, and the monitoring controls.{% end_ph_subtitle %}
+  {% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:incident_new' org.pk %}">Record an incident</a>{% endif %}
+{% endpage_header %}
+{% if active_compromise %}<div class="alert alert-danger" role="alert"><strong>Active confirmed compromise.</strong> An unresolved confirmed compromise sets the risk score to its critical floor (100) until the incident is resolved. Accepting a risk never removes it.</div>{% endif %}
+{% include "threat_exposure/resilience/_summary.html" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-xl-5">
+    <section class="card h-100" aria-labelledby="src-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="src-h">Monitoring sources</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for label, items in sources %}
+          {% for name, connected, contact, src in items %}
+          <li class="list-group-item d-flex gap-2 align-items-center" data-source="{{ src.type }}-{{ src.id }}"><span class="me-auto">{{ label }}: {{ name }}</span>
+            {% if connected %}<span class="ui-badge ui-badge--done">Reporting</span>{% else %}<span class="ui-badge ui-badge--warn">Stale</span>{% endif %}
+            <span class="text-muted">{% if contact %}{{ contact|date:"Y-m-d H:i" }}{% else %}never{% endif %}</span></li>
+          {% endfor %}
+        {% empty %}<li class="list-group-item text-muted">No monitoring source is configured for this customer in Clientst0r.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+  <div class="col-12 col-xl-7">
+    <section class="card h-100" aria-labelledby="inc-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="inc-h">Incidents</h2></div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <caption class="visually-hidden">Incident records</caption>
+          <thead><tr><th scope="col">Incident</th><th scope="col">Status</th><th scope="col">Compromise</th><th scope="col">Timeline</th></tr></thead>
+          <tbody>
+          {% for r in incidents %}
+            <tr data-incident="{{ r.pk }}"><th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:incident_detail' org.pk r.pk %}">{{ r.display_title }}</a>
+              <div class="small text-muted">{{ r.get_severity_display }}{% if r.security_incident_id %} · linked security incident{% else %} · recorded here{% endif %}</div></th>
+              <td class="small">{{ r.effective_status|capfirst }}</td>
+              <td class="small">{% if r.triggers_active_compromise %}<span class="ui-badge ui-badge--danger">Confirmed, unresolved</span>{% elif r.confirmed_compromise %}<span class="ui-badge ui-badge--neutral">Confirmed, resolved</span>{% else %}<span class="ui-badge ui-badge--neutral">Not confirmed</span>{% endif %}</td>
+              <td class="small">{{ r.timeline.all|length }} event{{ r.timeline.all|length|pluralize }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="small text-muted">No incident records.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if unlinked %}
+      <div class="card-body border-top small">
+        <p class="mb-1">Open security incidents not yet linked (they raise likelihood but never count as a confirmed compromise until linked and confirmed):</p>
+        <ul class="mb-0">{% for si in unlinked %}<li data-unlinked="{{ si.pk }}">{{ si.title }} <span class="text-muted">({{ si.get_status_display }}, {{ si.get_severity_display }})</span>{% if can_edit %} · <a href="{% url 'threat_exposure:incident_new' org.pk %}?security_incident={{ si.pk }}">Link</a>{% endif %}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+{% include "threat_exposure/resilience/_controls.html" %}
+{% endblock %}

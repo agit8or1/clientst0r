@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ control.title }} - {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/resilience/_area_nav.html" %}
+{% page_header title=control.title icon=area_conf.icon %}
+{% ph_subtitle %}{{ org.name }} · {{ scope_label }} · {{ control.group }}{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:'|add:area|add:'_home' org.pk %}">Back</a>
+{% endpage_header %}
+<div class="row g-3">
+  <div class="col-12 col-lg-8">
+    <section class="card" aria-labelledby="ans-h">
+      <div class="card-header d-flex gap-2 align-items-center"><h2 class="h6 mb-0 me-auto" id="ans-h">Answer</h2>
+        <span class="ui-badge ui-badge--{{ state_tone }}">Now: {% if assessment %}{{ assessment.get_state_display }}{% if assessment.display_state == 'stale' %} (stale){% endif %}{% else %}Unknown{% endif %}</span></div>
+      <div class="card-body">
+        {% if control.guidance or control.description %}<p class="small text-muted">{{ control.description }} {{ control.guidance }}</p>{% endif %}
+        {% if inapplicable_reason %}<p class="small"><span class="ui-badge ui-badge--neutral">Profile</span> {{ inapplicable_reason }} is recorded as false, so this control does not apply. Record it as not applicable with a justification if that is right.</p>{% endif %}
+        <p class="small">Unknown is always allowed and is never counted as secure. Not applicable needs a justification.</p>
+        {% if can_edit %}
+        <form method="post" novalidate>{% csrf_token %}
+          <input type="hidden" name="scope" value="{{ scope_param }}">
+          {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="row g-3">
+            {% include "threat_exposure/resilience/_field.html" with f=form.state %}
+            {% include "threat_exposure/resilience/_field.html" with f=form.evidence_source %}
+            {% if form.coverage_numerator %}{% include "threat_exposure/resilience/_field.html" with f=form.coverage_numerator %}{% include "threat_exposure/resilience/_field.html" with f=form.coverage_denominator %}{% endif %}
+            {% if form.interval_days %}{% include "threat_exposure/resilience/_field.html" with f=form.interval_days %}{% endif %}
+            {% include "threat_exposure/resilience/_field.html" with f=form.observed_at %}
+            {% if form.protection_states %}<div class="col-12"><fieldset><legend class="form-label">{{ form.protection_states.label }}</legend>{{ form.protection_states }}</fieldset></div>{% endif %}
+            {% include "threat_exposure/resilience/_field.html" with f=form.evidence_summary col='col-12' %}
+            {% include "threat_exposure/resilience/_field.html" with f=form.justification col='col-12' %}
+            {% include "threat_exposure/resilience/_field.html" with f=form.notes col='col-12' %}
+            {% if form.verify %}{% include "threat_exposure/resilience/_field.html" with f=form.verify col='col-12' %}{% endif %}
+          </div>
+          <button type="submit" class="btn btn-primary mt-3">Save</button>
+        </form>
+        {% else %}
+          <dl class="row small mb-0">
+            <dt class="col-sm-4">State</dt><dd class="col-sm-8">{% if assessment %}{{ assessment.get_state_display }}{% else %}Unknown{% endif %}</dd>
+            <dt class="col-sm-4">Evidence</dt><dd class="col-sm-8">{{ assessment.evidence_summary|default:'—' }}</dd>
+          </dl>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-lg-4">
+    <section class="card mb-3" aria-labelledby="pf-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="pf-h">From existing records</h2></div>
+      <div class="card-body small">
+        {% if suggestion %}
+          <p class="mb-1"><span class="ui-badge ui-badge--{{ suggestion.tone }}">{{ suggestion.state_label }}</span> {{ suggestion.provenance_label }}{% if suggestion.is_stale %} <span class="ui-badge ui-badge--warn">Stale source</span>{% endif %}</p>
+          <p class="mb-1">{{ suggestion.summary }}</p>
+          {% if suggestion.observed_at %}<p class="text-muted mb-1">Last data {{ suggestion.observed_at|date:"Y-m-d H:i" }}</p>{% endif %}
+          <ul class="mb-0">{% for s in suggestion.sources|slice:":8" %}<li>{{ s.label }}</li>{% endfor %}</ul>
+        {% else %}<p class="mb-0 text-muted">Nothing in Clientst0r answers this control; it stays unknown until someone records it.</p>{% endif %}
+      </div>
+    </section>
+    <section class="card" aria-labelledby="hist-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="hist-h">Evidence history</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for o in history %}<li class="list-group-item">{{ o.get_source_display }} · {{ o.observed_at|date:"Y-m-d H:i" }} · {{ o.get_normalized_status_display }}{% if o.superseded_by_id %} <span class="text-muted">(superseded)</span>{% endif %}{% if o.note %}<div class="text-muted">{{ o.note|truncatechars:160 }}</div>{% endif %}</li>
+        {% empty %}<li class="list-group-item text-muted">No evidence recorded.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

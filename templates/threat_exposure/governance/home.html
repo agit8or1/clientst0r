@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Physical, third-party, human risk and governance - {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/resilience/_area_nav.html" %}
+{% page_header title="Physical, third-party, human risk and governance" icon="fas fa-landmark" %}
+{% ph_subtitle %}{{ org.name }}. Governance is not weighted: it decides which controls apply, which become required and how often the customer is reassessed.{% end_ph_subtitle %}
+{% endpage_header %}
+{% include "threat_exposure/resilience/_summary.html" %}
+<section class="card mb-3" aria-labelledby="gf-h" data-te-governance>
+  <div class="card-header"><h2 class="h6 mb-0" id="gf-h">Governance factors</h2></div>
+  <div class="card-body small">
+    <dl class="row mb-0">
+      <dt class="col-sm-4">Review interval</dt><dd class="col-sm-8" data-review-days="{{ factors.review_interval_days }}">Every {{ factors.review_interval_days }} days <span class="text-muted">({{ factors.review_reasons|join:"; " }})</span></dd>
+      <dt class="col-sm-4">Next review due</dt><dd class="col-sm-8">{% if factors.next_review_due %}{{ factors.next_review_due|date:"Y-m-d" }}{% else %}No completed assessment yet{% endif %}</dd>
+      <dt class="col-sm-4">Regulated</dt><dd class="col-sm-8">{% if factors.regulated %}Yes{% if factors.regulations %}: {{ factors.regulations|join:", " }}{% endif %}{% else %}Unknown{% endif %}</dd>
+      <dt class="col-sm-4">Cyber insurance</dt><dd class="col-sm-8">{% if factors.cyber_insurance is None %}Unknown{% elif factors.cyber_insurance %}Yes{% if factors.insurance_renewal %}, renews {{ factors.insurance_renewal|date:"Y-m-d" }}{% endif %}{% else %}No{% endif %}</dd>
+      <dt class="col-sm-4">Data sensitivity floor</dt><dd class="col-sm-8">{% if factors.data_sensitivity_floor %}{{ factors.data_sensitivity_floor }} of 5 (regulated data classes present){% else %}None{% endif %}</dd>
+      <dt class="col-sm-4">Applicability</dt><dd class="col-sm-8">{% for label, value in fact_rows %}{{ label }}: {% if value is None %}unknown{% elif value %}yes{% else %}no{% endif %}{% if not forloop.last %}; {% endif %}{% empty %}Nothing established from records yet; every control stays applicable.{% endfor %}</dd>
+      <dt class="col-sm-4">Required controls</dt><dd class="col-sm-8">{{ factors.required_controls|length }}{% if factors.required_controls %} <span class="text-muted">(from the industry template, the Customer 360 security requirements, regulation and insurance)</span>{% endif %}</dd>
+    </dl>
+  </div>
+</section>
+{% include "threat_exposure/resilience/_controls.html" %}
+{% endblock %}

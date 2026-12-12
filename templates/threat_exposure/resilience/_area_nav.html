@@ -1,0 +1,13 @@
+{# Breadcrumb and the three area pages of 118.12-118.14. #}
+<nav aria-label="Breadcrumb" class="mb-2">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>
+    <li class="breadcrumb-item">Threat &amp; Exposure</li>
+    <li class="breadcrumb-item active" aria-current="page">{{ area_conf.title }}</li>
+  </ol>
+</nav>
+<ul class="nav nav-pills nav-sm mb-3" aria-label="Assessment areas">
+  <li class="nav-item"><a class="nav-link{% if area == 'backup' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:backup_home' org.pk %}">Backup and recovery</a></li>
+  <li class="nav-item"><a class="nav-link{% if area == 'monitoring' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:monitoring_home' org.pk %}">Monitoring and incidents</a></li>
+  <li class="nav-item"><a class="nav-link{% if area == 'governance' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:governance_home' org.pk %}">Physical, third-party, human risk, governance</a></li>
+</ul>

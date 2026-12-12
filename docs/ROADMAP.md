@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.1%** | 1033 complete, 5 substantial, 7 partial, 0 early, 37 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.0%** | 1039 of 1082 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **96.4%** | 1036 complete, 5 substantial, 7 partial, 0 early, 34 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.3%** | 1042 of 1082 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **82.1%** | 888 of 1082 features implemented, tested and without a known gap |
 
 1082 current features counted; 146 future and 3 withdrawn features are excluded (1231 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 287 | 86.8% | 87.1% | 76.0% |
+| Security | 287 | 87.9% | 88.2% | 76.0% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4559,9 +4559,9 @@ specification, the architecture review and the requirement checklist:
 - **118.9 Remote access inventory** *(planned)*
 - **118.10 Email security** *(planned)*
 - **118.11 Cloud, SaaS and data protection** *(planned)*
-- **118.12 Backup and disaster recovery** *(planned)*
-- **118.13 Monitoring and incident response, incident timelines** *(planned)*
-- **118.14 Physical, third-party, human risk and governance** *(planned)*
+- **118.12 Backup and disaster recovery** *(shipped v3.17.NEXT — `/threat-exposure/<customer>/backup/`: every critical system and application (servers, DR plan systems, assets critical services depend on, critical services and criticality ratings) with coverage, last backup job and last restore test side by side with source and age, RPO / RTO, recoverable yes / no / unknown; per-system answers in `BackupSystemRecord`; every listed item captured as a control with unknown always allowed and not applicable only with a justification; pre-fill from backup monitoring, Customer 360 backup and DR plans, restore tests and network configuration backups, with stale or disconnected sources never read as healthy; uncovered systems and recovery gaps listed; one confirmed unrecoverable critical system maps to the `no_recoverable_backups_critical` override; category not applicable needs a second person's approval; every save audited. Remaining: per-system scopes are rolled up into customer-wide controls (no per-system engine scope yet), the background recalculation on edit and the Customer 360 link come with 118.16, the adapter wiring with 118.24; Microsoft 365 and SaaS backups have no source records to pre-fill from)*
+- **118.13 Monitoring and incident response, incident timelines** *(shipped v3.17.NEXT — `/threat-exposure/<customer>/monitoring/`: every listed item captured as a control; pre-fill from security vendor connections, SIEM webhook endpoints, RMM and backup monitoring connections (freshness shown, stale sources never healthy), security alert rules and incident SLA policies; incident records link an existing security incident (title, severity and status read from it, never copied) or record a standalone one, and link affected applications, assets, controls, findings, tickets and before / after risk snapshots; a confirmed compromise needs `threat_verify_controls` and evidence, and while unresolved triggers the `active_compromise` override (floor 100) through `threat_exposure.resilience.engine_incidents`; timelines hold the 14 milestones, each confirmed, estimated or unverified with its evidence source, derived from the security incident without duplicates, with elapsed times labelled confirmed or estimate; every save audited. Remaining: the adapter wiring (118.24) and the Customer 360 link and background recalculation (118.16))*
+- **118.14 Physical, third-party, human risk and governance** *(shipped v3.17.NEXT — `/threat-exposure/<customer>/governance/`: every listed item captured as a control, physical items per location; pre-fill from Customer 360 door access and video systems, vendor accounts with their verification state (116.41) and contract terms, the business profile's cyber insurance, compliance enrolment, security assessments and exceptions, the DR plan's continuity document and the support policy's change approval rules; `threat_exposure.resilience.governance_factors` exposes applicability facts, regulated and insured status, the review interval with its reasons and next due date, required controls and a data sensitivity floor for the adapter (contract in docs/threat_exposure/ARCHITECTURE.md section 3); category not applicable needs a second person's approval. Remaining: Clientst0r holds no training completion, phishing simulation or policy acknowledgement records, so those stay manual; the adapter applies the factors with 118.24)*
 - **118.15 Assessment wizard, questionnaires and portal responses** *(planned)* — runs inside customer onboarding (the existing `onboarding/` flow and Customer 360 setup): asks the profile and assessment questions conditionally, pre-fills from existing records (and from AI suggestions when OPTIONAL AI is on), can be saved partly and finished later; every profile and assessment item stays editable at any time from the customer's Customer 360 profile, each edit audited, recalculated in the background and recorded in history as a posture change.
 - **118.16 Customer 360 risk section, overview summary and visuals** *(planned)*
 - **118.17 Findings and remediation lifecycle with ticket, project and quote actions** *(planned)*

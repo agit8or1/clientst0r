@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Incident record - {{ org.name }}{% endblock %}
+{% block content %}
+{% with area='monitoring' %}{% include "threat_exposure/resilience/_area_nav.html" %}{% endwith %}
+{% page_header title=record.display_title|default:"Record an incident" icon="fas fa-satellite-dish" %}
+{% ph_subtitle %}{{ org.name }}. Link the security incident when there is one: its title, severity and status are read from it, never copied.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% if record %}{% url 'threat_exposure:incident_detail' org.pk record.pk %}{% else %}{% url 'threat_exposure:monitoring_home' org.pk %}{% endif %}">Back</a>
+{% endpage_header %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <fieldset class="card mb-3" {% if not can_edit %}disabled{% endif %}>
+    <legend class="card-header h6 mb-0">Incident</legend>
+    <div class="card-body row g-3">
+      {% include "threat_exposure/resilience/_field.html" with f=form.security_incident col='col-12' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.title %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.severity col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.status col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.summary col='col-12' %}
+    </div>
+  </fieldset>
+  <fieldset class="card mb-3" {% if not can_edit %}disabled{% endif %}>
+    <legend class="card-header h6 mb-0">Compromise</legend>
+    <div class="card-body row g-3">
+      <p class="small mb-0 col-12">An unresolved confirmed compromise sets the risk score to its critical floor (100). Confirm only with evidence.</p>
+      {% include "threat_exposure/resilience/_field.html" with f=form.confirmed_compromise col='col-12' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.compromise_evidence col='col-12' %}
+    </div>
+  </fieldset>
+  <fieldset class="card mb-3" {% if not can_edit %}disabled{% endif %}>
+    <legend class="card-header h6 mb-0">Affected records and change in risk</legend>
+    <div class="card-body row g-3">
+      {% include "threat_exposure/resilience/_field.html" with f=form.applications %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.assets %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.controls %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.findings %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.tickets %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.risk_snapshots %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.risk_change_note col='col-12' %}
+    </div>
+  </fieldset>
+  {% if can_edit %}<button type="submit" class="btn btn-primary">Save</button>{% endif %}
+</form>
+{% endblock %}
