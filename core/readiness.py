@@ -2,7 +2,8 @@
 and one composite list of what a new install still needs.
 
 Default password
-    install.sh creates ``admin`` with the password ``ChangeMe123!``. Checking
+    Before v3.17.895 install.sh created ``admin`` with a published password
+    (accounts.default_password, now refused at sign-in). Checking
     a password costs a deliberate hash, so it is never done per request on its
     own: the result is stored per superuser together with a fingerprint of the
     stored hash (``ReadinessResult`` key ``default_password:<id>``, plus a cache
@@ -30,7 +31,11 @@ from django.utils import timezone
 
 logger = logging.getLogger('core')
 
-INSTALLER_PASSWORD = 'ChangeMe123!'
+# The former published installer password (accounts.default_password); sign-in with it is refused
+# since v3.17.895, so this check now finds accounts that must be reset from the server shell.
+from accounts.default_password import PUBLISHED_PASSWORDS as _PUBLISHED  # noqa: E402
+
+INSTALLER_PASSWORD = _PUBLISHED[0]
 SCHEDULER_STALE_MINUTES = 30
 _CACHE_PREFIX = 'readiness:defpw:'
 
@@ -71,7 +76,7 @@ def default_password_in_use(user):
         in_use = bool(row.data.get('in_use'))
     else:
         # No setter: a hasher upgrade must not rewrite the password here.
-        in_use = check_password(INSTALLER_PASSWORD, user.password)
+        in_use = any(check_password(p, user.password) for p in _PUBLISHED)
         ReadinessResult.objects.update_or_create(
             key=key, defaults={'data': {'fingerprint': fp, 'in_use': in_use}})
     cache.set(ck, (fp, in_use), 3600)

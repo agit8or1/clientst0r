@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.6%** | 1055 complete, 6 substantial, 9 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.6%** | 1064 of 1090 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **81.9%** | 893 of 1090 features implemented, tested and without a known gap |
+| **Development completion** | **97.6%** | 1056 complete, 6 substantial, 9 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.6%** | 1065 of 1091 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **81.9%** | 894 of 1091 features implemented, tested and without a known gap |
 
-1090 current features counted; 146 future and 3 withdrawn features are excluded (1239 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1091 current features counted; 146 future and 3 withdrawn features are excluded (1240 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 295 | 92.5% | 93.2% | 75.6% |
+| Security | 296 | 92.6% | 93.2% | 75.7% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1612,6 +1612,7 @@ reconciling every historical review against the code):**
   unrestricted keys move to granular scopes through a reviewed, audited workflow instead of a silent revoke, with
   an optional retirement date.
 - **51.95 Vulnerability remediation tickets and the Threat & Exposure export stay within the customer** *(shipped v3.17.NEXT — `Vulnerability.create_remediation_ticket` lists only the target customer's affected assets (a global vulnerability matched assets at every customer and named them, with their customer, in one customer's ticket) and returns the open ticket for the same vulnerability and customer instead of creating another; the Threat & Exposure dashboard CSV export writes through `core.csv_safe`, so user-entered names cannot inject spreadsheet formulas. Found by the Phase 119 audit)*
+- **51.99 No shared default administrator password** *(shipped v3.17.NEXT — `install.sh` creates `admin` with a random 24-character password, printed once and saved nowhere; before, every install got the same password, printed by the installer and written in the install docs. Sign-in with that former published password, or the example value the Docker guide showed, is refused on every path (staff, portal, mobile API, Connect) by `accounts.default_password.RefusePublishedPasswordBackend`, with a message naming the shell reset (`manage.py changepassword`); a password validator stops it being set again. The readiness check and system warning (96.1) now say how to reset. Extends 96.1)*
 
 </details>
 

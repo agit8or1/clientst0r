@@ -388,12 +388,16 @@ AUTH_PASSWORD_VALIDATORS = [
     # (or PASSWORD_MIN_LENGTH / PASSWORD_REQUIRE_SPECIAL in the environment).
     {'NAME': 'core.security_policy.SystemPasswordPolicyValidator'},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'accounts.default_password.PublishedPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
 # Authentication backends
 AUTHENTICATION_BACKENDS = [
     'axes.backends.AxesStandaloneBackend',
+    # Refuses the password install.sh published before v3.17.895, on every sign-in path
+    # (accounts/default_password.py). Second, so Axes lockouts still apply.
+    'accounts.default_password.RefusePublishedPasswordBackend',
     'accounts.azure_auth.AzureADBackend',  # Azure AD SSO
     'django.contrib.auth.backends.ModelBackend',
     # LDAP / Active Directory sign-in. Optional and off by default; configured

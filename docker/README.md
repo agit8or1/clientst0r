@@ -35,7 +35,8 @@ API_KEY_SECRET=your-api-secret-here
 
 # Superuser (optional, for initial setup)
 DJANGO_SUPERUSER_USERNAME=admin
-DJANGO_SUPERUSER_PASSWORD=secure-admin-password
+# Generate one, e.g. `openssl rand -base64 24`. Published example values are refused at sign-in.
+DJANGO_SUPERUSER_PASSWORD=
 DJANGO_SUPERUSER_EMAIL=admin@example.com
 
 # Ports
