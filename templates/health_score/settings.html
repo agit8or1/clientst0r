@@ -14,6 +14,13 @@
         <div class="col-auto"><label class="form-label" for="warn_threshold">At risk below</label>
             <input class="form-control" id="warn_threshold" name="warn_threshold" type="number" min="0" max="100" value="{{ config.warn_threshold }}"></div>
     </div>
+    <div class="card card-body mb-3">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="include_threat_exposure" name="include_threat_exposure" value="1"{% if config.include_threat_exposure %} checked{% endif %}>
+            <label class="form-check-label" for="include_threat_exposure">Include Threat &amp; Exposure</label>
+        </div>
+        <p class="small text-body-secondary mb-0">Optional. Adds 100 minus the latest stored Threat &amp; Exposure risk score to the Security dimension (a higher risk means a lower health). Insufficient data contributes nothing and is labelled; provisional results are labelled. Turning it on or off is recorded as a methodology change.{% if not threat_available %} Threat &amp; Exposure Assessment is off, so the component has no effect until it is turned on.{% endif %}</p>
+    </div>
     {% for d in dims %}
     <div class="card mb-3">
         <div class="card-header d-flex align-items-center gap-2"><strong class="me-auto">{{ d.label }}</strong>

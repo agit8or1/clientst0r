@@ -99,6 +99,8 @@ SECTION_GROUPS = (
         # 118.24: adapter status per customer and the conflicts list.
         ('integrations', 'Integration data and conflicts', 'fa-plug-circle-check', 'page',
          ('threat_exposure:adapters_status', {})),
+        # 118.25: advisories affecting the customer.
+        ('intel', 'Threat intelligence', 'fa-bug', 'page', ('threat_exposure:intel_customer', {})),
         ('reports', 'Reports', 'fa-file-lines', 'page', ('threat_exposure:reports', {})),  # 118.23
     )),
 )

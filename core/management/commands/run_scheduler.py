@@ -108,6 +108,8 @@ COMMAND_TASKS = {
     'threat_exposure_maintenance': ('threat_exposure_maintenance', []),
     # 118.24: integration adapters (does nothing while the module or its switch is off).
     'threat_exposure_adapters': ('threat_exposure_adapters', []),
+    # 118.25: threat intelligence correlation (does nothing while the module or its switch is off).
+    'threat_exposure_intel': ('threat_exposure_intel', []),
 }
 
 

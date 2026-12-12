@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Advisory store{% endblock %}
+{% block content %}
+{% include "threat_exposure/intel/_nav.html" with crumb="Advisory store" %}
+{% page_header title="Advisory store" icon="fas fa-book-medical" %}
+{% ph_subtitle %}Vendor and CVE advisories correlated with customer inventory. Entered here, imported from a file or copied from the asset vulnerability records; nothing is downloaded.{% end_ph_subtitle %}
+  <a class="btn btn-sm btn-primary" href="{% url 'threat_exposure:intel_advisory_new' %}">Add an advisory</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:intel_affected' %}">Affected customers</a>
+{% endpage_header %}
+{% if not intel_on %}<div class="alert alert-info small" role="status">Threat intelligence is off in the module settings: advisories can be kept here, but they are not correlated or scored until it is turned on.</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-7">
+    <form method="post" enctype="multipart/form-data" action="{% url 'threat_exposure:intel_advisory_import' %}" class="card card-body small h-100">{% csrf_token %}
+      <h2 class="h6">Import from a file</h2>
+      <label class="form-label mb-0" for="{{ import_form.file.id_for_label }}">CSV or JSON file (at most 2 MB)</label>
+      {{ import_form.file }}
+      <p class="form-text mb-2">Columns or keys: <code>key</code> and <code>product</code> (required), <code>title</code>, <code>vendor</code>, <code>affected_versions</code> (e.g. <code>&gt;=2.0, &lt;2.17.1; =1.9</code>, or <code>*</code> for every version), <code>fixed_version</code>, <code>severity</code> (critical, high, medium, low), <code>exploited</code> (yes / no), <code>published</code> and <code>patch_available</code> (YYYY-MM-DD), <code>references</code> (http(s) links separated by spaces or ";"), <code>description</code>, <code>remediation</code>. JSON is a list of objects or <code>{"advisories": [...]}</code>. Existing keys are updated; invalid rows are skipped and listed.</p>
+      <div><button class="btn btn-sm btn-outline-secondary" type="submit">Import</button></div>
+    </form>
+  </div>
+  <div class="col-12 col-lg-5">
+    <form method="post" action="{% url 'threat_exposure:intel_import_vulnerabilities' %}" class="card card-body small h-100">{% csrf_token %}
+      <h2 class="h6">Asset vulnerability records</h2>
+      <p class="mb-2">Copy the CVE records kept under Assets → Vulnerabilities into the store (the scheduled correlation does this too). Their exploited flag is not recorded there; set it here.</p>
+      <div><button class="btn btn-sm btn-outline-secondary" type="submit">Copy now</button></div>
+    </form>
+  </div>
+</div>
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the advisories">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4"><label class="form-label mb-0" for="a-q">Search</label><input class="form-control form-control-sm" id="a-q" name="q" value="{{ q }}"></div>
+    <div class="col-6 col-md-3 form-check ms-2"><input class="form-check-input" type="checkbox" id="a-ex" name="exploited" value="1"{% if exploited %} checked{% endif %}><label class="form-check-label" for="a-ex">Exploited in the wild only</label></div>
+    <div class="col-6 col-md-3 form-check"><input class="form-check-input" type="checkbox" id="a-in" name="inactive" value="1"{% if inactive %} checked{% endif %}><label class="form-check-label" for="a-in">Include inactive</label></div>
+    <div class="col-6 col-md-1"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+  </div>
+</form>
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Advisories, {{ page.paginator.count }} listed</caption>
+      <thead><tr><th scope="col">Advisory</th><th scope="col">Vendor / product</th><th scope="col">Affected versions</th><th scope="col">Severity</th><th scope="col">Published</th><th scope="col">Source</th><th scope="col">Affected matches</th></tr></thead>
+      <tbody>
+      {% for a in rows %}
+      <tr>
+        <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:intel_advisory_edit' a.pk %}">{{ a.key }}</a> · {{ a.title }}{% if a.exploited %} <span class="ui-badge ui-badge--danger">Exploited in the wild</span>{% endif %}{% if not a.is_active %} <span class="ui-badge ui-badge--neutral">Inactive</span>{% endif %}{% if a.organization_id %}<div class="text-muted">Only {{ a.organization.name }}</div>{% endif %}</th>
+        <td>{{ a.vendor|default:"any vendor" }} · {{ a.product }}</td>
+        <td>{{ a.affected_versions|default:"—" }}{% if a.fixed_version %}<div class="text-muted">fixed in {{ a.fixed_version }}</div>{% endif %}</td>
+        <td>{{ a.get_severity_display }}</td>
+        <td>{{ a.published_on|date:"Y-m-d"|default:"—" }}</td>
+        <td>{{ a.get_source_display }}</td>
+        <td>{% if a.affected %}<a href="{% url 'threat_exposure:intel_affected' %}?advisory={{ a.key|urlencode }}">{{ a.affected }}</a>{% else %}0{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">{% include "core/_empty_state.html" with compact=True title="No advisories" text="Add an advisory, import a file or copy the asset vulnerability records." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "threat_exposure/intel/_pages.html" %}
+{% endblock %}

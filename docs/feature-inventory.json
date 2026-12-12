@@ -7119,16 +7119,38 @@
    "title": "Integration adapter architecture, observations and conflict detection"
   },
   "118.25": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/intel.py",
+    "threat_exposure/models/intel.py",
+    "threat_exposure/migrations/0011_intel.py",
+    "core/migrations/0149_intel.py",
+    "threat_exposure/views_intel.py",
+    "threat_exposure/urls_intel.py",
+    "threat_exposure/forms_intel.py",
+    "threat_exposure/inputs.py",
+    "threat_exposure/dashboard_queries.py",
+    "threat_exposure/management/commands/threat_exposure_intel.py",
+    "templates/threat_exposure/intel/customer.html",
+    "templates/threat_exposure/intel/affected.html",
+    "templates/threat_exposure/intel/advisories.html"
+   ],
+   "implementation_note": "substantial — advisory store (manual, CSV / JSON import, copied from assets.Vulnerability), correlation with stored inventory (external services, assets, RMM software; stale or disconnected data never not affected) with the eight section 17 statuses, confidence and evidence; technician statuses (audited, kept until the version changes); findings sharing the engine dedup key; engine input through inputs.INTEL_SOURCES (existing kev_internet_facing override); scheduled manage.py threat_exposure_intel queues recalculations; Customer 360 section, MSP-wide affected report and the dashboard new-advisories query; switch off by default. Not done: no advisory feed download (none exists to reuse), no vulnerability management integration, endpoint protection states not shown as existing protections.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "No advisory feed is downloaded (by design until an integration provides one); no vulnerability management integration; endpoint protection states not shown as existing protections; not yet verified by hand in a browser.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_intel.py::VersionTests",
+    "threat_exposure/tests/test_intel.py::CorrelationTests",
+    "threat_exposure/tests/test_intel.py::EngineHookTests",
+    "threat_exposure/tests/test_intel.py::DashboardWidgetTests",
+    "threat_exposure/tests/test_intel.py::ImportTests",
+    "threat_exposure/tests/test_intel.py::ViewTests",
+    "core/tests/test_page_budgets.py::ThreatIntelBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Threat intelligence correlation"
   },
   "118.26": {
@@ -7158,16 +7180,32 @@
    "title": "OPTIONAL AI assistance"
   },
   "118.27": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/health_component.py",
+    "threat_exposure/apps.py",
+    "health_score/registry.py",
+    "health_score/scoring.py",
+    "health_score/models.py",
+    "health_score/migrations/0002_threat_exposure_component.py",
+    "health_score/views.py",
+    "health_score/present.py",
+    "health_score/permissions.py",
+    "health_score/portal_views.py",
+    "templates/health_score/settings.html",
+    "templates/health_score/client_detail.html"
+   ],
+   "implementation_note": "complete — optional Security-dimension signal (HealthScoreConfig.include_threat_exposure, off by default) reading the latest stored ScoreResult (100 - final score; insufficient data unknown and labelled, provisional labelled, stale after 45 days); left out while off or while the module is off; on/off audited and shown as a methodology change between snapshots; hidden without threat_view_scores and from the portal.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Not yet verified by hand in a browser.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "health_score/tests_threat_exposure.py::ComponentTests",
+    "health_score/tests_threat_exposure.py::SettingsTests"
+   ],
+   "testing": "automated",
    "title": "Optional contribution to the customer health score"
   },
   "118.28": {

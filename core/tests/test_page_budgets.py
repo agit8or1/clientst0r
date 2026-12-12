@@ -1185,3 +1185,60 @@ class ThreatAdaptersBudgetTests(PageBudgetBase):
         self.conflicts(org, 9)
         self.conflicts(self.orgs[1], 4)
         self.assertEqual(self.counts(user, org, c), few)
+
+
+# 118.25: the threat intelligence pages (advisories affecting a customer, the
+# MSP-wide affected customer report, the advisory store), (superuser, MSP
+# technician), module and "Threat intelligence" on, stored matches only. The
+# count is fixed whatever the number of advisories and matches. Measured
+# 2026-12-12: 15/18, 13/16 and 12/15.
+THREAT_INTEL_BUDGETS = {
+    'threat_exposure:intel_customer': (18, 21),
+    'threat_exposure:intel_affected': (16, 19),
+    'threat_exposure:intel_advisories': (15, 18),
+}
+
+
+class ThreatIntelBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.save()
+
+    def matches(self, org, n):
+        from threat_exposure import intel
+        from threat_exposure.models import Advisory, ExternalService
+        start = Advisory.objects.count()
+        for i in range(n):
+            Advisory.objects.create(key=f'BUDGET-{start + i}', title='Budget', product=f'Budget App {start + i}',
+                                    affected_versions='<2', exploited=bool(i % 2),
+                                    references=['https://example.invalid/a'])
+            ExternalService.objects.create(organization=org, name=f'Budget App {start + i}', app_version='1.0')
+        intel.correlate_org(org)
+
+    def counts(self, user, org):
+        self.login(user, org)
+        out = {}
+        for name in THREAT_INTEL_BUDGETS:
+            args = [org.pk] if name.endswith('customer') else []
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_intel_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        org = self.orgs[0]
+        self.matches(org, 3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_intel_tech', orgs=[org]))):
+            few = self.counts(user, org)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_INTEL_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.matches(org, 9)
+        self.matches(self.orgs[1], 4)
+        self.assertEqual(self.counts(user, org), few)

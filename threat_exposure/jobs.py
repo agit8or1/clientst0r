@@ -26,6 +26,8 @@ SCHEDULED_TASKS = {
     'threat_exposure_maintenance': ('threat_exposure_maintenance', [], 'risk_acceptance_enabled'),
     # 118.24: stored integration data -> observations, conflicts (needs "Integration adapters", off by default).
     'threat_exposure_adapters': ('threat_exposure_adapters', [], 'integration_adapters_enabled'),
+    # 118.25: advisory correlation with stored inventory; queues recalculations.
+    'threat_exposure_intel': ('threat_exposure_intel', [], 'threat_intel_enabled'),
 }
 
 

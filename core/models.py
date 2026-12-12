@@ -1527,6 +1527,7 @@ class ScheduledTask(models.Model):
         # Phase 118.24: stored integration data into observations and conflicts (idle while the
         # module or the "Integration adapters" switch is off).
         ('threat_exposure_adapters', 'Threat & Exposure: Integration Adapters'),
+        ('threat_exposure_intel', 'Threat & Exposure: Threat Intelligence Correlation'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2390,6 +2391,15 @@ class ScheduledTask(models.Model):
                            'controls and detect conflicts (does nothing while the module or Integration '
                            'adapters is off)',
             'interval_minutes': 180,
+            'enabled': True,
+        },
+        {
+            # 118.25: idle unless Threat & Exposure and "Threat intelligence" are on.
+            'task_type': 'threat_exposure_intel',
+            'description': 'Correlate the advisory store with customer inventory and queue Threat & Exposure '
+                           'recalculations (local records only; does nothing while the module or Threat '
+                           'intelligence is off)',
+            'interval_minutes': 360,
             'enabled': True,
         },
     ]

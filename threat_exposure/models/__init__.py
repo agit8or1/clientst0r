@@ -19,3 +19,4 @@ from .wizard import (AIDraft, Questionnaire, ReusableAnswerSet, WizardComment,  
 from .reports import ThreatReport  # noqa: F401  (118.23)
 from .planning import RemediationPlan, ScoreEngineData  # noqa: F401  (118.20 / 118.21)
 from .adapters import AdapterRun, ObservationConflict  # noqa: F401  (118.24)
+from .intel import Advisory, AdvisoryMatch  # noqa: F401,E402  (118.25)

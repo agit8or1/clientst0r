@@ -185,7 +185,7 @@ Implementation notes (118.4 / 118.5):
 - Category not applicable has one model (`CategoryApplicabilityDecision`) and one service
   (`threat_exposure/applicability.py`), described below. Only approved decisions reach the engine.
 - Incidents come from callables registered in `inputs.INCIDENT_SOURCES`; 118.13 registers
-  `resilience.engine_incidents`. Threat-intel matches come from `inputs.INTEL_SOURCES`, empty until 118.25.
+  `resilience.engine_incidents`. Threat-intel matches come from `inputs.INTEL_SOURCES` (118.25: `intel.engine_matches`).
 - There is one adapter. `coverage.engine_map.build_inputs(org, areas)` is a slice of `inputs.build_inputs`
   narrowed to the categories of some areas (no incidents or intel), used by the area pages and tests.
   `network.engine_controls` / `engine_scopes` list stored rows for display. Neither feeds the stored score.
@@ -674,7 +674,8 @@ Monitoring → Threat & Exposure, drawn only under the same conditions.
 - **Named queries.** 19 definitions over stored rows (`dashboard_queries.QUERIES`); confirmed gaps only
   (missing, misconfigured, failed; partial where the query is about coverage), unknown never matches. Each
   opens `dashboard/customers/?query=<key>`: the matching customers in the table plus the matching records.
-  "Customers affected by new advisories" reads open findings from threat intelligence (118.25 fills them).
+  "Customers affected by new advisories" reads open findings raised from threat intelligence and, since 118.25,
+  current confirmed or potentially affected advisory matches of advisories published in the last 30 days.
 - **Saved filters** reuse `core.SavedView` (list `threat_dashboard` in `core.workspace.SAVED_VIEW_LISTS`): a saved
   view stores the filters and the query, never access; each viewer's rows come from their own scope.
 
@@ -855,3 +856,71 @@ cleared automatically.
 page with both sides and the resolution form, and a control's evidence history; the identity / endpoint / email /
 cloud control page and the network cell page show open conflicts. Stored rows only; budgets in
 `core/tests/test_page_budgets.py::ThreatAdaptersBudgetTests`.
+
+## 20. Threat intelligence correlation (118.25)
+
+`threat_exposure/intel.py` is the service; `models/intel.py` (`Advisory`, `AdvisoryMatch`), `views_intel.py`,
+`urls_intel.py`, `forms_intel.py`, `templates/threat_exposure/intel/`; migration `0011_intel`, core `0149_intel` (task
+type). Behind the "Threat intelligence" switch (off by default); turning it off keeps every advisory and match.
+
+- **No new outbound feed.** No existing integration downloads advisory data, so none is added; nothing is scanned or
+  probed. Sources: advisories entered by staff, a CSV / JSON file (below), and the CVE records Clientst0r already holds
+  (`assets.Vulnerability`, copied by source record; their exploited flag is not recorded there). The Python dependency
+  scan covers Clientst0r's own packages, not customer inventory, and the firmware check stores only the latest
+  firmware version, not advisories, so neither is an advisory source.
+- **Import format.** CSV with a header row, or JSON (a list of objects or `{"advisories": [...]}`), at most 2 MB and
+  5,000 rows. Fields: `key` and `product` (required), `title`, `vendor`, `affected_versions`, `fixed_version`, `severity`
+  (critical, high, medium, low), `exploited` (yes / no / true / false / 1 / 0), `published` and `patch_available`
+  (YYYY-MM-DD), `references` (http(s) links, separated by spaces or ";"; other schemes are dropped), `description`,
+  `remediation`. Rows are upserted by key; invalid rows are skipped and listed; the import is audited.
+- **Version ranges.** `*` = every version; ranges separated by `;` (or `||`), constraints inside a range by `,` with
+  `<`, `<=`, `>`, `>=`, `=`, `!=`; a bare version matches that version and its sub-versions. Without ranges,
+  `fixed_version` means "every version below it". Versions compare by numeric and word tokens (2.0 = 2.0.0,
+  2.0rc1 < 2.0).
+- **Inventory** (`intel.inventory`, local records only): external services (name and application version, operating
+  system and version), assets (manufacturer and model with the firmware version, operating system and version) and
+  the RMM software inventory of settled devices (vendor, name, version). An asset attached to an external service is
+  scored on the service scope; a device's linked asset counts only when it belongs to the same customer. RMM rows older
+  than 7 days or from an inactive or failed connection are stale.
+- **Statuses** (section 17): confirmed affected (inside the range, vendor confirmed or not named, current data);
+  potentially affected (vendor not confirmed by the inventory, or stale data); version unknown; patch status unknown
+  (no version information in the advisory); not affected (current data outside the range); requires verification
+  (stale data outside the range; stale never shows as not affected). A technician (`threat_manage_findings`) may record
+  confirmed affected, mitigated, remediated, not affected or requires verification with a reason (audited); the
+  recorded status is kept until the detected version changes. Confidence is high, medium or low with the evidence text.
+- **Engine.** `inputs.INTEL_SOURCES = [_threat_intel]` passes every current match except not affected as a
+  `ThreatIntelMatch` (advisory key, scope, status, exploited flag, severity, category, dedup key
+  `intel:<advisory>:<scope>`), ordered by id. The model is unchanged: potentially affected raises likelihood,
+  confirmed affected counts as a finding, and a confirmed exploited-in-the-wild match on an internet-facing service
+  triggers the existing `kev_internet_facing` override.
+- **Findings.** "Raise a finding" creates (or reuses) one finding per dedup key with `detection_source='threat_intel'`
+  and the same dedup key, so the engine counts the condition once; the finding lifecycle gives it the technician, due
+  date, ticket and verification shown in the reports.
+- **Job.** `manage.py threat_exposure_intel` (task `threat_exposure_intel`, every 6 hours; idle while the module or the
+  switch is off) copies the asset vulnerability records, correlates every customer and queues a background
+  recalculation (`recalc.request(inline=False)`) for each customer whose matches changed.
+- **Pages.** `/threat-exposure/<customer>/intel/` (the Customer 360 "Threat intelligence" section,
+  `threat_view_details`); `/threat-exposure/intel/affected/` (the MSP-wide affected customer report with publication
+  and patch dates, exposure, affected inventory, safeguards recorded on the service, status, responsible technician,
+  deadline, ticket and verification; every row limited to the viewer's customers); `/threat-exposure/intel/advisories/`
+  (the advisory store: list, add, edit, file import, copy from asset vulnerabilities; `threat_manage_integrations` for
+  every customer). Budgets in `core/tests/test_page_budgets.py::ThreatIntelBudgetTests`.
+
+## 21. Optional contribution to the customer health score (118.27)
+
+`threat_exposure/health_component.py` registers the signal `threat_exposure_risk` in the health score's Security
+dimension (from `ThreatExposureConfig.ready`). It reads the latest stored `ScoreResult` only and never imports the
+engine; the threat risk score stays independent.
+
+- **Switch.** `HealthScoreConfig.include_threat_exposure` (health_score migration `0002`), off by default, on the
+  health score weights page (install default or a customer override). While it is off, or the Threat & Exposure module
+  is off, the signal is left out like a switched-off module (`registry.Signal.enabled`, checked in
+  `scoring.compute_dimension`).
+- **Value.** 100 - final score (higher risk, lower health), graded with the health thresholds. Insufficient data and
+  "no assessment yet" are unknown (not scored, labelled "Insufficient data"); a provisional result is scored and
+  labelled "Provisional"; a result older than 45 days is stale and not scored.
+- **Methodology change.** Turning it on or off is audited (`health_score_methodology_changed`) and the next snapshot
+  shows "Methodology change" (`scoring.methodology_changes`: signals added or removed between snapshots), so the
+  overall change is not read as a change in health; the new signal is not listed under "Why it changed".
+- **Visibility.** The signal requires `threat`: staff without `threat_view_scores` at the customer do not see it (the
+  dimension and overall figure are recomputed without it), and the portal health summary never includes it.
