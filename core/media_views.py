@@ -215,6 +215,10 @@ def _files_attachment(user, att):
     if att.entity_type == 'location':
         # 116.13 site photos: the site sheet's rule (MSP staff, assets_view).
         return is_msp_staff(user) and _has_perm_for_org(user, att.organization_id, 'assets_view')
+    if att.entity_type == 'threat_evidence':
+        # 118.15 assessment evidence: Threat & Exposure detail readers at the customer only.
+        from threat_exposure import access as threat_access
+        return threat_access.has_perm(user, att.organization_id, 'threat_view_details')
     if att.entity_type == 'document':
         # An attachment is as private as its document: drafts stay with
         # editors/staff and internal-only documentation stays with staff.

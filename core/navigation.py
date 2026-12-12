@@ -1150,7 +1150,8 @@ SECTIONS = (
             keywords='gps geofence retention'),
         Tab(_('Threat & Exposure'), 'threat_exposure:settings', 'fa-shield-halved', gate=_threat_exposure_admin,
             keywords='threat exposure risk assessment weights scoring templates',
-            also=('threat_exposure:template_list', 'threat_exposure:endpoint_freshness')),
+            also=('threat_exposure:template_list', 'threat_exposure:endpoint_freshness',
+                  'threat_exposure:answer_sets')),
     )),
     Section('settings_system', 'settings', _('System'), icon='fa-server', render_tabs=False, tabs=(
         Tab(_('System Status'), 'core:system_status', 'fa-heartbeat', gate=_superuser,

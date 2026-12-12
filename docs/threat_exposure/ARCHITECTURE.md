@@ -405,6 +405,24 @@ their expiry date to Expired, with audit. It does nothing while the module is of
 **What is shown:** customer views show the final score. Staff views also show the engine score and the adjustment.
 "Why this score?" lists the adjustment as its own line.
 
+**As built (118.26):**
+- `threat_exposure/ai/core.py`: switches, permission, the fact builder (only records the user may read, redacted by
+  `psa_ai.services.evidence.redact`) and a `RefBook` of the references the facts contain. Calls go through
+  `psa_ai.services.policy_call` (the existing gateway, policy, injection guard and output filter).
+- `ai/drafting.py`: "Generate assessment with AI". Every value is validated against the catalog and the allowed
+  values and must cite references from the `RefBook`; anything else (scores, findings, evidence, verification,
+  unknown keys, `verified_effective`, `not_applicable`, unknown services) is dropped and logged in
+  `AIDraft.detail['rejected']` and the `threat_exposure.ai` logger, never stored. Valid values go through
+  `wizard/answers.py`, which never replaces a manual, customer, integration or verified answer.
+- `ai/assists.py`: eleven on-demand drafts (executive summary, explanation, technician and customer
+  recommendations, documentation gaps, evidence summary, remediation plan, QBR narrative, customer communication,
+  score-change explanation, confirmed-finding priorities) stored as `AIDraft` rows with their cited records; an
+  answer without valid references is not shown. Nothing is sent.
+- `ai/adjust.py`: proposes the adjustment for the latest result; `manage.py threat_exposure_ai_adjust` re-requests
+  due ones (new results and stale adjustments) in the background (scheduler registration is outstanding work).
+- Pages: `/threat-exposure/<customer>/ai/` (404 with AI off) and the confirmation list
+  `/threat-exposure/<customer>/wizard/confirm/` (confirm or reject, one or many).
+
 ## 9. Onboarding hook and editing at any time (built in 118.15)
 
 **Onboarding hook:**
@@ -421,6 +439,24 @@ their expiry date to Expired, with audit. It does nothing while the module is of
   Threat & Exposure Assessment is enabled" and can be skipped, as the registry already does.
 - Answers are saved per step, so the session can be finished later. Pre-filled values carry their provenance
   (`integration_observed`, or `ai_suggested` when AI is on).
+
+**As built (118.15):**
+- Steps `threat_profile`, `threat_external` and `threat_controls` (`threat_exposure/onboarding_steps.py`); the
+  controls step asks the key controls (weight 3 or more, or a critical override) of every shown section and the
+  remote access gate.
+- The full wizard at `/threat-exposure/<customer>/wizard/` (`views_wizard.py`, `wizard/`) for new and existing
+  customers: fifteen sections with conditions (`wizard/sections.py`), progress, per-section assignment to several
+  technicians, save and resume, Unknown, not applicable with justification, verification
+  (`threat_verify_controls`), bulk set and bulk confirm, comments and private evidence (`files.Attachment` entity
+  `threat_evidence` plus an `Observation`), review and approval by someone other than the last editor, and
+  expiration (`threat_exposure_maintenance`).
+- Starting an assessment runs every stage B pre-fill (`wizard.service.run_prefill`); answering "no remote access"
+  files a category not-applicable request through `applicability.request_na`.
+- Reusable location profiles and security standards (`ReusableAnswerSet`, install-wide, `threat_manage_templates`)
+  at `/threat-exposure/wizard-sets/`.
+- Customer questionnaires (switch `questionnaires_enabled`, off by default) in the portal at
+  `/portal/security-questionnaires/`; answers are stored as `customer_self_reported` and never replace a
+  technician's answer.
 
 **Editing at any time:**
 - Every profile and assessment item has an edit form in the customer's Customer 360 Threat & Exposure section
@@ -444,6 +480,7 @@ their expiry date to Expired, with audit. It does nothing while the module is of
 | `threat_exposure 0003_identity` | Endpoint protection states, endpoint freshness policy, e-mail profile, Secure Score records (118.7, 118.8, 118.10, 118.11) |
 | `threat_exposure 0003_resilience` | Backup system records, incident records and timelines (118.12-118.14) |
 | `threat_exposure 0004_merge_stage_b` | Merges the four 0003 migrations; no operations |
+| `threat_exposure 0005_wizard` | Wizard section states, comments, reusable answer sets, questionnaires and AI drafts (118.15, 118.26) |
 
 Rollback options:
 - **Turn the module off.** This is the supported way to stop it. Everything stays.

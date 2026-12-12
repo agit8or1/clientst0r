@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ section.title }} - Assessment wizard - {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/wizard/_nav.html" with crumb=section.title %}
+{% page_header title=section.title icon="fas fa-list-check" %}
+{% ph_subtitle %}{{ section.summary }}{% if reason %} {{ reason }}{% endif %}{% end_ph_subtitle %}
+{% endpage_header %}
+<div class="row g-3">
+<aside class="col-lg-3 order-lg-2" aria-label="Wizard sections">
+  <ul class="list-group small">
+    {% for s in sections %}<li class="list-group-item{% if s.key == section.key %} active" aria-current="page{% endif %}"><a class="{% if s.key == section.key %}text-reset{% endif %}" href="{% url 'threat_exposure:wizard_section' org.pk s.key %}">{{ s.title }}</a></li>{% endfor %}
+  </ul>
+  <p class="small text-muted mt-2">Status: {{ state.get_status_display }}{% if state.assigned_to %}; assigned to {{ state.assigned_to.get_username }}{% endif %}. Every save is kept: leave and resume at any time.</p>
+  {% if section.edit_url %}<p class="small">Edit any time: {% if section.edit_area %}<a href="{% url section.edit_url org.pk section.edit_area %}">category page</a>{% else %}<a href="{% url section.edit_url org.pk %}">category page</a>{% endif %}</p>{% endif %}
+</aside>
+<div class="col-lg-9 order-lg-1">
+{% if condition == 'gate' %}
+<section class="card mb-3" aria-labelledby="gate-h"><div class="card-body">
+  <h2 class="h6" id="gate-h">{% if section.key == 'external' %}Does the customer have internet-facing applications or services?{% else %}Does the customer have any remote access?{% endif %}</h2>
+  <p class="small text-muted">{{ reason }}{% if section.key == 'remote' %} Answering "No" asks for a category not-applicable decision, which counts once someone holding "Approve risk exceptions" approves it.{% endif %}</p>
+  {% if can_edit %}<form method="post" action="{% url 'threat_exposure:wizard_gate' org.pk section.key %}">{% csrf_token %}
+    <fieldset class="mb-2"><legend class="visually-hidden">Answer</legend>
+      <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="answer" value="yes" id="g-yes"><label class="form-check-label" for="g-yes">Yes</label></div>
+      <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="answer" value="no" id="g-no"><label class="form-check-label" for="g-no">No, none</label></div>
+      <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="answer" value="" id="g-unk" checked><label class="form-check-label" for="g-unk">Unknown</label></div>
+    </fieldset>
+    <label class="form-label small" for="g-just">How you confirmed it (required for "No")</label>
+    <textarea class="form-control form-control-sm mb-2" id="g-just" name="justification" rows="2"></textarea>
+    <button class="btn btn-sm btn-primary">Save answer</button>
+  </form>{% endif %}
+</div></section>
+{% endif %}
+{% if form %}
+<form method="post" novalidate class="card card-body mb-3">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  {% if profile and profile.is_unconfirmed %}<div class="alert alert-info py-2 small">These values are {{ profile.get_provenance_display|lower }}. Saving them records them as yours.</div>{% endif %}
+  <div class="row g-2">
+  {% for field in form %}
+    <div class="col-md-6">
+      {% if field.field.widget.input_type == 'checkbox' %}<div class="form-check mt-4">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+      {% else %}<label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+  </div>
+  {% if can_edit %}<div class="d-flex flex-wrap gap-2 mt-3">
+    <button class="btn btn-primary btn-sm" name="next" value="1">Save and continue</button>
+    <button class="btn btn-outline-primary btn-sm" name="done" value="1">Save and mark done</button>
+    <button class="btn btn-outline-secondary btn-sm" name="save_and_exit" value="1">Save and finish later</button>
+  </div>{% endif %}
+</form>
+{% endif %}
+{% if section.kind == 'external' %}
+<section class="card mb-3" aria-labelledby="svc-h">
+  <div class="card-header d-flex align-items-center"><h2 class="h6 mb-0 me-auto" id="svc-h">Internet-facing services on record</h2>{% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:service_create' org.pk %}">Add a service</a>{% endif %}</div>
+  <ul class="list-group list-group-flush small">
+  {% for s in services %}<li class="list-group-item d-flex gap-2"><span class="me-auto">{{ s.name }} — {{ s.get_app_type_display }}, {{ s.get_exposure_display }}{% if s.is_unconfirmed %} <span class="ui-badge ui-badge--warn">{{ s.get_provenance_display }}</span>{% endif %}</span><a href="{% url 'threat_exposure:service_safeguards' org.pk s.pk %}">Safeguards</a></li>
+  {% empty %}<li class="list-group-item text-muted">None on record.</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if section.key == 'remote' and condition == 'show' %}
+<section class="card mb-3" aria-labelledby="rm-h">
+  <div class="card-header d-flex align-items-center"><h2 class="h6 mb-0 me-auto" id="rm-h">Remote access methods</h2>{% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:remote_method_new' org.pk %}">Add a method</a>{% endif %}</div>
+  <p class="small text-muted px-3 pt-2 mb-1">Record each method with its authorized users, safeguards and MFA enforcement on the method page.</p>
+  <ul class="list-group list-group-flush small">{% for m in methods %}<li class="list-group-item"><a href="{% url 'threat_exposure:remote_method_edit' org.pk m.pk %}">{{ m.name }}</a> — {{ m.get_method_type_display }}</li>{% empty %}<li class="list-group-item text-muted">No method documented yet.</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if groups %}
+<form method="post" class="mb-3" id="answers-form">{% csrf_token %}
+{% for group, items in groups %}
+<section class="card mb-3" aria-labelledby="g-{{ forloop.counter }}">
+  <div class="card-header"><h2 class="h6 mb-0" id="g-{{ forloop.counter }}">{{ group }}</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <caption class="visually-hidden">{{ group }} questions</caption>
+    <thead><tr>{% if can_edit %}<th scope="col"><span class="visually-hidden">Select</span></th>{% endif %}<th scope="col">Control</th><th scope="col">Answer</th><th scope="col">Coverage</th><th scope="col">Justification (not applicable)</th>{% if can_verify %}<th scope="col">Verified</th>{% endif %}<th scope="col"><span class="visually-hidden">Comments</span></th></tr></thead>
+    <tbody>
+    {% for it in items %}
+    <tr data-control="{{ it.control.key }}" data-state="{{ it.state }}">
+      {% if can_edit %}<td><input class="form-check-input" type="checkbox" name="selected" value="{{ it.control.key }}" form="bulk-form" aria-label="Select {{ it.control.title }}"></td>{% endif %}
+      <th scope="row" class="fw-normal small">{{ it.control.title }}{% if it.control.critical_override %} <span class="ui-badge ui-badge--danger">Critical override</span>{% endif %}
+        <div class="text-muted"><span class="ui-badge ui-badge--{{ it.tone }}">{{ it.display }}</span> {{ it.provenance }}{% if it.unconfirmed %} <span class="ui-badge ui-badge--warn">Unconfirmed</span>{% endif %}</div></th>
+      <td>{% if can_edit %}<label class="visually-hidden" for="ctl-{{ it.control.key }}">Answer for {{ it.control.title }}</label>
+        <select class="form-select form-select-sm" name="ctl-{{ it.control.key }}" id="ctl-{{ it.control.key }}">{% for k, label in state_choices %}{% if k != 'verified_effective' or can_verify %}<option value="{{ k }}"{% if k == it.state %} selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select>
+        {% else %}{{ it.display }}{% endif %}</td>
+      <td>{% if it.control.measures_coverage %}{% if can_edit %}<div class="d-flex gap-1 align-items-center"><label class="visually-hidden" for="num-{{ it.control.key }}">Covered</label><input class="form-control form-control-sm" style="width:5rem" type="number" min="0" name="num-{{ it.control.key }}" id="num-{{ it.control.key }}" value="{{ it.row.coverage_numerator|default_if_none:'' }}"><span class="small">of</span><label class="visually-hidden" for="den-{{ it.control.key }}">Total</label><input class="form-control form-control-sm" style="width:5rem" type="number" min="0" name="den-{{ it.control.key }}" id="den-{{ it.control.key }}" value="{{ it.row.coverage_denominator|default_if_none:'' }}"></div>{% elif it.row.coverage_denominator %}{{ it.row.coverage_numerator }} of {{ it.row.coverage_denominator }}{% endif %}{% else %}<span class="text-muted small">—</span>{% endif %}</td>
+      <td>{% if can_edit %}<label class="visually-hidden" for="just-{{ it.control.key }}">Justification for {{ it.control.title }}</label><input class="form-control form-control-sm" name="just-{{ it.control.key }}" id="just-{{ it.control.key }}" value="{{ it.row.justification|default:'' }}">{% else %}<span class="small">{{ it.row.justification }}</span>{% endif %}</td>
+      {% if can_verify %}<td><input class="form-check-input" type="checkbox" name="ver-{{ it.control.key }}" value="1" aria-label="I verified {{ it.control.title }}"></td>{% endif %}
+      <td class="text-end"><a class="btn btn-sm btn-link" href="{% url 'threat_exposure:wizard_question' org.pk section.key it.control.key %}">Comments and evidence<span class="visually-hidden"> for {{ it.control.title }}</span></a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endfor %}
+{% if can_edit %}<div class="d-flex flex-wrap gap-2">
+  <button class="btn btn-primary btn-sm" name="next" value="1">Save and continue</button>
+  <button class="btn btn-outline-primary btn-sm" name="done" value="1">Save and mark done</button>
+  <button class="btn btn-outline-secondary btn-sm" name="save_and_exit" value="1">Save and finish later</button>
+</div>{% endif %}
+</form>
+{% if can_edit %}
+<form method="post" action="{% url 'threat_exposure:wizard_bulk' org.pk section.key %}" id="bulk-form" class="card card-body mb-3">{% csrf_token %}
+  <h2 class="h6">Bulk update the selected controls</h2>
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label small" for="bulk-action">Action</label><select class="form-select form-select-sm" id="bulk-action" name="bulk_action"><option value="state">Set an answer</option>{% if can_confirm %}<option value="confirm">Confirm suggested values</option>{% endif %}</select></div>
+    <div class="col-md-3"><label class="form-label small" for="bulk-state">Answer</label><select class="form-select form-select-sm" id="bulk-state" name="bulk_state">{% for k, label in state_choices %}{% if k != 'verified_effective' %}<option value="{{ k }}">{{ label }}</option>{% endif %}{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label small" for="bulk-just">Justification (not applicable)</label><input class="form-control form-control-sm" id="bulk-just" name="bulk_justification"></div>
+    <div class="col-md-2"><button class="btn btn-sm btn-outline-secondary">Apply</button></div>
+  </div>
+</form>
+{% endif %}
+{% elif section.kind == 'controls' and condition == 'show' %}<p class="text-muted">No customer-wide question applies in this section.</p>{% endif %}
+<section class="card mb-3" aria-labelledby="c-h"><div class="card-body">
+  <h2 class="h6" id="c-h">Section comments</h2>
+  {% for c in comments %}<div class="small border-bottom py-1">{{ c.body|linebreaksbr }} <span class="text-muted">— {{ c.created_by.get_username|default:"customer" }}, {{ c.created_at|date:"Y-m-d H:i" }}</span></div>{% empty %}<p class="small text-muted">No comments yet.</p>{% endfor %}
+  {% if can_edit %}<p class="small mt-2 mb-0">Add comments and evidence per question from its "Comments and evidence" link.</p>{% endif %}
+</div></section>
+</div></div>
+{% endblock %}

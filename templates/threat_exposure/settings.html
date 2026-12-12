@@ -4,7 +4,7 @@
 {% block content %}
 {% page_header title="Threat & Exposure settings" icon="fas fa-shield-halved" %}
 {% ph_subtitle %}Install-wide settings of Threat &amp; Exposure Assessment. Higher scores mean higher risk. Every change is audited.{% end_ph_subtitle %}
-  {% if can_manage_templates %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:template_list' %}">Industry templates</a>{% endif %}
+  {% if can_manage_templates %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:template_list' %}">Industry templates</a><a class="btn btn-outline-secondary" href="{% url 'threat_exposure:answer_sets' %}">Location profiles and security standards</a>{% endif %}
   <a class="btn btn-outline-secondary" href="{% url 'core:settings_modules' %}">Optional modules</a>
 {% endpage_header %}
 

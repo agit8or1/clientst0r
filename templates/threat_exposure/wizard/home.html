@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Assessment wizard - {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/wizard/_nav.html" %}
+{% page_header title="Threat & exposure assessment wizard" icon="fas fa-list-check" %}
+{% ph_subtitle %}{{ org.name }}. Answers go straight to the customer's profile and control records, stay editable at any time from the category pages, and the score is recalculated in the background.{% end_ph_subtitle %}
+{% endpage_header %}
+{% if not assessment %}
+<section class="card mb-3" aria-labelledby="start-h"><div class="card-body">
+  <h2 class="h6" id="start-h">No assessment in progress</h2>
+  {% if last %}<p class="small mb-2">Last assessment: {{ last.get_status_display }}{% if last.approved_at %}, approved {{ last.approved_at|date:"Y-m-d" }}{% endif %}{% if last.expires_on %}, expires {{ last.expires_on|date:"Y-m-d" }}{% endif %}.</p>{% endif %}
+  {% if can_create %}<form method="post" action="{% url 'threat_exposure:wizard_start' org.pk %}">{% csrf_token %}<button class="btn btn-primary btn-sm">Start an assessment</button></form>
+  <p class="small text-muted mt-2 mb-0">Starting pre-fills everything Clientst0r already knows (assets, RMM, Microsoft 365, domains, backups, alerts and documentation). Nothing is guessed: what is not on record stays Unknown.</p>
+  {% else %}<p class="small text-muted mb-0">Starting an assessment needs the "Create assessments" permission.</p>{% endif %}
+</div></section>
+{% else %}
+<section class="card mb-3" aria-labelledby="prog-h" data-wizard-progress="{{ percent }}">
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+      <h2 class="h6 mb-0 me-auto" id="prog-h">{{ assessment.title }} <span class="ui-badge ui-badge--info">{{ assessment.get_status_display }}</span></h2>
+      {% if can_edit %}<form method="post" action="{% url 'threat_exposure:wizard_prefill' org.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Pre-fill from records</button></form>{% endif %}
+      {% if ai_draft_available %}<form method="post" action="{% url 'threat_exposure:ai_generate' org.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" title="Drafts answers marked AI suggested until a technician confirms them">Generate assessment with AI</button></form>{% endif %}
+      {% if unconfirmed %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:wizard_confirm' org.pk %}">Review {{ unconfirmed }} unconfirmed value{{ unconfirmed|pluralize }}</a>{% endif %}
+    </div>
+    <div class="progress" role="progressbar" aria-label="Questions answered" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ percent }}%">{{ percent }}%</div></div>
+    <p class="small text-muted mt-1 mb-0">{{ percent }}% of the questions that apply are answered. Unknown is a valid answer but counts as unanswered. Saved after every section; leave and resume at any time.</p>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      {% if can_edit and assessment.status == 'in_progress' or can_edit and assessment.status == 'draft' %}
+      <form method="post" action="{% url 'threat_exposure:wizard_status' org.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" name="action" value="submit">Submit for review</button></form>{% endif %}
+      {% if can_verify and assessment.status == 'in_review' %}
+      <form method="post" action="{% url 'threat_exposure:wizard_status' org.pk %}" class="d-flex flex-wrap gap-2">{% csrf_token %}
+        <label class="visually-hidden" for="review-note">Review note</label><input class="form-control form-control-sm" id="review-note" name="note" placeholder="Review note (optional)" style="max-width:20rem">
+        <button class="btn btn-sm btn-primary" name="action" value="approve">Approve</button>
+        <button class="btn btn-sm btn-outline-secondary" name="action" value="return">Send back</button>
+      </form>{% endif %}
+    </div>
+  </div>
+</section>
+<section class="card mb-3" aria-labelledby="sec-h">
+  <div class="card-header"><h2 class="h6 mb-0" id="sec-h">Sections</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <caption class="visually-hidden">Wizard sections with progress and assignment</caption>
+    <thead><tr><th scope="col">Section</th><th scope="col">Asked</th><th scope="col">Answered</th><th scope="col">Status</th><th scope="col">Assigned to</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr data-section="{{ r.section.key }}" data-condition="{{ r.condition }}">
+      <th scope="row" class="fw-normal">{{ r.section.title }}<div class="small text-muted">{{ r.reason|default:r.section.summary }}</div></th>
+      <td class="small">{% if r.condition == 'show' %}Yes{% elif r.condition == 'gate' %}<span class="ui-badge ui-badge--warn">Confirm first</span>{% else %}<span class="ui-badge ui-badge--neutral">Not asked</span>{% endif %}</td>
+      <td class="small">{{ r.answered }} of {{ r.total }}</td>
+      <td class="small">{{ r.state.get_status_display }}</td>
+      <td class="small">{% if can_create %}
+        <form method="post" action="{% url 'threat_exposure:wizard_assign' org.pk %}" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="section" value="{{ r.section.key }}">
+          <label class="visually-hidden" for="as-{{ r.section.key }}">Assign {{ r.section.title }}</label>
+          <select class="form-select form-select-sm" id="as-{{ r.section.key }}" name="assignee"><option value="">Nobody</option>{% for t in technicians %}<option value="{{ t.pk }}"{% if r.state.assigned_to_id == t.pk %} selected{% endif %}>{{ t.get_full_name|default:t.get_username }}</option>{% endfor %}</select>
+          <button class="btn btn-sm btn-outline-secondary">Assign</button></form>
+        {% else %}{{ r.state.assigned_to.get_username|default:"—" }}{% endif %}</td>
+      <td class="text-end">{% if r.condition != 'hide' %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:wizard_section' org.pk r.section.key %}">Open<span class="visually-hidden"> {{ r.section.title }}</span></a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% if can_edit and answer_sets %}
+<section class="card mb-3" aria-labelledby="sets-h"><div class="card-body">
+  <h2 class="h6" id="sets-h">Apply a location profile or security standard</h2>
+  <form method="post" action="{% url 'threat_exposure:wizard_apply_set' org.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+    <div class="col-md-5"><label class="form-label small" for="set-pick">Reusable set</label><select class="form-select form-select-sm" id="set-pick" name="answer_set">{% for s in answer_sets %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label small" for="set-loc">Location (location profiles)</label><select class="form-select form-select-sm" id="set-loc" name="location"><option value="">—</option>{% for l in locations %}<option value="{{ l.pk }}">{{ l.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><button class="btn btn-sm btn-outline-secondary">Apply</button></div>
+  </form>
+  <p class="small text-muted mt-2 mb-0">Applied answers are recorded as entered by you and replace earlier values only for the controls the set holds.</p>
+</div></section>
+{% endif %}
+{% if questionnaires_on %}
+<section class="card mb-3" aria-labelledby="q-h"><div class="card-body">
+  <h2 class="h6" id="q-h">Customer questionnaires</h2>
+  <p class="small text-muted">The customer answers in the portal. Their answers are marked customer self-reported until a technician confirms them.</p>
+  {% if questionnaires %}<ul class="small">{% for q in questionnaires %}<li><a href="{% url 'threat_exposure:wizard_questionnaire' org.pk q.pk %}">{{ q.title }}</a> to {{ q.recipient.get_username }} — {{ q.get_status_display }}</li>{% endfor %}</ul>{% endif %}
+  {% if can_edit %}{% if portal_users %}
+  <form method="post" action="{% url 'threat_exposure:wizard_questionnaire_send' org.pk %}" class="row g-2">{% csrf_token %}
+    <div class="col-md-4"><label class="form-label small" for="q-rec">Portal user</label><select class="form-select form-select-sm" id="q-rec" name="recipient">{% for u in portal_users %}<option value="{{ u.pk }}">{{ u.get_full_name|default:u.get_username }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label small" for="q-due">Due</label><input type="date" class="form-control form-control-sm" id="q-due" name="due_on"></div>
+    <fieldset class="col-12"><legend class="form-label small">Sections</legend>{% for s in customer_sections %}<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="sections" value="{{ s.key }}" id="qs-{{ s.key }}" checked><label class="form-check-label small" for="qs-{{ s.key }}">{{ s.title }}</label></div>{% endfor %}</fieldset>
+    <div class="col-12"><label class="form-label small" for="q-msg">Message</label><textarea class="form-control form-control-sm" id="q-msg" name="message" rows="2"></textarea></div>
+    <div class="col-12"><button class="btn btn-sm btn-outline-secondary">Send questionnaire</button></div>
+  </form>
+  {% else %}<p class="small text-muted mb-0">This customer has no portal users yet.</p>{% endif %}{% endif %}
+</div></section>
+{% endif %}
+{% endif %}
+{% endblock %}

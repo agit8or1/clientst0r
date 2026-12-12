@@ -1,0 +1,37 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ q.title }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-2">{{ q.title }}</h1>
+{% if q.message %}<p>{{ q.message|linebreaksbr }}</p>{% endif %}
+<p class="text-muted small">Answer what you know; "I don't know" is fine. You can save and come back later. Your support team reviews every answer.</p>
+{% if not q.is_open %}<div class="alert alert-info">This questionnaire was {{ q.get_status_display|lower }}. Thank you.</div>{% endif %}
+<form method="post">{% csrf_token %}
+{% for sec, controls in sections %}
+<section class="card mb-3" aria-labelledby="ps-{{ sec.key }}"><div class="card-body">
+  <h2 class="h5" id="ps-{{ sec.key }}">{{ sec.title }}</h2>
+  {% if sec.kind == 'profile' %}
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label" for="pf-rec">How many employees work remotely?</label><input class="form-control" type="number" min="0" id="pf-rec" name="pf-remote_employee_count"></div>
+    <div class="col-md-6"><label class="form-label" for="pf-hours">Business operating hours</label><input class="form-control" id="pf-hours" name="pf-operating_hours" maxlength="255"></div>
+    <div class="col-md-6"><label class="form-label" for="pf-rev">How much does revenue depend on technology?</label><select class="form-select" id="pf-rev" name="pf-revenue_dependency"><option value="">I don't know</option>{% for k, label in revenue_choices %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label" for="pf-down">Longest outage the business can tolerate (hours)</label><input class="form-control" type="number" min="0" id="pf-down" name="pf-max_tolerable_downtime_hours"></div>
+    <div class="col-md-6"><label class="form-label" for="pf-ins">Do you have cyber insurance?</label><select class="form-select" id="pf-ins" name="pf-has_cyber_insurance"><option value="">I don't know</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+    <div class="col-md-6"><label class="form-label" for="pf-reg">Regulations that apply to you (comma-separated)</label><input class="form-control" id="pf-reg" name="pf-regulatory_requirements"></div>
+  </div>
+  {% elif sec.kind == 'classification' %}
+  {% for key, label in classes %}<fieldset class="mb-2"><legend class="form-label fs-6">Do you hold {{ label|lower }}?</legend>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="cls-{{ key }}" value="yes" id="cls-{{ key }}-y"><label class="form-check-label" for="cls-{{ key }}-y">Yes</label></div>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="cls-{{ key }}" value="no" id="cls-{{ key }}-n"><label class="form-check-label" for="cls-{{ key }}-n">No</label></div>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="cls-{{ key }}" value="" id="cls-{{ key }}-u" checked><label class="form-check-label" for="cls-{{ key }}-u">I don't know</label></div></fieldset>{% endfor %}
+  {% else %}
+  {% for c in controls %}<div class="mb-3">
+    <label class="form-label" for="ctl-{{ c.key }}">{{ c.title }}</label>
+    <select class="form-select" id="ctl-{{ c.key }}" name="ctl-{{ c.key }}">{% for k, label in states %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+    <label class="visually-hidden" for="note-{{ c.key }}">Note on {{ c.title }}</label><input class="form-control form-control-sm mt-1" id="note-{{ c.key }}" name="note-{{ c.key }}" placeholder="Note (optional)" maxlength="2000">
+  </div>{% empty %}<p class="text-muted">No questions here.</p>{% endfor %}
+  {% endif %}
+</div></section>
+{% endfor %}
+{% if q.is_open %}<div class="d-flex gap-2"><button class="btn btn-outline-primary">Save and finish later</button><button class="btn btn-primary" name="submit" value="1">Send answers</button></div>{% endif %}
+</form>
+{% endblock %}

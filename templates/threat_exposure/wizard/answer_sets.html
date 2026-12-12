@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Location profiles and security standards{% endblock %}
+{% block content %}
+{% page_header title="Location profiles and security standards" icon="fas fa-layer-group" %}
+{% ph_subtitle %}Reusable answers for the assessment wizard. A location profile fills the location controls of one location; a security standard fills customer-wide controls. Applying one records the answers as entered by the technician who applies it; nothing counts until applied, and a set never marks anything verified.{% end_ph_subtitle %}
+{% endpage_header %}
+<p><a href="{% url 'threat_exposure:settings' %}">Back to Threat &amp; Exposure settings</a></p>
+<ul class="list-group mb-3">{% for s in sets %}<li class="list-group-item d-flex"><a class="me-auto" href="{% url 'threat_exposure:answer_set_edit' s.pk %}">{{ s }}</a><span class="small text-muted">{{ s.answers|length }} answer{{ s.answers|length|pluralize }}{% if not s.is_active %}, inactive{% endif %}</span></li>{% empty %}<li class="list-group-item text-muted">None yet.</li>{% endfor %}</ul>
+<form method="post" class="card card-body row g-2">{% csrf_token %}
+  <h2 class="h6">New set</h2>
+  <div class="col-md-4"><label class="form-label small" for="as-kind">Kind</label><select class="form-select form-select-sm" id="as-kind" name="kind">{% for k, label in kinds %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-6"><label class="form-label small" for="as-name">Name</label><input class="form-control form-control-sm" id="as-name" name="name" maxlength="200" required></div>
+  <div class="col-md-2 d-flex align-items-end"><button class="btn btn-sm btn-primary">Create</button></div>
+</form>
+{% endblock %}

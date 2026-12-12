@@ -21,7 +21,8 @@ from pricing.portal_views import services as _services_view  # noqa: E402
 from . import office_views as _office_views  # noqa: E402
 # Customer 360 profile sections in the portal (116.26).
 from customer360 import portal_exposure as _c360_portal  # noqa: E402
-# Threat & Exposure customer risk summary (118.16); 404 unless customer-facing visibility is on.
+# Threat & Exposure in the portal: the customer risk summary (118.16; 404 unless customer-facing
+# visibility is on) and customer questionnaires (118.15; 404 unless switched on).
 from threat_exposure import portal_views as _te_portal  # noqa: E402
 
 urlpatterns = [
@@ -107,6 +108,10 @@ urlpatterns = [
     path('profile/contacts/<int:contact_id>/confirm/', views.portal_required(_c360_portal.portal_contact_confirm),
          name='c360_contact_confirm'),
     path('profile/send/', views.portal_required(_c360_portal.portal_submit), name='c360_submit'),
+    path('security-questionnaires/', views.portal_required(_te_portal.portal_questionnaires),
+         name='threat_questionnaires'),
+    path('security-questionnaires/<int:pk>/', views.portal_required(_te_portal.portal_questionnaire),
+         name='threat_questionnaire'),
     # Customer switcher for users who belong to several customers.
     path('switch/', views.switch_customer, name='switch_customer'),
 ]

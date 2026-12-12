@@ -13,6 +13,7 @@ an ordered list of step keys. Another app can contribute a step after merge with
 | `onboarding/steps/pricing.py` | steps that need the `pricing` app (feature-detected) |
 | `onboarding/steps/lifecycle.py` | lifecycle steps: select customer, change details, draft the change |
 | `onboarding/access.py` | who may open which session (per organization) |
+| `threat_exposure/onboarding_steps.py` | three contributed Threat & Exposure steps after `backup_monitoring` (118.15): business profile and data, internet-facing applications, key security questions (available while the module and its assessment wizard switch are on) |
 
 Session kinds: `new_customer`, `plan_change`, `add_users`, `remove_users`, `add_devices`, `remove_devices`,
 `add_location`, `renewal`, `price_increase`, `offboarding`.

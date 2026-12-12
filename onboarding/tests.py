@@ -77,16 +77,20 @@ class Base(TestCase):
 
 
 class EngineTests(Base):
-    def test_new_customer_has_nineteen_steps_in_order(self):
+    def test_new_customer_has_twenty_two_steps_in_order(self):
+        # 19 built-in steps plus the three Threat & Exposure wizard steps
+        # (118.15) contributed after backup monitoring.
         keys = [s.key for s in registry.steps_for(S.NEW_CUSTOMER)]
-        self.assertEqual(len(keys), 19)
+        self.assertEqual(len(keys), 22)
+        self.assertEqual(keys[keys.index('backup_monitoring') + 1:keys.index('warranty')],
+                         ['threat_profile', 'threat_external', 'threat_controls'])
         self.assertEqual(keys[0], 'customer')
         self.assertEqual(keys[-1], 'activate')
         self.assertLess(keys.index('send_approval'), keys.index('activate'))
 
     def test_session_starts_with_a_state_per_step(self):
         s = self.new_session()
-        self.assertEqual(s.step_states.count(), 19)
+        self.assertEqual(s.step_states.count(), 22)
         self.assertEqual(s.current_step, 'customer')
         self.assertEqual(s.status, S.DRAFT)
         self.assertTrue(all(st.status == St.NOT_STARTED for st in s.step_states.all()))
@@ -341,7 +345,7 @@ class AvailabilityTests(Base):
             keys = [s.key for s in registry.steps_for(S.NEW_CUSTOMER)]
             self.assertEqual(keys[keys.index('warranty') + 1], 'zz_extra')
             s = self.new_session()
-            self.assertEqual(s.step_states.count(), 20)
+            self.assertEqual(s.step_states.count(), 23)
             self.customer(s)
             self.apply(s, 'zz_extra')
         finally:

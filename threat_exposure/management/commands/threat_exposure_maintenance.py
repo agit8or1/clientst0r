@@ -1,5 +1,6 @@
 """Expire accepted risks and temporary exceptions past their expiry date
-(118.2; 118.22 schedules it and adds the review reminders).
+(118.2; 118.22 schedules it and adds the review reminders), and approved
+assessments past their expiry date (118.15).
 
 Does nothing while the module is off. Expiring keeps the row (exceptions are
 never deleted) and is audited. It never changes a technical score: the
@@ -43,3 +44,7 @@ class Command(BaseCommand):
                              changes={'decision': {'from': before, 'to': 'expired'}})
         verb = 'would expire' if opts['dry_run'] else 'expired'
         self.stdout.write(f'{count} exception(s) {verb}.')
+        if not opts['dry_run']:
+            # 118.15: approved assessments past their expiry date become Expired.
+            from threat_exposure.wizard.service import expire_due
+            self.stdout.write(f'{expire_due(today)} assessment(s) expired.')

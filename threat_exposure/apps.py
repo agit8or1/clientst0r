@@ -11,3 +11,8 @@ class ThreatExposureConfig(AppConfig):
         # while the module is on and the user holds threat_view_scores).
         from .views_overview import register
         register()
+        # 118.15: the assessment wizard's steps in customer onboarding.
+        from django.apps import apps
+        if apps.is_installed('onboarding'):
+            from .onboarding_steps import register
+            register()

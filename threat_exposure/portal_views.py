@@ -1,15 +1,32 @@
-"""118.16: the customer's own risk summary in the portal.
+"""Threat & Exposure pages in the customer portal (routed from portal/urls.py
+behind portal_required):
+
+* the customer risk summary (118.16);
+* customer questionnaires (118.15).
+
+118.16: the customer's own risk summary in the portal.
 
 Shown only while the module, the "Customer risk dashboard" and the
 "Customer-facing risk visibility" switches are on and the portal user holds
 threat_view_scores at the active customer (threat_exposure.access enforces the
 customer rules). Customers see the FINAL score only: no engine score, no AI
 adjustment line, no conservative estimate, no internal notes, no scopes,
-addresses or other sensitive infrastructure detail, and no links to staff pages."""
-from django.http import Http404
-from django.shortcuts import render
+addresses or other sensitive infrastructure detail, and no links to staff pages.
 
-from . import access, overview
+Customer questionnaires in the portal (118.15, section 26).
+
+Routed from portal/urls.py behind portal_required. 404 unless the module
+and its "Customer questionnaires" switch are on. A portal user sees only the
+questionnaires addressed to them at their active customer; every answer is
+stored as customer self-reported (threat_exposure.wizard.questionnaire).
+"""
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+
+from . import access, overview, vocab
+from .wizard import questionnaire
 
 PERM = 'threat_view_scores'
 
@@ -47,5 +64,42 @@ def portal_risk(request):
            'trend': d['trend'], 'categories': _customer_categories(d.get('categories') or []),
            'bands': d['bands']}
     response = render(request, 'threat_exposure/overview/portal.html', ctx)
+    response['Cache-Control'] = 'no-store, private'
+    return response
+
+
+# --- Customer questionnaires (118.15) ---
+
+def _org(request):
+    if not questionnaire.enabled():
+        raise Http404('Not available')
+    return request.portal_membership.organization
+
+
+def portal_questionnaires(request):
+    org = _org(request)
+    response = render(request, 'threat_exposure/wizard/portal_list.html', {
+        'organization': org, 'questionnaires': questionnaire.for_portal_user(request.user, org)})
+    response['Cache-Control'] = 'no-store, private'
+    return response
+
+
+def portal_questionnaire(request, pk):
+    org = _org(request)
+    q = get_object_or_404(questionnaire.for_portal_user(request.user, org), pk=pk)
+    if request.method == 'POST':
+        try:
+            written, kept = questionnaire.submit(q, request.user, request.POST, final=bool(request.POST.get('submit')),
+                                                 request=request)
+            messages.success(request, 'Thank you. Your answers were saved' + (' and sent.' if q.status == 'submitted'
+                                                                              else '; you can finish later.'))
+            return redirect('portal:threat_questionnaire', pk=q.pk)
+        except (PermissionDenied, ValidationError) as exc:
+            messages.error(request, ' '.join(getattr(exc, 'messages', None) or [str(exc)]))
+    from .models import BusinessProfile
+    response = render(request, 'threat_exposure/wizard/portal_form.html', {
+        'organization': org, 'q': q, 'sections': questionnaire.questions(q), 'responses': q.responses or {},
+        'states': questionnaire.CUSTOMER_STATES, 'classes': vocab.DATA_CLASSIFICATIONS,
+        'revenue_choices': [c for c in BusinessProfile.REVENUE_DEPENDENCY if c[0] != 'unknown']})
     response['Cache-Control'] = 'no-store, private'
     return response
