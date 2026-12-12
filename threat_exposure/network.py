@@ -430,7 +430,9 @@ def may_autofill(row, tag):
     if row.state == 'unknown' and row.provenance == 'unknown':
         return True
     detail = row.detail or {}
-    return (detail.get('prefill') == tag or detail.get('derived') == tag) and row.confirmed_at is None \
+    # 118.24: a row an integration adapter pre-filled (dict tag) is still automatic.
+    return (detail.get('prefill') == tag or detail.get('derived') == tag
+            or (tag.startswith('prefill') and isinstance(detail.get('prefill'), dict))) and row.confirmed_at is None \
         and row.provenance in ('integration_observed', 'manual')
 
 

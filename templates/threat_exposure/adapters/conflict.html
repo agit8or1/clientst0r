@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Conflict · {{ c.control.title }} · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/adapters/_nav.html" %}
+{% page_header title=c.control.title icon="fas fa-code-compare" %}
+{% ph_subtitle %}{{ org.name }} · {{ c.get_kind_display }} · scope {{ row.scope_key }} · {{ c.get_status_display }}{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:adapters_control' org.pk row.pk %}">Evidence history</a>
+{% endpage_header %}
+<div class="row g-3">
+  <div class="col-12 col-lg-6">
+    <div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">{% if c.kind == 'answer' %}Recorded answer{% else %}{{ c.other_adapter_key }}{% endif %}</h2></div>
+      <div class="card-body small">
+        {% if c.kind == 'answer' %}
+        <p>At detection: {% include "threat_exposure/adapters/_state.html" with s=c.recorded_state %} · {{ c.recorded_provenance|default:"—" }}</p>
+        <p>Now: {% include "threat_exposure/adapters/_state.html" with s=row.state %} · {{ row.get_provenance_display }}{% if row.observed_at %} · observed {{ row.observed_at|date:"Y-m-d H:i" }}{% endif %}</p>
+        {% if row.evidence_summary %}<p class="mb-0">{{ row.evidence_summary }}</p>{% endif %}
+        {% elif c.other_observation %}
+        {% include "threat_exposure/adapters/_obs.html" with o=c.other_observation %}
+        {% else %}<p class="text-muted mb-0">The observation is no longer available.</p>{% endif %}
+      </div></div>
+  </div>
+  <div class="col-12 col-lg-6">
+    <div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">Observed by {{ c.adapter_key }}</h2></div>
+      <div class="card-body small">
+        {% if c.observation %}{% include "threat_exposure/adapters/_obs.html" with o=c.observation %}{% else %}<p class="text-muted mb-0">The observation is no longer available.</p>{% endif %}
+      </div></div>
+  </div>
+</div>
+
+{% if c.status != 'open' %}
+<div class="card mt-3"><div class="card-body small">
+  <strong>{{ c.get_resolution_display }}</strong>{% if c.resolved_by %} by {{ c.resolved_by.get_username }}{% endif %}{% if c.resolved_at %} on {{ c.resolved_at|date:"Y-m-d H:i" }}{% endif %}
+  {% if c.resolution_note %}<p class="mb-0 mt-1">{{ c.resolution_note }}</p>{% endif %}
+</div></div>
+{% elif can_resolve %}
+<div class="card mt-3"><div class="card-header"><h2 class="h6 mb-0">Resolve</h2></div><div class="card-body small">
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  <form method="post">{% csrf_token %}
+    <label class="form-label" for="c-note">Reason (required to keep the answer)</label>
+    <textarea class="form-control form-control-sm mb-2" id="c-note" name="note" rows="3"></textarea>
+    {% if c.kind == 'sources' and c.other_observation %}
+    <fieldset class="mb-2"><legend class="form-label small">Observation to accept</legend>
+      <div class="form-check"><input class="form-check-input" type="radio" name="which" id="w1" value="observation" checked><label class="form-check-label" for="w1">{{ c.adapter_key }}</label></div>
+      <div class="form-check"><input class="form-check-input" type="radio" name="which" id="w2" value="other"><label class="form-check-label" for="w2">{{ c.other_adapter_key }}</label></div>
+    </fieldset>
+    {% endif %}
+    <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="keep">Keep the {% if c.kind == 'answer' %}recorded answer{% else %}current value{% endif %}</button>
+    <button class="btn btn-sm btn-primary" type="submit" name="action" value="accept">Accept the observation</button>
+  </form>
+  <p class="text-muted mt-2 mb-0">Accepting sets the control from the observation (provenance integration observed) and later adapter runs keep it current. Keeping the answer is not raised again until the answer or the observation changes. Both are audited and recalculate the score.</p>
+</div></div>
+{% else %}
+<p class="small text-muted mt-3">Resolving a conflict needs the "Verify controls" permission.</p>
+{% endif %}
+{% endblock %}

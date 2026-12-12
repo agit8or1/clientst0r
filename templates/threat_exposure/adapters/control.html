@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Evidence · {{ row.control.title }} · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/adapters/_nav.html" %}
+{% page_header title=row.control.title icon="fas fa-clipboard-check" %}
+{% ph_subtitle %}{{ org.name }} · scope {{ row.scope_key }} · current answer {{ row.get_state_display }} ({{ row.get_provenance_display }}). Observations are never edited or erased; a newer one supersedes the older.{% end_ph_subtitle %}
+{% endpage_header %}
+{% if conflicts %}
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Conflicts</h2></div>
+  <ul class="list-group list-group-flush small">{% for c in conflicts %}<li class="list-group-item"><a href="{% url 'threat_exposure:adapters_conflict' org.pk c.pk %}">{{ c.get_status_display }}</a> · {{ c.summary }} · {{ c.detected_at|date:"Y-m-d" }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Observations of this control, newest first</caption>
+      <thead><tr><th scope="col">Observed</th><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Last successful sync</th><th scope="col">Freshness</th><th scope="col">Confidence</th><th scope="col">Note</th></tr></thead>
+      <tbody>
+      {% for o in observations %}
+      <tr>
+        <td>{{ o.observed_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ o.get_source_display }}{% if o.adapter_key %}<div class="text-muted">{{ o.adapter_key }}</div>{% endif %}</td>
+        <td>{% include "threat_exposure/adapters/_state.html" with s=o.normalized_status %}</td>
+        <td>{{ o.last_sync_at|date:"Y-m-d H:i"|default:"—" }}</td>
+        <td>{% if o.superseded_by_id %}<span class="ui-badge ui-badge--neutral">Superseded</span>{% elif o.raw_payload.source_connected is False %}<span class="ui-badge ui-badge--warn">Source disconnected</span>{% elif o.fresh_until and o.fresh_until <= now %}<span class="ui-badge ui-badge--warn">Stale</span>{% else %}<span class="ui-badge ui-badge--info">Current</span>{% endif %}</td>
+        <td>{{ o.confidence }}%</td>
+        <td>{{ o.note|truncatechars:160 }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">{% include "core/_empty_state.html" with compact=True title="No observations yet" text="Answers, verifications and integration observations of this control appear here." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if page.has_other_pages %}<nav aria-label="Pages"><ul class="pagination pagination-sm">
+  {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}">Previous</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}">Next</a></li>{% endif %}
+</ul></nav>{% endif %}
+{% endblock %}

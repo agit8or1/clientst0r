@@ -16,6 +16,10 @@ What goes in:
 * controls   every ControlAssessment through `to_control_result`, plus an
              Unknown result for each applicable catalog control that has no
              row (unknown is neither secure nor a confirmed failure);
+* evidence   integration adapter observations (118.24,
+             threat_exposure.adapters.evidence) adjust a row's own result: an
+             expired or disconnected source makes it stale, an open conflict
+             caps an unverified answer's confidence. They never add results;
 * findings   threat_exposure.Finding rows. Endpoint finding candidates
              (Observation rows, 118.8) are never inputs: they become Findings
              through 118.17 first, so nothing is scored twice. Findings that
@@ -346,6 +350,10 @@ def build_inputs(org, as_of=None, *, context=None):
                 .select_related('control', 'location', 'zone', 'asset'))
     controls = []
     seen = set()
+    # 118.24: adapter observations adjust the row's own result (stale source,
+    # open conflict); they never add a second result for the same control and scope.
+    from .adapters import evidence as adapter_evidence
+    obs_ctx = adapter_evidence.context(org, as_of)
     for row in rows:
         ctl = row.control
         if ctl.pk not in applicable:
@@ -357,6 +365,7 @@ def build_inputs(org, as_of=None, *, context=None):
         # Age is derived by the engine from observed_at and as_of, which keeps
         # the input fingerprint stable between runs.
         cr = replace(cr, kind=CONTROL_KINDS.get(ctl.key, ctl.key), evidence_age_days=None)
+        cr = adapter_evidence.adjust(cr, row, obs_ctx)
         controls.append(cr)
         sid = cr.scope_id
         if sid and sid not in scopes:

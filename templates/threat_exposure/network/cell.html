@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load page_header %}
+{% load page_header threat_adapters %}
 {% block title %}{{ control.title }} · {{ scope.label }}{% endblock %}
 {% block content %}
 {% page_header title=control.title icon="fas fa-shield-halved" %}
@@ -16,6 +16,7 @@
         <p class="mb-2">Status: <span class="ui-badge ui-badge--{{ cell_badge }}"><i class="fas {{ cell_icon }}" aria-hidden="true"></i> {{ cell_label }}</span>
           {% if row and row.accepted_risk %}<span class="ui-badge ui-badge--neutral">Accepted risk (score unchanged)</span>{% endif %}
           {% if control.critical_override %}<span class="ui-badge ui-badge--danger">Critical override: {{ control.critical_override }}</span>{% endif %}</p>
+        {% te_control_conflicts row %}
         {% if row %}
         <dl class="row small mb-0">
           <dt class="col-sm-4">Recorded state</dt><dd class="col-sm-8">{{ row.get_state_display }}</dd>

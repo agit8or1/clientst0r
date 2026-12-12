@@ -1,0 +1,12 @@
+{# Breadcrumb and pages of the integration adapters (118.24). #}
+<nav aria-label="Breadcrumb" class="mb-2">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'threat_exposure:overview' org.pk %}">Threat &amp; Exposure</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Integration data and conflicts</li>
+  </ol>
+</nav>
+<ul class="nav nav-pills nav-sm mb-3" aria-label="Integration data pages">
+  <li class="nav-item"><a class="nav-link{% if area == 'integrations' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:adapters_status' org.pk %}">Sources and freshness</a></li>
+  <li class="nav-item"><a class="nav-link{% if area == 'conflicts' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:adapters_conflicts' org.pk %}">Conflicts</a></li>
+</ul>

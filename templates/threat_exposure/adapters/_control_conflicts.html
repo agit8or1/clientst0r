@@ -1,0 +1,2 @@
+{# Open integration conflicts of one control row (118.24). #}
+{% if conflicts %}<div class="alert alert-warning small" role="status"><strong>{{ conflicts|length }} integration conflict{{ conflicts|length|pluralize }}:</strong>{% for c in conflicts %} <a href="{% url 'threat_exposure:adapters_conflict' c.organization_id c.pk %}">{{ c.summary }}</a>{% endfor %} The recorded answer is kept until the conflict is resolved.</div>{% endif %}

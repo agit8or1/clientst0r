@@ -93,6 +93,9 @@ SECTION_GROUPS = (
         ('acceptance', 'Risk acceptance and exceptions', 'fa-file-signature', 'page',
          ('threat_exposure:acceptance_register', {})),
         ('history', 'Assessment history', 'fa-clock-rotate-left', 'later', '118.18'),
+        # 118.24: adapter status per customer and the conflicts list.
+        ('integrations', 'Integration data and conflicts', 'fa-plug-circle-check', 'page',
+         ('threat_exposure:adapters_status', {})),
         ('reports', 'Reports', 'fa-file-lines', 'later', '118.23'),
     )),
 )

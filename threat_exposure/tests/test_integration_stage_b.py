@@ -156,6 +156,55 @@ class StageBEndToEndTests(TestCase):
         nxt = Assessment.objects.get(organization=self.org).next_review_on
         self.assertEqual(nxt, (timezone.now() - timedelta(days=10)).date() + timedelta(days=180))
 
+    def test_adapter_observations_feed_the_same_rows_without_double_counting(self):
+        """118.24: integration adapters write observations and fill unanswered
+        rows; a person's answer is kept (with a conflict), observations never
+        become results of their own and finding candidates stay out."""
+        from security_alerts.models import SecurityVendorConnection
+
+        from threat_exposure.adapters import runner
+        from threat_exposure.models import ObservationConflict
+        lenient()
+        self.populate()
+        st = ThreatExposureSettings.get()
+        st.integration_adapters_enabled = True
+        st.save()
+        before = te_inputs.build_inputs(self.org, timezone.now())
+        edr = ControlDefinition.objects.get(key='monitoring-edr-monitoring')
+        self.assertFalse(ControlAssessment.objects.filter(organization=self.org, control=edr).exists())
+        SecurityVendorConnection.objects.create(
+            organization=self.org, client_org=self.org, name='EDR console', provider='sentinelone', category='edr',
+            last_sync_at=timezone.now(), last_sync_status='ok')
+        # an extra integration observation that disagrees with the technician's MFA answer
+        mfa_row = ControlAssessment.objects.get(organization=self.org, control=self.mfa)
+        Observation.objects.create(organization=self.org, control=self.mfa, control_assessment=mfa_row,
+                                   source='integration', adapter_key='identity_local', normalized_status='missing',
+                                   observed_at=timezone.now(), fresh_until=timezone.now() + timedelta(days=7),
+                                   raw_payload={'source_connected': True})
+        runner.run_customer(self.org)
+        after = te_inputs.build_inputs(self.org, timezone.now())
+        pairs = Counter((c.control_id, c.scope_id) for c in after.controls)
+        self.assertEqual([p for p, n in pairs.items() if n > 1], [])
+        self.assertEqual(len(after.controls), len(before.controls))  # an Unknown placeholder became the row
+        edr_results = [c for c in after.controls if c.control_id == edr.key]
+        self.assertEqual(len(edr_results), 1)
+        self.assertEqual((edr_results[0].state, edr_results[0].provenance), ('enabled_unverified',
+                                                                            'integration_observed'))
+        before_edr = [c for c in before.controls if c.control_id == edr.key]
+        self.assertEqual([c.state for c in before_edr], [C.UNKNOWN])
+        # the technician's answer is kept and the disagreement is a review task
+        mfa_row.refresh_from_db()
+        self.assertEqual(mfa_row.state, 'partially_implemented')
+        self.assertTrue(ObservationConflict.objects.filter(control_assessment=mfa_row, status='open').exists())
+        mfa = [c for c in after.controls if c.control_id == self.mfa.key][0]
+        self.assertEqual((mfa.state, tuple([mfa.coverage_numerator, mfa.coverage_denominator])),
+                         ('partially_implemented', (24, 50)))
+        self.assertEqual(after.findings, ())  # the endpoint finding candidate is still not a finding
+        row = recalc.recalculate(self.org, force=True)
+        self.assertIsNotNone(row.final_score)
+        # the other customer's data never leaks in
+        self.assertFalse(Observation.objects.filter(organization=self.other).exists())
+
     def test_active_compromise_sets_floor_100(self):
         lenient()
         self.populate()
