@@ -342,6 +342,15 @@ class QuestionnaireTests(WizardBase):
         row.refresh_from_db()
         self.assertEqual(row.provenance, 'technician_verified')
 
+    def test_portal_menu_link_follows_switch_and_recipient(self):
+        link = '/portal/security-questionnaires/'
+        self.assertNotContains(self.go(self.cust).get('/portal/'), link)          # switched off
+        self.switch(True)
+        self.assertNotContains(self.go(self.cust).get('/portal/'), link)          # nothing addressed yet
+        questionnaire.send(self.l2, self.a, self.cust, ['identity'])
+        self.assertContains(self.go(self.cust).get('/portal/'), link)
+        self.assertNotContains(self.go(self.outsider).get('/portal/'), link)      # another customer's user
+
     def test_customer_cannot_report_verified_and_only_sees_own(self):
         self.switch(True)
         c = first_control('identity')

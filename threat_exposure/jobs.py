@@ -16,6 +16,11 @@ SCHEDULED_TASKS = {
     # 118.16: daily pass over every customer with assessment data, so evidence ageing and
     # review dates are reflected even when nothing was edited.
     'threat_exposure_recalc_all': ('threat_exposure_recalculate', ['--all'], 'automated_scoring_enabled'),
+    # 118.17 / 118.18: findings and snapshots (each command checks its switch).
+    'threat_exposure_findings': ('threat_exposure_findings', [], 'automated_findings_enabled'),
+    'threat_exposure_snapshots': ('threat_exposure_snapshots', [], 'snapshots_enabled'),
+    # 118.26 OPTIONAL AI score adjustments (also needs psa_ai_enabled; checked by the command).
+    'threat_exposure_ai_adjust': ('threat_exposure_ai_adjust', [], 'ai_assistance_enabled'),
 }
 
 

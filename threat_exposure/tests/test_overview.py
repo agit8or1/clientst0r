@@ -410,6 +410,9 @@ class SchedulerRegistrationTests(_Base):
         from threat_exposure.jobs import SCHEDULED_TASKS
         choices = {k for k, _l in ScheduledTask.TASK_TYPES}
         ScheduledTask.get_or_create_defaults()
+        self.assertEqual(set(SCHEDULED_TASKS), {
+            'threat_exposure_recalc', 'threat_exposure_recalc_all', 'threat_exposure_findings',
+            'threat_exposure_snapshots', 'threat_exposure_ai_adjust'})
         for task, (command, args, _switch) in SCHEDULED_TASKS.items():
             with self.subTest(task=task):
                 self.assertIn(task, choices)

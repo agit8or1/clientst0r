@@ -102,6 +102,8 @@ COMMAND_TASKS = {
     # Phase 118.17 / 118.18 (each command checks the module and its switch).
     'threat_exposure_findings': ('threat_exposure_findings', []),
     'threat_exposure_snapshots': ('threat_exposure_snapshots', []),
+    # 118.26 OPTIONAL AI: does nothing unless the module, psa_ai_enabled and AI assistance are on.
+    'threat_exposure_ai_adjust': ('threat_exposure_ai_adjust', []),
 }
 
 

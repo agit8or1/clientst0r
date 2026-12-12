@@ -7036,18 +7036,19 @@
    "title": "Threat intelligence correlation"
   },
   "118.26": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/ai/",
     "threat_exposure/views_ai.py",
     "templates/threat_exposure/ai/",
     "threat_exposure/management/commands/threat_exposure_ai_adjust.py",
+    "core/migrations/0146_threat_exposure_ai_adjust_task.py",
     "threat_exposure/models/wizard.py"
    ],
-   "implementation_note": "substantial — OPTIONAL AI: assessment drafting validated against the catalog (ai_suggested with sources; invalid output dropped and logged), confirm/reject single and bulk, AI score adjustment Suggest/Auto with accept/reject/revert and stale re-request command, eleven on-demand drafts with cited records; all gated by psa_ai_enabled and the module AI switches.",
+   "implementation_note": "complete — OPTIONAL AI: assessment drafting validated against the catalog (ai_suggested with sources; invalid output dropped and logged), confirm/reject single and bulk, AI score adjustment Suggest/Auto with accept/reject/revert and stale re-request command (scheduled hourly, core 0146), eleven on-demand drafts with cited records; all gated by psa_ai_enabled and the module AI switches.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Re-request command not yet registered with the scheduler; the 'Why this score?' adjustment line comes with 118.16/118.17.",
+   "readiness_gap": "Not yet verified by hand against a live AI provider (the tests mock the AI client); final screenshot pass is 118.28.",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
@@ -7168,7 +7169,7 @@
    "implementation_note": "substantial — external service records with every field group linked to existing records, sensitive network detail gated, safeguard capture with unknown/N/A/verified rules, monitor and documentation pre-fill with stale handling, per-service engine scores with an expandable why and context-aware geo scoring, the exposure table with filter, sort and audit-first CSV export, and the engine adapter (build_inputs, recalculate with AI adjustment, queue, background command). A direct service-to-exception link (118.22) and the host protection ladder (118.8) are not built.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "No direct link from a service to its risk exceptions (118.22); host protection ladder not captured on services (118.8); the recalculation command is not yet a scheduled task (118.16).",
+   "readiness_gap": "No direct link from a service to its risk exceptions (118.22); host protection ladder not captured on services (118.8);",
    "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [

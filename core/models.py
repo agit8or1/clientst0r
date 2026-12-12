@@ -1521,6 +1521,7 @@ class ScheduledTask(models.Model):
         # nothing while the module (off by default) or their switch is off.
         ('threat_exposure_findings', 'Threat & Exposure: Automated Findings'),
         ('threat_exposure_snapshots', 'Threat & Exposure: Scheduled Snapshots and Retention'),
+        ('threat_exposure_ai_adjust', 'Threat & Exposure: AI Score Adjustments (optional AI)'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2356,6 +2357,15 @@ class ScheduledTask(models.Model):
             'task_type': 'threat_exposure_snapshots',
             'description': 'Daily, weekly and monthly Threat & Exposure snapshots, then evidence retention',
             'interval_minutes': 360,
+            'enabled': True,
+        },
+        {
+            # 118.26 OPTIONAL AI: idle unless Threat & Exposure, psa_ai_enabled and
+            # "AI assistance" are on and the adjustment mode is Suggest or Auto-apply.
+            'task_type': 'threat_exposure_ai_adjust',
+            'description': 'Request OPTIONAL AI score adjustments for new Threat & Exposure results and '
+                           'stale adjustments (does nothing while AI or the module is off)',
+            'interval_minutes': 60,
             'enabled': True,
         },
     ]

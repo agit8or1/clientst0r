@@ -76,10 +76,28 @@ def _org(request):
     return request.portal_membership.organization
 
 
+def portal_questionnaires_visible(request):
+    """The portal menu link: questionnaires switched on and at least one
+    addressed to this portal user at the active customer (memoized)."""
+    m = getattr(request, 'portal_membership', None)
+    if m is None:
+        return False
+    memo = getattr(request, '_te_portal_questionnaires', None)
+    if memo is None:
+        memo = bool(questionnaire.enabled()
+                    and questionnaire.for_portal_user(request.user, m.organization).exists())
+        try:
+            request._te_portal_questionnaires = memo
+        except AttributeError:
+            pass
+    return memo
+
+
 def portal_questionnaires(request):
     org = _org(request)
     response = render(request, 'threat_exposure/wizard/portal_list.html', {
-        'organization': org, 'questionnaires': questionnaire.for_portal_user(request.user, org)})
+        'organization': org, 'current': 'threat_questionnaires',
+        'questionnaires': questionnaire.for_portal_user(request.user, org)})
     response['Cache-Control'] = 'no-store, private'
     return response
 
@@ -98,7 +116,7 @@ def portal_questionnaire(request, pk):
             messages.error(request, ' '.join(getattr(exc, 'messages', None) or [str(exc)]))
     from .models import BusinessProfile
     response = render(request, 'threat_exposure/wizard/portal_form.html', {
-        'organization': org, 'q': q, 'sections': questionnaire.questions(q), 'responses': q.responses or {},
+        'organization': org, 'q': q, 'current': 'threat_questionnaires', 'sections': questionnaire.questions(q), 'responses': q.responses or {},
         'states': questionnaire.CUSTOMER_STATES, 'classes': vocab.DATA_CLASSIFICATIONS,
         'revenue_choices': [c for c in BusinessProfile.REVENUE_DEPENDENCY if c[0] != 'unknown']})
     response['Cache-Control'] = 'no-store, private'

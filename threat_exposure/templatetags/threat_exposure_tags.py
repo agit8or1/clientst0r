@@ -30,6 +30,15 @@ def threat_risk_summary(context, organization):
 
 
 @register.filter
+def te_portal_questionnaires(request):
+    from threat_exposure.portal_views import portal_questionnaires_visible
+    try:
+        return portal_questionnaires_visible(request)
+    except Exception:  # noqa: BLE001 - a portal link never breaks the page
+        return False
+
+
+@register.filter
 def te_portal_risk(request):
     from threat_exposure.portal_views import portal_risk_visible
     try:
