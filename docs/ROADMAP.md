@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.1%** | 1033 complete, 5 substantial, 7 partial, 0 early, 37 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.0%** | 1039 of 1082 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **96.5%** | 1037 complete, 5 substantial, 7 partial, 0 early, 33 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.4%** | 1043 of 1082 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **82.1%** | 888 of 1082 features implemented, tested and without a known gap |
 
 1082 current features counted; 146 future and 3 withdrawn features are excluded (1231 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 287 | 86.8% | 87.1% | 76.0% |
+| Security | 287 | 88.2% | 88.5% | 76.0% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4554,11 +4554,11 @@ specification, the architecture review and the requirement checklist:
 - **118.4 Business risk profile, data classification, criticality, dependencies and industry templates** *(planned)*
 - **118.5 External exposure inventory with per-service scores** *(planned)*
 - **118.6 Internal network, content filtering, segmentation and the protection coverage matrix** *(planned)*
-- **118.7 Identity and authentication coverage** *(planned)*
-- **118.8 Endpoint and server security with protection states** *(planned)*
+- **118.7 Identity and authentication coverage** *(shipped v3.17.NEXT — page /threat-exposure/<customer>/identity/: every section 7 item recorded per application, platform, account type and population with covered/total numbers and enforced / enrolled-only / available-only kept apart (enrollment alone never earns full credit); pre-fill from the stored Microsoft 365 / Entra sync (MFA coverage from conditional access, administrators, legacy authentication, device compliance, risk and location policies, phishing-resistant strength, guests) and from Phase 111 access reviews (marked as covering Clientst0r access only); a missing policy never proves MFA missing; administrators at 0 of N and privileged cloud accounts without MFA trigger the privileged-cloud override; a technician's answer is never overwritten by a refresh; MFA registration, sign-in activity and dormant or former-employee accounts are not in the synced data, so those items are recorded by hand)*
+- **118.8 Endpoint and server security with protection states** *(shipped v3.17.NEXT — page /threat-exposure/<customer>/endpoint/: every section 8 item; the ten-step protection ladder per product and asset (installed, running, reporting and updated observed from synced RMM data, the other steps technician-set), agent check-in, definition and engine age, failed / stalled updates and pending restarts, unsupported operating systems, MDM enrollment, compliance and encryption, deny-rule software and unapproved remote support tools, open detections; install-wide freshness thresholds and escalation periods; servers with stale definitions, failed or stalled updates, a silent agent or a stopped product become finding candidates (observations) even with the product installed — 118.17 turns them into findings; disconnected or stale sources never count as healthy or raise candidates; antivirus state is read only where the RMM stores it (Datto RMM), other products are recorded by hand)*
 - **118.9 Remote access inventory** *(planned)*
-- **118.10 Email security** *(planned)*
-- **118.11 Cloud, SaaS and data protection** *(planned)*
+- **118.10 Email security** *(shipped v3.17.NEXT — page /threat-exposure/<customer>/email/: every section 10 item, e-mail provider and security provider; SPF, DKIM, DMARC and DMARC enforcement per mail domain from the DNS results the scheduled domain discovery job already stores (or the documented records, which never prove absence) — no DNS query is made; legacy protocols from a conditional access block)*
+- **118.11 Cloud, SaaS and data protection** *(shipped v3.17.NEXT — page /threat-exposure/<customer>/cloud/: every section 11 item (cloud and SaaS plus data protection); pre-fill of privileged cloud accounts with MFA, Defender alerts, guest and administrator counts from the Microsoft 365 sync and of the SaaS inventory and data classification from documentation; Microsoft Secure Score stored per tenant and shown on its own, never filling an answer or substituting for the risk score; category-level not applicable needs a justification and approval)*
 - **118.12 Backup and disaster recovery** *(planned)*
 - **118.13 Monitoring and incident response, incident timelines** *(planned)*
 - **118.14 Physical, third-party, human risk and governance** *(planned)*

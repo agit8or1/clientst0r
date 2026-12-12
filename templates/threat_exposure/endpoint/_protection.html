@@ -1,0 +1,44 @@
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
+    <h2 class="h6 mb-0">Protection per product and endpoint</h2>
+    <span class="small">
+      {% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:protection_new' org.pk %}">Record a product</a>{% endif %}
+      {% if can_manage_policy %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:endpoint_freshness' %}">Freshness thresholds</a>{% endif %}
+    </span>
+  </div>
+  <div class="card-body small pb-0">
+    <p class="text-muted">Each step of the ladder is recorded on its own. Installed, running, reporting and updated come from synced RMM data; the other steps are set by a technician. Credit counts only up to the first missing step from "installed", so an installed product alone never earns full credit. Thresholds: server check-in {{ policy.server_checkin_hours }} h, workstation {{ policy.workstation_checkin_hours }} h, definitions {{ policy.definitions_max_age_days }} days, engine {{ policy.engine_max_age_days }} days, escalation after {{ policy.escalation_days }} days.</p>
+  </div>
+  {% if protection_rows %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <caption class="visually-hidden">Protection ladder per product and endpoint</caption>
+      <thead><tr><th scope="col">Endpoint</th><th scope="col">Product</th><th scope="col">Ladder</th><th scope="col">Check-in and updates</th><th scope="col">Finding candidate</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        {% for p in protection_rows %}
+        <tr data-protection="{{ p.pk }}">
+          <th scope="row" class="fw-normal">{{ p.endpoint_name|default:p.endpoint_key }}{% if p.is_server %} <span class="ui-badge ui-badge--neutral">Server</span>{% endif %}</th>
+          <td>{{ p.product }} <span class="text-muted">({{ p.get_product_kind_display }})</span><span class="d-block text-muted">{{ p.get_provenance_display }}{% if p.source_connected is False %} · source disconnected{% endif %}</span></td>
+          <td><ul class="list-unstyled mb-0">{% for key, label, reached in p.ladder %}<li data-step="{{ key }}">{% if reached %}<i class="fas fa-check text-success" aria-hidden="true"></i> {{ label }}{% else %}<i class="fas fa-minus text-muted" aria-hidden="true"></i> <span class="text-muted">{{ label }}: not recorded</span>{% endif %}</li>{% endfor %}</ul></td>
+          <td>Last check-in {{ p.agent_last_seen|date:"Y-m-d H:i"|default:"unknown" }}
+            <span class="d-block">Definitions: {% if p.definitions_out_of_date %}out of date{% elif p.definitions_updated_at %}{{ p.definitions_updated_at|date:"Y-m-d" }}{% elif p.definitions_out_of_date is False %}current{% else %}unknown{% endif %}</span>
+            <span class="d-block">Engine: {{ p.engine_updated_at|date:"Y-m-d"|default:"unknown" }}</span>
+            <span class="d-block">Failed updates: {{ p.failed_updates|default_if_none:"unknown" }} · stalled: {{ p.stalled_updates|yesno:"yes,no,unknown" }} · restart pending: {{ p.pending_reboot|yesno:"yes,no,unknown" }}</span></td>
+          <td>{% if p.finding_candidate %}<span class="ui-badge ui-badge--danger">{{ p.get_candidate_severity_display }}{% if p.escalated %}, escalated{% endif %}</span><span class="d-block">{{ p.candidate_reasons|join:", " }}</span>{% else %}<span class="text-muted">None</span>{% endif %}</td>
+          <td class="text-end">{% if p.asset_id %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:protection_edit' org.pk p.pk %}">{% if can_edit %}Edit{% else %}View{% endif %}<span class="visually-hidden"> {{ p }}</span></a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body small pt-0"><p class="mb-0">No product is recorded on any endpoint yet. Refresh from synced records to read RMM data, or record a product by hand.</p></div>
+  {% endif %}
+  {% if candidates %}
+  <div class="card-body small border-top">
+    <h3 class="h6">Finding candidates ({{ candidates|length }})</h3>
+    <p class="text-muted">Raised for servers whose security product is installed but whose definitions are out of date, whose updates failed or stalled, whose agent is silent or whose product is not running. They become findings in the findings workflow.</p>
+    <ul class="mb-0">{% for c in candidates %}<li data-candidate="{{ c.pk }}">{{ c.raw_payload.endpoint_name }}: {{ c.raw_payload.reason_labels|join:"; " }} <span class="text-muted">· {{ c.raw_payload.severity }}{% if c.raw_payload.escalated %}, escalated{% endif %} · since {{ c.raw_payload.first_flagged_at|slice:":10" }}</span></li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+</div>

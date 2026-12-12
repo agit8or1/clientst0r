@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ area.label }} - {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title=area.label icon="fas "|add:area.icon %}
+{% ph_subtitle %}{{ org.name }} · Threat &amp; Exposure Assessment, specification section {{ area.section }}. {{ area.summary }}{% end_ph_subtitle %}
+  {% if can_edit %}
+  <form method="post" action="{% url 'threat_exposure:area_refresh' org.pk area.slug %}" class="d-inline">
+    {% csrf_token %}
+    <button class="btn btn-outline-primary" type="submit"><i class="fas fa-rotate" aria-hidden="true"></i> Refresh from synced records</button>
+  </form>
+  {% endif %}
+{% endpage_header %}
+
+<nav aria-label="Assessment areas" class="mb-3">
+  <ul class="nav nav-pills small">
+    {% for a in areas %}
+    <li class="nav-item"><a class="nav-link{% if a.slug == area.slug %} active{% endif %}" href="{% url 'threat_exposure:area' org.pk a.slug %}"{% if a.slug == area.slug %} aria-current="page"{% endif %}>{{ a.label }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Data sources</h2></div>
+  <div class="card-body small">
+    <p class="text-muted mb-2">Pre-fill reads only records Clientst0r already stores; nothing is looked up while this page loads. A disconnected or stale source never marks a control healthy, and a person's answer is never overwritten by a refresh.</p>
+    {% if sources %}
+    <ul class="list-unstyled mb-0">
+      {% for s in sources %}
+      <li class="mb-1" data-source="{{ s.name }}">
+        {% if not s.connected %}<span class="ui-badge ui-badge--danger">Disconnected</span>{% elif s.stale %}<span class="ui-badge ui-badge--warn">Stale</span>{% else %}<span class="ui-badge ui-badge--active">Current</span>{% endif %}
+        {{ s.name }} · last successful sync {% if s.at %}{{ s.at|date:"Y-m-d H:i" }}{% else %}never{% endif %}{% if s.note %} · {{ s.note }}{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mb-0">No synced source holds data for this area. Every item can be recorded by hand below; anything not recorded stays Unknown, which is neither secure nor a confirmed failure.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if area.slug == 'identity' %}{% include "threat_exposure/identity/_coverage.html" %}{% endif %}
+{% if area.slug == 'endpoint' %}{% include "threat_exposure/endpoint/_protection.html" %}{% endif %}
+{% if area.slug == 'email' %}{% include "threat_exposure/email/_email.html" %}{% endif %}
+{% if area.slug == 'cloud' %}{% include "threat_exposure/cloud/_secure_score.html" %}{% endif %}
+
+{% for g in groups %}
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">{% if area.categories|length > 1 %}{{ g.category }} · {% endif %}{{ g.group }}</h2></div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <caption class="visually-hidden">{{ g.group }}</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col">Scope</th><th scope="col">State</th><th scope="col">Coverage</th><th scope="col">Evidence</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        {% for item in g.items %}
+          {% for rv in item.rows %}
+          <tr data-control="{{ item.control.key }}" data-scope="{{ rv.row.scope_key }}">
+            {% if forloop.first %}<th scope="row" class="fw-normal" rowspan="{{ item.rows|length }}">{{ item.control.title }}{% if item.control.critical_override %} <span class="ui-badge ui-badge--neutral" title="A confirmed failure triggers a minimum overall risk">Critical override</span>{% endif %}</th>{% endif %}
+            <td class="small">{{ rv.scope_label }}</td>
+            <td class="small"><span class="ui-badge ui-badge--{{ rv.tone }}" data-state="{{ rv.state }}">{{ rv.state_label }}</span>{% if rv.row.accepted_risk %} <span class="text-muted">(accepted; technical state kept)</span>{% endif %}</td>
+            <td class="small">{% if rv.row.coverage_denominator %}{{ rv.row.coverage_numerator|default_if_none:"?" }}/{{ rv.row.coverage_denominator }}{% else %}<span class="text-muted">-</span>{% endif %}{% if rv.row.enforcement %}<span class="d-block text-muted">{{ rv.row.get_enforcement_display }}</span>{% endif %}{% if rv.row.protection_states %}<span class="d-block text-muted">Ladder: {{ rv.row.protection_states|join:", " }}</span>{% endif %}</td>
+            <td class="small">{{ rv.row.get_provenance_display }}{% if rv.row.observed_at %} · {{ rv.row.observed_at|date:"Y-m-d" }}{% endif %}{% if rv.prefill %}<span class="d-block text-muted">{{ rv.prefill.note }}</span>{% endif %}</td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:control_edit' org.pk area.slug item.control.key %}?scope_kind={{ rv.row.scope_kind }}{% if rv.row.population %}&amp;population={{ rv.row.population|urlencode }}{% endif %}{% if rv.row.asset_id %}&amp;asset={{ rv.row.asset_id }}{% endif %}">{% if can_edit %}Edit{% else %}View{% endif %}<span class="visually-hidden"> {{ item.control.title }}, {{ rv.scope_label }}</span></a></td>
+          </tr>
+          {% empty %}
+          <tr data-control="{{ item.control.key }}">
+            <th scope="row" class="fw-normal">{{ item.control.title }}{% if item.control.critical_override %} <span class="ui-badge ui-badge--neutral" title="A confirmed failure triggers a minimum overall risk">Critical override</span>{% endif %}</th>
+            <td class="small">Whole customer</td>
+            <td class="small"><span class="ui-badge ui-badge--neutral" data-state="unknown">Unknown</span></td>
+            <td class="small text-muted">-</td>
+            <td class="small text-muted">Not recorded</td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:control_edit' org.pk area.slug item.control.key %}">{% if can_edit %}Record{% else %}View{% endif %}<span class="visually-hidden"> {{ item.control.title }}</span></a></td>
+          </tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endfor %}
+
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Whole category not applicable</h2></div>
+  <div class="card-body small">
+    <p class="text-muted">A category counts as not applicable only with a written justification and once someone holding "Approve exceptions" approves it. Its weight then goes to the other categories. Single items are marked not applicable on their own edit page.</p>
+    {% if na_rows %}
+    <ul class="list-unstyled">
+      {% for n in na_rows %}
+      <li class="mb-2" data-na="{{ n.pk }}">
+        {% if n.is_active %}<span class="ui-badge ui-badge--info">Approved</span>{% elif n.is_pending %}<span class="ui-badge ui-badge--warn">Pending approval</span>{% else %}<span class="ui-badge ui-badge--neutral">Revoked</span>{% endif %}
+        {{ n }}: {{ n.justification }} <span class="text-muted">· requested by {{ n.requested_by|default:"unknown" }} {{ n.created_at|date:"Y-m-d" }}{% if n.approved_by %} · approved by {{ n.approved_by }}{% endif %}</span>
+        {% if n.revoked_at is None %}
+        <form method="post" action="{% url 'threat_exposure:category_na' org.pk area.slug %}" class="d-inline">
+          {% csrf_token %}<input type="hidden" name="pk" value="{{ n.pk }}">
+          {% if n.is_pending and can_approve_na %}<button class="btn btn-sm btn-outline-primary" name="action" value="approve" type="submit">Approve</button>{% endif %}
+          {% if can_approve_na or n.is_pending and can_edit %}<button class="btn btn-sm btn-outline-secondary" name="action" value="revoke" type="submit">Revoke</button>{% endif %}
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if can_edit %}
+    <form method="post" action="{% url 'threat_exposure:category_na' org.pk area.slug %}" class="row g-2 align-items-end">
+      {% csrf_token %}<input type="hidden" name="action" value="request">
+      <div class="col-12 col-md-4"><label class="form-label" for="na_category">Category</label>
+        <select class="form-select form-select-sm" id="na_category" name="category">{% for value, label in na_form.fields.category.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-12 col-md-6"><label class="form-label" for="na_justification">Justification</label>
+        <input class="form-control form-control-sm" id="na_justification" name="justification" required></div>
+      <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Request</button></div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

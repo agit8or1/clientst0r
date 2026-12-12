@@ -454,102 +454,102 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 7.1 | | Assess authentication by application, platform, account type and user population. | 118.7 | planned |
-| 7.2 | | Track actual coverage using numerator and denominator values. | 118.7 | planned |
-| 7.3 | | Microsoft 365 MFA               48/50 Administrative MFA               4/5 | 118.7 | planned |
-| 7.4 | Vpn Mfa                         22/22 | Third-party application MFA      8/14 Phishing-resistant MFA           3/50 Managed device requirements     35/50 | 118.7 | planned |
-| 7.5 | Vpn Mfa                         22/22 | Assess: MFA availability | 118.7 | planned |
-| 7.6 | Vpn Mfa                         22/22 | Assess: MFA enrollment | 118.7 | planned |
-| 7.7 | Vpn Mfa                         22/22 | Assess: MFA enforcement | 118.7 | planned |
-| 7.8 | Vpn Mfa                         22/22 | Assess: MFA exceptions | 118.7 | planned |
-| 7.9 | Vpn Mfa                         22/22 | Assess: MFA method strength | 118.7 | planned |
-| 7.10 | Vpn Mfa                         22/22 | Assess: Phishing-resistant authentication | 118.7 | planned |
-| 7.11 | Vpn Mfa                         22/22 | Assess: Passkeys | 118.7 | planned |
-| 7.12 | Vpn Mfa                         22/22 | Assess: Hardware security keys | 118.7 | planned |
-| 7.13 | Vpn Mfa                         22/22 | Assess: Conditional access | 118.7 | planned |
-| 7.14 | Vpn Mfa                         22/22 | Assess: Device compliance | 118.7 | planned |
-| 7.15 | Vpn Mfa                         22/22 | Assess: Geographic access policies | 118.7 | planned |
-| 7.16 | Vpn Mfa                         22/22 | Assess: Sign-in risk policies | 118.7 | planned |
-| 7.17 | Vpn Mfa                         22/22 | Assess: Password policies | 118.7 | planned |
-| 7.18 | Vpn Mfa                         22/22 | Assess: Password manager adoption | 118.7 | planned |
-| 7.19 | Vpn Mfa                         22/22 | Assess: Single sign-on | 118.7 | planned |
-| 7.20 | Vpn Mfa                         22/22 | Assess: Legacy authentication | 118.7 | planned |
-| 7.21 | Vpn Mfa                         22/22 | Assess: Shared accounts | 118.7 | planned |
-| 7.22 | Vpn Mfa                         22/22 | Assess: Dormant accounts | 118.7 | planned |
-| 7.23 | Vpn Mfa                         22/22 | Assess: Former employee accounts | 118.7 | planned |
-| 7.24 | Vpn Mfa                         22/22 | Assess: Guest accounts | 118.7 | planned |
-| 7.25 | Vpn Mfa                         22/22 | Assess: External identities | 118.7 | planned |
-| 7.26 | Vpn Mfa                         22/22 | Assess: Service accounts | 118.7 | planned |
-| 7.27 | Vpn Mfa                         22/22 | Assess: Privileged accounts | 118.7 | planned |
-| 7.28 | Vpn Mfa                         22/22 | Assess: Separate administrator accounts | 118.7 | planned |
-| 7.29 | Vpn Mfa                         22/22 | Assess: Local administrator permissions | 118.7 | planned |
-| 7.30 | Vpn Mfa                         22/22 | Assess: Privileged access management | 118.7 | planned |
-| 7.31 | Vpn Mfa                         22/22 | Assess: Temporary elevation | 118.7 | planned |
-| 7.32 | Vpn Mfa                         22/22 | Assess: Emergency access accounts | 118.7 | planned |
-| 7.33 | Vpn Mfa                         22/22 | Assess: Administrative workstations | 118.7 | planned |
-| 7.34 | Vpn Mfa                         22/22 | Assess: Account monitoring | 118.7 | planned |
-| 7.35 | Vpn Mfa                         22/22 | Assess: Session controls | 118.7 | planned |
-| 7.36 | Vpn Mfa                         22/22 | Assess: Employee onboarding | 118.7 | planned |
-| 7.37 | Vpn Mfa                         22/22 | Assess: Employee offboarding | 118.7 | planned |
-| 7.38 | Vpn Mfa                         22/22 | Assess: Periodic access reviews | 118.7 | planned |
-| 7.39 | Vpn Mfa                         22/22 | Assess: External application permissions | 118.7 | planned |
-| 7.40 | Vpn Mfa                         22/22 | Clearly distinguish between enrollment and enforcement. | 118.7 | planned |
-| 7.41 | Vpn Mfa                         22/22 | MFA enrollment without enforcement must not receive full credit. | 118.7 | planned |
+| 7.1 | | Assess authentication by application, platform, account type and user population. | 118.7 | done v3.17.NEXT |
+| 7.2 | | Track actual coverage using numerator and denominator values. | 118.7 | done v3.17.NEXT |
+| 7.3 | | Microsoft 365 MFA               48/50 Administrative MFA               4/5 | 118.7 | done v3.17.NEXT |
+| 7.4 | Vpn Mfa                         22/22 | Third-party application MFA      8/14 Phishing-resistant MFA           3/50 Managed device requirements     35/50 | 118.7 | done v3.17.NEXT |
+| 7.5 | Vpn Mfa                         22/22 | Assess: MFA availability | 118.7 | done v3.17.NEXT |
+| 7.6 | Vpn Mfa                         22/22 | Assess: MFA enrollment | 118.7 | done v3.17.NEXT |
+| 7.7 | Vpn Mfa                         22/22 | Assess: MFA enforcement | 118.7 | done v3.17.NEXT |
+| 7.8 | Vpn Mfa                         22/22 | Assess: MFA exceptions | 118.7 | done v3.17.NEXT |
+| 7.9 | Vpn Mfa                         22/22 | Assess: MFA method strength | 118.7 | done v3.17.NEXT |
+| 7.10 | Vpn Mfa                         22/22 | Assess: Phishing-resistant authentication | 118.7 | done v3.17.NEXT |
+| 7.11 | Vpn Mfa                         22/22 | Assess: Passkeys | 118.7 | done v3.17.NEXT |
+| 7.12 | Vpn Mfa                         22/22 | Assess: Hardware security keys | 118.7 | done v3.17.NEXT |
+| 7.13 | Vpn Mfa                         22/22 | Assess: Conditional access | 118.7 | done v3.17.NEXT |
+| 7.14 | Vpn Mfa                         22/22 | Assess: Device compliance | 118.7 | done v3.17.NEXT |
+| 7.15 | Vpn Mfa                         22/22 | Assess: Geographic access policies | 118.7 | done v3.17.NEXT |
+| 7.16 | Vpn Mfa                         22/22 | Assess: Sign-in risk policies | 118.7 | done v3.17.NEXT |
+| 7.17 | Vpn Mfa                         22/22 | Assess: Password policies | 118.7 | done v3.17.NEXT |
+| 7.18 | Vpn Mfa                         22/22 | Assess: Password manager adoption | 118.7 | done v3.17.NEXT |
+| 7.19 | Vpn Mfa                         22/22 | Assess: Single sign-on | 118.7 | done v3.17.NEXT |
+| 7.20 | Vpn Mfa                         22/22 | Assess: Legacy authentication | 118.7 | done v3.17.NEXT |
+| 7.21 | Vpn Mfa                         22/22 | Assess: Shared accounts | 118.7 | done v3.17.NEXT |
+| 7.22 | Vpn Mfa                         22/22 | Assess: Dormant accounts | 118.7 | done v3.17.NEXT |
+| 7.23 | Vpn Mfa                         22/22 | Assess: Former employee accounts | 118.7 | done v3.17.NEXT |
+| 7.24 | Vpn Mfa                         22/22 | Assess: Guest accounts | 118.7 | done v3.17.NEXT |
+| 7.25 | Vpn Mfa                         22/22 | Assess: External identities | 118.7 | done v3.17.NEXT |
+| 7.26 | Vpn Mfa                         22/22 | Assess: Service accounts | 118.7 | done v3.17.NEXT |
+| 7.27 | Vpn Mfa                         22/22 | Assess: Privileged accounts | 118.7 | done v3.17.NEXT |
+| 7.28 | Vpn Mfa                         22/22 | Assess: Separate administrator accounts | 118.7 | done v3.17.NEXT |
+| 7.29 | Vpn Mfa                         22/22 | Assess: Local administrator permissions | 118.7 | done v3.17.NEXT |
+| 7.30 | Vpn Mfa                         22/22 | Assess: Privileged access management | 118.7 | done v3.17.NEXT |
+| 7.31 | Vpn Mfa                         22/22 | Assess: Temporary elevation | 118.7 | done v3.17.NEXT |
+| 7.32 | Vpn Mfa                         22/22 | Assess: Emergency access accounts | 118.7 | done v3.17.NEXT |
+| 7.33 | Vpn Mfa                         22/22 | Assess: Administrative workstations | 118.7 | done v3.17.NEXT |
+| 7.34 | Vpn Mfa                         22/22 | Assess: Account monitoring | 118.7 | done v3.17.NEXT |
+| 7.35 | Vpn Mfa                         22/22 | Assess: Session controls | 118.7 | done v3.17.NEXT |
+| 7.36 | Vpn Mfa                         22/22 | Assess: Employee onboarding | 118.7 | done v3.17.NEXT |
+| 7.37 | Vpn Mfa                         22/22 | Assess: Employee offboarding | 118.7 | done v3.17.NEXT |
+| 7.38 | Vpn Mfa                         22/22 | Assess: Periodic access reviews | 118.7 | done v3.17.NEXT |
+| 7.39 | Vpn Mfa                         22/22 | Assess: External application permissions | 118.7 | done v3.17.NEXT |
+| 7.40 | Vpn Mfa                         22/22 | Clearly distinguish between enrollment and enforcement. | 118.7 | done v3.17.NEXT |
+| 7.41 | Vpn Mfa                         22/22 | MFA enrollment without enforcement must not receive full credit. | 118.7 | done v3.17.NEXT |
 
 ## 8. Endpoint And Server Security
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 8.1 | | Integrate existing asset data and RMM information. | 118.8 | planned |
-| 8.2 | | Assess: EDR coverage | 118.8 | planned |
-| 8.3 | | Assess: Antivirus coverage | 118.8 | planned |
-| 8.4 | | Assess: Agent operational status | 118.8 | planned |
-| 8.5 | | Assess: Last successful agent communication | 118.8 | planned |
-| 8.6 | | Assess: Security intelligence update age | 118.8 | planned |
-| 8.7 | | Assess: Security engine update age | 118.8 | planned |
-| 8.8 | | Assess: Operating system security updates | 118.8 | planned |
-| 8.9 | | Assess: Third-party application updates | 118.8 | planned |
-| 8.10 | | Assess: Failed updates | 118.8 | planned |
-| 8.11 | | Assess: Stalled updates | 118.8 | planned |
-| 8.12 | | Assess: Pending reboots | 118.8 | planned |
-| 8.13 | | Assess: Patch policy compliance | 118.8 | planned |
-| 8.14 | | Assess: Unsupported operating systems | 118.8 | planned |
-| 8.15 | | Assess: Unsupported applications | 118.8 | planned |
-| 8.16 | | Assess: Known exploited vulnerabilities | 118.8 | planned |
-| 8.17 | | Assess: Active security detections | 118.8 | planned |
-| 8.18 | | Assess: Unresolved security incidents | 118.8 | planned |
-| 8.19 | | Assess: Disk encryption | 118.8 | planned |
-| 8.20 | | Assess: Secure Boot | 118.8 | planned |
-| 8.21 | | Assess: TPM | 118.8 | planned |
-| 8.22 | | Assess: Local firewall | 118.8 | planned |
-| 8.23 | | Assess: Application control | 118.8 | planned |
-| 8.24 | | Assess: Browser policies | 118.8 | planned |
-| 8.25 | | Assess: Browser extensions | 118.8 | planned |
-| 8.26 | | Assess: USB restrictions | 118.8 | planned |
-| 8.27 | | Assess: Removable storage exceptions | 118.8 | planned |
-| 8.28 | | Assess: Local administrator access | 118.8 | planned |
-| 8.29 | | Assess: Unauthorized software | 118.8 | planned |
-| 8.30 | | Assess: Unauthorized remote support tools | 118.8 | planned |
-| 8.31 | | Assess: Device management enrollment | 118.8 | planned |
-| 8.32 | | Assess: Device compliance | 118.8 | planned |
-| 8.33 | | Assess: Configuration baseline | 118.8 | planned |
-| 8.34 | | Assess: Configuration drift | 118.8 | planned |
-| 8.35 | | Assess: Missing or unmanaged devices | 118.8 | planned |
-| 8.36 | | Assess: Server hardening | 118.8 | planned |
-| 8.37 | | Assess: Security policy enforcement | 118.8 | planned |
-| 8.38 | | Track independent protection states: Purchased | 118.8 | planned |
-| 8.39 | | Track independent protection states: Licensed | 118.8 | planned |
-| 8.40 | | Track independent protection states: Installed | 118.8 | planned |
-| 8.41 | | Track independent protection states: Running | 118.8 | planned |
-| 8.42 | | Track independent protection states: Reporting | 118.8 | planned |
-| 8.43 | | Track independent protection states: Updated | 118.8 | planned |
-| 8.44 | | Track independent protection states: Configured | 118.8 | planned |
-| 8.45 | | Track independent protection states: Enforced | 118.8 | planned |
-| 8.46 | | Track independent protection states: Verified effective | 118.8 | planned |
-| 8.47 | | Track independent protection states: Alert delivery validated | 118.8 | planned |
-| 8.48 | | Installing a product alone must not provide full security credit. | 118.8 | planned |
-| 8.49 | | Support configurable freshness thresholds and escalation periods. | 118.8 | planned |
-| 8.50 | | A server with stale antivirus definitions, failed patches or an unresponsive security agent should generate a finding even when the security product is installed. | 118.8 | planned |
+| 8.1 | | Integrate existing asset data and RMM information. | 118.8 | done v3.17.NEXT |
+| 8.2 | | Assess: EDR coverage | 118.8 | done v3.17.NEXT |
+| 8.3 | | Assess: Antivirus coverage | 118.8 | done v3.17.NEXT |
+| 8.4 | | Assess: Agent operational status | 118.8 | done v3.17.NEXT |
+| 8.5 | | Assess: Last successful agent communication | 118.8 | done v3.17.NEXT |
+| 8.6 | | Assess: Security intelligence update age | 118.8 | done v3.17.NEXT |
+| 8.7 | | Assess: Security engine update age | 118.8 | done v3.17.NEXT |
+| 8.8 | | Assess: Operating system security updates | 118.8 | done v3.17.NEXT |
+| 8.9 | | Assess: Third-party application updates | 118.8 | done v3.17.NEXT |
+| 8.10 | | Assess: Failed updates | 118.8 | done v3.17.NEXT |
+| 8.11 | | Assess: Stalled updates | 118.8 | done v3.17.NEXT |
+| 8.12 | | Assess: Pending reboots | 118.8 | done v3.17.NEXT |
+| 8.13 | | Assess: Patch policy compliance | 118.8 | done v3.17.NEXT |
+| 8.14 | | Assess: Unsupported operating systems | 118.8 | done v3.17.NEXT |
+| 8.15 | | Assess: Unsupported applications | 118.8 | done v3.17.NEXT |
+| 8.16 | | Assess: Known exploited vulnerabilities | 118.8 | done v3.17.NEXT |
+| 8.17 | | Assess: Active security detections | 118.8 | done v3.17.NEXT |
+| 8.18 | | Assess: Unresolved security incidents | 118.8 | done v3.17.NEXT |
+| 8.19 | | Assess: Disk encryption | 118.8 | done v3.17.NEXT |
+| 8.20 | | Assess: Secure Boot | 118.8 | done v3.17.NEXT |
+| 8.21 | | Assess: TPM | 118.8 | done v3.17.NEXT |
+| 8.22 | | Assess: Local firewall | 118.8 | done v3.17.NEXT |
+| 8.23 | | Assess: Application control | 118.8 | done v3.17.NEXT |
+| 8.24 | | Assess: Browser policies | 118.8 | done v3.17.NEXT |
+| 8.25 | | Assess: Browser extensions | 118.8 | done v3.17.NEXT |
+| 8.26 | | Assess: USB restrictions | 118.8 | done v3.17.NEXT |
+| 8.27 | | Assess: Removable storage exceptions | 118.8 | done v3.17.NEXT |
+| 8.28 | | Assess: Local administrator access | 118.8 | done v3.17.NEXT |
+| 8.29 | | Assess: Unauthorized software | 118.8 | done v3.17.NEXT |
+| 8.30 | | Assess: Unauthorized remote support tools | 118.8 | done v3.17.NEXT |
+| 8.31 | | Assess: Device management enrollment | 118.8 | done v3.17.NEXT |
+| 8.32 | | Assess: Device compliance | 118.8 | done v3.17.NEXT |
+| 8.33 | | Assess: Configuration baseline | 118.8 | done v3.17.NEXT |
+| 8.34 | | Assess: Configuration drift | 118.8 | done v3.17.NEXT |
+| 8.35 | | Assess: Missing or unmanaged devices | 118.8 | done v3.17.NEXT |
+| 8.36 | | Assess: Server hardening | 118.8 | done v3.17.NEXT |
+| 8.37 | | Assess: Security policy enforcement | 118.8 | done v3.17.NEXT |
+| 8.38 | | Track independent protection states: Purchased | 118.8 | done v3.17.NEXT |
+| 8.39 | | Track independent protection states: Licensed | 118.8 | done v3.17.NEXT |
+| 8.40 | | Track independent protection states: Installed | 118.8 | done v3.17.NEXT |
+| 8.41 | | Track independent protection states: Running | 118.8 | done v3.17.NEXT |
+| 8.42 | | Track independent protection states: Reporting | 118.8 | done v3.17.NEXT |
+| 8.43 | | Track independent protection states: Updated | 118.8 | done v3.17.NEXT |
+| 8.44 | | Track independent protection states: Configured | 118.8 | done v3.17.NEXT |
+| 8.45 | | Track independent protection states: Enforced | 118.8 | done v3.17.NEXT |
+| 8.46 | | Track independent protection states: Verified effective | 118.8 | done v3.17.NEXT |
+| 8.47 | | Track independent protection states: Alert delivery validated | 118.8 | done v3.17.NEXT |
+| 8.48 | | Installing a product alone must not provide full security credit. | 118.8 | done v3.17.NEXT |
+| 8.49 | | Support configurable freshness thresholds and escalation periods. | 118.8 | done v3.17.NEXT |
+| 8.50 | | A server with stale antivirus definitions, failed patches or an unresponsive security agent should generate a finding even when the security product is installed. | 118.8 | partial v3.17.NEXT — stored as finding-candidate observations (EndpointProtectionState, Observation); 118.17 creates the findings |
 
 ## 9. Remote Access
 
@@ -596,72 +596,72 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 10.1 | | Assess: Email provider | 118.10 | planned |
-| 10.2 | | Assess: Email security provider | 118.10 | planned |
-| 10.3 | | Assess: SPF | 118.10 | planned |
-| 10.4 | | Assess: DKIM | 118.10 | planned |
-| 10.5 | | Assess: DMARC | 118.10 | planned |
-| 10.6 | | Assess: DMARC enforcement | 118.10 | planned |
-| 10.7 | | Assess: Domain spoofing protection | 118.10 | planned |
-| 10.8 | | Assess: Impersonation protection | 118.10 | planned |
-| 10.9 | | Assess: Anti-phishing | 118.10 | planned |
-| 10.10 | | Assess: Anti-malware | 118.10 | planned |
-| 10.11 | | Assess: Attachment protection | 118.10 | planned |
-| 10.12 | | Assess: Link protection | 118.10 | planned |
-| 10.13 | | Assess: External sender identification | 118.10 | planned |
-| 10.14 | | Assess: External forwarding restrictions | 118.10 | planned |
-| 10.15 | | Assess: Suspicious mailbox rules | 118.10 | planned |
-| 10.16 | | Assess: Mailbox auditing | 118.10 | planned |
-| 10.17 | | Assess: Administrative permissions | 118.10 | planned |
-| 10.18 | | Assess: Shared mailbox access | 118.10 | planned |
-| 10.19 | | Assess: Legacy protocols | 118.10 | planned |
-| 10.20 | | Assess: OAuth application permissions | 118.10 | planned |
-| 10.21 | | Assess: Email encryption | 118.10 | planned |
-| 10.22 | | Assess: Email retention | 118.10 | planned |
-| 10.23 | | Assess: Email backup | 118.10 | planned |
-| 10.24 | | Assess: Compromised account monitoring | 118.10 | planned |
-| 10.25 | | Assess: Business email compromise procedures | 118.10 | planned |
-| 10.26 | | Assess: Payment change verification procedures | 118.10 | planned |
+| 10.1 | | Assess: Email provider | 118.10 | done v3.17.NEXT |
+| 10.2 | | Assess: Email security provider | 118.10 | done v3.17.NEXT |
+| 10.3 | | Assess: SPF | 118.10 | done v3.17.NEXT |
+| 10.4 | | Assess: DKIM | 118.10 | done v3.17.NEXT |
+| 10.5 | | Assess: DMARC | 118.10 | done v3.17.NEXT |
+| 10.6 | | Assess: DMARC enforcement | 118.10 | done v3.17.NEXT |
+| 10.7 | | Assess: Domain spoofing protection | 118.10 | done v3.17.NEXT |
+| 10.8 | | Assess: Impersonation protection | 118.10 | done v3.17.NEXT |
+| 10.9 | | Assess: Anti-phishing | 118.10 | done v3.17.NEXT |
+| 10.10 | | Assess: Anti-malware | 118.10 | done v3.17.NEXT |
+| 10.11 | | Assess: Attachment protection | 118.10 | done v3.17.NEXT |
+| 10.12 | | Assess: Link protection | 118.10 | done v3.17.NEXT |
+| 10.13 | | Assess: External sender identification | 118.10 | done v3.17.NEXT |
+| 10.14 | | Assess: External forwarding restrictions | 118.10 | done v3.17.NEXT |
+| 10.15 | | Assess: Suspicious mailbox rules | 118.10 | done v3.17.NEXT |
+| 10.16 | | Assess: Mailbox auditing | 118.10 | done v3.17.NEXT |
+| 10.17 | | Assess: Administrative permissions | 118.10 | done v3.17.NEXT |
+| 10.18 | | Assess: Shared mailbox access | 118.10 | done v3.17.NEXT |
+| 10.19 | | Assess: Legacy protocols | 118.10 | done v3.17.NEXT |
+| 10.20 | | Assess: OAuth application permissions | 118.10 | done v3.17.NEXT |
+| 10.21 | | Assess: Email encryption | 118.10 | done v3.17.NEXT |
+| 10.22 | | Assess: Email retention | 118.10 | done v3.17.NEXT |
+| 10.23 | | Assess: Email backup | 118.10 | done v3.17.NEXT |
+| 10.24 | | Assess: Compromised account monitoring | 118.10 | done v3.17.NEXT |
+| 10.25 | | Assess: Business email compromise procedures | 118.10 | done v3.17.NEXT |
+| 10.26 | | Assess: Payment change verification procedures | 118.10 | done v3.17.NEXT |
 
 ## 11. Cloud, Saas And Data Protection
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 11.1 | | Assess: Microsoft 365 | 118.11 | planned |
-| 11.2 | | Assess: Google Workspace | 118.11 | planned |
-| 11.3 | | Assess: Cloud infrastructure | 118.11 | planned |
-| 11.4 | | Assess: SaaS application inventory | 118.11 | planned |
-| 11.5 | | Assess: Unsanctioned applications | 118.11 | planned |
-| 11.6 | | Assess: Shadow IT | 118.11 | planned |
-| 11.7 | | Assess: External sharing | 118.11 | planned |
-| 11.8 | | Assess: Anonymous sharing links | 118.11 | planned |
-| 11.9 | | Assess: Guest accounts | 118.11 | planned |
-| 11.10 | | Assess: Administrative roles | 118.11 | planned |
-| 11.11 | | Assess: Application permissions | 118.11 | planned |
-| 11.12 | | Assess: OAuth grants | 118.11 | planned |
-| 11.13 | | Assess: Single sign-on | 118.11 | planned |
-| 11.14 | | Assess: Conditional access | 118.11 | planned |
-| 11.15 | | Assess: Managed device requirements | 118.11 | planned |
-| 11.16 | | Assess: Cloud configuration reviews | 118.11 | planned |
-| 11.17 | | Assess: Cloud audit logging | 118.11 | planned |
-| 11.18 | | Assess: Cloud backup | 118.11 | planned |
-| 11.19 | | Assess: Cloud security alerts | 118.11 | planned |
-| 11.20 | | Assess: Data residency | 118.11 | planned |
-| 11.21 | | Assess: Data retention | 118.11 | planned |
-| 11.22 | | Assess: Data classification | 118.11 | planned |
-| 11.23 | | Assess: DLP coverage | 118.11 | planned |
-| 11.24 | | Assess: Encryption at rest | 118.11 | planned |
-| 11.25 | | Assess: Encryption in transit | 118.11 | planned |
-| 11.26 | | Assess: USB controls | 118.11 | planned |
-| 11.27 | | Assess: Personal cloud storage | 118.11 | planned |
-| 11.28 | | Assess: Personal email restrictions | 118.11 | planned |
-| 11.29 | | Assess: Sensitive data locations | 118.11 | planned |
-| 11.30 | | Assess: Data access reviews | 118.11 | planned |
-| 11.31 | | Assess: Secure file sharing | 118.11 | planned |
-| 11.32 | | Assess: Secure disposal | 118.11 | planned |
-| 11.33 | | Assess: Generative AI data handling policies | 118.11 | planned |
-| 11.34 | | Track Microsoft Secure Score separately. | 118.11 | planned |
-| 11.35 | | Do not directly substitute Microsoft Secure Score for the ClientSt0r risk score. | 118.11 | planned |
+| 11.1 | | Assess: Microsoft 365 | 118.11 | done v3.17.NEXT |
+| 11.2 | | Assess: Google Workspace | 118.11 | done v3.17.NEXT |
+| 11.3 | | Assess: Cloud infrastructure | 118.11 | done v3.17.NEXT |
+| 11.4 | | Assess: SaaS application inventory | 118.11 | done v3.17.NEXT |
+| 11.5 | | Assess: Unsanctioned applications | 118.11 | done v3.17.NEXT |
+| 11.6 | | Assess: Shadow IT | 118.11 | done v3.17.NEXT |
+| 11.7 | | Assess: External sharing | 118.11 | done v3.17.NEXT |
+| 11.8 | | Assess: Anonymous sharing links | 118.11 | done v3.17.NEXT |
+| 11.9 | | Assess: Guest accounts | 118.11 | done v3.17.NEXT |
+| 11.10 | | Assess: Administrative roles | 118.11 | done v3.17.NEXT |
+| 11.11 | | Assess: Application permissions | 118.11 | done v3.17.NEXT |
+| 11.12 | | Assess: OAuth grants | 118.11 | done v3.17.NEXT |
+| 11.13 | | Assess: Single sign-on | 118.11 | done v3.17.NEXT |
+| 11.14 | | Assess: Conditional access | 118.11 | done v3.17.NEXT |
+| 11.15 | | Assess: Managed device requirements | 118.11 | done v3.17.NEXT |
+| 11.16 | | Assess: Cloud configuration reviews | 118.11 | done v3.17.NEXT |
+| 11.17 | | Assess: Cloud audit logging | 118.11 | done v3.17.NEXT |
+| 11.18 | | Assess: Cloud backup | 118.11 | done v3.17.NEXT |
+| 11.19 | | Assess: Cloud security alerts | 118.11 | done v3.17.NEXT |
+| 11.20 | | Assess: Data residency | 118.11 | done v3.17.NEXT |
+| 11.21 | | Assess: Data retention | 118.11 | done v3.17.NEXT |
+| 11.22 | | Assess: Data classification | 118.11 | done v3.17.NEXT |
+| 11.23 | | Assess: DLP coverage | 118.11 | done v3.17.NEXT |
+| 11.24 | | Assess: Encryption at rest | 118.11 | done v3.17.NEXT |
+| 11.25 | | Assess: Encryption in transit | 118.11 | done v3.17.NEXT |
+| 11.26 | | Assess: USB controls | 118.11 | done v3.17.NEXT |
+| 11.27 | | Assess: Personal cloud storage | 118.11 | done v3.17.NEXT |
+| 11.28 | | Assess: Personal email restrictions | 118.11 | done v3.17.NEXT |
+| 11.29 | | Assess: Sensitive data locations | 118.11 | done v3.17.NEXT |
+| 11.30 | | Assess: Data access reviews | 118.11 | done v3.17.NEXT |
+| 11.31 | | Assess: Secure file sharing | 118.11 | done v3.17.NEXT |
+| 11.32 | | Assess: Secure disposal | 118.11 | done v3.17.NEXT |
+| 11.33 | | Assess: Generative AI data handling policies | 118.11 | done v3.17.NEXT |
+| 11.34 | | Track Microsoft Secure Score separately. | 118.11 | done v3.17.NEXT |
+| 11.35 | | Do not directly substitute Microsoft Secure Score for the Clientst0r risk score. | 118.11 | done v3.17.NEXT |
 
 ## 12. Backup And Disaster Recovery
 

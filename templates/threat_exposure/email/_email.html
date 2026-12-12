@@ -1,0 +1,43 @@
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">E-mail provider and domains</h2></div>
+  <div class="card-body small">
+    {% if can_edit %}
+    <form method="post" action="{% url 'threat_exposure:email_profile' org.pk %}" class="row g-2 align-items-end mb-3">
+      {% csrf_token %}
+      <div class="col-12 col-md-4"><label class="form-label" for="id_email_provider">E-mail provider</label>
+        <input class="form-control form-control-sm" id="id_email_provider" name="email_provider" maxlength="200" value="{{ profile_form.initial.email_provider|default:'' }}"></div>
+      <div class="col-12 col-md-4"><label class="form-label" for="id_email_security_provider">E-mail security provider</label>
+        <input class="form-control form-control-sm" id="id_email_security_provider" name="email_security_provider" maxlength="200" value="{{ profile_form.initial.email_security_provider|default:'' }}"></div>
+      <div class="col-12 col-md-2"><label class="form-label" for="id_email_notes">Notes</label>
+        <input class="form-control form-control-sm" id="id_email_notes" name="notes" value="{{ profile_form.initial.notes|default:'' }}"></div>
+      <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Save</button></div>
+    </form>
+    {% else %}
+    <p>E-mail provider: {{ profile.email_provider|default:"not recorded" }} · security provider: {{ profile.email_security_provider|default:"not recorded" }}</p>
+    {% endif %}
+    {% if profile %}<p class="text-muted">Profile: {{ profile.get_provenance_display }}.</p>{% endif %}
+    <p class="text-muted">SPF, DKIM and DMARC come from the DNS results the scheduled domain discovery job stored, or from the records documented on the domain. Nothing is looked up from this page. "Unknown" means neither source answers.</p>
+    {% if domain_facts %}
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <caption class="visually-hidden">Mail domains</caption>
+        <thead><tr><th scope="col">Domain</th><th scope="col">Source</th><th scope="col">SPF</th><th scope="col">DKIM</th><th scope="col">DMARC</th><th scope="col">DMARC enforced</th></tr></thead>
+        <tbody>
+          {% for f in domain_facts %}
+          <tr data-domain="{{ f.domain.name }}">
+            <th scope="row" class="fw-normal">{{ f.domain.name }}{% if not f.receives_mail %} <span class="text-muted">(no MX: not a mail domain)</span>{% endif %}</th>
+            <td>{% if f.origin == 'dns' %}DNS {{ f.observation.observed_at|date:"Y-m-d H:i" }}{% if f.observation.is_stale %} <span class="ui-badge ui-badge--warn">Stale</span>{% endif %}{% else %}Documented{% endif %}</td>
+            <td>{% if f.spf is None %}<span class="ui-badge ui-badge--neutral">Unknown</span>{% elif f.spf %}<span class="ui-badge ui-badge--active">Present</span>{% else %}<span class="ui-badge ui-badge--danger">Missing or invalid</span>{% endif %}</td>
+            <td>{% if f.dkim is None %}<span class="ui-badge ui-badge--neutral">Unknown</span>{% elif f.dkim %}<span class="ui-badge ui-badge--active">Present</span>{% else %}<span class="ui-badge ui-badge--danger">Missing</span>{% endif %}</td>
+            <td>{% if f.dmarc is None %}<span class="ui-badge ui-badge--neutral">Unknown</span>{% elif f.dmarc %}<span class="ui-badge ui-badge--active">Present</span>{% else %}<span class="ui-badge ui-badge--danger">Missing</span>{% endif %}</td>
+            <td>{% if f.dmarc_enforced is None %}<span class="ui-badge ui-badge--neutral">Unknown</span>{% elif f.dmarc_enforced %}<span class="ui-badge ui-badge--active">Enforced</span>{% else %}<span class="ui-badge ui-badge--warn">Not enforced</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="mb-0">No domains are documented for this customer.</p>
+    {% endif %}
+  </div>
+</div>

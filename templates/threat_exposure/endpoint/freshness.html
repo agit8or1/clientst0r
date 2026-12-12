@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Endpoint freshness thresholds{% endblock %}
+{% block content %}
+{% page_header title="Endpoint freshness thresholds" icon="fas fa-clock-rotate-left" %}
+{% ph_subtitle %}How old endpoint evidence may get before it stops counting, and how long a finding candidate may persist before it is escalated. Install-wide; every change is audited.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:settings' %}">Threat &amp; Exposure settings</a>
+{% endpage_header %}
+<div class="card"><div class="card-body">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="row g-3">
+      {% for f in form %}
+      {% if f.field.widget.input_type == 'checkbox' %}
+      <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="{{ f.html_name }}" id="{{ f.id_for_label }}"{% if f.value %} checked{% endif %}>
+        <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.help_text }}</label></div></div>
+      {% else %}
+      <div class="col-12 col-md-6 col-xl-4">
+        <label class="form-label" for="{{ f.id_for_label }}">{{ f.label|capfirst }}</label>
+        <input class="form-control" type="number" name="{{ f.html_name }}" id="{{ f.id_for_label }}" value="{{ f.value|default_if_none:'' }}"{% if f.errors %} aria-invalid="true"{% endif %}>
+        {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+        {% if f.errors %}<div class="invalid-feedback d-block">{{ f.errors|join:" " }}</div>{% endif %}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary mt-3" type="submit">Save thresholds</button>
+  </form>
+</div></div>
+{% endblock %}
