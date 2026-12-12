@@ -448,3 +448,23 @@ class ScheduledDeliveryTests(_Base):
         self.assertNotIn('203.0.113.77', dumps(tech))  # a schedule never e-mails sensitive detail
         set_system(threat_exposure_enabled=False)
         self.assertFalse(TechnicalReport(self.a).generate()['available'])
+
+    def test_scheduled_pdf_uses_the_report_layout(self):
+        """A scheduled PDF is the rendered report, never the reports app's
+        plain-text dump of the data; an unavailable report keeps that plain
+        PDF (it carries the reason)."""
+        from types import SimpleNamespace
+
+        from reports.generators import generate_report
+        from threat_exposure import report_schedule as rs
+        self.scored()
+        switches(customer_reports_enabled=True)
+        template = SimpleNamespace(report_type=rs.TECHNICAL, name='TE tech', organization=self.a)
+        name, pdf = generate_report(template, 'pdf', organization=self.a)
+        self.assertTrue(name.endswith('.pdf'))
+        self.assertTrue(pdf.startswith(b'%PDF'))
+        self.assertNotIn(b'"available": true', pdf)
+        self.assertNotIn(b'203.0.113.77', pdf)
+        template = SimpleNamespace(report_type=rs.CUSTOMER, name='TE cust', organization=self.a)
+        _name, plain = generate_report(template, 'pdf', organization=self.a)  # nothing released
+        self.assertIn(b'released', plain)

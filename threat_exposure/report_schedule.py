@@ -35,7 +35,18 @@ class _Base:
         self.parameters = parameters or {}
 
 
-class TechnicalReport(_Base):
+class _PdfMixin:
+    def render_pdf(self, data):
+        """The report layout (threat_exposure.report_pdf) for scheduled PDFs;
+        None (the reports app's plain PDF) when the report is unavailable."""
+        if not data.get('available'):
+            return None
+        from .report_pdf import render
+        content = {k: v for k, v in data.items() if k not in ('available', 'released_at')}
+        return render(content)
+
+
+class TechnicalReport(_PdfMixin, _Base):
     def generate(self):
         if not access.feature_enabled('technical_reports_enabled'):
             return _unavailable('Threat & Exposure technical reports are turned off.')
@@ -45,7 +56,7 @@ class TechnicalReport(_Base):
         return {'available': True, **rb.strip_for_viewer(content, can_sensitive=False, ai_on=False)}
 
 
-class CustomerReport(_Base):
+class CustomerReport(_PdfMixin, _Base):
     def generate(self):
         if not access.feature_enabled('customer_reports_enabled'):
             return _unavailable('Threat & Exposure customer reports are turned off.')
