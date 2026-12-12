@@ -1,0 +1,2 @@
+{# The decision as shown: past its expiry an in-force decision reads Expired (never silently kept). #}
+{% with d=e.effective_decision %}<span class="ui-badge ui-badge--{% if d == 'expired' %}danger{% elif d == 'pending_approval' %}warn{% elif d == 'revoked' or d == 'rejected' %}neutral{% elif d == 'deferred' %}open{% else %}info{% endif %}">{{ e.get_effective_decision_display }}</span>{% if d == 'pending_approval' and e.requested_decision %} <span class="text-muted">({{ e.get_requested_decision_display }})</span>{% endif %}{% endwith %}

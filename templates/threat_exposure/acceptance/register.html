@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Risk acceptance and decisions · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/findings/_nav.html" %}
+{% page_header title="Risk acceptance and customer decisions" icon="fas fa-file-signature" %}
+{% ph_subtitle %}{{ org.name }} · accepted risks, exceptions and the customer's decisions on recommendations. A decision never lowers the technical risk score: the risk keeps counting and is shown beside the score as accepted risk.{% end_ph_subtitle %}
+  {% if can_request %}<a class="btn btn-primary" href="{% url 'threat_exposure:acceptance_new' org.pk %}">Record a decision</a>{% endif %}
+{% endpage_header %}
+
+{% if not acceptance_on %}<div class="alert alert-info small" role="status">Risk acceptance is off in the module settings: existing decisions are kept and still expire, but no new request can be made.</div>{% endif %}
+
+<div class="row g-2 mb-3" aria-label="Decisions by status">
+  <div class="col-6 col-md"><a class="card card-body py-2 small text-decoration-none" href="?group=pending"><span class="text-muted">Pending approval</span><strong class="fs-5">{{ counts.pending }}</strong></a></div>
+  <div class="col-6 col-md"><a class="card card-body py-2 small text-decoration-none" href="?group=accepted"><span class="text-muted">Accepted risks and exceptions</span><strong class="fs-5">{{ counts.accepted }}</strong></a></div>
+  <div class="col-6 col-md"><a class="card card-body py-2 small text-decoration-none" href="?group=declined"><span class="text-muted">Declined</span><strong class="fs-5">{{ counts.declined }}</strong></a></div>
+  <div class="col-6 col-md"><a class="card card-body py-2 small text-decoration-none" href="?group=deferred"><span class="text-muted">Deferred</span><strong class="fs-5">{{ counts.deferred }}</strong></a></div>
+  <div class="col-6 col-md"><a class="card card-body py-2 small text-decoration-none" href="?group=transferred"><span class="text-muted">Transferred (insurance)</span><strong class="fs-5">{{ counts.transferred }}</strong></a></div>
+  <div class="col-6 col-md"><a class="card card-body py-2 small text-decoration-none" href="?group=expiring"><span class="text-muted">Expiring within 30 days</span><strong class="fs-5">{{ counts.expiring }}</strong></a></div>
+  <div class="col-6 col-md"><a class="card card-body py-2 small text-decoration-none" href="?group=expired"><span class="text-muted">Expired</span><strong class="fs-5">{{ counts.expired }}</strong></a></div>
+</div>
+
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the decisions">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-3"><label class="form-label mb-0" for="a-q">Search</label><input class="form-control form-control-sm" id="a-q" name="q" value="{{ filters.q }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="a-group">Decision</label><select class="form-select form-select-sm" id="a-group" name="group">{% for k, l in groups %}<option value="{{ k }}"{% if filters.group == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="a-ack">Customer acknowledgement</label><select class="form-select form-select-sm" id="a-ack" name="ack">{% for k, l in ack_filters %}<option value="{{ k }}"{% if filters.ack == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="a-src">Source</label><select class="form-select form-select-sm" id="a-src" name="source"><option value="">Any</option><option value="finding"{% if filters.source == 'finding' %} selected{% endif %}>Finding</option><option value="control"{% if filters.source == 'control' %} selected{% endif %}>Control</option><option value="manual"{% if filters.source == 'manual' %} selected{% endif %}>Recorded by hand</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="a-sort">Sort by</label><select class="form-select form-select-sm" id="a-sort" name="sort">{% for k, l in sorts %}<option value="{{ k }}"{% if filters.sort == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-1"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+  </div>
+</form>
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Risk decisions, {{ page.paginator.count }} matching</caption>
+      <thead><tr><th scope="col">Risk</th><th scope="col">Decision</th><th scope="col">Source</th><th scope="col">Expires</th><th scope="col">Next review</th><th scope="col">Business owner</th><th scope="col">Requested by</th><th scope="col">Approved by</th><th scope="col">Customer acknowledgement</th></tr></thead>
+      <tbody>
+      {% for e in rows %}
+      <tr>
+        <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:acceptance_detail' org.pk e.pk %}">{{ e.identified_risk }}</a>{% if e.decision == 'transferred' and e.transferred_to %}<div class="text-muted">To {{ e.transferred_to }}</div>{% endif %}</th>
+        <td>{% include "threat_exposure/acceptance/_decision.html" %}</td>
+        <td>{% if e.finding_id %}<a href="{% url 'threat_exposure:finding_detail' org.pk e.finding_id %}">Finding</a>{% elif e.control_assessment_id %}Control: {{ e.control_assessment.control.title }}{% else %}Recorded by hand{% endif %}</td>
+        <td>{{ e.expires_on|date:"Y-m-d"|default:"—" }}</td>
+        <td>{% if e.next_review_on %}{{ e.next_review_on|date:"Y-m-d" }}{% if e.next_review_on <= today and e.in_force %} <span class="ui-badge ui-badge--warn">overdue</span>{% endif %}{% else %}—{% endif %}</td>
+        <td>{{ e.business_owner|default:"—" }}</td>
+        <td>{{ e.created_by.get_username|default:"—" }}</td>
+        <td>{{ e.approved_by.get_username|default:"—" }}</td>
+        <td>{{ e.get_ack_status_display }}{% if e.ack_recipient_id %} <span class="text-muted">· {{ e.ack_recipient.get_username }}</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9">{% include "core/_empty_state.html" with compact=True title="No decisions match this filter" text="Decisions are requested from a finding, a control answer or recorded here, and approved by someone other than the requester." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if page.has_other_pages %}<nav aria-label="Pages"><ul class="pagination pagination-sm">
+  {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{{ query }}&page={{ page.previous_page_number }}">Previous</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{{ query }}&page={{ page.next_page_number }}">Next</a></li>{% endif %}
+</ul></nav>{% endif %}
+{% endblock %}

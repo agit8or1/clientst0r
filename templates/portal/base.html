@@ -67,6 +67,9 @@
                 {% if request|te_portal_questionnaires %}
                 <a href="{% url 'portal:threat_questionnaires' %}" {% if current == 'threat_questionnaires' %}aria-current="page"{% endif %}><i class="fas fa-clipboard-question" aria-hidden="true"></i> Security questionnaires</a>
                 {% endif %}
+                {% if request|te_portal_decisions %}
+                <a href="{% url 'portal:threat_decisions' %}" {% if current == 'threat_decisions' or current == 'threat_decision' %}aria-current="page"{% endif %}><i class="fas fa-file-signature" aria-hidden="true"></i> Risk decisions</a>
+                {% endif %}
                 {% if request|c360_portal_profile %}
                 <a href="{% url 'portal:c360_profile' %}" {% if current == 'c360_profile' %}aria-current="page"{% endif %}><i class="fas fa-building-circle-check" aria-hidden="true"></i> Our IT profile</a>
                 {% endif %}

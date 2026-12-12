@@ -1,12 +1,13 @@
-{# Breadcrumb and the findings / history pages of 118.17-118.18. #}
+{# Breadcrumb and the findings / history / decisions pages of 118.17, 118.18 and 118.22. #}
 <nav aria-label="Breadcrumb" class="mb-2">
   <ol class="breadcrumb mb-0">
     <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>
     <li class="breadcrumb-item">Threat &amp; Exposure</li>
-    <li class="breadcrumb-item active" aria-current="page">{% if area == 'history' %}History{% else %}Findings{% endif %}</li>
+    <li class="breadcrumb-item active" aria-current="page">{% if area == 'history' %}History{% elif area == 'acceptance' %}Risk acceptance and decisions{% else %}Findings{% endif %}</li>
   </ol>
 </nav>
 <ul class="nav nav-pills nav-sm mb-3" aria-label="Threat and exposure pages">
   {% if can_detail is None or can_detail or area == 'findings' %}<li class="nav-item"><a class="nav-link{% if area == 'findings' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:findings_home' org.pk %}">Findings</a></li>{% endif %}
   <li class="nav-item"><a class="nav-link{% if area == 'history' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:history_home' org.pk %}">History and improvement timeline</a></li>
+  {% if can_detail is None or can_detail or area == 'acceptance' %}<li class="nav-item"><a class="nav-link{% if area == 'acceptance' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:acceptance_register' org.pk %}">Risk acceptance and decisions</a></li>{% endif %}
 </ul>

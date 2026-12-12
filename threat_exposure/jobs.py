@@ -21,6 +21,9 @@ SCHEDULED_TASKS = {
     'threat_exposure_snapshots': ('threat_exposure_snapshots', [], 'snapshots_enabled'),
     # 118.26 OPTIONAL AI score adjustments (also needs psa_ai_enabled; checked by the command).
     'threat_exposure_ai_adjust': ('threat_exposure_ai_adjust', [], 'ai_assistance_enabled'),
+    # 118.22: risk decision expiry and reminders (expiry runs whenever the module is on, so an
+    # expired acceptance is never kept; reminders need "Risk acceptance"), assessment expiry.
+    'threat_exposure_maintenance': ('threat_exposure_maintenance', [], 'risk_acceptance_enabled'),
 }
 
 

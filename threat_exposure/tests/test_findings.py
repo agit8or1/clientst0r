@@ -231,10 +231,13 @@ class TicketTests(FindingsBase):
 
 class ActionTests(FindingsBase):
     def test_scenario_3_accepting_a_risk_keeps_its_score(self):
+        from threat_exposure import acceptance
         f = self.manual()
         before = score(self.a)
-        remediation.accept_risk(f, self.su, {'note': 'Server retires next quarter',
-                                              'expires_on': timezone.localdate() + timedelta(days=90)})
+        exc = remediation.accept_risk(f, self.su, {'note': 'Server retires next quarter',
+                                                    'expires_on': timezone.localdate() + timedelta(days=90)})
+        self.assertEqual(exc.decision, 'pending_approval')  # 118.22: another approver decides
+        acceptance.approve(make_tech('fnd-mgr', 'service_manager'), exc)
         f.refresh_from_db()
         self.assertEqual(f.status, 'accepted_risk')
         self.assertEqual(score(self.a), before)
@@ -242,12 +245,14 @@ class ActionTests(FindingsBase):
         self.assertEqual(exc.decision, 'accepted_risk')
 
     def test_scenario_3_accepted_control_gap_keeps_its_score(self):
+        from threat_exposure import acceptance
         answer(self.a, PLAIN_CONTROL, 'missing')
         self.generate()
         f = Finding.objects.get(organization=self.a)
         before = score(self.a)
-        remediation.accept_risk(f, self.su, {'note': 'Customer decision',
-                                              'expires_on': timezone.localdate() + timedelta(days=30)})
+        exc = remediation.accept_risk(f, self.su, {'note': 'Customer decision',
+                                                    'expires_on': timezone.localdate() + timedelta(days=30)})
+        acceptance.approve(make_tech('fnd-mgr', 'service_manager'), exc)
         row = ControlAssessment.objects.get(organization=self.a, control__key=PLAIN_CONTROL)
         self.assertTrue(row.accepted_risk)
         self.assertEqual(row.state, 'missing')  # technical state kept
@@ -257,9 +262,9 @@ class ActionTests(FindingsBase):
         f = self.manual()
         with self.assertRaises(ValidationError):
             remediation.accept_risk(f, self.su, {'note': 'x'})
-        l1 = make_tech('fnd-l1', 'tech_l1')
+        auditor = make_tech('fnd-aud', 'auditor')
         with self.assertRaises(PermissionDenied):
-            remediation.accept_risk(f, l1, {'note': 'x', 'expires_on': timezone.localdate() + timedelta(days=5)})
+            remediation.accept_risk(f, auditor, {'note': 'x', 'expires_on': timezone.localdate() + timedelta(days=5)})
 
     def test_verify_needs_resolve_permission(self):
         f = self.manual()
@@ -305,7 +310,8 @@ class ActionTests(FindingsBase):
         f.refresh_from_db()
         self.assertEqual(f.status, 'awaiting_customer')
         self.assertIsNotNone(f.review_on)
-        exc = remediation.document_exception(f, self.su, {'note': 'Vendor patch pending'})
+        exc = remediation.document_exception(f, self.su, {'note': 'Vendor patch pending',
+                                                           'expires_on': timezone.localdate() + timedelta(days=30)})
         self.assertEqual(exc.decision, 'pending_approval')
         obs = remediation.attach_evidence(f, self.su, note='Screenshot of the patch report')
         self.assertIn(obs, f.observations.all())

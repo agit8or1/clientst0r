@@ -920,3 +920,58 @@ class ThreatDashboardBudgetTests(PageBudgetBase):
                 ceiling = THREAT_DASHBOARD_BUDGETS[name][col]
                 self.assertLessEqual(n, ceiling, f'{name} ran {n} queries for {user.username} (budget {ceiling})')
         self.assertEqual(few, many)
+
+
+# 118.22: the Threat & Exposure customer decisions register and a decision
+# page, (superuser, MSP technician), module on, stored rows only. The count is
+# fixed whatever the number of decisions. Measured 2026-12-12: 15/18 and 18/21.
+THREAT_ACCEPTANCE_BUDGETS = {
+    'threat_exposure:acceptance_register': (18, 21),
+    'threat_exposure:acceptance_detail': (21, 24),
+}
+
+
+class ThreatAcceptanceBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+
+    def decisions(self, org, n):
+        from datetime import timedelta as td
+
+        from threat_exposure.models import Finding, RiskException
+        start = RiskException.objects.count()
+        out = []
+        for i in range(n):
+            f = Finding.objects.create(organization=org, dedup_key=f'budget-acc:{start + i}', title=f'Risk {i}',
+                                       category='endpoint', severity='high', status='accepted_risk')
+            out.append(RiskException.objects.create(
+                organization=org, finding=f, identified_risk=f'Budget risk {start + i}',
+                decision=('accepted_risk', 'declined', 'transferred', 'pending_approval')[i % 4],
+                requested_decision='accepted_risk', expires_on=timezone.localdate() + td(days=10 + i),
+                created_by=self.superuser, approved_by=self.superuser, justification='Budget'))
+        return out
+
+    def counts(self, user, org, exc):
+        self.login(user, org)
+        out = {}
+        for name in THREAT_ACCEPTANCE_BUDGETS:
+            args = [org.pk, exc.pk] if name.endswith('detail') else [org.pk]
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_acceptance_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        org = self.orgs[0]
+        exc = self.decisions(org, 4)[0]
+        for column, user in ((0, self.superuser), (1, self.technician('budget_acc_tech', orgs=[org]))):
+            few = self.counts(user, org, exc)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_ACCEPTANCE_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.decisions(org, 12)
+        self.decisions(self.orgs[1], 5)
+        self.assertEqual(self.counts(user, org, exc), few)

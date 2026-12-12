@@ -341,13 +341,12 @@ for always-on module switches.
 | Recalculate customers whose inputs changed (incremental, by `inputs_hash`) | 118.3 / 118.16 |
 | Daily, weekly and monthly snapshots, then evidence retention (`threat_exposure_snapshots`, every 6 hours, each kind once a day) | 118.18 |
 | Automated findings (`threat_exposure_findings`, hourly; needs "Automated findings") | 118.17 |
-| Exception expiry and review reminders | 118.22 |
+| Exception expiry and review reminders (`threat_exposure_maintenance`, every 6 hours) | 118.22 |
 | Adapter synchronization | 118.24 |
 | Advisory correlation | 118.25 |
 
-The foundation ships `manage.py threat_exposure_maintenance`. It moves accepted risks and temporary exceptions past
-their expiry date to Expired, with audit. It does nothing while the module is off and is ready to be scheduled by
-118.22.
+`manage.py threat_exposure_maintenance` (foundation, scheduled by 118.22) expires risk decisions past their date and
+sends the reminders (section 14), and expires approved assessments (118.15). It does nothing while the module is off.
 
 ## 7. Evidence, observations and conflicts
 
@@ -619,9 +618,9 @@ Code: `threat_exposure/coverage/`.
   request returns the linked record), skipped while `is_psa_enabled_for_client` is false (which includes customers
   with an external PSA). Automated tickets need "Automated ticket creation" and go only to new or reopened critical and
   high findings without a ticket.
-- Accept risk creates a `RiskException` (accepted risk, expiry required, `threat_accept_risk`, "Risk acceptance"
-  switch), sets the finding to Accepted risk and flags a linked control `accepted_risk` (its technical state is kept).
-  Document exception creates one awaiting approval. The decision workflow is 118.22.
+- Accept risk and Document exception create a `RiskException` request awaiting approval (accepted risk or temporary
+  exception, expiry required, "Risk acceptance" switch) through the 118.22 workflow below. Approval sets the finding to
+  Accepted risk and flags a linked control `accepted_risk` (its technical state is kept).
 - Evidence files are `files.Attachment` rows with entity type `threat_finding` (upload rules checked); the media
   rule (`core/media_views._files_attachment`) serves them only to holders of `threat_view_details` at the customer.
 
@@ -674,3 +673,46 @@ Monitoring → Threat & Exposure, drawn only under the same conditions.
   "Customers affected by new advisories" reads open findings from threat intelligence (118.25 fills them).
 - **Saved filters** reuse `core.SavedView` (list `threat_dashboard` in `core.workspace.SAVED_VIEW_LISTS`): a saved
   view stores the filters and the query, never access; each viewer's rows come from their own scope.
+
+## 14. Risk acceptance and customer decisions (118.22)
+
+`threat_exposure/acceptance.py` is the workflow; `views_acceptance.py`, `urls_acceptance.py`, `forms_acceptance.py`,
+`templates/threat_exposure/acceptance/`; migration `0008_acceptance` (fields only), core `0147_acceptance` (task type).
+There is no parallel model: everything is a `RiskException`.
+
+- **Request** (`request`): a finding (`threat_manage_findings`), a control answer (`threat_edit_assessments`) or a risk
+  recorded by hand (either). Decision asked for: accepted risk, temporary exception, declined, deferred or transferred
+  (insurer or third party, `transferred_to` required). Justification and an expiry date in the future are always
+  required; the next review is on or before the expiry. The row is `pending_approval` with `requested_decision`; the
+  requester is `created_by`. The finding actions Accept risk and Document exception call it.
+- **Approval** (`approve` / `reject`): MSP staff holding `threat_accept_risk` who are not the requester. There is no
+  superuser exception (a single-administrator install needs a second account to accept a risk). Approving sets the
+  decision, approver, approval and acceptance dates, and applies it: accepted risk, temporary exception, declined and
+  transferred put the finding in Accepted risk and flag the linked control answer `accepted_risk` (`exception` set);
+  deferred keeps the finding open with `review_on`. Rejected requests keep their reason.
+- **Score**: nothing here changes an engine input. The engine already treats a flagged control as
+  `accepted_risk` with its technical `underlying_state`, and an accepted finding keeps counting (scenario 3). The overview
+  shows "Accepted risks" beside the score and, for staff, "Expired decisions" (past the date and not renewed).
+- **Review, renew, revoke**: `review` (approver, not the requester) sets new expiry and review dates on a decision in
+  force and resets the reminder dates. `renew` makes a new pending request from an expired, revoked or rejected one
+  (`renewed_from`). `revoke` ends a decision (`threat_accept_risk`) or withdraws one's own request; ending a decision
+  clears the control flag and reopens the finding when no other decision covers it.
+- **Expiry**: `RiskException.effective_decision` reads Expired as soon as an in-force decision is past its date, so
+  pages never show it as in force. `expire_due` (the job) records `expired`, reopens the finding, clears the flag, audits
+  `threat_exception_expired`, queues a recalculation and takes one `manual` snapshot per customer ("Risk decision
+  expired: ...") when snapshots are on.
+- **Reminders** (`send_reminders`, only while "Risk acceptance" is on): decisions expiring within 14 days and overdue
+  reviews, e-mailed to the requester, technician and approver who are still MSP staff with `threat_view_details` at the
+  customer, through the profile e-mail switch and digest frequency (`accounts.digests`). `expiry_reminder_for` /
+  `review_reminder_for` hold the date a reminder was sent for, so each goes once per date.
+- **Customer acknowledgement** ("Electronic acknowledgement" switch, off by default): a holder of `threat_accept_risk`
+  sends a decision in force to one portal user of the customer (active membership, not MSP staff) with a text they
+  edit from `default_ack_text` and confirm they reviewed. The portal (`/portal/risk-decisions/`) lists only the
+  decisions addressed to that user; acknowledging needs the typed full name and the hash of the text shown, and records
+  name, time, IP, browser and the text's SHA-256 (also in the audit entry with the text). The user may decline with a
+  note. A revoked or expired decision withdraws a waiting request. The `docs.Agreement` e-sign flow is not reused: it
+  needs a published document and revision per decision; the evidence recorded follows its pattern. The pages state
+  that an acknowledgement is not legal protection or proof of compliance.
+- **Register** (`/threat-exposure/<customer>/acceptance/`, `threat_view_details`; the Customer 360 "Risk acceptance and
+  exceptions" section): one aggregate query for the tiles, filters by decision group, acknowledgement, source and text,
+  paginated; budgets in `core/tests/test_page_budgets.py::ThreatAcceptanceBudgetTests`.

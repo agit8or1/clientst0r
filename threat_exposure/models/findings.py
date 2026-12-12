@@ -1,6 +1,7 @@
 """Findings (section 19) and risk exceptions / customer decisions
 (section 21). 118.2 holds the records; 118.17 builds the lifecycle and the
-ticket / project / quote actions, 118.22 the decision workflow."""
+ticket / project / quote actions, 118.22 the decision workflow
+(threat_exposure.acceptance)."""
 import uuid
 
 from django.conf import settings
@@ -149,6 +150,48 @@ class RiskException(CustomerScoped):
                                    related_name='+')
     revoke_reason = models.CharField(max_length=255, blank=True)
 
+    # --- 118.22 decision workflow (threat_exposure.acceptance) ---------------------------------
+    # The request: a finding or a control answer (or neither, for a risk recorded by hand), the
+    # decision asked for, why, who owns it on the customer side. The requester is created_by; the
+    # approver (threat_accept_risk) must be someone else.
+    control_assessment = models.ForeignKey('threat_exposure.ControlAssessment', on_delete=models.SET_NULL,
+                                           null=True, blank=True, related_name='risk_requests')
+    requested_decision = models.CharField(max_length=20, choices=vocab.DECISION_STATUSES, blank=True)
+    justification = models.TextField(blank=True)
+    business_owner = models.CharField(max_length=200, blank=True,
+                                      help_text='The person at the customer who owns the business risk.')
+    transferred_to = models.CharField(max_length=200, blank=True,
+                                      help_text='Transferred: the insurer or third party that carries the risk.')
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='+')
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approval_note = models.TextField(blank=True)
+    last_reviewed_at = models.DateTimeField(null=True, blank=True)
+    last_reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                         blank=True, related_name='+')
+    expired_at = models.DateTimeField(null=True, blank=True)
+    renewed_from = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='renewals')
+    # Reminders are sent once per date: the expiry / review date they were sent for.
+    expiry_reminder_for = models.DateField(null=True, blank=True, editable=False)
+    review_reminder_for = models.DateField(null=True, blank=True, editable=False)
+    # Customer acknowledgement through the portal ("Electronic acknowledgement" switch). The text
+    # is written and reviewed by staff before it is sent; the exact text shown is kept with its hash.
+    ack_status = models.CharField(max_length=12, choices=(
+        ('', 'Not requested'), ('requested', 'Requested'), ('acknowledged', 'Acknowledged'),
+        ('declined', 'Declined by the customer'), ('withdrawn', 'Withdrawn')), blank=True, default='')
+    ack_recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                      related_name='+')
+    ack_text = models.TextField(blank=True)
+    ack_text_hash = models.CharField(max_length=64, blank=True)
+    ack_requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                         blank=True, related_name='+')
+    ack_requested_at = models.DateTimeField(null=True, blank=True)
+    acknowledged_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                        blank=True, related_name='+')
+    acknowledged_user_agent = models.CharField(max_length=400, blank=True)
+    ack_response_note = models.TextField(blank=True)
+
     class Meta:
         ordering = ['organization', '-created_at']
         indexes = [models.Index(fields=['organization', 'decision'], name='te_exc_org_decision'),
@@ -157,16 +200,41 @@ class RiskException(CustomerScoped):
     def __str__(self):
         return self.identified_risk
 
+    # 118.22: decisions that are in force until they expire, are revoked or are reviewed.
+    IN_FORCE = ('accepted_risk', 'temporary_exception', 'declined', 'deferred', 'transferred')
+
+    @property
+    def in_force(self):
+        """In force today: an in-force decision not revoked and not past its expiry date."""
+        from django.utils import timezone
+        return (self.decision in self.IN_FORCE and self.revoked_at is None
+                and not (self.expires_on and self.expires_on < timezone.localdate()))
+
+    @property
+    def effective_decision(self):
+        """The decision as shown: an in-force decision past its expiry date reads Expired even
+        before the maintenance job records it (never silently kept)."""
+        from django.utils import timezone
+        if (self.decision in self.IN_FORCE and self.revoked_at is None and self.expires_on
+                and self.expires_on < timezone.localdate()):
+            return 'expired'
+        return self.decision
+
+    def get_effective_decision_display(self):
+        return dict(vocab.DECISION_STATUSES).get(self.effective_decision, self.effective_decision)
+
     def clean(self):
         errors = {}
-        if self.decision in ('accepted_risk', 'temporary_exception') and not self.expires_on:
-            errors['expires_on'] = 'Every accepted risk and temporary exception expires.'
+        if self.decision in ('accepted_risk', 'temporary_exception', 'deferred', 'transferred') \
+                and not self.expires_on:
+            errors['expires_on'] = 'Every accepted risk, exception, deferral and transfer expires.'
         if self.decision == 'declined' and not (self.decline_reason or '').strip():
             errors['decline_reason'] = 'Record why the recommendation was declined.'
         if errors:
             raise ValidationError(errors)
         self.check_same_customer(finding=self.finding, legacy_security_exception=self.legacy_security_exception,
-                                 customer_representative=self.customer_representative)
+                                 customer_representative=self.customer_representative,
+                                 control_assessment=self.control_assessment)
 
     def delete(self, *args, **kwargs):
         raise ValidationError('Risk exceptions are kept as history: revoke instead of deleting.')

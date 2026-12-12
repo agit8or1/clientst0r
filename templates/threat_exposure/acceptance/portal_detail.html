@@ -1,0 +1,31 @@
+{% extends "portal/base.html" %}
+{% block title %}Risk decision{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-2"><a href="{% url 'portal:threat_decisions' %}">Risk decisions</a></nav>
+<h1 class="h3 mb-3">{{ e.identified_risk }}</h1>
+{% if e.effective_decision == 'expired' %}<div class="alert alert-warning" role="status">This decision has expired. Your IT provider will review it with you.</div>
+{% elif e.effective_decision == 'revoked' %}<div class="alert alert-secondary" role="status">Your IT provider withdrew this decision.</div>{% endif %}
+<section class="card mb-3" aria-labelledby="txt-h">
+  <div class="card-header"><h2 class="h6 mb-0" id="txt-h">What you are asked to acknowledge</h2></div>
+  <div class="card-body">
+    <div>{{ e.ack_text|linebreaksbr }}</div>
+    <p class="text-muted small mb-0 mt-3">{{ disclaimer }}</p>
+  </div>
+</section>
+{% if e.ack_status == 'acknowledged' %}<p>Acknowledged by {{ e.acknowledged_name }} on {{ e.acknowledged_at|date:"Y-m-d H:i" }}.</p>
+{% elif e.ack_status == 'declined' %}<p>You declined to acknowledge this on {{ e.acknowledged_at|date:"Y-m-d H:i" }}{% if e.ack_response_note %}: {{ e.ack_response_note }}{% endif %}.</p>
+{% elif open %}
+<form method="post" class="card card-body">{% csrf_token %}
+  <input type="hidden" name="text_hash" value="{{ e.ack_text_hash }}">
+  <label class="form-label" for="ack-name">Your full name</label>
+  <input class="form-control mb-2" id="ack-name" name="name" maxlength="200" autocomplete="name">
+  <label class="form-label" for="ack-note">Comment (optional)</label>
+  <textarea class="form-control mb-2" id="ack-note" name="note" rows="2" maxlength="2000"></textarea>
+  <p class="small text-muted">Your name, the time, your IP address and browser, and the exact text above are recorded.</p>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" name="answer" value="acknowledge">I acknowledge this decision</button>
+    <button class="btn btn-outline-secondary" name="answer" value="decline">I do not acknowledge it</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

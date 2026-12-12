@@ -6984,16 +6984,38 @@
    "title": "What-if remediation planner"
   },
   "118.22": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/acceptance.py",
+    "threat_exposure/views_acceptance.py",
+    "threat_exposure/urls_acceptance.py",
+    "threat_exposure/forms_acceptance.py",
+    "threat_exposure/models/findings.py",
+    "threat_exposure/migrations/0008_acceptance.py",
+    "core/migrations/0147_acceptance.py",
+    "threat_exposure/management/commands/threat_exposure_maintenance.py",
+    "threat_exposure/portal_views.py",
+    "templates/threat_exposure/acceptance/register.html",
+    "templates/threat_exposure/acceptance/detail.html",
+    "templates/threat_exposure/acceptance/portal_detail.html"
+   ],
+   "implementation_note": "complete — decision requests on the foundation RiskException from a finding, a control answer or by hand (accepted risk, temporary exception, declined, deferred, transferred to an insurer or third party; justification, compensating controls, business owner, expiry always required); approval or rejection by a holder of threat_accept_risk who is not the requester (no superuser exception); approval puts the finding in Accepted risk (deferred keeps it open with a review date) and flags a linked control accepted with its technical state kept, so the technical score never changes; re-review, renewal, revoke and withdraw; optional portal acknowledgement behind Electronic acknowledgement, addressed to one portal user, text written and reviewed by staff, recording name, time, IP, browser and the exact text with its SHA-256; expiry and once-per-date expiry and overdue-review reminders in manage.py threat_exposure_maintenance on the scheduler (expired decisions reopen the finding, are audited and recorded with a snapshot; past-date decisions read Expired before the job runs); the customer decisions register with filters as the Customer 360 Risk acceptance section; finding exception and accept-risk actions now create requests; every step audited.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Not yet verified by hand in a browser; the docs.Agreement e-sign flow is not reused (it needs a published document per decision), the acknowledgement uses its own recorded evidence instead; customer-facing acknowledgement documents in reports are 118.23.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_acceptance.py::RequestTests",
+    "threat_exposure/tests/test_acceptance.py::ApprovalTests",
+    "threat_exposure/tests/test_acceptance.py::ScoreTests",
+    "threat_exposure/tests/test_acceptance.py::ExpiryAndReminderTests",
+    "threat_exposure/tests/test_acceptance.py::RevokeTests",
+    "threat_exposure/tests/test_acceptance.py::PortalAcknowledgementTests",
+    "threat_exposure/tests/test_acceptance.py::RegisterTests",
+    "core/tests/test_page_budgets.py::ThreatAcceptanceBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Risk acceptance and customer decisions"
   },
   "118.23": {

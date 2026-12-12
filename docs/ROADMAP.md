@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.8%** | 1051 complete, 6 substantial, 8 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.8%** | 1059 of 1083 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **97.9%** | 1052 complete, 6 substantial, 8 partial, 0 early, 17 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.9%** | 1060 of 1083 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **82.2%** | 890 of 1083 features implemented, tested and without a known gap |
 
 1083 current features counted; 146 future and 3 withdrawn features are excluded (1232 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 288 | 93.2% | 93.8% | 76.4% |
+| Security | 288 | 93.6% | 94.1% | 76.4% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4577,7 +4577,7 @@ specification, the architecture review and the requirement checklist:
 - **118.19 MSP-wide dashboard and saved filters** *(shipped v3.17.NEXT — `/threat-exposure/dashboard/` under Security & Monitoring → Threat & Exposure (module and "MSP risk dashboard" switches, `threat_view_global_dashboard`): totals, assessed, without a current assessment, average residual risk, critical- and high-risk customers, improving and deteriorating customers from stored score history (a lower score is an improvement; a methodology change is labelled and not counted), critical unresolved findings, overdue remediation, expiring accepted risks, stale assessments, unverified safeguards, integration failures (stale or disconnected sources), risk distribution, most common gaps, highest-risk applications and locations (locations ranked by weighted open gaps, no location score is stored), recent significant changes; the sortable, paginated customer table with every section 23 column and an audit-first CSV export (`threat_export`); the 19 named queries over stored rows, each opening the matching customers and records; saved filters through the existing saved views; every count, list, export and search limited to the viewer's customers; pre-computed rows only with a fixed query budget. Remaining: the findings-based widgets read only the foundation fields until the findings lifecycle (118.17) and threat intelligence (118.25) fill them)*
 - **118.20 Threat scenario engine and heatmap** *(planned)*
 - **118.21 What-if remediation planner** *(planned)*
-- **118.22 Risk acceptance and customer decisions** *(planned)*
+- **118.22 Risk acceptance and customer decisions** *(shipped v3.17.NEXT — the customer decisions register (`/threat-exposure/<customer>/acceptance/`, the Customer 360 "Risk acceptance and exceptions" section) with accepted, declined, deferred, transferred (insurance), temporary, pending, expiring, expired, revoked and rejected filters; decision requests on the existing risk exception record from a finding, a control answer or by hand (justification, compensating controls, business owner, customer representative, affected assets, supporting documents, correspondence and an expiry date that is always required); approval or rejection by a holder of `threat_accept_risk` who is not the requester; approval puts the finding in Accepted risk and flags a linked control accepted with its technical state kept, so accepting a risk never lowers the technical score and it stays visible beside the score as accepted risk; re-review with new dates, renewal as a new request, revoke and withdraw; optional customer acknowledgement in the portal behind the "Electronic acknowledgement" switch, addressed to one portal user, with the text written and reviewed by staff before it is sent and the name, time, IP address, browser and exact text (SHA-256) recorded, plus a statement that it is not legal protection or proof of compliance; `manage.py threat_exposure_maintenance` on the scheduler expires decisions past their date (the finding reopens, the expiry is audited and recorded with a history snapshot; a past-date decision reads Expired before the job runs) and sends expiry and overdue-review reminders once per date through the existing e-mail notification settings; the finding "document exception" and "accept risk" actions now create requests; every step audited. Remaining: acknowledgement documents in customer reports (118.23))*
 - **118.23 Customer-facing and technical reports, PDF and quarterly business review integration** *(planned)*
 - **118.24 Integration adapter architecture, observations and conflict detection** *(planned)*
 - **118.25 Threat intelligence correlation** *(planned)*

@@ -1,0 +1,7 @@
+{% extends "portal/base.html" %}
+{% block title %}Risk decisions{% endblock %}
+{% block content %}
+<h1 class="mb-3"><i class="fas fa-file-signature me-2" aria-hidden="true"></i>Risk decisions</h1>
+<p class="text-muted">Decisions about security risks that your IT provider asked you to acknowledge for {{ organization.name }}.</p>
+<ul class="list-group">{% for e in rows %}<li class="list-group-item d-flex flex-wrap gap-2"><a class="me-auto" href="{% url 'portal:threat_decision' e.pk %}">{{ e.identified_risk }}</a><span class="small text-muted">{% if e.effective_decision == 'expired' %}Expired{% elif e.effective_decision == 'revoked' %}Withdrawn by your provider{% else %}{{ e.get_ack_status_display }}{% endif %}{% if e.ack_requested_at %} · sent {{ e.ack_requested_at|date:"Y-m-d" }}{% endif %}</span></li>{% empty %}<li class="list-group-item text-muted">Nothing is waiting for you.</li>{% endfor %}</ul>
+{% endblock %}
