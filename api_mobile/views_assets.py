@@ -4,6 +4,7 @@ Mobile API assets endpoints (v3.17.348; create endpoint added v3.17.454).
 from __future__ import annotations
 from core.error_responses import public_error
 
+from django.db import transaction
 from django.db.models import Q
 from rest_framework import status as drf_status
 from .authentication import MobileTokenAuthentication
@@ -355,21 +356,40 @@ def asset_vault_link_view(request, pk: int):
             status=drf_status.HTTP_400_BAD_REQUEST,
         )
 
-    if request.method == 'POST':
-        PasswordRelation.objects.get_or_create(
-            password=password, relation_type='asset', relation_id=asset.id,
-        )
+    # The link change and its audit row commit together, or not at all
+    # (51.93): linking a credential to an asset changes who reaches it.
+    from audit.guard import AuditUnavailable
+    from .views_vault import _audit_vault_mutation, audit_unavailable_response
+    linking = request.method == 'POST'
+    try:
+        with transaction.atomic():
+            if linking:
+                _rel, changed = PasswordRelation.objects.get_or_create(
+                    password=password, relation_type='asset', relation_id=asset.id,
+                )
+            else:
+                changed, _ = PasswordRelation.objects.filter(
+                    password=password, relation_type='asset', relation_id=asset.id,
+                ).delete()
+            if changed:
+                _audit_vault_mutation(
+                    request, password, action='update',
+                    operation='vault_asset_link' if linking else 'vault_asset_unlink',
+                    description=(f"Vault entry '{password.title}' "
+                                 + ('linked to' if linking else 'unlinked from')
+                                 + f" asset '{asset.name}' via mobile"),
+                    extra={'event': 'asset_link' if linking else 'asset_unlink', 'asset_id': asset.id},
+                )
+    except AuditUnavailable:
+        return audit_unavailable_response('asset link' if linking else 'asset unlink', password.pk)
+
+    if linking:
         return Response(
             {'detail': 'linked',
              'asset_id': asset.id,
              'password_id': password.id},
             status=drf_status.HTTP_201_CREATED,
         )
-
-    # DELETE
-    PasswordRelation.objects.filter(
-        password=password, relation_type='asset', relation_id=asset.id,
-    ).delete()
     return Response(
         {'detail': 'unlinked',
          'asset_id': asset.id,

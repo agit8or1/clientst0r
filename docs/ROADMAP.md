@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.8%** | 1054 complete, 6 substantial, 9 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.8%** | 1063 of 1087 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **82.1%** | 892 of 1087 features implemented, tested and without a known gap |
+| **Development completion** | **97.6%** | 1055 complete, 6 substantial, 9 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.6%** | 1064 of 1090 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **81.9%** | 893 of 1090 features implemented, tested and without a known gap |
 
-1087 current features counted; 146 future and 3 withdrawn features are excluded (1236 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1090 current features counted; 146 future and 3 withdrawn features are excluded (1239 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 292 | 93.2% | 93.8% | 76.0% |
+| Security | 295 | 92.5% | 93.2% | 75.6% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1593,6 +1593,9 @@ reconciling every historical review against the code):**
   the owning tenant; owner and customer pickers for new security connections; the Global View customer picker on the
   Integrations page; deciding whether a membership outside a technician's client scope opens Customer 360; report
   widget event sources by the viewer's RMM rule. Details in `docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md`.
+- **51.93 Vault changes require a durable audit record (mobile, web and API)** *(shipped v3.17.NEXT — CS-1212-02: mobile create, edit, rotate and asset link/unlink, REST create/update/delete and web create/edit/delete, breach check, Bitwarden import and access-rule changes write their audit entry in the same transaction as the change (`audit.guard.require_audit` / `audited_change`); when it cannot be written the change is rolled back, the caller gets a 503 with a generic message, administrators are alerted through `audit.health` and nothing secret is logged; mobile reveal refusals and policy decisions are recorded or reported instead of silently dropped; audit rows carry field names, never values; the external audit copy (94.1) is the outbox: committed rows only, retries with backoff, `chain_seq` as idempotency key)* — personal (My Vault) notes are not audited yet.
+- **51.97 Audit personal vault notes** *(planned)* — `personal_vault_create`, `personal_vault_edit` and `personal_vault_delete` write no audit entry. Add durable entries (names only, never values) in the change's transaction, as 51.93 did for the shared vault. Found while fixing 51.93.
+- **51.98 Durable outbound webhook delivery for vault events** *(planned)* — `password.*` webhooks are queued in memory after commit and are lost on a restart. Deliver them through a stored outbox with retry and idempotency. (The audit trail's external copy, 94.1, is already durable.) Found while fixing 51.93.
 - **51.94 Support workflow proposal refresh: short transactions, idempotent, safe under concurrent requests** *(shipped v3.17.NEXT — the two-app run (s12) hit "database is locked" and then TransactionManagementError: refresh held one transaction around Rem0te's HTTP poll and its writes and kept querying after a lock error inside it. Rem0te is now polled with no transaction open; every change to a run (refresh, propose, manual steps, diagnostic, cancel, monitoring recovery) is worked out from a fresh, locked copy and saved in one short transaction (`psa/support_workflows/engine.py` `_locked`); ticket notes follow the commit (`on_commit`); a repeated or concurrent refresh or recovery finds the state already advanced and adds no second note, history entry or proposal (a replayed propose with the same request key is one proposal); only SQLite lock contention is retried, as a whole unit, outside a caller's transaction, a bounded number of times with backoff; other database errors go to the caller)* — support workflow writes safe under concurrent requests and peer webhooks.
 - **51.96 One open Rem0te proposal per device across request keys** *(planned)* — `rmm_actions._refuse_duplicate_proposal` checks for an open proposal and then creates one in a separate step, so two proposals with *different* request keys sent at the same moment can both reach Rem0te. Run-level attach is already safe (the second gets 409); the remote side needs a per-device lock or a unique open-proposal constraint. Found while fixing 51.94.
 - **51.92 Legacy unrestricted API keys: review, guided migration and retirement (CS-1212-01)** *(shipped v3.17.NEXT —
