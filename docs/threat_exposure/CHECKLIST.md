@@ -57,10 +57,10 @@ Status values: **planned** · **partial** · **done**.
 | 2.17 | | Provide the following sections: Human Risk and Security Awareness | 118.16 | done v3.17.NEXT |
 | 2.18 | | Provide the following sections: Governance and Compliance | 118.16 | done v3.17.NEXT |
 | 2.19 | | Provide the following sections: Threat Scenarios | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.20 |
-| 2.20 | | Provide the following sections: Findings and Recommendations | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.17 |
+| 2.20 | | Provide the following sections: Findings and Recommendations | 118.16 | done v3.17.NEXT — the grouped navigation entry opens the findings list (118.17) |
 | 2.21 | | Provide the following sections: Remediation Roadmap | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.21 |
-| 2.22 | | Provide the following sections: Risk Acceptance and Exceptions | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.22 |
-| 2.23 | | Provide the following sections: Assessment History | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.18 (the trend and changes read stored results meanwhile) |
+| 2.22 | | Provide the following sections: Risk Acceptance and Exceptions | 118.16 | done v3.17.NEXT — the grouped navigation entry opens the customer decisions register (118.22) |
+| 2.23 | | Provide the following sections: Assessment History | 118.16 | done v3.17.NEXT — the grouped navigation entry opens the history and snapshots page (118.18) |
 | 2.24 | | Provide the following sections: Reports | 118.16 | done v3.17.NEXT — the Customer 360 entry opens the reports page (118.23) |
 | 2.25 | | Use organized secondary navigation, grouped sections or a compact sidebar. | 118.16 | done v3.17.NEXT |
 | 2.26 | | Avoid creating an excessively long horizontal row of tabs. | 118.16 | done v3.17.NEXT |
@@ -102,7 +102,7 @@ Status values: **planned** · **partial** · **done**.
 | 3.31 | Visual Components | Implement: Protection coverage matrix | 118.16 | done v3.17.NEXT — coverage summary per category from the stored result, linking the 118.6 network matrix |
 | 3.32 | Visual Components | Implement: Assessment completeness indicator | 118.16 | done v3.17.NEXT |
 | 3.33 | Visual Components | Implement: Evidence freshness indicator | 118.16 | done v3.17.NEXT |
-| 3.34 | Visual Components | Implement: Remediation progress | 118.16 | partial v3.17.NEXT — panel present with an empty state; progress is measured from the findings lifecycle (118.17) |
+| 3.34 | Visual Components | Implement: Remediation progress | 118.16 | done v3.17.NEXT — remediated against remediated + open findings, with the overdue count (from the findings lifecycle, 118.17) |
 | 3.35 | Visual Components | Implement: Top risk contributors | 118.16 | done v3.17.NEXT |
 | 3.36 | Visual Components | Implement: Projected risk after remediation | 118.16 | partial v3.17.NEXT — panel present with an empty state; the projection is the what-if planner (118.21) |
 | 3.37 | Visual Components | Implement: Significant changes since last assessment | 118.16 | done v3.17.NEXT |

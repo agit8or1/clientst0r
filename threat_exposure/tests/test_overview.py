@@ -249,7 +249,19 @@ class PagesAndIsolationTests(_Base):
         html = r.content.decode()
         self.assertIn('Provisional', html)
         self.assertIn('Engine score', html)
-        self.assertIn('Available in a later release', html)  # remediation progress / projection (118.17 / 118.21)
+        self.assertIn('Available in a later release', html)  # projected risk (118.21)
+        self.assertIn('No findings to remediate yet.', html)
+
+    def test_remediation_progress(self):
+        from threat_exposure.models import Finding
+        make_result(self.a, 55)
+        for i, status in enumerate(('remediated', 'remediated', 'new', 'in_progress')):
+            Finding.objects.create(organization=self.a, dedup_key=f'rp-{i}', title=f'Gap {i}', category='identity',
+                                   severity='high', status=status)
+        self.login(self.su)
+        html = self.client.get(reverse('threat_exposure:overview', args=[self.a.pk])).content.decode()
+        self.assertIn('2 of 4 findings remediated', html)
+        self.assertNotIn('remediation progress is measured', html)
 
     def test_customer360_section_and_later_sections(self):
         from customer360.sections import get_section
@@ -270,9 +282,12 @@ class PagesAndIsolationTests(_Base):
             self.assertIn(label, html)
         self.assertIn(reverse('threat_exposure:area', args=[self.a.pk, 'identity']), html)
         self.assertIn(reverse('threat_exposure:backup_home', args=[self.a.pk]), html)
-        r = self.client.get(base + '?tab=threat&te=findings')
+        # Findings and history (118.17 / 118.18) link to their own pages; scenarios are still to come.
+        self.assertIn(reverse('threat_exposure:findings_home', args=[self.a.pk]), html)
+        self.assertIn(reverse('threat_exposure:history_home', args=[self.a.pk]), html)
+        r = self.client.get(base + '?tab=threat&te=scenarios')
         self.assertContains(r, 'available in a later release')
-        self.assertContains(r, '118.17')
+        self.assertContains(r, '118.20')
 
     def test_overview_tab_shows_summary(self):
         make_result(self.a, 55)
