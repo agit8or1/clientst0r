@@ -2166,17 +2166,7 @@ def primary_nav(ctx):
             return None
         entries = [e for e in (_resolve_entry(en, ctx, match, probe, current_section)
                                for en in group.entries) if e is not None]
-        if view_name and any(e['active'] and e['key'] == view_name for e in entries):
-            # An entry for this exact page (Client Workspace on the selected
-            # client) wins over the section entry that also covers it.
-            for e in entries:
-                if e['key'] != view_name:
-                    e['active'] = False
-        if view_name in DETAIL_PARENT and not any(e['active'] for e in entries):
-            # A record page (a ticket, an asset) lights the list it belongs to.
-            parent = next((e for e in entries if e['key'] == DETAIL_PARENT[view_name]), None)
-            if parent is not None:
-                parent['active'] = True
+        _settle_active(entries, view_name)
         if group.key == 'dashboard':
             pins, state['pin_edit'] = _overview_pins(ctx, probe, {e['href'] for e in entries}, path)
             entries += pins
@@ -2214,18 +2204,42 @@ def primary_nav(ctx):
     ]
     state['account'] = _account_menu(ctx, state['workspace'], current_section.key
                                      if current_section else '', view_name)
-    seen, shortcuts = set(), []
-    for g in state['groups'] + ([state['settings']] if state['settings'] else []):
-        if g['shortcut'] and g['shortcut'] not in seen:
-            seen.add(g['shortcut'])
-            shortcuts.append({'key': g['shortcut'], 'label': g['label']})
-        for e in g['entries']:
-            if e.get('shortcut') and e['shortcut'] not in seen:
-                seen.add(e['shortcut'])
-                shortcuts.append({'key': e['shortcut'], 'label': e['label']})
-    state['shortcuts'] = shortcuts
+    state['shortcuts'] = _shortcuts(state['groups'] + ([state['settings']] if state['settings'] else []))
 
     state['destinations'] = _destinations(state, ctx)
+    drawn = _drawn_hrefs(state)
+    state['extra'] = [d for d in state['destinations'] if d['href'] not in drawn]
+    return state
+
+
+def _settle_active(entries, view_name):
+    """Which of a group's entries light up for `view_name`."""
+    if view_name and any(e['active'] and e['key'] == view_name for e in entries):
+        # An entry for this exact page (Client Workspace on the selected
+        # client) wins over the section entry that also covers it.
+        for e in entries:
+            if e['key'] != view_name:
+                e['active'] = False
+    if view_name in DETAIL_PARENT and not any(e['active'] for e in entries):
+        # A record page (a ticket, an asset) lights the list it belongs to.
+        parent = next((e for e in entries if e['key'] == DETAIL_PARENT[view_name]), None)
+        if parent is not None:
+            parent['active'] = True
+
+
+def _shortcuts(groups):
+    """The keyboard shortcuts of the groups and their entries, first one wins."""
+    seen, shortcuts = set(), []
+    for item in (x for g in groups for x in [g, *g['entries']]):
+        key = item.get('shortcut')
+        if key and key not in seen:
+            seen.add(key)
+            shortcuts.append({'key': key, 'label': item['label']})
+    return shortcuts
+
+
+def _drawn_hrefs(state):
+    """Every link the sidebar draws (entries, their children, Administration)."""
     drawn = set()
     for g in state['groups']:
         for e in g['entries']:
@@ -2233,8 +2247,7 @@ def primary_nav(ctx):
             drawn.update(c['href'] for c in e['children'])
     if state['settings']:
         drawn.add(state['settings']['href'])
-    state['extra'] = [d for d in state['destinations'] if d['href'] not in drawn]
-    return state
+    return drawn
 
 
 # Record pages that are not tabs, and the sidebar entry (its key) whose list

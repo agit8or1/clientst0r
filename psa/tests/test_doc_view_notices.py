@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.core import mail
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 
 from core import notifications
 from core.models import Organization
@@ -89,5 +90,5 @@ class DocViewNoticeTests(TestCase):
         self.assertEqual(notifications._doc_views(self.owner, {'psa_enabled': True}), 2)
         self.assertEqual(notifications._doc_views(self.other, {'psa_enabled': True}), 0)
         self.assertIsNone(notifications._doc_views(self.owner, {'psa_enabled': False}))
-        DocumentViewNotice.objects.update(read_at=date.today())
+        DocumentViewNotice.objects.update(read_at=timezone.now())
         self.assertEqual(notifications._doc_views(self.owner, {'psa_enabled': True}), 0)

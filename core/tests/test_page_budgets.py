@@ -45,6 +45,17 @@ User = get_user_model()
 # role's row is read and its wider features drawn (+1 to +4 per page, a
 # constant: QueriesDoNotGrowWithRowsTests still holds).
 BUDGETS = {
+    # 51.125 (v3.17.NEXT): lowered where duplicate reads were removed (the
+    # audit trail's client, request-memoized settings, the dashboard profile
+    # and "My open tickets" count, the network links, the forecast's block
+    # balances, the ledger accounts, the dispatch technician list), by the
+    # reduction measured on this fixture (superuser / technician, the
+    # technician exactly as PageQueryBudgetTests logs in):
+    # dashboard 20/26 -> 18/24, asset list 22/25 -> 21/24, integrations
+    # 26/29 -> 24/27, ticket 99/102 -> 98/101, Ready for Billing tech 32 -> 31,
+    # My Work 55/59 -> 54/58, client workspace 64/67 -> 60/63, dispatch
+    # 41/44 -> 40/43. The superuser's Ready for Billing ceiling is kept: its
+    # saving depends on agreements with a ledger in the selected client.
     # 113.7 (2026-12-08): every ceiling lowered after the page-frame pass —
     # the settings row read once per request (core.portal_surface hands it to
     # the request memo), the client switcher and quick actions built once per
@@ -55,10 +66,10 @@ BUDGETS = {
     # once the table is known. Measured (superuser, technician) before -> after
     # on the fixture below; ceilings are the new counts plus a little headroom.
     'psa:ticket_list': (24, 28),                  # 26/33 -> 22/26
-    'core:dashboard': (22, 28),                   # 23/31 -> 20/26
-    'assets:asset_list': (22, 26),                # 24/31 -> 20/24
+    'core:dashboard': (20, 26),                   # 23/31 -> 20/26; 51.125 -2
+    'assets:asset_list': (21, 25),                # 24/31 -> 20/24; 51.125 -1
     'docs:document_list': (17, 20),               # 19/24 -> 15/17; 117.1 tech +1
-    'integrations:integration_list': (28, 30),    # 29/33 -> 26/28
+    'integrations:integration_list': (26, 28),    # 29/33 -> 26/28; 51.125 -2
     # 116.20 (v3.17.871): +1 for the technician — the ticket's roadmap items
     # ("From the technology roadmap" link, customer360_roadmap.roadmap_origin).
     # 113.7 (2026-12-08): 104/109 -> 92/94 — the agreements read once for the
@@ -69,15 +80,15 @@ BUDGETS = {
     # (the prepaid plan now reads its contract once per page).
     # 51.90 (v3.17.888): +1 — the RMM summary checks containment, explicit
     # denies and deny overrides (integrations.rmm_visibility), one query.
-    'psa:ticket_detail': (99, 103),               # 117.1 tech +2
-    'psa:billing_review': (21, 33),               # 23/38 -> 19/31
+    'psa:ticket_detail': (98, 102),               # 117.1 tech +2; 51.125 -1
+    'psa:billing_review': (21, 32),               # 23/38 -> 19/31; 51.125 tech -1
     'connect:index': (20, None),                  # 21 -> 18
     'vault:password_list': (12, 15),              # 14/20 -> 10/13
     'core:settings_home': (12, 14),               # 13/17 -> 10/12
-    'psa:my_work': (58, 60),                      # 60/62 -> 56/55; 117.1 tech +3
+    'psa:my_work': (57, 59),                      # 60/62 -> 56/55; 117.1 tech +3; 51.125 -1
     # 116.23: +2 fixed lookups (memoized per request) — the customer's profile
     # template (which tabs stay under More) and the custom sections that apply.
-    'accounts:organization_detail': (65, 68),     # 65/67 -> 61/60, +2 (116.23); 117.1 tech +4
+    'accounts:organization_detail': (61, 64),     # 65/67 -> 61/60, +2 (116.23); 117.1 tech +4; 51.125 -4
     # Phase 114 (v3.17.830): +3 fixed lookups — priority and status lists for the
     # filters, and the customers' sites for the scheduling dialog. Still
     # independent of technicians and appointments (NewBudgetPagesScaleTests,
@@ -92,7 +103,7 @@ BUDGETS = {
     # 93.8 (v3.17.NEXT): +1 — the assignees' queues for the "Forecast at
     # risk" tab, one query whatever the number of tickets or technicians
     # (psa.tests.test_sla_forecast; the handling-time history is memoised).
-    'psa:dispatch_board': (42, 45),               # 42/47 -> 39/42
+    'psa:dispatch_board': (41, 44),               # 42/47 -> 39/42; 51.125 -1
     # The Ctrl+K palette fully opened (113.7 target: 10 queries). 18/23 -> 9/10:
     # the navigation context without the template-only processors
     # (navigation.request_context), the user's favorites and recent rows in

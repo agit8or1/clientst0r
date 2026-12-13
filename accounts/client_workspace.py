@@ -93,7 +93,7 @@ def _url(name, *args, query=''):
 
 def _settings():
     from core.models import SystemSetting
-    return SystemSetting.get_settings()
+    return SystemSetting.get_settings_for_request()  # read once per request
 
 
 def _is_msp_staff(user):

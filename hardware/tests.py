@@ -563,7 +563,7 @@ class ViewIsolationAndPersistenceTests(Fixture):
 
 class LabelAndExportTests(Fixture):
     def test_pdf_page_and_label_dimensions_are_exact(self):
-        import fitz
+        import pymupdf as fitz
         from . import labels as L
         tpl = LabelTemplate.objects.create(name='t', kind='cable', width_mm=Decimal('38'), height_mm=Decimal('19'),
                                            page_size='label', show_border=True)

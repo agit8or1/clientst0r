@@ -29,7 +29,7 @@ OPT_OUT_SALT = 'pulse.optout'
 def pulse_enabled():
     try:
         from core.models import SystemSetting
-        return bool(SystemSetting.get_settings().pulse_enabled)
+        return bool(SystemSetting.get_settings_for_request().pulse_enabled)
     except Exception:
         return False
 

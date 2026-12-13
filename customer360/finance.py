@@ -76,7 +76,7 @@ def can_quote(request, org):
 
 def install_currency():
     from core.models import SystemSetting
-    return (getattr(SystemSetting.get_settings(), 'psa_default_currency', '') or 'USD').upper()[:3]
+    return (getattr(SystemSetting.get_settings_for_request(), 'psa_default_currency', '') or 'USD').upper()[:3]
 
 
 def money(value, currency='USD'):

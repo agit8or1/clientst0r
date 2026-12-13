@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.6%** | 1055 complete, 6 substantial, 9 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.6%** | 1064 of 1090 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **81.9%** | 893 of 1090 features implemented, tested and without a known gap |
+| **Development completion** | **97.5%** | 1058 complete, 6 substantial, 9 partial, 0 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.5%** | 1067 of 1094 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **81.9%** | 896 of 1094 features implemented, tested and without a known gap |
 
-1090 current features counted; 146 future and 3 withdrawn features are excluded (1239 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1094 current features counted; 146 future and 3 withdrawn features are excluded (1243 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 295 | 92.5% | 93.2% | 75.6% |
+| Security | 299 | 92.3% | 93.0% | 75.6% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1612,6 +1612,10 @@ reconciling every historical review against the code):**
   unrestricted keys move to granular scopes through a reviewed, audited workflow instead of a silent revoke, with
   an optional retirement date.
 - **51.95 Vulnerability remediation tickets and the Threat & Exposure export stay within the customer** *(shipped v3.17.NEXT — `Vulnerability.create_remediation_ticket` lists only the target customer's affected assets (a global vulnerability matched assets at every customer and named them, with their customer, in one customer's ticket) and returns the open ticket for the same vulnerability and customer instead of creating another; the Threat & Exposure dashboard CSV export writes through `core.csv_safe`, so user-entered names cannot inject spreadsheet formulas. Found by the Phase 119 audit)*
+- **51.125 Fewer database queries on the busiest pages** *(shipped v3.17.NEXT — measured per page with a query-capturing probe on the page-budget fixture: the audit trail reuses the client the request already resolved instead of reading it again on every logged request; read-only settings reads on Customer 360, the asset pages, My Work, customer operations and pulse go through the per-request copy (`SystemSetting.get_settings_for_request`); the dashboard reads the profile the request already holds and counts "My open tickets" once for the KPI and the My queue panel; the Integrations page reads the UniFi, Omada and Grandstream links in one query; the ticket page's prepaid forecast reads an agreement's block balances once instead of once per pending time entry (`dict.setdefault` built its default on every entry); Ready for Billing does not re-read the ledger accounts it just read; the dispatch board's skill ranking reuses the board's technician list; a customer user's first client is chosen in one query. Page budgets in `core/tests/test_page_budgets.py` lowered to the new counts)*
+- **51.126 Deprecated and removed APIs replaced** *(shipped v3.17.NEXT — `django.utils.timezone.utc`, removed in Django 5, was still used for naive times in the mobile location ping and time entry endpoints, the Connect certificate check and the Rem0te capability recheck, so a timestamp without an offset raised an error (500 on the mobile endpoints); they use `datetime.UTC`. PyMuPDF is imported as `pymupdf` (the `fitz` name is deprecated). Tests stop storing bare dates in date-time fields)*
+- **51.127 Hot-path functions split into smaller units** *(shipped v3.17.NEXT — behaviour unchanged, covered by new characterization tests: client resolution on every request (`core.middleware.CurrentOrganizationMiddleware`, complexity 32), the ticket list filters and ordering (`psa.views._ticket_list_params`, `_order_ticket_list`), the asset list filters and dropdown choices, and the sidebar build (`core.navigation.primary_nav`). The command palette search was left as it is: split into helpers it hides its customer scoping from the authorization inventory's detector)*
+- **51.128 Remaining lint backlog in production code** *(planned)* — after 51.125–51.127, production code (tests, migrations and vendored code excluded) still has 455 unused imports (F401), 86 unused variables (F841), 770 complexity warnings (C901), 317 performance suggestions (PERF) and 2,055 upgrade suggestions (UP). Clear them app by app alongside other work on those files, keeping re-exports, side-effect imports and the imports the authorization inventory reads as scoping evidence (`scripts/security/authz_inventory.py`), and regenerate the inventory in the same change.
 
 </details>
 
