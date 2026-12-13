@@ -859,7 +859,7 @@ cloud control page and the network cell page show open conflicts. Stored rows on
 
 ## 20. Threat intelligence correlation (118.25)
 
-`threat_exposure/intel.py` is the service; `models/intel.py` (`Advisory`, `AdvisoryMatch`), `views_intel.py`,
+`threat_exposure/intel.py` (since 119.9 `intel/correlation.py`, re-exported by `threat_exposure.intel`; section 25) is the service; `models/intel.py` (`Advisory`, `AdvisoryMatch`), `views_intel.py`,
 `urls_intel.py`, `forms_intel.py`, `templates/threat_exposure/intel/`; migration `0011_intel`, core `0149_intel` (task
 type). Behind the "Threat intelligence" switch (off by default); turning it off keeps every advisory and match.
 
@@ -1028,3 +1028,108 @@ of 119.2 so 119.6, 119.7 and 119.8 build in parallel.
 
 Not in 119.2 (moved): the "Threat Intelligence" navigation section and its guide arrive with the first page,
 119.13, so no empty section or placeholder page ships.
+
+## 25. Advisory processing: multi-source merge, revisions and withdrawals (119.9)
+
+118.25's `threat_exposure/intel.py` is now the package `threat_exposure/intel/`; `intel/__init__.py` re-exports
+every name the module had, so `from threat_exposure import intel`, `from .intel import engine_matches` and the
+118.25 tests are unchanged. `intel/correlation.py` is the moved 118.25 module (119.10 replaces its correlation
+body); 119.9 adds `intel/store.py` (ingest), `intel/merge.py` (effective fields, provenance, threat merge,
+withdrawal) and `intel/revisions.py` (material-change detection). Migration `0013_advisory_processing` (schema
+only): `Advisory.threats` (M2M), `aliases`, `signals`, `material_state`, `content_hash`, `last_seen_at`;
+`Threat.aliases`, `provenance`, `merged_into`; the match status `withdrawn` (`vocab.INTEL_WITHDRAWN`).
+
+### 25.1 Ingest API (every feed calls it)
+
+`intel.ingest(source, records, *, fetch_run=None, now=None, batch_size=500) -> IngestResult` takes the
+`feeds.base.FeedRecord`s of one `IntelSource`. The payload keys are listed in the `intel/store.py` docstring
+(advisory: CVE ids, aliases, texts, vendor / product, severity, CVSS, exploited, status, revision, dates,
+references, the source's threat facts and the affected product list; threat_signal: a CVE with KEV / EPSS /
+exploitation facts). `IngestResult` carries new / updated / revised / unchanged / failed / skipped counts,
+`committed` (records inside committed batches), `ok` / `error` (redacted), up to 50 record errors,
+`changed_threat_ids` and `merged_threats`; `as_counts()` maps onto `IntelFetchRun`.
+
+- **Idempotent** per (`intel_source`, `source_advisory_id`). The same record twice in one batch: the last wins.
+- **One Advisory per source record**, its `AdvisoryAffected` rows (one per product: vendor, product, CPE, purl,
+  structured version ranges, fixed versions, components, configuration prerequisites, platform) and the 118.25
+  string fields derived from the first product (`affected_versions` as a validated range string, `fixed_version`,
+  `vendor`, `product`) so the 118.25 correlation reads feed rows until 119.10. Severity without a stated value is
+  the CVSS band (9.0 critical, 7.0 high, 4.0 medium, above 0 low), else empty (unknown, never "medium").
+- **Threat grouping.** One `Threat` per CVE. An advisory naming several CVEs links to every CVE threat through
+  `Advisory.threats`; `Advisory.threat` is the first (the 118.25 FK, kept for matches). An advisory without a CVE
+  joins the threat of a stored advisory whose record id or key it names as an alias (dedup across sources), else
+  gets a `TI-<uuid>` threat. When a CVE is assigned later the TI threat is renamed to the CVE, or merged into the
+  CVE's existing threat (`merge.merge_threat`): advisories, links, triage, news, alert events, watchlist entries
+  and campaigns move; a match moves unless the CVE threat already has one for the same customer and inventory
+  item, in which case its manual status, note and finding are copied onto that match when it has none and the old
+  match stays on the old threat, no longer current. The TI threat is kept with `merged_into` set.
+- **Signals.** A `threat_signal` (KEV, EPSS) is stored as the source's advisory row for that CVE, with no product
+  (it never matches inventory by itself). A signal for a CVE nothing describes creates the threat only when it
+  raises the known-exploited flag; score-only signals for unknown CVEs are skipped, so EPSS never creates a threat
+  per scored CVE.
+
+### 25.2 Merge and provenance (`merge.recompute_threats`)
+
+Every source keeps its own values on its own row; the threat holds the effective values and
+`Threat.provenance` = `{field: {"source", "advisory", "value"}, "alternatives": {...}, "sources": [...]}`.
+
+| Effective field | Precedence |
+|---|---|
+| affected products, fixed versions, patch available | vendor, then aggregators (ecosystem, CERT), then vulnerability catalogs, then local rows; only a source that states versions counts; the others are listed under alternatives |
+| severity, CVSS | NVD, then other vulnerability catalogs, vendor, aggregators, local rows; the vendor's and every other source's value shown alongside |
+| title, summary | NVD / CVE catalogs, vendor, aggregators, local rows |
+| known exploited (KEV) | a flag: listed while any source currently says listed, so only the source that raised it can lower it; dates and ransomware from the exploitation source first |
+| exploitation status | the strongest any source states (a KEV listing or exploited flag counts as exploited in the wild); the earliest exploitation date |
+| EPSS | the scoring source, latest date |
+| rejected | a source marked the CVE rejected, or a vulnerability catalog withdrew the CVE record |
+| withdrawn | every source row of the threat is withdrawn or rejected |
+
+Ties go to `IntelSource.priority` (lower wins), then the older row. Rejected and withdrawn rows are kept and stop
+contributing. Local rows (manual, import, asset vulnerability) take part through their threat FK.
+
+### 25.3 Revisions and material changes (`intel/revisions.py`)
+
+Material fields: affected products and ranges, fixed versions, severity band, exploited (flag, KEV listing,
+exploitation status), status rejected / withdrawn, CVE ids. The content hash covers the whole normalized record
+with whitespace collapsed and references and aliases compared as sets.
+
+- Same hash: only `last_seen_at` moves (one `UPDATE` per batch).
+- Same material state: values refreshed quietly (a description typo), no revision, no change event.
+- Material change: values written, the `AdvisoryAffected` rows rebuilt, an `AdvisoryRevision` with
+  `{field: [before, after]}` of the material fields only (with the source revision and fetch run), the advisory
+  status becomes `revised` unless rejected / withdrawn, and the advisory's threats (old and new links) are
+  recomputed and reported. A new source record is a material change of its threats, except a score-only signal.
+- A threat whose effective severity, KEV flag, exploitation status, patch availability, rejected or withdrawn
+  flag changed, or that had a material advisory revision, gets `last_material_change_at` and is in
+  `changed_threat_ids`. EPSS movement alone is not material (119.11 reads it from the threat).
+
+### 25.4 Rejection and withdrawal
+
+A rejected or withdrawn threat's matches get status and computed status `withdrawn` (no engine signal:
+`engine_matches` leaves them out; neutral tone). Nothing is deleted; `manual_status`, `manual_note`, `manual_by`
+and the finding link are kept. The 118.25 correlation keeps such matches withdrawn and skips rejected / withdrawn
+source rows of a live threat. When the threat is reinstated its matches return to the recorded status, else
+"requires verification" until the next correlation.
+
+### 25.5 Material-change hook (for 119.10 / 119.12)
+
+After each committed batch the store sends `intel.material_change` (Django signal; `source`, `threat_ids`) and
+calls every function registered with `intel.on_material_change(func)`; `intel.changed_threat_ids_since(when)`
+is the reconciliation read. 119.9 never correlates.
+
+### 25.6 Scale (spec section 24)
+
+Records are processed in batches (default 500), each in its own transaction, with a bounded number of queries per
+batch whatever its size: the batch's advisories (with their links), its CVE threats and alias candidates are read
+once; advisories, affected rows, links, revisions and threats are written with bulk create / update. A failing
+batch is rolled back and the run stops: earlier batches stay committed, `committed` tells how far it got, and a
+replay is idempotent, so the caller resumes from its checkpoint. An unreadable record is counted as failed and
+skipped. `ingest` is not called during a request (feeds run on the scheduler, gated by their switches); it does
+not read the switches itself. `test_ti_advisory_processing::BatchTests` checks the query count stays flat as the
+batch grows.
+
+Known limits (planned): alias dedup looks up the identifiers a record names against stored record ids and keys,
+not the reverse (a stored advisory's alias list naming a new record id); multi-CVE advisories produce 118.25
+matches on their first CVE's threat only, and only the first affected product feeds the 118.25 string fields,
+until 119.10 matches on `AdvisoryAffected` per threat. Rebuilt `AdvisoryAffected` rows keep a catalog product
+already set on the row describing the same vendor, product, CPE and purl.

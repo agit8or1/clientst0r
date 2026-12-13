@@ -40,6 +40,7 @@ from django.db import models
 from django.db.models import Q
 
 from ..scoring import constants as C
+from ..vocab import INTEL_WITHDRAWN
 from .base import CustomerScoped
 
 INTEL_STATUS_CHOICES = (
@@ -51,6 +52,7 @@ INTEL_STATUS_CHOICES = (
     (C.INTEL_REMEDIATED, 'Remediated'),
     (C.INTEL_NOT_AFFECTED, 'Not affected'),
     (C.INTEL_REQUIRES_VERIFICATION, 'Requires verification'),
+    (INTEL_WITHDRAWN, 'Withdrawn (threat rejected or withdrawn)'),  # 119.9
 )
 # What a technician may record by hand on a match.
 MANUAL_STATUSES = (C.INTEL_CONFIRMED_AFFECTED, C.INTEL_MITIGATED, C.INTEL_REMEDIATED, C.INTEL_NOT_AFFECTED,
@@ -129,6 +131,16 @@ class Threat(models.Model):
     industries = models.JSONField(default=list, blank=True)
     regions = models.JSONField(default=list, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # 119.9: merged facts keep their origin; a no-CVE threat merged into a CVE threat is kept, pointing at it.
+    aliases = models.JSONField(default=list, blank=True,
+                               help_text='Every other advisory identifier of the threat (GHSA, vendor ids).')
+    provenance = models.JSONField(
+        default=dict, blank=True,
+        help_text='{field: {"source", "advisory", "value"}} for each effective field, plus "alternatives" '
+                  '(other sources\' values shown alongside) and "sources".')
+    merged_into = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='merged_from',
+                                    help_text='Set when this no-CVE threat was merged into a CVE threat.')
 
     class Meta:
         ordering = ['-last_material_change_at', 'canonical_key']
@@ -216,6 +228,21 @@ class Advisory(models.Model):
     published_at = models.DateTimeField(null=True, blank=True)
     modified_at = models.DateTimeField(null=True, blank=True)
     raw_ref = models.URLField(max_length=1000, blank=True, help_text='URL of the source record (never its body).')
+    # 119.9: an advisory naming several CVEs links to every one of their threats (`threat` is the first);
+    # source-level facts and the change-detection state written by intel.store.ingest.
+    threats = models.ManyToManyField(Threat, blank=True, related_name='linked_advisories',
+                                     help_text='Every threat (CVE) the advisory describes; `threat` is the first.')
+    aliases = models.JSONField(default=list, blank=True, help_text='Other identifiers of the same advisory.')
+    signals = models.JSONField(
+        default=dict, blank=True,
+        help_text="This source's threat facts: kev_listed, kev_date_added, kev_due_date, kev_ransomware, "
+                  'epss_probability, epss_percentile, epss_date, exploitation_status, exploitation_at, '
+                  'patch_available.')
+    material_state = models.JSONField(default=dict, blank=True,
+                                      help_text='Material fields at the last ingest (the revision baseline).')
+    content_hash = models.CharField(max_length=64, blank=True,
+                                    help_text='Hash of the normalized record; unchanged = only last seen moves.')
+    last_seen_at = models.DateTimeField(null=True, blank=True, help_text='Last time a feed delivered it.')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -229,7 +256,8 @@ class Advisory(models.Model):
                    models.Index(fields=['source', 'source_ref'], name='te_adv_source'),
                    models.Index(fields=['threat', 'is_active'], name='te_adv_threat'),
                    models.Index(fields=['intel_source', '-modified_at'], name='te_adv_src_modified'),
-                   models.Index(fields=['key'], name='te_adv_key')]
+                   models.Index(fields=['key'], name='te_adv_key'),
+                   models.Index(fields=['source_advisory_id'], name='te_adv_src_record')]  # 119.9 alias dedup
         constraints = [
             # Local rows (manual, import, asset vulnerability) keep one key namespace (118.25 behaviour).
             models.UniqueConstraint(fields=['key'], condition=Q(intel_source__isnull=True),
