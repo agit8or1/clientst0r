@@ -126,7 +126,10 @@ _OWNER.update(network_discovery_generate=False, vault_extension_use=False, vault
               portal_billing_contact=False, portal_contract_review=False, docs_view_internal=False,
               portal_contract_sign=False, office_edit_in_m365=False,
               manage_sso_settings=False, process_refunds=False, manage_payment_providers=False,
-              view_app_connections=False, manage_app_connections=False)
+              view_app_connections=False, manage_app_connections=False,
+              # Vault security (accounts 0081, 151.2): off on every role, Owner included;
+              # superusers hold it, anyone else is granted it explicitly.
+              vault_security_view=False, vault_security_admin=False)
 
 _ORG_ADMIN = _on(
     *VIEW_BASICS, 'org_invite_members', 'org_manage_members', 'org_manage_privileged', 'roles_manage',

@@ -426,8 +426,6 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | `vault_view_password` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | `vault_approve_reveal` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | `vault_manage_access_rules` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| `vault_security_view` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| `vault_security_admin` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | **Monitoring & alerts** | | | | | | | | | | | | |
 | `monitoring_view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  | ✔ |
 | `monitoring_create` | ✔ | ✔ | ✔ |  |  | ✔ |  | ✔ |  |  |  |  |
