@@ -1242,3 +1242,63 @@ class ThreatIntelBudgetTests(PageBudgetBase):
         self.matches(org, 9)
         self.matches(self.orgs[1], 4)
         self.assertEqual(self.counts(user, org), few)
+
+
+# 119.3: the technology catalog pages (products, manufacturers, review queue,
+# one product), (superuser, MSP technician holding threat_manage_catalog for
+# every customer), module and "Threat intelligence" on. The count is fixed
+# whatever the number of products, aliases and unmatched strings.
+THREAT_TI_CATALOG_BUDGETS = {
+    'threat_exposure:catalog_list': (20, 23),
+    'threat_exposure:catalog_manufacturers': (18, 21),
+    'threat_exposure:catalog_review': (18, 21),
+    'threat_exposure:catalog_product': (22, 25),
+}
+
+
+class ThreatCatalogBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.save()
+
+    def grow(self, n):
+        from threat_exposure.catalog import review
+        from threat_exposure.models import Manufacturer, Product, ProductAlias, ProductIdentifier
+        start = Manufacturer.objects.count()
+        for i in range(n):
+            m = Manufacturer.objects.create(name=f'Budget Vendor {start + i}',
+                                            normalized_name=f'budget vendor {start + i}')
+            p = Product.objects.create(manufacturer=m, name=f'Budget Product {start + i}',
+                                       normalized_name=f'budget product {start + i}')
+            ProductAlias.objects.create(product=p, pattern=f'bp {start + i}', normalized_pattern=f'bp {start + i}')
+            ProductIdentifier.objects.create(product=p, kind='cpe23', value=f'cpe:2.3:a:budget:p{start + i}')
+        review.record_unmatched([{'vendor': f'V{start + i}', 'product': f'Unknown thing {start + i}',
+                                  'source': 'rmm', 'organization_id': self.orgs[0].pk} for i in range(n)])
+
+    def counts(self, user):
+        from threat_exposure.models import Product
+        self.login(user)
+        pk = Product.objects.get(normalized_name='windows server 2016').pk
+        out = {}
+        for name in THREAT_TI_CATALOG_BUDGETS:
+            args = [pk] if name == 'threat_exposure:catalog_product' else []
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_catalog_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        self.grow(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_catalog_tech'))):
+            few = self.counts(user)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_CATALOG_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.grow(9)
+        self.assertEqual(self.counts(user), few)

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ p.name }} · catalog{% endblock %}
+{% block content %}
+{% include "threat_exposure/catalog/_nav.html" with crumb=p.name %}
+{% page_header title=p.name icon="fas fa-sitemap" %}
+{% ph_subtitle %}{{ p.manufacturer.name }} · {{ p.get_kind_display }}{% if p.parent %} · family <a href="{% url 'threat_exposure:catalog_product' p.parent.pk %}">{{ p.parent.name }}</a>{% endif %}{% if not p.is_active %} · inactive{% endif %}{% end_ph_subtitle %}
+  <a class="btn btn-sm btn-primary" href="{% url 'threat_exposure:catalog_product_edit' p.pk %}">Edit</a>
+{% endpage_header %}
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-6">
+    <div class="card card-body small h-100">
+      <h2 class="h6">Product</h2>
+      <dl class="row mb-0">
+        <dt class="col-sm-5">Version scheme</dt><dd class="col-sm-7">{{ p.get_version_scheme_display }}{% if p.vendor_scheme %} · {{ p.get_vendor_scheme_display }}{% endif %}</dd>
+        <dt class="col-sm-5">Backports fixes</dt><dd class="col-sm-7">{{ p.backports_fixes|yesno:"Yes: a version number alone cannot confirm,No" }}</dd>
+        <dt class="col-sm-5">Lifecycle</dt><dd class="col-sm-7"><span class="ui-badge ui-badge--{% if lifecycle_state == 'supported' %}success{% elif lifecycle_state == 'unknown' %}neutral{% elif lifecycle_state == 'mainstream_ended' %}warning{% else %}danger{% endif %}">{{ lifecycle }}</span></dd>
+        <dt class="col-sm-5">Released</dt><dd class="col-sm-7">{{ p.released_on|date:"Y-m-d"|default:"—" }}</dd>
+        <dt class="col-sm-5">Mainstream support ends</dt><dd class="col-sm-7">{{ p.end_of_mainstream_support|date:"Y-m-d"|default:"—" }}</dd>
+        <dt class="col-sm-5">Security updates end</dt><dd class="col-sm-7">{{ p.end_of_security_support|date:"Y-m-d"|default:"—" }}</dd>
+        <dt class="col-sm-5">End of life</dt><dd class="col-sm-7">{{ p.end_of_life|date:"Y-m-d"|default:"—" }}</dd>
+        <dt class="col-sm-5">Lifecycle source</dt><dd class="col-sm-7">{{ p.lifecycle_source|default:"—" }}</dd>
+        <dt class="col-sm-5">Origin</dt><dd class="col-sm-7">{{ p.get_origin_display }}</dd>
+        {% if children %}<dt class="col-sm-5">Family members</dt><dd class="col-sm-7">{% for c in children %}<a href="{% url 'threat_exposure:catalog_product' c.pk %}">{{ c.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      </dl>
+      {% if p.note %}<p class="mt-2 mb-0">{{ p.note|linebreaksbr }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="col-12 col-lg-6">
+    <form method="get" class="card card-body small h-100" aria-label="Test a version against a range">
+      <h2 class="h6">Test a version</h2>
+      <div class="row g-2">
+        {% for field in version_form %}<div class="col-6"><label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}</div>{% endfor %}
+      </div>
+      <div class="mt-2"><button class="btn btn-sm btn-outline-secondary" type="submit">Evaluate</button></div>
+      {% if verdict %}<p class="mt-2 mb-0" role="status"><span class="ui-badge ui-badge--{% if verdict.state == 'affected' %}danger{% elif verdict.state == 'not_affected' %}success{% else %}warning{% endif %}">{% if verdict.state == 'affected' %}Affected{% elif verdict.state == 'not_affected' %}Not affected{% else %}Unknown{% endif %}</span> {{ verdict.reason }}</p>{% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body small">
+    <h2 class="h6">Aliases</h2>
+    <p class="text-muted mb-2">Exact text, normalized text (case, punctuation, spacing, architecture and version ignored) or all tokens present (two words at least). No regular expressions.</p>
+    <div class="table-responsive"><table class="table table-sm align-middle mb-2">
+      <caption class="visually-hidden">Aliases of {{ p.name }}</caption>
+      <thead><tr><th scope="col">Alias</th><th scope="col">Kind</th><th scope="col">Priority</th><th scope="col">Limited to</th><th scope="col">Origin</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for a in aliases %}<tr><td>{{ a.pattern }}<div class="text-muted"><code>{{ a.normalized_pattern }}</code></div></td><td>{{ a.get_pattern_kind_display }}</td><td>{{ a.priority }}</td><td>{{ a.manufacturer_hint.name|default:"any vendor" }}</td><td>{{ a.get_origin_display }}</td>
+        <td><form method="post" action="{% url 'threat_exposure:catalog_product_action' p.pk 'remove' %}">{% csrf_token %}<input type="hidden" name="row" value="alias"><input type="hidden" name="id" value="{{ a.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove alias {{ a.pattern }}">Remove</button></form></td></tr>
+      {% empty %}<tr><td colspan="6" class="text-muted">No aliases: only the product name matches.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    <form method="post" action="{% url 'threat_exposure:catalog_product_action' p.pk 'alias' %}" class="row g-2 align-items-end">{% csrf_token %}
+      <div class="col-12 col-md-4"><label class="form-label mb-0" for="{{ alias_form.pattern.id_for_label }}">{{ alias_form.pattern.label }}</label>{{ alias_form.pattern }}</div>
+      <div class="col-6 col-md-2"><label class="form-label mb-0" for="{{ alias_form.pattern_kind.id_for_label }}">Kind</label>{{ alias_form.pattern_kind }}</div>
+      <div class="col-6 col-md-1"><label class="form-label mb-0" for="{{ alias_form.priority.id_for_label }}">Priority</label>{{ alias_form.priority }}</div>
+      <div class="col-12 col-md-3 form-check ms-2">{{ alias_form.limit_to_manufacturer }} <label class="form-check-label" for="{{ alias_form.limit_to_manufacturer.id_for_label }}">{{ alias_form.limit_to_manufacturer.label }}</label></div>
+      <div class="col-12 col-md-1"><button class="btn btn-sm btn-outline-secondary" type="submit">Add</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-7">
+    <div class="card card-body small h-100">
+      <h2 class="h6">Identifiers</h2>
+      <ul class="list-unstyled mb-2">
+      {% for i in identifiers %}<li class="d-flex justify-content-between align-items-center mb-1"><span>{{ i.get_kind_display }}: <code>{{ i.value }}</code> <span class="text-muted">({{ i.get_origin_display }})</span></span>
+        <form method="post" action="{% url 'threat_exposure:catalog_product_action' p.pk 'remove' %}">{% csrf_token %}<input type="hidden" name="row" value="identifier"><input type="hidden" name="id" value="{{ i.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove identifier {{ i.value }}">Remove</button></form></li>
+      {% empty %}<li class="text-muted">No CPE or package URL recorded.</li>{% endfor %}
+      </ul>
+      <form method="post" action="{% url 'threat_exposure:catalog_product_action' p.pk 'identifier' %}" class="row g-2 align-items-end">{% csrf_token %}
+        <div class="col-4"><label class="form-label mb-0" for="{{ identifier_form.kind.id_for_label }}">Kind</label>{{ identifier_form.kind }}</div>
+        <div class="col-6"><label class="form-label mb-0" for="{{ identifier_form.value.id_for_label }}">Value</label>{{ identifier_form.value }}</div>
+        <div class="col-2"><button class="btn btn-sm btn-outline-secondary" type="submit">Add</button></div>
+        <div class="col-12 form-text">{{ identifier_form.value.help_text }}</div>
+      </form>
+    </div>
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="card card-body small h-100">
+      <h2 class="h6">Editions</h2>
+      <ul class="list-unstyled mb-2">
+      {% for e in editions %}<li class="d-flex justify-content-between align-items-center mb-1"><span>{{ e.name }}</span>
+        <form method="post" action="{% url 'threat_exposure:catalog_product_action' p.pk 'remove' %}">{% csrf_token %}<input type="hidden" name="row" value="edition"><input type="hidden" name="id" value="{{ e.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove edition {{ e.name }}">Remove</button></form></li>
+      {% empty %}<li class="text-muted">No editions.</li>{% endfor %}
+      </ul>
+      <form method="post" action="{% url 'threat_exposure:catalog_product_action' p.pk 'edition' %}" class="row g-2 align-items-end">{% csrf_token %}
+        <div class="col-9"><label class="form-label mb-0" for="{{ edition_form.name.id_for_label }}">Edition</label>{{ edition_form.name }}</div>
+        <div class="col-3"><button class="btn btn-sm btn-outline-secondary" type="submit">Add</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body small">
+    <h2 class="h6">Patch supersedence</h2>
+    <p class="text-muted mb-2">An installed newer update counts as the older fix it supersedes (also through a chain).</p>
+    <div class="table-responsive"><table class="table table-sm align-middle mb-2">
+      <caption class="visually-hidden">Supersedence of {{ p.name }}</caption>
+      <thead><tr><th scope="col">Update</th><th scope="col">Supersedes</th><th scope="col">Released</th><th scope="col">Note</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for s in supersedence %}<tr><td>{{ s.update_id }}</td><td>{{ s.supersedes_id }}</td><td>{{ s.released_on|date:"Y-m-d"|default:"—" }}</td><td>{{ s.note }}</td>
+        <td><form method="post" action="{% url 'threat_exposure:catalog_product_action' p.pk 'remove' %}">{% csrf_token %}<input type="hidden" name="row" value="supersedence"><input type="hidden" name="id" value="{{ s.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove {{ s }}">Remove</button></form></td></tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">None recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    <form method="post" action="{% url 'threat_exposure:catalog_product_action' p.pk 'supersedence' %}" class="row g-2 align-items-end">{% csrf_token %}
+      {% for field in supersedence_form %}<div class="col-6 col-md-3"><label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+      <div class="col-12"><button class="btn btn-sm btn-outline-secondary" type="submit">Add</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

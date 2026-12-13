@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Technology catalog{% endblock %}
+{% block content %}
+{% include "threat_exposure/catalog/_nav.html" with crumb="" %}
+{% page_header title="Technology catalog" icon="fas fa-sitemap" %}
+{% ph_subtitle %}Manufacturers and products that inventory strings are mapped to (aliases, CPE and package URL identifiers, editions, version schemes, lifecycle). Only a catalog match can confirm that a customer is affected; name similarity is a suggestion for the review queue.{% end_ph_subtitle %}
+  <a class="btn btn-sm btn-primary" href="{% url 'threat_exposure:catalog_product_new' %}">Add a product</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:catalog_review' %}">Review queue ({{ queue.open|default:0 }} open)</a>
+{% endpage_header %}
+<form method="get" class="card card-body mb-3 small" aria-label="Test how a product string is mapped">
+  <h2 class="h6">Test a product string</h2>
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-3"><label class="form-label mb-0" for="{{ test.vendor.id_for_label }}">Vendor</label>{{ test.vendor }}</div>
+    <div class="col-12 col-md-5"><label class="form-label mb-0" for="{{ test.product.id_for_label }}">Product as reported</label>{{ test.product }}</div>
+    <div class="col-8 col-md-2"><label class="form-label mb-0" for="{{ test.version.id_for_label }}">Version</label>{{ test.version }}</div>
+    <div class="col-4 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Test</button></div>
+  </div>
+  {% if match %}<div class="mt-3" role="status">{% include "threat_exposure/catalog/_match.html" %}</div>{% endif %}
+</form>
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the products">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4"><label class="form-label mb-0" for="c-q">Search (name, manufacturer, alias)</label><input class="form-control form-control-sm" id="c-q" name="q" value="{{ q }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="c-kind">Kind</label><select class="form-select form-select-sm" id="c-kind" name="kind"><option value="">Any</option>{% for k, l in kinds %}<option value="{{ k }}"{% if k == kind %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label mb-0" for="c-m">Manufacturer</label><select class="form-select form-select-sm" id="c-m" name="manufacturer"><option value="">Any</option>{% for m in manufacturers %}<option value="{{ m.pk }}"{% if m.pk|stringformat:"s" == manufacturer %} selected{% endif %}>{{ m.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2 form-check ms-2"><input class="form-check-input" type="checkbox" id="c-in" name="inactive" value="1"{% if inactive %} checked{% endif %}><label class="form-check-label" for="c-in">Include inactive</label></div>
+    <div class="col-6 col-md-1"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+  </div>
+</form>
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Products, {{ page.paginator.count }} listed</caption>
+      <thead><tr><th scope="col">Product</th><th scope="col">Manufacturer</th><th scope="col">Kind</th><th scope="col">Version scheme</th><th scope="col">Aliases</th><th scope="col">Identifiers</th><th scope="col">Lifecycle</th></tr></thead>
+      <tbody>
+      {% for p in rows %}
+      <tr>
+        <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:catalog_product' p.pk %}">{{ p.name }}</a>{% if p.parent %}<div class="text-muted">family {{ p.parent.name }}</div>{% endif %}{% if not p.is_active %} <span class="ui-badge ui-badge--neutral">Inactive</span>{% endif %}</th>
+        <td>{{ p.manufacturer.name }}</td>
+        <td>{{ p.get_kind_display }}</td>
+        <td>{{ p.get_version_scheme_display }}{% if p.vendor_scheme %}<div class="text-muted">{{ p.get_vendor_scheme_display }}</div>{% endif %}</td>
+        <td>{{ p.alias_count }}</td>
+        <td>{{ p.identifier_count }}</td>
+        <td><span class="ui-badge ui-badge--{% if p.lifecycle == 'supported' %}success{% elif p.lifecycle == 'unknown' %}neutral{% elif p.lifecycle == 'mainstream_ended' %}warning{% else %}danger{% endif %}">{{ p.lifecycle_label }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">{% include "core/_empty_state.html" with compact=True title="No products" text="Add a product or change the filters." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "threat_exposure/intel/_pages.html" %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Manufacturers · catalog{% endblock %}
+{% block content %}
+{% include "threat_exposure/catalog/_nav.html" with crumb="Manufacturers" %}
+{% page_header title="Manufacturers" icon="fas fa-industry" %}
+{% ph_subtitle %}Vendor names and the aliases inventory sources use for them ("Microsoft Corporation", "Cisco Systems").{% end_ph_subtitle %}
+{% endpage_header %}
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-8">
+    <form method="get" class="card card-body small h-100" aria-label="Search the manufacturers">
+      <div class="row g-2 align-items-end">
+        <div class="col-9"><label class="form-label mb-0" for="m-q">Search (name or alias)</label><input class="form-control form-control-sm" id="m-q" name="q" value="{{ q }}"></div>
+        <div class="col-3"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Search</button></div>
+      </div>
+    </form>
+  </div>
+  <div class="col-12 col-lg-4">
+    <form method="post" class="card card-body small h-100">{% csrf_token %}
+      <h2 class="h6">Add a manufacturer</h2>
+      <label class="form-label mb-0" for="{{ form.name.id_for_label }}">Name</label>{{ form.name }}
+      {% for e in form.name.errors %}<div class="text-danger" role="alert">{{ e }}</div>{% endfor %}
+      <label class="form-label mb-0 mt-1" for="{{ form.website.id_for_label }}">Website</label>{{ form.website }}
+      <input type="hidden" name="is_active" value="on">
+      <div class="mt-2"><button class="btn btn-sm btn-outline-secondary" type="submit">Add</button></div>
+    </form>
+  </div>
+</div>
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Manufacturers, {{ page.paginator.count }} listed</caption>
+      <thead><tr><th scope="col">Manufacturer</th><th scope="col">Products</th><th scope="col">Aliases</th><th scope="col">Origin</th></tr></thead>
+      <tbody>
+      {% for m in rows %}
+      <tr><th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:catalog_manufacturer' m.pk %}">{{ m.name }}</a>{% if not m.is_active %} <span class="ui-badge ui-badge--neutral">Inactive</span>{% endif %}</th><td>{{ m.product_count }}</td><td>{{ m.alias_count }}</td><td>{{ m.get_origin_display }}</td></tr>
+      {% empty %}
+      <tr><td colspan="4">{% include "core/_empty_state.html" with compact=True title="No manufacturers" text="Add a manufacturer." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "threat_exposure/intel/_pages.html" %}
+{% endblock %}

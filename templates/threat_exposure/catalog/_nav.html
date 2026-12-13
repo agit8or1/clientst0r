@@ -1,0 +1,13 @@
+{# 119.3 breadcrumb and tabs of the technology catalog pages. #}
+<nav aria-label="Breadcrumb" class="mb-2">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item">Threat &amp; Exposure</li>
+    <li class="breadcrumb-item"><a href="{% url 'threat_exposure:catalog_list' %}">Technology catalog</a></li>
+    {% if crumb %}<li class="breadcrumb-item active" aria-current="page">{{ crumb }}</li>{% endif %}
+  </ol>
+</nav>
+<ul class="nav nav-tabs mb-3 small" aria-label="Catalog sections">
+  <li class="nav-item"><a class="nav-link{% if tab == 'products' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:catalog_list' %}">Products</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'manufacturers' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:catalog_manufacturers' %}">Manufacturers</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'review' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:catalog_review' %}">Review queue{% if queue.open %} <span class="ui-badge ui-badge--warning">{{ queue.open }}</span>{% endif %}</a></li>
+</ul>

@@ -7,6 +7,7 @@
 {% ph_subtitle %}Vendor and CVE advisories correlated with customer inventory. Entered here, imported from a file or copied from the asset vulnerability records; nothing is downloaded.{% end_ph_subtitle %}
   <a class="btn btn-sm btn-primary" href="{% url 'threat_exposure:intel_advisory_new' %}">Add an advisory</a>
   <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:intel_affected' %}">Affected customers</a>
+  {% if intel_on %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:catalog_list' %}">Technology catalog</a>{% endif %}{# 119.3 (needs threat_manage_catalog) #}
 {% endpage_header %}
 {% if not intel_on %}<div class="alert alert-info small" role="status">Threat intelligence is off in the module settings: advisories can be kept here, but they are not correlated or scored until it is turned on.</div>{% endif %}
 <div class="row g-3 mb-3">
