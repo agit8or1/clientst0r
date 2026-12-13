@@ -13954,6 +13954,94 @@
    "testing": "automated",
    "title": "One place for the destinations"
   },
+  "51.115": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".gitleaks.toml",
+    ".gitleaksignore"
+   ],
+   "implementation_note": "Config extends gitleaks' default rules; .gitleaksignore holds 227 reviewed fingerprints; full history 0 leaks, 0 invalid entries (gitleaks 8.30.1).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::ScannerConfigurationTests"
+   ],
+   "testing": "automated",
+   "title": "Secret scanning detects again; gitleaks ignore entries are single reviewed findings"
+  },
+  "51.116": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/security-exceptions.toml",
+    "scripts/ci/scanner_exceptions_doc.py",
+    "docs/security/SCANNER_EXCEPTIONS.md"
+   ],
+   "implementation_note": "Obsolete and fixed register entries removed, counts matched to findings, Semgrep warnings documented in place; register page generated and checked.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::ScannerConfigurationTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
+   "title": "Scanner exceptions revalidated against the current code, with a generated register page"
+  },
+  "51.117": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/office/live/livecheck/ooxml.py",
+    "hardware/catalog_import.py",
+    "accounts/permission_registry.py",
+    "psa/sla_calendar_views.py",
+    "templates/threat_exposure/network/scope.html",
+    ".oss-scanner/Dockerfile"
+   ],
+   "implementation_note": "defusedxml in the live-check OOXML reader, explicit safe YAML loader, registry checks without assert, same-site redirect on SLA recompute, same-site scope navigation, HEALTHCHECK NONE on the analysis image.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "office/test_livecheck.py::PureHelperTests",
+    "psa/tests/test_sla_calendars.py::CalendarSettingsViewTests",
+    "hardware/tests.py::ImportTests"
+   ],
+   "testing": "automated",
+   "title": "Fixes from the scanner triage"
+  },
+  "51.118": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found by 51.116 (2026-12-13).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "CodeQL register entries and open code-scanning alerts revalidated with a local CodeQL run"
+  },
+  "51.119": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found by 51.116 (2026-12-13).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Offline analysis image runs as a non-root user"
+  },
   "51.20": {
    "implementation": "complete",
    "implementation_evidence": [

@@ -17,6 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from audit.models import AuditLog
+from core.safe_redirect import safe_redirect
 
 from .feature_flags import require_psa_enabled
 from .models import SLACalendar
@@ -287,7 +288,7 @@ def recompute(request):
             n = apply_recompute(qs, ids=ids, user=request.user, request=request)
             messages.success(request, f'Recomputed the due dates of {n} ticket{"s" if n != 1 else ""}.')
         url = request.path + (f'?client={org.pk}' if org is not None else '')
-        return redirect(url)
+        return safe_redirect(request, url, 'psa:sla_recompute')
     rows = preview(qs)
     return render(request, 'psa/sla_recompute.html', {
         'rows': rows,

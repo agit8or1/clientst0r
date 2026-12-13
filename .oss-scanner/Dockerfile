@@ -83,6 +83,10 @@ RUN timeout 900 python manage.py test --noinput vault accounts api \
     api_mobile.tests_reveal_fail_closed core.tests.test_client_ip \
     || echo "WARNING: smoke tests reported failures (or timed out)"
 
+# An analysis image, not a service: nothing runs in it until an agent starts a
+# command, so there is nothing for a container health check to probe.
+HEALTHCHECK NONE
+
 # To exercise the running app:
 #   python manage.py createsuperuser
 #   python manage.py runserver 127.0.0.1:8000

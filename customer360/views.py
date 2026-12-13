@@ -239,7 +239,7 @@ def contact_roles(request, org_id, contact_id):
                        f'Roles of {contact} changed.', added=sorted(added), removed=sorted(removed),
                        preferred_channel=channel)
                 messages.success(request, f'Saved roles of {contact}.')
-            return redirect(_safe_next(request, request.POST.get('next'), _section_url(org, 'roles')))
+            return redirect(_safe_next(request, request.POST.get('next'), _section_url(org, 'roles')))  # nosemgrep: python.django.security.django-using-request-post-after-is-valid.django-using-request-post-after-is-valid -- next is not a form field; _safe_next allows same-site URLs only
     else:
         form = ContactRolesForm(initial={
             'roles': sorted(current),

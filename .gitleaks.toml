@@ -1,19 +1,16 @@
-# Gitleaks Configuration
-title = "client st0r Gitleaks Config"
+# Gitleaks configuration (gitleaks 8.x; CI: .github/workflows/security.yml).
+title = "Clientst0r Gitleaks Config"
 
+# Start from gitleaks' built-in rule set. Without this table a custom config defines no rules at all, and every
+# scan reports "no leaks found" whatever the history holds (fixed 2026-12-12, roadmap 51.115).
+[extend]
+useDefault = true
+
+# Reviewed findings that are not secrets (test fixtures, published test vectors, documentation placeholders) are
+# listed one by one in .gitleaksignore by fingerprint; there is no path- or pattern-wide allowlist. A placeholder
+# that can never be a credential may be listed here instead.
 [allowlist]
-description = "Allowlist for false positives"
-paths = [
-    '''templates/api/apikey_list\.html''',
-    '''templates/core/documentation\.html''',
-]
-
-# Allowlist specific patterns that are just examples
+description = "Literal documentation placeholders"
 regexes = [
     '''YOUR_API_KEY_HERE''',
-    '''your_key''',
-    '''example''',
 ]
-
-# Allowlist commits that only contain documentation
-commits = []

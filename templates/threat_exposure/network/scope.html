@@ -74,7 +74,7 @@
 {% block extra_js %}
 <script nonce="{{ csp_nonce }}">
 document.querySelectorAll('[data-te-scope-nav]').forEach(function (el) {
-  el.addEventListener('change', function () { if (el.value.charAt(0) === '/') { window.location.href = el.value; } });
+  el.addEventListener('change', function () { if (/^\/(?![\/\\])/.test(el.value)) { window.location.href = el.value; } });
 });
 </script>
 {% endblock %}
