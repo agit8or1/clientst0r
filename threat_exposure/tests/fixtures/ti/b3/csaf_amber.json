@@ -1,0 +1,4 @@
+{"document": {"category": "csaf_security_advisory", "csaf_version": "2.0", "title": "Restricted",
+ "distribution": {"tlp": {"label": "AMBER"}}, "publisher": {"category": "vendor", "name": "X", "namespace": "https://x.example"},
+ "tracking": {"id": "X-2026-1", "status": "final", "version": "1", "initial_release_date": "2026-01-01T00:00:00Z", "current_release_date": "2026-01-01T00:00:00Z"}},
+ "vulnerabilities": [{"cve": "CVE-2026-3333"}]}

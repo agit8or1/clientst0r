@@ -1,0 +1,2 @@
+{"id": "MAL-2026-1234", "modified": "2026-11-22T00:00:00Z", "summary": "Malicious code in examplepkg-typo",
+ "affected": [{"package": {"ecosystem": "PyPI", "name": "examplepkg-typo"}, "versions": ["0.0.1"]}]}

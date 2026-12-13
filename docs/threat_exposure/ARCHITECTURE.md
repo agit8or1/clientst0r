@@ -1290,3 +1290,42 @@ not the reverse (a stored advisory's alias list naming a new record id); multi-C
 matches on their first CVE's threat only, and only the first affected product feeds the 118.25 string fields,
 until 119.10 matches on `AdvisoryAffected` per threat. Rebuilt `AdvisoryAffected` rows keep a catalog product
 already set on the row describing the same vendor, product, CPE and purl.
+
+## 28. Ecosystem, vendor and CERT advisory feeds and the lifecycle feed (119.7)
+
+One `FeedConnector` per source in `threat_exposure/feeds/`, registered by `feeds/ecosystem.register()` (one line in
+`apps.py`). Every source is a built-in definition from 119.4 (`sources/builtin.py`) and stays **disabled** until an
+administrator enables it; the 119.6 task runner (`ti_feeds_vuln` → `sources.runner.run_due`) runs whatever is
+enabled and due. All HTTP goes through `threat_exposure/http.py` (generic `Clientst0r/<version>` User-Agent,
+host allowlist per source, caps, retries, token bucket); multi-request feeds wait for the bucket for at most a
+few seconds per request and stop cleanly at a rate limit, keeping the checkpoint at the last record read. Parsing
+helpers (`feeds/advisory_parse.py`) never raise anything but `ParseError`: JSON depth and size caps, defusedxml for
+XML (DTDs, entities and external references refused), markup stripped from every text, only http(s) references.
+No customer inventory or name is ever sent: the feeds are bulk exports, date cursors and public documents.
+
+| Source key | Module | Read | Stored as |
+|---|---|---|---|
+| `osv` | `feeds/osv.py` | per configured ecosystem (`checkpoint['ecosystems']`, default PyPI, npm, Maven, NuGet, Go, crates.io, RubyGems, Packagist): `all.zip` once through `download_to_file` (bytes, decompressed total, per-member ratio and member-count caps; numbered member files), one ecosystem bootstrap per run; then `modified_id.csv` and the changed `<id>.json` (at most 500 per run, oldest first) | advisory per OSV id: CVE ids, aliases, package URL ranges (introduced / fixed / last_affected, ecosystem scheme; GIT ranges ignored), withdrawn; Chainguard / Wolfi (CC-BY-NC-ND) and MAL- reports excluded by default |
+| `ghsa` | `feeds/ghsa.py` | REST `/advisories?type=reviewed&sort=updated&direction=asc&modified=>=<cursor>`, up to 10 pages; optional token | advisory per GHSA id: CVE, package ranges from `vulnerable_version_range`, first patched version, CVSS (v4 / v3), withdrawn |
+| `msrc` | `feeds/msrc.py` | Microsoft's CSAF provider (as below) and the CVRF v3 monthly documents (two per run) | advisories; `supersedence` records (KB → superseded KB, per product) |
+| `csaf_redhat`, `csaf_siemens`, custom `csaf` | `feeds/csaf.py` | `provider-metadata.json` → directory `changes.csv` or ROLIE feeds on the **same host**; documents changed after the per-distribution checkpoint (time, path), at most 200 per run, first run one year back; relative `.json` paths only | advisory per CSAF document: CVEs, product tree (vendor, family, product, version or `vers:` range, CPE, purl with rpm epoch, relationships as component of platform), VEX statuses (known / first / last affected listed, fixed as fixed versions, known not affected and under investigation never listed; a vendor advisory that only lists one fixed version per stream gives "below the fixed version"), highest CVSS, aggregate severity, `Exploited:Yes`, remediations; TLP AMBER / RED skipped |
+| `cert_eu`, `cisa_advisories`, `fortiguard_psirt`, custom `advisory_rss` | `feeds/certeu.py` | RSS 2.0 / Atom with ETag / Last-Modified | metadata-only advisory: title, sanitized summary, date, link, CVE ids from the text; no affected products |
+| `certcc` | `feeds/certcc.py` | current and previous month summaries, then each new note and its vendor statuses (30 notes per run) | advisory `VU#<id>`: CVE ids, vendor statuses as text (never product ranges) |
+| `endoflife_date` | `feeds/lifecycle.py` | `/api/v1/products/full`, pinned to schema 1.x (anything else fails the run) | `lifecycle` record per product release |
+
+Stores: `advisory` records go to `intel.store.ingest` (119.9) through `ecosystem.ingest_sink` (registered only
+when no other package registered one). `feeds/lifecycle.py` registers the 119.3 catalog stores:
+
+* **lifecycle**: dates go to a catalog product only on a deterministic mapping, either an administrator's
+  identifier (kind "Vendor product id", `endoflife.date:<product>/<release>`) or a deterministic resolver match on
+  "<label> <release>" that is release specific (every release word in the product name, and the label alone does
+  not resolve to the same product). Administrator edits win: a product with dates from elsewhere is never touched;
+  feed-written dates carry `lifecycle_source = "endoflife.date <product>/<release> #<fingerprint>"` and are left
+  alone once someone changes them.
+* **supersedence**: `PatchSupersedence` rows with origin "feed" are added; existing rows are never changed.
+
+Tests: `threat_exposure/tests/test_ti_feeds_ecosystem.py` (fixture tests with hand-made samples in
+`tests/fixtures/ti/b3/`, served by a fake transport through the real 119.4 download path). Nothing is live
+tested. Not done: OpenPGP signature and `.sha256` checks of CSAF documents (no new dependency), per-record
+licence storage for OSV (no field; the source's licence note covers it), vendor prioritisation by customer
+inventory (8.17, needs 119.5), more built-in vendor PSIRT definitions.

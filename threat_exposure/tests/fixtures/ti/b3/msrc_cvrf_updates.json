@@ -1,0 +1,5 @@
+{"@odata.context": "https://api.msrc.microsoft.com/cvrf/v3.0/$metadata#updates", "value": [
+ {"ID": "2026-Oct", "Alias": "2026-Oct", "DocumentTitle": "October 2026 Security Updates", "Severity": null, "InitialReleaseDate": "2026-10-13T07:00:00Z", "CurrentReleaseDate": "2026-10-20T07:00:00Z", "CvrfUrl": "https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2026-Oct"},
+ {"ID": "2026-Nov", "Alias": "2026-Nov", "DocumentTitle": "November 2026 Security Updates", "InitialReleaseDate": "2026-11-11T08:00:00Z", "CurrentReleaseDate": "2026-11-12T08:00:00Z", "CvrfUrl": "https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2026-Nov"},
+ {"ID": "evil", "CurrentReleaseDate": "2026-11-30T00:00:00Z", "CvrfUrl": "https://attacker.example/cvrf"}
+]}

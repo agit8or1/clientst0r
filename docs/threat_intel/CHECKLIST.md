@@ -340,15 +340,15 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 8.06 | Core Vulnerability Sources | Official CVE List | 119.6 | planned |  |
 | 8.07 | Core Vulnerability Sources | FIRST EPSS | 119.6 | planned |  |
 | 8.08 | Core Vulnerability Sources | CISA Vulnrichment | 119.6 | planned |  |
-| 8.09 | Core Vulnerability Sources | Microsoft Security Response Center | 119.7 | planned |  |
-| 8.10 | Core Vulnerability Sources | CERT-EU | 119.7 | planned |  |
-| 8.11 | Core Vulnerability Sources | CERT/CC | 119.7 | planned |  |
-| 8.12 | Core Vulnerability Sources | OSV | 119.7 | planned |  |
-| 8.13 | Core Vulnerability Sources | GitHub Security Advisories | 119.7 | planned |  |
-| 8.14 | Core Vulnerability Sources | Vendor-issued security advisories | 119.7 | planned |  |
-| 8.15 | Core Vulnerability Sources | CSAF and VEX documents where available | 119.7 | planned |  |
-| 8.16 |  | Include available advisories for all supported hardware, software, security, cloud, RMM, firewall, backup and infrastructure vendors. | 119.7 | planned |  |
-| 8.17 |  | Prioritize vendors represented in customer inventories. | 119.7 | planned |  |
+| 8.09 | Core Vulnerability Sources | Microsoft Security Response Center | 119.7 | done v3.17.NEXT | feeds/msrc.py: MSRC CSAF advisories through the shared CSAF parser (KB vendor fixes, fixed builds, Exploited:Yes) and CVRF v3 update supersedence into PatchSupersedence (MsrcTests; fixture tests) |
+| 8.10 | Core Vulnerability Sources | CERT-EU | 119.7 | done v3.17.NEXT | feeds/certeu.py: CERT-EU RSS as metadata-only advisories with CVE ids, defusedxml, ETag (CertTests; fixture tests) |
+| 8.11 | Core Vulnerability Sources | CERT/CC | 119.7 | done v3.17.NEXT | feeds/certcc.py: monthly summaries, notes and vendor status (as text, never product ranges) (CertTests.test_certcc_notes; fixture tests) |
+| 8.12 | Core Vulnerability Sources | OSV | 119.7 | done v3.17.NEXT | feeds/osv.py: per-ecosystem all.zip bootstrap under the 119.4 download caps, then modified_id.csv increments; Chainguard / Wolfi and MAL- excluded by default; no /query with package lists (OsvTests; fixture tests) |
+| 8.13 | Core Vulnerability Sources | GitHub Security Advisories | 119.7 | done v3.17.NEXT | feeds/ghsa.py: REST advisories by updated time cursor, optional token, withdrawn kept (GhsaTests; fixture tests) |
+| 8.14 | Core Vulnerability Sources | Vendor-issued security advisories | 119.7 | partial | Red Hat and Siemens CSAF, MSRC, FortiGuard PSIRT and CISA advisories RSS (metadata) built in; other vendors through a custom CSAF or advisory RSS source. Remaining: more built-in vendor PSIRT definitions, each verified first |
+| 8.15 | Core Vulnerability Sources | CSAF and VEX documents where available | 119.7 | done v3.17.NEXT | feeds/csaf.py: provider-metadata discovery (directory changes.csv and ROLIE), product tree with relationships, VEX statuses (known not affected never listed), TLP AMBER/RED skipped, same-host documents only (CsafParseTests, CsafFetchTests). Not done: OpenPGP / sha256 checks |
+| 8.16 |  | Include available advisories for all supported hardware, software, security, cloud, RMM, firewall, backup and infrastructure vendors. | 119.7 | partial | any CSAF provider or advisory RSS feed can be added as a custom source (fetcher csaf / advisory_rss). Remaining: built-in definitions for every supported vendor |
+| 8.17 |  | Prioritize vendors represented in customer inventories. | 119.7 | planned | not built: CSAF document selection is by change time, not by vendors in customer inventories (needs 119.5 inventory) |
 | 8.18 | Support appropriate feeds from | BleepingComputer | 119.8 | planned | metadata only |
 | 8.19 | Support appropriate feeds from | The Hacker News | 119.8 | planned | metadata only |
 | 8.20 | Support appropriate feeds from | SecurityWeek | 119.8 | planned | metadata only |

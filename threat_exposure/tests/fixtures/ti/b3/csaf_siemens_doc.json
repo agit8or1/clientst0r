@@ -1,0 +1,8 @@
+{"document": {"category": "csaf_security_advisory", "csaf_version": "2.0", "title": "SSA-000001: Vulnerability in SIMATIC S7-1500",
+ "distribution": {"tlp": {"label": "WHITE"}}, "publisher": {"category": "vendor", "name": "Siemens ProductCERT", "namespace": "https://www.siemens.com"},
+ "tracking": {"id": "SSA-000001", "status": "final", "version": "1.0.0", "initial_release_date": "2026-11-10T00:00:00Z", "current_release_date": "2026-11-12T00:00:00Z"}},
+ "product_tree": {"branches": [{"category": "vendor", "name": "Siemens", "branches": [{"category": "product_name", "name": "SIMATIC S7-1500 CPU family",
+   "branches": [{"category": "product_version_range", "name": "vers:all/*", "product": {"name": "SIMATIC S7-1500 CPU family", "product_id": "1"}},
+                {"category": "product_version_range", "name": "vers:generic/>=2.0|<3.1.2", "product": {"name": "SIMATIC S7-1500 CPU family V2", "product_id": "2"}}]}]}]},
+ "vulnerabilities": [{"cve": "CVE-2026-4444", "product_status": {"known_affected": ["2"]},
+   "remediations": [{"category": "mitigation", "details": "Restrict network access to the device.", "product_ids": ["2"]}]}]}

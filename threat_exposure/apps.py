@@ -26,3 +26,5 @@ class ThreatExposureConfig(AppConfig):
         # 118.20 / 118.21: scenario, roadmap and projected-risk report sections.
         from .report_providers import register as register_report_sections
         register_report_sections()
+        # 119.7: ecosystem, vendor and CERT feed fetchers, lifecycle and supersedence stores.
+        from .feeds.ecosystem import register as register_ecosystem_feeds; register_ecosystem_feeds()  # noqa: E702
