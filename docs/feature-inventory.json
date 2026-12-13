@@ -14236,13 +14236,16 @@
   "51.149": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/credential_destination.py",
+    "core/credential_destination.py",
     "integrations/forms.py",
     "integrations/views.py",
     "mdm/forms.py",
-    "backup_monitoring/forms.py"
+    "backup_monitoring/forms.py",
+    "core/settings_views.py",
+    "core/offhost_backup_views.py",
+    "psa_ai/profile_views.py"
    ],
-   "implementation_note": "Shared DestinationBoundSecretsMixin / destination_changes / secrets_to_reenter: a changed destination field (base_url, host, mode, tenant_id, account_ref, region) refuses blank stored secrets with a field error; KeepStoredSecretsMixin (PSA, RMM), UniFi, Omada, Grandstream, M365, MDM, backup forms and the distributor view use it; saved changes audited host-only (audit_destination_change). Accounting and warranty screens take no address input.",
+   "implementation_note": "Shared helper core/credential_destination.py (re-exported by integrations.credential_destination): a changed destination field refuses blank stored secrets before saving or connecting. Forms: PSA/RMM (KeepStoredSecretsMixin), UniFi, Omada, Grandstream, M365, MDM, backup monitoring, AI model profiles; views: distributor, SMTP (settings + Setup Assistant), LDAP save and connection test, off-host SFTP. Saved changes audited host-only (audit_destination_change). Accounting/warranty take no address input; tax/payment endpoints are provider-fixed; SFTP private key not transmitted.",
    "phase": "51",
    "readiness": "ready",
    "readiness_gap": "",
@@ -14259,7 +14262,11 @@
     "integrations/tests_credential_destination.py::AccountingAndWarrantyDestinationTests",
     "integrations/tests_credential_destination.py::HelperTests",
     "mdm/tests_credential_destination.py::MdmDestinationTests",
-    "backup_monitoring/tests_credential_destination.py::BackupDestinationTests"
+    "backup_monitoring/tests_credential_destination.py::BackupDestinationTests",
+    "core/tests/test_credential_destination_settings.py::SmtpDestinationTests",
+    "core/tests/test_credential_destination_settings.py::LdapDestinationTests",
+    "core/tests/test_credential_destination_settings.py::OffhostSftpDestinationTests",
+    "psa_ai/tests_credential_destination.py::ProfileDestinationTests"
    ],
    "testing": "automated",
    "title": "Integration connection tests use stored credentials only for the saved endpoint"

@@ -3,7 +3,7 @@ Integrations forms
 """
 from django import forms
 from vault.secret_fields import SecretInput
-from .credential_destination import DestinationBoundSecretsMixin
+from core.credential_destination import DestinationBoundSecretsMixin
 from .models import PSAConnection, RMMConnection, UnifiConnection, M365Connection, OmadaConnection, GrandstreamConnection
 
 

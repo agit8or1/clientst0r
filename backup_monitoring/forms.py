@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from vault.secret_fields import SECRET_PLACEHOLDER
 
-from integrations.credential_destination import DestinationBoundSecretsMixin
+from core.credential_destination import DestinationBoundSecretsMixin
 from integrations.forms import ProviderScreenMixin
 
 from .models import (BackupAlertPolicy, BackupConnection, ProtectedSystem, RestoreTest)

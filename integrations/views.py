@@ -29,7 +29,7 @@ from .ownership import (OwnershipError, can_manage_platform, can_sync_platform, 
                         owner_choices)
 import logging
 from core.client_ip import get_client_ip
-from .credential_destination import (audit_destination_change, destination_changes,
+from core.credential_destination import (audit_destination_change, destination_changes,
                                      secrets_to_reenter, REENTER_MESSAGE)
 from audit.guard import audited_change
 
