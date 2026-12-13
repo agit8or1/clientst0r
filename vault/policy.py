@@ -39,9 +39,10 @@ logger = logging.getLogger('vault')
 CHANNELS = ('web', 'portal', 'api', 'mobile', 'extension', 'system', 'export')
 BEARER_CHANNELS = frozenset({'api', 'mobile', 'extension'})
 # Channels a customer portal user may not use. The web surface already keeps
-# them out (core.portal_surface.PortalUserGuardMiddleware); WP-02b extends the
-# rule to the bearer channels when it routes them here.
-PORTAL_USER_BLOCKED_CHANNELS = frozenset({'web'})
+# them out (core.portal_surface.PortalUserGuardMiddleware); since WP-02b
+# (151.5) the API, mobile and extension channels refuse them too: a portal
+# user's vault access is the portal's sharing rule, on the portal only.
+PORTAL_USER_BLOCKED_CHANNELS = frozenset({'web', 'api', 'mobile', 'extension'})
 
 ACTIONS = (
     'list', 'view_metadata', 'reveal_password', 'reveal_license_key', 'reveal_secure_notes',

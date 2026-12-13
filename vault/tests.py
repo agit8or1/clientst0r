@@ -704,10 +704,20 @@ class ExtensionTokenLifecycleEndpointTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user('ext_user3', 'e3@x.com', 'pw')
+        # 151.5: issuing needs vault_extension_use and a fresh step-up.
+        from accounts.models import Membership, Role
+        cls.org = Organization.objects.create(name='TokenLifecycleCo', slug='tl-co')
+        Membership.objects.create(user=cls.user, organization=cls.org, role=Role.OWNER, is_active=True)
 
     def setUp(self):
+        from django.core.cache import cache
+        from django.utils import timezone
+        cache.clear()
         self.c = Client()
         self.c.force_login(self.user)
+        s = self.c.session
+        s['tech_access_reauth_at'] = int(timezone.now().timestamp())
+        s.save()
 
     def test_issue_returns_token_once(self):
         r = self.c.post('/vault/api/extension/tokens/issue/',

@@ -231,7 +231,10 @@ def _visible_passwords(info, organization_id=None):
                      organization_id, perm='vault_view')
     own = _scoped(Password.objects.filter(is_personal=True, personal_owner=user),
                   info, organization_id)
-    return shared | own
+    # 151.5: metadata only, through vault.policy.decide(action='list') on the
+    # API channel (lockdown, suspension, identity), per customer.
+    from vault.channel_access import filter_listable
+    return filter_listable(info.context, 'api', shared | own)
 
 
 def _visible_assets(info, organization_id=None):
@@ -408,11 +411,18 @@ class Query(graphene.ObjectType):
 
     @login_required
     def resolve_password(self, info, id):
-        return _get_or_none(_visible_passwords(info), id)
+        row = _get_or_none(_visible_passwords(info), id)
+        if row is not None:
+            from vault.channel_access import audit_metadata
+            audit_metadata(info.context, 'api', password=row)
+        return row
 
     @login_required
     def resolve_passwords(self, info, organization_id=None):
-        return _visible_passwords(info, organization_id)
+        rows = _visible_passwords(info, organization_id)
+        from vault.channel_access import audit_metadata
+        audit_metadata(info.context, 'api', count=rows.count())
+        return rows
 
     @login_required
     def resolve_document(self, info, id):

@@ -88,3 +88,53 @@ class APIKeyRateThrottle(SimpleRateThrottle):
 
     def get_cache_key(self, request, view):  # not used: allow_request sets self.key
         return None
+
+
+# 151.5 (WP-02b, INVENTORY G-03): the vault's own counters on the REST API.
+# They use django-ratelimit's groups, so the counters are the ones the web
+# app, the browser extension and the portal already use for the same user:
+# `vault.reveal` 30/hour (reveal, ?reveal=true) and `vault.totp` 100/hour
+# (one-time codes). Only the vault's secret paths count.
+class _VaultRatelimitThrottle(SimpleRateThrottle):
+    group = ''
+    limit = ''
+    actions = ()
+
+    def __init__(self):  # the rate is the group's, not a DRF scope
+        pass
+
+    def applies(self, request, view):
+        action = getattr(view, 'action', None)
+        if action == 'retrieve' and 'retrieve' in self.actions:
+            return request.query_params.get('reveal') == 'true'
+        return action in self.actions
+
+    def allow_request(self, request, view):
+        if not self.applies(request, view):
+            return True
+        user = getattr(request, 'user', None)
+        if user is None or not user.is_authenticated:
+            return True  # authentication refuses it anyway
+        from django_ratelimit.core import is_ratelimited
+        django_request = getattr(request, '_request', request)
+        limited = is_ratelimited(django_request, group=self.group, key='user', rate=self.limit,
+                                 increment=True)
+        return not limited
+
+    def wait(self):
+        return 3600
+
+    def get_cache_key(self, request, view):  # not used
+        return None
+
+
+class VaultRevealRateThrottle(_VaultRatelimitThrottle):
+    group = 'vault.reveal'
+    limit = '30/h'
+    actions = ('reveal', 'retrieve')
+
+
+class VaultTotpRateThrottle(_VaultRatelimitThrottle):
+    group = 'vault.totp'
+    limit = '100/h'
+    actions = ('otp',)

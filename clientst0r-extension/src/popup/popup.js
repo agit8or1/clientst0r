@@ -37,6 +37,9 @@ function openInTab(url) {
 const REFUSAL_MESSAGES = {
   step_up_required: 'This entry needs you to confirm your identity. Reveal it in the Clientst0r web app.',
   approval_required: 'This entry needs an approval before it can be revealed. Request it in the Clientst0r web app.',
+  api_scope_write_required: "This API key may not reveal passwords: its Password vault access is read-only. Ask an administrator to give the key 'write' vault access.",
+  lockdown_active: 'The vault is locked down. Vault access is suspended until an administrator recovers it.',
+  vault_suspended: 'Vault access for this account is suspended pending review.',
 };
 
 // Show a refusal under the entry's row; returns true when it handled `res`.

@@ -185,7 +185,7 @@ class MobileVaultDurableAuditTests(_Base):
         token = self._token()
         with _audit_down():
             resp = self._call('post', f'/api/mobile/v1/vault/{self.entry.pk}/reveal/', token)
-        self.assertEqual(resp.status_code, 202)   # refusal stands, nothing disclosed
+        self.assertEqual(resp.status_code, 403)   # refusal stands, nothing disclosed (403 since 151.5, was 202)
         self.assertNotIn(OLD_SECRET.encode(), resp.content)
         reported = {c.kwargs.get('operation'): c.kwargs.get('required') for c in self.noted.call_args_list}
         self.assertIn('credential_reveal_refused', reported)

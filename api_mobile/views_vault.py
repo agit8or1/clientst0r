@@ -9,9 +9,11 @@ of the web vault:
     customers where their role grants `vault_view`. Other users'
     personal-vault rows are never returned.
   * Per-user reveal rate limit (30/hour) via `MobileVaultRevealRateThrottle`.
-  * Per-credential approval gate honored — a `Password.requires_reveal_approval`
-    entry returns 202 + `request_url` so the mobile UI can deep-link
-    to the web approval flow rather than silently failing.
+  * Every path asks vault.policy.decide() on the `mobile` channel (151.5):
+    lockdown, suspension, classification, approval, access rules, MFA,
+    step-up. An entry that needs an approval answers 403 with
+    `code: approval_required` and `request_url` (202 before 151.5) so the
+    mobile UI can deep-link to the web approval flow.
   * VaultAccessRule (GeoIP / IP / time-of-day) honored on reveal.
   * Audit logging for both list/detail reads and reveal attempts.
   * Every change (create, edit, rotate, asset link / unlink) writes its
@@ -42,6 +44,7 @@ from rest_framework.response import Response
 
 from accounts.permission_utils import user_has_org_perm
 from audit.guard import UNAVAILABLE_MESSAGE, AuditUnavailable, audit_or_report, require_audit
+from vault.channel_access import audit_metadata, check, filter_listable, refusal_body
 from vault.disclosure import no_store
 from vault.permissions import can_access_password
 
@@ -119,6 +122,9 @@ def vault_list_view(request):
                 and user_has_org_perm(request.user, org_id, 'vault_create')):
             return Response({'detail': 'Vault create permission required'},
                             status=status.HTTP_403_FORBIDDEN)
+        _, decision = check(request, 'mobile', 'create', organization_id=org_id)
+        if not decision.allowed:
+            return no_store(Response(refusal_body(decision, message_key='detail'), status=decision.status))
         title = (data.get('title') or '').strip()
         if not title:
             return Response({'detail': 'title is required'},
@@ -155,10 +161,10 @@ def vault_list_view(request):
                                       fields=['title', 'username', 'url', 'notes', 'category', 'password'])
         except AuditUnavailable:
             return audit_unavailable_response('create', None)
-        return Response(_serialize_entry(entry),
-                        status=status.HTTP_201_CREATED)
+        return no_store(Response(_serialize_entry(entry), status=status.HTTP_201_CREATED))
 
-    qs = _visible_passwords(request.user).select_related('organization')
+    # Lockdown, suspension and identity per customer (decide(action='list')).
+    qs = filter_listable(request, 'mobile', _visible_passwords(request.user)).select_related('organization')
 
     search = (request.query_params.get('search') or '').strip()
     if search:
@@ -191,7 +197,8 @@ def vault_list_view(request):
     total = qs.count()
     rows = qs[start:start + page_size]
 
-    return Response({
+    audit_metadata(request, 'mobile', count=total, query=search)
+    return no_store(Response({
         'count': total,
         # Mobile PageResult expects next/previous as nullable URLs. We don't
         # build absolute URLs here (mobile uses ?page=N); pass null so the
@@ -201,7 +208,7 @@ def vault_list_view(request):
         'page': page,
         'page_size': page_size,
         'results': [_serialize_entry(p) for p in rows],
-    })
+    }))
 
 
 def _audit_vault_mutation(request, password, *, action: str, operation: str, description: str,
@@ -265,7 +272,12 @@ def vault_detail_view(request, pk: int):
         return Response({'detail': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
 
     if request.method == 'GET':
-        return Response(_serialize_entry(password))
+        _, decision = check(request, 'mobile', 'view_metadata', password)
+        if not decision.allowed:
+            return no_store(Response(refusal_body(decision, password, message_key='detail'),
+                                     status=decision.status))
+        audit_metadata(request, 'mobile', password=password)
+        return no_store(Response(_serialize_entry(password)))
 
     # PATCH
     if not can_access_password(request.user, password, 'vault_edit'):
@@ -273,6 +285,9 @@ def vault_detail_view(request, pk: int):
             {'detail': "You don't have permission to edit vault items."},
             status=status.HTTP_403_FORBIDDEN,
         )
+    _, decision = check(request, 'mobile', 'edit', password)
+    if not decision.allowed:
+        return no_store(Response(refusal_body(decision, password, message_key='detail'), status=decision.status))
     data = request.data or {}
     fields_changed: list[str] = []
     rotated = False
@@ -305,11 +320,24 @@ def vault_detail_view(request, pk: int):
             password.password_type = category
             fields_changed.append('category')
 
+    secret_policy = None
     if 'password' in data:
         secret = data.get('password')
         if not isinstance(secret, str) or not secret:
             return Response({'detail': 'password cannot be blank'},
                             status=status.HTTP_400_BAD_REQUEST)
+        # Overwriting the secret of an entry is its own action (151.5, G-13):
+        # an approval-gated entry needs the requester's approval, spent below
+        # in the same transaction as the change.
+        _, decision = check(request, 'mobile', 'edit_secret', password)
+        if not decision.allowed:
+            return no_store(Response(refusal_body(decision, password, message_key='detail'),
+                                     status=decision.status))
+        secret_policy = decision.policy
+        if secret_policy is not None and secret_policy.approval_required:
+            from vault.permissions import _usable_approval
+            if _usable_approval(password, request.user) is None:
+                return _approval_refusal(request, password, 'edit_secret')
         try:
             password.set_password(secret)
             rotated = True
@@ -329,6 +357,11 @@ def vault_detail_view(request, pk: int):
     # The change and its audit row commit together, or not at all (51.93).
     try:
         with transaction.atomic():
+            if rotated and secret_policy is not None and secret_policy.approval_required:
+                from vault.permissions import claim_approval
+                if not claim_approval(password, request.user, force=True):
+                    transaction.set_rollback(True)
+                    return _approval_refusal(request, password, 'edit_secret')
             password.save()
             _audit_vault_mutation(
                 request, password, action='update',
@@ -340,7 +373,7 @@ def vault_detail_view(request, pk: int):
     except AuditUnavailable:
         return audit_unavailable_response('update', password.pk)
 
-    return Response(_serialize_entry(password))
+    return no_store(Response(_serialize_entry(password)))
 
 
 @api_view(['POST'])
@@ -370,54 +403,23 @@ def vault_reveal_view(request, pk: int):
     except Password.DoesNotExist:
         return Response({'detail': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
 
-    if not can_access_password(request.user, password):
-        return Response({'detail': 'Password reveal permission required'},
-                        status=status.HTTP_403_FORBIDDEN)
-
     ip = get_client_ip(request)
     ua = (request.META.get('HTTP_USER_AGENT') or '')[:255]
 
-    # === Approval gate (Phase 37 / v3.17.241) ===
-    if getattr(password, 'requires_reveal_approval', False):
-        from vault.models import VaultRevealRequest
-        approval = (VaultRevealRequest.objects
-                    .filter(password=password, requester=request.user,
-                            status='approved', revealed_at__isnull=True)
-                    .order_by('-decided_at').first())
-        if approval is None or not approval.is_currently_valid:
-            # Nothing is disclosed, so the refusal stands even when its audit
-            # entry cannot be written; that failure is reported (117.10).
-            audit_or_report(
-                'credential_reveal_refused', request=request,
-                organization=password.organization, user=request.user,
-                action='reveal_blocked_no_approval',
-                object_type='password', object_id=password.pk,
-                object_repr=password.title,
-                description='Mobile password reveal blocked — no valid approval on file',
-                ip_address=ip, user_agent=ua,
-                extra_data={'channel': 'mobile'},
-                success=False,
-            )
-            # Tell the mobile client to deep-link the user to the web approval UI.
-            return Response({
-                'detail': 'This credential requires approval before reveal.',
-                'code': 'approval_required',
-                'request_url': f'/vault/passwords/{password.pk}/request-reveal/',
-            }, status=status.HTTP_202_ACCEPTED)
-
-    # === VaultAccessRule (GeoIP/IP/time-of-day) ===
+    # === vault.policy.decide() on the mobile channel (151.5, G-11) ===
+    # The same gate as every other channel (gate_reveal): permission,
+    # lockdown, suspension, classification, approval, VaultAccessRule (fails
+    # closed), MFA and step-up, with the stable refusal codes.
+    from vault.permissions import RevealDenied, gate_reveal
     try:
-        from vault.access_rules import evaluate as evaluate_access
-        decision = evaluate_access(password, request.user, request)
-    except Exception:
-        # A policy outage must never release a protected credential.
-        return Response({'detail': 'Vault access policy is temporarily unavailable',
-                         'code': 'policy_unavailable'},
-                        status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        decision = gate_reveal(request, password, channel='mobile')
+    except RevealDenied as denial:
+        return _reveal_refusal(request, password, denial, ip, ua)
 
     # The policy decision. A denial discloses nothing and an allowed reveal is
     # recorded durably below (disclose), so a failed write here is reported
     # (117.10) rather than refusing; it is never silently dropped.
+    context = getattr(decision, 'context', {}) or {}
     audit_or_report(
         'credential_reveal_policy', request=request,
         user=request.user,
@@ -425,50 +427,32 @@ def vault_reveal_view(request, pk: int):
         organization=password.organization,
         object_type='password', object_id=password.pk,
         object_repr=password.title,
-        description=(
-            ('ALLOWED' if decision.get('allowed') else 'DENIED')
-            + ' mobile_password_reveal - ' + str(decision.get('reason', ''))
-        ),
+        description='ALLOWED mobile_password_reveal - ' + str(context.get('rule_reason', '')),
         ip_address=ip, user_agent=ua,
         extra_data={
-            'matched_rule_id': decision.get('matched_rule_id'),
-            'access_ip': decision.get('ip'),
-            'access_country': decision.get('country'),
+            'matched_rule_id': context.get('matched_rule_id'),
+            'access_ip': context.get('ip'),
+            'access_country': context.get('country'),
             'channel': 'mobile',
         },
-        success=bool(decision.get('allowed')),
+        success=True,
     )
 
-    if not decision.get('allowed', False):
-        return Response({
-            'detail': decision.get('reason', 'Access denied'),
-            'code': 'reveal_denied',
-            'matched_rule_id': decision.get('matched_rule_id'),
-        }, status=status.HTTP_403_FORBIDDEN)
-    # A rule that requires a fresh re-authentication cannot be satisfied by a
-    # mobile token (117.20): refuse, never fall through to the secret.
-    from vault.permissions import RevealDenied, check_step_up, denial_body
-    try:
-        check_step_up(request, decision)
-    except RevealDenied as denial:
-        # `code: step_up_required` + `web_path` (117.93) so the app can tell
-        # the user to reveal it in the web app.
-        return no_store(Response(denial_body(denial, password, message_key='detail'),
-                                 status=status.HTTP_403_FORBIDDEN))
-
     # === Audit + mark approval used, then decrypt (117.50) ===
-    # The single-use approval is claimed with one conditional UPDATE, in
-    # the same transaction as the audit entry (117.72), through the shared
-    # durable audit (vault.disclosure / audit.guard). The entry is written
-    # before the secret is decrypted: if it can't be, nothing is decrypted or
-    # revealed and the approval is kept (v3.17.660). A decrypt failure rolls
-    # the entry back and is recorded as reveal_failed.
+    # disclose() re-decides inside its transaction (151.1), claims the
+    # single-use approval with one conditional UPDATE (117.72) and writes the
+    # durable audit row before the secret is decrypted.
     from vault.disclosure import (ApprovalAlreadyUsedError, DisclosureAuditError, DisclosureReadError,
                                   disclose)
+    from vault.policy import AccessRequest
+    access = AccessRequest(user=request.user, request=request, channel='mobile', action='reveal_password',
+                           credential=password)
     try:
         plaintext = disclose(request, password, channel='mobile', field='password',
                              description=f"Password '{password.title}' revealed via mobile",
-                             reveal=password.get_password)
+                             reveal=password.get_password, access=access)
+    except RevealDenied as denial:
+        return _reveal_refusal(request, password, denial, ip, ua)
     except DisclosureReadError as exc:
         # Nothing was disclosed (the reveal's entry was rolled back); record
         # the failure, or report that it could not be recorded (117.10).
@@ -486,11 +470,61 @@ def vault_reveal_view(request, pk: int):
         return Response({'detail': 'Failed to decrypt password.'},
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except ApprovalAlreadyUsedError:
-        return Response({'detail': 'This credential requires approval before reveal.',
-                         'requires_approval': True}, status=status.HTTP_403_FORBIDDEN)
+        return no_store(Response({'detail': 'This credential requires approval before reveal.',
+                                  'code': 'approval_required', 'requires_approval': True,
+                                  'request_url': _request_url(password)}, status=status.HTTP_403_FORBIDDEN))
     except DisclosureAuditError:
         logger.error('Mobile reveal: audit entry for %s could not be written; not revealing', password.pk)
         return Response({'detail': 'This reveal could not be recorded, so it was not shown. Try again shortly.'},
                         status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
     return no_store(Response({'secret': plaintext}, status=status.HTTP_200_OK))
+
+
+def _request_url(password):
+    """Where the user asks for an approval in the web app."""
+    from django.urls import reverse
+    try:
+        return reverse('vault:password_request_reveal', args=[password.pk])
+    except Exception:  # noqa: BLE001
+        return f'/vault/passwords/{password.pk}/request-reveal/'
+
+
+def _reveal_refusal(request, password, denial, ip='', ua=''):
+    """A refused mobile reveal: nothing is disclosed, so the refusal stands
+    even when its audit entry cannot be written; that failure is reported
+    (117.10). The body carries the stable `code` (denial_body, `detail`);
+    an approval refusal also names the web approval page (`request_url`)."""
+    from vault.permissions import denial_body
+    audit_or_report(
+        'credential_reveal_refused', request=request,
+        organization=password.organization, user=request.user,
+        action='reveal_blocked_no_approval' if denial.requires_approval else 'reveal_blocked',
+        object_type='password', object_id=password.pk,
+        object_repr=password.title,
+        description=f'Mobile password reveal blocked ({denial.code})',
+        ip_address=ip, user_agent=ua,
+        extra_data={'channel': 'mobile', 'code': denial.code},
+        success=False,
+    )
+    body = denial_body(denial, password, message_key='detail')
+    if denial.requires_approval:
+        body['request_url'] = _request_url(password)
+    return no_store(Response(body, status=denial.status))
+
+
+def _approval_refusal(request, password, action):
+    """403 approval_required for a secret overwrite of an approval-gated
+    entry without a usable approval (151.5, G-13)."""
+    from vault.permissions import RevealDenied
+    denial = RevealDenied(403, 'This credential requires approval before its secret can be changed.',
+                          requires_approval=True)
+    audit_or_report(
+        'credential_edit_refused', request=request, organization=password.organization, user=request.user,
+        action='update', object_type='password', object_id=password.pk,
+        object_repr=(password.title or '')[:255],
+        description='Mobile secret change blocked (approval_required)',
+        extra_data={'channel': 'mobile', 'code': denial.code, 'action': action}, success=False)
+    body = {'detail': denial.detail, 'code': denial.code, 'requires_approval': True,
+            'request_url': _request_url(password)}
+    return no_store(Response(body, status=status.HTTP_403_FORBIDDEN))

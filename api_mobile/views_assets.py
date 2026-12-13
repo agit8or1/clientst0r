@@ -356,6 +356,14 @@ def asset_vault_link_view(request, pk: int):
             status=drf_status.HTTP_400_BAD_REQUEST,
         )
 
+    # Linking changes who reaches the credential: it is an edit of the vault
+    # entry (151.5, G-14), so it needs vault_edit there, through
+    # vault.policy.decide() on the mobile channel (lockdown, suspension).
+    from vault.channel_access import check, refusal_body
+    _, decision = check(request, 'mobile', 'edit', password)
+    if not decision.allowed:
+        return Response(refusal_body(decision, password, message_key='detail'), status=decision.status)
+
     # The link change and its audit row commit together, or not at all
     # (51.93): linking a credential to an asset changes who reaches it.
     from audit.guard import AuditUnavailable

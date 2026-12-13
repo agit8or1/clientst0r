@@ -63,3 +63,15 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   approval (`approvers_required >= 2`) fails closed until WP-08 adds approver counts.
 - 2026-12-13: WP-03 (151.2) on dev/v-wp03: vault 0019 security state models (+ codex table clean-up), accounts 0081 `vault_security_view` / `vault_security_admin` (off, pending), `vault/generation.py`, `vault/counters.py`, `vault/policy_state.py` (fills WP-01's stubs: `policy_generation`, `active_lockdowns`, `active_suspension`, plus `active_lockdowns_for`, `is_locked_down`, `is_suspended`, `can_view/admin_vault_security`); concurrency verified with 8 threads on a file SQLite database (production options); MySQL pending. Note: accounts 0081 number is also used by dev/tea-118 (`0081_roletemplate_threat_intel`); the coordinator needs a merge migration and must recompute untouched built-in seed checksums after both.
 - 2026-12-13: WP-04 (151.3) on dev/v-wp04: vault/keystore.py, vault/recovery_kit.py, `vault_keys` command (init, status, export-recovery-kit/export-kit, verify-recovery-kit/verify-kit, restore-kit, rotate-root dry run first), vault 0020_keystore (depends on 0018 here; repoint to 0019 at merge), backup/off-host/snapshot exclusion. Deviations: default path `/etc/clientst0r/vault/root.key` (dedicated 0700 dir; `/etc/clientst0r` is 0755) and group-readable files are refused, not warned (owner brief: refuse looser than 0600/0700); kit AAD binds every header field, not only install id + kids; `rotate-root` here only adds a key (no data to re-wrap until WP-05a; WP-05b adds the job). Pending: Docker secret mount on a real container, MySQL. No diagnostic/support bundle exists in the code base today; `vault.keystore.is_excluded_path()` is the hook for one.
+- 2026-12-13: WP-02b (151.5) on dev/v-wp02b: REST (`PasswordViewSet`), GraphQL, mobile and extension vault paths
+  ask `decide()` on their own channel through `vault/channel_access.py` (list filtering per customer, metadata
+  audit, refusal bodies, API-key scope, registrable-domain matching). Closed G-03, G-05..G-14, S-02, S-06; G-04: the
+  move is checked with `decide(action='move')` (denial audited) but still answered 400 as since 51.148, because
+  re-encryption for the target customer belongs to 151.6 (deviation from WORKPACKAGES "re-encrypts"). Read-scoped
+  API keys: refused with `api_scope_write_required`; migration path `VAULT_API_READ_SCOPE_REVEAL_UNTIL` + system
+  warning, no key revoked. `PORTAL_USER_BLOCKED_CHANNELS` now includes api/mobile/extension. Vault migration 0025
+  (`WebExtensionAuthToken.mfa_verified`, `revoked_reason`, depends on 0020; needs a merge with WP-05a's 0021–0024).
+  Fixture changes in existing tests (assertions unchanged): token-lifecycle tests grant a membership and a step-up;
+  the mobile asset-link role gains `vault_edit`; the durable-audit mobile approval refusal expects 403 (was 202, by
+  spec). Pending: extension master-password verification is still not required before reveal; mobile/extension
+  clients and MySQL not exercised here.
