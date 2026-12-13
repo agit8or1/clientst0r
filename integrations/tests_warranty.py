@@ -164,14 +164,15 @@ class SettingsMigrationTests(TestCase):
     def test_settings_credentials_move_to_platform_connections(self):
         mig = importlib.import_module('integrations.migrations.0047_warranty_single_store')
         s = SystemSetting.get_settings()
-        s.dell_api_key, s.hp_client_id, s.hp_client_secret = 'dk', 'hid', 'hsec'
+        # A long key: a two-letter one can appear in random base64 ciphertext by chance.
+        s.dell_api_key, s.hp_client_id, s.hp_client_secret = 'dell-key-not-in-ciphertext', 'hid', 'hsec'
         s.save()
         make_conn('hp', None, client_id='existing')   # already has a platform HP connection
         mig.move_settings_credentials(django_apps, None)
         dell = WarrantyConnection.objects.get(provider_type='dell')
         self.assertIsNone(dell.organization)
-        self.assertEqual(dell.get_credentials(), {'api_key': 'dk'})
-        self.assertNotIn('dk', dell.encrypted_credentials)
+        self.assertEqual(dell.get_credentials(), {'api_key': 'dell-key-not-in-ciphertext'})
+        self.assertNotIn('dell-key-not-in-ciphertext', dell.encrypted_credentials)
         self.assertEqual(WarrantyConnection.objects.filter(provider_type='hp').count(), 1)
         s = SystemSetting.get_settings()
         s.refresh_from_db()

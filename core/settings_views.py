@@ -787,9 +787,9 @@ def settings_directory_ldap_test(request):
     _apply_ldap_post(draft, request.POST)
     cfg = config_from_settings(draft)
     if refusal:
-        # Report settings that are wrong anyway first (no connection is made for either).
+        # No connection is made. Settings that are wrong anyway are listed as well.
         errors, warnings = cfg.validate()
-        message = ('Fix these settings first: ' + ' '.join(errors)) if errors else refusal
+        message = refusal + ((' Also fix these settings: ' + ' '.join(errors)) if errors else '')
         return JsonResponse({'ok': False, 'message': message, 'steps': [], 'warnings': warnings})
     result = check_ldap_connection(cfg, username=request.POST.get('test_username', ''))
     try:
