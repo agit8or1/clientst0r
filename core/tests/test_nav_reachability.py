@@ -36,6 +36,7 @@ ALLOWED_UNLINKED = {
     'threat_exposure:catalog_review': 'reached from the technology catalog tabs (catalog/_nav.html, Review queue) (119.3)',
     'threat_exposure:ti_sources': 'reached from the capability registry (Intelligence sources button); the Threat Intelligence section (119.13) links it later (119.4)',
     'threat_exposure:ti_inventory': 'reached from each customer\'s technology inventory page (All customers tab) and its Threat & Exposure "Threat intelligence" section page (Technology inventory button); the Threat Intelligence section (119.13) links it later (119.5)',
+    'threat_exposure:ti_connectors_rest': 'reached from the capability registry (REST and webhook connectors button, shown while "Integration adapters" is on); the Threat Intelligence section (119.13) links it later (119.21)',
     'threat_exposure:ti_capabilities': 'reached from the intelligence sources page (Capability registry button) (119.4)',
     'threat_exposure:ti_imports': 'reached from the import builder tabs (connectors/_nav.html); the Threat Intelligence section (119.13) links it later (119.20)',
     'threat_exposure:ti_import_templates': 'reached from the import builder tabs (connectors/_nav.html, Mapping templates) (119.20)',

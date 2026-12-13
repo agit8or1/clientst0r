@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}REST and webhook connectors · Threat &amp; Exposure{% endblock %}
+{% block content %}
+{% page_header title="REST and webhook connectors" icon="fas fa-plug" %}
+{% ph_subtitle %}Read-only connectors for products without a native adapter: scheduled REST pulls and signed webhook deliveries that feed the technology inventory. Every connector starts disabled.{% end_ph_subtitle %}
+  <a class="btn btn-primary" href="{% url 'threat_exposure:ti_connector_rest_new' %}">Add a connector</a>
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_capabilities' %}">Capability registry</a>
+{% endpage_header %}
+<div class="alert alert-secondary small" role="status">
+  Outbound requests go through the safe client: public addresses only unless a host is allowed on the intelligence sources page, a generic <code>Clientst0r/&lt;version&gt;</code> User-Agent, credentials in headers only.
+  Webhook deliveries must be signed (HMAC-SHA256 with the connector's secret) and timestamped.
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">REST and webhook connectors with their state</caption>
+  <thead><tr><th scope="col">Connector</th><th scope="col">Kind</th><th scope="col">Customer</th><th scope="col">State</th><th scope="col">Last success</th><th scope="col">Last error (redacted)</th></tr></thead>
+  <tbody>{% for c in rows %}<tr>
+    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_connector_rest' c.pk %}">{{ c.name }}</a></th>
+    <td>{{ c.get_kind_display }}</td>
+    <td>{{ c.organization.name|default:"MSP-wide" }}</td>
+    <td>{% if not c.enabled %}<span class="ui-badge ui-badge--neutral">Disabled</span>{% elif c.consecutive_failures %}<span class="ui-badge ui-badge--danger">Failing ({{ c.consecutive_failures }})</span>{% elif not c.last_success_at %}<span class="ui-badge ui-badge--warn">Never synchronized</span>{% else %}<span class="ui-badge ui-badge--success">Enabled</span>{% endif %}</td>
+    <td>{{ c.last_success_at|date:"Y-m-d H:i"|default:"never" }}</td>
+    <td class="text-break">{{ c.last_error|default:"—"|truncatechars:120 }}</td>
+  </tr>{% empty %}<tr><td colspan="6">{% include "core/_empty_state.html" with icon="fa-plug" title="No REST or webhook connector yet" text="Add one to pull inventory from a product without a native adapter, or to receive its signed webhooks." compact=True %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

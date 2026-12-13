@@ -31,6 +31,7 @@ urlpatterns = gate_patterns([
     path('', include('threat_exposure.urls_sources')),  # 119.4 intelligence sources and capability registry
     path('', include('threat_exposure.urls_inventory')),  # 119.5 technology inventory
     path('', include('threat_exposure.urls_connectors')),  # 119.20 import builder (file connectors)
+    path('', include('threat_exposure.urls_connectors_rest')),  # 119.21 REST pull and webhook connectors
     # Last: its <int:org_id>/<slug:area>/ routes would otherwise shadow the fixed area paths above.
     path('', include('threat_exposure.urls_identity')),  # 118.7 / 118.8 / 118.10 / 118.11
 ], 'threat_exposure_enabled')

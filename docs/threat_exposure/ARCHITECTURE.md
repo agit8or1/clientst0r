@@ -1626,3 +1626,89 @@ Budgets: `core.tests.test_page_budgets.ThreatImportBudgetTests`. Tests: `threat_
 
 Remaining: advisory and news targets (inventory only now); scheduled pickup of files (119.21); scanner export formats
 (119.23, `connectors/scanners/`).
+## 31. Generic REST and webhook connectors (119.21)
+
+119.21 adds the administrator-defined connectors for products without a native adapter (spec sections 5 and 25):
+read-only REST pulls and signed inbound webhooks. Both are `ConnectorDefinition` rows (119.2) of kind `rest` or
+`webhook`, off by default (`enabled`), and effective only while the module, "Threat intelligence" and "Integration
+adapters" are on. Migration `0015_connectors_rest` (schema only): `options` (validated settings), `consecutive_failures`,
+`webhook_token_hash`, the webhook counters and the last refusal.
+
+### 31.1 REST pull (`connectors/rest.py`)
+
+`RestConnector` is a 119.4 `FeedConnector` whose source is the connector row (it carries `auth_mode`, the encrypted
+`credential` and `checkpoint`), so every request goes through `threat_exposure.http`: SSRF policy per hop
+(public addresses only; private hosts only when listed as `IntelHostAllowance`), connect-time IP pinning, bounded
+timeouts, retries with backoff, the per-host token bucket, the fixed `Clientst0r/<version>` User-Agent, credentials
+in headers only, redacted errors and the test-runner refusal. Every hop, pagination links included, must stay on
+`allowed_host` (derived from the endpoint when it is saved; https unless the host is an allowed private host).
+
+| Option | Rule |
+|---|---|
+| `params` | static query parameters, at most 20; a name that looks like a credential (key, token, secret, password, auth, signature, session) is refused: credentials are sent as a header |
+| `records_path`, `cursor_path`, `next_link_path` | fixed JSON path syntax: keys of letters, digits, `_`, `-`, `@`; `[n]` and `[*]`; at most 12 steps; no expressions |
+| `pagination` | none, page number, offset / limit, cursor from the response, next-page URL from the response |
+| `max_pages` (1-100), `max_records` (1-50 000) | a pull cut short is marked truncated and written incrementally |
+| `api_key_header`, `rate_limit_per_minute` | header name for the API key mode (Host, User-Agent and the like refused); token bucket |
+
+A REST sync starts at the first page every run (no cursor carried between runs). The connection test is a POST: one
+bounded GET of the first page, nothing stored, 10 per hour per user, audited.
+
+### 31.2 Signed webhooks (`connectors/webhook.py`)
+
+`/threat-exposure/intel/connectors/hooks/<token>/` (CSRF exempt, no session; listed in
+`docs/security/authz-public-allowlist.json`). Order of checks: POST only; 404 while switched off or for an unknown,
+disabled or non-webhook connector (the 256-bit URL token is stored only as its SHA-256); size cap against the
+declared and the read length (`webhook_guard.read_body`, default 1 MB, at most 5 MB); timestamp header
+`X-Cst0r-Timestamp` within 300 s, required by default; `X-Cst0r-Signature` = hex HMAC-SHA256 with the connector's
+encrypted secret over `"<timestamp>." + body`, compared with `hmac.compare_digest`; rate limit after authentication
+(`events.ingest_limits.allow`, 429); replay claim (`webhook_guard.claim`; a repeat is acknowledged, not processed;
+released when processing fails so the sender's retry works). The token and the secret are shown once (when created
+or rotated, `Cache-Control: no-store`).
+
+Audit trail: each accepted delivery is an `ImportRun` (kind webhook) with the body's SHA-256 and size, counts and a
+redacted error; refusals increment `webhook_refused_total` and set `webhook_last_refusal` (time and reason). The
+payload is never logged or stored: log lines carry the connector key, size and counts; a row error keeps at most
+120 redacted characters of one field.
+
+### 31.3 Scheduling and delivery (`connectors/schedule.py`)
+
+`ti_connectors` (jobs.TI_RUNNERS) runs every enabled REST connector that is due: never run, `schedule_minutes`
+elapsed (failures back off: interval × 2^failures, at most 24 h), or a run requested from its page (pages never
+call out). A 429 holds it until `checkpoint.rate_limited_until`. A run is claimed with a conditional update of
+`last_run_at`. A failed pull writes nothing and keeps the last good data; the connector keeps last run, last
+success, last error (redacted) and consecutive failures.
+
+`deliver` maps each record, resolves its customer and asset and writes inventory facts:
+
+- **Mapping** (interface to 119.20): `connectors.mapping.map_record(mapping, record) -> (values, errors)` when the
+  import builder is present; until then a fallback copies plain JSON paths (`{"fields": {"product": "app.name"}}`)
+  and refuses any other entry. Targets: record_id, customer, hostname, serial, kind, vendor, product, version,
+  edition, build, observed_at.
+- **Customer**: a customer connector writes only to its customer. An MSP-wide connector uses explicit rules
+  (`customer_mapping.values` value → customer id; with `match_names` an exact case-insensitive name or slug, never
+  an ambiguous one); unresolved records are skipped with a row error.
+- **Asset**: exact case-insensitive host name / asset name or serial number inside that customer only; otherwise the
+  host name is the subject label.
+- **Inventory** (interface to 119.5): `write_inventory` builds `inventory.writer.Item`s (adapter key
+  `connector:<pk>`, source `import`) and calls `writer.apply`. A complete REST pull is a snapshot (facts no longer
+  reported are retired, never deleted); a webhook delivery or a truncated pull is incremental: the current facts of
+  records it does not mention are carried forward.
+
+Only the `inventory` target is delivered so far; other targets fail the run with a clear message.
+
+### 31.4 Pages and permissions
+
+| Page | URL | Permission |
+|---|---|---|
+| Connectors (list) | `/threat-exposure/intel/connectors/rest/` | `threat_manage_integrations` at a customer; rows limited to the user's customers, MSP-wide rows only with the permission for every customer |
+| Add / one connector (settings, state, runs, row errors; enable, test, rotate) | `.../rest/new/`, `.../rest/<pk>/` | same at the connector's customer (MSP-wide: every customer); otherwise 404 |
+| Run at the next scheduler pass | `.../rest/<pk>/run/` | also `threat_run_sync` |
+
+Gate: `access.require_intel_perm(..., switch='integration_adapters_enabled')` (404 off). Every change is an audited
+change; credentials and secrets appear only as "[replaced]" / "[removed]". The capability registry links the list
+while "Integration adapters" is on.
+
+Known limits (planned): advisory, news and threat targets; existing SIEM and security vendor webhook endpoints as
+connector sources; RSS / Atom through the 119.8 parser; `api_access.groups` does not yet classify the receiver path
+for API access network rules.
