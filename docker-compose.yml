@@ -109,6 +109,16 @@ services:
       # AI_GATEWAY_MODE=worker and AI_GATEWAY_KEY_DIR=/var/lib/clientst0r/ai-gateway
       # and the ai-gateway profile runs; ignored otherwise.
       - ai_gateway_keys:/var/lib/clientst0r/ai-gateway:ro
+    # Optional vault root key file (roadmap 151.3, docs/vault_security/ROOT_KEY.md).
+    # Not used unless you opt in; without it the vault keeps using APP_MASTER_KEY.
+    # Create the file on the Docker host (outside this directory and any backup
+    # of it) with `manage.py vault_keys init --path ...` run on a trusted host,
+    # then uncomment the `secrets:` lines here, under `scheduler`, and at the end
+    # of this file, and set in .env:
+    #   VAULT_ROOT_KEY_FILE=/run/secrets/clientst0r-vault-root
+    #   VAULT_ROOT_KEY_CONTAINER=1
+    # secrets:
+    #   - clientst0r-vault-root
     ports:
       - "${WEB_PORT:-8000}:8000"
     networks:
@@ -163,6 +173,9 @@ services:
       - media_files:/app/media
       - uploads:/var/lib/itdocs/uploads
       - ./logs:/app/logs
+    # Optional vault root key secret; see the app service.
+    # secrets:
+    #   - clientst0r-vault-root
     networks:
       - clientst0r-net
     depends_on:
@@ -296,6 +309,11 @@ volumes:
     name: clientst0r-backups
   ai_gateway_keys:
     name: clientst0r-ai-gateway-keys
+
+# Optional vault root key secret (see the app service). Uncomment with it.
+# secrets:
+#   clientst0r-vault-root:
+#     file: /etc/clientst0r/vault/root.key
 
 networks:
   clientst0r-net:

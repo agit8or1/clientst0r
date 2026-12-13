@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.5%** | 1056 complete, 6 substantial, 9 partial, 0 early, 44 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.5%** | 1065 of 1115 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **95.6%** | 1057 complete, 6 substantial, 9 partial, 0 early, 43 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.6%** | 1066 of 1115 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **80.2%** | 894 of 1115 features implemented, tested and without a known gap |
 
 1115 current features counted; 146 future and 3 withdrawn features are excluded (1264 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 320 | 85.6% | 86.3% | 70.0% |
+| Security | 320 | 85.9% | 86.6% | 70.0% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4638,7 +4638,7 @@ modified browser code or a compromised browser; this is documented, not hidden.
 
 - **151.1 Central policy and disclosure service** *(planned)* — one `decide()` for user, channel, credential and action (allow, deny, step-up or approval required, with a stable reason code); `disclose()` re-checks it inside the audit transaction; no superuser or staff shortcuts; Global View always checks the credential's own customer.
 - **151.2 Security state models, generations and permissions** *(planned)* — lockdown, suspension, incident and counter tables; a policy generation read once per request so every worker honours changes on the next request; new vault security view/admin and export permissions, off by default.
-- **151.3 Root key store and encrypted recovery kit** *(planned)* — a local root key file outside the database (0600, refused when world-readable), never in backups; passphrase-encrypted offline recovery kit (Argon2id, AES-256-GCM) with verify and restore commands.
+- **151.3 Root key store and encrypted recovery kit** *(shipped v3.17.NEXT)* — a local root key file outside the database (0600, refused when world-readable), never in backups; passphrase-encrypted offline recovery kit (Argon2id, AES-256-GCM) with verify and restore commands. Shipped: `vault/keystore.py` (file 0600 / directory 0700 owned by the app user, fail-closed load, fingerprints, legacy mode without the file), `vault/recovery_kit.py`, `manage.py vault_keys init|status|export-recovery-kit|verify-recovery-kit|restore-kit|rotate-root` (dry run unless `--apply`; console only), `VaultRootKeyRef`/`VaultRecoveryVerification`/`VaultCryptoState` (vault 0020), exclusion from `manage.py backup`, off-host backups and pre-upgrade snapshots, system warning and Security Features entry; docs/vault_security/ROOT_KEY.md. Nothing is encrypted under the root key until 151.6; re-wrapping on rotation arrives with 151.10.
 - **151.4 Web, personal vault and portal paths through the policy** *(planned)* — reveal, TOTP, QR, breach check, approvals, break-glass, personal vault and portal reveal all decided centrally; closes the personal-entry metadata leak and the ungated breach check.
 - **151.5 REST, GraphQL, mobile and browser extension paths through the policy** *(planned)* — reveal throttles, write-class API scope for reveals, safe customer moves, audit before decryption, extension permissions without staff bypass, stronger extension token issue.
 - **151.6 Envelope encryption with per-customer and per-credential keys** *(planned)* — immutable record identifiers, per-customer key-encryption keys, per-credential data keys, AES-256-GCM bound to customer, record, field purpose and format; legacy formats stay readable, no silent downgrade.

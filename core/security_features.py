@@ -235,6 +235,23 @@ FEATURES = [
         'tests': ['vault.tests_secrets_at_rest'],
     },
     {
+        'key': 'vault_root_key',
+        'group': 'vault',
+        'title': 'Vault root key file and offline recovery kit',
+        'status': 'opt_in',
+        'protects': 'The top of the vault key hierarchy, kept out of the database, backups and the application '
+                    'directory, with an encrypted offline copy for disaster recovery.',
+        'default': 'Off (legacy mode: vault values stay encrypted under APP_MASTER_KEY). Created only by '
+                   'manage.py vault_keys init on the server.',
+        'prerequisites': 'A console on the server. File 0600 and directory 0700 owned by the application user; '
+                         'the application refuses to load the key when they are more open.',
+        'detail': 'Recovery kit: Argon2id (256 MiB, t=3) and AES-256-GCM, passphrase of at least 16 characters. '
+                  'Envelope encryption of vault values with this key is a separate, later step.',
+        'link': '',
+        'doc': 'docs/vault_security/ROOT_KEY.md',
+        'tests': ['vault.tests_keystore'],
+    },
+    {
         'key': 'reveal_permission',
         'group': 'vault',
         'title': 'Reveal permission per customer',
@@ -579,6 +596,18 @@ def _encryption_at_rest(org):
     return 'off', 'APP_MASTER_KEY is not set (development only).', []
 
 
+def _vault_root_key(org):
+    from vault.keystore import status
+    s = status()
+    if s['mode'] == 'legacy':
+        return 'off', 'Legacy mode: no vault root key file; vault values use APP_MASTER_KEY (whole install).', []
+    if s['mode'] == 'error':
+        return 'partial', ('The root key file cannot be used: ' + '; '.join(s['problems']))[:300], []
+    kit = 'recovery kit verified' if s['kit_current'] else 'no verified recovery kit for the current keys'
+    return ('on' if s['kit_current'] else 'partial'), f"Root key {s['active_kid']} present; {kit} (whole install).", \
+        [k for k in ('VAULT_ROOT_KEY_FILE',) if k in _environ()]
+
+
 def _reveal_permission(org):
     from accounts.permission_utils import user_has_org_perm
     from django.contrib.auth.models import User
@@ -681,6 +710,7 @@ EFFECTIVE = {
     'superuser_approval': _superuser_approval,
     'vault_title_scope': _vault_title_scope,
     'encryption_at_rest': _encryption_at_rest,
+    'vault_root_key': _vault_root_key,
     'reveal_permission': _reveal_permission,
     'reveal_approval': _reveal_approval,
     'access_rules': _access_rules,

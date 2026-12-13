@@ -876,6 +876,15 @@ if not APP_MASTER_KEY and not DEBUG and not AI_GATEWAY_ROLE:
 # then remove it.
 APP_MASTER_KEY_PREVIOUS = _env_or_file('APP_MASTER_KEY_PREVIOUS')
 
+# Vault root key file (roadmap 151.3, vault/keystore.py, docs/vault_security/ROOT_KEY.md).
+# Optional: without the file the vault runs in legacy mode on APP_MASTER_KEY,
+# exactly as before. Created only by `manage.py vault_keys init`; never inside
+# BASE_DIR/MEDIA_ROOT and excluded from every backup. File 0600, directory 0700.
+# VAULT_ROOT_KEY_CONTAINER=1 accepts a read-only Docker secret mount (0444,
+# root-owned) and only when the process really runs in a container.
+VAULT_ROOT_KEY_FILE = os.getenv('VAULT_ROOT_KEY_FILE', '/etc/clientst0r/vault/root.key')
+VAULT_ROOT_KEY_CONTAINER = os.getenv('VAULT_ROOT_KEY_CONTAINER', '').lower() in ('1', 'true', 'yes')
+
 # Agit8or Connect (connect/, docs/agit8or-connect/): app-to-app connections.
 # Off by default: while off every Connect URL (API, discovery, admin pages)
 # answers 404. AGIT8OR_CONNECT_PUBLIC_URL is the https base other apps reach

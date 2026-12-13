@@ -23738,16 +23738,29 @@
    "title": "Security state models, generations and permissions"
   },
   "151.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/keystore.py",
+    "vault/recovery_kit.py",
+    "vault/management/commands/vault_keys.py",
+    "vault/models_keystore.py",
+    "vault/migrations/0020_keystore.py"
+   ],
+   "implementation_note": "Root key file (cs0r-root-1 JSON, r1 root + a1 audit key) created only by vault_keys init with O_EXCL 0600 in a 0700 directory; load refuses group/other bits, other owners, symlinks and locations inside BASE_DIR/MEDIA_ROOT/STATIC_ROOT; missing referenced kid fails closed (EncryptionKeyMissing); recovery kit Argon2id t=3 m=256MiB p=4 + AES-256-GCM with every header field in the AAD; verify records VaultRecoveryVerification; restore-kit and rotate-root (dry run first, old keys kept decrypt-only); excluded from manage.py backup, off-host backup and upgrade snapshots; legacy mode (APP_MASTER_KEY) unchanged without the file.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "No vault value is encrypted under the root key until 151.6 (envelope encryption) and rotation does not yet re-wrap data (151.10); Docker secret mode tested with a simulated container probe only; not run on MySQL.",
+   "reviewed": "2026-12-13 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_keystore.py::InitAndPermissionTests",
+    "vault/tests_keystore.py::LegacyAndFailClosedTests",
+    "vault/tests_keystore.py::RecoveryKitTests",
+    "vault/tests_keystore.py::RotateRootTests",
+    "vault/tests_keystore.py::NoKeyMaterialLeakTests",
+    "vault/tests_keystore.py::BackupExclusionTests"
+   ],
+   "testing": "automated",
    "title": "Root key store and encrypted recovery kit"
   },
   "151.4": {

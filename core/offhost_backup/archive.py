@@ -11,7 +11,8 @@ no unencrypted archive is ever written to disk. Members, all under
                        sha256 of every other member, key fingerprints
 
 Never included: keys.env, .env, APP_MASTER_KEY, SECRET_KEY, API_KEY_SECRET,
-the AI gateway keys, or the backup key itself. The database dump does hold
+the AI gateway keys, the backup key itself, or the vault root key file
+(vault.keystore.is_excluded_path; restored from its recovery kit instead). The database dump does hold
 the secrets the application stores encrypted (vault entries, integration
 credentials, this feature's own settings row) — as ciphertext under
 APP_MASTER_KEY, which is why the master key must be escrowed separately.
@@ -178,9 +179,12 @@ def write_archive(fileobj, staging: Path, *, media_root=None, sqlite_source=None
         members[db['file']] = {'sha256': hr.hash.hexdigest(), 'size': info.size}
         db_path.unlink()   # not needed any more; keep staging small
         if media_root.is_dir():
+            from vault.keystore import is_excluded_path
             for p in sorted(media_root.rglob('*')):
                 if p.is_symlink() or not p.is_file():
                     continue
+                if is_excluded_path(p):
+                    continue   # the vault root key never leaves the host in a backup (151.3)
                 rel = 'media/' + p.relative_to(media_root).as_posix()
                 try:
                     info = tar.gettarinfo(str(p), arcname=f'{ROOT}/{rel}')
@@ -208,7 +212,8 @@ def write_archive(fileobj, staging: Path, *, media_root=None, sqlite_source=None
             'key_fingerprints': _key_fingerprints(),
             'backup_key_fingerprint': backup_key_fingerprint,
             'not_included': ['keys.env / .env (APP_MASTER_KEY, SECRET_KEY, API_KEY_SECRET, DB_*)',
-                             'the backup encryption key', 'AI gateway keys', 'application code'],
+                             'the backup encryption key', 'AI gateway keys', 'application code',
+                             'the vault root key file (restore it from its recovery kit)'],
             'timings': {'database_seconds': round(t_db - t0, 2),
                         'total_seconds': round(time.monotonic() - t0, 2)},
         }
