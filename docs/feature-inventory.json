@@ -14117,6 +14117,42 @@
    "testing": "none",
    "title": "Offline analysis image runs as a non-root user"
   },
+  "51.140": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/codeql.yml",
+    ".github/workflows/security.yml",
+    ".github/workflows/cross-peer-e2e.yml",
+    "requirements-lock.txt"
+   ],
+   "implementation_note": "Dependabot #228 action bumps applied SHA-pinned; lock regenerated within existing ranges (filelock 4.5.0 -> 4.5.2), reproducible, installs with --require-hashes; pip-audit and OSV 0 findings before and after.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_dependency_lock.py::LockCheckTests",
+    "core/tests/test_dependency_lock.py::OptionalLockCheckTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "core/tests/test_dependency_floors.py::DependencyFloorTests"
+   ],
+   "testing": "automated",
+   "title": "Dependency maintenance, December 2026: GitHub Actions and the hash lock"
+  },
+  "51.141": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — Dependabot #227 not adopted: no Python 3.13 interpreter or Docker access to verify (2026-12-12). maxminddb 2.6.2 has no cp313 wheel.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-12 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Python 3.13 container base (Dependabot PR #227)"
+  },
   "51.20": {
    "implementation": "complete",
    "implementation_evidence": [
