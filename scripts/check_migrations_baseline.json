@@ -1,0 +1,36 @@
+{
+ "_comment": [
+  "Released migrations (up to v3.17.898) that break a rule of scripts/check_migrations.py.",
+  "Installs have applied them, so they are never edited; they are exempt from the named rule only.",
+  "Found by `check_migrations.py --all` and by checking the v3.17.898 release against v3.17.897.",
+  "Frozen: never add a new migration here. Fix it (fold fields into CreateModel, or squash) before the release."
+ ],
+ "released_up_to": "v3.17.898",
+ "exempt": {
+  "accounts/migrations/0045_roles_access_program.py": [
+   "too-many-operations"
+  ],
+  "hardware/migrations/0001_initial.py": [
+   "too-many-operations"
+  ],
+  "threat_exposure/migrations/0001_initial.py": [
+   "too-many-operations"
+  ],
+  "threat_exposure/migrations/0012_ti_foundation.py": [
+   "field-after-create",
+   "too-many-operations"
+  ],
+  "threat_exposure/migrations/0013_advisory_processing.py": [
+   "field-after-create"
+  ],
+  "threat_exposure/migrations/0013_catalog.py": [
+   "field-after-create"
+  ],
+  "threat_exposure/migrations/0015_connectors_rest.py": [
+   "field-after-create"
+  ],
+  "threat_exposure/migrations/0015_inventory.py": [
+   "field-after-create"
+  ]
+ }
+}

@@ -1289,6 +1289,14 @@ class SystemSetting(models.Model):
         help_text='Also remove verified pre-upgrade backups older than this many days (the newest '
                   'is always kept). Blank: no age limit.')
 
+    # Upgrade rehearsal (core/upgrade/rehearsal.py, 51.153): rehearse the
+    # recommended update's migrations on a copy of the database as soon as
+    # the scheduled update check finds it. Off by default.
+    upgrade_auto_rehearse = models.BooleanField(
+        default=False,
+        help_text='Rehearse the migrations of a newly found update on a copy of the database '
+                  '(Settings -> Updates shows the expected downtime).')
+
     # First-install Setup Assistant (Phase 96.2, core/setup_assistant.py).
     # A settings row created on a fresh install starts 'offered'; migration
     # core 0126 gives every row that already existed 'not_offered', so an

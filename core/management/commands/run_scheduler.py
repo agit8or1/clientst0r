@@ -566,6 +566,13 @@ class Command(BaseCommand):
         """Check for system updates from GitHub."""
         from django.core.management import call_command
         call_command('check_updates', verbosity=1)
+        # Optional (off by default): rehearse the update just found on a copy
+        # of the database, in its own background process (51.153). Never
+        # fails the update check.
+        from core.upgrade import rehearsal
+        did = rehearsal.after_update_check()
+        if did not in ('off', 'nothing to rehearse', 'already rehearsed'):
+            self.stdout.write(f'    Upgrade rehearsal: {did}')
 
     def run_cleanup_stuck_scans(self):
         """Cleanup stuck security scans (Snyk scans running > 2 hours)."""

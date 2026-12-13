@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.7%** | 1081 complete, 17 substantial, 10 partial, 0 early, 40 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.0%** | 1102 of 1148 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **79.3%** | 910 of 1148 features implemented, tested and without a known gap |
+| **Development completion** | **95.7%** | 1084 complete, 17 substantial, 10 partial, 0 early, 40 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.0%** | 1105 of 1151 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **79.1%** | 911 of 1151 features implemented, tested and without a known gap |
 
-1148 current features counted; 146 future and 3 withdrawn features are excluded (1297 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1151 current features counted; 147 future and 3 withdrawn features are excluded (1301 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 353 | 87.2% | 88.7% | 68.0% |
+| Security | 356 | 87.3% | 88.8% | 67.7% |
 | Integrations | 118 | 79.0% | 82.2% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1645,6 +1645,42 @@ reconciling every historical review against the code):**
   name that contains a blocked pattern as a substring, so `report.json` is refused because it contains `.js`. Match
   each dot-separated name segment against the blocked list instead, keeping double extensions such as `x.js.txt`
   refused (found 2026-12-13 while building the 119.20 import builder).
+- **51.152 Release check: migrations that are quick to apply** *(shipped v3.17.899 — `scripts/check_migrations.py`
+  fails a release whose new migrations have more than 40 operations (`--max-ops`) or AddField / AlterField on a model
+  another migration of the same release creates, with file:line and a fix hint (fold the field into CreateModel, or
+  squash before the release); `--base REF` (default origin/main), `--since-last-release`, `--all`; Django's own
+  circular-relation pattern and a `# check-migrations: allow <reason>` marker are accepted; the released migrations up
+  to v3.17.898 that break a rule are listed by file and rule in `scripts/check_migrations_baseline.json` (never edited,
+  never extended); CI `.github/workflows/migration-check.yml` and `scripts/release.sh` run it)* — v3.17.898's
+  threat_exposure 0012 (262 operations, mostly AddField on tables created in the same release) kept the database
+  locked for 10+ minutes on SQLite.
+- **51.153 Migration rehearsal on a copy before applying** *(shipped v3.17.899 — `manage.py upgrade_rehearse` and
+  Rehearse on Settings -> Updates (superuser, audited, rate-limited, its own background process): the revision is
+  verified as Apply verifies it, free disk for about 2× the database is checked, the release is checked out into a
+  temporary `git worktree` and the database copied into it with SQLite's backup API inside a 0700 directory, `migrate
+  -v 2` runs there with the install's virtualenv and a one-hour limit, per-migration times and the total are stored in
+  `var/run/upgrade_rehearsal.json`, and the worktree and copy are removed in `finally`; the page shows "Expected
+  downtime about N min (rehearsed … against a copy of this database)" with the slowest migrations, or "Could not
+  rehearse" / failed / timed out with the reason, never a success it did not see. Optional "Rehearse new updates
+  automatically" after the scheduled update check, off by default)* — verified with a stand-in release in the tests;
+  not yet run against a real release on a production-size copy.
+- **51.154 Maintenance page while the database migrates** *(shipped v3.17.899 — Apply sets a flag file
+  (`var/run/maintenance.json`: time, target version, the upgrade's processes) right before `migrate` and clears it
+  when the migration finishes or fails and again in `finally`; `core.maintenance.MaintenanceModeMiddleware`, placed
+  before sessions and authentication, stats the flag at most once a second per worker and serves a self-contained
+  503 "Clientst0r is updating — back in a few minutes" page (auto-refresh 15 s) or JSON
+  `{"detail", "code": "maintenance"}` with `Retry-After: 60`, without any database query; `/health/` answers 200 with
+  `"maintenance": true`, static files are served; a flag older than 2 hours or whose processes are gone is ignored
+  and logged. Pure Django: no web server or proxy change. The Updates page keeps showing progress through it)* —
+  dependency install and collectstatic do not lock the database and stay outside the window; effective for upgrades
+  from the release that ships it.
+- **51.155 Evaluate PostgreSQL as an optional production database** *(planned — conditional, evaluation only)* —
+  adopt it only if the evaluation shows it is better for this product; SQLite stays fully supported either way
+  (standalone installs), and no code changes until then. Criteria, each measured, not assumed: migration time and
+  downtime on a production-size copy; concurrent write behaviour (sign-ins and sessions during long writes);
+  backup/restore and off-host backup parity with the SQLite path (verified pre-upgrade backups, restore tests,
+  rollback); install complexity for both install paths (`bash install.sh` and `docker compose`); a migration path
+  from existing SQLite installs with verified rollback; resource use on small hosts; test-suite compatibility.
 
 </details>
 

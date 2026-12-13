@@ -389,9 +389,13 @@ def _run(target, say, result, *, user, resume, deps_check, allow_preview, env_ex
         journal.write({**data, 'script_pid': proc.pid})
         for line in iter(proc.stdout.readline, ''):
             if line.rstrip():
+                _maintenance_marker(line, target, target_version, proc.pid)
                 say(line.rstrip())
         proc.wait()
     finally:
+        # The maintenance page is only up while the migration runs; whatever
+        # happened (failure, crash, the script killed), it comes down here.
+        _maintenance_off()
         try:
             script.unlink()
         except OSError:
@@ -420,6 +424,38 @@ def _run(target, say, result, *, user, resume, deps_check, allow_preview, env_ex
         channels.clear_cache()
     except Exception:
         logger.exception('could not clear the update-check cache')
+
+
+# Lines the update script prints around `manage.py migrate` (see
+# deploy/update_instructions.sh, Step 3/5). The maintenance flag
+# (core.maintenance, 51.154) is set right before the migration starts and
+# removed as soon as it has finished or failed: on SQLite the migration holds
+# the write lock, and every write request would otherwise wait 20 s and fail
+# with "database is locked". collectstatic and the dependency install do not
+# touch the database, so the site stays open for them.
+MAINTENANCE_ON = 'Step 3/5: Running database'
+MAINTENANCE_OFF = ('Step 3/5: Migrations completed', 'Step 4/5:', 'ERROR: Database migration failed')
+
+
+def _maintenance_marker(line, target, target_version, script_pid=None):
+    try:
+        from core import maintenance
+        if MAINTENANCE_ON in line:
+            maintenance.set_flag(target_version=target_version or getattr(target, 'version', ''),
+                                 target_ref=getattr(target, 'ref', ''),
+                                 pids=[os.getpid(), script_pid])
+        elif any(m in line for m in MAINTENANCE_OFF):
+            maintenance.clear_flag()
+    except Exception:   # the page is a courtesy; it never stops an upgrade
+        logger.exception('could not update the maintenance flag')
+
+
+def _maintenance_off():
+    try:
+        from core import maintenance
+        maintenance.clear_flag()
+    except Exception:
+        logger.exception('could not clear the maintenance flag')
 
 
 def _check_retarget(prev, stuck, new, say):

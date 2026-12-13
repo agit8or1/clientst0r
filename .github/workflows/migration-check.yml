@@ -1,0 +1,32 @@
+name: Migration check
+
+# scripts/check_migrations.py (roadmap 51.152): a release must not ship a migration with more than 40 operations, or
+# AddField / AlterField on a model created by another migration of the same release (put the field in the
+# CreateModel). On SQLite such a migration holds the database's write lock for minutes while it is applied. Released
+# migrations are never edited; the ones up to v3.17.898 that break a rule are listed in
+# scripts/check_migrations_baseline.json. Standard library only.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Migrations the next release ships (since the last release tag)
+        run: python scripts/check_migrations.py --since-last-release
+      - name: Every migration (operation limit; fields after CreateModel in the same file)
+        run: python scripts/check_migrations.py --all

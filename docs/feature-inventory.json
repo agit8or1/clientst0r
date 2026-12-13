@@ -25010,6 +25010,87 @@
    "test_evidence": [],
    "testing": "none",
    "title": "File upload type check matches whole extensions"
+  },
+  "51.152": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/check_migrations.py",
+    "scripts/check_migrations_baseline.json",
+    ".github/workflows/migration-check.yml",
+    "scripts/release.sh"
+   ],
+   "implementation_note": "ast-based, standard library only; too-many-operations (default 40) and field-after-create (AddField/AlterField on a model created in the same unreleased set; --all checks within each file); explicit per-file, per-rule baseline of migrations released up to v3.17.898.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_check_migrations.py::OperationLimitTests",
+    "core/tests/test_check_migrations.py::FieldAfterCreateTests",
+    "core/tests/test_check_migrations.py::RealTreeTests"
+   ],
+   "testing": "automated",
+   "title": "Release check: migrations that are quick to apply"
+  },
+  "51.153": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/upgrade/rehearsal.py",
+    "core/management/commands/upgrade_rehearse.py",
+    "core/views.py",
+    "templates/core/system_updates.html",
+    "core/migrations/0151_upgrade_auto_rehearse.py"
+   ],
+   "implementation_note": "Verified revision, disk check, temporary git worktree, SQLite backup-API copy in a 0700 directory, migrate -v 2 with a hard timeout, per-migration timings in var/run/upgrade_rehearsal.json, cleanup in finally; Rehearse button and optional automatic rehearsal (off by default) on Settings -> Updates.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Tested with a stand-in release; not yet run against a real release on a production-size database.",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_upgrade_rehearsal.py::RehearsalRunTests",
+    "core/tests/test_upgrade_rehearsal.py::ParseTests",
+    "core/tests/test_upgrade_rehearsal.py::RehearsalViewTests",
+    "core/tests/test_upgrade_rehearsal.py::AutoRehearseTests"
+   ],
+   "testing": "automated",
+   "title": "Migration rehearsal on a copy before applying"
+  },
+  "51.154": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/maintenance.py",
+    "templates/maintenance.html",
+    "core/upgrade/apply.py",
+    "config/settings.py"
+   ],
+   "implementation_note": "Flag file in var/run set around migrate by core.upgrade.apply (cleared on finish, failure and in finally); middleware before sessions/auth, no DB access, HTML or JSON 503 with Retry-After: 60, /health/ 200 with maintenance: true, static exempt, stale after 2 h or when the upgrade's processes are gone.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not yet observed during a real upgrade (works for upgrades from the release that ships it).",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_maintenance.py::MiddlewareTests",
+    "core/tests/test_maintenance.py::ApplySetsTheFlagTests"
+   ],
+   "testing": "automated",
+   "title": "Maintenance page while the database migrates"
+  },
+  "51.155": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned evaluation only; no code. Criteria in the roadmap item.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 planning",
+   "scope": "future",
+   "scope_reason": "Conditional: PostgreSQL is adopted only if the evaluation shows it is better for this product; SQLite remains fully supported.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Evaluate PostgreSQL as an optional production database"
   }
  },
  "schema": 1

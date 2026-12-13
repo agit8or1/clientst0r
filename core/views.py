@@ -594,7 +594,31 @@ def system_updates(request):
         'cleanup_blocked': (upgrade_state['state'] in ('running', 'unreadable')
                             or upgrade_state['needs_recovery']),
         'backup_dir': str(upgrade_journal.backup_root()),
+        'rehearsal': _rehearsal_for_page(update_info.get('target')),
+        'auto_rehearse': _auto_rehearse_setting(),
     })
+
+
+def _auto_rehearse_setting():
+    from core.models import SystemSetting
+    return bool(getattr(SystemSetting.get_settings_for_request(), 'upgrade_auto_rehearse', False))
+
+
+def _rehearsal_for_page(target):
+    """The stored rehearsal (51.153) when it is for the version on offer,
+    or the running one."""
+    try:
+        from core.upgrade import rehearsal
+        data = rehearsal.current()
+        if not data:
+            return None
+        if data.get('status') != 'running' and (not target or
+                                                 (data.get('target') or {}).get('sha') != target.get('sha')):
+            return None
+        return rehearsal.summary(data)
+    except Exception:
+        logger.exception('could not read the upgrade rehearsal')
+        return None
 
 
 @login_required
@@ -669,6 +693,82 @@ def upgrade_backup_settings(request):
                         'after': {'keep': keep, 'max_age_days': max_age}})
     messages.success(request, 'Backup retention saved. It is applied by every upgrade, by the daily '
                      'cleanup, and by "Clean up now".')
+    return redirect('core:system_updates')
+
+
+@login_required
+@user_passes_test(is_superuser)
+@require_http_methods(["POST"])
+@ratelimit(key='user', rate='20/h', method='POST', block=True)
+def upgrade_rehearse(request):
+    """Rehearse an update's migrations on a copy of this database (51.153).
+    Same permission as Apply. It runs as its own background process
+    (`manage.py upgrade_rehearse`); nothing live changes. Only a version the
+    page offers can be rehearsed."""
+    from core.upgrade import catalog as upgrade_catalog
+    from core.upgrade import journal as upgrade_journal, rehearsal
+    from core.upgrade.revision import RevisionError, Target
+    try:
+        target = Target(str(request.POST.get('kind', '')), str(request.POST.get('ref', '')),
+                        str(request.POST.get('sha', ''))).validate()
+    except RevisionError:
+        messages.error(request, 'That is not a valid revision. Reload the page.')
+        return redirect('core:system_updates')
+    info = UpdateService().check_for_updates(fetch=False)
+    offered = info.get('target') or {}
+    if (offered.get('kind'), offered.get('ref'), offered.get('sha')) == (target.kind, target.ref, target.sha):
+        target.version = offered.get('version') or ''
+    else:
+        try:
+            rows = upgrade_catalog.build(info.get('channels') or {}, check_compat=False)
+        except Exception:
+            rows = []
+        row = upgrade_catalog.find(rows, target.kind, target.ref, target.sha)
+        if row is None:
+            messages.error(request, f'{target.ref} @ {target.sha[:12]} is not among the versions '
+                           'offered now. Check for updates and try again.')
+            return redirect('core:system_updates')
+        target.version = row.get('version') or ''
+    if upgrade_journal.assess()['state'] == 'running':
+        messages.error(request, 'An upgrade is running; rehearse after it has finished.')
+        return redirect('core:system_updates')
+    try:
+        rehearsal.start_background(target, user=request.user)
+    except rehearsal.RehearsalRefused as e:
+        messages.info(request, str(e))
+        return redirect('core:system_updates')
+    except Exception as e:
+        messages.error(request, public_error(e, 'could not start the upgrade rehearsal', log=logger))
+        return redirect('core:system_updates')
+    AuditLog.objects.create(
+        action='update_rehearsal', user=request.user, username=request.user.username,
+        description=f'Upgrade rehearsal of {target.ref} @ {target.sha[:12]} started by '
+                    f'{request.user.username}',
+        extra_data={'target': target.as_dict()})
+    messages.success(request, f'Rehearsing {target.ref} on a copy of the database. It runs in the '
+                     'background and does not change anything live; reload this page in a few '
+                     'minutes for the expected downtime.')
+    return redirect('core:system_updates')
+
+
+@login_required
+@user_passes_test(is_superuser)
+@require_http_methods(["POST"])
+def upgrade_rehearsal_settings(request):
+    """Rehearse automatically when the scheduled check finds an update (off by default)."""
+    from core.models import SystemSetting
+    enabled = request.POST.get('auto_rehearse') == 'on'
+    s = SystemSetting.get_settings()
+    if s.upgrade_auto_rehearse != enabled:
+        SystemSetting.objects.filter(pk=1).update(upgrade_auto_rehearse=enabled)
+        SystemSetting.forget_request_copy()
+        AuditLog.objects.create(
+            user=request.user, username=request.user.username, action='update',
+            object_type='system_setting', object_repr='Upgrade rehearsal',
+            description=f"Automatic upgrade rehearsal {'on' if enabled else 'off'}",
+            extra_data={'before': not enabled, 'after': enabled})
+    messages.success(request, 'Saved: new updates are ' + ('rehearsed automatically on a copy of the '
+                     'database.' if enabled else 'rehearsed only when you click Rehearse.'))
     return redirect('core:system_updates')
 
 
