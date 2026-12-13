@@ -726,6 +726,10 @@ _LDAP_TEXT_FIELDS = (
 )
 
 
+def _ldap_server_set(value):
+    return {u.strip().rstrip('/').lower() for u in (value or '').replace(',', ' ').split() if u.strip()}
+
+
 def _ldap_destination_refusal(settings, post):
     """51.149: the stored bind password is only sent to the directory server
     it was saved for. Returns (error or None, changes)."""
@@ -734,6 +738,10 @@ def _ldap_destination_refusal(settings, post):
     moved = destination_changes({'ldap_server_uri': settings.ldap_server_uri}, after)
     if post.get('ldap_clear_bind_password') == 'on':
         return None, moved   # nothing stored is reused
+    # The field holds a list of servers. Removing or reordering saved servers sends the
+    # password nowhere new; only a server that is not already saved needs it re-entered.
+    if moved and _ldap_server_set(after.get('ldap_server_uri', '')) <= _ldap_server_set(settings.ldap_server_uri):
+        return None, moved
     if secrets_to_reenter(moved, {'ldap_bind_password': post.get('ldap_bind_password', '')},
                           {'ldap_bind_password': bool(settings.ldap_bind_password)}):
         return 'LDAP bind password: ' + REENTER_MESSAGE, moved
@@ -776,10 +784,13 @@ def settings_directory_ldap_test(request):
     draft = SystemSetting.objects.get(pk=saved.pk)
     # Never a typed server with the saved bind password (51.149).
     refusal, _moved = _ldap_destination_refusal(draft, request.POST)
-    if refusal:
-        return JsonResponse({'ok': False, 'message': refusal, 'steps': [], 'warnings': []})
     _apply_ldap_post(draft, request.POST)
     cfg = config_from_settings(draft)
+    if refusal:
+        # Report settings that are wrong anyway first (no connection is made for either).
+        errors, warnings = cfg.validate()
+        message = ('Fix these settings first: ' + ' '.join(errors)) if errors else refusal
+        return JsonResponse({'ok': False, 'message': message, 'steps': [], 'warnings': warnings})
     result = check_ldap_connection(cfg, username=request.POST.get('test_username', ''))
     try:
         from audit.models import AuditLog

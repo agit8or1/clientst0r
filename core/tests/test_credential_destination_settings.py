@@ -122,6 +122,18 @@ class LdapDestinationTests(_Admin):
         s = SystemSetting.objects.get(pk=1)
         self.assertEqual((s.ldap_server_uri, s.ldap_bind_password), ('ldaps://dc1.example.com', SECRET))
 
+    def test_adding_a_server_to_the_list_needs_the_password_but_removing_one_does_not(self):
+        s = SystemSetting.get_settings()
+        s.ldap_server_uri = 'ldaps://dc1.example.com ldaps://dc2.example.com'
+        s.save()
+        self.c.post(reverse('core:settings_directory'),
+                    self._data(ldap_server_uri='ldaps://dc1.example.com ldap://capture.example.net'))
+        s.refresh_from_db()
+        self.assertEqual(s.ldap_server_uri, 'ldaps://dc1.example.com ldaps://dc2.example.com')
+        self.c.post(reverse('core:settings_directory'), self._data(ldap_server_uri='ldaps://dc2.example.com'))
+        s.refresh_from_db()
+        self.assertEqual((s.ldap_server_uri, s.ldap_bind_password), ('ldaps://dc2.example.com', SECRET))
+
     def test_connection_test_never_uses_the_stored_password_with_a_typed_server(self):
         with mock.patch('accounts.ldap_backend.check_ldap_connection') as check:
             r = self.c.post(reverse('core:settings_directory_ldap_test'),
