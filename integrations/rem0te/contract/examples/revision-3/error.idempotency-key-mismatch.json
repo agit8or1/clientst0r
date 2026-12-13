@@ -1,0 +1,45 @@
+{
+  "name": "error.idempotency-key-mismatch",
+  "description": "P9: an Idempotency-Key header must equal the body's idempotency_key; a different one is 400 and nothing is recorded.",
+  "direction": "clientst0r_to_rem0te",
+  "request": {
+    "method": "POST",
+    "path": "/api/integration/v1/diagnostics/requests",
+    "headers": {
+      "content-type": "application/json",
+      "rem0te-key-id": "clientst0r-example/req-1",
+      "rem0te-timestamp": "1796817607",
+      "rem0te-nonce": "r3-example-nonce-0011",
+      "rem0te-signature": "Xk5FfppCkjT9bNwY_pnsfZx6bFNC_YiJONqZnmOJSIbCwiKb2FAUMCjrtMh5slR9NsMMzJNHMclwp8f46ak_Cw",
+      "idempotency-key": "cs-r3-diag-9999",
+      "rem0te-delegation": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbC0xIiwidHlwIjoicmVtMHRlLWRlbGVnYXRpb24rand0In0.eyJpc3MiOiJjbGllbnRzdDByLWV4YW1wbGUiLCJhdWQiOiJyZW0wdGU6ZXhhbXBsZSIsInN1YiI6ImNzLXRpbmEiLCJvcmciOiJvcmctYWNtZS1yMyIsInNjb3BlIjoiZGlhZ25vc3RpY3M6cmVhZCIsImlhdCI6MTc5NjgxNzYwNywiZXhwIjoxNzk2ODE3NzI3LCJqdGkiOiJyM2V4YW1wbGVqdGkwMDAwMDAwMDAwMDAwMDAwMDAwNyIsInJlcV9zaGEyNTYiOiIzMmJiZDE0NTA0NDliNWEwZjg0NTA4MjdlMjVmYzNhODFmOGMwZGI1ZWEwODJhYjBlMGYzNjNhMzdmMjQ1NWYzIn0.w4D-AhWsishM2izUxlIDZCJF3EhcIWDTjDH1wnc9bHphlixEs7ZPoduyXvF8h7mXmpCW80DERP0ASCp8r5WoBQ"
+    },
+    "body": {
+      "contract": "ticket-rmm-v1",
+      "request_id": "7d1c5b8e-3f0a-4c2b-9e61-2a4f8d0c1b02",
+      "idempotency_key": "cs-r3-diag-0002",
+      "organization_id": "org-acme-r3",
+      "technician_id": "cs-tina",
+      "ticket": {
+        "id": "T-r3-42",
+        "ref": "#42",
+        "revision": 3
+      },
+      "rem0te_endpoint_id": "cmr3example0000endpoint01",
+      "diagnostic": "disk_space",
+      "max_result_bytes": 4096
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "error": {
+        "code": "IDEMPOTENCY_KEY_MISMATCH",
+        "message": "Idempotency-Key does not equal the body's idempotency_key"
+      }
+    }
+  }
+}

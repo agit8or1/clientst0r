@@ -313,7 +313,9 @@ class ProposedFeaturesInactiveTests(SecurityBase):
         r = Client().get('/api/integration/v1/capabilities')
         self.assertEqual(r.status_code, 404)
         self.assertNotIn(b'security_findings_v1', r.content)
-        self.assertEqual(pairing.IMPLEMENTED_REVISION, 2)
+        # Revision 3 is agreed and implemented (51.110); revisions 4-8 (P11-P18,
+        # security_findings_v1 among them) are proposals and are not.
+        self.assertEqual(pairing.IMPLEMENTED_REVISION, 3)
 
     def test_mixed_envelope_is_refused(self):
         ev = self.fake.alert_event(self.org(self.conn_a), 1)

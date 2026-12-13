@@ -12,7 +12,7 @@ Status:
 | Rem0te pairing — Ed25519 (see *Rem0te* below) | in progress, unreleased | implemented in rem0te 0.29.0 |
 | Analysis jobs + inference gateway (56.1–56.4) | implemented (v3.17.646); Rem0te job flow in progress, unreleased | implemented in rem0te |
 | Alerts → tickets, ticket link back | in progress, unreleased | implemented in rem0te 0.29.0 |
-| Handoffs, read-only diagnostics, remote launch (56.5) | implemented (v3.17.658) | not in rem0te's contract |
+| Handoffs, read-only diagnostics, remote launch (56.5) | implemented (v3.17.658) for HMAC RMMs; not used with Rem0te yet | in rem0te's contract revision 3 (0.158+) |
 | Fix referral + signed status (56.6) | implemented (v3.17.658); Rem0te action proposals in progress, unreleased | rem0te approves and runs (0.26+) |
 
 The HMAC parts below have been tested against a test processor (a fixture that plays the RMM —
@@ -25,9 +25,26 @@ run against a real Rem0te (`scripts/e2e/cross_peer/`, CI: `.github/workflows/cro
 Rem0te owns its revision of this contract and authenticates Clientst0r **only** with Ed25519 signatures; a
 Rem0te connection never uses the HMAC secrets described below and Clientst0r never falls back to them. The
 contract is vendored verbatim in `integrations/rem0te/contract/` and pinned in `PIN.json` (contract
-`ticket-rmm-v1`, rem0te 0.29.0, commit `1bff01a4a3b52fd745e001352e0c417909199aeb`). Check pairing refuses a
-Rem0te that reports a different contract, a release older than the pin, or signing keys other than the ones
-configured on the connection; a newer release is accepted with a warning.
+`ticket-rmm-v1` revision 3, copied from rem0te 0.194.3, commit `ec74c65cdbc72d6e75b9ae34cb1c1d82ca80ebfa`;
+`rev2/` and `rev1/` keep the older copies of the schemas later revisions changed). Check pairing refuses a
+Rem0te that reports a different contract, a release older than 0.26.0, or signing keys other than the ones
+configured on the connection; a release outside the tested ones is accepted with a warning.
+
+### Contract revisions (supported: 1–3)
+
+Rem0te reports its revision in `/capabilities` (`contract_revision`, absent = 1). Clientst0r uses the lower of
+that and the newest revision it implements (3), shown on the connection's checklist as "uses revision N".
+
+| Revision | Rem0te | What Clientst0r does |
+|---|---|---|
+| 1 | 0.26–0.29 | Jobs, action proposals, alerts and ticket links. The organization mapping is probed through the alert feed |
+| 2 | 0.30–0.157 | Adds the organization → business binding (checked against the inventory API key's business), containment pauses and patch summaries on REBOOT_PENDING alerts |
+| 3 | 0.158+ | Validated strictly. Rem0te's `capabilities` list narrows what Clientst0r offers: analysis and catalog actions only when Rem0te lists them (an absent list leaves `features` to decide). Job and action-proposal requests carry an `Idempotency-Key` header equal to the body's key. The new revision-3 routes (diagnostics, fixes, remote launch, handoffs, computer summary) are not called yet, so handoff, read-only diagnostics and remote launch are not offered for Rem0te |
+| newer | — | Accepted with a warning and used as revision 3: fields Clientst0r does not know are tolerated in what Rem0te sends (logged by path, never by value) and never used. A document that does not match revision 3 is refused (`CONTRACT_MISMATCH`) |
+
+A document that reports an older revision but carries a newer revision's fields is refused. The cross-peer suite
+runs against Rem0te 0.68.0 (revision 2) and 0.194.3 (revision 3) on every change to the integration, and against
+Rem0te `main` daily (`.github/workflows/cross-peer-e2e.yml`, legs from `PIN.json` `tested_releases`).
 
 What Clientst0r implements (`integrations/rem0te/`):
 

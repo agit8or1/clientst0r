@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.6%** | 1055 complete, 6 substantial, 9 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.6%** | 1064 of 1090 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **81.9%** | 893 of 1090 features implemented, tested and without a known gap |
+| **Development completion** | **97.4%** | 1058 complete, 6 substantial, 9 partial, 0 early, 22 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.4%** | 1067 of 1095 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **81.6%** | 893 of 1095 features implemented, tested and without a known gap |
 
-1090 current features counted; 146 future and 3 withdrawn features are excluded (1239 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1095 current features counted; 146 future and 3 withdrawn features are excluded (1244 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 295 | 92.5% | 93.2% | 75.6% |
+| Security | 300 | 92.0% | 92.7% | 74.3% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1611,6 +1611,11 @@ reconciling every historical review against the code):**
   everyday records); a URL-pattern walk checks every key endpoint declares a resource or is refused)* — existing
   unrestricted keys move to granular scopes through a reviewed, audited workflow instead of a silent revoke, with
   an optional retirement date.
+- **51.110 Rem0te contract ticket-rmm-v1 revision 3 understood and validated (revisions 1–3 supported)** *(shipped v3.17.NEXT — the scheduled cross-peer leg against Rem0te main failed because Rem0te reports revision 3 since 0.158 while Clientst0r implemented 2 and only tolerated revision 3's fields. The contract is copied from Rem0te 0.194.3 (revision 3; identical to 0.158.0) with `rev2/` keeping the revision-2 capabilities schema; a peer is validated against the revision it reports first, so revision-2 peers are checked exactly as before and a revision-3 document strictly; a document claiming an older revision with newer fields, or a newer peer that does not match revision 3, is refused (`CONTRACT_MISMATCH`), never crashed; a peer above revision 3 is used as revision 3 with a warning. `integrations/rem0te/schema.py`, `pairing.py`, `contract/PIN.json`)*
+- **51.111 Capability negotiation with revision-3 Rem0te peers** *(shipped v3.17.NEXT — `negotiated_revision` = the lower of Rem0te's revision and 3, kept through an outage; with revision 3 Clientst0r offers analysis and catalog actions only when Rem0te's `capabilities` list includes them (no list, or a check stored before upgrading = `features` decide, as in revision 2); handoff, read-only diagnostics and remote launch stay unoffered for Rem0te because Clientst0r does not call the revision-3 routes yet; job and action-proposal POSTs carry `Idempotency-Key` equal to the body key for revision-3 peers only, with wording for `IDEMPOTENCY_KEY_MISMATCH` and `REQUEST_ID_CONFLICT`. The in-process fake Rem0te speaks revisions 2 and 3)*
+- **51.112 Cross-peer matrix: revision-2 baseline, revision-3 latest, Rem0te main** *(shipped v3.17.NEXT — `PIN.json` `tested_releases`: baseline 0.68.0 (revision 2), latest 0.194.3 (revision 3, the vendored contract), main non-blocking; each leg passes the revision its Rem0te must report (`EXPECT_CONTRACT_REVISION`), s1 keeps the revision-2 check for the baseline and checks negotiation, strict validation and offered capabilities for revision 3 and for whatever main reports. Recorded in `INTEGRATION_COORDINATION.md` §16)*
+- **51.113 Use Rem0te's revision-3 routes from the ticket panel** *(planned)* — diagnostics (P2/P3), fix referrals (P4/P5), remote launch links (P6), handoffs (P7) and the computer summary (P10) are in Rem0te 0.158+ and vendored, but Clientst0r does not call them, so those actions are not offered for Rem0te. Build each behind the negotiated revision and Rem0te's `capabilities` list, with signed-event handling and a cross-peer scenario first. Found while fixing 51.110.
+- **51.114 Analysis availability honours what Rem0te offers** *(planned)* — the ticket analysis button is offered for any compatible Rem0te pairing; it does not check `features.ticket_analysis` (any revision) or `analysis.jobs` (revision 3), so a Rem0te that does not offer analysis refuses the job after it is sent. Gate availability on `pairing.advertised()`. Kept separate so revision-2 behaviour is unchanged in 51.111. Found while fixing 51.111.
 - **51.95 Vulnerability remediation tickets and the Threat & Exposure export stay within the customer** *(shipped v3.17.NEXT — `Vulnerability.create_remediation_ticket` lists only the target customer's affected assets (a global vulnerability matched assets at every customer and named them, with their customer, in one customer's ticket) and returns the open ticket for the same vulnerability and customer instead of creating another; the Threat & Exposure dashboard CSV export writes through `core.csv_safe`, so user-entered names cannot inject spreadsheet formulas. Found by the Phase 119 audit)*
 
 </details>

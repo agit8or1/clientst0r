@@ -94,6 +94,53 @@
       ],
       "additionalProperties": false
     },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "analysis.jobs",
+          "rmm_handoff",
+          "diagnostics_readonly",
+          "remote_view",
+          "remote_control",
+          "signed_actions"
+        ]
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "device_classes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "windows"
+              ]
+            }
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "description",
+          "device_classes"
+        ],
+        "additionalProperties": false
+      }
+    },
     "model_profiles": {
       "type": "array",
       "items": {
