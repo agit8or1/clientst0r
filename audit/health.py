@@ -129,22 +129,25 @@ def _maybe_alert(operation, required, exc):
             + 'Check the database (disk space, locks, permissions) and the application log.\n\n'
               'You will not get another of these e-mails from this server process for 30 minutes.')
 
-    def run():
+    def run(own_thread=True):
         try:
             from core.superuser_alerts import email_superusers
             email_superusers(subject, body, log_prefix='audit_health')
         except Exception:
             logger.exception('Audit degradation alert e-mail failed')
         finally:
-            try:
-                from django.db import connection
-                connection.close()
-            except Exception:  # pragma: no cover
-                pass
+            # Only the alert thread's own connection is closed; when run inline (tests)
+            # the connection belongs to the caller and must stay open.
+            if own_thread:
+                try:
+                    from django.db import connection
+                    connection.close()
+                except Exception:  # pragma: no cover
+                    pass
 
     from django.conf import settings
     if getattr(settings, 'AUDIT_ALERT_SYNC', False):  # tests
-        run()
+        run(own_thread=False)
     else:
         threading.Thread(target=run, name='audit-health-alert', daemon=True).start()
 

@@ -315,6 +315,21 @@ class GenerationTests(_Fixtures):
         self.assertEqual(generation.current_generation(req), g0)
         self.assertEqual(generation.current_generation(req, fresh=True), g0 + 1)
 
+    def test_snapshot_read_in_a_rolled_back_transaction_is_never_served_later(self):
+        # A transaction activates a lockdown, reads the snapshot (generation N+1) and rolls back.
+        # A later committed change reuses N+1: the rolled-back lockdown must not appear.
+        policy_state.clear_snapshot_cache()
+        try:
+            with transaction.atomic():
+                VaultLockdown.objects.create(scope='install')
+                self.assertTrue(policy_state.is_locked_down(user=self.alice, channel='web'))
+                raise RuntimeError('abort')
+        except RuntimeError:
+            pass
+        generation.bump_policy_generation()  # an unrelated committed change, same number
+        self.assertFalse(VaultLockdown.objects.exists())
+        self.assertFalse(policy_state.is_locked_down(user=self.alice, channel='web'))
+
     def test_one_query_per_request_when_nothing_changed(self):
         class Req:
             pass

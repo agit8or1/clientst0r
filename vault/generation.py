@@ -39,6 +39,20 @@ def _alias(using):
 
 # --- policy generation -------------------------------------------------------------
 
+def mark_state_written(using=None) -> None:
+    """Note that the open transaction(s) changed vault security state. A
+    snapshot read while any of them is open may hold rows that never commit,
+    so it is not cached (vault.policy_state.snapshot)."""
+    from django.db import connections
+    for block in connections[_alias(using)].atomic_blocks:
+        block._vault_state_written = True
+
+
+def state_written_in_open_transaction(using=None) -> bool:
+    from django.db import connections
+    return any(getattr(b, '_vault_state_written', False) for b in connections[_alias(using)].atomic_blocks)
+
+
 def bump_policy_generation(using=None) -> None:
     """Advance the policy generation by one (inside the caller's transaction).
 
@@ -47,6 +61,7 @@ def bump_policy_generation(using=None) -> None:
     from .models_security import VaultPolicyGeneration
     alias = _alias(using)
     manager = VaultPolicyGeneration.objects.db_manager(alias)
+    mark_state_written(alias)
     with transaction.atomic(using=alias):
         if manager.filter(pk=1).update(value=F('value') + 1):
             return
