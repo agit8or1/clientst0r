@@ -48,6 +48,9 @@ class AdapterRun(CustomerScoped):
     observations = models.PositiveIntegerField(default=0, help_text='New observations appended.')
     sources = models.JSONField(default=list, blank=True,
                                help_text='[{name, at (ISO), connected, stale, note}] at the time of the run.')
+    # 119.5: the inventory writers' incremental stamp (source row counts and latest sync times); a run with an
+    # unchanged stamp writes nothing.
+    checkpoint = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ['organization', 'adapter_key']

@@ -23828,16 +23828,41 @@
    "title": "Capability registry, connector interface and safe outbound client"
   },
   "119.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/inventory/__init__.py",
+    "threat_exposure/inventory/writer.py",
+    "threat_exposure/inventory/collectors.py",
+    "threat_exposure/inventory/identity.py",
+    "threat_exposure/inventory/ownership.py",
+    "threat_exposure/inventory/conflicts.py",
+    "threat_exposure/inventory/runner.py",
+    "threat_exposure/inventory/queries.py",
+    "threat_exposure/inventory/manual.py",
+    "threat_exposure/migrations/0015_inventory.py",
+    "threat_exposure/views_inventory.py",
+    "threat_exposure/urls_inventory.py",
+    "templates/threat_exposure/inventory/overview.html",
+    "templates/threat_exposure/inventory/customer.html",
+    "templates/threat_exposure/inventory/product.html",
+    "templates/threat_exposure/inventory/assets.html"
+   ],
+   "implementation_note": "substantial — inventory writers over stored data (documented assets, external services, business applications, cloud services, RMM devices and software, device management devices and apps, network controllers, network configuration firmware); catalog resolution where fuzzy never confirms and unmatched strings go to the review queue; append-only batched writer with flat query count; strong-key asset consolidation never across customers; ownership review queue; version conflicts with verification tasks; held (disconnected) sources kept and stale; incremental ti_inventory runner with per-source switches; manual facts; four pages. Patch / protection facts, backup versions and Intune apps are 119.24, firewall APIs 119.25, Rem0te software 119.26, queue UI 119.16.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "readiness_gap": "Per-device patch and protection facts (119.24) and queue UI (119.16) pending; not verified by hand in a browser; nothing live tested against a vendor (fixture data only).",
+   "reviewed": "2026-12-13 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_inventory.py::WriterTests",
+    "threat_exposure/tests/test_ti_inventory.py::IdentityTests",
+    "threat_exposure/tests/test_ti_inventory.py::RunnerTests",
+    "threat_exposure/tests/test_ti_inventory.py::ManualTests",
+    "threat_exposure/tests/test_ti_inventory.py::PageTests",
+    "threat_exposure/tests/test_ti_inventory.py::OwnershipTests",
+    "core/tests/test_page_budgets.py::ThreatInventoryBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Unified technology inventory from internal records and existing integrations"
   },
   "119.6": {
@@ -23911,7 +23936,6 @@
    "testing": "automated",
    "title": "Advisory processing, multi-source merge and revision history"
   },
-
   "119.10": {
    "implementation": "not_started",
    "implementation_evidence": [],

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Technology inventory · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/inventory/_nav.html" with tab="products" %}
+{% page_header title="Technology inventory" icon="fas fa-microchip" %}
+{% ph_subtitle %}{{ org.name }} · the products, versions, firmware and operating systems this customer runs, from its documentation and every connected integration. Only stored records are read; nothing is scanned or probed.{% end_ph_subtitle %}
+{% endpage_header %}
+
+<div class="row g-2 mb-3 small" aria-label="Inventory summary">
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="text-muted">Current observations</div><div class="fs-5">{{ summary.total }}</div><div class="text-muted">{{ summary.identified }} identified · {{ summary.unidentified }} not in the catalog</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="text-muted">Consolidated assets</div><div class="fs-5">{{ summary.identities }}</div><div class="text-muted">{{ summary.multi_source }} reported by several sources{% if summary.identities_review %} · {{ summary.identities_review }} need review{% endif %}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="text-muted">Stale</div><div class="fs-5">{{ summary.stale }}</div><div class="text-muted">past their freshness period; not current</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="text-muted">Conflicting</div><div class="fs-5">{{ summary.conflicting }}</div><div class="text-muted">sources disagree on a version</div></div></div></div>
+</div>
+
+{% if summary.missing_firmware or summary.missing_patch or not summary.total %}
+<div class="alert alert-warning small" role="status">
+  <strong>Missing information.</strong>
+  {% if not summary.total %}No technology is recorded for this customer yet. Document assets and services, connect an integration, or add a product below; until then nothing can be matched and nothing reads as unaffected.{% endif %}
+  {% if summary.missing_firmware %}{{ summary.missing_firmware }} network device{{ summary.missing_firmware|pluralize }} without a recorded firmware version (version unknown, never current).{% endif %}
+  {% if summary.missing_patch %}{{ summary.missing_patch }} asset{{ summary.missing_patch|pluralize }} without patch information (patch status unknown, never patched).{% endif %}
+</div>
+{% endif %}
+
+{% if summary.conflict_tasks %}
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Version conflicts to verify</h2></div>
+  <ul class="list-group list-group-flush small">{% for t in summary.conflict_tasks %}<li class="list-group-item"><strong>{{ t.title }}</strong><div class="text-muted">{{ t.detail|linebreaksbr }}</div></li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% include "threat_exposure/inventory/_sources.html" %}
+
+<form method="get" class="row g-2 align-items-end mb-2 small" aria-label="Filter the inventory">
+  <div class="col-sm-3"><label class="form-label" for="f-q">Search</label><input class="form-control form-control-sm" id="f-q" name="q" value="{{ q }}" maxlength="100"></div>
+  <div class="col-sm-2"><label class="form-label" for="f-kind">Kind</label><select class="form-select form-select-sm" id="f-kind" name="kind"><option value="">Every kind</option>{% for k, l in kinds %}<option value="{{ k }}"{% if kind == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-sm-3"><label class="form-label" for="f-source">Source</label><select class="form-select form-select-sm" id="f-source" name="source"><option value="">Every source</option>{% for w in writers %}<option value="{{ w.key }}"{% if source == w.key %} selected{% endif %}>{{ w.label }}</option>{% endfor %}<option value="manual"{% if source == 'manual' %} selected{% endif %}>Added by a technician</option></select></div>
+  <div class="col-sm-2"><label class="form-label" for="f-state">State</label><select class="form-select form-select-sm" id="f-state" name="state"><option value="">Any</option>{% for k, l in states %}<option value="{{ k }}"{% if state == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-sm-2"><button class="btn btn-sm btn-outline-secondary" type="submit">Filter</button></div>
+</form>
+
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Identified products</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Catalog products found at this customer, {{ page.paginator.count }} listed</caption>
+    <thead><tr><th scope="col">Product</th><th scope="col">Assets</th><th scope="col">Versions</th><th scope="col">Sources</th><th scope="col">State</th><th scope="col">Last observed</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_inventory_product' org.pk r.product %}">{{ r.product__name }}</a><div class="text-muted">{{ r.product__manufacturer__name }}</div></th>
+      <td>{{ r.assets }}<span class="text-muted"> ({{ r.n }} observation{{ r.n|pluralize }})</span></td>
+      <td>{{ r.versions }}</td>
+      <td>{{ r.sources }}</td>
+      <td>{% if r.stale %}<span class="ui-badge ui-badge--warn">{{ r.stale }} stale</span> {% endif %}{% if r.conflicting %}<span class="ui-badge ui-badge--danger">{{ r.conflicting }} conflicting</span>{% endif %}{% if not r.stale and not r.conflicting %}<span class="ui-badge ui-badge--neutral">Current</span>{% endif %}</td>
+      <td>{{ r.last|date:"Y-m-d" }}</td>
+    </tr>{% empty %}<tr><td colspan="6">{% include "core/_empty_state.html" with compact=True title="No identified products" text="Products appear here once the scheduled inventory run has read this customer's records and the catalog recognises them. Strings the catalog does not know are listed below and go to the catalog review queue." %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% include "threat_exposure/intel/_pages.html" %}
+
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Not identified by the catalog</h2></div>
+  <div class="card-body small text-muted pb-0">These strings are kept as reported and sent to the catalog review queue. A similar-looking catalog product is only a suggestion: it never confirms which product is installed.</div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Reported products the catalog does not identify</caption>
+    <thead><tr><th scope="col">Reported product</th><th scope="col">Manufacturer</th><th scope="col">Kind</th><th scope="col">Why</th><th scope="col">Observations</th></tr></thead>
+    <tbody>{% for u in unidentified %}<tr><th scope="row" class="fw-normal">{{ u.product_reported }}</th><td>{{ u.vendor_reported|default:"—" }}</td><td>{{ u.kind }}</td><td>{% if u.match_basis == 'fuzzy' %}Suggestion only{% elif u.match_basis == 'ambiguous' %}Ambiguous name{% else %}Not in the catalog{% endif %}</td><td>{{ u.n }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">Nothing unidentified.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+
+{% if can_edit %}
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Add missing information</h2></div>
+  <div class="card-body small">
+    <p class="text-muted">Manual documentation is a first-class source. What you add here is resolved through the catalog, counts as current for the module's default freshness period and can be verified or removed later (removal keeps the history).</p>
+    <form method="post" action="{% url 'threat_exposure:ti_inventory_add' org.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+      <div class="col-sm-2"><label class="form-label" for="id_kind">Kind</label><select class="form-select form-select-sm" id="id_kind" name="kind">{% for k, l in form.fields.kind.choices %}<option value="{{ k }}"{% if k == 'software' %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-sm-2"><label class="form-label" for="id_vendor">Manufacturer</label><input class="form-control form-control-sm" id="id_vendor" name="vendor" maxlength="200"></div>
+      <div class="col-sm-3"><label class="form-label" for="id_product">Product</label><input class="form-control form-control-sm" id="id_product" name="product" maxlength="300" required></div>
+      <div class="col-sm-1"><label class="form-label" for="id_version">Version</label><input class="form-control form-control-sm" id="id_version" name="version" maxlength="120"></div>
+      <div class="col-sm-2"><label class="form-label" for="id_asset">Asset</label>{{ form.asset }}</div>
+      <div class="col-sm-2"><label class="form-label" for="id_subject_label">Or what it runs on</label><input class="form-control form-control-sm" id="id_subject_label" name="subject_label" maxlength="200"></div>
+      <div class="col-12"><button class="btn btn-sm btn-outline-primary" type="submit">Add</button></div>
+    </form>
+    {% if manual_rows %}<h3 class="h6 mt-3">Added by technicians</h3><ul class="list-unstyled mb-0">{% for o in manual_rows %}<li class="mb-1">{{ o.product.name|default:o.product_reported }} {{ o.version_reported }} <span class="text-muted">on {{ o.asset.name|default:o.subject_label }} · {{ o.source_label }} · {{ o.observed_at|date:"Y-m-d" }}</span>
+      <form method="post" action="{% url 'threat_exposure:ti_inventory_observation' org.pk o.pk 'remove' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-link p-0 ms-2" type="submit">Remove</button></form></li>{% endfor %}</ul>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

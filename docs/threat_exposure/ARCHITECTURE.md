@@ -1290,3 +1290,85 @@ not the reverse (a stored advisory's alias list naming a new record id); multi-C
 matches on their first CVE's threat only, and only the first affected product feeds the 118.25 string fields,
 until 119.10 matches on `AdvisoryAffected` per threat. Rebuilt `AdvisoryAffected` rows keep a catalog product
 already set on the row describing the same vendor, product, CPE and purl.
+
+## 26. Unified technology inventory (119.5)
+
+`threat_exposure/inventory/` turns what Clientst0r already stores into customer-scoped `InventoryObservation`
+rows (119.2 table): which product and version, on which asset, service or device, from which source. Pages
+`views_inventory.py` / `urls_inventory.py` / `templates/threat_exposure/inventory/`; migration `0015_inventory`
+(`InventoryObservation.match_basis`, `source_label`; `AdapterRun.checkpoint`). No outside call, no scanning, no
+new dependency.
+
+### 26.1 Writers (`inventory/collectors.py`)
+
+| Writer key | Reads | Facts | Freshness |
+|---|---|---|---|
+| `assets` | `assets.Asset` (documentation) | OS, hardware model, firmware | last edit + module default freshness (audit G2) |
+| `external_services` | T&E `ExternalService` (not archived) | application and version, OS | as above |
+| `business_apps` | Customer 360 `BusinessApplication` (one row per server asset) | application and version | as above |
+| `cloud_services` | Customer 360 `CloudService` | cloud platform in use | as above |
+| `rmm` | `RMMDevice` (resolved owner only) and `RMMSoftware` of every RMM connection | OS, hardware, software | connection's last sync + 7 days |
+| `mdm` | `MdmDevice` (mapped customer, not removed) and its `apps` | OS, hardware, apps | last sync + 14 days |
+| `network_controllers` | `NetworkAssetLink` (UniFi, Omada, Grandstream) | hardware, firmware (empty = version unknown) | last sync + 7 days |
+| `netconfig` | `netconfig.BackupTarget` + latest `ConfigBackup.firmware_version` | network OS / firmware | last success + max(7 days, 3 × cadence) |
+
+Observations use the existing vocabulary: documented records `clientst0r_record`, synchronized data `integration`,
+technician-added facts `manual`, generic imports (119.20) `import`. A connection that is inactive or whose last
+sync failed (an expired NinjaOne token, audit G5; a failing configuration collection) is **held**: the writer
+neither collects nor retires its rows; they stay current as evidence with `fresh_until` clamped to now, so they read
+stale, never current, never "not affected" (spec 7). Every writer returns per-connection health lines (name, last
+successful sync, connected, stale, note) stored on `AdapterRun` (`inventory.<writer>`, the 118.24 health line).
+
+### 26.2 The writer (`inventory/writer.py`)
+
+`apply(org_id, writer_key, items, hold_connections=, index=, identity_map=)` is the single writer. Rows are keyed by
+(customer, writer, source record, kind, fingerprint) (software fingerprint = vendor and name, plus the version when
+one device reports several installs). Product strings go through `catalog.resolver.resolve_many` (one in-memory
+index): only a deterministic catalog match sets `product` (`match_basis='exact'`); a fuzzy suggestion or an
+ambiguous name leaves it empty, caps the confidence at 40 and is sent to `review.record_unmatched` (only for new or
+changed rows, so a steady inventory does not inflate the queue). New key → new row; changed facts → new row that
+supersedes the old (`is_current=False`, `superseded_by`); unchanged facts → freshness and link fields refreshed in
+place; facts no longer reported → retired (kept). Values are one line, credential-like text redacted, truncated.
+An item of another customer raises. Query count: one read of the current rows plus a fixed number of bulk
+statements per 500 rows (`WriterTests.test_query_count_is_flat`).
+
+### 26.3 Consolidation, ownership, conflicts
+
+* `identity.consolidate` groups a customer's documented assets, RMM devices and MDM devices into `AssetIdentity`
+  rows with one `AssetIdentityLink` per record, on strong keys only: integration links (same customer), serial
+  (placeholders ignored), hardware UUID, MAC (multicast, zero and locally administered ignored), Intune id. Never IP
+  or host name, never across customers. Identities keep their id across runs; two documented assets in one group →
+  "needs review"; an identity without records → retired.
+* `ownership.sync` opens one `OwnershipReview` per RMM device that is unresolved / moved / without a customer and per
+  unmapped MDM device; they write nothing for any customer. The decision stays on the integration's device page;
+  the review closes (with the customer) when the device is resolved there or removed.
+* `conflicts.detect`: fresh current rows of one catalog product on one identity from two writers whose versions are
+  neither equal nor one a less precise form of the other (compared under the product's version scheme) are marked
+  `conflicting`, both kept, with one open `VerificationTask` (`inventory_version_conflict`, the sources and versions
+  in the detail). A technician-verified row settles the group; agreement returns the rows to unverified and closes
+  the task.
+
+### 26.4 Runner and pages
+
+`ti_inventory` (`jobs.TI_RUNNERS`, `inventory/runner.run`; idle unless the module, "Threat intelligence" and
+"Customer impact assessment" are on): ownership sync; per writer one or two aggregate stamp queries for every
+customer; a (customer, writer) whose stamp, the catalog stamp and the documentation freshness are unchanged since
+its last successful run is skipped (`--full` ignores the stamps, `--customer` limits); when an identity writer
+changes, all identity writers of that customer run so consolidation sees every source; each writer in its own
+savepoint. A writer switched off by `AdapterSetting` (`inventory.<writer>`) writes nothing and its rows age into
+stale. "Refresh now" only queues the scheduled task.
+
+| Page | URL | Permission |
+|---|---|---|
+| All customers (counts, stale, conflicts, source state; writer switches; ownership reviews) | `/threat-exposure/intel/inventory/` | `threat_view_details` at a customer (counts limited to them); switches and reviews `threat_manage_integrations` for every customer; Refresh `threat_run_sync` for every customer |
+| Customer inventory (summary, gaps: missing firmware / patch information, conflicts, sources, products, unidentified strings, add a fact) | `/threat-exposure/<customer>/intel/inventory/` | `threat_view_details`; adding, verifying, removing a manual fact `threat_manage_evidence` (audited) |
+| Consolidated assets | `.../intel/inventory/assets/` | `threat_view_details`; serials and MACs need `threat_view_sensitive` |
+| Product drill-down (observations, versions, history, lifecycle) | `.../intel/inventory/product/<id>/` | `threat_view_details` |
+
+All 404 while the module, "Threat intelligence" or "Customer impact assessment" is off (data kept). Budgets:
+`core.tests.test_page_budgets.ThreatInventoryBudgetTests`.
+
+Remaining (other ids): per-device patch and protection facts, backup server versions and Intune detected apps
+(119.24, `inventory/writers_security.py`); parsed firewall policy and firewall management APIs (119.25); Rem0te
+software inventory (119.26, contract-gated); ownership and verification queue UI (119.16); 119.10 replaces
+118.25's `intel.inventory()` with a read of current rows.

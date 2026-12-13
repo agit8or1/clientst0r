@@ -1,0 +1,3 @@
+{# 119.5 freshness of one observation `o` at `now`: stale is never shown as current. #}
+{% if o.fresh_until and o.fresh_until <= now %}<span class="ui-badge ui-badge--warn">Stale since {{ o.fresh_until|date:"Y-m-d" }}</span>{% elif o.fresh_until %}<span class="ui-badge ui-badge--neutral">Current until {{ o.fresh_until|date:"Y-m-d" }}</span>{% else %}<span class="ui-badge ui-badge--neutral">No freshness limit</span>{% endif %}
+{% if o.verification == 'conflicting' %}<span class="ui-badge ui-badge--danger">Sources disagree</span>{% elif o.verification == 'technician_verified' %}<span class="ui-badge ui-badge--success">Verified{% if o.verified_by %} by {{ o.verified_by.get_username }}{% endif %}</span>{% endif %}

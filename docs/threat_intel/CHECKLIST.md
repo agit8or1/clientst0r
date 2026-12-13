@@ -17,12 +17,12 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 2.03 | MSP A | MSP A stack (NinjaOne, SentinelOne, FortiManager, Microsoft 365, Veeam) can use threat intelligence and customer impact assessment | 119.30 | planned | acceptance fixture for this stack |
 | 2.04 | MSP B | MSP B stack (Datto RMM, CrowdStrike, SonicWall, Google Workspace, Datto Backup) can use threat intelligence and customer impact assessment | 119.30 | planned | acceptance fixture for this stack |
 | 2.05 | MSP C | MSP C stack (rem0te, OPNMGR, m0nitor, Microsoft Defender, Proxmox) can use threat intelligence and customer impact assessment | 119.30 | planned | acceptance fixture for this stack |
-| 2.06 | MSP D | MSP D stack (No RMM, No firewall management integration, Manually documented Customer 360 information, Imported asset inventory) can use threat intelligence and customer impact assessment | 119.5 | planned |  |
+| 2.06 | MSP D | MSP D stack (No RMM, No firewall management integration, Manually documented Customer 360 information, Imported asset inventory) can use threat intelligence and customer impact assessment | 119.5 | done v3.17.NEXT | documentation, manual facts and generic imports write the same inventory; no integration needed |
 | 2.07 |  | All four environments must be capable of using the threat intelligence and customer impact assessment functionality. | 119.4 | partial v3.17.NEXT | registry ready for all four stacks; acceptance 119.30 |
 | 2.08 |  | Different customers belonging to the same MSP may also use completely different technology stacks. | 119.4 | partial v3.17.NEXT | per-connection declarations supported; inventory writers 119.5 |
 | 2.09 |  | Do not require any Agit8or product. | 119.4 | done v3.17.NEXT | nothing in the registry, client or pages needs an Agit8or product; Rem0te / OPNMGR / m0nitor are optional rows |
 | 2.10 |  | Support rem0te, OPNMGR, m0nitor and Agit8or Connect as optional first-class integrations using the same normalized data model and capability requirements as third-party integrations. | 119.26 | planned |  |
-| 2.11 |  | The system must automatically consume relevant information from ALL enabled, authorized and available sources. | 119.5 | planned |  |
+| 2.11 |  | The system must automatically consume relevant information from ALL enabled, authorized and available sources. | 119.5 | partial v3.17.NEXT | every stored source with a writer is read on the scheduler; patch / protection / backup versions 119.24, firewall APIs 119.25 |
 
 ## 3. Universal Integration And Data Source Engine
 
@@ -88,23 +88,23 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 4.01 |  | Audit every existing integration in clientst0r and consume all relevant data that is actually available. | 119.5 | planned |  |
-| 4.02 |  | Implement support through native adapters, existing integrations, documented APIs, standardized imports or generic connectors. | 119.5 | planned |  |
-| 4.03 | Rmm Platforms | NinjaOne | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
-| 4.04 | Rmm Platforms | Datto RMM | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
-| 4.05 | Rmm Platforms | ConnectWise Automate | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
+| 4.01 |  | Audit every existing integration in clientst0r and consume all relevant data that is actually available. | 119.5 | partial v3.17.NEXT | RMM, MDM, network controller and configuration backup data consumed; security / backup enrichment 119.24 |
+| 4.02 |  | Implement support through native adapters, existing integrations, documented APIs, standardized imports or generic connectors. | 119.5 | partial v3.17.NEXT | existing integrations via stored data; imports and generic connectors 119.20 / 119.21 |
+| 4.03 | Rmm Platforms | NinjaOne | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
+| 4.04 | Rmm Platforms | Datto RMM | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
+| 4.05 | Rmm Platforms | ConnectWise Automate | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
 | 4.06 | Rmm Platforms | ConnectWise RMM | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.07 | Rmm Platforms | Atera | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
+| 4.07 | Rmm Platforms | Atera | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
 | 4.08 | Rmm Platforms | Syncro | 119.24 | planned | PSA client exists; RMM assets API not verified |
 | 4.09 | Rmm Platforms | N-able N-central | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
 | 4.10 | Rmm Platforms | N-able N-sight | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.11 | Rmm Platforms | Tactical RMM | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
+| 4.11 | Rmm Platforms | Tactical RMM | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
 | 4.12 | Rmm Platforms | Kaseya VSA | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
 | 4.13 | Rmm Platforms | Pulseway | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
 | 4.14 | Rmm Platforms | Action1 | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
 | 4.15 | Rmm Platforms | ManageEngine Endpoint Central | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
 | 4.16 | Rmm Platforms | Level.io | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.17 | Rmm Platforms | rem0te | 119.5 | planned | existing RMM client (inventory, alerts); security findings contract-gated (119.26) |
+| 4.17 | Rmm Platforms | rem0te | 119.5 | partial v3.17.NEXT | stored computers and OS consumed (rmm writer); software inventory contract-gated (119.26); fixture-tested (test_ti_inventory), not live tested |
 | 4.18 | Rmm Platforms | Other RMM platforms | 119.20 | planned | generic connector (119.20 / 119.21) |
 | 4.19 | Firewalls And Network Management | Fortinet FortiGate and FortiManager | 119.25 | planned | FortiGate SSH collector exists (firmware); FortiManager no code, API not verified |
 | 4.20 | Firewalls And Network Management | SonicWall and NSM | 119.25 | planned | webhook choice only; firmware/API not verified |
@@ -114,8 +114,8 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.24 | Firewalls And Network Management | Cisco Meraki | 119.25 | planned | webhook choice only; firmware/API not verified |
 | 4.25 | Firewalls And Network Management | Cisco security platforms | 119.25 | planned | netconfig IOS / ASA SSH collectors exist (firmware) |
 | 4.26 | Firewalls And Network Management | Check Point | 119.25 | planned | no client; API not verified; generic connector meanwhile |
-| 4.27 | Firewalls And Network Management | Ubiquiti UniFi | 119.5 | planned | existing API client (firmware, models) |
-| 4.28 | Firewalls And Network Management | TP-Link Omada | 119.5 | planned | existing API client; no client tests yet (add fixture tests) |
+| 4.27 | Firewalls And Network Management | Ubiquiti UniFi | 119.5 | partial v3.17.NEXT | models and firmware of imported UniFi devices (network_controllers writer); fixture-tested (test_ti_inventory), not live tested |
+| 4.28 | Firewalls And Network Management | TP-Link Omada | 119.5 | partial v3.17.NEXT | models and firmware of imported Omada devices (network_controllers writer); Omada client still has no client tests |
 | 4.29 | Firewalls And Network Management | MikroTik | 119.25 | planned | netconfig SSH collector exists |
 | 4.30 | Firewalls And Network Management | pfSense | 119.25 | planned | webhook choice only; firmware/API not verified |
 | 4.31 | Firewalls And Network Management | OPNsense | 119.25 | planned | no client; API not verified; generic connector meanwhile |
@@ -134,13 +134,13 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.44 | Endpoint Security | Other EDR, MDR, XDR and antivirus platforms | 119.21 | planned | generic webhook / REST connector |
 | 4.45 | Identity, Cloud And Device Management | Microsoft 365 | 119.24 | planned | existing Graph client; full sync manual only (AUDIT G4) |
 | 4.46 | Identity, Cloud And Device Management | Microsoft Entra | 119.24 | planned | existing (CA policies, device compliance) |
-| 4.47 | Identity, Cloud And Device Management | Microsoft Intune | 119.5 | planned | existing MDM client (devices, OS, compliance); apps not fetched |
+| 4.47 | Identity, Cloud And Device Management | Microsoft Intune | 119.5 | partial v3.17.NEXT | Intune devices, OS and hardware (mdm writer); detected apps not fetched (119.24); fixture-tested (test_ti_inventory), not live tested |
 | 4.48 | Identity, Cloud And Device Management | Microsoft Defender for Cloud | 119.24 | planned | no code; API / licensing not verified |
 | 4.49 | Identity, Cloud And Device Management | Google Workspace | 119.24 | planned | licences only today; security data API not verified |
 | 4.50 | Identity, Cloud And Device Management | Okta | 119.20 | planned | no code; generic connector; API not verified |
 | 4.51 | Identity, Cloud And Device Management | Duo | 119.20 | planned | no code; generic connector; API not verified |
 | 4.52 | Identity, Cloud And Device Management | JumpCloud | 119.20 | planned | no code; generic connector; API not verified |
-| 4.53 | Identity, Cloud And Device Management | Other identity and MDM providers | 119.5 | planned | Jamf, Kandji, ABM, Android Enterprise clients exist |
+| 4.53 | Identity, Cloud And Device Management | Other identity and MDM providers | 119.5 | partial v3.17.NEXT | Jamf, Kandji, Android Enterprise devices and apps as stored (mdm writer); fixture-tested (test_ti_inventory), not live tested |
 | 4.54 | Backup And Disaster Recovery | Veeam | 119.24 | planned | existing backup client; product version observation |
 | 4.55 | Backup And Disaster Recovery | Datto | 119.20 | planned | no code; generic connector; API not verified |
 | 4.56 | Backup And Disaster Recovery | Acronis | 119.20 | planned | no code; generic connector; API not verified |
@@ -175,10 +175,10 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.85 | Infrastructure And Monitoring | PRTG | 119.20 | planned | no code; generic connector; API not verified |
 | 4.86 | Infrastructure And Monitoring | m0nitor | 119.26 | planned | no code; planned Connect app; contract-gated |
 | 4.87 | Infrastructure And Monitoring | Other monitoring and infrastructure platforms | 119.20 | planned | generic connector |
-| 4.88 |  | These lists are coverage targets, not an exhaustive list or an assumption that every vendor offers an accessible API. | 119.5 | planned |  |
+| 4.88 |  | These lists are coverage targets, not an exhaustive list or an assumption that every vendor offers an accessible API. | 119.5 | done v3.17.NEXT | PROVIDERS.md lists coverage targets with honest statuses |
 | 4.89 |  | Verify actual API support, authentication requirements, licensing dependencies and permissions using current official vendor documentation. | 119.5 | planned |  |
-| 4.90 |  | Implement existing and accessible integrations first. | 119.5 | planned |  |
-| 4.91 |  | Do not fabricate API endpoints, credentials, successful connections, observations or integration support. | 119.5 | planned |  |
+| 4.90 |  | Implement existing and accessible integrations first. | 119.5 | done v3.17.NEXT | writers consume the existing stored integration data first |
+| 4.91 |  | Do not fabricate API endpoints, credentials, successful connections, observations or integration support. | 119.5 | done v3.17.NEXT | writers read only rows the existing syncs store; nothing claimed live tested |
 | 4.92 | Maintain a provider capability matrix identifying | Fully implemented | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
 | 4.93 | Maintain a provider capability matrix identifying | Partially implemented | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
 | 4.94 | Maintain a provider capability matrix identifying | Import supported | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
@@ -188,7 +188,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.98 | Maintain a provider capability matrix identifying | Requires additional licensing | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
 | 4.99 | Maintain a provider capability matrix identifying | Planned | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
 | 4.100 | Maintain a provider capability matrix identifying | Unsupported | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
-| 4.101 |  | Continue independent implementation when live vendor credentials are unavailable. | 119.5 | planned |  |
+| 4.101 |  | Continue independent implementation when live vendor credentials are unavailable. | 119.5 | done v3.17.NEXT | fixture data only; no vendor credentials needed |
 
 ## 5. Generic Connector And Import Builder
 
@@ -233,38 +233,38 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 6.01 |  | Automatically use all relevant existing clientst0r records. | 119.5 | planned |  |
-| 6.02 | Include | Customer 360 profiles | 119.5 | planned |  |
+| 6.01 |  | Automatically use all relevant existing clientst0r records. | 119.5 | partial v3.17.NEXT | technology facts from every listed record that carries a product or version; the rest are read by the Phase 118 assessment, not as inventory |
+| 6.02 | Include | Customer 360 profiles | 119.5 | partial v3.17.NEXT | Customer 360 business applications and cloud services; profile fields are read by Phase 118 |
 | 6.03 | Include | Customer industry | 119.5 | planned |  |
 | 6.04 | Include | Business type | 119.5 | planned |  |
 | 6.05 | Include | Customer size | 119.5 | planned |  |
 | 6.06 | Include | Locations | 119.5 | planned |  |
-| 6.07 | Include | Assets | 119.5 | planned |  |
-| 6.08 | Include | Hardware | 119.5 | planned |  |
-| 6.09 | Include | Software | 119.5 | planned |  |
+| 6.07 | Include | Assets | 119.5 | done v3.17.NEXT | inventory writers: documented assets, RMM, MDM, network controllers, configuration backups; fixture-tested (test_ti_inventory), not live tested |
+| 6.08 | Include | Hardware | 119.5 | done v3.17.NEXT | inventory writers: documented assets, RMM, MDM, network controllers, configuration backups; fixture-tested (test_ti_inventory), not live tested |
+| 6.09 | Include | Software | 119.5 | done v3.17.NEXT | inventory writers: documented assets, RMM, MDM, network controllers, configuration backups; fixture-tested (test_ti_inventory), not live tested |
 | 6.10 | Include | Flexible assets | 119.5 | planned |  |
-| 6.11 | Include | Infrastructure | 119.5 | planned |  |
-| 6.12 | Include | Servers | 119.5 | planned |  |
-| 6.13 | Include | Workstations | 119.5 | planned |  |
-| 6.14 | Include | Operating systems | 119.5 | planned |  |
-| 6.15 | Include | Firmware | 119.5 | planned |  |
-| 6.16 | Include | Network equipment | 119.5 | planned |  |
-| 6.17 | Include | Firewalls | 119.5 | planned |  |
+| 6.11 | Include | Infrastructure | 119.5 | done v3.17.NEXT | inventory writers: documented assets, RMM, MDM, network controllers, configuration backups; fixture-tested (test_ti_inventory), not live tested |
+| 6.12 | Include | Servers | 119.5 | done v3.17.NEXT | inventory writers: documented assets, RMM, MDM, network controllers, configuration backups; fixture-tested (test_ti_inventory), not live tested |
+| 6.13 | Include | Workstations | 119.5 | done v3.17.NEXT | inventory writers: documented assets, RMM, MDM, network controllers, configuration backups; fixture-tested (test_ti_inventory), not live tested |
+| 6.14 | Include | Operating systems | 119.5 | done v3.17.NEXT | inventory writers: documented assets, RMM, MDM, network controllers, configuration backups; fixture-tested (test_ti_inventory), not live tested |
+| 6.15 | Include | Firmware | 119.5 | done v3.17.NEXT | inventory writers: documented assets, RMM, MDM, network controllers, configuration backups; fixture-tested (test_ti_inventory), not live tested |
+| 6.16 | Include | Network equipment | 119.5 | done v3.17.NEXT | inventory writers: documented assets, RMM, MDM, network controllers, configuration backups; fixture-tested (test_ti_inventory), not live tested |
+| 6.17 | Include | Firewalls | 119.5 | done v3.17.NEXT | inventory writers: documented assets, RMM, MDM, network controllers, configuration backups; fixture-tested (test_ti_inventory), not live tested |
 | 6.18 | Include | VPNs | 119.5 | planned |  |
 | 6.19 | Include | Domains | 119.5 | planned |  |
 | 6.20 | Include | DNS information | 119.5 | planned |  |
 | 6.21 | Include | Hosting providers | 119.5 | planned |  |
 | 6.22 | Include | Website monitors | 119.5 | planned |  |
 | 6.23 | Include | Certificates | 119.5 | planned |  |
-| 6.24 | Include | External services | 119.5 | planned |  |
-| 6.25 | Include | Internet-facing applications | 119.5 | planned |  |
-| 6.26 | Include | Internal applications | 119.5 | planned |  |
-| 6.27 | Include | Cloud services | 119.5 | planned |  |
-| 6.28 | Include | Business applications | 119.5 | planned |  |
+| 6.24 | Include | External services | 119.5 | done v3.17.NEXT | external services writer (application, OS, exposure kept on the service); fixture-tested (test_ti_inventory), not live tested |
+| 6.25 | Include | Internet-facing applications | 119.5 | done v3.17.NEXT | external services writer (application, OS, exposure kept on the service); fixture-tested (test_ti_inventory), not live tested |
+| 6.26 | Include | Internal applications | 119.5 | done v3.17.NEXT | external services writer (application, OS, exposure kept on the service); fixture-tested (test_ti_inventory), not live tested |
+| 6.27 | Include | Cloud services | 119.5 | done v3.17.NEXT | Customer 360 cloud services and business applications writers; fixture-tested (test_ti_inventory), not live tested |
+| 6.28 | Include | Business applications | 119.5 | done v3.17.NEXT | Customer 360 cloud services and business applications writers; fixture-tested (test_ti_inventory), not live tested |
 | 6.29 | Include | Vendors | 119.5 | planned |  |
 | 6.30 | Include | Software licenses | 119.5 | planned |  |
 | 6.31 | Include | Backup infrastructure | 119.5 | planned |  |
-| 6.32 | Include | Hypervisors | 119.5 | planned |  |
+| 6.32 | Include | Hypervisors | 119.5 | partial v3.17.NEXT | hypervisors as documented assets / RMM devices with their OS; no hypervisor API |
 | 6.33 | Include | Email systems | 119.5 | planned |  |
 | 6.34 | Include | Phone systems | 119.5 | planned |  |
 | 6.35 | Include | Security controls | 119.5 | planned |  |
@@ -274,18 +274,18 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 6.39 | Include | Existing security alerts | 119.5 | planned |  |
 | 6.40 | Include | Incident history | 119.5 | planned |  |
 | 6.41 | Include | Relevant remediation tickets | 119.5 | planned |  |
-| 6.42 | Include | End-of-life information | 119.5 | planned |  |
-| 6.43 | Include | Authorized integration observations | 119.5 | planned |  |
+| 6.42 | Include | End-of-life information | 119.5 | partial v3.17.NEXT | catalog lifecycle shown on the product drill-down; asset EOL dates not read into the inventory |
+| 6.43 | Include | Authorized integration observations | 119.5 | done v3.17.NEXT | every integration that stores devices / software / firmware; fixture-tested (test_ti_inventory), not live tested |
 | 6.44 | Include | Documented network dependencies | 119.5 | planned |  |
-| 6.45 |  | The feature must remain useful when no external integrations are configured. | 119.5 | planned | Customer with no integrations test |
-| 6.46 |  | Manual documentation must be a supported first-class source. | 119.5 | planned | Customer with no integrations test |
+| 6.45 |  | The feature must remain useful when no external integrations are configured. | 119.5 | done v3.17.NEXT | RunnerTests.test_customer_with_no_integrations_uses_documentation |
+| 6.46 |  | Manual documentation must be a supported first-class source. | 119.5 | done v3.17.NEXT | documentation writers + technician-added facts (ManualTests) |
 | 6.47 |  | Allow technicians to add missing information directly from a threat assessment or advisory screen. | 119.16 | planned |  |
 
 ## 7. Normalization And Evidence Management
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 7.01 |  | Build a unified normalized technology inventory. | 119.5 | planned | InventoryObservation (model in 119.2) |
+| 7.01 |  | Build a unified normalized technology inventory. | 119.5 | done v3.17.NEXT | InventoryObservation rows written by inventory/writer.apply |
 | 7.02 |  | Different providers may describe the same product differently. | 119.3 | done v3.17.NEXT | catalog.resolver: identifiers, exact / normalized / token aliases, product names, manufacturer aliases (ResolverTests) |
 | 7.03 |  | Windows Server 2016 Microsoft Windows Server 2016 Standard Windows Server 2016 Datacenter Microsoft Windows NT 10.0.14393 | 119.3 | done v3.17.NEXT | seed aliases; all four strings resolve to Windows Server 2016 with edition and build kept (ResolverTests.test_spec_example_strings_map_to_one_product_with_edition_and_build) |
 | 7.04 |  | Normalize product identity while preserving editions, builds and version-specific differences. | 119.3 | done v3.17.NEXT | CatalogMatch keeps edition, reported version and the version parsed under the product scheme |
@@ -307,26 +307,26 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 7.20 | Support | Product lifecycle | 119.3 | done v3.17.NEXT | lifecycle dates and state (unknown when no date); Microsoft dates seeded |
 | 7.21 |  | Maintain an administrator-editable product mapping catalog. | 119.3 | done v3.17.NEXT | Technology catalog pages (threat_manage_catalog for every customer, audited edits; CatalogPageTests) |
 | 7.22 |  | Provide a review queue for unidentified and ambiguous products. | 119.3 | done v3.17.NEXT | unmatched / ambiguous strings queue (catalog.review), map or ignore; fuzzy suggestions never confirm. Fed by 119.5 / 119.10 callers |
-| 7.23 | Every observation must include | MSP tenant | 119.5 | planned |  |
-| 7.24 | Every observation must include | Customer | 119.5 | planned |  |
-| 7.25 | Every observation must include | Associated asset or service | 119.5 | planned |  |
-| 7.26 | Every observation must include | Source integration | 119.5 | planned |  |
-| 7.27 | Every observation must include | Source record identifier | 119.5 | planned |  |
-| 7.28 | Every observation must include | Original value where safe | 119.5 | planned |  |
-| 7.29 | Every observation must include | Normalized value | 119.5 | planned |  |
-| 7.30 | Every observation must include | Observation timestamp | 119.5 | planned |  |
-| 7.31 | Every observation must include | Last successful synchronization | 119.5 | planned |  |
-| 7.32 | Every observation must include | Evidence reference | 119.5 | planned |  |
-| 7.33 | Every observation must include | Confidence | 119.5 | planned |  |
-| 7.34 | Every observation must include | Freshness period | 119.5 | planned |  |
-| 7.35 | Every observation must include | Verification status | 119.5 | planned |  |
-| 7.36 |  | When multiple sources report the same asset, consolidate the asset without losing the individual source evidence. | 119.5 | planned |  |
-| 7.37 |  | Do not merge assets across customers. | 119.5 | planned |  |
-| 7.38 |  | Do not identify assets solely by IP address or hostname. | 119.5 | planned |  |
-| 7.39 |  | Respect existing customer ownership and device mapping rules. | 119.5 | planned |  |
-| 7.40 |  | Unresolved ownership must enter a review queue. | 119.5 | planned |  |
-| 7.41 |  | When sources disagree, display both observations, explain the conflict and create a verification task where appropriate. | 119.5 | planned |  |
-| 7.42 |  | A disconnected integration must never erase historical evidence or silently indicate a secure condition. | 119.5 | planned |  |
+| 7.23 | Every observation must include | MSP tenant | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.24 | Every observation must include | Customer | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.25 | Every observation must include | Associated asset or service | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.26 | Every observation must include | Source integration | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.27 | Every observation must include | Source record identifier | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.28 | Every observation must include | Original value where safe | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.29 | Every observation must include | Normalized value | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.30 | Every observation must include | Observation timestamp | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.31 | Every observation must include | Last successful synchronization | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.32 | Every observation must include | Evidence reference | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.33 | Every observation must include | Confidence | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.34 | Every observation must include | Freshness period | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.35 | Every observation must include | Verification status | 119.5 | done v3.17.NEXT | stored on every observation (customer, asset/service/device, source connection + record, reported and normalized value, observed / last sync, evidence reference, confidence, fresh until, verification); one MSP per install |
+| 7.36 |  | When multiple sources report the same asset, consolidate the asset without losing the individual source evidence. | 119.5 | done v3.17.NEXT | AssetIdentity + one link per source record; observations kept per source (IdentityTests, RunnerTests) |
+| 7.37 |  | Do not merge assets across customers. | 119.5 | done v3.17.NEXT | consolidation per customer only (test_different_providers_across_customers_never_merge) |
+| 7.38 |  | Do not identify assets solely by IP address or hostname. | 119.5 | done v3.17.NEXT | strong keys only: serial, UUID, MAC, device ids, integration links (IdentityTests) |
+| 7.39 |  | Respect existing customer ownership and device mapping rules. | 119.5 | done v3.17.NEXT | only resolved RMM devices / mapped MDM devices are written; same-customer links only |
+| 7.40 |  | Unresolved ownership must enter a review queue. | 119.5 | done v3.17.NEXT | OwnershipReview rows (ownership.sync); queue UI page is 119.16, list on the inventory overview |
+| 7.41 |  | When sources disagree, display both observations, explain the conflict and create a verification task where appropriate. | 119.5 | done v3.17.NEXT | both rows kept, marked conflicting, explained in a VerificationTask (inventory_version_conflict) |
+| 7.42 |  | A disconnected integration must never erase historical evidence or silently indicate a secure condition. | 119.5 | done v3.17.NEXT | held connections keep rows, marked stale (test_disconnected_source_keeps_history_and_reads_stale) |
 
 ## 8. Global Threat Intelligence And Newsfeeds
 
@@ -976,20 +976,20 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
 | 27.01 |  | Create automated tests and realistic synthetic demonstration data. | 119.30 | planned |  |
-| 27.02 | Test at minimum | Customer with no integrations. | 119.5 | planned |  |
-| 27.03 | Test at minimum | Customer with manual documentation only. | 119.5 | planned |  |
+| 27.02 | Test at minimum | Customer with no integrations. | 119.5 | done v3.17.NEXT | test_customer_with_no_integrations_uses_documentation (fixture data) |
+| 27.03 | Test at minimum | Customer with manual documentation only. | 119.5 | done v3.17.NEXT | ManualTests + documentation writers (fixture data) |
 | 27.04 | Test at minimum | Customer with NinjaOne and Fortinet. | 119.25 | planned | fixture data; firewall half from 119.25, RMM half from 119.5 |
 | 27.05 | Test at minimum | Customer with Datto RMM and SonicWall. | 119.25 | planned | fixture data; firewall half from 119.25, RMM half from 119.5 |
 | 27.06 | Test at minimum | Customer with rem0te and OPNMGR data. | 119.26 | planned | OPNMGR half blocked on Connect contract |
-| 27.07 | Test at minimum | Customer using generic imported inventory. | 119.5 | planned |  |
-| 27.08 | Test at minimum | Multiple RMM providers for one customer. | 119.5 | planned |  |
-| 27.09 | Test at minimum | Different providers across customers. | 119.5 | planned |  |
-| 27.10 | Test at minimum | Duplicate devices reported by multiple providers. | 119.5 | planned |  |
-| 27.11 | Test at minimum | Conflicting software versions. | 119.5 | planned |  |
-| 27.12 | Test at minimum | Missing firmware information. | 119.5 | planned |  |
-| 27.13 | Test at minimum | Missing patch information. | 119.5 | planned |  |
-| 27.14 | Test at minimum | Stale RMM data. | 119.5 | planned |  |
-| 27.15 | Test at minimum | Disconnected firewall management. | 119.5 | planned |  |
+| 27.07 | Test at minimum | Customer using generic imported inventory. | 119.5 | done v3.17.NEXT | test_customer_with_imported_inventory_is_a_first_class_source (writer path; 119.20 builds the import) (fixture data) |
+| 27.08 | Test at minimum | Multiple RMM providers for one customer. | 119.5 | done v3.17.NEXT | test_multiple_providers_one_customer_consolidate_and_conflict (fixture data) |
+| 27.09 | Test at minimum | Different providers across customers. | 119.5 | done v3.17.NEXT | test_different_providers_across_customers_never_merge (fixture data) |
+| 27.10 | Test at minimum | Duplicate devices reported by multiple providers. | 119.5 | done v3.17.NEXT | test_multiple_providers_one_customer_consolidate_and_conflict (fixture data) |
+| 27.11 | Test at minimum | Conflicting software versions. | 119.5 | done v3.17.NEXT | test_multiple_providers_one_customer_consolidate_and_conflict (fixture data) |
+| 27.12 | Test at minimum | Missing firmware information. | 119.5 | done v3.17.NEXT | test_missing_firmware_and_patch_information_are_gaps (fixture data) |
+| 27.13 | Test at minimum | Missing patch information. | 119.5 | done v3.17.NEXT | test_missing_firmware_and_patch_information_are_gaps (fixture data) |
+| 27.14 | Test at minimum | Stale RMM data. | 119.5 | done v3.17.NEXT | test_stale_rmm_data_is_stale_never_current (fixture data) |
+| 27.15 | Test at minimum | Disconnected firewall management. | 119.5 | done v3.17.NEXT | test_network_controller_and_disconnected_firewall_management (fixture data) |
 | 27.16 | Test at minimum | Failed intelligence feeds. | 119.6 | planned |  |
 | 27.17 | Test at minimum | Duplicate CVE advisories. | 119.9 | done v3.17.NEXT | fixture-tested; `test_ti_advisory_processing::IdempotencyTests`, `MultiCveTests`, `CveAssignmentTests` |
 | 27.18 | Test at minimum | Revised advisories. | 119.9 | done v3.17.NEXT | fixture-tested; `test_ti_advisory_processing::RevisionTests` |

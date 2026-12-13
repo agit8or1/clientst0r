@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Consolidated assets · Technology inventory · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/inventory/_nav.html" with tab="assets" crumb="Consolidated assets" %}
+{% page_header title="Consolidated assets" icon="fas fa-object-group" %}
+{% ph_subtitle %}{{ org.name }} · one row per machine, joined across documentation, RMM and device management on strong identifiers only (serial number, hardware UUID, MAC address, device ids, links the integrations record). Never on IP address or host name, never across customers.{% end_ph_subtitle %}
+{% endpage_header %}
+<div class="d-flex flex-wrap gap-1 mb-3 small" aria-label="Filter by status">
+  <a class="btn btn-sm {% if not status %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?">Active and to review</a>
+  <a class="btn btn-sm {% if status == 'needs_review' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?status=needs_review">Needs review</a>
+  <a class="btn btn-sm {% if status == 'retired' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?status=retired">Retired</a>
+</div>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Consolidated assets, {{ page.paginator.count }} listed</caption>
+  <thead><tr><th scope="col">Asset</th><th scope="col">Source records</th><th scope="col">Identifiers</th><th scope="col">Observations</th><th scope="col">Last seen</th></tr></thead>
+  <tbody>{% for i in rows %}<tr>
+    <th scope="row" class="fw-normal">{% if i.primary_asset %}<a href="{% url 'assets:asset_detail' i.primary_asset.pk %}">{{ i.display_name }}</a>{% else %}{{ i.display_name }}{% endif %}
+      {% if i.status == 'needs_review' %}<div><span class="ui-badge ui-badge--warn">Needs review: several documented assets share an identifier</span></div>{% elif i.status == 'retired' %}<div><span class="ui-badge ui-badge--neutral">Retired</span></div>{% endif %}</th>
+    <td>{% for lk in i.active_links %}<div>{{ lk.adapter_key }} · {{ lk.source_record_id }}{% if lk.matched_on %} <span class="text-muted">({{ lk.matched_on|join:", " }})</span>{% endif %}</div>{% empty %}<span class="text-muted">none</span>{% endfor %}</td>
+    <td>{% if sensitive %}{% if i.serial_number %}<div>serial {{ i.serial_number }}</div>{% endif %}{% for m in i.mac_addresses %}<div>MAC {{ m }}</div>{% endfor %}{% else %}<span class="text-muted">{% if i.serial_number or i.mac_addresses %}hidden (needs "View restricted technical evidence"){% else %}none{% endif %}</span>{% endif %}</td>
+    <td>{{ i.obs_count }}</td>
+    <td>{{ i.last_seen_at|date:"Y-m-d H:i"|default:"—" }}</td>
+  </tr>{% empty %}<tr><td colspan="5">{% include "core/_empty_state.html" with compact=True title="No consolidated assets" text="Assets appear after the scheduled inventory run has read the documented assets and the RMM and device management records." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "threat_exposure/intel/_pages.html" %}
+{% endblock %}
