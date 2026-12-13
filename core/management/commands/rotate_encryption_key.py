@@ -204,6 +204,11 @@ class Command(BaseCommand):
                 if value in (None, ''):
                     skipped += 1
                     continue
+                if value.startswith('cs0r3$'):
+                    # Envelope v3 (151.6): sealed under the vault root key
+                    # hierarchy, not APP_MASTER_KEY; rotated by vault_keys.
+                    skipped += 1
+                    continue
                 aad = aad_fn(*aad_vals)
                 try:
                     with v1.using_master_keys(target, decrypt_keys):

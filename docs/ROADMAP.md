@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.4%** | 1069 complete, 6 substantial, 10 partial, 1 early, 45 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.5%** | 1080 of 1131 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **95.4%** | 1069 complete, 7 substantial, 10 partial, 1 early, 44 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.6%** | 1081 of 1131 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **80.0%** | 905 of 1131 features implemented, tested and without a known gap |
 
 1131 current features counted; 146 future and 3 withdrawn features are excluded (1280 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 336 | 85.6% | 86.6% | 69.9% |
+| Security | 336 | 85.9% | 86.9% | 69.9% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4657,7 +4657,7 @@ modified browser code or a compromised browser; this is documented, not hidden.
 - **151.3 Root key store and encrypted recovery kit** *(shipped v3.17.NEXT)* — a local root key file outside the database (0600, refused when world-readable), never in backups; passphrase-encrypted offline recovery kit (Argon2id, AES-256-GCM) with verify and restore commands. Shipped: `vault/keystore.py` (file 0600 / directory 0700 owned by the app user, fail-closed load, fingerprints, legacy mode without the file), `vault/recovery_kit.py`, `manage.py vault_keys init|status|export-recovery-kit|verify-recovery-kit|restore-kit|rotate-root` (dry run unless `--apply`; console only), `VaultRootKeyRef`/`VaultRecoveryVerification`/`VaultCryptoState` (vault 0020), exclusion from `manage.py backup`, off-host backups and pre-upgrade snapshots, system warning and Security Features entry; docs/vault_security/ROOT_KEY.md. Nothing is encrypted under the root key until 151.6; re-wrapping on rotation arrives with 151.10.
 - **151.4 Web, personal vault and portal paths through the policy** *(planned)* — reveal, TOTP, QR, breach check, approvals, break-glass, personal vault and portal reveal all decided centrally; closes the personal-entry metadata leak and the ungated breach check.
 - **151.5 REST, GraphQL, mobile and browser extension paths through the policy** *(planned)* — reveal throttles, write-class API scope for reveals, safe customer moves, audit before decryption, extension permissions without staff bypass, stronger extension token issue.
-- **151.6 Envelope encryption with per-customer and per-credential keys** *(planned)* — immutable record identifiers, per-customer key-encryption keys, per-credential data keys, AES-256-GCM bound to customer, record, field purpose and format; legacy formats stay readable, no silent downgrade.
+- **151.6 Envelope encryption with per-customer and per-credential keys** *(partial — format v3, key rows, record UUIDs and mixed-version reads shipped v3.17.NEXT, new-record v3 writes off by default; license-key reveal call sites move to `get_license_key()` with 151.4/151.5; converting existing records arrives with 151.10)* — immutable record identifiers, per-customer key-encryption keys, per-credential data keys, AES-256-GCM bound to customer, record, field purpose and format; legacy formats stay readable, no silent downgrade. Shipped: `vault/crypto/` (`envelope.py` `cs0r3$` format: AES-256-GCM under HKDF-SHA256 field keys, AAD binds format, customer, record UUID, purpose and DEK version; `keys.py` customer KEKs wrapped under the root key and record DEKs wrapped under the KEK, 60 s per-process KEK cache, `enable_envelope_writes` only with ready keys and a verified recovery kit, `disable_envelope_writes` refused while v3 records exist), `VaultCustomerKey`/`VaultDataKey`, `record_uuid` + `crypto_version` on `Password` and `PersonalVault` (vault 0021, UUIDs populated in batches), model `set_*`/`get_*` dispatch, legacy value in a v3 record refused with `EncryptionDowngradeError` + audit row + critical system warning (no lazy TOTP rewrite), `Password.reencrypt_for_organization()` (fixes the crypto side of G-04), `rotate_encryption_key` and upgrade snapshots skip v3 values.
 - **151.7 Security classifications** *(planned)* — Standard, Sensitive, Privileged and Critical with the default policy table, global and customer policies, stricter-only credential overrides, mandatory floors, single-administrator mode with warnings.
 - **151.8 Audit chain key, vault audit fields, integrity page and retention** *(planned)* — audit HMAC key from the root key file, channel, authentication method, device, ticket, reason and correlation fields, verification page and warnings, retention policies, syslog forwarding through the existing targets.
 - **151.9 Background, server-use and export paths; tenant isolation matrix** *(planned)* — scheduled breach scans, collectors, imports, admin and exports through the policy; a test that fails on any direct decryption outside the allowlist; synthetic multi-customer isolation tests across every channel.

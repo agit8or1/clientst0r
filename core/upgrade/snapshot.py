@@ -273,6 +273,10 @@ def _vault_check(cursor, key_values, engine):
     if not master:
         return False, 'snapshot has no APP_MASTER_KEY'
     failed = []
+    # Envelope v3 values (151.6) need the vault root key file, which snapshots
+    # deliberately never contain; only APP_MASTER_KEY values are checked here.
+    rows = [r for r in rows if not (r[2] or '').startswith('cs0r3$')]
+    notes = [r for r in notes if not (r[2] or '').startswith('cs0r3$')]
     with using_master_keys(master, [master] + previous):
         for pid, org_id, blob in rows:
             try:
