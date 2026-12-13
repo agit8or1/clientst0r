@@ -512,7 +512,9 @@ class CalendarSettingsViewTests(_CalendarFixture):
         c.post(reverse('psa:sla_recompute'), {'ticket_ids': [t.pk]})
         t.refresh_from_db()
         self.assertIsNone(t.sla_calendar_id)
-        c.post(reverse('psa:sla_recompute'), {'ticket_ids': [t.pk], 'confirm': 'on'})
+        r = c.post(reverse('psa:sla_recompute'), {'ticket_ids': [t.pk], 'confirm': 'on'})
+        # Back to the same page, through the same-site redirect check.
+        self.assertRedirects(r, reverse('psa:sla_recompute'), fetch_redirect_response=False)
         t.refresh_from_db()
         self.assertEqual(t.sla_calendar_id, self.office.pk)
 

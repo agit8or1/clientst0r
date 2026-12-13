@@ -382,7 +382,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Or on Ubuntu / Debian: `bash install.sh` (creates `admin` / `ChangeMe123!`; change it at first login). Full guides:
+Or on Ubuntu / Debian: `bash install.sh` (creates `admin` with a random password, printed once). Full guides:
 [README](README.md#installation), [INSTALL.md](INSTALL.md), [docs/docker.md](docs/docker.md).
 
 ## Learn more

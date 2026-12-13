@@ -614,8 +614,9 @@ The installer sets up Python (3.11–3.13), MariaDB, Gunicorn on port 8000 and t
 encryption keys and runs migrations.
 
 > [!WARNING]
-> `install.sh` creates a superuser named **`admin`** with the password **`ChangeMe123!`**. Change it immediately at
-> first login, and enrol 2FA (required by default).
+> `install.sh` creates a superuser named **`admin`** with a random password, printed once at the end of the install
+> and saved nowhere. Store it in your password manager, and enrol 2FA at first sign-in (required by default). If it
+> is lost: `python3 manage.py changepassword admin` on the server.
 
 `install.sh` does **not** install Nginx or TLS. Put your own reverse proxy in front of port 8000; a sample config is
 in `deploy/nginx-clientst0r.conf`. Full guide: **[INSTALL.md](INSTALL.md)**.
@@ -690,11 +691,11 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.4%** | 1056 complete, 17 substantial, 9 partial, 0 early, 31 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.7%** | 1076 of 1113 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **80.0%** | 890 of 1113 features implemented, tested and without a known gap |
+| **Development completion** | **95.8%** | 1080 complete, 17 substantial, 10 partial, 0 early, 39 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.1%** | 1101 of 1146 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **79.3%** | 909 of 1146 features implemented, tested and without a known gap |
 
-1113 current features counted; 146 future and 3 withdrawn features are excluded (1262 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1146 current features counted; 146 future and 3 withdrawn features are excluded (1295 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -703,7 +704,7 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 318 | 88.8% | 90.3% | 69.2% |
+| Security | 351 | 87.4% | 88.9% | 68.1% |
 | Integrations | 118 | 79.0% | 82.2% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |

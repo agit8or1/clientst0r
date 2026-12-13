@@ -19,7 +19,8 @@ from core.middleware import get_request_organization
 from core.decorators import require_write, require_organization_context
 from core.org_handoff import org_handoff
 from core.tenancy import get_org_object_or_404
-from audit.guard import AuditUnavailable, require_audit, unavailable_response
+from audit.guard import (AuditUnavailable, audit_or_report, audited_change, require_audit,
+                         unavailable_response)
 from audit.models import AuditLog
 from .models import Password, PasswordBreachCheck, VaultAccessRule
 from .forms import PasswordForm
@@ -27,7 +28,7 @@ from .breach_checker import PasswordBreachChecker
 from .encryption import EncryptionError
 from accounts.permission_utils import can_view_row, user_has_org_perm
 from .permissions import (RevealDenied, can_access_password, check_step_up, denial_body,
-                          gate_reveal, visible_passwords)
+                          gate_reveal, personal_scope, visible_passwords)
 from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store, no_store_view
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from .access_rules import evaluate as _evaluate_vault_access
@@ -197,8 +198,9 @@ def password_detail(request, pk):
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
         # Organization view: filter by current org
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
     if not password.is_personal and not can_view_row(request.user, password, 'vault_view'):
+        # A personal entry reaches here only for its owner (personal_scope, 51.147).
         raise Http404   # same rule as the list (117.4)
 
     # v3.17.163: VaultAccessRule gate -- GeoIP / IP / time-of-day check.
@@ -311,7 +313,7 @@ def password_reveal(request, pk):
     if in_global_view:
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     if not can_access_password(request.user, password):
         return JsonResponse({'error': 'Password reveal permission required'}, status=403)
@@ -463,7 +465,7 @@ def password_request_reveal(request, pk):
     if in_global_view:
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     if not can_access_password(request.user, password):
         return JsonResponse({'error': 'Password reveal permission required'}, status=403)
@@ -513,7 +515,7 @@ def password_break_glass(request, pk):
     if in_global_view:
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     if not can_access_password(request.user, password):
         return JsonResponse({'error': 'Password reveal permission required'}, status=403)
@@ -728,6 +730,7 @@ def _notify_admins_of_break_glass(req):
 
 
 @login_required
+@audited_change('vault_breach_check')
 def password_test_breach(request, pk):
     """
     AJAX endpoint to test password against breach database.
@@ -738,7 +741,7 @@ def password_test_breach(request, pk):
     if not org and (request.user.is_superuser or _is_staff):
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     if not can_access_password(request.user, password):
         return JsonResponse({'error': 'Password reveal permission required'}, status=403)
@@ -777,18 +780,17 @@ def password_test_breach(request, pk):
                 breach_count=count
             )
 
-            # Create audit log
-            AuditLog.objects.create(
+            # Durable, with the check record (51.93).
+            require_audit(
+                'vault_breach_check', request=request,
                 organization=password.organization,
                 user=request.user,
-                username=request.user.username,
                 action='check',
                 object_type='password',
                 object_id=password.id,
                 object_repr=password.title,
                 description=f"Password '{password.title}' checked for breaches - {'BREACHED' if is_breached else 'Safe'}",
-                ip_address=get_client_ip(request),
-                user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
+                extra_data={'channel': 'web'},
             )
 
             return JsonResponse({
@@ -796,6 +798,8 @@ def password_test_breach(request, pk):
                 'breach_count': count,
                 'checked_at': breach_check.checked_at.strftime('%b %d, %Y %I:%M %p')
             })
+        except AuditUnavailable:
+            raise  # 51.93: answered with the 117.10 503 by audited_change; check rolled back
         except (requests.RequestException, requests.Timeout) as e:
             # Network/API errors
             import logging
@@ -818,6 +822,7 @@ def password_test_breach(request, pk):
 
 
 @login_required
+@audited_change('vault_create')
 @org_handoff
 @require_write
 @require_organization_context
@@ -843,6 +848,13 @@ def password_create(request):
                 password.last_modified_by = request.user
                 password.save()
                 form.save_m2m()  # Save tags
+                # The entry and its audit row commit together (51.93): no
+                # audit row, no entry (audited_change answers 503).
+                require_audit('vault_create', request=request, user=request.user, action='create',
+                              organization=org, object_type='password', object_id=password.pk,
+                              object_repr=(password.title or '')[:255],
+                              description=f"Password '{password.title}' created",
+                              extra_data={'channel': 'web', 'fields': sorted(form.changed_data)})
                 messages.success(request, f"Password '{password.title}' created successfully.")
                 return redirect('vault:password_detail', pk=password.pk)
             except EncryptionError as e:
@@ -893,8 +905,9 @@ def _password_for_change(request, pk, permission):
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
         org = password.organization
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
     if not password.is_personal and not can_view_row(request.user, password, 'vault_view'):
+        # A personal entry reaches here only for its owner (personal_scope, 51.147).
         raise Http404   # same rule as the list (117.4)
     # Everyone is checked on the entry itself. Until this release only MSP
     # staff were: a customer member passed on @require_write alone, i.e. any
@@ -926,6 +939,7 @@ def _write_or_msp_staff(view_func):
 
 
 @login_required
+@audited_change('vault_update')
 @_write_or_msp_staff
 def password_edit(request, pk):
     """
@@ -944,7 +958,10 @@ def password_edit(request, pk):
                     password.expiry_notification_sent = False
                 password.save()
                 form.save_m2m()
-                AuditLog.log(
+                # Durable, in the change's transaction (51.93): no audit
+                # row, no change (audited_change answers 503).
+                require_audit(
+                    'vault_update', request=request,
                     user=request.user, action='update',
                     organization=org, object_type='password',
                     object_id=password.pk, object_repr=password.title,
@@ -953,8 +970,7 @@ def password_edit(request, pk):
                         + (f' (changed: {", ".join(form.changed_data)})'
                            if form.changed_data else '')
                     ),
-                    ip_address=get_client_ip(request),
-                    user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
+                    extra_data={'channel': 'web', 'fields': sorted(form.changed_data)},
                     success=True,
                 )
                 messages.success(request, f"Password '{password.title}' updated successfully.")
@@ -962,13 +978,13 @@ def password_edit(request, pk):
             except EncryptionError as e:
                 # Handle malformed APP_MASTER_KEY error
                 error_msg = str(e)
-                AuditLog.log(
+                # Nothing changed: record it, or report that it could not be.
+                audit_or_report(
+                    'vault_update_failed', request=request,
                     user=request.user, action='update',
                     organization=org, object_type='password',
                     object_id=password.pk, object_repr=password.title,
                     description=f"Password update FAILED — encryption error: {error_msg[:200]}",
-                    ip_address=get_client_ip(request),
-                    user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
                     success=False,
                 )
                 if 'Invalid APP_MASTER_KEY format' in error_msg or 'base64' in error_msg.lower():
@@ -987,7 +1003,8 @@ def password_edit(request, pk):
                 else:
                     messages.error(request, f"Encryption error: {error_msg}")
         else:
-            AuditLog.log(
+            audit_or_report(
+                'vault_update_failed', request=request,
                 user=request.user, action='update',
                 organization=org, object_type='password',
                 object_id=password.pk, object_repr=password.title,
@@ -995,8 +1012,6 @@ def password_edit(request, pk):
                     f"Password update FAILED — form validation: "
                     f"{', '.join(form.errors.keys())}"
                 ),
-                ip_address=get_client_ip(request),
-                user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
                 success=False,
             )
     else:
@@ -1010,6 +1025,7 @@ def password_edit(request, pk):
 
 
 @login_required
+@audited_change('vault_delete')
 @_write_or_msp_staff
 def password_delete(request, pk):
     """
@@ -1021,13 +1037,14 @@ def password_delete(request, pk):
         title = password.title
         deleted_pk = password.pk
         password.delete()
-        AuditLog.log(
+        # Durable, in the deletion's transaction (51.93).
+        require_audit(
+            'vault_delete', request=request,
             user=request.user, action='delete',
             organization=org, object_type='password',
             object_id=deleted_pk, object_repr=title,
             description=f"Password '{title}' deleted",
-            ip_address=get_client_ip(request),
-            user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
+            extra_data={'channel': 'web'},
             success=True,
         )
         messages.success(request, f"Password '{title}' deleted successfully.")
@@ -1135,7 +1152,7 @@ def generate_otp_api(request, pk):
     if not org and (request.user.is_superuser or _is_staff):
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     # The same gate as every other plaintext channel (REST /otp/, the
     # extension's /totp/): per-entry permission, the reveal-approval
@@ -1198,7 +1215,7 @@ def password_qrcode(request, pk):
     if not org and (request.user.is_superuser or _is_staff):
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     # The same gate as every other plaintext channel (REST /otp/, the
     # extension's /totp/): per-entry permission, the reveal-approval
@@ -1360,6 +1377,7 @@ def personal_vault_delete(request, pk):
 
 
 @login_required
+@audited_change('vault_import')
 @require_http_methods(["GET", "POST"])
 def bitwarden_import(request):
     """Import passwords from Bitwarden/Vaultwarden JSON export."""
@@ -1395,7 +1413,8 @@ def bitwarden_import(request):
                     folder_prefix,
                     update_existing
                 )
-                AuditLog.log(
+                require_audit(
+                    'vault_import', request=request,
                     user=request.user, action='import', organization=org,
                     object_type='password', object_repr='Bitwarden import',
                     description=(f"Vault import: {stats['passwords_created']} created, "
@@ -1430,7 +1449,9 @@ def bitwarden_import(request):
                     )
                 
                 return redirect('vault:password_list')
-                
+
+            except AuditUnavailable:
+                raise  # 51.93: the import is rolled back and answered with the 117.10 503
             except Exception as e:
                 import logging
                 logger = logging.getLogger('vault')
@@ -1562,6 +1583,7 @@ def access_rule_list(request):
 
 
 @login_required
+@audited_change('vault_access_rule_change')
 def access_rule_form(request, pk=None):
     """Create or edit a VaultAccessRule."""
     _require_access_rules_perm(request)
@@ -1675,8 +1697,8 @@ def access_rule_form(request, pk=None):
         # Targets must belong to the rule's customer: a forged id must not
         # attach a rule to another customer's entry or user.
         if error is None and target_password_id:
-            if not Password.objects.filter(pk=target_password_id,
-                                           organization=target_org).exists():
+            if not personal_scope(request.user).filter(pk=target_password_id,
+                                                        organization=target_org).exists():
                 error = 'Target password not found.'
         if error is None and target_user_id:
             from accounts.models import Membership as _M
@@ -1715,7 +1737,8 @@ def access_rule_form(request, pk=None):
             try:
                 rule.full_clean()
                 rule.save()
-                AuditLog.log(
+                require_audit(
+                    'vault_access_rule_change', request=request,
                     user=request.user,
                     action='update' if pk else 'create',
                     organization=rule.organization,
@@ -1735,6 +1758,8 @@ def access_rule_form(request, pk=None):
                     f'{"updated" if pk else "created"}.',
                 )
                 return redirect('vault:access_rule_list')
+            except AuditUnavailable:
+                raise  # 51.93: the rule change is rolled back (117.10 503)
             except Exception as exc:
                 error = str(exc)
 
@@ -1767,6 +1792,7 @@ def access_rule_form(request, pk=None):
 
 
 @login_required
+@audited_change('vault_access_rule_delete')
 def access_rule_delete(request, pk):
     """Delete an access rule (with confirmation page)."""
     _require_access_rules_perm(request)
@@ -1783,7 +1809,8 @@ def access_rule_delete(request, pk):
         name = rule.name
         rule_org = rule.organization
         rule.delete()
-        AuditLog.log(
+        require_audit(
+            'vault_access_rule_delete', request=request,
             user=request.user,
             action='delete',
             organization=rule_org,

@@ -286,18 +286,29 @@ def apply_smtp_post(settings, post):
     """Copy the SMTP server fields from `post` onto `settings` (not saved).
     A blank password keeps the saved one; the field encrypts on save.
     Returns an error message, or None. Shared with the Setup Assistant."""
-    settings.smtp_enabled = post.get('smtp_enabled') == 'on'
-    settings.smtp_host = (post.get('smtp_host', settings.smtp_host) or '').strip()
+    from .credential_destination import REENTER_MESSAGE, destination_changes, secrets_to_reenter
+    host = (post.get('smtp_host', settings.smtp_host) or '').strip()
     try:
         port = int(post.get('smtp_port', settings.smtp_port))
     except (TypeError, ValueError):
         return 'Enter the SMTP port as a number, for example 587.'
     if not 1 <= port <= 65535:
         return 'The SMTP port must be between 1 and 65535.'
+    smtp_password = (post.get('smtp_password', '') or '').strip()
+    # 51.149: the stored password is only sent to the server it was saved
+    # for; a new host or port needs it entered again. Checked before any
+    # field is changed, so a refusal leaves the settings as they were.
+    moved = destination_changes({'smtp_host': settings.smtp_host, 'smtp_port': str(settings.smtp_port)},
+                                {'smtp_host': host, 'smtp_port': str(port)})
+    if secrets_to_reenter(moved, {'smtp_password': smtp_password},
+                          {'smtp_password': bool(settings.smtp_password)}):
+        return 'SMTP password: ' + REENTER_MESSAGE
+    settings.smtp_destination_changes = moved   # for the caller's audit entry
+    settings.smtp_enabled = post.get('smtp_enabled') == 'on'
+    settings.smtp_host = host
     settings.smtp_port = port
     settings.smtp_username = post.get('smtp_username', settings.smtp_username)
 
-    smtp_password = (post.get('smtp_password', '') or '').strip()
     if smtp_password:
         from vault.encryption import get_master_key, EncryptionError
         try:
@@ -454,6 +465,9 @@ def settings_smtp(request):
 
         settings.updated_by = request.user
         settings.save()
+        from .credential_destination import audit_destination_change
+        audit_destination_change(request, settings, getattr(settings, 'smtp_destination_changes', None),
+                                 'core.SystemSetting', organization=None)
 
         messages.success(request, 'SMTP settings updated successfully.')
         return redirect('core:settings_smtp')
@@ -640,6 +654,10 @@ def settings_directory(request):
 
     if request.method == 'POST':
         # LDAP Settings
+        refusal, ldap_moved = _ldap_destination_refusal(settings, request.POST)
+        if refusal:
+            messages.error(request, refusal + ' Nothing was saved.')
+            return redirect('core:settings_directory')
         _apply_ldap_post(settings, request.POST)
         ldap_errors, ldap_warnings = [], []
         if settings.ldap_enabled:
@@ -679,6 +697,8 @@ def settings_directory(request):
 
         settings.updated_by = request.user
         settings.save()
+        from .credential_destination import audit_destination_change
+        audit_destination_change(request, settings, ldap_moved, 'core.SystemSetting', organization=None)
 
         if ldap_errors:
             messages.error(request, 'Settings saved, but LDAP sign-in was left OFF: '
@@ -706,8 +726,31 @@ _LDAP_TEXT_FIELDS = (
 )
 
 
+def _ldap_server_set(value):
+    return {u.strip().rstrip('/').lower() for u in (value or '').replace(',', ' ').split() if u.strip()}
+
+
+def _ldap_destination_refusal(settings, post):
+    """51.149: the stored bind password is only sent to the directory server
+    it was saved for. Returns (error or None, changes)."""
+    from .credential_destination import REENTER_MESSAGE, destination_changes, secrets_to_reenter
+    after = {'ldap_server_uri': post.get('ldap_server_uri', '').strip()} if 'ldap_server_uri' in post else {}
+    moved = destination_changes({'ldap_server_uri': settings.ldap_server_uri}, after)
+    if post.get('ldap_clear_bind_password') == 'on':
+        return None, moved   # nothing stored is reused
+    # The field holds a list of servers. Removing or reordering saved servers sends the
+    # password nowhere new; only a server that is not already saved needs it re-entered.
+    if moved and _ldap_server_set(after.get('ldap_server_uri', '')) <= _ldap_server_set(settings.ldap_server_uri):
+        return None, moved
+    if secrets_to_reenter(moved, {'ldap_bind_password': post.get('ldap_bind_password', '')},
+                          {'ldap_bind_password': bool(settings.ldap_bind_password)}):
+        return 'LDAP bind password: ' + REENTER_MESSAGE, moved
+    return None, moved
+
+
 def _apply_ldap_post(settings, post):
-    """Copy the LDAP form fields onto a SystemSetting instance (not saved)."""
+    """Copy the LDAP form fields onto a SystemSetting instance (not saved).
+    Callers check _ldap_destination_refusal() first."""
     settings.ldap_enabled = post.get('ldap_enabled') == 'on'
     for name in _LDAP_TEXT_FIELDS:
         if name in post:
@@ -739,8 +782,15 @@ def settings_directory_ldap_test(request):
     saved = SystemSetting.get_settings()
     # Work on an unsaved copy so testing never changes stored settings.
     draft = SystemSetting.objects.get(pk=saved.pk)
+    # Never a typed server with the saved bind password (51.149).
+    refusal, _moved = _ldap_destination_refusal(draft, request.POST)
     _apply_ldap_post(draft, request.POST)
     cfg = config_from_settings(draft)
+    if refusal:
+        # No connection is made. Settings that are wrong anyway are listed as well.
+        errors, warnings = cfg.validate()
+        message = refusal + ((' Also fix these settings: ' + ' '.join(errors)) if errors else '')
+        return JsonResponse({'ok': False, 'message': message, 'steps': [], 'warnings': warnings})
     result = check_ldap_connection(cfg, username=request.POST.get('test_username', ''))
     try:
         from audit.models import AuditLog
@@ -2887,7 +2937,9 @@ def export_data(request):
         # Note: Passwords require special handling for security
         if export_type == 'passwords':
             from vault.models import Password
-            passwords = _scoped(Password)
+            # Personal (My Vault) entries belong to their owner, not the
+            # install: never part of an administrator export (51.147).
+            passwords = _scoped(Password).filter(is_personal=False)
             export_data['passwords'] = [_serialize_password(pwd, export_format) for pwd in passwords]
 
         # Format the export based on target system

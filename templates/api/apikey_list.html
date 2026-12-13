@@ -16,6 +16,14 @@
     Keys are shown only once when created - store them securely!
 </div>
 
+{% if legacy_count %}
+<div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+    <span class="me-auto"><i class="fas fa-triangle-exclamation"></i>
+    {{ legacy_count }} key{{ legacy_count|pluralize }} here {{ legacy_count|pluralize:"has,have" }} no resource limits (made before resource scopes existed).</span>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'api:legacy_key_list' %}">Review legacy keys</a>
+</div>
+{% endif %}
+
 {% if api_keys %}
 <div class="card">
     <div class="card-body">

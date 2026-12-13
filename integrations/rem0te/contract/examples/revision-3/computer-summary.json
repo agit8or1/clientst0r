@@ -1,0 +1,71 @@
+{
+  "name": "computer-summary",
+  "description": "P10: a computer's health for a ticket (delegation scope computers:read). Every group says when it was observed; `alerts` is null for a technician without monitoring:alerts.",
+  "direction": "clientst0r_to_rem0te",
+  "request": {
+    "method": "GET",
+    "path": "/api/integration/v1/computers/cmr3example0000endpoint01/summary?organization_id=org-acme-r3",
+    "headers": {
+      "content-type": "application/json",
+      "rem0te-key-id": "clientst0r-example/req-1",
+      "rem0te-timestamp": "1796817608",
+      "rem0te-nonce": "r3-example-nonce-0012",
+      "rem0te-signature": "Gw3BwPdZFHjSxdgZR4hNypTbtFSD1Lq1tU0rmToS9z8-ZwwQ3WY49Z9Q6KEJnWfY6L4VEnxS8J7rGdUj9G83Bg",
+      "rem0te-delegation": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbC0xIiwidHlwIjoicmVtMHRlLWRlbGVnYXRpb24rand0In0.eyJpc3MiOiJjbGllbnRzdDByLWV4YW1wbGUiLCJhdWQiOiJyZW0wdGU6ZXhhbXBsZSIsInN1YiI6ImNzLXRpbmEiLCJvcmciOiJvcmctYWNtZS1yMyIsInNjb3BlIjoiY29tcHV0ZXJzOnJlYWQiLCJpYXQiOjE3OTY4MTc2MDgsImV4cCI6MTc5NjgxNzcyOCwianRpIjoicjNleGFtcGxlanRpMDAwMDAwMDAwMDAwMDAwMDAwMDgifQ.XsVuXXKA4LuMpEIYiU6SVDFjdqKzHLwlH4nxmGQ6A7dRP6zKDDMGno3tKmZTLTm1FTy9-Bt2RQiX6aXNeVdiAw"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "contract": "ticket-rmm-v1",
+      "organization_id": "org-acme-r3",
+      "rem0te_endpoint_id": "cmr3example0000endpoint01",
+      "observed_at": "2026-12-09T12:00:00.000Z",
+      "platform": "Windows",
+      "connectivity": {
+        "state": "online",
+        "last_seen_at": "2026-12-09T11:58:00.000Z",
+        "observed_at": "2026-12-09T12:00:00.000Z"
+      },
+      "agent": {
+        "type": "signed",
+        "version": "0.155.0",
+        "observed_at": "2026-12-09T11:58:00.000Z"
+      },
+      "boot": {
+        "last_boot_at": "2026-12-08T12:00:00.000Z",
+        "observed_at": "2026-12-09T11:00:00.000Z"
+      },
+      "alerts": {
+        "open": 3,
+        "critical": 1,
+        "warning": 2,
+        "info": 0,
+        "observed_at": "2026-12-09T12:00:00.000Z"
+      },
+      "patch_summary": {
+        "evidence_source": "signed_agent_scan",
+        "evidence_at": "2026-12-09T10:00:00.000Z",
+        "evidence_age_hours": 2,
+        "freshness": "fresh",
+        "last_boot_at": "2026-12-08T12:00:00.000Z",
+        "managed_by": "rem0te_or_windows_update",
+        "managers": [],
+        "reboot_required": false,
+        "pending_count": 1,
+        "pending_kbs": [
+          "KB5047621"
+        ],
+        "confirmed_kbs": [
+          "KB5046613"
+        ],
+        "failed_kbs": [],
+        "awaiting_confirmation_kbs": [],
+        "deploy_available": true
+      }
+    }
+  }
+}

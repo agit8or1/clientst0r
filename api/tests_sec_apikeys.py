@@ -305,7 +305,8 @@ class KeyLifecycleTests(_Base):
         self.assertEqual(self.client_for(raw).get('/api/assets/').status_code, 401)
 
     def test_key_creation_is_audited(self):
-        r = self._web(self.user).post(reverse('api:apikey_create'), {'name': 'sk-new', 'role': Role.EDITOR})
+        r = self._web(self.user).post(reverse('api:apikey_create'), {'name': 'sk-new', 'role': Role.EDITOR,
+                                                                       'resource_tickets': 'read'})
         self.assertEqual(r.status_code, 200)
         key = APIKey.objects.get(name='sk-new')
         entry = AuditLog.objects.get(object_type='APIKey', object_id=key.pk, action='create')

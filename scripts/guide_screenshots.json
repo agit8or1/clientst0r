@@ -7847,6 +7847,49 @@
         }
       ],
       "caption": "Customer page → Lifecycle & Roadmap → a roadmap item."
+    },
+    {
+      "name": "guide-tea-dashboard",
+      "guide": "docs/THREAT_EXPOSURE.md",
+      "route": "/threat-exposure/dashboard/",
+      "theme": "light",
+      "max_h": 2000,
+      "alt": "The Threat & Exposure dashboard with numbered callouts on the customer table and CSV export buttons, the average residual risk, the improving and deteriorating customers, the unverified safeguards, the risk distribution, the recent significant changes, the most common gaps and the named queries",
+      "annotate": [
+        {
+          "selector": "main a.btn:has-text('Customer table')",
+          "note": "Customer table: every customer with its scores, sortable and filterable. Export CSV next to it needs the Export permission and is audited."
+        },
+        {
+          "selector": ".dash-kpi:has([data-kpi='average'])",
+          "note": "Average residual risk of the customers with a score, with its band. Customers with insufficient data are left out, never counted as 0."
+        },
+        {
+          "selector": ".dash-kpi:has([data-kpi='improving'])",
+          "note": "Customers improving and deteriorating: the latest score against the score 30 days earlier. A lower score is an improvement; a scoring-method change is not counted."
+        },
+        {
+          "selector": ".dash-kpi:has([data-kpi='unverified'])",
+          "note": "Unverified safeguards: enabled but not verified, or still awaiting confirmation (AI suggested or reported by the customer)."
+        },
+        {
+          "selector": "section[aria-labelledby='te-dist-h']",
+          "note": "Risk distribution: customers per band, highest risk first. Each band opens the filtered customer table."
+        },
+        {
+          "selector": "section[aria-labelledby='te-chg-h']",
+          "note": "Recent significant changes: customers whose score moved by the significant-change threshold or into a new band in 30 days."
+        },
+        {
+          "selector": "section[aria-labelledby='te-gap-h']",
+          "note": "Most common security gaps: safeguards recorded as missing, misconfigured or failed, with how many customers have each. Unknown is never a gap."
+        },
+        {
+          "selector": "section[aria-labelledby='te-q-h']",
+          "note": "Queries: 19 ready-made questions. Each opens the matching customers and the records behind the match."
+        }
+      ],
+      "caption": "Security & Monitoring → Threat & Exposure."
     }
   ]
 }

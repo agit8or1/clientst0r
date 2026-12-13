@@ -184,7 +184,7 @@ def unsupported_os(asset, today=None):
 
 def _settings():
     from core.models import SystemSetting
-    return SystemSetting.get_settings()
+    return SystemSetting.get_settings_for_request()  # read once per request
 
 
 def asset_findings(asset, today=None, settings=None):

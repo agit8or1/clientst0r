@@ -499,8 +499,10 @@ def build(request, prefs, *, can_assign, org=None):
 
     # Technicians: every MSP technician for a dispatcher; otherwise those with work in view.
     techs = {}
+    technician_pool = None
     if can_assign:
-        for u in msp_technicians().select_related('profile'):
+        technician_pool = list(msp_technicians().select_related('profile'))
+        for u in technician_pool:
             techs[u.pk] = u
     for a in appts:
         if a.technician_id and a.technician_id not in techs:
@@ -728,6 +730,9 @@ def build(request, prefs, *, can_assign, org=None):
         'open_scan_capped': open_scan_capped, 'next_appt': next_appt, 'summary': summary,
         'teams': all_teams, 'today': today, 'now': now, 'axis': (axis_start, axis_end),
         'range_bounds': (lo, hi),
+        # Every MSP technician (a dispatcher's board only): the skill ranking
+        # reuses it instead of reading the same users again.
+        'technician_pool': technician_pool,
     }
 
 

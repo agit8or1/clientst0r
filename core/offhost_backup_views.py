@@ -92,6 +92,20 @@ def _save_destination(request, cfg):
               'host_key': cfg.host_key_fingerprint}
     host = (request.POST.get('sftp_host') or '').strip()
     host_changed = (host, port) != (cfg.sftp_host, cfg.sftp_port)
+    moved = {}
+    if dtype == cfg.DEST_SFTP:
+        # 51.149: the stored password is only sent to the server it was saved
+        # for. (The private key is not: key sign-in sends a signature, never
+        # the key, and the new server's host key must be approved anyway.)
+        from .credential_destination import (REENTER_MESSAGE, audit_destination_change, destination_changes,
+                                             secrets_to_reenter)
+        moved = destination_changes({'sftp_host': cfg.sftp_host, 'sftp_port': str(cfg.sftp_port)},
+                                    {'sftp_host': host, 'sftp_port': str(port)})
+        if request.POST.get('clear_password') != 'on' and secrets_to_reenter(
+                moved, {'sftp_password': request.POST.get('sftp_password') or ''},
+                {'sftp_password': bool(cfg.sftp_password)}):
+            messages.error(request, 'SFTP password: ' + REENTER_MESSAGE + ' Nothing was saved.')
+            return None
     cfg.destination_type = dtype
     if dtype == cfg.DEST_SFTP:
         cfg.sftp_host, cfg.sftp_port = host, port
@@ -132,6 +146,8 @@ def _save_destination(request, cfg):
         cfg.local_path = path
         changed_secrets = []
     cfg.save()
+    if moved:
+        audit_destination_change(request, cfg, moved, 'core.OffhostBackupConfig', organization=None)
     _audit(request, f'Off-host backup destination saved: {cfg.destination_label()}',
            {'event': 'offhost_destination', 'before': before,
             'after': {'type': cfg.destination_type, 'destination': cfg.destination_label(),

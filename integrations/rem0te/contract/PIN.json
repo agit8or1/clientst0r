@@ -1,24 +1,37 @@
 {
   "contract": "ticket-rmm-v1",
-  "contract_revision": 2,
+  "contract_revision": 3,
   "supported_revisions": {
     "min": 1,
-    "max": 2,
-    "note": "The contract revisions this Clientst0r implements (integrations/rem0te/schema.py IMPLEMENTED_REVISION). A peer reporting a newer revision is accepted only for the fields of max; proposed revisions are never used until both sides record agreement in INTEGRATION_COORDINATION.md and a tested release below speaks them."
+    "max": 3,
+    "note": "The contract revisions this Clientst0r implements (integrations/rem0te/schema.py OLDEST_REVISION..IMPLEMENTED_REVISION). The revision used with a peer is the lower of the peer's contract_revision and max (pairing.negotiated_revision). A peer reporting a newer revision is accepted only for the fields of max (unknown fields tolerated in what it sends, logged by path, never used); a document that does not match max is refused (CONTRACT_MISMATCH). Proposed revisions are never used until both sides record agreement in INTEGRATION_COORDINATION.md and a tested release below speaks them."
   },
   "oldest_supported_rem0te": "0.26.0",
-  "source": "https://github.com/agit8or1/rem0te/tree/5a43f02318192dda3f2033be20b1fa9dda3578b5/docs/contracts/ticket-rmm-v1",
-  "rem0te_version": "0.68.0",
-  "rem0te_codename": "Nametag",
-  "rem0te_sha": "5a43f02318192dda3f2033be20b1fa9dda3578b5",
-  "copied": "2026-11-19",
-  "previous": {
-    "contract_revision": 1,
-    "rem0te_version": "0.29.0",
-    "rem0te_sha": "1bff01a4a3b52fd745e001352e0c417909199aeb",
-    "kept_in": "rev1/ (the revision-1 schemas that revision 2 changed, and the revision-1 fixtures it removed)"
+  "source": "https://github.com/agit8or1/rem0te/tree/ec74c65cdbc72d6e75b9ae34cb1c1d82ca80ebfa/docs/contracts/ticket-rmm-v1",
+  "rem0te_version": "0.194.3",
+  "rem0te_codename": "Lattice",
+  "rem0te_sha": "ec74c65cdbc72d6e75b9ae34cb1c1d82ca80ebfa",
+  "copied": "2026-12-13",
+  "revision_3_since": {
+    "rem0te_version": "0.158.0",
+    "rem0te_sha": "00c21a60",
+    "note": "Revision 3 was introduced in Rem0te 0.158.0; its contract files are unchanged from 0.158.0 to 0.194.3 (git diff 00c21a60 ec74c65c -- docs/contracts/ticket-rmm-v1 is empty)."
   },
-  "note": "Vendored verbatim from Rem0te (the contract owner). Do not edit these files by hand: copy a new revision and update this pin. rev1/ is Clientst0r's copy of the revision-1 files, kept so a Rem0te 0.26-0.29 peer is still validated against what it sends. proposed/ is Rem0te's non-normative proposals for later revisions; nothing here validates against it.",
+  "previous": [
+    {
+      "contract_revision": 2,
+      "rem0te_version": "0.68.0",
+      "rem0te_sha": "5a43f02318192dda3f2033be20b1fa9dda3578b5",
+      "kept_in": "rev2/ (the revision-2 schemas that revision 3 changed: capabilities)"
+    },
+    {
+      "contract_revision": 1,
+      "rem0te_version": "0.29.0",
+      "rem0te_sha": "1bff01a4a3b52fd745e001352e0c417909199aeb",
+      "kept_in": "rev1/ (the revision-1 schemas that revision 2 changed, and the revision-1 fixtures it removed)"
+    }
+  ],
+  "note": "Vendored verbatim from Rem0te (the contract owner), except that the product name in prose (descriptions, Markdown) is written \"Clientst0r\" (core/tests/test_brand_name.py); no signed body, schema rule or key is changed. Do not edit these files by hand: copy a new revision and update this pin. rev2/ and rev1/ are Clientst0r's copies of the older schemas later revisions changed, kept so a Rem0te 0.26-0.157 peer is still validated against what it sends. proposed/ is Rem0te's non-normative proposals for later revisions; nothing here validates against it.",
   "tested_releases": [
     {
       "role": "baseline",
@@ -27,16 +40,16 @@
       "rem0te_sha": "5a43f02318192dda3f2033be20b1fa9dda3578b5",
       "contract_revision": 2,
       "required": true,
-      "note": "The release the vendored contract files were copied from; kept as the backward-compatibility leg."
+      "note": "The oldest tested release: contract revision 2, kept as the backward-compatibility leg (the release the revision-2 contract was copied from)."
     },
     {
       "role": "latest",
-      "rem0te_version": "0.154.0",
-      "rem0te_codename": "Envoy",
-      "rem0te_sha": "d30e3b915bf3564079bc6b2500dc84fec449faa7",
-      "contract_revision": 2,
+      "rem0te_version": "0.194.3",
+      "rem0te_codename": "Lattice",
+      "rem0te_sha": "ec74c65cdbc72d6e75b9ae34cb1c1d82ca80ebfa",
+      "contract_revision": 3,
       "required": true,
-      "note": "The latest supported Rem0te release. Its revision-2 schemas, fixtures, examples and OpenAPI are byte-identical to the baseline; it only adds proposed (inactive) files."
+      "note": "The latest supported Rem0te release, contract revision 3, and the release the vendored contract files were copied from. Replaces 0.154.0 (revision 2, contract byte-identical to 0.68.0)."
     }
   ],
   "main_branch": {
@@ -50,5 +63,19 @@
     "ticket.create_request / ticket_create_request_v1 (P16)",
     "security.snapshot / security_findings_v1 (P17, revision 7)"
   ],
-  "coordination": "INTEGRATION_COORDINATION.md section 15 (2026-12-10); bump tested_releases only through that document."
+  "revision_3_used": {
+    "used": [
+      "capabilities list (P1): Clientst0r offers analysis and catalog actions only when Rem0te lists them",
+      "Idempotency-Key header (P9) on job and action-proposal POSTs"
+    ],
+    "not_used": [
+      "diagnostics (P2/P3)",
+      "fixes (P4/P5)",
+      "remote launch (P6)",
+      "handoffs (P7)",
+      "computer summary (P10)"
+    ],
+    "note": "Revision 3 routes Clientst0r does not call are never offered for Rem0te in the paired UI (pairing.USED_PEER_CAPABILITIES)."
+  },
+  "coordination": "INTEGRATION_COORDINATION.md section 16 (2026-12-13); bump tested_releases only through that document."
 }

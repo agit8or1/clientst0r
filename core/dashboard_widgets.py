@@ -762,8 +762,17 @@ def _ticket_list(org, **params):
     return url('psa:ticket_list', query=urlencode(dict(client=org.pk, **params)))
 
 
+def _my_open_count(request, org, qs=None):
+    """Open tickets assigned to the viewer at `org`, counted once per request
+    (the "My open tickets" KPI and the My queue panel show the same figure)."""
+    from accounts import authz_cache
+    if qs is None:
+        qs = _open_tickets(request, org).filter(assigned_to=request.user)
+    return authz_cache.memo(('dashboard_my_open', request.user.pk, getattr(org, 'pk', None)), qs.count)
+
+
 def build_kpi_my_open(request, org):
-    n = _open_tickets(request, org).filter(assigned_to=request.user).count()
+    n = _my_open_count(request, org)
     return _kpi(n, 'My open tickets', 'fa-user-check', _ticket_list(org, assigned='me', queue='open'),
                 tone='primary')
 
@@ -873,7 +882,7 @@ def _short_delta(delta):
 
 def build_my_queue(request, org):
     qs = _open_tickets(request, org).filter(assigned_to=request.user)
-    return {'rows': _queue_rows(qs), 'total': qs.count(), 'show_assignee': False,
+    return {'rows': _queue_rows(qs), 'total': _my_open_count(request, org, qs), 'show_assignee': False,
             'empty': 'Nothing assigned to you at this customer.',
             'more_url': _ticket_list(org, assigned='me', queue='open')}
 

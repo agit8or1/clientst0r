@@ -120,7 +120,9 @@ def checklist(connection) -> List[Dict]:
     rev = doc.get('contract_revision')
     items.append(_item('contract', 'Contract ticket-rmm-v1 and version', OK if contract_ok else FAIL,
                        (f'Rem0te {doc.get("rem0te_version", "?")}, contract revision {rev or 1} '
-                        f'(Clientst0r implements {pairing.IMPLEMENTED_REVISION}).') if contract_ok else doc.get('error', ''),
+                        f'(Clientst0r implements {pairing.SUPPORTED_REVISIONS}; '
+                        f'uses revision {doc.get("negotiated_revision") or min(rev or 1, pairing.IMPLEMENTED_REVISION)}).')
+                       if contract_ok else doc.get('error', ''),
                        health.ACTIONS.get(code, '')))
     if not doc.get('compatible'):
         return items

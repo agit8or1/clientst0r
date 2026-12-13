@@ -102,3 +102,35 @@ class RepositoryScanPolicyTests(SimpleTestCase):
         pins = re.findall(r'^[A-Za-z0-9_.-]+==\S+', lock, re.M)
         self.assertGreater(len(pins), 50)
         self.assertEqual(len(pins), len(re.findall(r'^[A-Za-z0-9_.-]+==\S+ \\\n\s+--hash=sha256:', lock, re.M)))
+
+
+class ScannerConfigurationTests(SimpleTestCase):
+    """Scanner configuration and exceptions stay valid (roadmap 51.115-51.118)."""
+
+    def test_gitleaks_config_keeps_the_default_rules(self):
+        # A custom config without [extend] useDefault (or rules of its own) has no rules at all, so every scan
+        # reports "no leaks found" whatever the history holds.
+        import tomllib
+        cfg = tomllib.loads((ROOT / '.gitleaks.toml').read_text())
+        self.assertTrue(cfg.get('extend', {}).get('useDefault') or cfg.get('rules'))
+        for allow in [cfg.get('allowlist', {})] + list(cfg.get('allowlists', [])):
+            self.assertFalse(allow.get('paths'), 'list reviewed findings by fingerprint in .gitleaksignore')
+
+    def test_gitleaksignore_holds_only_fingerprints(self):
+        import scanner_exceptions_doc as doc
+        entries = [ln.strip() for ln in (ROOT / '.gitleaksignore').read_text().splitlines()
+                   if ln.strip() and not ln.lstrip().startswith('#')]
+        self.assertTrue(entries)
+        bad = [e for e in entries if not doc.FINGERPRINT.match(e)]
+        self.assertEqual(bad, [], 'gitleaks ignores anything that is not <commit>:<file>:<rule-id>:<line>')
+        self.assertEqual(len(entries), len(set(entries)))
+        self.assertTrue(all(reason for reason, _ in doc.gitleaks_groups()), 'every block needs a reason comment')
+
+    def test_inline_suppressions_name_the_rule_and_a_reason(self):
+        import scanner_exceptions_doc as doc
+        for tool, rule, where, reason in doc.inline_suppressions():
+            self.assertTrue(rule and reason, f'{where}: {tool} suppression needs a rule id and "-- reason"')
+
+    def test_exceptions_page_is_current(self):
+        import scanner_exceptions_doc as doc
+        self.assertEqual(doc.main(['--check']), 0, 'run python3 scripts/ci/scanner_exceptions_doc.py')

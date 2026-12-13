@@ -16,12 +16,17 @@ name: cross-peer-e2e
 # file.
 #
 # Test matrix (integrations/rem0te/contract/PIN.json, `tested_releases` and
-# `main_branch`; roadmap 117.17):
-#   baseline  the Rem0te release the vendored contract was copied from
+# `main_branch`; roadmap 117.17, 51.112):
+#   baseline  the oldest tested Rem0te release, contract revision 2
 #             (backward compatibility) — required
-#   latest    the latest supported Rem0te release — required
-#   main      Rem0te's main branch — scheduled and on demand only, reported in
-#             the job summary and artifacts, never blocking
+#   latest    the latest supported Rem0te release, contract revision 3 (the
+#             release the vendored contract was copied from) — required
+#   main      Rem0te's main branch (the current peer) — scheduled and on
+#             demand only, reported in the job summary and artifacts, never
+#             blocking
+# Each leg tells the run which contract revision its Rem0te must report
+# (tested_releases[].contract_revision); the main leg accepts any supported
+# or newer revision and checks the negotiation instead.
 # The required legs run on every pull request and push to main; when nothing
 # that touches the integration changed, the `changes` gate skips their steps
 # and the legs pass without testing, so "cross-peer (baseline)" and
@@ -120,14 +125,19 @@ jobs:
           import json, os
           pin = json.load(open('integrations/rem0te/contract/PIN.json'))
           target = os.environ['TARGET']
+          top = pin['supported_revisions']['max']
+          vendored = [r for r in pin['tested_releases'] if r['rem0te_sha'] == pin['rem0te_sha']]
+          assert vendored and vendored[0]['contract_revision'] == top, 'the vendored contract must be a tested release at the newest supported revision'
           if target == 'main':
               print('sha=' + pin['main_branch']['ref'])
               print('version=main')
+              print('revision=')
           else:
               rel = next(r for r in pin['tested_releases'] if r['role'] == target)
-              assert rel['rem0te_sha'] == pin['rem0te_sha'] or target != 'baseline', 'baseline must be the vendored rem0te_sha'
+              assert pin['supported_revisions']['min'] <= rel['contract_revision'] <= top, 'tested release outside the supported revisions'
               print('sha=' + rel['rem0te_sha'])
               print('version=' + rel['rem0te_version'])
+              print('revision=' + str(rel['contract_revision']))
           EOF
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -143,7 +153,7 @@ jobs:
         with:
           package_json_file: rem0te/package.json
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RELEVANT == 'true'
         with:
           node-version: 22
@@ -198,6 +208,8 @@ jobs:
 
       - name: Cross-peer run
         if: env.RELEVANT == 'true'
+        env:
+          EXPECT_CONTRACT_REVISION: ${{ steps.pin.outputs.revision }}
         run: bash scripts/e2e/cross_peer/run.sh --work "$RUNNER_TEMP/cross-peer" --cs-port 18431 --rem0te-port 3141 --llm-port 18432
 
       - name: Report
@@ -205,17 +217,19 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           VERSION: ${{ steps.pin.outputs.version }}
+          REVISION: ${{ steps.pin.outputs.revision }}
         run: |
           python3 - >> "$GITHUB_STEP_SUMMARY" <<'EOF'
           import json, os
           from pathlib import Path
           p = Path(os.environ['RUNNER_TEMP']) / 'cross-peer' / 'results.json'
           t, v = os.environ['TARGET'], os.environ['VERSION']
+          rev = os.environ.get('REVISION') or 'any supported or newer'
           if not p.is_file():
-              print(f'### cross-peer ({t}, Rem0te {v}): no results — the run did not complete')
+              print(f'### cross-peer ({t}, Rem0te {v}, contract revision {rev}): no results — the run did not complete')
           else:
               d = json.loads(p.read_text())
-              print(f'### cross-peer ({t}, Rem0te {v} @ {d.get("rem0te_sha", "?")[:12]}): '
+              print(f'### cross-peer ({t}, Rem0te {v} @ {d.get("rem0te_sha", "?")[:12]}, contract revision {rev}): '
                     f'{d["passed"]} passed, {d["failed"]} failed')
               for r in d['results']:
                   if not r['ok']:

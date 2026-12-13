@@ -1,0 +1,42 @@
+{
+  "name": "error.remote-launch-view-only",
+  "description": "P6: mode view is refused until view-only is enforced on the computer.",
+  "direction": "clientst0r_to_rem0te",
+  "request": {
+    "method": "POST",
+    "path": "/api/integration/v1/remote/launch",
+    "headers": {
+      "content-type": "application/json",
+      "rem0te-key-id": "clientst0r-example/req-1",
+      "rem0te-timestamp": "1796817605",
+      "rem0te-nonce": "r3-example-nonce-0009",
+      "rem0te-signature": "fjVblzkyk0OcpzTSlGE0zplD4OTaRNjtMYztnfDxCxBgwzN4T4lEhtlkTabGIDJcIbxu_7YlRHstYcA2mFlwDw",
+      "rem0te-delegation": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbC0xIiwidHlwIjoicmVtMHRlLWRlbGVnYXRpb24rand0In0.eyJpc3MiOiJjbGllbnRzdDByLWV4YW1wbGUiLCJhdWQiOiJyZW0wdGU6ZXhhbXBsZSIsInN1YiI6ImNzLXRpbmEiLCJvcmciOiJvcmctYWNtZS1yMyIsInNjb3BlIjoicmVtb3RlOmxhdW5jaCIsImlhdCI6MTc5NjgxNzYwNSwiZXhwIjoxNzk2ODE3NzI1LCJqdGkiOiJyM2V4YW1wbGVqdGkwMDAwMDAwMDAwMDAwMDAwMDAwNSIsInJlcV9zaGEyNTYiOiI2NDE2ZTMzYmMwMWNhNWUxZTk2Yzg3NGE4MTBjMWU0NjQyOGY2YThjZGQxOWU3ZTAxZjNiNWI1YTFlMmEzNmY3In0.1jS_pAKtDRhCfBvURN2NLKx_GMsT-usI_ikqjfg_Pvc3TvRh8zNyhp7Qw-RvpKtR68jhO3XhGgtAiDAvLIjfCg"
+    },
+    "body": {
+      "contract": "ticket-rmm-v1",
+      "request_id": "c2d4e6f8-0a1b-4c3d-9e5f-7a8b9c0d1e02",
+      "idempotency_key": "cs-r3-launch-0002",
+      "organization_id": "org-acme-r3",
+      "technician_id": "cs-tina",
+      "ticket": {
+        "id": "T-r3-42",
+        "ref": "#42"
+      },
+      "rem0te_endpoint_id": "cmr3example0000endpoint01",
+      "mode": "view"
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "error": {
+        "code": "VIEW_ONLY_NOT_ENFORCEABLE",
+        "message": "View-only is not enforced on this computer, so a view-only link is not issued."
+      }
+    }
+  }
+}

@@ -241,6 +241,12 @@ class AuditLoggingMiddleware(MiddlewareMixin):
         from core.models import Organization
         org_id = request.session.get('current_organization_id')
         if org_id:
+            # The client CurrentOrganizationMiddleware already read for this
+            # session value: no second query for every audited request. A
+            # value the view changed (switching clients) is read as before.
+            current = getattr(request, 'current_organization', None)
+            if current is not None and str(current.pk) == str(org_id):
+                return current
             try:
                 return Organization.objects.get(id=org_id)
             except Organization.DoesNotExist:

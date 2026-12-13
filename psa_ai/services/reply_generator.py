@@ -18,6 +18,7 @@ import logging
 import os
 from decimal import Decimal
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from django.utils import timezone
 
@@ -27,6 +28,9 @@ from .guardrails import (
 )
 from .context_builder import build_ticket_context
 from . import policy_call
+
+if TYPE_CHECKING:  # annotation only; the model is imported lazily at run time
+    from psa_ai.models import AISuggestion
 
 try:
     from anthropic import Anthropic
@@ -86,7 +90,7 @@ def split_system_prompt(text: str) -> str:
     return text.replace('{{context}}', '(The ticket context is in the user message.)').strip()
 
 
-def generate_reply_for_ticket(ticket, *, user, request_path: str = '') -> 'AISuggestion':
+def generate_reply_for_ticket(ticket, *, user, request_path: str = '') -> AISuggestion:
     """
     Run the full guardrails-and-generate pipeline. Always persists an
     `AISuggestion` row (success, failure, or blocked). Returns it.

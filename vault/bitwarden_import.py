@@ -1,6 +1,26 @@
 """
 Bitwarden/Vaultwarden JSON export import utility.
 Supports importing password vault data from Bitwarden JSON exports.
+
+Where imported data lands (51.146). Everything Bitwarden keeps encrypted is
+stored encrypted here too — never in the plaintext `notes` column or the
+plaintext `custom_fields` JSON, which every `vault_view` user can read:
+
+  * item notes (login, secure note, card, identity)  -> secure notes
+    (`Password.set_secure_notes`, v2, organization-bound, reveal-only);
+  * card number, CVV, cardholder name and expiry     -> secure notes,
+    under a "[Card]" heading; the CVV also stays the entry's password as
+    before; only the card brand stays in `custom_fields`;
+  * identity data (names, address, SSN, passport, licence, ...) -> secure
+    notes under an "[Identity]" heading;
+  * hidden custom fields (Bitwarden type 1)           -> secure notes
+    under a "[Hidden fields]" heading;
+  * text and boolean custom fields stay in `custom_fields` (Bitwarden shows
+    them unmasked too).
+
+There is no per-field encrypted column for card or identity data, so the
+secure-notes body is the encrypted home for it. Entries imported before
+this change are moved by `manage.py vault_reencrypt_bitwarden_imports`.
 """
 import json
 import logging
@@ -11,6 +31,36 @@ from django.db import transaction
 from .models import Password, PasswordFolder
 
 logger = logging.getLogger('vault')
+
+
+CARD_FIELDS = (
+    ('cardholderName', 'Cardholder Name'),
+    ('number', 'Card Number'),
+    ('expMonth', 'Expiry Month'),
+    ('expYear', 'Expiry Year'),
+    ('code', 'CVV'),
+)
+# Keys earlier versions wrote into `custom_fields` for cards; all but Brand
+# are secret-bearing (the reencrypt command moves them).
+CARD_SECRET_KEYS = tuple(label for _, label in CARD_FIELDS)
+
+
+def identity_label(key):
+    """Bitwarden identity key (camelCase) as the label earlier versions used."""
+    return ''.join([' ' + c if c.isupper() else c for c in key]).strip().title()
+
+
+def compose_secure_notes(notes, sections):
+    """One secure-notes body: the item's notes, then one "[Heading]" block
+    of "Label: value" lines per non-empty section."""
+    parts = []
+    if notes:
+        parts.append(str(notes))
+    for heading, rows in sections:
+        lines = [f'{label}: {value}' for label, value in rows if value not in (None, '')]
+        if lines:
+            parts.append(f'[{heading}]\n' + '\n'.join(lines))
+    return '\n\n'.join(parts)
 
 
 class BitwardenImporter:
@@ -182,8 +232,6 @@ class BitwardenImporter:
                 existing.set_password(password)
             if url:
                 existing.url = url
-            if notes:
-                existing.notes = notes
             if folder:
                 existing.folder = folder
             if totp:
@@ -192,8 +240,9 @@ class BitwardenImporter:
                 existing.set_otp_secret(parsed_totp)
                 existing.password_type = 'otp'
 
-            # Import custom fields
-            self._import_custom_fields(existing, item_data.get('fields', []))
+            # Import custom fields; notes and hidden fields go encrypted.
+            hidden = self._import_custom_fields(existing, item_data.get('fields', []))
+            self._store_secure(existing, notes, [('Hidden fields', hidden)])
 
             existing.last_modified_by = self.user
             existing.save()
@@ -212,7 +261,6 @@ class BitwardenImporter:
                 title=name,
                 username=username,
                 url=url,
-                notes=notes,
                 password_type='otp' if totp else 'website',
                 created_by=self.user,
                 last_modified_by=self.user
@@ -224,10 +272,8 @@ class BitwardenImporter:
                 parsed_totp = self._parse_totp_secret(totp)
                 new_password.set_otp_secret(parsed_totp)
 
-            new_password.save()
-
-            # Import custom fields
-            self._import_custom_fields(new_password, item_data.get('fields', []))
+            hidden = self._import_custom_fields(new_password, item_data.get('fields', []))
+            self._store_secure(new_password, notes, [('Hidden fields', hidden)])
             new_password.save()
 
             self.stats['passwords_created'] += 1
@@ -249,10 +295,10 @@ class BitwardenImporter:
             ).first()
 
         if existing:
-            existing.notes = notes
             if folder:
                 existing.folder = folder
-            self._import_custom_fields(existing, item_data.get('fields', []))
+            hidden = self._import_custom_fields(existing, item_data.get('fields', []))
+            self._store_secure(existing, notes, [('Hidden fields', hidden)])
             existing.last_modified_by = self.user
             existing.save()
             self.stats['passwords_updated'] += 1
@@ -262,14 +308,13 @@ class BitwardenImporter:
                 organization=self.organization,
                 folder=folder,
                 title=name,
-                notes=notes,
                 password_type='other',
                 created_by=self.user,
                 last_modified_by=self.user
             )
             new_note.set_password('***')  # Dummy password
-            new_note.save()
-            self._import_custom_fields(new_note, item_data.get('fields', []))
+            hidden = self._import_custom_fields(new_note, item_data.get('fields', []))
+            self._store_secure(new_note, notes, [('Hidden fields', hidden)])
             new_note.save()
             self.stats['passwords_created'] += 1
 
@@ -280,20 +325,12 @@ class BitwardenImporter:
         folder = self._get_folder(item_data.get('folderId'))
         notes = item_data.get('notes') or ''
 
-        # Build custom fields from card data
+        # Only the brand is plaintext metadata; number, CVV, holder and
+        # expiry are sealed in the secure notes (51.146).
         custom_fields = {}
-        if card.get('cardholderName'):
-            custom_fields['Cardholder Name'] = card['cardholderName']
         if card.get('brand'):
             custom_fields['Brand'] = card['brand']
-        if card.get('number'):
-            custom_fields['Card Number'] = card['number']
-        if card.get('expMonth'):
-            custom_fields['Expiry Month'] = card['expMonth']
-        if card.get('expYear'):
-            custom_fields['Expiry Year'] = card['expYear']
-        if card.get('code'):
-            custom_fields['CVV'] = card['code']
+        card_rows = [(label, card.get(key)) for key, label in CARD_FIELDS]
 
         # Check if exists
         existing = None
@@ -305,11 +342,15 @@ class BitwardenImporter:
             ).first()
 
         if existing:
-            existing.notes = notes
             if folder:
                 existing.folder = folder
+            if not existing.custom_fields:
+                existing.custom_fields = {}
+            for key in CARD_SECRET_KEYS:
+                existing.custom_fields.pop(key, None)
             existing.custom_fields.update(custom_fields)
-            self._import_custom_fields(existing, item_data.get('fields', []))
+            hidden = self._import_custom_fields(existing, item_data.get('fields', []))
+            self._store_secure(existing, notes, [('Card', card_rows), ('Hidden fields', hidden)])
             existing.last_modified_by = self.user
             existing.save()
             self.stats['passwords_updated'] += 1
@@ -318,15 +359,14 @@ class BitwardenImporter:
                 organization=self.organization,
                 folder=folder,
                 title=name,
-                notes=notes,
                 password_type='credit_card',
                 custom_fields=custom_fields,
                 created_by=self.user,
                 last_modified_by=self.user
             )
-            new_card.set_password(card.get('code', '***'))  # Use CVV as password
-            new_card.save()
-            self._import_custom_fields(new_card, item_data.get('fields', []))
+            new_card.set_password(card.get('code') or '***')  # Use CVV as password
+            hidden = self._import_custom_fields(new_card, item_data.get('fields', []))
+            self._store_secure(new_card, notes, [('Card', card_rows), ('Hidden fields', hidden)])
             new_card.save()
             self.stats['passwords_created'] += 1
 
@@ -337,13 +377,9 @@ class BitwardenImporter:
         folder = self._get_folder(item_data.get('folderId'))
         notes = item_data.get('notes') or ''
 
-        # Build custom fields from identity data
-        custom_fields = {}
-        for key, value in identity.items():
-            if value:
-                # Convert camelCase to Title Case
-                field_name = ''.join([' ' + c if c.isupper() else c for c in key]).strip().title()
-                custom_fields[field_name] = value
+        # Identity data (SSN, passport, licence, address, ...) is sealed in
+        # the secure notes, never in plaintext custom fields (51.146).
+        identity_rows = [(identity_label(key), value) for key, value in (identity or {}).items() if value]
 
         # Check if exists
         existing = None
@@ -355,11 +391,13 @@ class BitwardenImporter:
             ).first()
 
         if existing:
-            existing.notes = notes
             if folder:
                 existing.folder = folder
-            existing.custom_fields.update(custom_fields)
-            self._import_custom_fields(existing, item_data.get('fields', []))
+            if existing.custom_fields:
+                for label, _ in identity_rows:
+                    existing.custom_fields.pop(label, None)
+            hidden = self._import_custom_fields(existing, item_data.get('fields', []))
+            self._store_secure(existing, notes, [('Identity', identity_rows), ('Hidden fields', hidden)])
             existing.last_modified_by = self.user
             existing.save()
             self.stats['passwords_updated'] += 1
@@ -368,22 +406,26 @@ class BitwardenImporter:
                 organization=self.organization,
                 folder=folder,
                 title=name,
-                notes=notes,
                 password_type='other',
-                custom_fields=custom_fields,
                 created_by=self.user,
                 last_modified_by=self.user
             )
             new_identity.set_password('***')  # Dummy password
-            new_identity.save()
-            self._import_custom_fields(new_identity, item_data.get('fields', []))
+            hidden = self._import_custom_fields(new_identity, item_data.get('fields', []))
+            self._store_secure(new_identity, notes, [('Identity', identity_rows), ('Hidden fields', hidden)])
             new_identity.save()
             self.stats['passwords_created'] += 1
 
     def _import_custom_fields(self, password_obj, fields):
-        """Import custom fields from Bitwarden item."""
+        """Import custom fields from a Bitwarden item.
+
+        Text and boolean fields go to `custom_fields`. Hidden fields are
+        returned as (name, value) rows for the encrypted secure notes and
+        never written to `custom_fields`; a plaintext copy left there by an
+        earlier import of the same field is removed."""
+        hidden = []
         if not fields:
-            return
+            return hidden
 
         for field in fields:
             field_name = field.get('name')
@@ -391,6 +433,12 @@ class BitwardenImporter:
             field_type = field.get('type', self.FIELD_TYPE_TEXT)
 
             if not field_name:
+                continue
+
+            if field_type == self.FIELD_TYPE_HIDDEN:
+                hidden.append((field_name, field_value))
+                if password_obj.custom_fields:
+                    password_obj.custom_fields.pop(field_name, None)
                 continue
 
             # Convert boolean fields
@@ -402,6 +450,19 @@ class BitwardenImporter:
                 password_obj.custom_fields = {}
 
             password_obj.custom_fields[field_name] = field_value
+        return hidden
+
+    def _store_secure(self, password_obj, notes, sections):
+        """Seal the item's notes and secret sections in the secure notes.
+
+        Nothing to store keeps the entry's existing secure notes. A plaintext
+        `notes` value equal to the imported notes (a copy written by an
+        earlier import) is cleared; other plaintext notes are left alone."""
+        body = compose_secure_notes(notes, sections)
+        if notes and (password_obj.notes or '') == notes:
+            password_obj.notes = ''
+        if body:
+            password_obj.set_secure_notes(body)
 
     def _get_folder(self, folder_id):
         """Get Clientst0r folder from Bitwarden folder ID."""

@@ -5,6 +5,7 @@ read-only GET /alerts/{id} the contract defines. AI is off throughout.
 """
 import time
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.test import Client, override_settings
@@ -55,6 +56,12 @@ class WorkflowBase(AlertBase):
         policy_on()
         AlertPolicyRule.objects.create(name='Alpha to Lee', organization=self.org, conditions={},
                                        assign_mode='technician', assign_user=self.tech)
+        # TestCase never commits, so on_commit effects (the ticket notes) would
+        # never run; here they run at once. tests_concurrency.py runs them on
+        # real commits (TransactionTestCase).
+        p = mock.patch.object(engine, '_after_commit', side_effect=lambda fn: fn())
+        p.start()
+        self.addCleanup(p.stop)
 
     def notes(self, ticket):
         return list(TicketComment.objects.filter(ticket=ticket).order_by('created_at', 'pk')

@@ -436,7 +436,6 @@ def ticket_detail_view(request, pk: int):
         # v3.17.477 — gate re-assignment on tickets_assign. Self-claim
         # (assigning to yourself) is allowed even without the perm so
         # techs can still pick up unowned tickets.
-        from django.contrib.auth.models import User
         v = data['assigned_to_id']
         target_id = None
         if v not in (None, '', 0):
@@ -582,7 +581,7 @@ def ticket_time_view(request, pk: int):
     """
     from psa.models import Ticket, TicketTimeEntry
     from django.utils import timezone
-    from datetime import datetime, timedelta
+    from datetime import UTC, datetime, timedelta
 
     org_ids = accessible_org_ids(request.user)
     try:
@@ -623,7 +622,7 @@ def ticket_time_view(request, pk: int):
         except (ValueError, TypeError):
             return None
         if timezone.is_naive(parsed):
-            parsed = timezone.make_aware(parsed, timezone.utc)
+            parsed = timezone.make_aware(parsed, UTC)
         return parsed
 
     started_at = _parse_dt(data.get('started_at'))

@@ -112,6 +112,7 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 - **No secret echo**: forms never show a stored secret back; leave a secret field blank to keep it. Webhook header values show as `********`; inbound webhook URLs and tokens are shown once
 - **Key rotation**: `manage.py rotate_encryption_key`, with `APP_MASTER_KEY_PREVIOUS` for old keys (see [Key Rotation](#key-rotation)); `manage.py check_secrets_storage` reports anything stored unprotected
 - **API keys**: stored as HMAC-SHA256 hashes (only a prefix in plaintext); stop working when the owning user is deactivated; reach is the intersection of key level, scope, the owner's grants and API access, and record scope (v3.17.890)
+- **Legacy unrestricted API keys** (51.92): keys made before resource limits are listed with their observed usage at `/api/keys/legacy/`, limited through an audited guided migration, reviewed on an interval, and can be retired from a chosen date (off by default; refused calls get 403 and are audited). New keys start with no resources. See [docs/API_ACCESS_CONTROL.md](docs/API_ACCESS_CONTROL.md#resources-and-legacy-unrestricted-keys)
 - **Backups**: `manage.py backup` encrypts archives with a key derived from `APP_MASTER_KEY` (Fernet)
 - **Uploaded files**: every `/media/` request is permission-checked against the record the file belongs to (v3.17.600)
 

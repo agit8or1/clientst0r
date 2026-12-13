@@ -149,7 +149,11 @@ def forecast(ticket, pending, *, include_before_cutoff=False, cut=None):
         c = res.agreement
         if c is None or res.treatment != 'prepaid':
             continue
-        st = state.setdefault(c.pk, {'balances': dict(ledger.block_balances(c)), 'virtual': {}})
+        if c.pk not in state:
+            # Once per agreement: setdefault() built (and queried) the default
+            # for every entry even when the agreement was already there.
+            state[c.pk] = {'balances': dict(ledger.block_balances(c)), 'virtual': {}}
+        st = state[c.pk]
         allocs, over, _neg = ledger.plan(c, res.on_date, res.minutes, exclude_entry=te, balances=st['balances'])
         for block, m in allocs:
             if block is None:

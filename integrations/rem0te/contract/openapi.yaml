@@ -100,7 +100,7 @@ paths:
     get:
       tags: [rem0te]
       summary: Job status and staff-only result (the recovery path for a lost callback)
-      description: Delegation scope `ticket_analysis:read`; the token's `org` must own the job and its technician must have access now. Another tenant's job is 404.
+      description: "Delegation scope `ticket_analysis:read`; the token's `org` must own the job and its technician must have access now. Another tenant's job is 404."
       security: [{ serviceSignature: [], delegation: [] }]
       parameters: [{ $ref: '#/components/parameters/JobId' }]
       responses:
@@ -170,7 +170,7 @@ paths:
     get:
       tags: [rem0te]
       summary: Proposal status and what the computer reported
-      description: Delegation scope `actions:read`. Another peer's or business's proposal is 404. `observed` is what the agent saw, never more — a started spooler is not a printed document.
+      description: "Delegation scope `actions:read`. Another peer's or business's proposal is 404. `observed` is what the agent saw, never more — a started spooler is not a printed document."
       security: [{ serviceSignature: [], delegation: [] }]
       parameters:
         - { name: job_id, in: path, required: true, schema: { type: string, pattern: '^[a-f0-9]{32}$' } }
@@ -178,6 +178,200 @@ paths:
         '200':
           description: The proposal
           content: { application/json: { schema: { $ref: './schemas/action-proposal.schema.json' } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/integration/v1/diagnostics/requests:
+    post:
+      tags: [rem0te]
+      summary: "Revision 3 (P2) — request a read-only catalog diagnostic for a mapped technician"
+      description: |
+        Delegation scope `diagnostics:read`, `req_sha256` bound to the canonical body after defaults.
+        Only keys from `/capabilities.diagnostics`. It is an ordinary catalog run requested by
+        that technician, with their live access. A catalog refusal is 202 with `status: rejected`
+        and rem0te's code. Events: diagnostic.accepted / running / completed / failed / rejected.
+      security: [{ serviceSignature: [], delegation: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string }, description: 'Revision 3 (P9): must equal the body''s idempotency_key; otherwise 400 IDEMPOTENCY_KEY_MISMATCH.' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: './schemas/diagnostic-request.schema.json' } } }
+      responses:
+        '202':
+          description: Recorded
+          content: { application/json: { schema: { $ref: './schemas/diagnostic-request-view.schema.json' } } }
+        '200':
+          description: Idempotent replay
+          content: { application/json: { schema: { $ref: './schemas/diagnostic-request-view.schema.json' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '423': { $ref: '#/components/responses/Error' }
+  /api/integration/v1/diagnostics/requests/{request_id}:
+    get:
+      tags: [rem0te]
+      summary: "Revision 3 (P2) — a diagnostic request"
+      description: "Delegation scope `diagnostics:read`. Another peers, organizations or businesss request is 404. `result` is redacted and bounded device output."
+      security: [{ serviceSignature: [], delegation: [] }]
+      parameters:
+        - { name: request_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: './schemas/diagnostic-request-view.schema.json' } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/integration/v1/diagnostics/requests/{request_id}/events:
+    get:
+      tags: [rem0te]
+      summary: "Revision 3 (P3) — a diagnostic requests events"
+      description: "Delegation scope `diagnostics:read`. Signed events after a sequence (at most 100)."
+      security: [{ serviceSignature: [], delegation: [] }]
+      parameters:
+        - { name: request_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: after, in: query, required: false, schema: { type: integer, minimum: 0 } }
+      responses:
+        '200':
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  request_id: { type: string, format: uuid }
+                  last_event_sequence: { type: integer }
+                  events: { type: array, items: { $ref: './schemas/signed-diagnostic-event.schema.json' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/integration/v1/fixes:
+    post:
+      tags: [rem0te]
+      summary: "Revision 3 (P4) — refer a fix: a catalog plan awaiting approval, or a staff note"
+      description: |
+        Delegation scope `actions:propose`, bound. A `fix.action` that is an integration catalog
+        action becomes an ordinary plan on rem0te's approval signer (kind `proposal`); anything
+        else is a staff note (kind `referral`). Nothing runs because a peer asked. Events:
+        fix.received / approved (only after the signer's approvals) / rejected / running /
+        succeeded / failed.
+      security: [{ serviceSignature: [], delegation: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string }, description: 'Revision 3 (P9): must equal the body''s idempotency_key; otherwise 400 IDEMPOTENCY_KEY_MISMATCH.' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: './schemas/fix-request.schema.json' } } }
+      responses:
+        '201':
+          description: Recorded
+          content: { application/json: { schema: { $ref: './schemas/fix-view.schema.json' } } }
+        '200':
+          description: Idempotent replay
+          content: { application/json: { schema: { $ref: './schemas/fix-view.schema.json' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '423': { $ref: '#/components/responses/Error' }
+  /api/integration/v1/fixes/{request_id}:
+    get:
+      tags: [rem0te]
+      summary: "Revision 3 (P5) — a fix referral"
+      description: "Delegation scope `actions:read`. `verification` is what the computer observed, never more."
+      security: [{ serviceSignature: [], delegation: [] }]
+      parameters:
+        - { name: request_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: './schemas/fix-view.schema.json' } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/integration/v1/fixes/{request_id}/events:
+    get:
+      tags: [rem0te]
+      summary: "Revision 3 (P5) — a fix referrals events"
+      description: "Delegation scope `actions:read`. Signed events after a sequence (at most 100)."
+      security: [{ serviceSignature: [], delegation: [] }]
+      parameters:
+        - { name: request_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: after, in: query, required: false, schema: { type: integer, minimum: 0 } }
+      responses:
+        '200':
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  request_id: { type: string, format: uuid }
+                  last_event_sequence: { type: integer }
+                  events: { type: array, items: { $ref: './schemas/signed-fix-event.schema.json' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/integration/v1/remote/launch:
+    post:
+      tags: [rem0te]
+      summary: "Revision 3 (P6) — a launch link to rem0tes own device page"
+      description: |
+        Delegation scope `remote:launch`, bound. No credential, RustDesk ID or password: the link
+        works only for the mapped technician signed in to rem0te, for ten minutes, and Connect
+        there is the ordinary Connect. `mode: view` is 400 VIEW_ONLY_NOT_ENFORCEABLE. A `remote`
+        pause is 423.
+      security: [{ serviceSignature: [], delegation: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string }, description: 'Revision 3 (P9): must equal the body''s idempotency_key; otherwise 400 IDEMPOTENCY_KEY_MISMATCH.' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: './schemas/remote-launch-request.schema.json' } } }
+      responses:
+        '201':
+          description: Recorded
+          content: { application/json: { schema: { $ref: './schemas/remote-launch.schema.json' } } }
+        '200':
+          description: Idempotent replay
+          content: { application/json: { schema: { $ref: './schemas/remote-launch.schema.json' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '423': { $ref: '#/components/responses/Error' }
+  /api/integration/v1/handoffs:
+    post:
+      tags: [rem0te]
+      summary: "Revision 3 (P7) — a handoff, recorded as a staff note"
+      description: |
+        Delegation scope `handoffs:create`, bound. One staff note in the computer's History
+        with the ticket ref, after rem0te's own redaction, and nothing else.
+      security: [{ serviceSignature: [], delegation: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string }, description: 'Revision 3 (P9): must equal the body''s idempotency_key; otherwise 400 IDEMPOTENCY_KEY_MISMATCH.' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: './schemas/handoff-request.schema.json' } } }
+      responses:
+        '201':
+          description: Recorded
+          content: { application/json: { schema: { $ref: './schemas/handoff.schema.json' } } }
+        '200':
+          description: Idempotent replay
+          content: { application/json: { schema: { $ref: './schemas/handoff.schema.json' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '423': { $ref: '#/components/responses/Error' }
+  /api/integration/v1/computers/{endpoint_id}/summary:
+    get:
+      tags: [rem0te]
+      summary: "Revision 3 (P10) — a computers health for a ticket"
+      description: "Delegation scope `computers:read`. Each group carries `observed_at`; `alerts` is null without monitoring:alerts. Another businesss computer is 404."
+      security: [{ serviceSignature: [], delegation: [] }]
+      parameters:
+        - { name: endpoint_id, in: path, required: true, schema: { type: string } }
+        - { name: organization_id, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: './schemas/computer-summary.schema.json' } } }
         '401': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
   /api/integration/v1/alerts/events:

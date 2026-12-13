@@ -158,10 +158,13 @@ class ExampleVectorTests(SimpleTestCase):
         self.assertEqual((errs, rev), ([], 1))
 
     def test_unknown_fields_only_from_a_newer_revision(self):
-        caps = dict(example('capabilities.json')['response']['body'], contract_revision=3, future={'x': 1})
+        # "Newer" = above the newest revision Clientst0r implements (3 since 51.110;
+        # revision 3 itself is validated strictly: tests_rem0te_rev3).
+        newer = schema.IMPLEMENTED_REVISION + 1
+        caps = dict(example('capabilities.json')['response']['body'], contract_revision=newer, future={'x': 1})
         self.assertTrue(schema.errors_from_peer('capabilities', caps, 2)[0])
-        errs, unknown, rev = schema.errors_from_peer('capabilities', caps, 3)
-        self.assertEqual((errs, unknown, rev), ([], ['future'], 2))
+        errs, unknown, rev = schema.errors_from_peer('capabilities', caps, newer)
+        self.assertEqual((errs, unknown, rev), ([], ['future'], schema.IMPLEMENTED_REVISION))
 
 
 class _Rem0teCase(TestCase):
@@ -263,15 +266,17 @@ class CapabilityRevisionTests(_Rem0teCase):
         self.assertEqual(self.check()['code'], 'CONTRACT_MISMATCH')
 
     def test_newer_revision_tolerated_with_logged_warning(self):
-        caps = self.rev2(contract_revision=3)
+        # "Newer" = above the newest revision Clientst0r implements (3 since 51.110).
+        newer = schema.IMPLEMENTED_REVISION + 1
+        caps = self.rev2(contract_revision=newer)
         caps['future_feature'] = {'on': True}
         self.fake.caps = caps
         with self.assertLogs('integrations.rem0te', 'WARNING') as logs:
             doc = self.check()
         self.assertTrue(doc['ok'] and doc['compatible'], doc)
-        self.assertEqual((doc['contract_revision'], doc['validated_revision']), (3, 2))
+        self.assertEqual((doc['contract_revision'], doc['validated_revision']), (newer, schema.IMPLEMENTED_REVISION))
         self.assertEqual(doc['unknown_fields'], ['future_feature'])
-        self.assertTrue(any('revision 3' in w for w in doc['warnings']))
+        self.assertTrue(any(f'revision {newer}' in w for w in doc['warnings']))
         self.assertTrue(any('future_feature' in m for m in logs.output))
 
 

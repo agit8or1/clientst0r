@@ -126,6 +126,18 @@ class MobileModuleSwitchTests(TestCase):
         self.assertEqual(board['upcoming'], [])
 
     def test_scheduling_off_hides_tasks_and_refuses_task_writes(self):
+        # Fix the clock at local midday: with the real clock, a task due "now + 1 hour" lands on
+        # tomorrow during the last hour before local midnight, and the first assertion failed.
+        from datetime import datetime, time as dt_time
+        from unittest import mock
+        from django.utils import timezone as dj_tz
+        midday = dj_tz.make_aware(datetime.combine(dj_tz.localdate(), dt_time(12, 0)))
+        self.task.due_date = midday + timedelta(hours=1)
+        self.task.save(update_fields=['due_date'])
+        with mock.patch('django.utils.timezone.now', return_value=midday):
+            self._scheduling_off_hides_tasks_and_refuses_task_writes()
+
+    def _scheduling_off_hides_tasks_and_refuses_task_writes(self):
         self.assertEqual(len(self._get('dispatch/').json()['today']), 1)
         _set(scheduling_enabled=False)
         board = self._get('dispatch/').json()

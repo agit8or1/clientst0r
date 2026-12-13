@@ -615,7 +615,7 @@ def _make_docx_bytes(paragraphs):
 
 def _make_pdf_bytes(text):
     """Build a one-page PDF with the given text using PyMuPDF."""
-    import fitz
+    import pymupdf as fitz
     doc = fitz.open()
     page = doc.new_page()
     page.insert_text((72, 72), text)

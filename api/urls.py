@@ -9,6 +9,7 @@ from .views import (
     PasswordViewSet, TagViewSet, OrganizationViewSet
 )
 from .key_views import apikey_list, apikey_create, apikey_delete, apikey_toggle, apikey_edit, apikey_rotate
+from . import legacy_views
 
 # Create router and register viewsets
 class _APIRootView(DefaultRouter.APIRootView):
@@ -60,6 +61,15 @@ urlpatterns = [
     path('keys/<int:pk>/toggle/', apikey_toggle, name='apikey_toggle'),
     path('keys/<int:pk>/edit/', apikey_edit, name='apikey_edit'),
     path('keys/<int:pk>/rotate/', apikey_rotate, name='apikey_rotate'),
+
+    # Legacy unrestricted keys: review, guided migration, retirement (51.92)
+    path('keys/legacy/', legacy_views.legacy_key_list, name='legacy_key_list'),
+    path('keys/legacy/policy/', legacy_views.legacy_key_policy, name='legacy_key_policy'),
+    path('keys/legacy/<int:pk>/', legacy_views.legacy_key_detail, name='legacy_key_detail'),
+    path('keys/legacy/<int:pk>/migrate/', legacy_views.legacy_key_migrate, name='legacy_key_migrate'),
+    path('keys/legacy/<int:pk>/review/', legacy_views.legacy_key_review, name='legacy_key_review'),
+    path('keys/legacy/<int:pk>/expiry/', legacy_views.legacy_key_expiry, name='legacy_key_expiry'),
+    path('keys/legacy/<int:pk>/rotate/', legacy_views.legacy_key_rotate, name='legacy_key_rotate'),
 
     # Browsable API root
     path('', include(router.urls)),

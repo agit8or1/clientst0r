@@ -257,6 +257,9 @@ def describe_refusal(r: client.Result) -> str:
         'UNAUTHENTICATED': 'Rem0te refused Clientst0r\'s signature: {m} Run Check pairing on the connection.',
         'REPLAYED': 'Rem0te refused a replayed token or nonce: {m}',
         'IDEMPOTENCY_CONFLICT': 'Rem0te already has a different job under this request key.',
+        'IDEMPOTENCY_KEY_MISMATCH': 'Rem0te refused the job: its Idempotency-Key header does not match the request '
+                                    'key.',
+        'REQUEST_ID_CONFLICT': 'Rem0te already has this request id under a different request key.',
         'INVALID_REQUEST': 'Rem0te refused the job request: {m}',
         'NOT_CONFIGURED': 'Rem0te has no integration configured (NOT_CONFIGURED).',
         'TOO_LARGE': 'The ticket is too large for Rem0te.',

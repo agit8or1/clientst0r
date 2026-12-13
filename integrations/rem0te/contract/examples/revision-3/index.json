@@ -1,0 +1,91 @@
+{
+  "contract": "ticket-rmm-v1",
+  "contract_revision": 3,
+  "generated_by": "apps/api/scripts/gen-r3-examples.mjs",
+  "rem0te_version": "0.158.0",
+  "peer": {
+    "id": "clientst0r-example",
+    "audience": "rem0te:example",
+    "peer_audience": "clientst0r:example",
+    "request_key_id": "clientst0r-example/req-1",
+    "delegation_key_id": "del-1"
+  },
+  "rem0te": {
+    "key_id": "rem0te/rem0te-example-1"
+  },
+  "keys": "../keys/*.pub.pem verify these examples; ../keys/*.TEST-ONLY.pem are their private halves, published on purpose so the signatures can be reproduced. They protect nothing and must never be configured on a server.",
+  "examples": [
+    {
+      "name": "capabilities",
+      "file": "capabilities.json",
+      "direction": "clientst0r_to_rem0te",
+      "description": "P1: discovery. `capabilities` lists what this rem0te offers (never `remote_view`: view-only is not enforced on the launch path), and `diagnostics` the read-only catalog keys a peer may request, all Windows, none taking parameters."
+    },
+    {
+      "name": "diagnostic-request",
+      "file": "diagnostic-request.json",
+      "direction": "clientst0r_to_rem0te",
+      "description": "P2: a read-only catalog diagnostic, requested for the mapped technician (delegation scope diagnostics:read, bound to the body). P9: the Idempotency-Key header equals the body key. 202: an ordinary catalog run, as the console would ask for it."
+    },
+    {
+      "name": "event.diagnostic-completed",
+      "file": "event.diagnostic-completed.json",
+      "direction": "rem0te_to_clientst0r",
+      "description": "P3: the third event of the request (accepted, running, completed), signed rem0te-event-v1. `result` is device output: every string redacted by rem0te (the e-mail address here), cut to max_result_bytes, `truncated` saying whether anything was cut."
+    },
+    {
+      "name": "fix-request.proposal",
+      "file": "fix-request.proposal.json",
+      "direction": "clientst0r_to_rem0te",
+      "description": "P4: a fix naming a catalog action (delegation scope actions:propose, bound to the body). It becomes an ordinary plan awaiting approval on rem0te's approval signer, through the portal's own Request path; nothing runs because a peer asked."
+    },
+    {
+      "name": "event.fix-approved",
+      "file": "event.fix-approved.json",
+      "direction": "rem0te_to_clientst0r",
+      "description": "P5: fix.approved, sent only after the plan is approved by passkeys on the approval signer's roster."
+    },
+    {
+      "name": "event.fix-succeeded",
+      "file": "event.fix-succeeded.json",
+      "direction": "rem0te_to_clientst0r",
+      "description": "P5: fix.succeeded with the computer's verification, verbatim. Clientst0r treats it as \"verifying\" until monitoring confirms recovery."
+    },
+    {
+      "name": "fix-request.referral",
+      "file": "fix-request.referral.json",
+      "direction": "clientst0r_to_rem0te",
+      "description": "P4: no catalog action fits, so it is a staff note for a technician (fix.received only). Free text never becomes a command."
+    },
+    {
+      "name": "remote-launch",
+      "file": "remote-launch.json",
+      "direction": "clientst0r_to_rem0te",
+      "description": "P6: a link to rem0te's own device page (delegation scope remote:launch). No credential, RustDesk ID or password. It works only for the mapped technician signed in to rem0te, for ten minutes; Connect there is the ordinary Connect."
+    },
+    {
+      "name": "error.remote-launch-view-only",
+      "file": "error.remote-launch-view-only.json",
+      "direction": "clientst0r_to_rem0te",
+      "description": "P6: mode view is refused until view-only is enforced on the computer."
+    },
+    {
+      "name": "handoff",
+      "file": "handoff.json",
+      "direction": "clientst0r_to_rem0te",
+      "description": "P7: a staff note in the computer's History with the ticket reference, after rem0te's own redaction (delegation scope handoffs:create), and nothing else."
+    },
+    {
+      "name": "error.idempotency-key-mismatch",
+      "file": "error.idempotency-key-mismatch.json",
+      "direction": "clientst0r_to_rem0te",
+      "description": "P9: an Idempotency-Key header must equal the body's idempotency_key; a different one is 400 and nothing is recorded."
+    },
+    {
+      "name": "computer-summary",
+      "file": "computer-summary.json",
+      "direction": "clientst0r_to_rem0te",
+      "description": "P10: a computer's health for a ticket (delegation scope computers:read). Every group says when it was observed; `alerts` is null for a technician without monitoring:alerts."
+    }
+  ]
+}

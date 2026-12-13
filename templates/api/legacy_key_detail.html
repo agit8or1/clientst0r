@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Review legacy API key{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h4 class="mb-0 me-auto"><i class="fas fa-key"></i> {{ api_key.name }} <code class="fs-6">{{ api_key.key_prefix }}…</code></h4>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'api:legacy_key_list' %}"><i class="fas fa-arrow-left"></i> Legacy keys</a>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <dl class="row mb-0 small">
+      <dt class="col-sm-3">Owner</dt><dd class="col-sm-9">{{ api_key.user.username }}</dd>
+      <dt class="col-sm-3">Customer</dt><dd class="col-sm-9">{{ api_key.organization.name }}</dd>
+      <dt class="col-sm-3">Permission level · organization scope</dt><dd class="col-sm-9">{{ api_key.get_role_display }} · {{ api_key.get_scope_display }}</dd>
+      <dt class="col-sm-3">Created</dt><dd class="col-sm-9">{{ api_key.created_at|date:"Y-m-d H:i" }}</dd>
+      <dt class="col-sm-3">Last used</dt><dd class="col-sm-9">{% if api_key.last_used_at %}{{ api_key.last_used_at|date:"Y-m-d H:i" }}{% if api_key.last_used_ip %} from <code>{{ api_key.last_used_ip }}</code>{% endif %}{% else %}Never{% endif %}</dd>
+      <dt class="col-sm-3">Expires</dt><dd class="col-sm-9">{{ api_key.expires_at|date:"Y-m-d H:i"|default:"Never" }}</dd>
+      <dt class="col-sm-3">Resources</dt><dd class="col-sm-9">All (unrestricted)</dd>
+      <dt class="col-sm-3">Review</dt><dd class="col-sm-9">{% if overdue %}<span class="badge bg-danger">{{ review_label }}</span>{% else %}{{ review_label }}{% endif %}{% if api_key.scope_review_note %}<div class="text-muted">“{{ api_key.scope_review_note }}” — {{ api_key.scope_reviewed_by.username|default:"unknown" }}</div>{% endif %}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header py-2"><h6 class="mb-0">Observed usage</h6></div>
+  <div class="table-responsive">
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th scope="col">Endpoint</th><th scope="col">Access</th><th scope="col">Resource</th><th scope="col">Calls</th><th scope="col">First seen</th><th scope="col">Last seen</th><th scope="col">Client</th><th scope="col">Source</th></tr></thead>
+    <tbody>
+    {% for u in usage %}
+      <tr><td><code>{{ u.route|truncatechars:60 }}</code></td><td>{{ u.access }}</td>
+        <td>{% if u.resource_label %}{{ u.resource_label }}{% else %}<span class="badge bg-warning text-dark">No declared resource</span>{% endif %}</td>
+        <td>{{ u.count }}</td><td class="small text-nowrap">{{ u.first_seen_at|date:"Y-m-d H:i" }}</td><td class="small text-nowrap">{{ u.last_seen_at|date:"Y-m-d H:i" }}</td>
+        <td class="small"><span class="text-break" title="{{ u.last_user_agent }}">{{ u.last_user_agent|default:"—" }}</span>{% if u.last_ip %} · <code>{{ u.last_ip }}</code>{% endif %}</td>
+        <td class="small text-muted">{{ u.source }}</td></tr>
+    {% empty %}
+      <tr><td colspan="8" class="text-center text-muted py-3">No calls recorded and none in the last {{ history_days }} days of the audit log.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if undeclared %}<div class="card-footer small">Calls to endpoints with no declared resource ({% for r in undeclared %}<code>{{ r }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}) are refused once the key is limited.</div>{% endif %}
+</div>
+
+<div class="card mb-3">
+  <div class="card-header py-2"><h6 class="mb-0">Limit to resources</h6></div>
+  <div class="card-body">
+    <p class="small">Suggested from the usage above:
+      {% for label, access in suggested_summary %}<span class="badge bg-secondary">{{ label }}: {% if access == 'write' %}read &amp; write{% else %}read{% endif %}</span> {% empty %}<span class="text-muted">no suggestion (no recorded calls to a declared resource); choose the resources yourself.</span>{% endfor %}
+    </p>
+    <form method="post" action="{% url 'api:legacy_key_migrate' api_key.pk %}">
+      {% csrf_token %}
+      {% include "api/_resource_scopes.html" with api_key=None %}
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="approve" value="1" id="approve" required>
+        <label class="form-check-label" for="approve">I reviewed these resources. Calls outside them will be refused.</label>
+      </div>
+      <button class="btn btn-primary">Approve and limit the key</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100">
+    <div class="card-header py-2"><h6 class="mb-0">Keep unrestricted for now</h6></div>
+    <div class="card-body">
+      <form method="post" action="{% url 'api:legacy_key_review' api_key.pk %}">
+        {% csrf_token %}
+        <label class="form-label small" for="note">Why this key needs every resource</label>
+        <textarea class="form-control mb-2" name="note" id="note" rows="3" maxlength="500" required minlength="10"></textarea>
+        <button class="btn btn-outline-secondary">Record review</button>
+        <div class="form-text">The next review is due in {{ policy.review_days }} days.</div>
+      </form>
+    </div></div></div>
+  <div class="col-lg-4"><div class="card h-100">
+    <div class="card-header py-2"><h6 class="mb-0">Expiry</h6></div>
+    <div class="card-body">
+      <form method="post" action="{% url 'api:legacy_key_expiry' api_key.pk %}">
+        {% csrf_token %}
+        <label class="form-label small" for="expiry">Stop the key</label>
+        <select class="form-select mb-2" name="expiry" id="expiry">
+          <option value="keep">Keep the current expiry</option>
+          {% for value, label in expiry_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+        <input class="form-control mb-2" type="date" name="expiry_date" aria-label="Expiry date">
+        <button class="btn btn-outline-secondary">Save expiry</button>
+      </form>
+    </div></div></div>
+  <div class="col-lg-4"><div class="card h-100">
+    <div class="card-header py-2"><h6 class="mb-0">Rotate</h6></div>
+    <div class="card-body">
+      {% if can_rotate %}
+      <form method="post" action="{% url 'api:legacy_key_rotate' api_key.pk %}">
+        {% csrf_token %}
+        <label class="form-label small" for="grace">Old key keeps working for</label>
+        <select class="form-select mb-2" name="grace" id="grace">{% for value, label in grace_choices %}<option value="{{ value }}" {% if value == '24' %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <button class="btn btn-outline-secondary">Issue a new secret</button>
+        <div class="form-text">The new secret is shown once. The new key keeps this key's settings, including its resources.</div>
+      </form>
+      {% else %}
+      <p class="small text-muted mb-0">Only the key's owner or a superuser can rotate an active key.</p>
+      {% endif %}
+    </div></div></div>
+</div>
+{% endblock %}

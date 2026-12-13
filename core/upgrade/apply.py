@@ -63,6 +63,11 @@ class ApplyFailed(Exception):
     """Stopped after code (and maybe the database) changed; see the journal."""
 
 
+def _progress_file():
+    from core.update_progress import UpdateProgress
+    return UpdateProgress().progress_file
+
+
 @contextmanager
 def _exclusive():
     try:
@@ -372,6 +377,9 @@ def _run(target, say, result, *, user, resume, deps_check, allow_preview, env_ex
                'CLIENTST0R_PREV_SHA': installed_sha or '',
                'CLIENTST0R_VERIFIED_BACKUP': backup,
                'CLIENTST0R_JOURNAL': str(journal.journal_path()),
+               # The progress file the update page reads; the script marks it
+               # completed before the reload ends this process.
+               'CLIENTST0R_PROGRESS_FILE': str(_progress_file()),
                'CLIENTST0R_PYTHON': sys.executable,
                **env_extra}
         proc = subprocess.Popen(['/bin/bash', str(script)], stdout=subprocess.PIPE,

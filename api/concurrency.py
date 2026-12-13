@@ -84,14 +84,19 @@ def attach(request, lease_id):
 
 class ApiKeyConcurrencyMiddleware:
     """Frees the request's lease when the response is produced or the view
-    raised. Must sit outside every view (anywhere in MIDDLEWARE works)."""
+    raised, and adds the legacy-key warning headers (51.92).
+    Must sit outside every view (anywhere in MIDDLEWARE works)."""
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         try:
-            return self.get_response(request)
+            response = self.get_response(request)
+            # Calls with an unrestricted key during the retirement warning
+            # period carry Warning / Deprecation / Sunset headers (51.92).
+            from api.legacy_keys import add_headers
+            return add_headers(request, response)
         finally:
             lease_id = getattr(request, REQUEST_ATTR, None)
             if lease_id:

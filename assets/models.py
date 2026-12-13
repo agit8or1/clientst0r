@@ -1219,9 +1219,19 @@ class Vulnerability(BaseModel):
         target_org = organization or self.organization
         if target_org is None:
             raise ValueError('Vulnerability is global; pass organization=')
-        affected = self.affected_assets()
+        # Only the target customer's assets: a global vulnerability matches
+        # assets at many customers, and one customer's ticket must never name
+        # another customer's assets.
+        affected = [a for a in self.affected_assets() if a.organization_id == target_org.pk]
         if not affected:
             return None
+        cve_label = f'{self.cve_id} ' if self.cve_id else ''
+        subject = f'Patch {cve_label}{self.title}'[:200]
+        # One open ticket per vulnerability and customer.
+        existing = (Ticket.objects.filter(organization=target_org, subject=subject, status__is_terminal=False)
+                    .order_by('-pk').first())
+        if existing is not None:
+            return existing
         queue = Queue.objects.filter(is_active=True).first()
         # Map severity → priority by code
         sev_map = {'critical': 'P1', 'high': 'P2',
@@ -1235,7 +1245,6 @@ class Vulnerability(BaseModel):
         if not (queue and priority and ttype and status):
             raise RuntimeError('PSA seed data missing — run psa_seed_defaults')
 
-        cve_label = f'{self.cve_id} ' if self.cve_id else ''
         body_lines = [
             f'Vulnerability: {cve_label}{self.title}',
             f'Severity: {self.get_severity_display()}',
@@ -1245,14 +1254,14 @@ class Vulnerability(BaseModel):
         body_lines.append('')
         body_lines.append(f'Affected assets ({len(affected)}):')
         for a in affected:
-            body_lines.append(f'  - {a.name} ({a.organization.name})')
+            body_lines.append(f'  - {a.name}')
         if self.description:
             body_lines.append('')
             body_lines.append(self.description)
 
         return Ticket.objects.create(
             organization=target_org,
-            subject=f'Patch {cve_label}{self.title}'[:200],
+            subject=subject,
             description='\n'.join(body_lines),
             queue=queue, priority=priority,
             ticket_type=ttype, status=status,

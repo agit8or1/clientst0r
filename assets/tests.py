@@ -11,7 +11,10 @@ relationship graph, AI doc generation) belong in follow-up files.
 Same family of tests as v3.17.193's `api/` and v3.17.195's `audit/`
 suites — patterns reused so each new app follows the same shape.
 """
+
 from __future__ import annotations
+
+from unittest import mock
 
 from django.conf import settings as django_settings
 from django.contrib.auth.models import User
@@ -959,6 +962,28 @@ class VulnerabilityTests(TestCase):
         self.assertIn('affected-server', t.description)
         # Severity 'critical' → P1
         self.assertEqual(t.priority.code, 'P1')
+
+    def test_remediation_ticket_names_only_its_customers_assets_and_is_not_duplicated(self):
+        """A global vulnerability matches assets at several customers; the
+        ticket for one customer never names another customer's assets, and a
+        second call while it is open returns the same ticket."""
+        from assets.models import Vulnerability
+        from psa.models import Ticket
+        from psa.tests._base import _setup_seed
+        _setup_seed()
+        other = Organization.objects.create(name='Other Co', slug='other-co-b1')
+        Asset.objects.create(organization=other, name='other-secret-host', asset_type='server')
+        v = Vulnerability.objects.create(cve_id='CVE-TEST-2', title='Log4Shell', severity='critical',
+                                         affected_pattern='Log4j', organization=None)
+        with mock.patch.object(Vulnerability, 'affected_assets', return_value=list(
+                Asset.objects.filter(name__in=['affected-server', 'other-secret-host']).select_related('organization'))):
+            t = v.create_remediation_ticket(organization=self.org, user=None)
+            again = v.create_remediation_ticket(organization=self.org, user=None)
+        self.assertIn('affected-server', t.description)
+        self.assertNotIn('other-secret-host', t.description)
+        self.assertNotIn('Other Co', t.description)
+        self.assertEqual(again.pk, t.pk)
+        self.assertEqual(Ticket.objects.filter(organization=self.org, subject=t.subject).count(), 1)
 
 
 class AssetGroupTests(TestCase):

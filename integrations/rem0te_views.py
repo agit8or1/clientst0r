@@ -45,6 +45,7 @@ def rem0te_setup(request):
     return render(request, 'integrations/rem0te_setup.html', {
         'identity': identity.public_view(ident), 'peer_entry': identity.peer_entry_json(None, []),
         'rows': rows, 'pin': pairing.pin(), 'implemented_revision': pairing.IMPLEMENTED_REVISION,
+        'supported_revisions': pairing.SUPPORTED_REVISIONS,
         'active_page': 'rmm_rem0te',
     })
 

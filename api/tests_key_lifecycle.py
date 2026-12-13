@@ -105,7 +105,7 @@ class RateLimitTests(_Base):
 class SourcesTests(_Base):
     def test_create_with_sources_restricts_the_key(self):
         c = self.web()
-        r = c.post('/api/keys/create/', {'name': 'SIEM-WAZUH-PRODUCTION', 'role': 'readonly', 'scope': 'single',
+        r = c.post('/api/keys/create/', {'name': 'SIEM-WAZUH-PRODUCTION', 'role': 'readonly', 'scope': 'single', 'resource_assets': 'read',
                                          'expiry': '90', 'rate_limit_per_minute': '600',
                                          'allowed_sources': '192.168.22.10\n10.0.0.0/24\n2001:db8:1234::/48'})
         self.assertEqual(r.status_code, 200)
@@ -123,7 +123,7 @@ class SourcesTests(_Base):
 
     def test_bad_source_refuses_the_whole_form(self):
         c = self.web()
-        c.post('/api/keys/create/', {'name': 'bad', 'role': 'readonly', 'scope': 'single',
+        c.post('/api/keys/create/', {'name': 'bad', 'role': 'readonly', 'scope': 'single', 'resource_assets': 'read',
                                      'allowed_sources': '10.0.0.1\nexample.com'})
         self.assertFalse(APIKey.objects.filter(name='bad').exists())
 

@@ -528,11 +528,13 @@ PERMISSIONS: List[Permission] = [
 ]
 
 REGISTRY: Dict[str, Permission] = {p.key: p for p in PERMISSIONS}
-assert len(REGISTRY) == len(PERMISSIONS), 'duplicate permission key'
+# Integrity of the registry, checked at import. Explicit exceptions rather than assert, so the checks also run
+# under ``python -O``.
+if len(REGISTRY) != len(PERMISSIONS):
+    raise RuntimeError('duplicate permission key')
 for _perm in PERMISSIONS:
-    assert _perm.module in MODULES, _perm
-    assert _perm.action in ACTIONS, _perm
-    assert _perm.sensitivity in SENSITIVITY_RANK, _perm
+    if _perm.module not in MODULES or _perm.action not in ACTIONS or _perm.sensitivity not in SENSITIVITY_RANK:
+        raise RuntimeError(f'invalid permission definition: {_perm}')
 del _perm
 
 ALL_KEYS = tuple(REGISTRY)

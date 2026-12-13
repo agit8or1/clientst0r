@@ -25,11 +25,14 @@ Guarantees:
 from __future__ import annotations
 
 import logging
+import random
 import re
+import time
 from datetime import timedelta
+from functools import partial
 from typing import List, Optional
 
-from django.db import transaction
+from django.db import DatabaseError, OperationalError, connection, transaction
 from django.utils import timezone
 
 from .builtins import BUILTINS
@@ -581,6 +584,82 @@ def _brief(value):
     return str(value)[:300]
 
 
+# ---------------------------------------------------------------------------
+# Writing a run: one short transaction, retried as a whole on lock contention
+# ---------------------------------------------------------------------------
+#
+# Every change to an existing run goes through _locked(): the run is re-read
+# and locked, the change is worked out from that fresh copy, saved, and its
+# side effects (ticket notes, which fire comment signals and automation) are
+# queued with on_commit, so a unit that rolls back or is retried posts
+# nothing. Outbound calls (Rem0te, the RMM) happen before, never inside it.
+# A repeated or concurrent call sees the state the first one committed and
+# changes nothing, so it adds no second note or history entry.
+
+# SQLite (the production default) reports "database is locked" when another
+# connection holds the write lock past the busy timeout; on its shared-cache
+# test database the same contention reads "database table is locked". Only
+# these are retried, and only when no caller transaction is open: after a
+# failed statement inside a transaction the whole transaction has to roll
+# back, so the error goes to its owner.
+LOCK_RETRIES = 5
+LOCK_BACKOFF = 0.05       # seconds; doubles per attempt, with jitter
+LOCK_BACKOFF_MAX = 1.0
+_LOCK_MESSAGES = ('database is locked', 'database table is locked')
+
+
+def _is_lock_contention(exc) -> bool:
+    return isinstance(exc, OperationalError) and any(m in str(exc).lower() for m in _LOCK_MESSAGES)
+
+
+def _retry_on_lock(unit):
+    """Run `unit` — a complete short atomic block or one autocommit step —
+    and run it again, a bounded number of times with backoff, when SQLite
+    reports transient lock contention. Anything else is raised unchanged."""
+    for attempt in range(LOCK_RETRIES):
+        try:
+            return unit()
+        except OperationalError as exc:
+            if not _is_lock_contention(exc) or connection.in_atomic_block or attempt >= LOCK_RETRIES - 1:
+                raise
+            logger.warning('support workflow write hit a database lock (attempt %d of %d); retrying',
+                           attempt + 1, LOCK_RETRIES)
+            delay = min(LOCK_BACKOFF * (2 ** attempt), LOCK_BACKOFF_MAX)
+            time.sleep(delay * (0.5 + random.random() / 2))
+
+
+def _after_commit(fn):
+    """A side effect that runs once the change that caused it is committed.
+    The effects here are ticket notes: TicketComment has no save() override
+    and its post_save receivers catch their own errors, so a lock error out
+    of the note can only come from its INSERT (nothing written) and a retry
+    cannot post it twice."""
+    transaction.on_commit(lambda: _retry_on_lock(fn))
+
+
+def _locked(run_pk, mutate):
+    """mutate(run, effects) on a fresh, locked copy of the run in one short
+    transaction. It returns True when it changed the run (then saved), may
+    raise WorkflowRefused (rolled back), and appends side effects — callables
+    run after the commit — to `effects`. It must not call out of process."""
+    def unit():
+        with transaction.atomic():
+            # No select_related here: FOR UPDATE on the nullable side of an
+            # outer join is refused by PostgreSQL. Related rows load lazily.
+            run = WorkflowRun.objects.select_for_update().get(pk=run_pk)
+            effects = []
+            if mutate(run, effects):
+                run.save()
+            for fn in effects:
+                _after_commit(fn)
+            return run
+    return _retry_on_lock(unit)
+
+
+def _note_later(effects, ticket, body, author=None):
+    effects.append(partial(_note, ticket, body, author=author))
+
+
 def propose(user, run, action_key, key, request=None):
     """Send one offered remediation through the existing fix referral. It
     becomes a Rem0te plan awaiting approval; nothing runs until Rem0te's
@@ -588,7 +667,14 @@ def propose(user, run, action_key, key, request=None):
     from psa_ai.services import rmm_actions
     if not can_run(user, run.ticket):
         raise WorkflowRefused('You may not work on this ticket.')
+    run = WorkflowRun.objects.select_related('ticket', 'alert_link', 'device', 'rmm_request').get(pk=run.pk)
     if run.status not in PROPOSABLE_FROM:
+        current = run.rmm_request
+        if (current is not None and current.idempotency_key == key and current.actor_id == user.pk
+                and run.chosen_action == action_key):
+            # The same request again (double submit, client retry): nothing new
+            # is sent or recorded.
+            return refresh(run, force=False, fetch=False)
         raise WorkflowRefused('This workflow already has an action in progress.', 409)
     facts = dict(run.facts or {})
     offered = {r['action'] for r in remediations(run.definition, facts, user, run.ticket, run.device) if r['offered']}
@@ -596,38 +682,49 @@ def propose(user, run, action_key, key, request=None):
         raise WorkflowRefused('That action is not offered for this ticket now.', 400)
     reason = (f'Support workflow "{run.workflow_name}": '
               + (run.alert_link.title if run.alert_link else run.ticket.subject))[:400]
+    # The outbound call happens outside any transaction of ours. refer_fix is
+    # idempotent per request key (one RMMRequest, Rem0te answers a replay
+    # with the original proposal).
     try:
         req, _repeat = rmm_actions.refer_fix(user, run.ticket, run.device.pk, key, description=reason,
                                              action_key=action_key, request=request)
     except rmm_actions.ActionRefused as e:
         raise WorkflowRefused(e.message, e.status)
-    run.rmm_request = req
-    run.chosen_action = action_key
-    run.status, run.finished_at, run.outcome_note = 'awaiting_approval', None, ''
-    _log(run, f'{user.get_username()} asked Rem0te for {action_key}; approval happens in Rem0te.')
-    run.save()
-    _note(run.ticket, f'Support workflow "{run.workflow_name}": requested {action_key} through Rem0te. It runs '
-                      'only after Rem0te\'s approvers approve it' + (f' at {req.approval_url}' if req.approval_url else '')
-          + '.', author=user)
-    refresh(run, force=False, fetch=False)
-    return run
+
+    def attach(r, effects):
+        if r.rmm_request_id == req.pk:
+            return False  # the same request again (double submit, replay): already recorded
+        if r.status not in PROPOSABLE_FROM:
+            raise WorkflowRefused('This workflow already has an action in progress.', 409)
+        r.rmm_request = req
+        r.chosen_action = action_key
+        r.status, r.finished_at, r.outcome_note = 'awaiting_approval', None, ''
+        _log(r, f'{user.get_username()} asked Rem0te for {action_key}; approval happens in Rem0te.')
+        _note_later(effects, r.ticket, f'Support workflow "{r.workflow_name}": requested {action_key} through '
+                    'Rem0te. It runs only after Rem0te\'s approvers approve it'
+                    + (f' at {req.approval_url}' if req.approval_url else '') + '.', author=user)
+        return True
+    run = _locked(run.pk, attach)
+    return refresh(run, force=False, fetch=False)
 
 
 def manual_done(user, run, text='', request=None):
     """The technician did the manual steps; monitoring now has to confirm."""
     if not can_run(user, run.ticket):
         raise WorkflowRefused('You may not work on this ticket.')
-    if run.status not in MANUAL_FROM:
-        raise WorkflowRefused('This workflow is not waiting for manual steps.', 409)
     text = (text or '').strip()[:2000]
-    run.status = 'verifying'
-    run.verify_by = timezone.now() + timedelta(minutes=int(run.definition.get('verify_within_minutes') or 60))
-    _log(run, f'{user.get_username()} recorded the manual steps as done.')
-    run.save()
-    _note(run.ticket, f'Support workflow "{run.workflow_name}": manual steps done.'
-          + (f' {text}' if text else '') + ' Waiting for monitoring to confirm.', author=user)
-    _check_already_recovered(run)
-    return run
+
+    def done(r, effects):
+        if r.status not in MANUAL_FROM:
+            raise WorkflowRefused('This workflow is not waiting for manual steps.', 409)
+        r.status = 'verifying'
+        r.verify_by = timezone.now() + timedelta(minutes=int(r.definition.get('verify_within_minutes') or 60))
+        _log(r, f'{user.get_username()} recorded the manual steps as done.')
+        _note_later(effects, r.ticket, f'Support workflow "{r.workflow_name}": manual steps done.'
+                    + (f' {text}' if text else '') + ' Waiting for monitoring to confirm.', author=user)
+        _check_already_recovered(r, effects)
+        return True
+    return _locked(run.pk, done)
 
 
 def request_diagnostic(user, run, diagnostic_key, key, request=None):
@@ -639,125 +736,168 @@ def request_diagnostic(user, run, diagnostic_key, key, request=None):
     if run.device is None or diagnostic_key not in {d['key'] for d in run.diagnostics or []}:
         raise WorkflowRefused('That diagnostic is not offered for this device.', 400)
     try:
-        req, _repeat = rmm_actions.diagnostic(user, run.ticket, run.device.pk, diagnostic_key, key, request=request)
+        req, repeat = rmm_actions.diagnostic(user, run.ticket, run.device.pk, diagnostic_key, key, request=request)
     except rmm_actions.ActionRefused as e:
         raise WorkflowRefused(e.message, e.status)
-    _log(run, f'{user.get_username()} requested the read-only diagnostic "{diagnostic_key}".')
-    run.save(update_fields=['history', 'updated_at'])
+    if not repeat:
+        _locked(run.pk, lambda r, effects: _log(r, f'{user.get_username()} requested the read-only diagnostic '
+                                                   f'"{diagnostic_key}".') or True)
     return req
 
 
 def cancel(user, run):
     if not can_run(user, run.ticket):
         raise WorkflowRefused('You may not work on this ticket.')
-    if not run.is_open:
-        return run
-    run.status, run.finished_at = 'cancelled', timezone.now()
-    _log(run, f'Cancelled by {user.get_username()}.')
-    run.save()
-    return run
+
+    def stop(r, effects):
+        if not r.is_open:
+            return False
+        r.status, r.finished_at = 'cancelled', timezone.now()
+        _log(r, f'Cancelled by {user.get_username()}.')
+        return True
+    return _locked(run.pk, stop)
 
 
 REQUEST_STATUS = {'received': 'awaiting_approval', 'pending': 'awaiting_approval', 'created': 'awaiting_approval',
                   'approved': 'approved', 'running': 'running', 'succeeded': 'verifying', 'failed': 'failed',
                   'rejected': 'rejected', 'expired': 'approval_expired', 'unavailable': 'unavailable'}
+TRACKED = ('awaiting_approval', 'approved', 'running', 'ready')
 
 
 def refresh(run, force=False, fetch=True, now=None):
-    """Track the proposal and the verification window."""
+    """Track the proposal and the verification window.
+
+    1. Read Rem0te's status for the proposal (an outbound call) with no
+       transaction open; it records what it read in its own short writes.
+    2. Work out the run's new state from the stored request and save it in
+       one short transaction, retried as a whole on lock contention.
+    3. Ticket notes follow the commit. A repeated or concurrent refresh
+       finds the state already advanced and changes nothing."""
     now = now or timezone.now()
-    with transaction.atomic():
-        run = WorkflowRun.objects.select_for_update().select_related('rmm_request', 'ticket', 'alert_link').get(pk=run.pk)
-        before = run.status
-        req = run.rmm_request
-        if req is not None and run.status in ('awaiting_approval', 'approved', 'running', 'ready'):
-            if fetch:
-                try:
-                    from integrations.rem0te import actions as rem0te_actions
-                    if req.connection.provider_type == 'rem0te':
-                        rem0te_actions.refresh(req, force=force)
-                        req.refresh_from_db()
-                except Exception:  # noqa: BLE001
-                    logger.exception('refreshing proposal %s failed', req.pk)
-            status = REQUEST_STATUS.get(req.status, run.status)
-            if status == 'awaiting_approval' and req.approval_expires_at and req.approval_expires_at <= now:
-                status = 'approval_expired'
+    head = _retry_on_lock(lambda: WorkflowRun.objects.select_related('rmm_request', 'rmm_request__connection')
+                          .get(pk=run.pk))
+    req = head.rmm_request
+    if fetch and req is not None and head.status in TRACKED:
+        _poll_proposal(req, force)
+    return _locked(head.pk, lambda r, effects: _advance(r, now, effects))
+
+
+def _poll_proposal(req, force):
+    """Rem0te's view of the proposal. A network or protocol failure is kept
+    on the request by rem0te_actions and logged here; the run keeps its last
+    known state. Database errors are not swallowed: lock contention is
+    retried (the poll is a read, a re-send is idempotent per request key),
+    anything else goes to the caller."""
+    if req.connection.provider_type != 'rem0te':
+        return
+    from integrations.rem0te import actions as rem0te_actions
+    try:
+        _retry_on_lock(lambda: rem0te_actions.refresh(req, force=force))
+    except DatabaseError:
+        raise
+    except Exception:  # noqa: BLE001 — a peer failure never breaks the page; the run keeps its state
+        logger.exception('refreshing proposal %s failed', req.pk)
+
+
+def _advance(run, now, effects) -> bool:
+    before = run.status
+    changed = False
+    req = run.rmm_request if run.rmm_request_id else None
+    if req is not None and run.status in TRACKED:
+        status = REQUEST_STATUS.get(req.status, run.status)
+        if status == 'awaiting_approval' and req.approval_expires_at and req.approval_expires_at <= now:
+            status = 'approval_expired'
+        if status != before:
             run.status = status
-            if status != before:
-                _on_status(run, req, now)
-        if run.status == 'verifying':
-            _check_already_recovered(run, save=False)
-            if run.status == 'verifying' and run.verify_by and run.verify_by <= now:
-                run.status, run.finished_at = 'not_verified', now
-                _log(run, 'Monitoring did not confirm the fix within the window.')
-                run.outcome_note = 'Not confirmed: the alert was still open when the verification window ended.'
-                _note(run.ticket, f'Support workflow "{run.workflow_name}": not confirmed. The alert is still open '
-                                  'after the verification window; the ticket stays open.')
-        run.save()
-    return run
+            _on_status(run, req, now, effects)
+            changed = True
+    if run.status == 'verifying':
+        if _check_already_recovered(run, effects):
+            changed = True
+        elif run.verify_by and run.verify_by <= now:
+            run.status, run.finished_at = 'not_verified', now
+            _log(run, 'Monitoring did not confirm the fix within the window.')
+            run.outcome_note = 'Not confirmed: the alert was still open when the verification window ended.'
+            _note_later(effects, run.ticket, f'Support workflow "{run.workflow_name}": not confirmed. The alert is '
+                                             'still open after the verification window; the ticket stays open.')
+            changed = True
+    return changed
 
 
-def _on_status(run, req, now):
+def _on_status(run, req, now, effects):
     t = run.ticket
     label = run.get_status_display()
     if run.status == 'verifying':
         run.verify_by = now + timedelta(minutes=int(run.definition.get('verify_within_minutes') or 60))
         observed = ', '.join(f'{k}={v}' for k, v in (req.observed or {}).items())
         _log(run, f'Rem0te reports the job succeeded{": " + observed if observed else ""}. Waiting for monitoring.')
-        _note(t, f'Support workflow "{run.workflow_name}": Rem0te reports {run.chosen_action} succeeded'
-                 f'{" (" + observed + ")" if observed else ""}. Waiting for monitoring to confirm the fix.')
+        _note_later(effects, t, f'Support workflow "{run.workflow_name}": Rem0te reports {run.chosen_action} '
+                                f'succeeded{" (" + observed + ")" if observed else ""}. Waiting for monitoring to '
+                                'confirm the fix.')
     elif run.status in ('failed', 'rejected', 'approval_expired', 'unavailable'):
         run.finished_at = now
         why = req.error or req.status_note or req.remote_status or ''
         run.outcome_note = f'{label}. {why}'.strip()[:2000]
         _log(run, run.outcome_note)
-        _note(t, f'Support workflow "{run.workflow_name}": {label.lower()}'
-                 f'{" — " + why if why else ""}. Nothing was changed by Clientst0r; the ticket stays open.')
+        _note_later(effects, t, f'Support workflow "{run.workflow_name}": {label.lower()}'
+                                f'{" — " + why if why else ""}. Nothing was changed by Clientst0r; the ticket stays '
+                                'open.')
     else:
         _log(run, label)
 
 
-def _check_already_recovered(run, save=True):
-    link = run.alert_link
+def _check_already_recovered(run, effects) -> bool:
+    link = run.alert_link if run.alert_link_id else None
     if run.status == 'verifying' and link is not None and link.state == 'resolved' and link.recovered_at \
             and link.recovered_at >= run.created_at:
-        _verified(run, link, save=save)
+        _verified(run, link, effects)
+        return True
+    return False
 
 
-def _verified(run, link, save=True):
+def _verified(run, link, effects):
+    """Inside a _locked() unit: mark the run verified, record it on the
+    ticket in the same transaction, and queue the technician note."""
     now = timezone.now()
     run.status, run.finished_at = 'verified', now
     when = timezone.localtime(link.recovered_at or now).strftime('%Y-%m-%d %H:%M')
     run.outcome_note = f'Confirmed by monitoring: the alert recovered at {when}.'
     _log(run, run.outcome_note)
-    if save:
-        run.save()
     did = (f'requested {run.chosen_action} through Rem0te ({run.rmm_request.remote_outcome or run.rmm_request.status})'
            if run.rmm_request_id else 'did the manual steps')
     causes = '; '.join(c['text'] for c in run.causes[:3]) or '—'
-    _note(run.ticket, f'Technician note — {run.workflow_name}: {run.actor.get_username()} {did}. Likely cause: '
-                      f'{causes}. {run.outcome_note}', author=run.actor)
-    t = run.ticket
-    cf = dict(t.custom_fields or {})
+    _note_later(effects, run.ticket, f'Technician note — {run.workflow_name}: {run.actor.get_username()} {did}. '
+                                     f'Likely cause: {causes}. {run.outcome_note}', author=run.actor)
+    Ticket = type(run.ticket)
+    cf = dict(Ticket.objects.select_for_update().filter(pk=run.ticket_id)
+              .values_list('custom_fields', flat=True).first() or {})
     done = dict(cf.get('support_workflows') or {})
     done[run.workflow_slug] = {'run': str(run.pk), 'status': 'verified', 'at': now.isoformat()}
     cf['support_workflows'] = done
-    type(t).objects.filter(pk=t.pk).update(custom_fields=cf)
+    Ticket.objects.filter(pk=run.ticket_id).update(custom_fields=cf)
 
 
 def on_alert_recovered(link, ticket):
-    """Monitoring says the alert recovered: confirm runs waiting for it."""
+    """Monitoring says the alert recovered: confirm runs waiting for it.
+    Each run is decided on a fresh, locked copy, so a refresh running at the
+    same moment cannot verify it a second time."""
     if link is None:
         return 0
     n = 0
-    for run in WorkflowRun.objects.filter(alert_link=link, status__in=list(WorkflowRun.OPEN)).select_related(
-            'ticket', 'actor', 'rmm_request'):
-        if run.status == 'verifying':
-            _verified(run, link)
+
+    def recovered(r, effects):
+        nonlocal n
+        if r.status == 'verifying':
+            _verified(r, link, effects)
             n += 1
-        else:
-            _log(run, 'Monitoring reports the alert recovered before any fix was confirmed.')
-            run.save(update_fields=['history', 'updated_at'])
+            return True
+        if r.status in WorkflowRun.OPEN:
+            _log(r, 'Monitoring reports the alert recovered before any fix was confirmed.')
+            return True
+        return False
+    for pk in list(WorkflowRun.objects.filter(alert_link=link, status__in=list(WorkflowRun.OPEN))
+                   .values_list('pk', flat=True)):
+        _locked(pk, recovered)
     return n
 
 

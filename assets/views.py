@@ -20,6 +20,36 @@ from monitoring.access import org_flag_required, owner
 from core.tenancy import is_cross_tenant_user
 
 
+def _field_filters(assets, asset_type, manufacturer, status, location, needs_reorder):
+    """The asset list's column filters (status and location (site) live in
+    custom_fields)."""
+    if asset_type:
+        assets = assets.filter(asset_type=asset_type)
+    if manufacturer:
+        assets = assets.filter(manufacturer__icontains=manufacturer)
+    if status:
+        assets = assets.filter(custom_fields__status=status)
+    if location:
+        assets = assets.filter(custom_fields__location__icontains=location)
+    if needs_reorder:
+        assets = assets.filter(needs_reorder=True)
+    return assets
+
+
+def _custom_field_choices(assets):
+    """The distinct statuses and locations kept in the assets' custom_fields,
+    for the filter dropdowns (one query, custom_fields only)."""
+    statuses, locations = set(), set()
+    for cf in assets.values_list('custom_fields', flat=True):
+        if not cf:
+            continue
+        if cf.get('status'):
+            statuses.add(cf['status'])
+        if cf.get('location'):
+            locations.add(cf['location'])
+    return statuses, locations
+
+
 @login_required
 def asset_list(request):
     """
@@ -73,23 +103,8 @@ def asset_list(request):
     else:
         filter_client = ''
 
-    if filter_type:
-        assets = assets.filter(asset_type=filter_type)
-
-    if filter_manufacturer:
-        assets = assets.filter(manufacturer__icontains=filter_manufacturer)
-
-    if filter_status:
-        # Status is typically stored in custom_fields
-        assets = assets.filter(custom_fields__status=filter_status)
-
-    if filter_location:
-        # Location (site) is typically stored in custom_fields
-        assets = assets.filter(custom_fields__location__icontains=filter_location)
-
-    if filter_needs_reorder:
-        assets = assets.filter(needs_reorder=True)
-
+    assets = _field_filters(assets, filter_type, filter_manufacturer, filter_status, filter_location,
+                            filter_needs_reorder)
     assets = lf.text_filter(assets, filter_q)
 
     has_rmm = False
@@ -118,21 +133,12 @@ def asset_list(request):
     from assets.custom_types import asset_type_choices
     asset_types = asset_type_choices()
 
-    # Get unique statuses and locations from custom_fields
-    # Use values_list to avoid loading full model objects
-    statuses = set()
-    locations = set()
-    custom_fields_list = all_assets.values_list('custom_fields', flat=True)
-    for cf in custom_fields_list:
-        if cf and cf.get('status'):
-            statuses.add(cf['status'])
-        if cf and cf.get('location'):
-            locations.add(cf['location'])
+    statuses, locations = _custom_field_choices(all_assets)
 
     # Asset health feature flags
     from core.models import SystemSetting
     from assets.health import AssetAgeService
-    sys_settings = SystemSetting.get_settings()
+    sys_settings = SystemSetting.get_settings_for_request()  # read once per request
     health_enabled = (
         sys_settings.asset_age_warnings_enabled or
         sys_settings.firmware_checks_enabled or
@@ -141,10 +147,8 @@ def asset_list(request):
     asset_age_statuses = {}
     if sys_settings.asset_age_warnings_enabled:
         svc = AssetAgeService(sys_settings)
-        for a in rows:  # only the rows on this page
-            status = svc.get_age_status(a)
-            if status:
-                asset_age_statuses[a.pk] = status
+        statuses_by_pk = ((a.pk, svc.get_age_status(a)) for a in rows)  # only the rows on this page
+        asset_age_statuses = {pk: status for pk, status in statuses_by_pk if status}
 
     keep = request.GET.copy()
     keep.pop('page', None)
@@ -258,7 +262,7 @@ def asset_detail(request, pk):
     # Asset health context
     from core.models import SystemSetting
     from assets.health import AssetAgeService
-    sys_settings = SystemSetting.get_settings()
+    sys_settings = SystemSetting.get_settings_for_request()  # read once per request
     asset_age_status = None
     if sys_settings.asset_age_warnings_enabled:
         asset_age_status = AssetAgeService(sys_settings).get_age_status(asset)
@@ -1083,7 +1087,7 @@ def contact_delete(request, pk):
 # SR-13: no CSRF exemption; the rack and closet pages send X-CSRFToken.
 @login_required
 @org_flag_required({'GET': 'assets_view', 'PATCH': 'assets_edit'}, owner(Asset), json=True)
-def asset_api_detail(request, pk):  # noqa: write permission checked inline for PATCH
+def asset_api_detail(request, pk):  # Write permission for PATCH is enforced by org_flag_required above.
     """
     GET  /assets/api/assets/<pk>/  — return asset info as JSON
     PATCH /assets/api/assets/<pk>/ — update editable fields
@@ -1406,6 +1410,7 @@ def equipment_model_create(request):
 def equipment_model_edit(request, pk):
     """Edit existing equipment model."""
     from .forms import EquipmentModelForm
+    from .models import EquipmentModel
     model = get_object_or_404(EquipmentModel, pk=pk)
 
     if request.method == 'POST':

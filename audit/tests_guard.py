@@ -81,7 +81,8 @@ class SensitiveOperationsFailClosedTests(_Base):
 
     def test_key_creation_refused(self):
         with _broken_audit():
-            self.web().post(reverse('api:apikey_create'), {'name': 'ag-new', 'role': Role.READONLY})
+            self.web().post(reverse('api:apikey_create'), {'name': 'ag-new', 'role': Role.READONLY,
+                                                                  'resource_tickets': 'read'})
         self.assertFalse(APIKey.objects.filter(name='ag-new').exists())
 
     def test_key_rotation_refused(self):

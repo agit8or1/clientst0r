@@ -99,7 +99,7 @@ def _module_on(field):
 def _setting(field):
     from core.models import SystemSetting
     try:
-        return bool(getattr(SystemSetting.get_settings(), field, False))
+        return bool(getattr(SystemSetting.get_settings_for_request(), field, False))
     except Exception:  # noqa: BLE001 — fail closed
         return False
 

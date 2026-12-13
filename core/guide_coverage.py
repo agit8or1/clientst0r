@@ -64,6 +64,7 @@ SECTION_GUIDES = {
     'mod_reports': 'reports',
     'mod_security': 'security-alerts-and-incidents',
     'mod_security_ops': 'security-alerts-and-incidents',
+    'mod_threat_exposure': 'threat-exposure',
     'ops_monitoring': 'monitoring',
     'settings_general': 'settings-general',
     'settings_security': 'security-settings',

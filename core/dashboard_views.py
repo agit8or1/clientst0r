@@ -205,7 +205,9 @@ def modern_dashboard(request, org):
             p.ctx = ctx
         zones[p.widget.zone].append(p)
 
-    profile = _profile(request.user)
+    # The profile the middleware already loaded (request.user.profile); a
+    # user without one gets it created, as before.
+    profile = getattr(request.user, 'profile', None) or _profile(request.user)
     customize = {
         'kpi': [p for p in placed if p.widget.zone == 'kpi'],
         'grid': [p for p in placed if p.widget.zone == 'grid'],

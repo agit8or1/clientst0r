@@ -911,14 +911,17 @@ def totals(contract, *, start=None, end=None):
     return _fold_totals(qs.values('kind', 'block_id').annotate(t=Sum('hours')).order_by())
 
 
-def totals_many(contracts, *, start=None, end=None):
+def totals_many(contracts, *, start=None, end=None, known_tracked=False):
     """{contract pk: totals(contract, start=, end=)} in two queries: the
-    same sums (grouped by agreement as well), folded the same way."""
+    same sums (grouped by agreement as well), folded the same way.
+    `known_tracked`: every contract is known to have a ledger account (the
+    caller just read them), so the accounts are not read again."""
     from psa.models import PrepaidLedgerAccount, PrepaidPosting
     ids = [c.pk for c in contracts]
     if not ids:
         return {}
-    tracked = set(PrepaidLedgerAccount.objects.filter(contract_id__in=ids).values_list('contract_id', flat=True))
+    tracked = (set(ids) if known_tracked else
+               set(PrepaidLedgerAccount.objects.filter(contract_id__in=ids).values_list('contract_id', flat=True)))
     qs = PrepaidPosting.objects.filter(contract_id__in=list(tracked))
     if start is not None:
         qs = qs.filter(effective_date__gte=start)
