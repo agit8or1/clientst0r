@@ -23899,16 +23899,36 @@
    "title": "Intelligence source registry and core vulnerability feeds"
   },
   "119.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/feeds/osv.py",
+    "threat_exposure/feeds/ghsa.py",
+    "threat_exposure/feeds/msrc.py",
+    "threat_exposure/feeds/csaf.py",
+    "threat_exposure/feeds/certeu.py",
+    "threat_exposure/feeds/certcc.py",
+    "threat_exposure/feeds/lifecycle.py",
+    "threat_exposure/feeds/ecosystem.py",
+    "threat_exposure/feeds/advisory_parse.py"
+   ],
+   "implementation_note": "substantial — OSV (bulk zip + incremental), GHSA REST, MSRC CSAF + CVRF supersedence, generic CSAF/VEX (Red Hat, Siemens, custom), CERT-EU / CISA / FortiGuard RSS (metadata), CERT/CC notes, endoflife.date lifecycle into the catalog without overwriting administrator dates; defensive parsing (defusedxml, JSON caps). Not done: CSAF OpenPGP / sha256 checks, per-record OSV licence, inventory-based vendor prioritisation (8.17), more built-in PSIRT definitions.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "readiness_gap": "Fixture tests only (no feed live tested); signature checks and vendor prioritisation pending; the ti_feeds_vuln task runner is registered by 119.6.",
+   "reviewed": "2026-12-13 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_feeds_ecosystem.py::ParseHelperTests",
+    "threat_exposure/tests/test_ti_feeds_ecosystem.py::OsvTests",
+    "threat_exposure/tests/test_ti_feeds_ecosystem.py::GhsaTests",
+    "threat_exposure/tests/test_ti_feeds_ecosystem.py::CsafParseTests",
+    "threat_exposure/tests/test_ti_feeds_ecosystem.py::CsafFetchTests",
+    "threat_exposure/tests/test_ti_feeds_ecosystem.py::MsrcTests",
+    "threat_exposure/tests/test_ti_feeds_ecosystem.py::CertTests",
+    "threat_exposure/tests/test_ti_feeds_ecosystem.py::LifecycleTests",
+    "threat_exposure/tests/test_ti_feeds_ecosystem.py::RegistrationTests"
+   ],
+   "testing": "automated",
    "title": "Ecosystem and vendor advisory feeds"
   },
   "119.8": {

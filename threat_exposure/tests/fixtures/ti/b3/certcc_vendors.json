@@ -1,0 +1,3 @@
+[{"vul": "CVE-2026-6666", "vendor": "Example Networks", "status": "Affected"},
+ {"vul": "CVE-2026-6666", "vendor": "Other Corp", "status": "Not Affected"},
+ {"vul": "CVE-2026-6666", "vendor": "Third Inc", "status": "Unknown"}]

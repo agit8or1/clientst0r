@@ -1,0 +1,2 @@
+{"id": "CGA-xxxx-yyyy-zzzz", "modified": "2026-11-22T00:00:00Z", "summary": "Chainguard record",
+ "affected": [{"package": {"ecosystem": "Chainguard", "name": "openssl"}, "versions": ["3.0.0"]}]}

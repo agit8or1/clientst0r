@@ -1,0 +1,4 @@
+{"id": "PYSEC-2023-999", "modified": "2026-11-21T00:00:00Z", "withdrawn": "2026-11-21T00:00:00Z",
+ "aliases": ["CVE-2023-99999"], "summary": "Withdrawn duplicate",
+ "affected": [{"package": {"ecosystem": "PyPI", "name": "examplepkg"},
+   "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"last_affected": "1.2.0"}]}]}]}

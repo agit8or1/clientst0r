@@ -1,0 +1,12 @@
+{"schema_version": "1.2.1", "total": 2, "result": [
+ {"name": "windows-server", "label": "Windows Server", "aliases": [], "category": "os", "tags": ["microsoft", "os"],
+  "identifiers": [{"type": "cpe", "id": "cpe:/o:microsoft:windows_server"}],
+  "releases": [
+   {"name": "2025", "codename": null, "label": "2025", "releaseDate": "2024-11-01", "isLts": true, "isEoas": false, "eoasFrom": "2029-10-09", "isEol": false, "eolFrom": "2034-10-10", "isEoes": null, "eoesFrom": null, "isMaintained": true},
+   {"name": "2019", "label": "2019", "releaseDate": "2018-11-13", "isEoas": true, "eoasFrom": "2024-01-09", "isEol": false, "eolFrom": "2099-01-01", "isMaintained": true},
+   {"name": "2016", "label": "2016", "releaseDate": "2016-10-15", "isEoas": true, "eoasFrom": true, "isEol": false, "eolFrom": "2027-01-12", "isMaintained": true}
+  ]},
+ {"name": "nginx", "label": "nginx", "identifiers": [{"type": "purl", "id": "pkg:generic/nginx"}],
+  "releases": [{"name": "1.24", "label": "1.24", "releaseDate": "2023-04-11", "isEol": true, "eolFrom": "2024-04-23", "isMaintained": false,
+   "latest": {"name": "1.24.0", "date": "2023-04-11", "link": "https://nginx.org/en/CHANGES-1.24"}}]}
+]}

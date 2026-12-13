@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+ <title>CERT-EU - Security Advisories</title>
+ <link>https://cert.europa.eu/publications/security-advisories</link>
+ <item>
+  <title>2026-101: Critical Vulnerabilities in Fortinet Products</title>
+  <link>https://cert.europa.eu/publications/security-advisories/2026-101/</link>
+  <guid>https://cert.europa.eu/publications/security-advisories/2026-101/</guid>
+  <description>&lt;p&gt;On 10 December, Fortinet fixed CVE-2026-5555 and cve-2026-5556 in FortiOS.&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;</description>
+  <pubDate>Wed, 10 Dec 2026 14:30:00 +0100</pubDate>
+ </item>
+ <item>
+  <title>2026-100: Ivanti Connect Secure campaign</title>
+  <link>javascript:alert(1)</link>
+  <description>No CVE yet.</description>
+  <pubDate>not a date</pubDate>
+ </item>
+</channel>
+</rss>

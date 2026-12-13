@@ -29,3 +29,5 @@ class ThreatExposureConfig(AppConfig):
         # 119.6: core vulnerability feeds (KEV, NVD, EPSS, Vulnrichment, CVE List) and the advisory store sinks.
         from .feeds.registry import register as register_core_feeds
         register_core_feeds()
+        # 119.7: ecosystem, vendor and CERT feed fetchers, lifecycle and supersedence stores.
+        from .feeds.ecosystem import register as register_ecosystem_feeds; register_ecosystem_feeds()  # noqa: E702

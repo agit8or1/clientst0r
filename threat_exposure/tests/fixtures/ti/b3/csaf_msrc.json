@@ -1,0 +1,30 @@
+{
+ "document": {
+  "category": "csaf_vex", "csaf_version": "2.0", "title": "Windows Kernel Elevation of Privilege Vulnerability",
+  "distribution": {"text": "Public", "tlp": {"label": "CLEAR"}},
+  "notes": [{"category": "general", "text": "To determine the support lifecycle for your software, see the Microsoft Support Lifecycle."}],
+  "publisher": {"category": "vendor", "name": "Microsoft", "namespace": "https://msrc.microsoft.com"},
+  "tracking": {"id": "msrc_CVE-2026-2222", "status": "final", "version": "1.1", "initial_release_date": "2026-11-11T08:00:00.000Z", "current_release_date": "2026-11-12T08:00:00.000Z",
+   "revision_history": [{"number": "1.0", "date": "2026-11-11T08:00:00.000Z", "summary": "Information published."}]}
+ },
+ "product_tree": {"branches": [{"category": "vendor", "name": "Microsoft", "branches": [
+   {"category": "product_family", "name": "Windows", "branches": [
+    {"category": "product_name", "name": "Windows Server 2019", "branches": [
+      {"category": "product_version_range", "name": "<10.0.17763.6532", "product": {"name": "Windows Server 2019", "product_id": "11571"}},
+      {"category": "product_version", "name": "10.0.17763.6532", "product": {"name": "Windows Server 2019 10.0.17763.6532", "product_id": "11571-fixed"}}]},
+    {"category": "product_name", "name": "Windows Server 2022", "branches": [
+      {"category": "product_version_range", "name": "<10.0.20348.2849", "product": {"name": "Windows Server 2022", "product_id": "11923"}}]},
+    {"category": "product_name", "name": "Windows 11 Version 24H2", "branches": [
+      {"category": "product_version_range", "name": "<10.0.26100.2314", "product": {"name": "Windows 11 Version 24H2", "product_id": "12390"}}]}
+   ]}]}]},
+ "vulnerabilities": [{
+   "cve": "CVE-2026-2222", "title": "Windows Kernel Elevation of Privilege Vulnerability",
+   "notes": [{"category": "description", "text": "Windows Kernel Elevation of Privilege Vulnerability"}],
+   "product_status": {"known_affected": ["11571", "11923"], "fixed": ["11571-fixed"], "known_not_affected": ["12390"]},
+   "remediations": [{"category": "vendor_fix", "details": "5046615", "url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5046615", "product_ids": ["11571"]},
+                    {"category": "vendor_fix", "details": "5046616", "url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5046616", "product_ids": ["11923"]}],
+   "scores": [{"cvss_v3": {"baseScore": 7.8, "vectorString": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H", "version": "3.1"}, "products": ["11571", "11923"]}],
+   "threats": [{"category": "exploit_status", "details": "Publicly Disclosed:No;Exploited:Yes;Latest Software Release:Exploitation Detected"},
+               {"category": "impact", "details": "Elevation of Privilege"}]
+ }]
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-h5c8-rqwp-cp95",
+  "modified": "2026-11-20T08:15:00Z",
+  "published": "2024-12-23T15:11:00Z",
+  "aliases": ["CVE-2024-56201", "PYSEC-2024-210"],
+  "summary": "Jinja has a sandbox breakout through <b>malicious</b> filenames",
+  "details": "A bug in the Jinja compiler allows an attacker that controls both the content and filename of a template to execute arbitrary Python code. &lt;script&gt;alert(1)&lt;/script&gt;",
+  "severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H"}],
+  "affected": [
+    {
+      "package": {"ecosystem": "PyPI", "name": "jinja2", "purl": "pkg:pypi/jinja2"},
+      "ranges": [
+        {"type": "ECOSYSTEM", "events": [{"introduced": "3.0.0"}, {"fixed": "3.1.5"}]},
+        {"type": "GIT", "repo": "https://github.com/pallets/jinja", "events": [{"introduced": "0"}, {"fixed": "a1b2c3"}]}
+      ],
+      "versions": ["3.0.0", "3.1.4"]
+    }
+  ],
+  "references": [
+    {"type": "ADVISORY", "url": "https://github.com/pallets/jinja/security/advisories/GHSA-h5c8-rqwp-cp95"},
+    {"type": "WEB", "url": "javascript:alert(1)"}
+  ],
+  "database_specific": {"severity": "MODERATE", "github_reviewed": true}
+}
