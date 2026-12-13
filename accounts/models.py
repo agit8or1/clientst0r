@@ -513,6 +513,9 @@ def derive_legacy_flags(ns, role):
         # membership, customer users only as Owner or Admin (compliance
         # checks the membership role as well).
         'compliance_evidence': True,
+        # Vault security (accounts 0081, 151.2): new, explicit grants only.
+        'vault_security_view': False,
+        'vault_security_admin': False,
         # Pricing Advisor (accounts 0051): whoever could already send
         # invoices and read financial reports may act on recommendations.
         'act_on_pricing_recommendations': g('reports_view_financial') and g('billing_send_invoices'),
@@ -1097,6 +1100,14 @@ class RoleTemplate(BaseModel):
         help_text='Allow the browser extension to bulk-sync the visible '
                   'vault as encrypted blobs for offline access.',
     )
+    # Vault security (roadmap 151.2, accounts 0081): incidents, lockdowns and
+    # the Vault Security dashboard. Off on every role; superusers hold them.
+    vault_security_view = models.BooleanField(
+        default=False,
+        help_text='See vault security incidents, lockdowns and the Vault Security dashboard.')
+    vault_security_admin = models.BooleanField(
+        default=False,
+        help_text='Act on vault security: incidents, suspensions, lockdowns and vault security settings.')
 
     # Assets Permissions
     assets_view = models.BooleanField(default=True, help_text='View assets')

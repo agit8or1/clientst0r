@@ -23725,16 +23725,30 @@
    "title": "Central policy and disclosure service"
   },
   "151.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "early",
+   "implementation_evidence": [
+    "vault/models_security.py",
+    "vault/generation.py",
+    "vault/counters.py",
+    "vault/policy_state.py",
+    "vault/migrations/0019_security_state.py",
+    "accounts/migrations/0081_vault_security_permissions.py"
+   ],
+   "implementation_note": "partial v3.17.NEXT (WP-03): security state models, DB policy/session generations, worker-safe counters with DoS-safe suspendable metrics, dedupe by unique key, lockdown/suspension query functions on a generation-keyed snapshot (fail closed), vault_security_view/admin permissions (pending, off on every role). Counted early: no product code calls these yet (WP-01 decide(), WP-09 detection and WP-10 lockdown are the callers).",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "No product caller until 151.1 / 151.13 / 151.14; MySQL concurrency not run here.",
+   "reviewed": "2026-12-13 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_security_state.py::FileDatabaseConcurrencyTests",
+    "vault/tests_security_state.py::GenerationTests",
+    "vault/tests_security_state.py::LockdownQueryTests",
+    "vault/tests_security_state.py::CounterAndDosTests",
+    "vault/tests_security_state.py::CodexTableCleanupTests",
+    "vault/tests_security_state.py::VaultSecurityPermissionTests"
+   ],
+   "testing": "automated",
    "title": "Security state models, generations and permissions"
   },
   "151.3": {

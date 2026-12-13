@@ -426,6 +426,8 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | `vault_view_password` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | `vault_approve_reveal` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | `vault_manage_access_rules` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| `vault_security_view` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| `vault_security_admin` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | **Monitoring & alerts** | | | | | | | | | | | | |
 | `monitoring_view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  | ✔ |
 | `monitoring_create` | ✔ | ✔ | ✔ |  |  | ✔ |  | ✔ |  |  |  |  |
@@ -768,6 +770,8 @@ The password vault and the browser extension.
 | `vault_manage_access_rules` | Manage settings | critical | no | enforced | Manage vault GeoIP / IP / time access rules |
 | `vault_extension_use` | Reveal / copy secrets | sensitive | no | enforced | Use the browser extension (autofill / TOTP / reveal) |
 | `vault_extension_offline_cache` | Export / bulk export | sensitive | no | enforced | Let the browser extension bulk-sync the visible vault for offline use |
+| `vault_security_view` | View audit history | sensitive | staff only | pending | See vault security incidents, lockdowns and the Vault Security dashboard (at the customer, or for every customer) |
+| `vault_security_admin` | Manage settings | critical | staff only | pending | Act on vault security: incidents, suspensions, lockdowns and vault security settings |
 
 ### Monitoring & alerts
 
