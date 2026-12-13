@@ -30,6 +30,7 @@ from accounts.permission_utils import can_view_row, user_has_org_perm
 from .permissions import (RevealDenied, can_access_password, check_step_up, denial_body,
                           gate_reveal, personal_scope, visible_passwords)
 from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store, no_store_view
+from .disclosure import DisclosureDenied  # 151.7: classification refusals raised by disclose()
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from .access_rules import evaluate as _evaluate_vault_access
 from django.conf import settings
@@ -411,6 +412,8 @@ def password_reveal(request, pk):
             return JsonResponse({'error': 'Failed to decrypt password'}, status=500)
         except DisclosureAuditError as e:
             return JsonResponse({'error': str(e)}, status=e.status)
+        except DisclosureDenied as denial:
+            return JsonResponse(denial_body(denial, password), status=denial.status)
         return JsonResponse({reveal_field: plaintext})
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
@@ -1183,6 +1186,8 @@ def generate_otp_api(request, pk):
             return JsonResponse({'error': 'Failed to generate OTP code'}, status=500)
         except DisclosureAuditError as e:
             return JsonResponse({'error': str(e)}, status=503)
+        except DisclosureDenied as denial:
+            return JsonResponse(denial_body(denial, password), status=denial.status)
         return JsonResponse({
             'otp': otp_data['code'],
             'time_remaining': otp_data['time_remaining'],
@@ -1263,6 +1268,8 @@ def password_qrcode(request, pk):
             return HttpResponse("Failed to generate QR code - invalid TOTP secret", status=500)
         except DisclosureAuditError as e:
             return HttpResponse(str(e), status=e.status, content_type='text/plain')
+        except DisclosureDenied as denial:
+            return HttpResponse(denial.detail, status=denial.status, content_type='text/plain')
 
         return HttpResponse(png, content_type='image/png')
     except (ValueError, AttributeError) as e:

@@ -251,6 +251,14 @@ def _org_perm(name):
     return _view_check(check)
 
 
+def _check_vault_classifications(u, ctx):
+    """vault.views_classification.classification_policy: vault_security_view
+    (or _admin) install-wide, or in the selected client (151.7)."""
+    from vault.policy_state import can_view_vault_security
+    org = _current_org(ctx)
+    return can_view_vault_security(u, None) or (org is not None and can_view_vault_security(u, org))
+
+
 def _check_access_rules(u, ctx):
     """vault.views._require_access_rules_perm: vault_manage_access_rules, and
     in the selected client when one is selected."""
@@ -896,6 +904,8 @@ SECTIONS = (
     ), configure=(
         Tab(_('Vault Access Rules'), 'vault:access_rule_list', 'fa-shield-halved',
             gate=_view_check(_check_access_rules)),
+        Tab(_('Vault Classifications'), 'vault:classification_policy', 'fa-layer-group',
+            gate=_view_check(_check_vault_classifications), also=('vault:password_classification',)),
     )),
     Section('vault_personal', 'vault', _('My Vault'), tabs=(
         Tab(_('My Vault'), 'vault:personal_vault_list', 'fa-sticky-note'),

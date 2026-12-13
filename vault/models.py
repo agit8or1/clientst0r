@@ -141,6 +141,27 @@ class Password(BaseModel):
     )
     personal_owner = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='personal_passwords')
 
+    # Security classification (roadmap 151.7, ARCHITECTURE §4). Existing rows
+    # stay `standard`, which enables no new check (vault.classification). The
+    # legacy `requires_reveal_approval` flag above maps to an approval_required
+    # credential override. `policy_overrides` is stricter-only: it can add a
+    # requirement or remove an allowance, never relax the classification.
+    CLASSIFICATION_CHOICES = [
+        ('standard', 'Standard'),
+        ('sensitive', 'Sensitive'),
+        ('privileged', 'Privileged'),
+        ('critical', 'Critical'),
+    ]
+    USAGE_CHOICES = [('human', 'Human use'), ('service', 'Service / integration')]
+    PROTECTION_CHOICES = [('server', 'Server-side encryption'), ('host_proof', 'Host-proof')]
+    classification = models.CharField(max_length=16, choices=CLASSIFICATION_CHOICES, default='standard',
+                                      db_index=True)
+    usage = models.CharField(max_length=10, choices=USAGE_CHOICES, default='human',
+                             help_text='Service credentials are read by the server for an integration.')
+    protection = models.CharField(max_length=12, choices=PROTECTION_CHOICES, default='server')
+    policy_overrides = models.JSONField(default=dict, blank=True,
+                                        help_text='Stricter-only policy settings for this credential.')
+
     # Metadata
     tags = models.ManyToManyField(Tag, blank=True, related_name='passwords')
     custom_fields = models.JSONField(default=dict, blank=True, help_text='Additional custom data (e.g., breach scan frequency)')
@@ -1059,3 +1080,5 @@ from .models_security import (  # noqa: E402,F401
 )
 # Root key store (roadmap 151.3): key references, recovery verifications, crypto state.
 from .models_keystore import VaultCryptoState, VaultRecoveryVerification, VaultRootKeyRef  # noqa: E402,F401
+# Security classification policy rows (roadmap 151.7).
+from .models_classification import VaultClassificationPolicy  # noqa: E402,F401

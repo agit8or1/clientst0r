@@ -24121,16 +24121,32 @@
    "title": "Envelope encryption with per-customer and per-credential keys"
   },
   "151.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "vault/classification.py",
+    "vault/models_classification.py",
+    "vault/views_classification.py",
+    "vault/migrations/0022_classification.py",
+    "vault/policy.py",
+    "vault/disclosure.py",
+    "vault/forms.py",
+    "templates/vault/classification/policy.html",
+    "templates/vault/classification/password.html"
+   ],
+   "implementation_note": "partial v3.17.NEXT — classification fields and policy rows, §4.2 defaults with Critical floors, global/customer/credential resolution (mandatory fields, stricter-only overrides), generation-keyed row cache, single-administrator fallback, lockout check, policy and per-entry pages with step-up for lowering; enforced (MFA, fresh auth, channel limits) through decide() and disclose(). Critical is not assignable until reason prompts and two-person approval exist; notification/export/hardware/host-proof fields are resolved for later packages.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness_gap": "Critical cannot be assigned yet (needs 151.4/151.5 reason prompts and 151.12 two-person approval); bearer channels refuse MFA-classified entries until tokens record MFA (151.5); notifications/export/hardware/host-proof fields enforced by 151.11–151.16; review wizard 151.22.",
    "reviewed": "2026-12-13 v3.17.895",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_classification.py::DefaultTableTests",
+    "vault/tests_classification.py::ResolutionTests",
+    "vault/tests_classification.py::RefusalCodeTests",
+    "vault/tests_classification.py::LockoutTests",
+    "vault/tests_classification.py::ViewTests"
+   ],
+   "testing": "automated",
    "title": "Security classifications"
   },
   "151.8": {

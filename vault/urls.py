@@ -3,6 +3,7 @@ Vault URL configuration
 """
 from django.urls import path
 from . import views, extension_views
+from . import views_classification
 
 app_name = 'vault'
 
@@ -57,4 +58,9 @@ urlpatterns = [
     path('access-rules/new/', views.access_rule_form, name='access_rule_create'),
     path('access-rules/<int:pk>/edit/', views.access_rule_form, name='access_rule_edit'),
     path('access-rules/<int:pk>/delete/', views.access_rule_delete, name='access_rule_delete'),
+
+    # Security classifications (151.7)
+    path('classifications/', views_classification.classification_policy, name='classification_policy'),
+    path('<int:pk>/classification/', views_classification.password_classification,
+         name='password_classification'),
 ]

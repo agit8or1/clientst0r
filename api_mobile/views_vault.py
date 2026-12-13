@@ -463,8 +463,8 @@ def vault_reveal_view(request, pk: int):
     # before the secret is decrypted: if it can't be, nothing is decrypted or
     # revealed and the approval is kept (v3.17.660). A decrypt failure rolls
     # the entry back and is recorded as reveal_failed.
-    from vault.disclosure import (ApprovalAlreadyUsedError, DisclosureAuditError, DisclosureReadError,
-                                  disclose)
+    from vault.disclosure import (ApprovalAlreadyUsedError, DisclosureAuditError, DisclosureDenied,
+                                  DisclosureReadError, disclose)
     try:
         plaintext = disclose(request, password, channel='mobile', field='password',
                              description=f"Password '{password.title}' revealed via mobile",
@@ -488,6 +488,8 @@ def vault_reveal_view(request, pk: int):
     except ApprovalAlreadyUsedError:
         return Response({'detail': 'This credential requires approval before reveal.',
                          'requires_approval': True}, status=status.HTTP_403_FORBIDDEN)
+    except DisclosureDenied as denial:  # 151.7: refused by the entry's classification policy
+        return no_store(Response(denial_body(denial, password, message_key='detail'), status=denial.status))
     except DisclosureAuditError:
         logger.error('Mobile reveal: audit entry for %s could not be written; not revealing', password.pk)
         return Response({'detail': 'This reveal could not be recorded, so it was not shown. Try again shortly.'},
