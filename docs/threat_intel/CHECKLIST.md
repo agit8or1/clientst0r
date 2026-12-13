@@ -131,7 +131,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.41 | Endpoint Security | ESET | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
 | 4.42 | Endpoint Security | Malwarebytes | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
 | 4.43 | Endpoint Security | Webroot | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
-| 4.44 | Endpoint Security | Other EDR, MDR, XDR and antivirus platforms | 119.21 | planned | generic webhook / REST connector |
+| 4.44 | Endpoint Security | Other EDR, MDR, XDR and antivirus platforms | 119.21 | partial v3.17.NEXT | generic REST / signed webhook connectors into the inventory (protection kind); no vendor-specific mapping |
 | 4.45 | Identity, Cloud And Device Management | Microsoft 365 | 119.24 | planned | existing Graph client; full sync manual only (AUDIT G4) |
 | 4.46 | Identity, Cloud And Device Management | Microsoft Entra | 119.24 | planned | existing (CA policies, device compliance) |
 | 4.47 | Identity, Cloud And Device Management | Microsoft Intune | 119.5 | planned | existing MDM client (devices, OS, compliance); apps not fetched |
@@ -196,21 +196,21 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 |---|---|---|---|---|---|
 | 5.01 |  | This is a critical requirement. | 119.20 | planned | framing: the builder is a release blocker for vendor independence |
 | 5.02 |  | Administrators must have a way to integrate products that clientst0r does not have a native adapter for. | 119.20 | planned |  |
-| 5.03 | Create a user-friendly generic integration builder supporting | Read-only REST APIs | 119.21 | planned |  |
+| 5.03 | Create a user-friendly generic integration builder supporting | Read-only REST APIs | 119.21 | done v3.17.NEXT | connectors/rest.py: endpoint, auth, pagination, JSON path, schedule; pages under intel/connectors/rest/ |
 | 5.04 | Create a user-friendly generic integration builder supporting | JSON imports | 119.20 | planned |  |
 | 5.05 | Create a user-friendly generic integration builder supporting | CSV imports | 119.20 | planned |  |
 | 5.06 | Create a user-friendly generic integration builder supporting | XLSX imports | 119.20 | planned |  |
 | 5.07 | Create a user-friendly generic integration builder supporting | XML imports | 119.20 | planned |  |
-| 5.08 | Create a user-friendly generic integration builder supporting | Authenticated webhooks | 119.21 | planned |  |
-| 5.09 | Create a user-friendly generic integration builder supporting | Existing SIEM ingestion | 119.21 | planned |  |
-| 5.10 | Create a user-friendly generic integration builder supporting | Scheduled imports | 119.21 | planned |  |
-| 5.11 | Create a user-friendly generic integration builder supporting | RSS and Atom feeds | 119.21 | planned |  |
+| 5.08 | Create a user-friendly generic integration builder supporting | Authenticated webhooks | 119.21 | done v3.17.NEXT | connectors/webhook.py: hashed URL token, HMAC-SHA256 over timestamp and body, replay window, size cap, rate limit |
+| 5.09 | Create a user-friendly generic integration builder supporting | Existing SIEM ingestion | 119.21 | planned | SIEMWebhookEndpoint / SecurityVendorConnection deliveries as connector sources not wired yet; the generic signed receiver (5.08) covers new senders |
+| 5.10 | Create a user-friendly generic integration builder supporting | Scheduled imports | 119.21 | done v3.17.NEXT | REST connectors on a schedule (ti_connectors, backoff, run requests); file imports on a schedule follow with 119.20 |
+| 5.11 | Create a user-friendly generic integration builder supporting | RSS and Atom feeds | 119.21 | planned | RSS / Atom parser is 119.8 (feeds/rss.py); a connector kind for it is not wired |
 | 5.12 | Create a user-friendly generic integration builder supporting | STIX/TAXII where supported | 119.8 | planned | generic TAXII 2.1 client in feeds/taxii.py; CISA AIS needs an agreement (SOURCES.md) |
 | 5.13 | Create a user-friendly generic integration builder supporting | Existing integration framework capabilities | 119.4 | partial v3.17.NEXT | connectors reuse the registry and the safe client; builder 119.20 / 119.21 |
-| 5.14 |  | Support common authentication options using the existing secure credential storage architecture. | 119.21 | planned | vault/secret_fields EncryptedTextField / SealedTextField |
+| 5.14 |  | Support common authentication options using the existing secure credential storage architecture. | 119.21 | done v3.17.NEXT | none / API key header / bearer / basic in the encrypted credential field; write-only, headers only, never in a URL or log |
 | 5.15 |  | Provide a visual field mapping wizard. | 119.20 | planned |  |
 | 5.16 |  | Third-party field         clientst0r field ------------------------------------------------ customer_name             Customer device_hostname           Asset hostname manufacturer              Manufacturer product_model             Hardware model firmware                  Firmware version operating_system          Operating system build_number              OS build installed_apps            Software inventory patch_status              Patch status security_status           Endpoint protection | 119.20 | planned | the example mapping is a seeded mapping template and a test fixture |
-| 5.17 | Provide | Connection test | 119.21 | planned | file imports have no connection; REST / webhook test in 119.21 |
+| 5.17 | Provide | Connection test | 119.21 | done v3.17.NEXT | POST connection test: one bounded GET of the first page, nothing stored, 10/h per user, audited |
 | 5.18 | Provide | Sample data preview | 119.20 | planned |  |
 | 5.19 | Provide | Automatic field mapping suggestions | 119.20 | planned |  |
 | 5.20 | Provide | Customer mapping | 119.20 | planned |  |
@@ -222,11 +222,11 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 5.26 | Provide | Import results | 119.20 | planned |  |
 | 5.27 | Provide | Error reporting | 119.20 | planned |  |
 | 5.28 | Provide | Reusable mapping templates | 119.20 | planned |  |
-| 5.29 | Provide | Scheduled synchronization | 119.21 | planned |  |
+| 5.29 | Provide | Scheduled synchronization | 119.21 | done v3.17.NEXT | connectors/schedule.py |
 | 5.30 | Provide | Import history | 119.20 | planned |  |
 | 5.31 |  | Do not allow arbitrary executable code in field mappings. | 119.20 | planned |  |
-| 5.32 |  | Protect generic connectors against SSRF, unsafe redirects, credential leakage, malicious files and untrusted content. | 119.21 | planned |  |
-| 5.33 |  | Support explicitly authorized private management endpoints through the existing network access policies. | 119.21 | planned |  |
+| 5.32 |  | Protect generic connectors against SSRF, unsafe redirects, credential leakage, malicious files and untrusted content. | 119.21 | done v3.17.NEXT | 119.4 safe client per hop, every hop on the allowed host, credentials dropped across hosts and redacted, credential query parameters refused, JSON only, fixed path syntax, size and record caps |
+| 5.33 |  | Support explicitly authorized private management endpoints through the existing network access policies. | 119.21 | done v3.17.NEXT | private endpoints only for hosts in IntelHostAllowance (RFC 1918 / CGNAT / ULA; never loopback, link-local or metadata); plain http only for such a host |
 | 5.34 |  | Document a stable, versioned ingestion API and adapter SDK with working examples for third-party developers. | 119.22 | planned |  |
 
 ## 6. Customer 360 And Internal Data Collection
@@ -922,8 +922,8 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 25.05 | Include | Credential redaction | 119.4 | done v3.17.NEXT | `http.redact` on every error and log line; audit records "[replaced]" only |
 | 25.06 | Include | Safe URL validation | 119.4 | done v3.17.NEXT | `validate_url` per hop, custom source URLs validated on save |
 | 25.07 | Include | SSRF protection | 119.4 | done v3.17.NEXT | connect-time IP pinning, redirects re-checked, private hosts only by `IntelHostAllowance`, metadata always refused |
-| 25.08 | Include | Secure webhook authentication | 119.21 | planned |  |
-| 25.09 | Include | Replay protection where supported | 119.21 | planned |  |
+| 25.08 | Include | Secure webhook authentication | 119.21 | done v3.17.NEXT | connectors/webhook.py (HMAC-SHA256, constant-time compare, required timestamp) |
+| 25.09 | Include | Replay protection where supported | 119.21 | done v3.17.NEXT | api_access.webhook_guard claim (timestamp window + digest), duplicates acknowledged, not processed |
 | 25.10 | Include | Import validation | 119.20 | planned |  |
 | 25.11 | Include | File size limits | 119.20 | planned |  |
 | 25.12 | Include | Safe XML parsing | 119.20 | planned |  |

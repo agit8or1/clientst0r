@@ -6,6 +6,7 @@
 {% ph_subtitle %}What each integration, adapter and source really supplies. "Fixture tested" means automated tests with recorded or fake responses; "Live tested" only a recorded manual verification against a real instance (date, by, note).{% end_ph_subtitle %}
   <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_sources' %}">Intelligence sources</a>
   <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:adapters_registry' %}">Integration adapters</a>
+  {% if adapters_on %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_connectors_rest' %}">REST and webhook connectors</a>{% endif %}{# 119.21 #}
 {% endpage_header %}
 <p class="small">{{ declared_count }} declared capabilit{{ declared_count|pluralize:"y,ies" }}: {{ fixture_count }} fixture tested, {{ live_count }} live tested.</p>
 <form method="post" action="{% url 'threat_exposure:ti_capabilities_sync' %}" class="mb-3">{% csrf_token %}

@@ -73,6 +73,18 @@ class ConnectorDefinition(models.Model):
     last_error = models.TextField(blank=True, help_text='Redacted.')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # --- 119.21 REST pull and webhook receiver (migration 0015_connectors_rest) ---
+    options = models.JSONField(default=dict, blank=True,
+                               help_text='REST request / pagination / extraction or webhook verification settings '
+                                         '(connectors.rest / connectors.webhook validate them).')
+    consecutive_failures = models.PositiveIntegerField(default=0)
+    webhook_token_hash = models.CharField(max_length=64, blank=True, db_index=True,
+                                          help_text='SHA-256 of the receiver URL token (the token is shown once).')
+    webhook_received_total = models.PositiveIntegerField(default=0)
+    webhook_refused_total = models.PositiveIntegerField(default=0)
+    webhook_last_received_at = models.DateTimeField(null=True, blank=True)
+    webhook_last_refusal = models.CharField(max_length=200, blank=True,
+                                            help_text='Time and reason of the last refused delivery (no payload).')
 
     class Meta:
         ordering = ['name']

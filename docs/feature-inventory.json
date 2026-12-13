@@ -23911,7 +23911,6 @@
    "testing": "automated",
    "title": "Advisory processing, multi-source merge and revision history"
   },
-
   "119.10": {
    "implementation": "not_started",
    "implementation_evidence": [],
@@ -24056,16 +24055,36 @@
    "title": "Generic import builder"
   },
   "119.21": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/connectors/rest.py",
+    "threat_exposure/connectors/webhook.py",
+    "threat_exposure/connectors/schedule.py",
+    "threat_exposure/views_connectors_rest.py",
+    "threat_exposure/urls_connectors_rest.py",
+    "threat_exposure/migrations/0015_connectors_rest.py",
+    "templates/threat_exposure/connectors_rest/form.html",
+    "templates/threat_exposure/connectors_rest/list.html",
+    "templates/threat_exposure/connectors_rest/credentials.html"
+   ],
+   "implementation_note": "substantial — REST pull connectors (endpoint, write-only encrypted credential in headers, static parameters with credential names refused, page / offset / cursor / next-link pagination, fixed JSON path syntax, max pages / records, every hop on the allowed host through threat_exposure.http and the 119.4 safe client, POST connection test rate-limited and audited); scheduled synchronization (ti_connectors runner, backoff, run requests, rate-limit hold, claim); signed webhook receivers (hashed URL token, encrypted secret shown once, HMAC-SHA256 over timestamp and body with constant-time compare, required timestamp, replay window via api_access.webhook_guard, size cap, events.ingest_limits rate limit after authentication, ImportRun audit trail and refusal counters, no payload logged); delivery to the technology inventory with explicit customer rules and same-customer asset matching. Mapping uses a plain-path fallback until the 119.20 engine (connectors.mapping.map_record) is joined; the 119.5 writer (inventory.writer.apply) is called through an adapter. Advisory / news / threat targets, existing SIEM and security vendor webhooks as sources and RSS / Atom are not built.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "readiness_gap": "Advisory, news and threat targets not delivered; the 119.20 mapping engine and 119.5 writer are joined by the coordinator (adapter tested with a stand-in writer only); not verified by hand; nothing live tested.",
+   "reviewed": "2026-12-13 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_connectors_rest.py::JsonPathTests",
+    "threat_exposure/tests/test_ti_connectors_rest.py::OptionTests",
+    "threat_exposure/tests/test_ti_connectors_rest.py::RestFetchTests",
+    "threat_exposure/tests/test_ti_connectors_rest.py::ScheduleTests",
+    "threat_exposure/tests/test_ti_connectors_rest.py::DeliverTests",
+    "threat_exposure/tests/test_ti_connectors_rest.py::WriterAdapterTests",
+    "threat_exposure/tests/test_ti_connectors_rest.py::WebhookTests",
+    "threat_exposure/tests/test_ti_connectors_rest.py::ConnectorPageTests",
+    "core/tests/test_page_budgets.py::ThreatConnectorsRestBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Generic read-only REST and webhook connectors"
   },
   "119.22": {

@@ -1357,3 +1357,60 @@ class ThreatIntelSourcesBudgetTests(PageBudgetBase):
                     self.assertLessEqual(n, THREAT_TI_SOURCES_BUDGETS[name][column], f'{name} ran {n} queries')
         self.rows(9)
         self.assertEqual(self.counts(user, src), few)
+
+
+# 119.21: the REST and webhook connector pages (list, one connector with its
+# runs and row errors), (superuser, MSP technician), module, "Threat
+# intelligence" and "Integration adapters" on, stored rows only (no outbound
+# call). The count is fixed whatever the number of connectors and runs.
+THREAT_TI_CONNECTORS_REST_BUDGETS = {
+    'threat_exposure:ti_connectors_rest': (40, 40),
+    'threat_exposure:ti_connector_rest': (40, 40),
+}
+
+
+class ThreatConnectorsRestBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.integration_adapters_enabled = True
+        st.save()
+
+    def rows(self, n):
+        from threat_exposure.models import ConnectorDefinition, ImportRowError, ImportRun
+        first, _c = ConnectorDefinition.objects.get_or_create(
+            key='budget-rest', defaults={'name': 'Budget REST', 'kind': 'rest', 'organization': self.orgs[0],
+                                         'base_url': 'https://api.example.com/v1', 'allowed_host': 'api.example.com'})
+        start = ConnectorDefinition.objects.count()
+        for i in range(n):
+            ConnectorDefinition.objects.create(key=f'budget-{start + i}', name=f'Budget {start + i}',
+                                               kind='webhook' if i % 2 else 'rest',
+                                               organization=self.orgs[i % len(self.orgs)])
+            run = ImportRun.objects.create(connector=first, kind='rest', status='partial')
+            ImportRowError.objects.create(run=run, row_number=i + 1, message='x')
+        return first
+
+    def counts(self, user, conn):
+        self.login(user)
+        out = {}
+        for name in THREAT_TI_CONNECTORS_REST_BUDGETS:
+            args = [conn.pk] if name.endswith('ti_connector_rest') else []
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_connector_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        conn = self.rows(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_ti_conn_tech'))):
+            few = self.counts(user, conn)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_CONNECTORS_REST_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.rows(9)
+        self.assertEqual(self.counts(user, conn), few)

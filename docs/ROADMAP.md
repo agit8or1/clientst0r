@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.0%** | 1056 complete, 11 substantial, 9 partial, 0 early, 37 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.1%** | 1070 of 1113 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **96.1%** | 1056 complete, 12 substantial, 9 partial, 0 early, 36 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.2%** | 1071 of 1113 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **80.0%** | 890 of 1113 features implemented, tested and without a known gap |
 
 1113 current features counted; 146 future and 3 withdrawn features are excluded (1262 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,8 +33,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 318 | 87.3% | 88.4% | 69.2% |
-| Integrations | 118 | 75.2% | 77.1% | 58.5% |
+| Security | 318 | 87.6% | 88.7% | 69.2% |
+| Integrations | 118 | 75.8% | 78.0% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
 
@@ -2989,7 +2989,7 @@ vendor's test environment.
   empty-window probe or declares it unsupported, declares whether its API guarantees ordering — and passes the
   conformance cases C1–C13 against a recorded fixture of the real API. To be delivered by 119.4 (one connector SDK for security connectors and threat intelligence sources).
 - **84.2 Generic receivers** *(planned)* — signed webhook receiver with replay protection (Phase 81) and a
-  TLS syslog collector for CEF, LEEF and JSON, run as its own service and off by default. The signed webhook receiver is planned with 119.21; the syslog collector stays here.
+  TLS syslog collector for CEF, LEEF and JSON, run as its own service and off by default. The generic signed webhook receiver is delivered by 119.21 *(partial v3.17.NEXT — threat intelligence connectors: HMAC with timestamp, replay window, size cap and rate limit)*; the syslog collector stays here.
 - **84.3 Connection administration** *(partial — honest capability labels shipped v3.17.723: vendors without a working API adapter are marked webhook only, their test and sync say "not implemented", and the scheduled poller skips them; the rest planned — extends Vendor Connections)* — vendor picker, credentials
   (never shown again), test connection, customers, categories, severity mapping, polling frequency, routing,
   test ingestion, retention and sync status.
@@ -4639,7 +4639,7 @@ specification, the audit, the requirement checklist and the provider and source 
 - **119.18 Remediation campaigns and per-customer tickets** *(planned)* — one campaign per threat across customers and assets with technicians, priority, deadlines, instructions, verification checklists, communication drafts, progress, exceptions, escalations and completion evidence; separate customer tickets through the existing finding actions with no other customer's names, assets or evidence and no duplicates; closing a ticket never confirms remediation without evidence; disclosure, detection, notification, acknowledgement, start, completion and verification times, exposure duration and SLA performance; fixes cross-customer content in the legacy vulnerability ticket; extends 118.17.
 - **119.19 Watchlists, suggested watchlists and briefings** *(planned)* — watchlists for vendors, products, operating systems, hardware models, CVEs, industries, threat categories, customer groups, critical services and technology stacks; suggestions from current inventory; notifications even where inventory is incomplete; daily, weekly and immediate briefings.
 - **119.20 Generic import builder** *(planned)* — CSV, XLSX, JSON and XML imports with a visual field mapping wizard, sample preview, mapping suggestions, customer and asset mapping, safe predefined transformations (no executable code), validation, duplicate detection, dry run, results, error reports, reusable templates and history; file size limits, safe XML parsing, malicious file and formula-injection protection; builds on the existing import service.
-- **119.21 Generic read-only REST and webhook connectors** *(planned)* — read-only REST connectors with stored encrypted credentials, connection test, paging and scheduled synchronization, authenticated webhooks with replay protection (the webhook part of 84.2), existing SIEM and security vendor webhooks as sources, RSS and Atom; SSRF, redirect and credential-leak protection, private management endpoints only where the network access policy allows them.
+- **119.21 Generic read-only REST and webhook connectors** *(partial — REST pull connectors and signed webhook receivers shipped v3.17.NEXT: administrator-defined endpoint, write-only encrypted credential (header only), static query parameters (credentials refused), page / offset / cursor / next-link pagination, fixed JSON path extraction, every hop on the allowed host through the 119.4 safe client (SSRF, private hosts only with an allowed host), POST connection test (rate-limited, audited), scheduled synchronization with backoff and run requests (`ti_connectors`); webhooks with a per-connector hashed URL token and secret, HMAC-SHA256 over timestamp and body (constant-time compare), timestamp and replay window, size cap, rate limit, audit trail without payloads; records feed the technology inventory with explicit customer rules and same-customer asset matching. Remaining: advisory / news / threat targets, existing SIEM and security vendor webhooks as connector sources, RSS and Atom through the 119.8 parser, joining the 119.20 mapping engine and the 119.5 inventory writer, live verification)* — read-only REST connectors with stored encrypted credentials, connection test, paging and scheduled synchronization, authenticated webhooks with replay protection (the webhook part of 84.2), existing SIEM and security vendor webhooks as sources, RSS and Atom; SSRF, redirect and credential-leak protection, private management endpoints only where the network access policy allows them.
 - **119.22 Versioned ingestion API and adapter SDK** *(planned)* — a stable, versioned ingestion API for inventory, observations and advisories with API key scopes and customer checks, and adapter SDK documentation with working examples for third-party developers.
 - **119.23 Vulnerability scanner imports** *(planned)* — import of exported findings from Tenable, Qualys, Rapid7 and Greenbone through the import builder (formats verified against vendor documentation, fixture tested with synthetic files); native APIs remain a backlog item until credentials are available.
 - **119.24 Endpoint, identity, device management and backup enrichment** *(planned)* — more of what existing connections already allow: per-device protection and installed software where the provider stores them, scheduled Microsoft 365 security refresh, Defender alerts, Intune device data, Google Workspace and backup product versions; native EDR, identity and security connectors come from Phase 84 (84.4-84.7) and gain the inventory capability as they land; backup and other APIs (Acronis, Datto, Cove and others) only after their official API is verified and cited.
