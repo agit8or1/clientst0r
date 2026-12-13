@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import timedelta
+from datetime import UTC, timedelta
 from typing import Optional
 
 from django.utils import timezone
@@ -225,7 +225,7 @@ def _days_left(not_after: str) -> Optional[int]:
     if dt is None:
         return None
     if timezone.is_naive(dt):
-        dt = timezone.make_aware(dt, timezone.utc)
+        dt = timezone.make_aware(dt, UTC)
     return int((dt - timezone.now()).total_seconds() // 86400)
 
 

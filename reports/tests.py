@@ -18,6 +18,14 @@ TEST_MIDDLEWARE = [
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+def _midnight(day):
+    """Aware start of `day` in the current time zone: the value a bare date
+    used to be stored as, without the naive-datetime warning."""
+    from datetime import datetime, time
+    from django.utils import timezone
+    return timezone.make_aware(datetime.combine(day, time.min))
+
+
 class ProfitabilityQueryTests(TestCase):
     """v3.17.139: canonical queries return correct shape and totals."""
 
@@ -43,7 +51,7 @@ class ProfitabilityQueryTests(TestCase):
         self.today = date.today()
         TicketTimeEntry.objects.create(
             ticket=self.t, user=self.user,
-            started_at=self.today, duration_minutes=120, is_billable=True,
+            started_at=_midnight(self.today), duration_minutes=120, is_billable=True,
         )
         Invoice.objects.create(
             organization=self.org, client_org=self.org,
@@ -183,7 +191,7 @@ class ProfitabilityByTechTests(TestCase):
         self.today = date.today()
         TicketTimeEntry.objects.create(
             ticket=self.t, user=self.user,
-            started_at=self.today, duration_minutes=120, is_billable=True,
+            started_at=_midnight(self.today), duration_minutes=120, is_billable=True,
         )
         Invoice.objects.create(
             organization=self.org, client_org=self.org,
@@ -247,7 +255,7 @@ class ProfitabilityByContractTests(TestCase):
         )
         TicketTimeEntry.objects.create(
             ticket=self.t, user=self.user,
-            started_at=self.today, duration_minutes=60, is_billable=True,
+            started_at=_midnight(self.today), duration_minutes=60, is_billable=True,
         )
         Invoice.objects.create(
             organization=self.msp, client_org=self.client_org,
@@ -318,7 +326,7 @@ class ProfitabilityByProjectTests(TestCase):
         )
         TicketTimeEntry.objects.create(
             ticket=self.t, user=self.user,
-            started_at=self.today, duration_minutes=180, is_billable=True,
+            started_at=_midnight(self.today), duration_minutes=180, is_billable=True,
         )
         Invoice.objects.create(
             organization=self.msp, client_org=self.client_org,
@@ -424,7 +432,7 @@ class EffectiveRateTests(TestCase):
         # 4 billable hours
         TicketTimeEntry.objects.create(
             ticket=self.t, user=self.user,
-            started_at=self.today, duration_minutes=240, is_billable=True,
+            started_at=_midnight(self.today), duration_minutes=240, is_billable=True,
         )
         Invoice.objects.create(
             organization=self.msp, client_org=self.client_org,

@@ -301,10 +301,15 @@ def _platform_suppliers(request, org):
         for name in (PSACompany.objects.filter(organization_id__in=ids, connection__organization__isnull=True)
                      .values_list('connection__name', flat=True).distinct()):
             found.append(('PSA', name))
-        for source, model, label in (('unifi', UnifiConnection, 'UniFi'), ('omada', OmadaConnection, 'Omada'),
-                                     ('grandstream', GrandstreamConnection, 'Grandstream')):
-            conn_ids = set(NetworkAssetLink.objects.filter(organization_id__in=ids, source=source)
-                           .values_list('connection_id', flat=True))
+        network = (('unifi', UnifiConnection, 'UniFi'), ('omada', OmadaConnection, 'Omada'),
+                   ('grandstream', GrandstreamConnection, 'Grandstream'))
+        # Every network source's links in one query (was one per source).
+        linked = {source: set() for source, _model, _label in network}
+        for source, conn_id in (NetworkAssetLink.objects.filter(organization_id__in=ids, source__in=list(linked))
+                                .values_list('source', 'connection_id')):
+            linked[source].add(conn_id)
+        for source, model, label in network:
+            conn_ids = linked[source]
             for name in (model.objects.filter(pk__in=conn_ids, organization__isnull=True)
                          .values_list('name', flat=True)):
                 found.append((label, name))

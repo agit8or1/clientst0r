@@ -58,7 +58,10 @@ def flatten_svg(svg: str) -> str:
 
 
 def _doc(svg: str):
-    import fitz
+    try:
+        import pymupdf as fitz  # PyMuPDF 1.24.3+; the `fitz` name is deprecated
+    except ImportError:
+        import fitz
     return fitz.open(stream=flatten_svg(svg).encode('utf-8'), filetype='svg')
 
 

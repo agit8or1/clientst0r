@@ -132,7 +132,7 @@ def build_rows(contracts, start, end):
     # of the cycle, and the qualifying time of the agreements without a ledger.
     cycles = ledger.totals_many(contracts, start=start, end=end)
     tracked = [c for c in contracts if cycles[c.pk] is not None]
-    wholes = ledger.totals_many(tracked, end=end)
+    wholes = ledger.totals_many(tracked, end=end, known_tracked=True)
     summaries = ledger.summaries_many(tracked, {c.pk: max(c.start_date, min(end - timedelta(days=1),
                                                                             c.end_date or end))
                                                 for c in tracked})

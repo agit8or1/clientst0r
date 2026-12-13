@@ -1,7 +1,6 @@
 """
 Core middleware for organization context
 """
-from django.shortcuts import redirect
 from django.urls import reverse
 from .models import Organization
 
@@ -36,128 +35,145 @@ class CurrentOrganizationMiddleware:
         scope = navigable_org_ids(request.user)
         return scope is None or org.pk in scope
 
+    @staticmethod
+    def _is_member(request, org):
+        return hasattr(request.user, 'memberships') and request.user.memberships.filter(
+            organization=org, is_active=True).exists()
+
+    @classmethod
+    def _may_select(cls, request, org):
+        """Superusers and staff: their client scope; everyone else: an
+        active membership of `org`."""
+        if request.user.is_superuser or request.is_staff_user:
+            return cls._staff_may_reach(request, org)
+        return cls._is_member(request, org)
+
+    @staticmethod
+    def _select(request, org):
+        request.current_organization = org
+        request.session['current_organization_id'] = org.id
+        request.session.modified = True
+
     def _resolve(self, request):
         request.current_organization = None
         request.is_staff_user = False
+        if not request.user.is_authenticated:
+            return
 
-        if request.user.is_authenticated:
-            # Check if user is a staff user (MSP tech)
-            # Pattern: getattr with None default, then explicit null check
-            profile = getattr(request.user, 'profile', None)
-            if profile is not None and hasattr(profile, 'is_staff_user'):
-                request.is_staff_user = profile.is_staff_user()
+        # Check if user is a staff user (MSP tech)
+        profile = getattr(request.user, 'profile', None)
+        if profile is not None and hasattr(profile, 'is_staff_user'):
+            request.is_staff_user = profile.is_staff_user()
 
-            # Try to get org from session
-            org_id = request.session.get('current_organization_id')
-            if org_id:
-                try:
-                    org = Organization.objects.get(id=org_id, is_active=True)
-                    # Superusers and staff users have access to all orgs, org users need membership
-                    if request.user.is_superuser or request.is_staff_user:
-                        if self._staff_may_reach(request, org):
-                            request.current_organization = org
-                    elif hasattr(request.user, 'memberships'):
-                        if request.user.memberships.filter(organization=org, is_active=True).exists():
-                            request.current_organization = org
-                except Organization.DoesNotExist:
-                    pass
+        request.current_organization = self._session_org(request)
+        if not request.current_organization:
+            # No (reachable) client in the session: auto-select one.
+            self._auto_select(request, profile)
 
-            # If no org selected, auto-select based on preferred org or first available
-            if not request.current_organization:
-                # Check if user explicitly wants global view (superusers only)
-                global_view_mode = request.session.get('global_view_mode', False)
+    def _session_org(self, request):
+        """The client kept in the session, if it is active and still reachable."""
+        org_id = request.session.get('current_organization_id')
+        if not org_id:
+            return None
+        try:
+            org = Organization.objects.get(id=org_id, is_active=True)
+        except Organization.DoesNotExist:
+            return None
+        # Superusers and staff users have access to all orgs, org users need membership
+        return org if self._may_select(request, org) else None
 
-                # Check preferred_organization from user profile (#115)
-                preferred_org = None
-                if profile is not None:
-                    pref = getattr(profile, 'preferred_organization', None)
-                    if pref is not None and pref.is_active:
-                        # Verify access
-                        if request.user.is_superuser or request.is_staff_user:
-                            if self._staff_may_reach(request, pref):
-                                preferred_org = pref
-                        elif hasattr(request.user, 'memberships'):
-                            if request.user.memberships.filter(organization=pref, is_active=True).exists():
-                                preferred_org = pref
+    def _preferred_org(self, request, profile):
+        """preferred_organization from the user profile (#115), access verified."""
+        pref = getattr(profile, 'preferred_organization', None) if profile is not None else None
+        if pref is not None and pref.is_active and self._may_select(request, pref):
+            return pref
+        return None
 
-                # No preference: carry on in the client this user last worked
-                # in (core.RecentClient), so a new session doesn't drop them
-                # into an arbitrary first client and make them pick again.
-                # Access is re-checked here, exactly like the session value.
+    def _recent_client(self, request):
+        """The client this user last worked in (core.RecentClient), so a new
+        session doesn't drop them into an arbitrary first client and make them
+        pick again. Access is re-checked here, exactly like the session value.
+        Returns (organization, switched_at) or (None, None)."""
+        from .models import RecentClient
+        staff = request.user.is_superuser or request.is_staff_user
+        for rc in (RecentClient.objects.filter(user=request.user, organization__is_active=True)
+                   .select_related('organization').order_by('-switched_at')[:5]):
+            if (staff and self._staff_may_reach(request, rc.organization)) or self._is_member(
+                    request, rc.organization):
+                return rc.organization, rc.switched_at
+        return None, None
+
+    @staticmethod
+    def _resume_global_view(request, profile, recent_org, recent_at):
+        """A new session opens where the user left off: if they were in Global
+        View more recently than in any client, open Global View instead of a
+        client. Only for users Global View is open to: superusers and staff
+        with access to every client. True when Global View was reopened."""
+        last_global = getattr(profile, 'last_global_view_at', None) if profile is not None else None
+        if last_global is None or not (recent_org is None or last_global > recent_at):
+            return False
+        from accounts.permission_utils import staff_client_org_ids
+        if not (request.user.is_superuser or staff_client_org_ids(request.user) is None):
+            return False
+        request.session['global_view_mode'] = True
+        request.session.modified = True
+        return True
+
+    def _first_staff_client(self, request, global_view_mode):
+        """Superusers and staff without a client: the first active client
+        they may select, unless they are in Global View."""
+        from accounts.permission_utils import staff_client_org_ids
+        scope = None if request.user.is_superuser else staff_client_org_ids(request.user)
+        if scope is not None:
+            # A client-scoped technician has no Global View: it
+            # would show every client's rows.
+            global_view_mode = False
+            request.session.pop('global_view_mode', None)
+        if global_view_mode:
+            return None
+        candidates = Organization.objects.filter(is_active=True)
+        if scope is not None:
+            # Customers they may select: client scope plus
+            # access-group customers. With none at all the
+            # technician stays without a customer, which is
+            # not Global View (core.tenancy.is_cross_tenant_user).
+            from accounts.permission_utils import navigable_org_ids
+            reach = navigable_org_ids(request.user)
+            if reach is not None:
+                candidates = candidates.filter(pk__in=reach)
+        return candidates.first()
+
+    def _auto_select(self, request, profile):
+        """Pick a client when the session has none: the preferred client, the
+        last client worked in, Global View, or the first client available."""
+        staff = request.user.is_superuser or request.is_staff_user
+        # Check if user explicitly wants global view (superusers only)
+        global_view_mode = request.session.get('global_view_mode', False)
+        preferred_org = self._preferred_org(request, profile)
+
+        recent_org = recent_at = None
+        if not preferred_org and not global_view_mode:
+            recent_org, recent_at = self._recent_client(request)
+            if staff and self._resume_global_view(request, profile, recent_org, recent_at):
                 recent_org = None
-                recent_at = None
-                if not preferred_org and not global_view_mode:
-                    from .models import RecentClient
-                    for rc in (RecentClient.objects.filter(user=request.user, organization__is_active=True)
-                               .select_related('organization').order_by('-switched_at')[:5]):
-                        if ((request.user.is_superuser or request.is_staff_user)
-                                and self._staff_may_reach(request, rc.organization)) or (
-                                hasattr(request.user, 'memberships') and request.user.memberships.filter(
-                                    organization=rc.organization, is_active=True).exists()):
-                            recent_org = rc.organization
-                            recent_at = rc.switched_at
-                            break
+                global_view_mode = True
 
-                # A new session opens where the user left off: if they were in
-                # Global View more recently than in any client, open Global
-                # View instead of a client. With no history at all the usual
-                # first-client choice below stands. Only for users Global View
-                # is open to: superusers and staff with access to every client.
-                if (not preferred_org and not global_view_mode
-                        and (request.user.is_superuser or request.is_staff_user)):
-                    last_global = getattr(profile, 'last_global_view_at', None) if profile is not None else None
-                    if last_global is not None and (recent_org is None or last_global > recent_at):
-                        from accounts.permission_utils import staff_client_org_ids
-                        if request.user.is_superuser or staff_client_org_ids(request.user) is None:
-                            recent_org = None
-                            global_view_mode = True
-                            request.session['global_view_mode'] = True
-                            request.session.modified = True
-
-                if preferred_org and not global_view_mode:
-                    request.current_organization = preferred_org
-                    request.session['current_organization_id'] = preferred_org.id
-                    request.session.modified = True
-                elif recent_org is not None:
-                    request.current_organization = recent_org
-                    request.session['current_organization_id'] = recent_org.id
-                    request.session.modified = True
-                elif request.user.is_superuser or request.is_staff_user:
-                    from accounts.permission_utils import staff_client_org_ids
-                    scope = None if request.user.is_superuser else staff_client_org_ids(request.user)
-                    if scope is not None:
-                        # A client-scoped technician has no Global View: it
-                        # would show every client's rows.
-                        global_view_mode = False
-                        request.session.pop('global_view_mode', None)
-                    # Skip auto-select if in global view mode
-                    if not global_view_mode:
-                        # Superusers and staff users: select first active organization
-                        candidates = Organization.objects.filter(is_active=True)
-                        if scope is not None:
-                            # Customers they may select: client scope plus
-                            # access-group customers. With none at all the
-                            # technician stays without a customer, which is
-                            # not Global View (core.tenancy.is_cross_tenant_user).
-                            from accounts.permission_utils import navigable_org_ids
-                            reach = navigable_org_ids(request.user)
-                            if reach is not None:
-                                candidates = candidates.filter(pk__in=reach)
-                        first_org = candidates.first()
-                        if first_org:
-                            request.current_organization = first_org
-                            request.session['current_organization_id'] = first_org.id
-                            request.session.modified = True
-                elif hasattr(request.user, 'memberships'):
-                    # Org users: select first membership with active organization
-                    memberships = request.user.memberships.filter(
-                        is_active=True,
-                        organization__is_active=True
-                    ).select_related('organization')
-                    if memberships.exists():
-                        request.current_organization = memberships.first().organization
-                        request.session['current_organization_id'] = request.current_organization.id
-                        request.session.modified = True
+        if preferred_org and not global_view_mode:
+            self._select(request, preferred_org)
+        elif recent_org is not None:
+            self._select(request, recent_org)
+        elif staff:
+            first_org = self._first_staff_client(request, global_view_mode)
+            if first_org:
+                self._select(request, first_org)
+        elif hasattr(request.user, 'memberships'):
+            # Org users: the first membership with an active organization
+            # (one query; .exists() then .first() used to read it twice).
+            membership = request.user.memberships.filter(
+                is_active=True, organization__is_active=True,
+            ).select_related('organization').first()
+            if membership is not None:
+                self._select(request, membership.organization)
 
 
 def get_request_organization(request):

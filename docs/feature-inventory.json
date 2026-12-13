@@ -24002,6 +24002,87 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
+  },
+  "51.125": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "audit/middleware.py",
+    "core/dashboard_widgets.py",
+    "psa/billing/ticket_charges.py",
+    "integrations/views.py"
+   ],
+   "implementation_note": "Duplicate reads removed on the busiest pages (audit middleware client, request-memoized settings, dashboard profile and my-open count, network links, forecast balances, billing review accounts, dispatch technician pool); budgets lowered.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_page_budgets.py::PageQueryBudgetTests",
+    "core/tests/test_maintenance_perf.py::TicketForecastBalancesTests"
+   ],
+   "testing": "automated",
+   "title": "Fewer database queries on the busiest pages"
+  },
+  "51.126": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api_mobile/views_field_ops.py",
+    "api_mobile/views_tickets.py",
+    "connect/diagnostics.py",
+    "integrations/rem0te/reconcile.py",
+    "docs/services/document_import.py",
+    "hardware/export.py"
+   ],
+   "implementation_note": "django.utils.timezone.utc (removed in Django 5) replaced with datetime.UTC; PyMuPDF imported as pymupdf.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_maintenance_perf.py::RemovedDjangoUtcTests",
+    "api_mobile/tests.py::MobileFieldOpsTests",
+    "api_mobile/tests.py::MobileTicketTimeEntryTests"
+   ],
+   "testing": "automated",
+   "title": "Deprecated and removed APIs replaced"
+  },
+  "51.127": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/middleware.py",
+    "psa/views.py",
+    "assets/views.py",
+    "core/navigation.py"
+   ],
+   "implementation_note": "Five hot-path functions split into helpers with unchanged behaviour.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_maintenance_perf.py::OrganizationResolutionTests",
+    "core/tests/test_maintenance_perf.py::TicketListParamsTests",
+    "core/tests/test_maintenance_perf.py::NavigationHelperTests",
+    "core/tests/test_maintenance_perf.py::AssetListHelperTests"
+   ],
+   "testing": "automated",
+   "title": "Hot-path functions split into smaller units"
+  },
+  "51.128": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Backlog counted with ruff 0.17.7 over production code.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Remaining lint backlog in production code"
   }
  },
  "schema": 1

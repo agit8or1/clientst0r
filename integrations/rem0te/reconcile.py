@@ -22,7 +22,7 @@ Nothing here raises: one broken connection never stops the others.
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import UTC, timedelta
 
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -42,7 +42,7 @@ def next_check_at(doc):
     if when is None or (doc or {}).get('recheck'):
         return None
     if timezone.is_naive(when):
-        when = timezone.make_aware(when, timezone.utc)
+        when = timezone.make_aware(when, UTC)
     if doc.get('ok'):
         return when + CHECK_EVERY
     failures = max(1, int(doc.get('failures') or 1))

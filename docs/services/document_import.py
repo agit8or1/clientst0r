@@ -102,7 +102,12 @@ def _extract_docx(file_obj) -> str:
 
 def _extract_pdf(file_obj) -> str:
     """Extract text from a PDF file object using PyMuPDF (fitz)."""
-    import fitz  # PyMuPDF — imported lazily so a missing wheel degrades gracefully.
+    # PyMuPDF, imported lazily so a missing wheel degrades gracefully. Its
+    # module is `pymupdf` since 1.24.3; the old `fitz` name is deprecated.
+    try:
+        import pymupdf as fitz
+    except ImportError:  # PyMuPDF before 1.24.3
+        import fitz
 
     file_obj.seek(0)
     data = file_obj.read()
