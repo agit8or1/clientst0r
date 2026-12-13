@@ -15,12 +15,28 @@ def visible_passwords(user, qs=None):
     return filter_by_org_perm(qs, user, 'vault_view')
 
 
+# The vault action each customer permission answers for (vault.policy.ACTION_PERMS).
+PERMISSION_ACTIONS = {
+    'vault_view': 'view_metadata',
+    'vault_view_password': 'reveal_password',
+    'vault_create': 'create',
+    'vault_edit': 'edit',
+    'vault_delete': 'delete',
+    'vault_export': 'export',
+    'vault_extension_use': 'reveal_password',
+    'vault_extension_offline_cache': 'bulk_sync',
+}
+
+
 def can_access_password(user, password, permission='vault_view_password'):
-    if not user or not user.is_authenticated or not user.is_active:
-        return False
-    if password.is_personal:
-        return password.personal_owner_id == user.pk
-    return user_has_org_perm(user, password.organization_id, permission)
+    """May `user` reach `password` with `permission`? Identity (signed in,
+    active), personal entries for their owner only, otherwise the permission
+    in the entry's own customer. The reach stage of vault.policy.decide()."""
+    from .policy import AccessRequest, reach_allowed
+    action = PERMISSION_ACTIONS.get(permission, 'view_metadata')
+    return reach_allowed(AccessRequest(user=user, request=None, channel='web', action=action,
+                                       credential=password),
+                         check_portal_user=False, permission=permission)
 
 
 # Stable, machine-readable refusal codes (117.93). Clients (browser
@@ -30,20 +46,39 @@ CODE_STEP_UP_REQUIRED = 'step_up_required'
 CODE_APPROVAL_REQUIRED = 'approval_required'
 CODE_POLICY_UNAVAILABLE = 'policy_unavailable'
 CODE_REVEAL_DENIED = 'reveal_denied'
+# 151.1 (vault.policy): lockdown, suspension and classification refusals.
+CODE_LOCKDOWN_ACTIVE = 'lockdown_active'
+CODE_VAULT_SUSPENDED = 'vault_suspended'
+CODE_MFA_REQUIRED = 'mfa_required'
+CODE_HARDWARE_KEY_REQUIRED = 'hardware_key_required'
+CODE_REASON_REQUIRED = 'reason_required'
+CODE_CHANNEL_NOT_ALLOWED = 'channel_not_allowed'
 
 
 class RevealDenied(Exception):
     """A plaintext reveal was refused. `status` is the HTTP status to answer with."""
 
-    def __init__(self, status, detail, requires_approval=False, step_up_required=False):
+    def __init__(self, status, detail, requires_approval=False, step_up_required=False, code=None,
+                 decision=None):
         super().__init__(detail)
         self.status = status
         self.detail = detail
         self.requires_approval = requires_approval
         self.step_up_required = step_up_required
+        self._code = code
+        self.decision = decision
+
+    @classmethod
+    def from_decision(cls, decision):
+        """The refusal for a vault.policy Decision that is not `allow`."""
+        return cls(decision.status, decision.reason, requires_approval=decision.requires_approval,
+                   step_up_required=decision.step_up_required, code=decision.code or None,
+                   decision=decision)
 
     @property
     def code(self):
+        if self._code:
+            return self._code
         if self.step_up_required:
             return CODE_STEP_UP_REQUIRED
         if self.requires_approval:
@@ -91,16 +126,22 @@ def _usable_approval(password, user):
     return approval
 
 
-def gate_reveal(request, password):
+def gate_reveal(request, password, *, channel=None, action='reveal_password', reason='', ticket_id=None):
     """Raise RevealDenied unless request.user may see this password's secret now.
 
     Every channel that returns plaintext (or a TOTP code) must pass the same
     gates as the web reveal: the per-entry permission, the approval
-    requirement, and VaultAccessRule — which fails closed.
+    requirement, and VaultAccessRule — which fails closed. Since 151.1 this is
+    vault.policy.decide(); the channel defaults to the request's own.
+    Returns the Decision when allowed.
     """
-    if not can_access_password(request.user, password):
-        raise RevealDenied(403, 'Password reveal permission required')
-    _gate_approval_and_rules(request, password)
+    from .policy import AccessRequest, channel_for, decide
+    decision = decide(AccessRequest(user=request.user, request=request,
+                                    channel=channel or channel_for(request), action=action,
+                                    credential=password, reason=reason, ticket_id=ticket_id))
+    if not decision.allowed:
+        raise RevealDenied.from_decision(decision)
+    return decision
 
 
 def gate_portal_reveal(request, password):
@@ -112,23 +153,7 @@ def gate_portal_reveal(request, password):
     apply to them exactly as to technicians — before v3.17.660 the portal
     skipped both.
     """
-    if not password.visible_to_portal_user(request.user):
-        raise RevealDenied(403, 'Not authorised.')
-    _gate_approval_and_rules(request, password)
-
-
-def _gate_approval_and_rules(request, password):
-    if password.requires_reveal_approval and _usable_approval(password, request.user) is None:
-        raise RevealDenied(403, 'This credential requires approval before reveal.',
-                           requires_approval=True)
-    try:
-        from .access_rules import evaluate
-        decision = evaluate(password, request.user, request)
-    except Exception:
-        raise RevealDenied(503, 'Vault access policy is temporarily unavailable')
-    if not decision.get('allowed', False):
-        raise RevealDenied(403, decision.get('reason') or 'Access denied')
-    check_step_up(request, decision)
+    return gate_reveal(request, password, channel='portal')
 
 
 def check_step_up(request, decision):
@@ -150,15 +175,16 @@ class ApprovalAlreadyUsed(RevealDenied):
                          requires_approval=True)
 
 
-def claim_approval(password, user):
+def claim_approval(password, user, force=False):
     """Spend one single-use approval for `user` on `password`, atomically.
 
     The approval is claimed with one conditional UPDATE (still approved,
     not yet revealed, not expired), so two concurrent reveals cannot both
     spend the same approval: the second one updates no row. Returns True
-    when an approval was claimed or none is required.
+    when an approval was claimed or none is required. `force` claims one even
+    without the legacy flag (approval required by classification policy).
     """
-    if not password.requires_reveal_approval:
+    if not password.requires_reveal_approval and not force:
         return True
     from django.db.models import Q
     from django.utils import timezone
@@ -178,12 +204,12 @@ def claim_approval(password, user):
     return False
 
 
-def consume_approval(password, user):
+def consume_approval(password, user, force=False):
     """Spend the single-use approval for a reveal that is about to be returned.
 
     Raises ApprovalAlreadyUsed when the entry needs an approval and none is
     left to claim (a concurrent reveal spent it): the caller must not return
     the secret. Run it in the same transaction as the reveal's audit row.
     """
-    if not claim_approval(password, user):
+    if not claim_approval(password, user, force=force):
         raise ApprovalAlreadyUsed()

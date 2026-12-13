@@ -154,11 +154,64 @@ def _has_passkey(user) -> bool:
     return has_passkey(user)
 
 
-def mark_fresh_auth(request, via='passkey'):
+SESSION_DETAIL = 'tech_access_reauth_detail'
+HARDWARE_CLASSES_APPROVED = ('approved_attested', 'approved_manual')
+
+
+def _stamp_detail(request, via, credential_pk=None, hardware_class=''):
+    """What the step-up was made with (vault policy, 151.1 / ARCHITECTURE §5.4):
+    the method, the passkey used (when any), its hardware class, and a
+    single-use id that a disclosure under an "each disclosure" policy claims.
+    Never holds a secret."""
+    import secrets
+    request.session[SESSION_DETAIL] = {
+        'via': via,
+        'credential_pk': credential_pk,
+        'hardware_class': hardware_class or '',
+        'single_use_id': secrets.token_hex(16),
+    }
+
+
+def mark_fresh_auth(request, via='passkey', credential_pk=None, hardware_class=''):
     """Record a successful confirmation made another way (password + passkey
     with user verification, accounts.passkey_views.passkey_step_up_finish)."""
     request.session[SESSION_KEY] = int(timezone.now().timestamp())
     request.session[SESSION_VIA] = via
+    _stamp_detail(request, via, credential_pk=credential_pk, hardware_class=hardware_class)
+
+
+def fresh_auth_detail(request) -> dict:
+    """The current step-up's details ({} when there is none or it is stale)."""
+    if request is None or not has_fresh_auth(request):
+        return {}
+    detail = request.session.get(SESSION_DETAIL)
+    if not isinstance(detail, dict):
+        # A stamp written before 151.1: method known, no single-use id.
+        return {'via': request.session.get(SESSION_VIA) or '', 'credential_pk': None,
+                'hardware_class': '', 'single_use_id': ''}
+    return dict(detail)
+
+
+def fresh_auth_age(request):
+    """Seconds since the last step-up, or None when there is none."""
+    ts = request.session.get(SESSION_KEY)
+    if not isinstance(ts, int) or isinstance(ts, bool):
+        return None
+    age = int(timezone.now().timestamp()) - ts
+    return age if age >= 0 else None
+
+
+def claim_single_use(request, single_use_id) -> bool:
+    """Spend the step-up's single-use id: True once, then False. The step-up
+    window itself is left alone (other pages keep their 300 s confirmation)."""
+    if not single_use_id:
+        return False
+    detail = request.session.get(SESSION_DETAIL)
+    if not isinstance(detail, dict) or detail.get('single_use_id') != single_use_id:
+        return False
+    detail = dict(detail, single_use_id='')
+    request.session[SESSION_DETAIL] = detail
+    return True
 
 
 def confirmed_with_passkey(request) -> bool:
@@ -182,6 +235,7 @@ def reauthenticate(request, password, otp_token='') -> str:
     if not error:
         request.session[SESSION_KEY] = int(timezone.now().timestamp())
         request.session[SESSION_VIA] = 'password'
+        _stamp_detail(request, 'password')
     return error
 
 

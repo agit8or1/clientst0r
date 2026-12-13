@@ -23712,16 +23712,28 @@
    "title": "Health alerts"
   },
   "151.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "vault/policy.py",
+    "vault/classification.py",
+    "vault/policy_state.py",
+    "vault/permissions.py",
+    "vault/disclosure.py",
+    "tech_access/protected.py"
+   ],
+   "implementation_note": "partial v3.17.NEXT — decide() with the full check order, classification defaults and resolution, policy_state adapters (inert until 151.2), gate_reveal / gate_portal_reveal / can_access_password and disclose(access=) on it. The web reveal view, mobile, REST update and other paths still carry their own checks until 151.4/151.5/151.9.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness_gap": "Most access paths are not routed through decide() yet (151.4, 151.5, 151.9); lockdown/suspension state arrives with 151.2.",
    "reviewed": "2026-12-13 v3.17.895",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_policy.py::DecisionMatrixTests",
+    "vault/tests_policy.py::PersonalEntryTests",
+    "vault/tests_policy.py::DisclosePolicyTests",
+    "vault/tests_policy.py::HookTests"
+   ],
+   "testing": "automated",
    "title": "Central policy and disclosure service"
   },
   "151.2": {
