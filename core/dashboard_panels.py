@@ -264,6 +264,9 @@ def _expiring_rows(organization, user=None) -> list[TaskRow]:
             # grants vault_view (same rule as the /vault/ section gate).
             from accounts.permission_utils import filter_by_org_perm
             qs = filter_by_org_perm(qs, user, 'vault_view')
+        # Other users' personal entries never appear (51.147).
+        from vault.permissions import personal_scope
+        qs = personal_scope(user, qs)
         for pwd in qs.order_by('expires_at')[:10]:
             rows.append(TaskRow(
                 kind='password', title=f'Password expires: {pwd.title}',

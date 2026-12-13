@@ -2887,7 +2887,9 @@ def export_data(request):
         # Note: Passwords require special handling for security
         if export_type == 'passwords':
             from vault.models import Password
-            passwords = _scoped(Password)
+            # Personal (My Vault) entries belong to their owner, not the
+            # install: never part of an administrator export (51.147).
+            passwords = _scoped(Password).filter(is_personal=False)
             export_data['passwords'] = [_serialize_password(pwd, export_format) for pwd in passwords]
 
         # Format the export based on target system

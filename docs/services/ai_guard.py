@@ -11,11 +11,15 @@ customer's AI policy and sent document bodies and asset notes unredacted.
   * refuses when the customer's AI policy excludes the customer from AI
     (`ai_excluded`) or allows local models only (`local_only`) and the
     install-wide provider is a cloud provider;
-  * refuses when the outbound text contains a credential — a stored vault
-    secret of that customer (psa_ai.services.secret_scrub) or anything the
-    secret patterns recognise (private keys, API keys, "password: ...").
-    It refuses rather than redacting because the answer is written back
-    into documents: a silently redacted copy would destroy the original;
+  * refuses when the outbound text looks like it contains a credential —
+    anything the secret patterns recognise (private keys, API keys,
+    "password: ..."). It refuses rather than redacting because the answer
+    is written back into documents: a silently redacted copy would destroy
+    the original. The check never consults the vault (51.145): matching
+    stored passwords or license keys made the refusal a guessing oracle,
+    and vault entries are not decrypted to screen AI text. Vault data stays
+    out of AI context structurally — the documentation and asset prompt
+    builders use explicit field allowlists that contain no vault data;
   * marks the customer content as untrusted data in the system prompt.
 
 Refusals come back in the provider's own result shape
@@ -54,15 +58,13 @@ class AIRequestRefused(Exception):
 
 
 def contains_credential(text, organization=None) -> bool:
+    """True when `text` contains a credential-shaped pattern. Depends on the
+    text alone; `organization` is accepted for the old signature and never
+    used to look up stored secrets (51.145)."""
     text = str(text or '')
     if not text:
         return False
-    if any(p.search(text) for p in _SECRET_PATTERNS):
-        return True
-    if organization is not None:
-        from psa_ai.services.secret_scrub import org_secrets
-        return any(s in text for s in org_secrets(organization))
-    return False
+    return any(p.search(text) for p in _SECRET_PATTERNS)
 
 
 def policy_refusal(organization, provider_name) -> str:
@@ -96,7 +98,7 @@ class GuardedProvider:
         why = policy_refusal(self.organization, self.provider_name)
         if why:
             return {'success': False, 'error': why}
-        if contains_credential(user_prompt, self.organization) or contains_credential(system_prompt):
+        if contains_credential(user_prompt) or contains_credential(system_prompt):
             logger.info('Documentation AI request refused: credential in outbound text (customer %s)',
                         getattr(self.organization, 'pk', None))
             return {'success': False, 'error': CREDENTIAL_REFUSAL}
