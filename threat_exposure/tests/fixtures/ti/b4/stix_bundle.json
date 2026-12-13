@@ -1,0 +1,6 @@
+{"type": "bundle", "id": "bundle--9f9f0000-0000-4000-8000-00000000000d", "objects": [
+ {"type": "marking-definition", "spec_version": "2.1", "id": "marking-definition--aaaa0000-0000-4000-8000-00000000000e", "created": "2026-01-01T00:00:00Z", "name": "TLP:RED", "definition_type": "tlp", "definition": {"tlp": "red"}},
+ {"type": "campaign", "spec_version": "2.1", "id": "campaign--bbbb0000-0000-4000-8000-00000000000f", "created": "2026-12-01T00:00:00Z", "modified": "2026-12-01T00:00:00Z", "name": "Red Secret Campaign", "object_marking_refs": ["marking-definition--aaaa0000-0000-4000-8000-00000000000e"]},
+ {"type": "campaign", "spec_version": "2.1", "id": "campaign--cccc0000-0000-4000-8000-000000000010", "created": "2026-12-01T00:00:00Z", "modified": "2026-12-01T00:00:00Z", "name": "Operation Frozen Ledger", "description": "Same campaign reported by a second collection."},
+ {"type": "report", "spec_version": "2.1", "id": "report--dddd0000-0000-4000-8000-000000000011", "created": "2026-12-01T00:00:00Z", "modified": "2026-12-01T00:00:00Z", "published": "2026-12-01T00:00:00Z", "name": "Exploitation of CVE-2026-7002 in file transfer servers", "report_types": ["threat-report"], "object_refs": []}
+]}

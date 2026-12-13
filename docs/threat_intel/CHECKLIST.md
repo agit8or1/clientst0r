@@ -205,7 +205,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 5.09 | Create a user-friendly generic integration builder supporting | Existing SIEM ingestion | 119.21 | planned |  |
 | 5.10 | Create a user-friendly generic integration builder supporting | Scheduled imports | 119.21 | planned |  |
 | 5.11 | Create a user-friendly generic integration builder supporting | RSS and Atom feeds | 119.21 | planned |  |
-| 5.12 | Create a user-friendly generic integration builder supporting | STIX/TAXII where supported | 119.8 | planned | generic TAXII 2.1 client in feeds/taxii.py; CISA AIS needs an agreement (SOURCES.md) |
+| 5.12 | Create a user-friendly generic integration builder supporting | STIX/TAXII where supported | 119.8 | done v3.17.NEXT | feeds/taxii.py: read-only TAXII 2.1 client (collection objects with added_after and next cursor, or a static STIX bundle), credentials in headers, page / object caps, TLP AMBER / RED skipped (`test_ti_news::TaxiiTests`; fixture tests). CISA AIS needs an agreement (SOURCES.md) |
 | 5.13 | Create a user-friendly generic integration builder supporting | Existing integration framework capabilities | 119.4 | partial v3.17.NEXT | connectors reuse the registry and the safe client; builder 119.20 / 119.21 |
 | 5.14 |  | Support common authentication options using the existing secure credential storage architecture. | 119.21 | planned | vault/secret_fields EncryptedTextField / SealedTextField |
 | 5.15 |  | Provide a visual field mapping wizard. | 119.20 | planned |  |
@@ -349,26 +349,26 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 8.15 | Core Vulnerability Sources | CSAF and VEX documents where available | 119.7 | planned |  |
 | 8.16 |  | Include available advisories for all supported hardware, software, security, cloud, RMM, firewall, backup and infrastructure vendors. | 119.7 | planned |  |
 | 8.17 |  | Prioritize vendors represented in customer inventories. | 119.7 | planned |  |
-| 8.18 | Support appropriate feeds from | BleepingComputer | 119.8 | planned | metadata only |
-| 8.19 | Support appropriate feeds from | The Hacker News | 119.8 | planned | metadata only |
-| 8.20 | Support appropriate feeds from | SecurityWeek | 119.8 | planned | metadata only |
-| 8.21 | Support appropriate feeds from | KrebsOnSecurity | 119.8 | planned | metadata only |
-| 8.22 | Support appropriate feeds from | SANS Internet Storm Center | 119.8 | planned | metadata only |
-| 8.23 | Support appropriate feeds from | Microsoft Threat Intelligence | 119.8 | planned | metadata only |
-| 8.24 | Support appropriate feeds from | Google Threat Intelligence | 119.8 | planned | metadata only |
-| 8.25 | Support appropriate feeds from | Cisco Talos | 119.8 | planned | metadata only |
-| 8.26 | Support appropriate feeds from | Palo Alto Unit 42 | 119.8 | planned | metadata only |
-| 8.27 | Support appropriate feeds from | FortiGuard Labs | 119.8 | planned | metadata only |
-| 8.28 | Support appropriate feeds from | Sophos X-Ops | 119.8 | planned | metadata only |
-| 8.29 | Support appropriate feeds from | SentinelLabs | 119.8 | planned | metadata only |
-| 8.30 | Support appropriate feeds from | CrowdStrike | 119.8 | planned | metadata only |
-| 8.31 | Support appropriate feeds from | Mandiant | 119.8 | planned | metadata only |
-| 8.32 | Support appropriate feeds from | CERT organizations | 119.8 | planned | metadata only |
-| 8.33 | Support appropriate feeds from | Other reputable security publications | 119.8 | planned | metadata only |
-| 8.34 |  | Support custom feeds and optional authenticated intelligence providers. | 119.8 | planned | metadata only |
+| 8.18 | Support appropriate feeds from | BleepingComputer | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.19 | Support appropriate feeds from | The Hacker News | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.20 | Support appropriate feeds from | SecurityWeek | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.21 | Support appropriate feeds from | KrebsOnSecurity | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.22 | Support appropriate feeds from | SANS Internet Storm Center | 119.8 | done v3.17.NEXT | not built in (owner decision 3: non-commercial terms, contact details in the User-Agent); an administrator adds it as a custom `news_rss` source under their own terms |
+| 8.23 | Support appropriate feeds from | Microsoft Threat Intelligence | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.24 | Support appropriate feeds from | Google Threat Intelligence | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.25 | Support appropriate feeds from | Cisco Talos | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.26 | Support appropriate feeds from | Palo Alto Unit 42 | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.27 | Support appropriate feeds from | FortiGuard Labs | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.28 | Support appropriate feeds from | Sophos X-Ops | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.29 | Support appropriate feeds from | SentinelLabs | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.30 | Support appropriate feeds from | CrowdStrike | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.31 | Support appropriate feeds from | Mandiant | 119.8 | done v3.17.NEXT | through the Google Threat Intelligence feed (the Mandiant blog moved there); metadata only; `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.32 | Support appropriate feeds from | CERT organizations | 119.8 | done v3.17.NEXT | CERT-EU, CERT/CC and CISA advisories are 119.7 advisory fetchers; any CERT news feed can be a custom `news_rss` source; `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.33 | Support appropriate feeds from | Other reputable security publications | 119.8 | done v3.17.NEXT | any RSS / Atom feed as a custom source (`checkpoint.fetcher = news_rss`), metadata only; `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
+| 8.34 |  | Support custom feeds and optional authenticated intelligence providers. | 119.8 | partial v3.17.NEXT | fetchers for custom news feeds (`news_rss`) and authenticated TAXII collections (`taxii`, basic / bearer / API key credential, encrypted) exist (`test_ti_news::TaxiiTests`, `RegistrationTests`). Remaining: the form to add a custom source is the 119.6 registry page |
 | 8.35 |  | Verify current source availability and usage terms. | 119.6 | planned |  |
 | 8.36 |  | Respect licensing, attribution, rate limits and redistribution restrictions. | 119.6 | planned |  |
-| 8.37 |  | For news sources, store permitted metadata, headlines, short summaries, publication dates and links to original articles rather than unnecessarily copying entire articles. | 119.8 | planned | metadata only |
+| 8.37 |  | For news sources, store permitted metadata, headlines, short summaries, publication dates and links to original articles rather than unnecessarily copying entire articles. | 119.8 | done v3.17.NEXT | NewsItem keeps headline, the feed excerpt as sanitized text (at most 500 characters; content:encoded / Atom content never read), dates, link without tracking parameters, categories (`test_ti_news::NewsParseTests`, `NewsStoreTests`); duplicate stories share a cluster key and never add risk twice |
 | 8.38 |  | Support configurable source categories, trust levels, polling frequencies and source priority. | 119.6 | planned |  |
 | 8.39 |  | Allow administrators to enable or disable individual feeds. | 119.6 | planned |  |
 | 8.40 |  | Automatically deduplicate stories and advisories covering the same vulnerability or threat while preserving all supporting sources. | 119.9 | done v3.17.NEXT | fixture-tested; advisories of several sources for one CVE share one threat, no-CVE ones join by alias or merge on CVE assignment; every source row kept (`test_ti_advisory_processing::CveAssignmentTests`, `MultiCveTests`); story clustering is 119.8 |
@@ -927,12 +927,12 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 25.10 | Include | Import validation | 119.20 | planned |  |
 | 25.11 | Include | File size limits | 119.20 | planned |  |
 | 25.12 | Include | Safe XML parsing | 119.20 | planned |  |
-| 25.13 | Include | HTML sanitization | 119.8 | planned |  |
+| 25.13 | Include | HTML sanitization | 119.8 | done v3.17.NEXT | intel/sanitize.py: rebuilt from tokens, allowlist tags, http(s) links only with rel=noopener, scripts / styles / frames / SVG removed with content, images removed (no tracking pixels), text mode for stored summaries (`test_ti_news::SanitizeTests`) |
 | 25.14 | Include | Secure outbound requests | 119.4 | done v3.17.NEXT | generic User-Agent `Clientst0r/<version>`, credentials in headers, dropped on cross-host redirects |
 | 25.15 | Include | Audit logging | 119.2 | planned |  |
 | 25.16 | Include | Data retention controls | 119.29 | planned |  |
 | 25.17 | Include | Secrets excluded from logs | 119.4 | done v3.17.NEXT | credentials never logged (`test_ti_sources::HttpClientTests`) |
-| 25.18 | Include | Protection against malicious feed content | 119.8 | planned |  |
+| 25.18 | Include | Protection against malicious feed content | 119.8 | done v3.17.NEXT | defusedxml (no DTD, entities or external references), body and item caps, wrong shapes fail the run visibly and keep the last good data, URLs re-validated in the store, STIX strings sanitized and truncated (`test_ti_news::NewsParseTests`, `NewsStoreTests`, `TaxiiTests`) |
 | 25.19 | Include | Protection against spreadsheet formula injection | 119.20 | planned | core/csv_safe; XLSX exports need a safe writer (AUDIT G12, 119.28); dashboard CSV bug B3 |
 | 25.20 |  | Do not introduce external telemetry or mandatory cloud dependencies. | 119.2 | planned |  |
 | 25.21 |  | Use authorized, read-only information sources. | 119.2 | planned |  |

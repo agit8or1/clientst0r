@@ -26,3 +26,5 @@ class ThreatExposureConfig(AppConfig):
         # 118.20 / 118.21: scenario, roadmap and projected-risk report sections.
         from .report_providers import register as register_report_sections
         register_report_sections()
+        # 119.8: news RSS / Atom and TAXII fetchers, the news store, the non-CVE step of the advisory sink.
+        from .feeds.rss import register as register_news_feeds; register_news_feeds()  # noqa: E702
