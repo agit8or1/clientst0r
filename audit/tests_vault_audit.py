@@ -275,7 +275,9 @@ class VaultAuditFieldTests(TestCase):
         self.assertEqual(d['channel'], 'web')
         self.assertEqual(d['result'], 'allowed')
         self.assertEqual(d['classification'], 'standard')
-        self.assertEqual(d['record_uuid'], f'vault.password:{self.password.pk}')
+        self.password.refresh_from_db()
+        # 151.6 gives every vault record a UUID; the audit field carries it (placeholder <model>:<pk> before).
+        self.assertEqual(d['record_uuid'], str(self.password.record_uuid))
         self.assertEqual(d['auth_method'], 'session')
         self.assertTrue(d['correlation_id'])
         self._assert_no_secret_anywhere()
