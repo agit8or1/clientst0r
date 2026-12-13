@@ -116,9 +116,13 @@ class FixtureVectorTests(SimpleTestCase):
     def test_pin_records_the_tested_rem0te(self):
         pin = pairing.pin()
         self.assertEqual(pin['contract'], 'ticket-rmm-v1')
-        self.assertEqual(pin['rem0te_sha'], '5a43f02318192dda3f2033be20b1fa9dda3578b5')
-        self.assertEqual(pin['contract_revision'], 2)
-        self.assertEqual(pin['previous']['rem0te_sha'], '1bff01a4a3b52fd745e001352e0c417909199aeb')
+        # The vendored contract: revision 3 from Rem0te 0.194.3 (51.110). The
+        # revisions it replaced stay recorded with the release they came from.
+        self.assertEqual(pin['rem0te_sha'], 'ec74c65cdbc72d6e75b9ae34cb1c1d82ca80ebfa')
+        self.assertEqual(pin['contract_revision'], 3)
+        previous = {p['contract_revision']: p['rem0te_sha'] for p in pin['previous']}
+        self.assertEqual(previous[2], '5a43f02318192dda3f2033be20b1fa9dda3578b5')
+        self.assertEqual(previous[1], '1bff01a4a3b52fd745e001352e0c417909199aeb')
 
 
 class SigningKeyParsingTests(SimpleTestCase):

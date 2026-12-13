@@ -31,11 +31,25 @@ exactly why it failed, without secrets. Revisions (contract_revision in
      its business id against the business the connection's inventory API
      key belongs to (a mismatch stops the pairing: BUSINESS_MISMATCH), and
      shows the pauses. Alerts may carry `patch_summary`.
-  >2 accepted with a warning: fields Clientst0r does not know are tolerated
-     in what Rem0te sends (logged by path, never by value) and never used.
+  3  Rem0te 0.158. Adds the optional `capabilities` list (what this Rem0te
+     offers, in Clientst0r's capability names) and `diagnostics` (its
+     read-only diagnostic catalog), plus new routes (diagnostics, fixes,
+     remote launch, handoffs, computer summary) and an `Idempotency-Key`
+     header Rem0te accepts when it equals the body's key. Everything is
+     additive: jobs, action proposals, alerts and ticket links are as in
+     revision 2. Clientst0r validates a revision-3 document strictly,
+     keeps `capabilities` as `peer_capabilities`, offers only what both
+     sides support (`advertised()`: a feature Rem0te leaves out of the list
+     is not offered here), and sends `Idempotency-Key` on its POSTs. It
+     does not call the new routes yet, so it never offers handoff,
+     diagnostics or remote launch for Rem0te.
+  >3 accepted with a warning and used as revision 3 (`negotiated_revision`):
+     fields Clientst0r does not know are tolerated in what Rem0te sends
+     (logged by path, never by value) and never used; a document that does
+     not even match revision 3 is refused (CONTRACT_MISMATCH).
 
-Compatibility is pinned to the revision in contract/PIN.json; rev1/ keeps
-the revision-1 schemas.
+Compatibility is pinned to the revision in contract/PIN.json; rev2/ and
+rev1/ keep the older copies of the schemas later revisions changed.
 """
 from __future__ import annotations
 
@@ -60,6 +74,7 @@ LEGACY = 'ticket_rmm_legacy_hmac'
 MIN_VERSION = (0, 26, 0)      # analysis jobs + action proposals in the contract shape tested here
 ALERTS_VERSION = (0, 29, 0)   # alert events
 IMPLEMENTED_REVISION = schema.IMPLEMENTED_REVISION
+SUPPORTED_REVISIONS = f'{schema.OLDEST_REVISION}–{schema.IMPLEMENTED_REVISION}'  # shown to administrators
 _VERSION_RE = re.compile(r'^(\d+)\.(\d+)\.(\d+)')
 
 # Catalog actions Clientst0r knows how to propose (Rem0te's catalog decides
@@ -238,17 +253,49 @@ def is_processor(connection) -> bool:
     return bool(s['enabled'] and doc.get('compatible'))
 
 
+# The revision-3 capability names Clientst0r implements against Rem0te. The
+# others Rem0te may list (rmm_handoff, diagnostics_readonly, remote_control,
+# remote_view) need revision-3 routes Clientst0r does not call yet, so they are
+# never offered for Rem0te, whatever Rem0te lists.
+USED_PEER_CAPABILITIES = ('analysis.jobs', 'signed_actions')
+
+
+def negotiated_revision(connection) -> int:
+    """The contract revision both sides speak, from the last compatible
+    check: Rem0te's reported revision capped at IMPLEMENTED_REVISION (1
+    before any check)."""
+    doc = last_check(connection)
+    if not doc.get('compatible'):
+        return schema.OLDEST_REVISION
+    return schema.negotiated(doc.get('contract_revision'))
+
+
+def peer_capabilities(connection):
+    """Rem0te's revision-3 `capabilities` list, or None when there is none to
+    apply: a revision 1 or 2 peer, a revision-3 document without the
+    (optional) list, or a check recorded before this Clientst0r read it. With
+    None, Rem0te's `features` decide alone, as in revision 2."""
+    if negotiated_revision(connection) < 3:
+        return None
+    caps = last_check(connection).get('peer_capabilities')
+    return set(caps) if isinstance(caps, list) else None
+
+
 def advertised(connection) -> set:
     """Clientst0r capability names this Rem0te supports, from its last
-    compatible check. Rem0te's contract has no handoff, diagnostics or
-    remote-launch routes, so those are never advertised for it."""
+    compatible check: only what both sides support. Revisions 1 and 2:
+    Rem0te's `features`. Revision 3: also Rem0te's `capabilities` list, so a
+    feature Rem0te leaves out of it is not offered here. Handoff,
+    diagnostics and remote launch are never advertised for Rem0te
+    (USED_PEER_CAPABILITIES)."""
     if not is_processor(connection):
         return set()
     feats = last_check(connection).get('features') or {}
+    listed = peer_capabilities(connection)
     out = set()
-    if feats.get('ticket_analysis'):
+    if feats.get('ticket_analysis') and (listed is None or 'analysis.jobs' in listed):
         out.add('analysis.jobs')
-    if proposable_actions(connection):
+    if proposable_actions(connection) and (listed is None or 'signed_actions' in listed):
         out.add('signed_actions')
     if feats.get('alerts'):
         out.add('alerts')
@@ -399,7 +446,8 @@ def validate_capabilities(doc, connection, ident, meta=None) -> Tuple[str, str, 
     if not isinstance(raw_rev, int) or isinstance(raw_rev, bool) or raw_rev < 1:
         return 'CONTRACT_MISMATCH', 'its contract_revision is not a positive integer.', warnings
     errs, unknown, validated = schema.errors_from_peer('capabilities', doc, raw_rev)
-    meta.update(contract_revision=raw_rev, validated_revision=validated, unknown_fields=unknown)
+    meta.update(contract_revision=raw_rev, validated_revision=validated, unknown_fields=unknown,
+                negotiated_revision=schema.negotiated(raw_rev))
     if errs:
         return 'CONTRACT_MISMATCH', f'its capabilities (revision {raw_rev}) do not match the pinned schema (' + \
             '; '.join(client.safe_text(e, 80) for e in errs[:3]) + ').', warnings
@@ -487,6 +535,7 @@ def check(connection) -> dict:
             if code in ('UNREACHABLE', 'RATE_LIMITED') and previous.get('compatible'):
                 for k in ('features', 'model_profiles', 'limits', 'rem0te_version', 'signing_keys',
                           'org_mapped', 'fetched_at', 'contract_revision', 'validated_revision', 'organization',
+                          'negotiated_revision', 'peer_capabilities',
                           'business_binding', 'technicians'):
                     if k in previous:
                         doc[k] = previous[k]
@@ -531,6 +580,11 @@ def check(connection) -> dict:
     doc.update(ok=True, compatible=True, fetched_at=_now(), rem0te_version=cap['rem0te_version'],
                features=cap['features'], model_profiles=cap['model_profiles'], limits=cap['limits'],
                signing_keys=[{'kid': k['kid'], 'fingerprint': _fp(k['public_key_pem'])} for k in cap['signing_keys']])
+    if doc['negotiated_revision'] >= 3 and isinstance(cap.get('capabilities'), list):
+        # Revision 3: what this Rem0te offers, in Clientst0r's names (the
+        # schema's closed list). The field is optional in the schema; when
+        # it is absent, `features` decide alone, as in revision 2.
+        doc['peer_capabilities'] = sorted({c for c in cap['capabilities'] if isinstance(c, str)})
     if isinstance(r.clock_skew_s, int) and abs(r.clock_skew_s) > 60:
         warnings.append(f'Rem0te\'s clock is {r.clock_skew_s:+d} s from Clientst0r\'s; requests fail beyond ±120 s.')
     if isinstance(cap.get('organizations'), list):

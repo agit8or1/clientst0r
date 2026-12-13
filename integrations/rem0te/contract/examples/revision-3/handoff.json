@@ -1,0 +1,54 @@
+{
+  "name": "handoff",
+  "description": "P7: a staff note in the computer's History with the ticket reference, after rem0te's own redaction (delegation scope handoffs:create), and nothing else.",
+  "direction": "clientst0r_to_rem0te",
+  "request": {
+    "method": "POST",
+    "path": "/api/integration/v1/handoffs",
+    "headers": {
+      "content-type": "application/json",
+      "rem0te-key-id": "clientst0r-example/req-1",
+      "rem0te-timestamp": "1796817606",
+      "rem0te-nonce": "r3-example-nonce-0010",
+      "rem0te-signature": "erq0cJELGrW7hwxeLKWBLuQARbPuY3R1NpW9VkmWeD0t-dKcCDJTSHM4XKCkBvgjGp2kYkgXGcfdgZe4RcWwBA",
+      "rem0te-delegation": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbC0xIiwidHlwIjoicmVtMHRlLWRlbGVnYXRpb24rand0In0.eyJpc3MiOiJjbGllbnRzdDByLWV4YW1wbGUiLCJhdWQiOiJyZW0wdGU6ZXhhbXBsZSIsInN1YiI6ImNzLXRpbmEiLCJvcmciOiJvcmctYWNtZS1yMyIsInNjb3BlIjoiaGFuZG9mZnM6Y3JlYXRlIiwiaWF0IjoxNzk2ODE3NjA2LCJleHAiOjE3OTY4MTc3MjYsImp0aSI6InIzZXhhbXBsZWp0aTAwMDAwMDAwMDAwMDAwMDAwMDA2IiwicmVxX3NoYTI1NiI6ImE2MGMyOGIyZThlNDFiMDU4ZjI4ZjE0YzY5ZDIyZDRmNmNiNjgzZDFiMjIxY2ExYjA2ODhkMTUxZTAzY2YxYWMifQ.VEDL5jVlWaBUwDZKmjM6YGoCu6x2gqlkZN06FuiQFRQcT9c-Zf11RfV91LWOrIXvL1H0LY1onuabWww8KrbtDg"
+    },
+    "body": {
+      "contract": "ticket-rmm-v1",
+      "request_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a01",
+      "idempotency_key": "cs-r3-handoff-0001",
+      "organization_id": "org-acme-r3",
+      "technician_id": "cs-tina",
+      "ticket": {
+        "id": "T-r3-42",
+        "ref": "#42",
+        "revision": 3
+      },
+      "rem0te_endpoint_id": "cmr3example0000endpoint01",
+      "context": {
+        "summary": "Printer outage at the front desk; spooler restarted twice, still failing.",
+        "details": "Escalating to on-site."
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "contract": "ticket-rmm-v1",
+      "request_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a01",
+      "idempotency_key": "cs-r3-handoff-0001",
+      "status": "recorded",
+      "rem0te_endpoint_id": "cmr3example0000endpoint01",
+      "ticket": {
+        "id": "T-r3-42",
+        "ref": "#42",
+        "revision": 3
+      },
+      "note_id": "cmr3examplenote000000002",
+      "created_at": "2026-12-09T12:00:06.000Z"
+    }
+  }
+}

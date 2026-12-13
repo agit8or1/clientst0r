@@ -75,9 +75,22 @@ def signed_post(client, path, body, key=None, kid=KID, audience=CS_AUDIENCE, ts=
                        **{'HTTP_' + k.upper().replace('-', '_'): v for k, v in h.items()})
 
 
+# What Rem0te 0.158+ lists in revision 3 with an approval signer configured
+# (apps/api/src/integration/revision3.ts capabilityList: never remote_view).
+REV3_CAPABILITIES = ['analysis.jobs', 'rmm_handoff', 'diagnostics_readonly', 'remote_control', 'signed_actions']
+REV3_DIAGNOSTICS = [
+    {'key': 'disk_space', 'label': 'Disk space', 'description': 'Size and free space of every fixed volume.',
+     'device_classes': ['windows']},
+    {'key': 'service_health', 'label': 'Service health', 'description': 'Automatic services that are not running.',
+     'device_classes': ['windows']},
+]
+
+
 def capabilities(version='0.29.0', revision=None, organizations=None, **over):
     """A capabilities document. `revision` None = revision 1 (no
-    contract_revision, no organizations), as Rem0te 0.25–0.29 sends it."""
+    contract_revision, no organizations), as Rem0te 0.25–0.29 sends it;
+    2 as Rem0te 0.30–0.157 sends it; 3 (Rem0te 0.158+) adds the
+    `capabilities` and `diagnostics` lists (override them with `over`)."""
     doc = {
         'contract': protocol.CONTRACT, 'rem0te_version': version, 'audience': REM0TE_AUDIENCE, 'peer_id': PEER_ID,
         'features': {'ticket_analysis': True, 'model_comparison': True, 'endpoint_evidence': ['inventory', 'heartbeat'],
@@ -90,6 +103,9 @@ def capabilities(version='0.29.0', revision=None, organizations=None, **over):
     if revision is not None:
         doc['contract_revision'] = revision
         doc['organizations'] = list(organizations or [])
+    if revision is not None and revision >= 3:
+        doc['capabilities'] = list(REV3_CAPABILITIES)
+        doc['diagnostics'] = json.loads(json.dumps(REV3_DIAGNOSTICS))
     doc.update(over)
     return doc
 
@@ -113,20 +129,37 @@ def _iso_now():
 
 class FakeRem0te:
     """Patch requests.Session.request. `fail` = callable(method, path) →
-    None | ('unreachable',) | (status, code, message) to inject errors."""
+    None | ('unreachable',) | (status, code, message) to inject errors.
 
-    def __init__(self):
+    It speaks the revision its capabilities document reports
+    (`self.caps['contract_revision']`, absent = 1): from revision 3 it
+    checks an `Idempotency-Key` header against the body's key the way Rem0te
+    0.158+ does (400 IDEMPOTENCY_KEY_MISMATCH, nothing recorded); older
+    revisions ignore the header, as Rem0te 0.26–0.157 do. `idempotency_headers`
+    records (route, header or None) for every POST that carries a key.
+    Revision-3 routes Clientst0r does not call (diagnostics, fixes, remote
+    launch, handoffs, computer summary) answer 404 like any unknown route,
+    so a test notices if Clientst0r starts calling them."""
+
+    def __init__(self, revision=None):
         self.calls = []
+        self.idempotency_headers = []
         self.nonces = set()
-        self.caps = capabilities()
+        self.caps = capabilities(**({'version': '0.158.0' if revision >= 3 else '0.30.1', 'revision': revision}
+                                    if revision else {}))
         self.jobs = {}
         self.proposals = {}
         self.links = {}
         self.alert_events = []
         self.fail = None
+        self.rewrite_headers = None  # callable(dict) -> dict: alter a request's headers in transit
         self.mapped_orgs = None  # None = every organization is mapped
         self.mapped_techs = None  # None = every technician is mapped (and allowed)
         self.paused = {}  # organization id -> containment kinds in force
+
+    @property
+    def revision(self) -> int:
+        return schema.peer_revision(self.caps)
 
     @contextmanager
     def running(self):
@@ -151,6 +184,8 @@ class FakeRem0te:
         path = parts.path + (f'?{parts.query}' if parts.query else '')
         route = parts.path[len(API):] if parts.path.startswith(API) else parts.path
         body_raw = data or b''
+        if self.rewrite_headers:
+            headers = self.rewrite_headers(dict(headers or {}))
         self.calls.append((method, route, body_raw, dict(headers or {})))
         if self.fail:
             f = self.fail(method, route)
@@ -194,6 +229,12 @@ class FakeRem0te:
             return self._err(403, 'FORBIDDEN', 'Organization not mapped')
         if claims is not None and self.mapped_techs is not None and claims['sub'] not in self.mapped_techs:
             return self._err(403, 'FORBIDDEN', 'Technician is not mapped')
+        if method == 'POST' and isinstance(body, dict) and 'idempotency_key' in body:
+            header = h.get('idempotency-key')
+            self.idempotency_headers.append((route, header))
+            if header is not None and self.revision >= 3 and header != body['idempotency_key']:
+                return self._err(400, 'IDEMPOTENCY_KEY_MISMATCH',
+                                 "Idempotency-Key does not equal the body's idempotency_key")
         kind = {'/jobs': 'integration', '/action-proposals': 'actions'}.get(route) if method == 'POST' else None
         if kind and kind in self.paused.get(org, ()):
             return self._err(423, 'CONTAINED', 'This business is suspended: Clientst0r jobs are stopped. '

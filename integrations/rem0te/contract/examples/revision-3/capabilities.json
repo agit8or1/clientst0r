@@ -1,0 +1,270 @@
+{
+  "name": "capabilities",
+  "description": "P1: discovery. `capabilities` lists what this rem0te offers (never `remote_view`: view-only is not enforced on the launch path), and `diagnostics` the read-only catalog keys a peer may request, all Windows, none taking parameters.",
+  "direction": "clientst0r_to_rem0te",
+  "request": {
+    "method": "GET",
+    "path": "/api/integration/v1/capabilities",
+    "headers": {
+      "content-type": "application/json",
+      "rem0te-key-id": "clientst0r-example/req-1",
+      "rem0te-timestamp": "1796817600",
+      "rem0te-nonce": "r3-example-nonce-0001",
+      "rem0te-signature": "nkPS-77QS2jehBKEo9nEO2FCqH_Tba4zUDKierS2z5m4tft632Cp_X6amnYR-aHUQmTjyQbe6xjsR1-Zw_f7AA"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "contract": "ticket-rmm-v1",
+      "contract_revision": 3,
+      "rem0te_version": "0.158.0",
+      "audience": "rem0te:example",
+      "peer_id": "clientst0r-example",
+      "organizations": [
+        {
+          "organization_id": "org-acme-r3",
+          "business_id": "cmr3examplebusiness00001",
+          "business_name": "Acme Dental",
+          "paused": []
+        }
+      ],
+      "features": {
+        "ticket_analysis": true,
+        "model_comparison": true,
+        "endpoint_evidence": [
+          "inventory",
+          "heartbeat"
+        ],
+        "actions": [
+          "windows.service.start@1",
+          "windows.update.install@1",
+          "windows.script.run@1",
+          "windows.software.install@1",
+          "windows.software.uninstall@1"
+        ],
+        "alerts": true
+      },
+      "capabilities": [
+        "analysis.jobs",
+        "rmm_handoff",
+        "diagnostics_readonly",
+        "remote_control",
+        "signed_actions"
+      ],
+      "diagnostics": [
+        {
+          "key": "refresh_inventory",
+          "label": "Refresh inventory",
+          "description": "Re-collect hardware, operating system, disks, network adapters and installed software, and update the Specs tab.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "disk_space",
+          "label": "Disk space",
+          "description": "Size and free space of every fixed volume, with the percentage free.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "service_health",
+          "label": "Service health",
+          "description": "Services set to start automatically that are not running, and the state of every service a monitor watches on this device.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "recent_system_errors",
+          "label": "Recent system errors",
+          "description": "Critical and Error events from the System and Application logs in the last 24 hours, grouped by source and event id with a count, first and last time, and a shortened message.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "top_processes",
+          "label": "Top processes",
+          "description": "The ten processes using the most processor time and the ten using the most memory: name, process id, CPU seconds and working set. No command lines, paths or users.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "network_connectivity",
+          "label": "Network connectivity",
+          "description": "Whether this device can open a TCP connection to the rem0te server it already reports to, and which network adapters are up or down with their addresses.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "dns_resolution",
+          "label": "DNS resolution",
+          "description": "Resolve the rem0te server name and one fixed public name (dns.msftncsi.com), reporting the DNS servers in use, the answers and how long each took.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "pending_updates",
+          "label": "Pending updates",
+          "description": "Ask Windows Update which updates are available but not installed (the existing update scan), and update the Patches tab. Installs nothing.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "reboot_status",
+          "label": "Reboot status",
+          "description": "Whether Windows is waiting for a restart, and which of the standard signals say so (component servicing, Windows Update, pending file renames, the update agent), with the last boot time.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "process_list",
+          "label": "Processes",
+          "description": "Every running process: name, process id, processor time, working set, the user it runs as where Windows lets the agent read it, and when it started. No command lines, paths, modules or environment.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "service_list",
+          "label": "Services",
+          "description": "Every installed Windows service: name, display name, state, start mode and the account it runs as. No binary paths or arguments.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "network_adapters",
+          "label": "Network adapters",
+          "description": "Every network connection Windows lists: status, speed, MAC address, IPv4 and IPv6 addresses, gateways, DNS servers and suffix, and DHCP (server and lease).",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "defender_status",
+          "label": "Microsoft Defender",
+          "description": "Real-time protection, tamper protection, signature age and the last quick and full scan (Get-MpComputerStatus), and any antivirus registered with Security Center. Starts no scan and updates nothing.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "firewall_status",
+          "label": "Windows Firewall",
+          "description": "Each firewall profile (Domain, Private, Public) as Windows applies it: on or off and the default inbound and outbound action, the categories of the networks connected now, and the firewall service.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "bitlocker_status",
+          "label": "BitLocker",
+          "description": "Every volume BitLocker knows: protection on or off, encryption status and percentage, the method, and which kinds of protector it has (TPM, recovery password…). Recovery keys and protector ids are never read.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "secure_boot_tpm",
+          "label": "Secure Boot and TPM",
+          "description": "Whether Secure Boot is on (or the firmware is legacy BIOS, which cannot say), and whether a TPM is present, enabled, activated and ready, with its manufacturer and specification version.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "local_admins",
+          "label": "Local administrators",
+          "description": "Who is in the local Administrators group (found by its well-known SID): each member’s account name, whether it is a user or a group, where it comes from (local, Active Directory, Entra ID, Microsoft account) and which one is the built-in Administrator.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "route_table",
+          "label": "Routes",
+          "description": "The IPv4 and IPv6 routing table: destination, next hop, interface and metric, leaving out the multicast and broadcast routes every device has. Up to 200 routes.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "time_sync",
+          "label": "Time sync",
+          "description": "The Windows Time service: its state, where it gets the time (domain or NTP server), and its own report of the last successful sync, source and stratum (w32tm /query /status). Asks for no resync.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "windows_activation",
+          "label": "Windows activation",
+          "description": "Whether Windows is activated, in a grace period or unlicensed, with the licence channel and the grace time left. The product key is never read.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "unexpected_shutdowns",
+          "label": "Unexpected shutdowns",
+          "description": "Restarts without a clean shutdown (Kernel-Power 41, EventLog 6008) and blue screens (BugCheck 1001) in the last 30 days, with the time and the bugcheck code. No message text.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "scheduled_tasks",
+          "label": "Scheduled tasks",
+          "description": "The scheduled tasks outside Windows’ own \\Microsoft\\ folder: name, folder, state, author, the account it runs as, and its last and next run with the last result. What a task runs, and its arguments, are never read.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "signed_in_sessions",
+          "label": "Signed-in users",
+          "description": "Who is signed in to Windows now: one row per session with a desktop (the owner of its Explorer), with the session number and since when.",
+          "device_classes": [
+            "windows"
+          ]
+        },
+        {
+          "key": "security_baseline",
+          "label": "Security settings",
+          "description": "User Account Control, SMB 1.0, NTLM level, Remote Desktop and its Network Level Authentication, LSA protection, Credential Guard and virtualization-based security, PowerShell logging, AutoRun, the Guest account, anonymous enumeration, Defender preferences (attack surface reduction rules, PUA, cloud protection, network protection, Controlled Folder Access, how many exclusions), the listening TCP ports with their process names, each with whether Group Policy or an MDM sets it, and (0.140) the computer’s own certificates in its Personal store: thumbprint, expiry, issuer and whether each traces to a trusted root. Reads only. Exclusions are counted on the computer and their paths never leave it; command lines are never read; a certificate’s private key is never opened and its subject never leaves the computer.",
+          "device_classes": [
+            "windows"
+          ]
+        }
+      ],
+      "model_profiles": [
+        "triage-fast"
+      ],
+      "limits": {
+        "max_model_profiles": 3,
+        "max_job_ttl_seconds": 86400,
+        "max_delegation_ttl_seconds": 300,
+        "max_request_bytes": 524288
+      },
+      "signing_keys": [
+        {
+          "kid": "rem0te/rem0te-example-1",
+          "alg": "Ed25519",
+          "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAtBR0G0XhIQiBQy7HI6V5ptcVHcqkmNedxrchZ19/tUs=\n-----END PUBLIC KEY-----\n"
+        }
+      ]
+    }
+  }
+}

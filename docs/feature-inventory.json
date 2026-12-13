@@ -14029,6 +14029,106 @@
     "note": "ruff check --select F821,F811,F601,PGH004,F632,F841 --no-cache --exclude venv,**/tests,**/tests.py,**/tests_*.py,**/test_*.py,**/migrations . on dev/mnt-bugs vs 6cbb1e1f0: F821 6->0, F601 3->0, invalid noqa warning 1->0, F811 22->21, F841 86->86, F632 0; changed modules import cleanly under django.setup()."
    }
   },
+  "51.110": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/rem0te/schema.py",
+    "integrations/rem0te/pairing.py",
+    "integrations/rem0te/contract/PIN.json",
+    "integrations/rem0te/contract/rev2/schemas/capabilities.schema.json"
+   ],
+   "implementation_note": "IMPLEMENTED_REVISION 3, OLDEST_REVISION 1; contract vendored from Rem0te 0.194.3 (ec74c65c) with rev2/ copy of the revision-2 capabilities schema and ADDED_IN for revision-3-only schemas; errors_from_peer tries the reported revision first; newer peers negotiated down with unknown fields tolerated; non-conformant documents CONTRACT_MISMATCH.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Local two-application run 2026-12-13: 149/0 against Rem0te 0.194.3 (revision 3), 144/3 against 0.68.0 (pre-existing s5 timing, same before the change); the GitHub Actions legs have not run this change yet.",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_rem0te_rev3.py::Revision3ExampleTests",
+    "integrations/tests_rem0te_rev3.py::SchemaRevisionLookupTests",
+    "integrations/tests_rem0te_rev3.py::Revision3PairingTests",
+    "psa_ai/tests_rem0te_rev3.py::NewerRevisionTests",
+    "psa_ai/tests_rem0te_rev3.py::Revision3AlertAndPatchTests",
+    "integrations/tests_rem0te_rev2.py::CapabilityRevisionTests"
+   ],
+   "testing": "automated",
+   "title": "Rem0te contract ticket-rmm-v1 revision 3 understood and validated (revisions 1–3 supported)"
+  },
+  "51.111": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/rem0te/pairing.py",
+    "integrations/rem0te/client.py",
+    "integrations/rem0te/testing.py",
+    "integrations/rem0te/jobs.py",
+    "integrations/rem0te/actions.py"
+   ],
+   "implementation_note": "negotiated_revision/peer_capabilities/advertised intersect Rem0te's revision-3 capabilities list with USED_PEER_CAPABILITIES; Idempotency-Key header on POSTs for negotiated revision >= 3; FakeRem0te speaks revisions 2 and 3 (header check, 404 for revision-3 routes Clientst0r does not call).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Local two-application run 2026-12-13: 149/0 against Rem0te 0.194.3 (revision 3), 144/3 against 0.68.0 (pre-existing s5 timing, same before the change); the GitHub Actions legs have not run this change yet.",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_rev3.py::CapabilityNegotiationTests",
+    "psa_ai/tests_rem0te_rev3.py::IdempotencyHeaderTests",
+    "psa_ai/tests_rem0te_rev3.py::Revision2AnalysisJobTests",
+    "psa_ai/tests_rem0te_rev3.py::Revision3AnalysisJobTests",
+    "psa_ai/tests_rem0te_rev3.py::Revision2AlertTicketTests",
+    "psa_ai/tests_rem0te_rev3.py::Revision3AlertTicketTests",
+    "psa_ai/tests_rem0te_rev3.py::Revision2ActionProposalTests",
+    "psa_ai/tests_rem0te_rev3.py::Revision3ActionProposalTests"
+   ],
+   "testing": "automated",
+   "title": "Capability negotiation with revision-3 Rem0te peers"
+  },
+  "51.112": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/cross-peer-e2e.yml",
+    "scripts/e2e/cross_peer/run.py",
+    "integrations/rem0te/contract/PIN.json",
+    "INTEGRATION_COORDINATION.md"
+   ],
+   "implementation_note": "tested_releases baseline 0.68.0 (rev 2) and latest 0.194.3 (rev 3), main non-blocking; EXPECT_CONTRACT_REVISION per leg; run.py check_revision keeps the revision-2 check and adds negotiation/strict-validation/offered-capability checks.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Local two-application run 2026-12-13: 149/0 against Rem0te 0.194.3 (revision 3), 144/3 against 0.68.0 (pre-existing s5 timing, same before the change); the GitHub Actions legs have not run this change yet.",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_rem0te_matrix.py::PinSemanticsTests",
+    "integrations/tests_rem0te_matrix.py::WorkflowMatrixTests"
+   ],
+   "testing": "automated",
+   "title": "Cross-peer matrix: revision-2 baseline, revision-3 latest, Rem0te main"
+  },
+  "51.113": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found while fixing 51.110 (2026-12-13).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Use Rem0te's revision-3 routes from the ticket panel"
+  },
+  "51.114": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found while fixing 51.111 (2026-12-13).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Analysis availability honours what Rem0te offers"
+  },
   "51.115": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -14116,6 +14216,87 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Offline analysis image runs as a non-root user"
+  },
+  "51.125": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "audit/middleware.py",
+    "core/dashboard_widgets.py",
+    "psa/billing/ticket_charges.py",
+    "integrations/views.py"
+   ],
+   "implementation_note": "Duplicate reads removed on the busiest pages (audit middleware client, request-memoized settings, dashboard profile and my-open count, network links, forecast balances, billing review accounts, dispatch technician pool); budgets lowered.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_page_budgets.py::PageQueryBudgetTests",
+    "core/tests/test_maintenance_perf.py::TicketForecastBalancesTests"
+   ],
+   "testing": "automated",
+   "title": "Fewer database queries on the busiest pages"
+  },
+  "51.126": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api_mobile/views_field_ops.py",
+    "api_mobile/views_tickets.py",
+    "connect/diagnostics.py",
+    "integrations/rem0te/reconcile.py",
+    "docs/services/document_import.py",
+    "hardware/export.py"
+   ],
+   "implementation_note": "django.utils.timezone.utc (removed in Django 5) replaced with datetime.UTC; PyMuPDF imported as pymupdf.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_maintenance_perf.py::RemovedDjangoUtcTests",
+    "api_mobile/tests.py::MobileFieldOpsTests",
+    "api_mobile/tests.py::MobileTicketTimeEntryTests"
+   ],
+   "testing": "automated",
+   "title": "Deprecated and removed APIs replaced"
+  },
+  "51.127": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/middleware.py",
+    "psa/views.py",
+    "assets/views.py",
+    "core/navigation.py"
+   ],
+   "implementation_note": "Five hot-path functions split into helpers with unchanged behaviour.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_maintenance_perf.py::OrganizationResolutionTests",
+    "core/tests/test_maintenance_perf.py::TicketListParamsTests",
+    "core/tests/test_maintenance_perf.py::NavigationHelperTests",
+    "core/tests/test_maintenance_perf.py::AssetListHelperTests"
+   ],
+   "testing": "automated",
+   "title": "Hot-path functions split into smaller units"
+  },
+  "51.128": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Backlog counted with ruff 0.17.7 over production code.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Remaining lint backlog in production code"
   },
   "51.140": {
    "implementation": "complete",
@@ -24027,87 +24208,6 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
-  },
-  "51.125": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "audit/middleware.py",
-    "core/dashboard_widgets.py",
-    "psa/billing/ticket_charges.py",
-    "integrations/views.py"
-   ],
-   "implementation_note": "Duplicate reads removed on the busiest pages (audit middleware client, request-memoized settings, dashboard profile and my-open count, network links, forecast balances, billing review accounts, dispatch technician pool); budgets lowered.",
-   "phase": "51",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-12-13 implementation",
-   "scope": "current",
-   "test_evidence": [
-    "core/tests/test_page_budgets.py::PageQueryBudgetTests",
-    "core/tests/test_maintenance_perf.py::TicketForecastBalancesTests"
-   ],
-   "testing": "automated",
-   "title": "Fewer database queries on the busiest pages"
-  },
-  "51.126": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "api_mobile/views_field_ops.py",
-    "api_mobile/views_tickets.py",
-    "connect/diagnostics.py",
-    "integrations/rem0te/reconcile.py",
-    "docs/services/document_import.py",
-    "hardware/export.py"
-   ],
-   "implementation_note": "django.utils.timezone.utc (removed in Django 5) replaced with datetime.UTC; PyMuPDF imported as pymupdf.",
-   "phase": "51",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-12-13 implementation",
-   "scope": "current",
-   "test_evidence": [
-    "core/tests/test_maintenance_perf.py::RemovedDjangoUtcTests",
-    "api_mobile/tests.py::MobileFieldOpsTests",
-    "api_mobile/tests.py::MobileTicketTimeEntryTests"
-   ],
-   "testing": "automated",
-   "title": "Deprecated and removed APIs replaced"
-  },
-  "51.127": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "core/middleware.py",
-    "psa/views.py",
-    "assets/views.py",
-    "core/navigation.py"
-   ],
-   "implementation_note": "Five hot-path functions split into helpers with unchanged behaviour.",
-   "phase": "51",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-12-13 implementation",
-   "scope": "current",
-   "test_evidence": [
-    "core/tests/test_maintenance_perf.py::OrganizationResolutionTests",
-    "core/tests/test_maintenance_perf.py::TicketListParamsTests",
-    "core/tests/test_maintenance_perf.py::NavigationHelperTests",
-    "core/tests/test_maintenance_perf.py::AssetListHelperTests"
-   ],
-   "testing": "automated",
-   "title": "Hot-path functions split into smaller units"
-  },
-  "51.128": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Backlog counted with ruff 0.17.7 over production code.",
-   "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 audit",
-   "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Remaining lint backlog in production code"
   }
  },
  "schema": 1

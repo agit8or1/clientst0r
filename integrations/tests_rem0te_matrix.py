@@ -34,8 +34,11 @@ class PinSemanticsTests(SimpleTestCase):
             self.assertTrue(r['required'])
             self.assertRegex(r['rem0te_sha'], r'^[0-9a-f]{40}$')
             self.assertLessEqual(r['contract_revision'], self.pin['supported_revisions']['max'])
-        # The baseline is the release the vendored contract files came from.
-        self.assertEqual(roles['baseline']['rem0te_sha'], self.pin['rem0te_sha'])
+        # The vendored contract files came from a tested release at the newest
+        # supported revision (since revision 3, 51.112: the latest leg); the
+        # baseline is the backward-compatibility leg at an older revision.
+        self.assertEqual(roles['latest']['rem0te_sha'], self.pin['rem0te_sha'])
+        self.assertEqual(roles['latest']['contract_revision'], self.pin['supported_revisions']['max'])
         self.assertGreaterEqual(pairing.version_tuple(roles['latest']['rem0te_version']),
                                 pairing.version_tuple(roles['baseline']['rem0te_version']))
         self.assertFalse(self.pin['main_branch']['required'])
@@ -44,8 +47,15 @@ class PinSemanticsTests(SimpleTestCase):
         self.assertTrue(any('security_findings_v1' in p for p in self.pin['proposed_inactive']))
 
     def test_both_tested_releases_are_known_to_the_compatibility_check(self):
-        self.assertIn(pairing.version_tuple('0.154.0'), pairing.tested_versions())
+        self.assertIn(pairing.version_tuple('0.194.3'), pairing.tested_versions())
         self.assertIn(pairing.version_tuple('0.68.0'), pairing.tested_versions())
+
+    def test_matrix_covers_revision_2_and_revision_3(self):
+        # 51.112: a revision-2 peer (baseline) and a revision-3 peer (latest)
+        # are both required legs; the main leg is the current peer.
+        revisions = {r['role']: r['contract_revision'] for r in self.pin['tested_releases']}
+        self.assertEqual(revisions, {'baseline': 2, 'latest': 3})
+        self.assertEqual(self.pin['supported_revisions']['min'], schema.OLDEST_REVISION)
 
 
 class WorkflowMatrixTests(SimpleTestCase):
@@ -71,6 +81,14 @@ class WorkflowMatrixTests(SimpleTestCase):
         checkout = [s for s in self.wf['jobs']['cross-peer']['steps']
                     if (s.get('with') or {}).get('repository') == 'agit8or1/rem0te']
         self.assertEqual(checkout[0]['with']['ref'], '${{ steps.pin.outputs.sha }}')
+
+    def test_each_leg_states_the_revision_its_rem0te_must_report(self):
+        run = next(s for s in self.wf['jobs']['cross-peer']['steps'] if s.get('name') == 'Cross-peer run')
+        self.assertEqual(run['env']['EXPECT_CONTRACT_REVISION'], '${{ steps.pin.outputs.revision }}')
+        self.assertIn("print('revision=' + str(rel['contract_revision']))", self.text)
+        run_py = (ROOT / 'scripts' / 'e2e' / 'cross_peer' / 'run.py').read_text()
+        self.assertIn('EXPECT_CONTRACT_REVISION', run_py)
+        self.assertIn('def check_revision', run_py)
 
     def test_coordination_record_names_the_matrix(self):
         text = (ROOT / 'INTEGRATION_COORDINATION.md').read_text()

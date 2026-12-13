@@ -1,0 +1,49 @@
+{
+  "name": "remote-launch",
+  "description": "P6: a link to rem0te's own device page (delegation scope remote:launch). No credential, RustDesk ID or password. It works only for the mapped technician signed in to rem0te, for ten minutes; Connect there is the ordinary Connect.",
+  "direction": "clientst0r_to_rem0te",
+  "request": {
+    "method": "POST",
+    "path": "/api/integration/v1/remote/launch",
+    "headers": {
+      "content-type": "application/json",
+      "rem0te-key-id": "clientst0r-example/req-1",
+      "rem0te-timestamp": "1796817604",
+      "rem0te-nonce": "r3-example-nonce-0008",
+      "rem0te-signature": "9HG5KC3wmQZABGhIper2JgYg2oxfSRVdQiO_zq5HSGXlKNGltX3pypYv8OE3YI5S5LqvHcQWQyVSG2SkplfLDg",
+      "rem0te-delegation": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbC0xIiwidHlwIjoicmVtMHRlLWRlbGVnYXRpb24rand0In0.eyJpc3MiOiJjbGllbnRzdDByLWV4YW1wbGUiLCJhdWQiOiJyZW0wdGU6ZXhhbXBsZSIsInN1YiI6ImNzLXRpbmEiLCJvcmciOiJvcmctYWNtZS1yMyIsInNjb3BlIjoicmVtb3RlOmxhdW5jaCIsImlhdCI6MTc5NjgxNzYwNCwiZXhwIjoxNzk2ODE3NzI0LCJqdGkiOiJyM2V4YW1wbGVqdGkwMDAwMDAwMDAwMDAwMDAwMDAwNCIsInJlcV9zaGEyNTYiOiJhYWY4ZjM5OThhMmM2NDAzYzRiZmNlZWYyY2I0YjMzZmExZDMyYjk0ZDg5YmVlOGY3NDIwMjU4Mjc4MGFiNjEwIn0.TCJYlasuTTbbQXTkp4i1sUre6vIhkZKwsDhrvDOQlXgqcFUy19j0lAufxHPgHkQQFYD1AYvmz6KJUylkxPeyBQ"
+    },
+    "body": {
+      "contract": "ticket-rmm-v1",
+      "request_id": "c2d4e6f8-0a1b-4c3d-9e5f-7a8b9c0d1e01",
+      "idempotency_key": "cs-r3-launch-0001",
+      "organization_id": "org-acme-r3",
+      "technician_id": "cs-tina",
+      "ticket": {
+        "id": "T-r3-42",
+        "ref": "#42"
+      },
+      "rem0te_endpoint_id": "cmr3example0000endpoint01",
+      "mode": "control"
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "contract": "ticket-rmm-v1",
+      "request_id": "c2d4e6f8-0a1b-4c3d-9e5f-7a8b9c0d1e01",
+      "idempotency_key": "cs-r3-launch-0001",
+      "rem0te_endpoint_id": "cmr3example0000endpoint01",
+      "ticket": {
+        "id": "T-r3-42",
+        "ref": "#42"
+      },
+      "mode": "control",
+      "launch_url": "https://rem0te.example/integration-launch/cmr3examplelaunch0000001",
+      "expires_at": "2026-12-09T12:10:04.000Z"
+    }
+  }
+}
