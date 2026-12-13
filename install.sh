@@ -1143,6 +1143,17 @@ echo "  ✅ Random encryption keys generated"
 echo "  📄 All credentials stored in: $INSTALL_DIR/.env"
 echo ""
 
+# Optional vault root key file (roadmap 151.3, docs/vault_security/ROOT_KEY.md).
+# Documented only: the installer never creates it, so existing installs and
+# re-runs keep the legacy APP_MASTER_KEY mode until an administrator opts in.
+print_info "🗝️  Optional: vault root key file (kept outside $INSTALL_DIR and out of backups):"
+echo "  sudo install -d -m 700 -o \$(stat -c %U $INSTALL_DIR) /etc/clientst0r/vault"
+echo "  cd $INSTALL_DIR && venv/bin/python manage.py vault_keys init"
+echo "  venv/bin/python manage.py vault_keys export-recovery-kit --out /media/usb/clientst0r-root-kit.json"
+echo "  venv/bin/python manage.py vault_keys verify-recovery-kit /media/usb/clientst0r-root-kit.json"
+echo "  See docs/vault_security/ROOT_KEY.md before enabling it."
+echo ""
+
 print_info "📚 Documentation: https://github.com/agit8or1/clientst0r"
 echo ""
 

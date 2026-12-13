@@ -1057,3 +1057,5 @@ from .models_security import (  # noqa: E402,F401
     VaultPolicyGeneration, VaultSecurityIncident, VaultSecuritySettings, VaultSessionGeneration,
     VaultSuspension,
 )
+# Root key store (roadmap 151.3): key references, recovery verifications, crypto state.
+from .models_keystore import VaultCryptoState, VaultRecoveryVerification, VaultRootKeyRef  # noqa: E402,F401

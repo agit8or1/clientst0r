@@ -74,6 +74,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_monitoring_sources())
     warnings.extend(_warnings_from_integration_sync())
     warnings.extend(_warnings_from_break_glass())
+    warnings.extend(_warnings_from_vault_keystore())
 
     # Filter by min severity, then sort.
     filtered = [w for w in warnings if SEVERITY_RANK.get(w['severity'], 9) <= threshold]
@@ -526,6 +527,16 @@ def _warnings_from_api_access():
     """Sources refused repeatedly by API Access Control (v3.17.717)."""
     try:
         from api_access.alerts import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_vault_keystore():
+    """Vault root key file unusable (bad permissions, missing referenced key)
+    or without a verified recovery kit (roadmap 151.3). Silent in legacy mode."""
+    try:
+        from vault.keystore import system_warnings
         return system_warnings()
     except Exception:
         return []

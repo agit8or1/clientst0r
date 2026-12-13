@@ -404,9 +404,10 @@ def create(*, reason='', target=None, out=None, code_sha=None, code_version=None
         count = size = 0
         with tarfile.open(snap / 'media.tar', 'w') as tar:
             if media_root.is_dir():
+                from vault.keystore import is_excluded_path
                 for p in sorted(media_root.rglob('*')):
-                    if p.is_symlink():
-                        continue
+                    if p.is_symlink() or is_excluded_path(p):
+                        continue   # never pack the vault root key (151.3)
                     if p.is_file():
                         tar.add(str(p), arcname='media/' + p.relative_to(media_root).as_posix(),
                                 recursive=False)
@@ -424,6 +425,7 @@ def create(*, reason='', target=None, out=None, code_sha=None, code_version=None
             shutil.copyfile(env_path, snap / 'env.file')
             _private_file(snap / 'env.file')
         gw = getattr(settings, 'AI_GATEWAY_KEY_DIR', '') or ''
+        from vault.keystore import is_excluded_path
         if gw and Path(gw).is_dir():
             # In worker mode the private key belongs to the gateway's own OS
             # user (0600) and the web app, which runs this backup, cannot read
@@ -433,7 +435,7 @@ def create(*, reason='', target=None, out=None, code_sha=None, code_version=None
             with tarfile.open(snap / 'gateway_keys.tar', 'w') as tar:
                 tar.add(gw, arcname='gateway_keys', recursive=False)
                 for p in sorted(Path(gw).rglob('*')):
-                    if p.is_symlink():
+                    if p.is_symlink() or is_excluded_path(p):
                         continue
                     arc = 'gateway_keys/' + p.relative_to(gw).as_posix()
                     if p.is_dir() or os.access(p, os.R_OK):

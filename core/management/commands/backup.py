@@ -184,13 +184,21 @@ class Command(BaseCommand):
         media_backup = temp_dir / 'media'
         media_backup.mkdir(exist_ok=True)
 
-        # Copy media files
+        # Copy media files. The vault root key file never goes into a backup
+        # (roadmap 151.3), even if someone put it under MEDIA_ROOT.
         import shutil
+        from vault.keystore import is_excluded_path
+
+        def _ignore(directory, names):
+            return [n for n in names if is_excluded_path(os.path.join(directory, n))]
+
         for item in media_root.iterdir():
+            if is_excluded_path(item):
+                continue
             if item.is_file():
                 shutil.copy2(item, media_backup)
             elif item.is_dir():
-                shutil.copytree(item, media_backup / item.name, dirs_exist_ok=True)
+                shutil.copytree(item, media_backup / item.name, dirs_exist_ok=True, ignore=_ignore)
 
     def _create_metadata(self, temp_dir, timestamp):
         """Create backup metadata file"""
