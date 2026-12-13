@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.6%** | 1055 complete, 6 substantial, 9 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.6%** | 1064 of 1090 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **81.9%** | 893 of 1090 features implemented, tested and without a known gap |
+| **Development completion** | **97.5%** | 1056 complete, 6 substantial, 9 partial, 0 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.5%** | 1065 of 1092 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **81.9%** | 894 of 1092 features implemented, tested and without a known gap |
 
-1090 current features counted; 146 future and 3 withdrawn features are excluded (1239 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1092 current features counted; 146 future and 3 withdrawn features are excluded (1241 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 295 | 92.5% | 93.2% | 75.6% |
+| Security | 297 | 92.3% | 92.9% | 75.4% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1612,6 +1612,8 @@ reconciling every historical review against the code):**
   unrestricted keys move to granular scopes through a reviewed, audited workflow instead of a silent revoke, with
   an optional retirement date.
 - **51.95 Vulnerability remediation tickets and the Threat & Exposure export stay within the customer** *(shipped v3.17.NEXT — `Vulnerability.create_remediation_ticket` lists only the target customer's affected assets (a global vulnerability matched assets at every customer and named them, with their customer, in one customer's ticket) and returns the open ticket for the same vulnerability and customer instead of creating another; the Threat & Exposure dashboard CSV export writes through `core.csv_safe`, so user-entered names cannot inject spreadsheet formulas. Found by the Phase 119 audit)*
+- **51.140 Dependency maintenance, December 2026: GitHub Actions and the hash lock** *(shipped v3.17.NEXT — the six action updates from Dependabot PR #228 (CodeQL init/autobuild/analyze/upload-sarif 4.39.3 → 4.39.5, setup-node 7.1.0 → 7.2.0, harden-runner 2.22.4 → 2.24.0; minor releases, no input this repository uses changed) applied, still pinned to full commit SHAs checked against the release tags; `requirements-lock.txt` regenerated with `scripts/lock_requirements.sh` inside the existing ranges, which moves only filelock 4.5.0 → 4.5.2 (patch); two regenerations are byte-identical and the three locks install with `pip install --require-hashes` into a fresh venv; pip-audit (ranges, floors, each lock) and OSV-Scanner report 0 known vulnerabilities before and after)* — actions and locked dependencies current without new packages.
+- **51.141 Python 3.13 container base (Dependabot PR #227)** *(planned — not adopted in this release: no Python 3.13 interpreter or Docker access was available to build the image and run the tests on it. Static checks pass: no stdlib module removed in 3.13 is imported, and every compiled pin has a cp313 or abi3 wheel except maxminddb 2.6.2 (`requirements.txt` pins it exactly; it would build from source on 3.13), with mysqlclient and python-ldap built from source on every version. Needed: build the 3.13 image with the lock, run the test suite on 3.13, move maxminddb to a release with cp313 wheels or accept the source build, and compile the lock for 3.13 too. INSTALL.md already lists 3.13 for native installs and install.sh uses python3.13 when 3.12 is missing, without a 3.13 test run)* — the container moves to 3.13 only after a verified build and test run.
 
 </details>
 
