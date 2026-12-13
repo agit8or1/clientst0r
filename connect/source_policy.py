@@ -42,7 +42,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Dict, Iterable, List, Optional
+from typing import TYPE_CHECKING, Dict, Iterable, List, Optional
 
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -52,6 +52,9 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from agit8or_connect.errors import ConnectError
+
+if TYPE_CHECKING:  # annotations only; the models are imported lazily at run time
+    from connect.models import ConnectChange
 
 logger = logging.getLogger('connect')
 
@@ -814,7 +817,7 @@ def compute_preview(payload) -> dict:
 
 
 def propose(*, add=(), remove=(), user, connection=None, note='', on_commit=False,
-            widening=None) -> 'ConnectChange':
+            widening=None) -> ConnectChange:
     """Stage a source-rule change. ``add``: dicts with layer, connection (for
     the connection layer), network, action, private, purpose, expires_at,
     description. ``remove``: SourceRule ids (active or temporary).

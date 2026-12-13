@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.6%** | 1055 complete, 6 substantial, 9 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.6%** | 1064 of 1090 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **81.9%** | 893 of 1090 features implemented, tested and without a known gap |
+| **Development completion** | **97.6%** | 1059 complete, 6 substantial, 9 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.6%** | 1068 of 1094 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **81.9%** | 896 of 1094 features implemented, tested and without a known gap |
 
-1090 current features counted; 146 future and 3 withdrawn features are excluded (1239 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1094 current features counted; 146 future and 3 withdrawn features are excluded (1243 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 295 | 92.5% | 93.2% | 75.6% |
+| Security | 299 | 92.6% | 93.3% | 75.6% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1612,6 +1612,10 @@ reconciling every historical review against the code):**
   unrestricted keys move to granular scopes through a reviewed, audited workflow instead of a silent revoke, with
   an optional retirement date.
 - **51.95 Vulnerability remediation tickets and the Threat & Exposure export stay within the customer** *(shipped v3.17.NEXT — `Vulnerability.create_remediation_ticket` lists only the target customer's affected assets (a global vulnerability matched assets at every customer and named them, with their customer, in one customer's ticket) and returns the open ticket for the same vulnerability and customer instead of creating another; the Threat & Exposure dashboard CSV export writes through `core.csv_safe`, so user-entered names cannot inject spreadsheet formulas. Found by the Phase 119 audit)*
+- **51.100 Equipment model editing works again** *(shipped v3.17.NEXT — `assets.views.equipment_model_edit` used `EquipmentModel` without importing it, so every edit page and save raised a server error; the import is in place and create, edit, detail, list and both JSON lookups are covered by regression tests, with customer users still refused. An invalid `# noqa` directive on `asset_api_detail` is now a plain comment)*
+- **51.101 AI floor plan generation files its records under the right customer (OPTIONAL AI)** *(shipped v3.17.NEXT — `locations.views.generate_floor_plan` referenced an undefined `organization` and passed fields the models do not have, so every generation failed. The floor plan belongs to its location; the docs diagram is filed under the location's owning customer (the same customer whose role flags are checked), or, for a shared location, under the selected customer once the user holds the same flags there; Global View on a shared location is refused before anything is written. Regeneration reuses the floor plan's own diagram and keeps the replaced drawing as a diagram version; an unrelated diagram with the same name is never overwritten. Still gated by `psa_ai_enabled`)*
+- **51.102 Autotask ticket statuses map from the connection, the instance picklist, then defaults** *(shipped v3.17.NEXT — the status map repeated the key `5` three times, so only its last entry survived. A status now comes from the connection's own `field_mappings["ticket_status_map"]` (kept as configured), then the labels of the instance's ticket status picklist (fetched once per sync, cached for an hour), then Autotask's out-of-the-box values (1 New, 5 Complete, 7 Waiting Customer, 8 In Progress); anything else is treated as an open, new ticket and logged once with the numeric value only)*
+- **51.103 Static-analysis corrections (undefined names, duplicate keys, redefinitions)** *(shipped v3.17.NEXT — the duplicate `v2.14.9` release entry in `create_github_releases` is one entry holding the fuller release notes; `connect/source_policy.py` and `psa_ai/services/reply_generator.py` import their annotation types under `TYPE_CHECKING`; `core/sms.py` no longer shadows the Django settings module. `ruff --select F821,F811,F601,PGH004,F632,F841` on production code: F821 6→0, F601 3→0, invalid noqa 1→0, F811 22→21 (the rest are redundant local re-imports, not defects), F841 86 unchanged (dead stores, reviewed, none hides a defect))*
 
 </details>
 

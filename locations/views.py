@@ -393,6 +393,69 @@ def location_delete(request, location_id):
     return render(request, 'locations/location_confirm_delete.html', context)
 
 
+def _floor_plan_diagram_org(request, location, selected_org):
+    """The customer an AI-generated floor plan diagram is filed under.
+
+    The location's owner, the same customer whose role flags
+    _require_location_perm checks. A shared location has no owner; there the
+    customer selected in the session is used (the location is shared with it,
+    _org_locations guarantees that) once the user holds the same flags there.
+    In Global View a shared location has no customer to file under: None."""
+    if location.organization_id:
+        return location.organization
+    if selected_org is None:
+        return None
+    _require_location_perm(request, selected_org, 'assets_edit', 'docs_edit')
+    return selected_org
+
+
+def _save_floor_plan_diagram(request, location, organization, floor_plan, floor_name, xml_content):
+    """Create or refresh the docs diagram for a generated floor plan, filed
+    under `organization`.
+
+    The floor plan's own diagram is reused when it belongs to the same
+    customer; the replaced drawing is kept as a DiagramVersion first (the
+    editor's convention: version N holds the content of version N before it
+    was replaced). Otherwise a new diagram is created with a slug that is free
+    in that customer, so an unrelated diagram with the same name is never
+    overwritten."""
+    from django.utils.text import slugify
+
+    title = f"{location.name} - {floor_name}"
+    note = f"AI-generated floor plan for {location.name}"
+    diagram = floor_plan.diagram
+    if diagram is not None and diagram.organization_id == organization.pk:
+        if diagram.diagram_xml and not diagram.versions.filter(version_number=diagram.version_number).exists():
+            DiagramVersion.objects.create(
+                diagram=diagram,
+                version_number=diagram.version_number,
+                diagram_xml=diagram.diagram_xml,
+                change_notes=f"Replaced by an AI-generated floor plan for {location.name}",
+                created_by=request.user,
+            )
+            diagram.version_number += 1
+        diagram.title = title
+        diagram.diagram_xml = xml_content
+        diagram.last_modified_by = request.user
+        diagram.save()
+        return diagram
+
+    base = slugify(f"{location.name}-{floor_name}")[:240] or f"floor-plan-{location.pk}"
+    slug, n = base, 2
+    while Diagram.objects.filter(organization=organization, slug=slug).exists():
+        slug, n = f"{base}-{n}", n + 1
+    return Diagram.objects.create(
+        organization=organization,
+        slug=slug,
+        title=title,
+        description=note,
+        diagram_type='floorplan',
+        diagram_xml=xml_content,
+        created_by=request.user,
+        last_modified_by=request.user,
+    )
+
+
 @login_required
 def generate_floor_plan(request, location_id):
     """
@@ -419,6 +482,11 @@ def generate_floor_plan(request, location_id):
     if request.method == 'POST':
         # A generated plan writes the location and a docs diagram.
         _require_location_perm(request, location.organization, 'assets_edit', 'docs_edit')
+        diagram_org = _floor_plan_diagram_org(request, location, org)
+        if diagram_org is None:
+            messages.error(request, 'This location is shared and has no owning customer. Select the customer '
+                                    'the floor plan diagram is for, then generate it from that customer.')
+            return redirect('locations:location_detail', location_id=location.id)
         # The master switch first — generation used to start on the API key
         # alone, so turning AI off in Settings did not turn this off.
         from core.ai_gate import AI_DISABLED_MESSAGE, ai_features_enabled
@@ -508,12 +576,13 @@ def generate_floor_plan(request, location_id):
                     logger.error(f"Type conversion error: width={width_feet}, length={length_feet}, error={e}")
                     raise Exception(f"Invalid dimensions: width={width_feet}, length={length_feet}")
 
-                # Create or update floor plan record
+                # Create or update floor plan record. A floor plan belongs to
+                # its location (and so to the location's customer); it has no
+                # organization field of its own.
                 floor_plan, created = LocationFloorPlan.objects.update_or_create(
                     location=location,
                     floor_number=floor_number,
                     defaults={
-                        'organization': organization,
                         'floor_name': floor_name,
                         'width_feet': width_feet,
                         'length_feet': length_feet,
@@ -526,29 +595,8 @@ def generate_floor_plan(request, location_id):
                     }
                 )
 
-                # Create diagram in docs module
-                diagram_title = f"{location.name} - {floor_name}"
-                diagram, diagram_created = Diagram.objects.update_or_create(
-                    organization=organization,
-                    slug=f"{location.name.lower().replace(' ', '-')}-{floor_name.lower().replace(' ', '-')}",
-                    defaults={
-                        'title': diagram_title,
-                        'diagram_type': 'floorplan',
-                        'xml_data': xml_content,
-                        'is_public': False,
-                        'notes': f"AI-generated floor plan for {location.name}",
-                    }
-                )
-
-                # Create diagram version
-                DiagramVersion.objects.create(
-                    organization=organization,
-                    diagram=diagram,
-                    xml_data=xml_content,
-                    version_number=diagram.versions.count() + 1,
-                    change_notes=f"Generated by AI for {location.name}",
-                    created_by=request.user
-                )
+                diagram = _save_floor_plan_diagram(
+                    request, location, diagram_org, floor_plan, floor_name, xml_content)
 
                 # Link diagram to floor plan
                 floor_plan.diagram = diagram
@@ -566,7 +614,12 @@ def generate_floor_plan(request, location_id):
                     f"Created {len(metadata.get('ai_design', {}).get('rooms', []))} rooms."
                 )
 
-                return redirect('docs:diagram_detail', slug=diagram.slug)
+                # The diagram page resolves the slug in the selected customer
+                # (or across all in Global View); from an associated customer
+                # of a shared location the diagram lives under the owner.
+                if in_global_view or (org is not None and diagram.organization_id == org.pk):
+                    return redirect('docs:diagram_detail', slug=diagram.slug)
+                return redirect('locations:location_detail', location_id=location.id)
 
         except Exception as e:
             logger.error(f"Floor plan generation failed: {e}", exc_info=True)
