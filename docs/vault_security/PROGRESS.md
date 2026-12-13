@@ -79,3 +79,15 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   0023 migration was needed. Retention is a minimum period, never automatic deletion (clean-ups keep the two-admin
   approval of 94.2). `record_uuid` is `<app.model>:<pk>` until 151.6 adds record UUIDs (the builder picks those up).
   Pending: MySQL; lockdown/policy/approval events adopting `require_security_audit` (WP-10/WP-06/WP-08).
+- 2026-12-13: WP-02b (151.5) on dev/v-wp02b: REST (`PasswordViewSet`), GraphQL, mobile and extension vault paths
+  ask `decide()` on their own channel through `vault/channel_access.py` (list filtering per customer, metadata
+  audit, refusal bodies, API-key scope, registrable-domain matching). Closed G-03, G-05..G-14, S-02, S-06; G-04: the
+  move is checked with `decide(action='move')` (denial audited) but still answered 400 as since 51.148, because
+  re-encryption for the target customer belongs to 151.6 (deviation from WORKPACKAGES "re-encrypts"). Read-scoped
+  API keys: refused with `api_scope_write_required`; migration path `VAULT_API_READ_SCOPE_REVEAL_UNTIL` + system
+  warning, no key revoked. `PORTAL_USER_BLOCKED_CHANNELS` now includes api/mobile/extension. Vault migration 0025
+  (`WebExtensionAuthToken.mfa_verified`, `revoked_reason`, depends on 0020; needs a merge with WP-05a's 0021–0024).
+  Fixture changes in existing tests (assertions unchanged): token-lifecycle tests grant a membership and a step-up;
+  the mobile asset-link role gains `vault_edit`; the durable-audit mobile approval refusal expects 403 (was 202, by
+  spec). Pending: extension master-password verification is still not required before reveal; mobile/extension
+  clients and MySQL not exercised here.

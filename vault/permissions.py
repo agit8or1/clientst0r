@@ -79,6 +79,8 @@ CODE_MFA_REQUIRED = 'mfa_required'
 CODE_HARDWARE_KEY_REQUIRED = 'hardware_key_required'
 CODE_REASON_REQUIRED = 'reason_required'
 CODE_CHANNEL_NOT_ALLOWED = 'channel_not_allowed'
+# 151.5 (WP-02b): an API key whose vault access is read-only asked for a secret.
+CODE_API_SCOPE_WRITE_REQUIRED = 'api_scope_write_required'
 
 
 class RevealDenied(Exception):

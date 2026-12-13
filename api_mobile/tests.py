@@ -3198,7 +3198,8 @@ class MobileAssetVaultLinkTests(TestCase):
         self.other_org = Organization.objects.create(name='AVL-B', slug='avlb')
         tpl = RoleTemplate.objects.create(
             name='AVL-Full', is_system_template=False,
-            assets_view=True, assets_edit=True, vault_view=True,
+            # vault_edit: linking a credential is an edit of the entry (151.5, G-14).
+            assets_view=True, assets_edit=True, vault_view=True, vault_edit=True,
         )
         self.user = User.objects.create_user('avluser', password='hunter2')
         Membership.objects.create(

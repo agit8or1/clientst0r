@@ -77,6 +77,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_break_glass())
     warnings.extend(_warnings_from_vault_keystore())
     warnings.extend(_warnings_from_vault_envelope())
+    warnings.extend(_warnings_from_vault_api_read_scope())
 
     # Filter by min severity, then sort.
     filtered = [w for w in warnings if SEVERITY_RANK.get(w['severity'], 9) <= threshold]
@@ -559,6 +560,16 @@ def _warnings_from_vault_envelope():
     (roadmap 151.6): possible ciphertext substitution in the database."""
     try:
         from vault.crypto.envelope import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_vault_api_read_scope():
+    """API keys with read-only vault access that can no longer reveal
+    secrets (roadmap 151.5)."""
+    try:
+        from vault.channel_access import system_warnings
         return system_warnings()
     except Exception:
         return []

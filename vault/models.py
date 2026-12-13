@@ -1101,6 +1101,16 @@ class WebExtensionAuthToken(models.Model):
         help_text='When the extension collected its master-password '
                   'verification key (once per token; re-pair = new token).',
     )
+    # 151.5 (WP-02b): how the token was issued, for vault.policy.decide().
+    mfa_verified = models.BooleanField(
+        default=False,
+        help_text='Issued from a session verified with a second factor (or a passkey). '
+                  'Credentials whose policy requires MFA are refused to tokens without it.',
+    )
+    revoked_reason = models.CharField(
+        max_length=40, blank=True, default='',
+        help_text='Why the token was revoked (user, password_changed, two_factor_reset, ...).',
+    )
 
     class Meta:
         db_table = 'vault_webextension_tokens'
@@ -1114,7 +1124,7 @@ class WebExtensionAuthToken(models.Model):
         return f'{self.user.username} — {self.label or "extension"}'
 
     @classmethod
-    def issue(cls, *, user, organization=None, label='', ttl_days=None):
+    def issue(cls, *, user, organization=None, label='', ttl_days=None, mfa_verified=False):
         """
         Issue a new token. Returns the (unsaved-token-string, model_row)
         tuple so the view can return the secret to the client exactly once.
@@ -1130,6 +1140,7 @@ class WebExtensionAuthToken(models.Model):
             token_prefix=token_str[:8],
             label=(label or '')[:120],
             expires_at=timezone.now() + _td(days=ttl),
+            mfa_verified=bool(mfa_verified),
         )
         return token_str, row
 
@@ -1147,10 +1158,14 @@ class WebExtensionAuthToken(models.Model):
         return (cls.objects.select_related('user', 'organization')
                 .filter(token_hash=cls.hash(raw_token)).first())
 
-    def revoke(self):
+    def revoke(self, reason=''):
         if self.revoked_at is None:
             self.revoked_at = timezone.now()
-            self.save(update_fields=['revoked_at'])
+            self.revoked_reason = (reason or '')[:40]
+            self.save(update_fields=['revoked_at', 'revoked_reason'])
+
+    # 151.5: new tokens live at most this long (older tokens keep their expiry).
+    MAX_TTL_DAYS = 90
 
     @property
     def is_active(self) -> bool:

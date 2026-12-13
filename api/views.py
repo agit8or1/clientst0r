@@ -385,6 +385,50 @@ class PasswordViewSet(OrganizationScopedViewSet):
             return queryset.filter(Q(pk__in=scoped.values('pk')) | own_personal)
         return queryset.filter(shared | own_personal)
 
+    # --- 151.5 (WP-02b): every path through vault.policy.decide() ----------
+
+    def get_throttles(self):
+        """The user / key throttles, plus the vault's reveal and one-time-code
+        counters (INVENTORY G-03): shared with the web app, extension and
+        portal (`vault.reveal`, 30/h) and the TOTP limit (`vault.totp`, 100/h)."""
+        from .throttles import VaultRevealRateThrottle, VaultTotpRateThrottle
+        return super().get_throttles() + [VaultRevealRateThrottle(), VaultTotpRateThrottle()]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if getattr(self, 'action', None) == 'list':
+            # Lockdown, suspension and identity, per customer (decide(action='list')).
+            from vault.channel_access import filter_listable
+            queryset = filter_listable(self.request, 'api', queryset)
+        return queryset
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        """Vault responses are never cached (INVENTORY G-12): metadata
+        included, not only secrets."""
+        response = super().finalize_response(request, response, *args, **kwargs)
+        return no_store(response)
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        if response.status_code == 200:
+            from vault.channel_access import audit_metadata
+            data = response.data
+            count = data.get('count') if isinstance(data, dict) else len(data or [])
+            audit_metadata(request, 'api', count=count, query=request.query_params.get('search', ''))
+        return response
+
+    def _decide(self, action, password=None, **kwargs):
+        from vault.channel_access import check
+        return check(self.request, 'api', action, password, **kwargs)
+
+    def _raise_refused(self, decision, password=None):
+        """A refused write: the decision's status and stable code."""
+        from rest_framework.exceptions import APIException
+        from vault.channel_access import refusal_body
+        exc = APIException(detail=refusal_body(decision, password, message_key='detail'))
+        exc.status_code = decision.status
+        raise exc
+
     def _denied(self, password, denial, channel):
         audit_or_report(
             f'credential_{channel}_refused', request=self.request,
@@ -396,6 +440,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
             object_repr=password.title,
             description=f"API {channel} blocked: {denial.detail}",
             success=False,
+            extra_data={'channel': 'api', 'code': denial.code},
         )
         # Stable `code` for clients (117.93); legacy flags kept.
         return Response(denial_body(denial, password), status=denial.status)
@@ -408,13 +453,17 @@ class PasswordViewSet(OrganizationScopedViewSet):
             )
 
     def _key_reveal_denial(self, password=None):
-        """RevealDenied when the API key's level may not see secrets, or the
+        """RevealDenied when the API key's level may not see secrets, its
+        resource scope gives the vault read-only access (151.5, G-06), or the
         entry needs an approval: an approval is granted to a person for an
         interactive reveal, and a machine identity never uses it (117.8)."""
         if not key_role_allows(self.request, 'vault_view_password'):
             return RevealDenied(
                 403, f"This API key's permission level ({key_level_label(self.request)}) "
                      "does not allow revealing passwords.")
+        from vault.channel_access import api_key_may_reveal, api_scope_refusal
+        if not api_key_may_reveal(self.request):
+            return api_scope_refusal()
         if (password is not None and password.requires_reveal_approval
                 and is_machine_identity(self.request)):
             return RevealDenied(
@@ -445,6 +494,9 @@ class PasswordViewSet(OrganizationScopedViewSet):
         org = resolve_create_org(self.request, serializer)
         if not user_has_org_perm(self.request.user, org.id, 'vault_create'):
             raise PermissionDenied('You do not have permission to create passwords.')
+        _, decision = self._decide('create', organization_id=org.id)
+        if not decision.allowed:
+            self._raise_refused(decision)
         fields = list(serializer.validated_data.keys())
         with transaction.atomic():
             super().perform_create(serializer)
@@ -454,20 +506,31 @@ class PasswordViewSet(OrganizationScopedViewSet):
 
     def perform_update(self, serializer):
         self._require_key('vault_edit', 'editing passwords')
-        if not can_access_password(self.request.user, serializer.instance, 'vault_edit'):
+        instance = serializer.instance
+        if not can_access_password(self.request.user, instance, 'vault_edit'):
             raise PermissionDenied('You do not have permission to edit this password.')
-        # Moving an entry to another organization is not supported through
-        # the API (51.148): the web app has no move path either, the stored
-        # secrets are bound to their organization, and access rules and
-        # approvals belong to the source customer. Same-organization values
-        # are accepted unchanged.
         target_org = serializer.validated_data.get('organization')
-        if ('organization' in serializer.validated_data
-                and getattr(target_org, 'pk', None) != serializer.instance.organization_id):
+        moving = ('organization' in serializer.validated_data
+                  and getattr(target_org, 'pk', None) != instance.organization_id)
+        if moving:
+            # 151.5 (G-04): a move needs vault_edit in the source and
+            # vault_create + vault_edit in the target (decide(action='move')).
+            # A refusal is audited (vault_access_denied with its code); the
+            # answer stays the 51.148 400 either way, so clients see no change.
+            self._decide('move', instance, target_organization_id=getattr(target_org, 'pk', None))
+            # Moves are refused (51.148) even when decide() allows them: the
+            # stored secrets are bound to their organization and re-encrypting
+            # them for the target arrives with envelope encryption v3 (151.6).
+            # Same-organization values are accepted unchanged.
             from rest_framework.exceptions import ValidationError
             raise ValidationError({'organization': [
                 'Vault entries cannot be moved to another organization. Create the entry in the '
                 'target organization and delete the original.']})
+        _, decision = self._decide('edit', instance)
+        if not decision.allowed:
+            self._raise_refused(decision, instance)
+        # Secret fields are read-only in PasswordDetailSerializer, so REST
+        # never overwrites a secret (G-13 does not arise here).
         fields = list(serializer.validated_data.keys())
         rotated = bool({'password', 'otp_secret', 'license_key', 'secure_notes'} & set(fields))
         with transaction.atomic():
@@ -482,6 +545,9 @@ class PasswordViewSet(OrganizationScopedViewSet):
         self._require_key('vault_delete', 'deleting passwords')
         if not can_access_password(self.request.user, instance, 'vault_delete'):
             raise PermissionDenied('You do not have permission to delete this password.')
+        _, decision = self._decide('delete', instance)
+        if not decision.allowed:
+            self._raise_refused(decision, instance)
         with transaction.atomic():
             # Written first: the row (and its id) still exist; a failure
             # rolls the deletion back with it.
@@ -489,8 +555,44 @@ class PasswordViewSet(OrganizationScopedViewSet):
                                description=f"Password '{instance.title}' deleted via API")
             super().perform_destroy(instance)
 
+    def _disclose_fields(self, request, password, *, description, with_otp):
+        """Audit each disclosed field (password, license key, one-time code)
+        durably, spend the approval, then read them (117.50, 151.5 G-05):
+        nothing is decrypted before its audit row is written, and a failed
+        write or read discloses nothing."""
+        from vault.policy import AccessRequest
+        has_license = bool(password.license_key)
+        otp = with_otp and password.password_type == 'otp' and bool(password.otp_secret)
+        access = AccessRequest(user=request.user, request=request, channel='api', action='reveal_password',
+                               credential=password)
+        extra = {'scope_transition': True} if getattr(request, '_vault_read_scope_transition', False) else None
+
+        def read():
+            values = {'password': password.get_password()}
+            if has_license:
+                values['license_key'] = password.license_key
+            if otp:
+                values['otp_code'] = password.generate_otp()
+            return values
+
+        with transaction.atomic():
+            if has_license:
+                self._gate_field(request, password, 'reveal_license_key')
+                record_disclosure(request, password, action='reveal', channel='api', field='license_key',
+                                  description=f"License key of '{password.title}' revealed via API", extra=extra)
+            if otp:
+                self._gate_field(request, password, 'totp_code')
+                record_disclosure(request, password, action='read', channel='api', field='totp_code',
+                                  description=f"OTP generated for '{password.title}' via API", extra=extra)
+            return disclose(request, password, channel='api', field='password', description=description,
+                            reveal=read, access=access, extra=extra)
+
+    def _gate_field(self, request, password, action):
+        gate_reveal(request, password, channel='api', action=action)
+
     def retrieve(self, request, *args, **kwargs):
-        """Log password access on retrieve; ?reveal=true passes the reveal gate."""
+        """Metadata (audited, decide(action='view_metadata')); with
+        ?reveal=true the secrets, through the reveal gate and disclose()."""
         instance = self.get_object()
         revealing = request.query_params.get('reveal') == 'true'
         if revealing:
@@ -498,30 +600,41 @@ class PasswordViewSet(OrganizationScopedViewSet):
             if denial is not None:
                 return self._denied(instance, denial, 'reveal')
             try:
-                gate_reveal(request, instance)
+                gate_reveal(request, instance, channel='api')
             except RevealDenied as denial:
                 return self._denied(instance, denial, 'reveal')
-        # Log against the row's own org — with multi-org keys the active row
-        # may belong to a different client than the request's primary org.
+        else:
+            _, decision = self._decide('view_metadata', instance)
+            if not decision.allowed:
+                from vault.channel_access import refusal_body
+                return Response(refusal_body(decision, instance), status=decision.status)
         org = instance.organization
 
-        serializer = self.get_serializer(instance)
-        data = serializer.data
+        # The serializer never decrypts (151.5, G-05): secrets are masked
+        # unless disclose() has audited them and put them in the context.
         if revealing:
-            # Durable audit + approval use, atomically, before the secret
-            # leaves (117.10/117.20); no audit row, no secret.
             try:
-                disclose(request, instance, channel='api', field='password',
-                         description=f"Password '{instance.title}' revealed via API")
+                values = self._disclose_fields(request, instance, with_otp=True,
+                                               description=f"Password '{instance.title}' revealed via API")
+            except RevealDenied as denial:
+                return self._denied(instance, denial, 'reveal')
+            except DisclosureReadError:
+                return Response({'error': 'Failed to decrypt password'},
+                                status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             except DisclosureAuditError as e:
                 return no_store(Response({'error': str(e)}, status=e.status))
-            return no_store(Response(data))
+            serializer = self.get_serializer(instance, context={**self.get_serializer_context(),
+                                                                'revealed': values})
+            return no_store(Response(serializer.data))
+        serializer = self.get_serializer(instance)
+        data = serializer.data
         # A metadata read continues when the audit entry cannot be written;
         # the failure is reported (117.10).
         audit_or_report('credential_metadata_read', request=request, organization=org,
                         user=request.user, action='read', object_type='password',
                         object_id=instance.id, object_repr=instance.title,
-                        description=f"Password '{instance.title}' accessed via API")
+                        description=f"Password '{instance.title}' accessed via API",
+                        extra_data={'channel': 'api'})
         return Response(data)
 
     @action(detail=True, methods=['post'])
@@ -535,24 +648,23 @@ class PasswordViewSet(OrganizationScopedViewSet):
         if denial is not None:
             return self._denied(password, denial, 'reveal')
         try:
-            gate_reveal(request, password)
+            gate_reveal(request, password, channel='api')
         except RevealDenied as denial:
             return self._denied(password, denial, 'reveal')
 
-        # Durable audit + approval use, atomically, before the secret is
-        # decrypted (117.20, 117.50); no audit row, nothing decrypted.
         try:
-            plaintext = disclose(request, password, channel='api', field='password',
-                                 description=f"Password '{password.title}' revealed via API",
-                                 reveal=password.get_password)
+            values = self._disclose_fields(request, password, with_otp=False,
+                                           description=f"Password '{password.title}' revealed via API")
+        except RevealDenied as denial:
+            return self._denied(password, denial, 'reveal')
         except DisclosureReadError:
             return Response({'error': 'Failed to decrypt password'},
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         except DisclosureAuditError as e:
             return no_store(Response({'error': str(e)}, status=e.status))
-        body = {'password': plaintext}
-        if password.license_key:
-            body['license_key'] = password.license_key
+        body = {'password': values['password']}
+        if 'license_key' in values:
+            body['license_key'] = values['license_key']
         return no_store(Response(body))
 
     @action(detail=True, methods=['get'])
@@ -566,7 +678,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
         if denial is not None:
             return self._denied(password, denial, 'otp')
         try:
-            gate_reveal(request, password)
+            gate_reveal(request, password, channel='api', action='totp_code')
         except RevealDenied as denial:
             return self._denied(password, denial, 'otp')
 
@@ -575,17 +687,28 @@ class PasswordViewSet(OrganizationScopedViewSet):
                 {'error': 'Not an OTP entry'},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        if not password.otp_secret:
+            return Response({'error': 'OTP secret not configured'}, status=status.HTTP_400_BAD_REQUEST)
 
-        otp_code = password.generate_otp()
-        if not otp_code:
-            return Response(
-                {'error': 'OTP secret not configured'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        def generate():
+            code = password.generate_otp()
+            if not code:
+                raise ValueError('no code')
+            return code
 
+        # The audit row is written before the code is generated (117.50,
+        # 151.5 G-05); a code that cannot be generated rolls it back.
+        from vault.policy import AccessRequest
+        access = AccessRequest(user=request.user, request=request, channel='api', action='totp_code',
+                               credential=password)
         try:
-            record_disclosure(request, password, action='read', channel='api', field='totp_code',
-                              description=f"OTP generated for '{password.title}' via API")
+            otp_code = disclose(request, password, action='read', consume=False, channel='api',
+                                field='totp_code', description=f"OTP generated for '{password.title}' via API",
+                                reveal=generate, access=access)
+        except RevealDenied as denial:
+            return self._denied(password, denial, 'otp')
+        except DisclosureReadError:
+            return Response({'error': 'OTP secret not configured'}, status=status.HTTP_400_BAD_REQUEST)
         except DisclosureAuditError as e:
             return no_store(Response({'error': str(e)}, status=e.status))
         return no_store(Response({'otp': otp_code}))

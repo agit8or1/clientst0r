@@ -1123,3 +1123,10 @@ if _LOCAL_APPS_DIR.is_dir():
 STRICT_PROXY_HEADERS = os.getenv('STRICT_PROXY_HEADERS', 'False').lower() == 'true'
 TRUSTED_PROXY_CIDRS = [value.strip() for value in os.getenv(
     'TRUSTED_PROXY_CIDRS', '127.0.0.1/32,::1/128').split(',') if value.strip()]
+
+# 151.5 (WP-02b): API keys whose resource scope gives the Password vault 'read'
+# only no longer reveal secrets (reveal needs 'write'). Controlled migration
+# path: set an ISO date (e.g. 2027-01-31) and such keys keep revealing until
+# then, each use audited; administrators see the affected keys in System
+# warnings. Empty (default) = refused now.
+VAULT_API_READ_SCOPE_REVEAL_UNTIL = os.environ.get('VAULT_API_READ_SCOPE_REVEAL_UNTIL', '')

@@ -32,8 +32,12 @@ from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_
 # ---------------------------------------------------------------------------
 
 
+TOKEN_ISSUE_RATE = '10/h'
+
+
 @login_required
 @require_http_methods(['POST'])
+@ratelimit(group='vault.extension_token_issue', key='user', rate=TOKEN_ISSUE_RATE, method='POST', block=True)
 def token_issue(request):
     """
     Issue a new browser-extension auth token for the current user.
@@ -41,12 +45,25 @@ def token_issue(request):
     POST body (JSON or form-encoded):
       * label (str, optional) — user-friendly label
       * organization_id (int, optional) — pin to a specific org
-      * ttl_days (int, optional) — override default TTL (capped at 365)
+      * ttl_days (int, optional) — override default TTL (capped at 90)
+
+    Since 151.5 (INVENTORY G-08) issuing needs a fresh identity confirmation
+    in this session (step-up, `vault:confirm_identity`), the
+    `vault_extension_use` permission (in the pinned customer, or in at least
+    one customer), a customer the user may select for a pin, and is limited
+    to 10 per hour; the audit row is written durably with the token (no
+    audit row, no token). The token records whether the session was
+    verified with a second factor (`mfa_verified`).
 
     Returns the token string in the response body — the **only** time the
     server will ever surface the secret. If the user loses it, they revoke
     and reissue.
     """
+    from django.db import transaction
+    from django.urls import reverse
+    from .disclosure import step_up_satisfied
+    from .permissions import CODE_STEP_UP_REQUIRED
+
     payload = _parse_body(request)
     label = (payload.get('label') or '')[:120]
     org_id = payload.get('organization_id') or None
@@ -56,7 +73,7 @@ def token_issue(request):
     except (TypeError, ValueError):
         ttl_days = None
     if ttl_days is not None:
-        ttl_days = max(1, min(ttl_days, 365))
+        ttl_days = max(1, min(ttl_days, WebExtensionAuthToken.MAX_TTL_DAYS))
 
     organization = None
     if org_id:
@@ -67,34 +84,55 @@ def token_issue(request):
             return JsonResponse({'error': 'Invalid organization_id.'}, status=400)
         if not _user_has_org_access(request.user, organization):
             return JsonResponse({'error': 'Forbidden.'}, status=403)
+    if not _has_extension_permission(request.user, organization, 'vault_extension_use'):
+        return JsonResponse({'error': 'Extension use permission required.', 'code': 'permission_denied'},
+                            status=403)
+    if not step_up_satisfied(request):
+        return no_store(JsonResponse({
+            'error': 'Confirm your identity (password and authenticator code, or a passkey) '
+                     'before issuing an extension token.',
+            'code': CODE_STEP_UP_REQUIRED, 'step_up_required': True,
+            'web_path': reverse('vault:confirm_identity'),
+        }, status=403))
 
-    token_str, row = WebExtensionAuthToken.issue(
-        user=request.user,
-        organization=organization,
-        label=label,
-        ttl_days=ttl_days,
-    )
+    is_verified = getattr(request.user, 'is_verified', None)
+    mfa_verified = bool(callable(is_verified) and is_verified())
+    from audit.guard import AuditUnavailable, require_audit
+    try:
+        with transaction.atomic():
+            token_str, row = WebExtensionAuthToken.issue(
+                user=request.user,
+                organization=organization,
+                label=label,
+                ttl_days=ttl_days,
+                mfa_verified=mfa_verified,
+            )
+            require_audit(
+                'vault_extension_token_issue', request=request,
+                user=request.user,
+                action='create',
+                organization=organization,
+                object_type='vault.WebExtensionAuthToken',
+                object_id=row.pk,
+                object_repr=row.label or 'extension token',
+                description='Issued browser-extension auth token',
+                extra_data={'event': 'vault_extension_token_issue', 'channel': 'web',
+                            'mfa_verified': mfa_verified,
+                            'ttl_days': ttl_days or WebExtensionAuthToken.DEFAULT_TTL_DAYS},
+            )
+    except AuditUnavailable:
+        return no_store(JsonResponse({'error': 'The token could not be recorded, so it was not issued. '
+                                               'Try again shortly.', 'code': 'audit_unavailable'}, status=503))
 
-    AuditLog.log(
-        user=request.user,
-        action='create',
-        organization=organization,
-        object_type='vault.WebExtensionAuthToken',
-        object_id=row.pk,
-        object_repr=row.label or 'extension token',
-        description='Issued browser-extension auth token',
-        ip_address=get_client_ip(request),
-        user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
-    )
-
-    return JsonResponse({
+    return no_store(JsonResponse({
         'id': row.pk,
         'token': token_str,
         'label': row.label,
         'organization_id': row.organization_id,
         'expires_at': row.expires_at.isoformat() if row.expires_at else None,
         'created_at': row.created_at.isoformat(),
-    }, status=201)
+        'mfa_verified': row.mfa_verified,
+    }, status=201))
 
 
 @login_required
@@ -136,7 +174,7 @@ def token_revoke(request, pk):
     if row.user_id != request.user.pk and not request.user.is_superuser:
         return JsonResponse({'error': 'Forbidden.'}, status=403)
     if row.revoked_at is None:
-        row.revoke()
+        row.revoke(reason='user' if row.user_id == request.user.pk else 'administrator')
         AuditLog.log(
             user=request.user,
             action='delete',
@@ -165,70 +203,92 @@ def _parse_body(request):
     return request.POST.dict() if request.method == 'POST' else {}
 
 
+def _is_msp_staff(user):
+    return hasattr(user, 'profile') and getattr(user.profile, 'is_staff_user', lambda: False)()
+
+
 def _user_has_org_access(user, organization):
-    """True if the user is a superuser or has an active membership in `organization`."""
+    """May `user` pin a token to `organization`? Superusers: any customer.
+    MSP staff: the customers they may select (navigable_org_ids, 151.5 G-07;
+    before, any customer). Others: an active membership."""
     if user.is_superuser:
         return True
-    if hasattr(user, 'profile') and getattr(user.profile, 'is_staff_user', lambda: False)():
-        return True
+    if _is_msp_staff(user):
+        from accounts.permission_utils import navigable_org_ids
+        reach = navigable_org_ids(user)
+        return reach is None or organization.pk in reach
     return user.memberships.filter(organization=organization, is_active=True).exists()
 
 
 def _has_extension_permission(user, organization, attr_name):
     """
-    Check whether `user` has the given extension permission within `organization`.
+    Does `user` hold the extension permission `attr_name`
+    ('vault_extension_use', 'vault_extension_offline_cache') in
+    `organization` (an Organization, its pk, or None for "in at least one
+    customer")?
 
-    Superusers and staff-flagged users always pass. Otherwise the user's
-    Membership in `organization` must resolve to a RoleTemplate (or simple
-    role fallback) where `attr_name` is True.
-
-    Permission attrs are: 'vault_extension_use', 'vault_extension_offline_cache'.
+    151.5 (INVENTORY G-07): the per-customer permission decides for
+    everyone (accounts.permission_utils, the same rule as every other vault
+    permission). Superusers and MSP staff no longer pass unconditionally;
+    MSP staff hold it through their role like any other permission.
     """
-    if user.is_superuser:
-        return True
-    if hasattr(user, 'profile') and getattr(user.profile, 'is_staff_user', lambda: False)():
-        return True
+    from accounts.permission_utils import orgs_with_perm, user_has_org_perm
     if organization is None:
-        return False
-    membership = user.memberships.filter(
-        organization=organization, is_active=True,
-    ).select_related('role_template').first()
-    if membership is None:
-        return False
-    perms = membership.get_permissions()
-    return bool(getattr(perms, attr_name, False))
+        allowed = orgs_with_perm(user, attr_name)
+        return allowed is None or bool(allowed)
+    return user_has_org_perm(user, getattr(organization, 'pk', organization), attr_name)
 
 
-def _visible_password_qs(user, organization):
+def _visible_password_qs(user, organization, attr_name='vault_extension_use'):
     """
     QuerySet of Password rows visible to `user` in `organization`. The
     extension never sees personal-vault entries; those are session-scoped
-    only. When organization is None the caller is in global view.
+    only. When organization is None the caller is in global view (MSP staff
+    and superusers only).
 
     Rows are further narrowed to customers where the user's role grants
     `vault_view` — `vault_extension_use` lets the extension talk to the
-    vault, it does not by itself grant sight of a customer's passwords.
+    vault, it does not by itself grant sight of a customer's passwords — and,
+    in global view, to customers where the user holds `attr_name` (151.5).
     """
     if organization is None:
-        if user.is_superuser:
-            qs = Password.objects.filter(is_personal=False)
-        # Staff users without a chosen org -> all orgs they can see
-        elif hasattr(user, 'profile') and getattr(user.profile, 'is_staff_user', lambda: False)():
-            qs = Password.objects.filter(is_personal=False)
-        else:
+        if not (user.is_superuser or _is_msp_staff(user)):
             # Org users without an org pinned -> nothing
             return Password.objects.none()
-    else:
-        qs = Password.objects.filter(
-            organization=organization, is_personal=False,
-        )
+        qs = filter_by_org_perm(Password.objects.filter(is_personal=False), user, 'vault_view')
+        org_ids = qs.order_by().values_list('organization_id', flat=True).distinct()
+        allowed = [o for o in org_ids if _has_extension_permission(user, o, attr_name)]
+        return qs.filter(organization_id__in=allowed)
+    qs = Password.objects.filter(organization=organization, is_personal=False)
     return filter_by_org_perm(qs, user, 'vault_view')
 
 
-def _gate(request, password, event):
-    """Run the shared reveal gate; return an error response if it refuses."""
+def _listable(request, qs):
+    """`qs` without the customers decide(action='list') refuses on the
+    extension channel now (lockdown, suspension, identity)."""
+    from .channel_access import filter_listable
+    return filter_listable(request, 'extension', qs)
+
+
+def _credential_permission_denied(request, password):
+    """403 unless the user holds vault_extension_use in the entry's own
+    customer (151.5: the token's org context alone is not enough)."""
+    if _has_extension_permission(request.user, password.organization_id, 'vault_extension_use'):
+        return None
+    return JsonResponse({'error': 'Extension use permission required.'}, status=403)
+
+
+def _access(request, password, action):
+    from .policy import AccessRequest
+    return AccessRequest(user=request.user, request=request, channel='extension', action=action,
+                         credential=password)
+
+
+def _gate(request, password, event, action='reveal_password'):
+    """Run the shared reveal gate (vault.policy.decide() on the extension
+    channel); return an error response if it refuses."""
     try:
-        gate_reveal(request, password)
+        gate_reveal(request, password, channel='extension', action=action)
     except RevealDenied as denial:
         AuditLog.log(
             user=request.user,
@@ -240,7 +300,8 @@ def _gate(request, password, event):
             description=f'{event} blocked — {denial.detail}',
             ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
-            extra_data={'event': event, 'blocked_reason': denial.detail},
+            extra_data={'event': event, 'blocked_reason': denial.detail, 'code': denial.code,
+                        'channel': 'extension'},
             success=False,
         )
         # Stable `code` for the extension (117.93); legacy flags kept.
@@ -293,15 +354,17 @@ def autofill(request):
     if not target_host:
         return JsonResponse({'error': 'Could not parse url.'}, status=400)
 
-    qs = _visible_password_qs(request.user, organization)
+    from .channel_access import hosts_match
+    qs = _listable(request, _visible_password_qs(request.user, organization))
     matches = []
-    # Match by host suffix — exact host or any subdomain match.
+    # 151.5 (G-10): exact host or the same registrable domain
+    # (`login.example.com` and `www.example.com` match a credential stored for
+    # `example.com`); a bare suffix such as `com` or `co.uk` matches nothing.
     for pw in qs.exclude(url='')[:500]:
         pw_host = _host_from_url(pw.url)
         if not pw_host:
             continue
-        if pw_host == target_host or target_host.endswith('.' + pw_host) \
-                or pw_host.endswith('.' + target_host):
+        if hosts_match(pw_host, target_host):
             matches.append({
                 'id': pw.pk,
                 'title': pw.title,
@@ -325,17 +388,18 @@ def autofill(request):
                     'match_count': len(matches)},
     )
 
-    return JsonResponse({
+    return no_store(JsonResponse({
         'host': target_host,
         'matches': matches,
         'count': len(matches),
-    })
+    }))
 
 
 # CSRF-exempt: bearer token from the Authorization header only (extension_auth.resolve_extension_token); session cookies are never used, so CSRF does not apply.
 @csrf_exempt
 @require_http_methods(['GET'])
 @extension_auth_required
+@ratelimit(group='vault.extension_sync', key='user', rate='120/h', method='GET', block=True)
 def bulk_sync(request):
     """
     Bulk-sync the user's visible passwords as encrypted blobs for offline cache.
@@ -360,7 +424,8 @@ def bulk_sync(request):
     except (TypeError, ValueError):
         limit = 100
     cursor = request.GET.get('cursor')
-    qs = _visible_password_qs(request.user, organization).order_by('id')
+    qs = _listable(request, _visible_password_qs(request.user, organization,
+                                                  'vault_extension_offline_cache')).order_by('id')
     if cursor:
         try:
             qs = qs.filter(id__gt=int(cursor))
@@ -380,18 +445,36 @@ def bulk_sync(request):
     from .access_rules import ONLINE_ONLY_MESSAGE, online_only_ids
     online_only = online_only_ids(Password.objects.filter(pk__in=[pw.pk for pw in rows]), request.user)
 
-    AuditLog.log(
-        user=request.user,
-        action='read',
-        organization=organization,
-        object_type='vault.Password',
-        object_id=None,
-        description=f'vault_extension_sync — count={len(rows)}, online_only={len(online_only)}',
-        ip_address=get_client_ip(request),
-        user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
-        extra_data={'event': 'vault_extension_sync', 'count': len(rows),
-                    'online_only': len(online_only)},
-    )
+    # Entries whose classification policy forbids bulk export or the offline
+    # cache (151.5, decide()'s channel policy for `bulk_sync`) carry no
+    # ciphertext either.
+    from .classification import resolve_policy
+    for pw in rows:
+        policy = resolve_policy(pw)
+        if not (policy.bulk_export_allowed and policy.offline_cache_allowed):
+            online_only.add(pw.pk)
+
+    # 151.5 (G-09): the export is audited durably before it is sent: no audit
+    # row, no ciphertext (503).
+    from audit.guard import AuditUnavailable, require_audit
+    try:
+        require_audit(
+            'vault_extension_sync', request=request,
+            user=request.user,
+            action='read',
+            organization=organization,
+            object_type='vault.Password',
+            object_id=None,
+            description=f'vault_extension_sync — count={len(rows)}, online_only={len(online_only)}',
+            ip_address=get_client_ip(request),
+            user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
+            extra_data={'event': 'vault_extension_sync', 'count': len(rows),
+                        'online_only': len(online_only), 'channel': 'extension',
+                        'ids': [pw.pk for pw in rows][:500]},
+        )
+    except AuditUnavailable:
+        return no_store(JsonResponse({'error': 'This sync could not be recorded, so nothing was sent. '
+                                               'Try again shortly.', 'code': 'audit_unavailable'}, status=503))
 
     # Entries the user may not reveal (no vault_view_password there) carry no
     # ciphertext either, the same as online-only entries. One lookup for the
@@ -421,7 +504,7 @@ def bulk_sync(request):
             'updated_at': pw.updated_at.isoformat() if pw.updated_at else None,
         }
 
-    return JsonResponse({
+    return no_store(JsonResponse({
         'count': len(rows),
         'next_cursor': next_cursor,
         'has_more': has_more,
@@ -430,7 +513,7 @@ def bulk_sync(request):
         # secret of any entry marked online_only.
         'cache_policy': 'replace',
         'passwords': [row(pw) for pw in rows],
-    })
+    }))
 
 
 # ---------------------------------------------------------------------------
@@ -442,6 +525,8 @@ def bulk_sync(request):
 @csrf_exempt
 @require_http_methods(['GET'])
 @extension_auth_required
+# 151.5 (G-03): the one-time-code limit (100/hour per user); it had none.
+@ratelimit(group='vault.totp', key='user', rate='100/h', method='GET', block=True)
 def totp_code(request, pk):
     """
     Return the current TOTP code for the password's stored otp_secret.
@@ -461,7 +546,8 @@ def totp_code(request, pk):
     except Password.DoesNotExist:
         return JsonResponse({'error': 'Password not found.'}, status=404)
 
-    denied = _gate(request, password, 'vault_extension_totp')
+    denied = _credential_permission_denied(request, password) or _gate(
+        request, password, 'vault_extension_totp', action='totp_code')
     if denied is not None:
         return denied
 
@@ -475,7 +561,10 @@ def totp_code(request, pk):
         otp_data = disclose(request, password, action='read', consume=False, channel='extension',
                             field='totp_code', description=f'vault_extension_totp — {password.title}',
                             extra={'event': 'vault_extension_totp'},
-                            reveal=lambda: _otp_or_raise(password))
+                            reveal=lambda: _otp_or_raise(password),
+                            access=_access(request, password, 'totp_code'))
+    except RevealDenied as denial:
+        return no_store(JsonResponse(denial_body(denial, password), status=denial.status))
     except DisclosureReadError as e:
         msg = e.original.message if isinstance(e.original, OtpUnavailable) else 'TOTP error.'
         return JsonResponse({'error': msg}, status=400)
@@ -520,7 +609,8 @@ def reveal(request, pk):
     except Password.DoesNotExist:
         return JsonResponse({'error': 'Password not found.'}, status=404)
 
-    denied = _gate(request, password, 'vault_extension_reveal')
+    denied = _credential_permission_denied(request, password) or _gate(
+        request, password, 'vault_extension_reveal')
     if denied is not None:
         return denied
 
@@ -532,7 +622,10 @@ def reveal(request, pk):
         plaintext = disclose(request, password, channel='extension', field='password',
                              description=f'vault_extension_reveal — {password.title}',
                              extra={'event': 'vault_extension_reveal'},
-                             reveal=password.get_password)
+                             reveal=password.get_password,
+                             access=_access(request, password, 'reveal_password'))
+    except RevealDenied as denial:
+        return no_store(JsonResponse(denial_body(denial, password), status=denial.status))
     except DisclosureReadError as e:
         AuditLog.log(
             user=request.user,

@@ -60,7 +60,7 @@ Body (form-encoded or JSON):
 |-------------------|---------|----------|----------------------------------------------------|
 | `label`           | string  | no       | "Chrome on Mac" — UX hint to identify the install. |
 | `organization_id` | int     | no       | Pin the token to a single org.                     |
-| `ttl_days`        | int     | no       | TTL override; default 30, capped at 365.           |
+| `ttl_days`        | int     | no       | TTL override; default 30, capped at 90 (365 before 151.5; existing tokens keep their expiry). |
 
 Returns 201:
 
@@ -82,7 +82,23 @@ v3.17.607 the server stores only an HMAC-SHA256 hash of the token (keyed by
 does not yield a working token. Tokens issued before that release were
 converted in place and keep working.
 
-Audit-logs as `create` on `vault.WebExtensionAuthToken`.
+Audit-logs as `create` on `vault.WebExtensionAuthToken`, durably: when the audit row
+cannot be written no token is issued (503, `code: audit_unavailable`).
+
+Since 151.5 issuing also needs:
+
+* a fresh identity confirmation in the same session (password and authenticator code, or a
+  passkey, at `/vault/confirm-identity/`); otherwise 403 with `code: step_up_required` and
+  `web_path`;
+* the `vault_extension_use` permission in the pinned customer (unpinned: in at least one
+  customer); a pin must be a customer the user may select (MSP staff: their client reach);
+* at most 10 tokens per hour per user (403 when exceeded).
+
+The response adds `mfa_verified`: whether the session was verified with a second factor.
+Credentials whose security policy requires MFA are refused to tokens without it.
+
+Tokens are revoked automatically when their user's password changes or a second factor is
+removed or replaced (`revoked_reason` `password_changed` / `two_factor_reset`).
 
 ### Token list
 
@@ -186,13 +202,15 @@ Query params:
 | `url` | yes      | The page URL the extension wants to autofill on. |
 
 Match logic: parse the host (lowercase, sans port) and match against
-`Password.url`'s host. Match passes when:
+`Password.url`'s host. Match passes when (since 151.5):
 
 * hosts are equal, OR
-* the target host is a subdomain of a stored password's host
-  (`login.example.com` matches a credential stored for `example.com`), OR
-* a stored password's host is a subdomain of the target host (rare —
-  user typed the bare domain into the page).
+* both hosts have the same registrable domain (`login.example.com` and
+  `www.example.com` match a credential stored for `example.com`;
+  `shop.example.co.uk` and `example.co.uk` match each other).
+
+A bare public suffix (`com`, `co.uk`) or an IP address matches only itself, so
+a page on `https://com/` no longer lists every `.com` credential.
 
 Capped at 50 returned matches / 500 inspected rows. Personal-vault entries
 (`is_personal=True`) are excluded.
@@ -259,10 +277,16 @@ server-side ciphertext (encrypted with the install's `APP_MASTER_KEY`), so no
 client can decrypt it today. A client-side key design for an offline cache is
 planned but not built; treat this endpoint as reserved.
 
+Since 151.5 each sync page is audited durably before it is sent (no audit row, no data:
+503 `audit_unavailable`), the response is `Cache-Control: no-store`, the endpoint is limited
+to 120 calls per hour per user, and entries whose classification policy forbids bulk
+export or the offline cache are sent `online_only` without ciphertext.
+
 Errors:
 
 * `400` — invalid `cursor` value.
-* `403` — RoleTemplate is missing `vault_extension_offline_cache`.
+* `403` — RoleTemplate is missing `vault_extension_offline_cache`, or the hourly limit was reached.
+* `503` — the sync could not be audited.
 
 ### `GET /vault/api/extension/<pk>/totp/`
 
@@ -282,7 +306,8 @@ Response:
 Errors:
 
 * `400` — password has no TOTP secret configured (or the stored secret is malformed).
-* `403` — missing `vault_extension_use`.
+* `403` — missing `vault_extension_use`, a refusal with a `code` (below), or more than 100
+  codes in an hour (since 151.5).
 * `404` — password not visible to caller in current org.
 
 ### `POST /vault/api/extension/<pk>/reveal/`
@@ -321,9 +346,19 @@ carries a stable `code`. Clients branch on `code`, never on the message text.
 | `code` | Meaning | Extra fields |
 |---|---|---|
 | `step_up_required` | An access rule requires confirming identity in a browser session. Bearer clients (extension, API key, mobile app) can never satisfy it; tell the user to reveal the entry in the web app. | `step_up_required: true`, `web_path` (the entry's page, relative to the server URL) |
-| `approval_required` | The entry needs an approved reveal request first. | `requires_approval: true` (mobile: HTTP 202 with `request_url`) |
-| `policy_unavailable` | The access policy could not be evaluated (fails closed). | — |
+| `approval_required` | The entry needs an approved reveal request first. | `requires_approval: true` (mobile: `request_url`; HTTP 403 since 151.5, 202 before) |
+| `policy_unavailable` | The access policy could not be evaluated (fails closed). HTTP 503. | — |
 | `reveal_denied` | Any other refusal (permission, access rule). | — |
+| `permission_denied` | A non-reveal action (list, edit, move, delete) is not permitted. | — |
+| `lockdown_active` | An emergency vault lockdown covers this request (151.2). HTTP 423. | — |
+| `vault_suspended` | Vault access of this account is suspended pending review. HTTP 429. | — |
+| `mfa_required` | The entry's policy needs a second-factor-verified sign-in (bearer tokens: issued from one). | — |
+| `hardware_key_required` | The entry's policy needs a step-up with an approved security key. | — |
+| `reason_required` / `ticket_required` | The entry's policy needs a reason or a ticket. | — |
+| `channel_not_allowed` | The entry's policy forbids this channel. | — |
+| `api_scope_write_required` | REST only (151.5): the API key's Password vault access is read-only; revealing needs `write`. The key keeps working for everything else. | — |
+
+Codes are only ever added, never renamed.
 
 The message is in `error` (mobile: `detail`). The browser extension shows a
 plain message and an "Open in web app" link for `step_up_required` and
@@ -443,8 +478,9 @@ Simple-role fallback (when `Membership.role_template` is null):
 | Editor    | True   | False            |
 | Read-Only | False  | False            |
 
-Superusers and `is_staff_user()` users always pass — the gate only
-applies to ordinary org members.
+Since 151.5 the permission is checked in the credential's own customer for everyone:
+superusers hold every permission, MSP staff hold it through their role like any other
+vault permission (before, every MSP staff user passed unconditionally).
 
 ---
 

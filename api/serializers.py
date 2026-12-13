@@ -167,35 +167,33 @@ class PasswordDetailSerializer(OrganizationScopedSerializerMixin):
         ]
         read_only_fields = ['id', 'password', 'otp_code', 'license_key', 'created_at', 'updated_at']
 
-    def _revealing(self):
-        """True only for GET /api/passwords/<id>/?reveal=true, which
-        PasswordViewSet.retrieve has already passed through the reveal gate.
-        Create/update responses never carry secrets."""
-        request = self.context.get('request')
-        view = self.context.get('view')
-        return bool(
-            request and view is not None
-            and getattr(view, 'action', None) == 'retrieve'
-            and request.query_params.get('reveal') == 'true'
-        )
+    def _revealed(self):
+        """The values PasswordViewSet put in the context after disclose()
+        audited them (151.5, INVENTORY G-05). The serializer itself never
+        decrypts: without them every secret is masked, so a response can only
+        carry what was audited first. Create/update responses never carry
+        secrets."""
+        revealed = self.context.get('revealed')
+        return revealed if isinstance(revealed, dict) else None
 
     def get_password(self, obj):
-        """Only return password if explicitly requested with reveal=true."""
-        if self._revealing():
-            return obj.get_password()
+        revealed = self._revealed()
+        if revealed is not None and 'password' in revealed:
+            return revealed['password']
         return '**********'
 
     def get_license_key(self, obj):
-        """Software license key, under the same rule as the password:
-        masked unless the request passed the reveal gate."""
+        """Software license key, under the same rule as the password."""
+        revealed = self._revealed()
+        if revealed is not None and 'license_key' in revealed:
+            return revealed['license_key']
         if not obj.license_key:
             return None
-        if self._revealing():
-            return obj.license_key
         return '**********'
 
     def get_otp_code(self, obj):
-        """Current OTP code, under the same rule as the password."""
-        if obj.password_type == 'otp' and self._revealing():
-            return obj.generate_otp()
+        """Current OTP code, only when it was disclosed (audited) first."""
+        revealed = self._revealed()
+        if revealed is not None:
+            return revealed.get('otp_code')
         return None
