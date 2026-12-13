@@ -148,6 +148,11 @@ DECORATORS = {
     'threat_exposure.access:require_install_perm.<locals>.decorator.<locals>.wrapped': {
         'auth': SESSION, 'perm_vars': ('perm',), 'gate': 'Threat & Exposure module switch',
         'boundary': 'permission for every customer, or superuser'},
+    # 119.2 threat intelligence pages: module + "Threat intelligence" (and the area's switch) on, else 404;
+    # perm at one customer or more; every row is limited to request.threat_org_ids.
+    'threat_exposure.access:require_intel_perm.<locals>.decorator.<locals>.wrapped': {
+        'auth': SESSION, 'perm_vars': ('perm',), 'gate': 'Threat & Exposure + Threat intelligence switches',
+        'boundary': 'customers where the user holds the permission (request.threat_org_ids)'},
     # 118.19 MSP-wide dashboard: module and dashboard switches, threat_view_global_dashboard at a customer;
     # every row is limited to the customers holding it (the export also to threat_export).
     'threat_exposure.views_dashboard:require_dashboard.<locals>.wrapped': {
