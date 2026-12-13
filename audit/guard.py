@@ -273,11 +273,17 @@ def audited_export(operation, object_type='export'):
                             and is_export_response(response):
                         _record_export(request, operation, object_type, response, kwargs)
             except AuditUnavailable:
-                if response is not None and hasattr(response, 'close'):
-                    try:
-                        response.close()  # never stream the refused file
-                    except Exception:  # pragma: no cover
-                        pass
+                if response is not None:
+                    # Never stream the refused file: release its open file or iterator. Not
+                    # response.close(), which sends request_finished mid-request and makes
+                    # Django close this request's database connection.
+                    for closer in list(getattr(response, '_resource_closers', ())):
+                        try:
+                            closer()
+                        except Exception:  # pragma: no cover
+                            pass
+                    if hasattr(response, '_resource_closers'):
+                        response._resource_closers.clear()
                 return unavailable_response(request)
             return response
         wrapped.audited_export = operation
