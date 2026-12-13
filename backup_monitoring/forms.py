@@ -3,14 +3,22 @@ from django.utils import timezone
 
 from vault.secret_fields import SECRET_PLACEHOLDER
 
+from core.credential_destination import DestinationBoundSecretsMixin
 from integrations.forms import ProviderScreenMixin
 
 from .models import (BackupAlertPolicy, BackupConnection, ProtectedSystem, RestoreTest)
 from .providers import is_push_provider
 
 
-class BackupConnectionForm(ProviderScreenMixin, forms.ModelForm):
+class BackupConnectionForm(ProviderScreenMixin, DestinationBoundSecretsMixin, forms.ModelForm):
     provider_field = 'provider'
+    # 51.149: a changed server address needs the stored secret entered again.
+    DESTINATION_FIELDS = ('base_url',)
+
+    def destination_secret_fields(self, cleaned_data):
+        from .providers import CREDENTIAL_FIELDS
+        needed = CREDENTIAL_FIELDS.get(cleaned_data.get('provider'), ('api_token',))
+        return {f: f for f in needed if f in self.fields and f != 'username'}
 
     api_token = forms.CharField(
         required=False, widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'off'}),
@@ -80,6 +88,7 @@ class BackupConnectionForm(ProviderScreenMixin, forms.ModelForm):
                             and not self.fields['allow_private_address'].disabled
                             else '')
                     self.add_error('base_url', f'This address is not allowed ({exc}).{hint}')
+            self._refuse_stored_secrets_at_new_destination(data)
             from .providers import CREDENTIAL_FIELDS
             needed = CREDENTIAL_FIELDS.get(provider, ('api_token',))
             stored = (self.instance.get_credentials() or {}) if self.instance.pk else {}

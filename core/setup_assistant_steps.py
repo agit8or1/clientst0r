@@ -615,6 +615,10 @@ class MailStep(SetupStep):
             raise StepError(error)
         ss.updated_by = user
         ss.save()
+        if request is not None:
+            from core.credential_destination import audit_destination_change
+            audit_destination_change(request, ss, getattr(ss, 'smtp_destination_changes', None),
+                                     'core.SystemSetting', organization=None)
         # Names only: "smtp password" says it changed, never what to.
         return f'Saved {_names(changed)}'
 

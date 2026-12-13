@@ -29,6 +29,8 @@ from .ownership import (OwnershipError, can_manage_platform, can_sync_platform, 
                         owner_choices)
 import logging
 from core.client_ip import get_client_ip
+from core.credential_destination import (audit_destination_change, destination_changes,
+                                     secrets_to_reenter, REENTER_MESSAGE)
 from audit.guard import audited_change
 
 logger = logging.getLogger('integrations')
@@ -467,6 +469,8 @@ def integration_edit(request, pk):
         if form.is_valid():
             try:
                 connection = form.save()
+                audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
+                                         'integrations.PSAConnection')
                 messages.success(request, f"Connection '{connection.name}' updated successfully.")
                 return redirect('integrations:integration_detail', pk=connection.pk)
             except EncryptionError as e:
@@ -947,6 +951,8 @@ def rmm_edit(request, pk):
         if form.is_valid():
             try:
                 connection = form.save()
+                audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
+                                         'integrations.RMMConnection')
                 if connection.is_active != was_active:
                     _audit_rmm(request, connection, 'update',
                                f'{"Enabled" if connection.is_active else "Disabled"} RMM connection '
@@ -2172,6 +2178,8 @@ def unifi_edit(request, pk):
         form = UnifiConnectionForm(request.POST, instance=connection, organization=org)
         if form.is_valid():
             form.save()
+            audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
+                                     'integrations.UnifiConnection')
             messages.success(request, f"UniFi connection '{connection.name}' updated.")
             return redirect('integrations:unifi_detail', pk=connection.pk)
     else:
@@ -3019,6 +3027,8 @@ def omada_edit(request, pk):
         form = OmadaConnectionForm(request.POST, instance=connection, organization=org)
         if form.is_valid():
             form.save()
+            audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
+                                     'integrations.OmadaConnection')
             messages.success(request, f"Omada connection '{connection.name}' updated.")
             return redirect('integrations:omada_detail', pk=connection.pk)
     else:
@@ -3200,6 +3210,8 @@ def grandstream_edit(request, pk):
         form = GrandstreamConnectionForm(request.POST, instance=connection, organization=org)
         if form.is_valid():
             form.save()
+            audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
+                                     'integrations.GrandstreamConnection')
             messages.success(request, f"Grandstream connection '{connection.name}' updated.")
             return redirect('integrations:grandstream_detail', pk=connection.pk)
     else:
@@ -3381,6 +3393,8 @@ def m365_edit(request, pk):
         form = M365ConnectionForm(request.POST, instance=connection, organization=org)
         if form.is_valid():
             form.save()
+            audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
+                                     'integrations.M365Connection')
             messages.success(request, f"M365 connection '{connection.name}' updated.")
             return redirect('integrations:m365_detail', pk=connection.pk)
     else:
@@ -3956,6 +3970,16 @@ def _distributor_form(request, pk, spec=None):
         if spec.uses('country') and country and not (len(country) == 2 and country.isalpha()):
             messages.error(request, 'Country code: use the two-letter code (for example US).')
             return redirect_to_current_path(request)
+        # 51.149: stored credentials are only sent to the address they were
+        # saved for; a new address needs the client secret entered again.
+        moved = {}
+        if item is not None and spec.uses('base_url'):
+            moved = destination_changes({'base_url': item.base_url}, {'base_url': base_url})
+            stored_creds = item.get_credentials() or {}
+            if secrets_to_reenter(moved, {'client_secret': client_secret},
+                                  {'client_secret': bool(stored_creds.get('client_secret'))}):
+                messages.error(request, f'Client secret: {REENTER_MESSAGE}')
+                return redirect_to_current_path(request)
 
         # Blank owner = platform-owned (data is assigned by mapping). Moving
         # an existing connection between a customer and the platform goes
@@ -4016,6 +4040,7 @@ def _distributor_form(request, pk, spec=None):
             description=f'{"Updated" if pk else "Created"} distributor connection {item.name} ({provider_type})',
             path=request.path,
         )
+        audit_destination_change(request, item, moved, 'integrations.DistributorConnection', organization=org)
         issued = getattr(item, 'issued_webhook_token', None)
         if issued:
             # Render instead of redirecting so the new URL is shown exactly
