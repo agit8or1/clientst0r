@@ -39,11 +39,12 @@ BUILTIN_SOURCES = (
          category='Core vulnerability', recommended=True),
     _src('nvd', 'NIST National Vulnerability Database (CVE API 2.0)', 'vuln_catalog',
          'https://services.nvd.nist.gov/rest/json/cves/2.0', owner='119.6', supplies=('advisory',),
-         trust='authoritative', priority=20, interval=120, rate=10, auth='api_key',
+         trust='authoritative', priority=20, interval=120, rate=None, auth='api_key',
          terms='https://nvd.nist.gov/developers/terms-of-use', licence='NVD terms of use',
          attribution=NVD_NOTICE, category='Core vulnerability', recommended=True,
-         note='Optional free API key raises the limit from 5 to 50 requests per 30 seconds. The header name is '
-              'not verified on the official page yet (119.6 checks it).'),
+         note='Optional free API key (sent in the apiKey header, checked 2026-12-13) raises the limit from 5 to 50 '
+              'requests per 30 seconds; the fetcher paces itself to the limit that applies (leave the rate limit '
+              'empty; a value only lowers it).'),
     _src('epss', 'FIRST Exploit Prediction Scoring System (EPSS)', 'scoring',
          'https://epss.empiricalsecurity.com/epss_scores-current.csv.gz', owner='119.6',
          supplies=('threat_signal',), trust='authoritative', priority=30, interval=1440, rate=6,
@@ -51,14 +52,16 @@ BUILTIN_SOURCES = (
          attribution='EPSS scores by FIRST (https://www.first.org/epss).', category='Core vulnerability',
          recommended=True, note='Daily gzip CSV (bulk); the API is for small lookups only.'),
     _src('vulnrichment', 'CISA Vulnrichment', 'vuln_catalog', 'https://github.com/cisagov/vulnrichment',
-         owner='119.6', supplies=('threat_signal',), trust='authoritative', priority=35, interval=1440, rate=6,
+         owner='119.6', supplies=('threat_signal',), trust='authoritative', priority=35, interval=1440, rate=60,
          licence='CC0-1.0', attribution='CISA Vulnrichment (SSVC decision points).', category='Core vulnerability',
-         recommended=True, note='Also present as the ADP container of the CVE List; enable one, not both.'),
+         recommended=True, note='Read from the CISA ADP container of the CVE List records (one file per changed '
+                                'CVE from raw.githubusercontent.com; the delta log covers 30 days).'),
     _src('cvelist', 'CVE List (CVE JSON 5)', 'vuln_catalog', 'https://github.com/CVEProject/cvelistV5',
-         owner='119.6', supplies=('advisory',), trust='authoritative', priority=25, interval=60, rate=6,
+         owner='119.6', supplies=('advisory',), trust='authoritative', priority=25, interval=60, rate=60,
          terms='https://www.cve.org/Legal/TermsOfUse', licence='CVE Program Terms of Use',
          attribution='CVE records Copyright The MITRE Corporation; used under the CVE Program Terms of Use.',
-         category='Core vulnerability', note='Optional: NVD already republishes CVE records.'),
+         category='Core vulnerability', note='Optional: NVD already republishes CVE records. One file per changed '
+                                             'CVE from raw.githubusercontent.com; the delta log covers 30 days.'),
     # --- ecosystem, vendor and CERT advisories (119.7) ----------------------------------------------
     _src('osv', 'OSV.dev (bulk export)', 'ecosystem', 'https://storage.googleapis.com/osv-vulnerabilities/all.zip',
          owner='119.7', supplies=('advisory',), trust='high', priority=40, interval=1440, rate=6,
@@ -143,8 +146,9 @@ BUILTIN_BY_KEY = {s['key']: s for s in BUILTIN_SOURCES}
 MODEL_FIELDS = ('label', 'kind', 'url', 'auth_mode', 'trust_level', 'priority', 'poll_interval_minutes',
                 'rate_limit_per_minute', 'terms_url', 'licence', 'attribution', 'category', 'note')
 # Descriptive fields refreshed on existing built-in rows; operational ones (enabled, credential,
-# interval, rate limit, URL, checkpoint) are the administrator's and never overwritten.
-REFRESHED_FIELDS = ('label', 'kind', 'terms_url', 'licence', 'attribution', 'category')
+# interval, rate limit, URL, checkpoint, and since 119.6 category, trust level and priority) are the
+# administrator's and never overwritten.
+REFRESHED_FIELDS = ('label', 'kind', 'terms_url', 'licence', 'attribution')   # 119.6: category is editable
 
 
 def sync_builtin_sources(model=None) -> dict:

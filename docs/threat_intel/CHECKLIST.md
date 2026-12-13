@@ -332,14 +332,14 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 8.01 |  | Implement an extensible threat intelligence source registry. | 119.6 | planned |  |
-| 8.02 |  | Support all relevant publicly accessible and appropriately licensed sources, including additional administrator-defined sources. | 119.6 | planned |  |
-| 8.03 |  | Prioritize free and open intelligence sources. | 119.6 | planned |  |
-| 8.04 | Core Vulnerability Sources | CISA Known Exploited Vulnerabilities | 119.6 | planned |  |
-| 8.05 | Core Vulnerability Sources | NIST National Vulnerability Database | 119.6 | planned |  |
-| 8.06 | Core Vulnerability Sources | Official CVE List | 119.6 | planned |  |
-| 8.07 | Core Vulnerability Sources | FIRST EPSS | 119.6 | planned |  |
-| 8.08 | Core Vulnerability Sources | CISA Vulnrichment | 119.6 | planned |  |
+| 8.01 |  | Implement an extensible threat intelligence source registry. | 119.6 | done v3.17.NEXT | fixture-tested; 119.4 registry plus fetchers registered by `feeds/registry.py`; custom sources pick a registered fetcher (`test_ti_core_feeds::FeedPageTests`) |
+| 8.02 |  | Support all relevant publicly accessible and appropriately licensed sources, including additional administrator-defined sources. | 119.6 | done v3.17.NEXT | core free sources built (119.6); administrator-defined sources (mirrors read by a registered fetcher, created disabled) (`test_ti_core_feeds::FeedPageTests`); ecosystem / vendor / news sources are 119.7 / 119.8 |
+| 8.03 |  | Prioritize free and open intelligence sources. | 119.6 | done v3.17.NEXT | every built-in core source is free and needs no account; the NVD key is optional |
+| 8.04 | Core Vulnerability Sources | CISA Known Exploited Vulnerabilities | 119.6 | done v3.17.NEXT | fixture-tested (`test_ti_core_feeds::KevFeedTests`); not live tested |
+| 8.05 | Core Vulnerability Sources | NIST National Vulnerability Database | 119.6 | done v3.17.NEXT | fixture-tested; NVD API 2.0 backfill + 120-day incremental windows, apiKey header, notice shown (`test_ti_core_feeds::NvdFeedTests`); not live tested |
+| 8.06 | Core Vulnerability Sources | Official CVE List | 119.6 | done v3.17.NEXT | fixture-tested; CVE JSON 5 delta log queue, CNA container (`test_ti_core_feeds::CveListFeedTests`); no baseline archive import; not live tested |
+| 8.07 | Core Vulnerability Sources | FIRST EPSS | 119.6 | done v3.17.NEXT | fixture-tested; daily bulk file, scores only CVEs with a threat (`test_ti_core_feeds::EpssFeedTests`); not live tested |
+| 8.08 | Core Vulnerability Sources | CISA Vulnrichment | 119.6 | done v3.17.NEXT | fixture-tested; CISA ADP container (SSVC exploitation, KEV, CVSS) (`test_ti_core_feeds::VulnrichmentFeedTests`); SSVC automatable / technical impact not stored; not live tested |
 | 8.09 | Core Vulnerability Sources | Microsoft Security Response Center | 119.7 | planned |  |
 | 8.10 | Core Vulnerability Sources | CERT-EU | 119.7 | planned |  |
 | 8.11 | Core Vulnerability Sources | CERT/CC | 119.7 | planned |  |
@@ -366,13 +366,13 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 8.32 | Support appropriate feeds from | CERT organizations | 119.8 | planned | metadata only |
 | 8.33 | Support appropriate feeds from | Other reputable security publications | 119.8 | planned | metadata only |
 | 8.34 |  | Support custom feeds and optional authenticated intelligence providers. | 119.8 | planned | metadata only |
-| 8.35 |  | Verify current source availability and usage terms. | 119.6 | planned |  |
-| 8.36 |  | Respect licensing, attribution, rate limits and redistribution restrictions. | 119.6 | planned |  |
+| 8.35 |  | Verify current source availability and usage terms. | 119.6 | partial | endpoints, formats and the NVD apiKey header re-checked 2026-12-13 from this host (SOURCES.md); some terms pages still unverified (marked there) |
+| 8.36 |  | Respect licensing, attribution, rate limits and redistribution restrictions. | 119.6 | done v3.17.NEXT | attribution and licence per source on the source pages, NVD notice on the sources pages, NVD pacing to its documented limits, per-host token bucket, conditional requests; news metadata rule is 119.8 |
 | 8.37 |  | For news sources, store permitted metadata, headlines, short summaries, publication dates and links to original articles rather than unnecessarily copying entire articles. | 119.8 | planned | metadata only |
-| 8.38 |  | Support configurable source categories, trust levels, polling frequencies and source priority. | 119.6 | planned |  |
-| 8.39 |  | Allow administrators to enable or disable individual feeds. | 119.6 | planned |  |
+| 8.38 |  | Support configurable source categories, trust levels, polling frequencies and source priority. | 119.6 | done v3.17.NEXT | category, trust level, priority and poll interval editable per source; a built-in refresh keeps them (`test_ti_core_feeds::FeedPageTests`) |
+| 8.39 |  | Allow administrators to enable or disable individual feeds. | 119.6 | done v3.17.NEXT | enable / disable per source (119.4 page); every source starts disabled (`test_ti_core_feeds::FeedJobTests`) |
 | 8.40 |  | Automatically deduplicate stories and advisories covering the same vulnerability or threat while preserving all supporting sources. | 119.9 | done v3.17.NEXT | fixture-tested; advisories of several sources for one CVE share one threat, no-CVE ones join by alias or merge on CVE assignment; every source row kept (`test_ti_advisory_processing::CveAssignmentTests`, `MultiCveTests`); story clustering is 119.8 |
-| 8.41 |  | Do not require a paid subscription for the core functionality. | 119.6 | planned |  |
+| 8.41 |  | Do not require a paid subscription for the core functionality. | 119.6 | done v3.17.NEXT | no core feed needs a paid subscription |
 
 ## 9. Intelligence Processing
 
@@ -991,6 +991,16 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 27.14 | Test at minimum | Stale RMM data. | 119.5 | done v3.17.NEXT | test_stale_rmm_data_is_stale_never_current (fixture data) |
 | 27.15 | Test at minimum | Disconnected firewall management. | 119.5 | done v3.17.NEXT | test_network_controller_and_disconnected_firewall_management (fixture data) |
 | 27.16 | Test at minimum | Failed intelligence feeds. | 119.6 | planned |  |
+| 27.07 | Test at minimum | Customer using generic imported inventory. | 119.5 | planned |  |
+| 27.08 | Test at minimum | Multiple RMM providers for one customer. | 119.5 | planned |  |
+| 27.09 | Test at minimum | Different providers across customers. | 119.5 | planned |  |
+| 27.10 | Test at minimum | Duplicate devices reported by multiple providers. | 119.5 | planned |  |
+| 27.11 | Test at minimum | Conflicting software versions. | 119.5 | planned |  |
+| 27.12 | Test at minimum | Missing firmware information. | 119.5 | planned |  |
+| 27.13 | Test at minimum | Missing patch information. | 119.5 | planned |  |
+| 27.14 | Test at minimum | Stale RMM data. | 119.5 | planned |  |
+| 27.15 | Test at minimum | Disconnected firewall management. | 119.5 | planned |  |
+| 27.16 | Test at minimum | Failed intelligence feeds. | 119.6 | done v3.17.NEXT | fixture-tested: invalid feed, rate limit, store failure keep the checkpoint and show the failure (`test_ti_core_feeds::KevFeedTests`, `NvdFeedTests`, `FeedJobTests`) |
 | 27.17 | Test at minimum | Duplicate CVE advisories. | 119.9 | done v3.17.NEXT | fixture-tested; `test_ti_advisory_processing::IdempotencyTests`, `MultiCveTests`, `CveAssignmentTests` |
 | 27.18 | Test at minimum | Revised advisories. | 119.9 | done v3.17.NEXT | fixture-tested; `test_ti_advisory_processing::RevisionTests` |
 | 27.19 | Test at minimum | Withdrawn vulnerabilities. | 119.9 | done v3.17.NEXT | fixture-tested; `test_ti_advisory_processing::RejectionTests` |

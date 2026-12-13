@@ -64,7 +64,8 @@ class SourceSettingsForm(forms.ModelForm):
 
     class Meta:
         model = IntelSource
-        fields = ['url', 'auth_mode', 'poll_interval_minutes', 'rate_limit_per_minute', 'note']
+        fields = ['url', 'auth_mode', 'poll_interval_minutes', 'rate_limit_per_minute', 'category', 'trust_level',
+                  'priority', 'note']   # 119.6: category, trust level and priority are configurable
         widgets = {'note': forms.Textarea(attrs={'rows': 2})}
 
     def __init__(self, *args, **kwargs):
@@ -73,6 +74,9 @@ class SourceSettingsForm(forms.ModelForm):
             # Built-in endpoints are fixed (the fetcher is written for them).
             self.fields['url'].disabled = True
         self.fields['rate_limit_per_minute'].help_text = 'Requests per minute to this host (empty: 30).'
+        # 119.6: left out of a post (older clients), trust level and priority keep their stored values.
+        self.fields['trust_level'].required = False
+        self.fields['priority'].required = False
 
     def clean_url(self):
         url = self.cleaned_data['url']
@@ -88,6 +92,17 @@ class SourceSettingsForm(forms.ModelForm):
         value = self.cleaned_data.get('rate_limit_per_minute')
         if value is not None and not 1 <= value <= 600:
             raise ValidationError('Between 1 and 600 requests per minute.')
+        return value
+
+    def clean_trust_level(self):
+        return self.cleaned_data.get('trust_level') or self.instance.trust_level
+
+    def clean_priority(self):
+        value = self.cleaned_data.get('priority')
+        if value is None:
+            return self.instance.priority
+        if value is not None and not 0 <= value <= 1000:
+            raise ValidationError('Between 0 and 1000 (lower wins when sources disagree).')
         return value
 
     def clean_new_credential(self):
@@ -165,6 +180,7 @@ def source_list(request):
         'hosts': list(IntelHostAllowance.objects.select_related('created_by')),
         'host_form': HostAllowanceForm(),
         'feeds_on': access.intel_feature_enabled('intel_vuln_feeds_enabled'),
+        'nvd_notice': builtin.NVD_NOTICE,   # 119.6: NVD's terms ask for the notice wherever its data is offered
         'news_on': access.intel_feature_enabled('intel_news_enabled'),
     })
 
@@ -232,6 +248,9 @@ def source_detail(request, pk):
         'src': src, 'form': form, 'spec': builtin.BUILTIN_BY_KEY.get(src.key) if src.is_builtin else None,
         'health': health.source_health(src, now, has_fetcher=fetcher is not None), 'has_fetcher': fetcher is not None,
         'runs': runs, 'has_credential': bool(src.credential), 'now': now,
+        'nvd_notice': builtin.NVD_NOTICE if src.key == 'nvd' or (src.checkpoint or {}).get('fetcher') == 'nvd' else '',
+        'run_requested': bool((src.checkpoint or {}).get('run_requested')),
+        'can_run': access.can_manage_install(request.user, access.INTEL_RUN_SYNC_PERM),
     })
 
 

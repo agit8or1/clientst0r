@@ -26,3 +26,6 @@ class ThreatExposureConfig(AppConfig):
         # 118.20 / 118.21: scenario, roadmap and projected-risk report sections.
         from .report_providers import register as register_report_sections
         register_report_sections()
+        # 119.6: core vulnerability feeds (KEV, NVD, EPSS, Vulnrichment, CVE List) and the advisory store sinks.
+        from .feeds.registry import register as register_core_feeds
+        register_core_feeds()

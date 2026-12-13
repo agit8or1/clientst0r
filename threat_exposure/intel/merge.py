@@ -38,6 +38,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import date, datetime
+from datetime import timezone as dt_timezone
 from decimal import Decimal
 
 from django.db.models import F, Q
@@ -129,7 +130,7 @@ def _parse_dt(v):
             d = _parse_date(v)
             dt = datetime(d.year, d.month, d.day) if d else None
     if dt is not None and timezone.is_naive(dt):
-        dt = timezone.make_aware(dt, timezone.utc)
+        dt = timezone.make_aware(dt, dt_timezone.utc)  # 119.6: django.utils.timezone.utc is gone in Django 5
     return dt
 
 

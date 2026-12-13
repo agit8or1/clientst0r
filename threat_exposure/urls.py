@@ -27,6 +27,7 @@ urlpatterns = gate_patterns([
     path('', include('threat_exposure.urls_adapters')),  # 118.24 integration adapters and conflicts
     path('', include('threat_exposure.urls_intel')),  # 118.25 threat intelligence correlation
     path('', include('threat_exposure.urls_catalog')),  # 119.3 technology catalog and review queue
+    path('', include('threat_exposure.urls_feeds')),  # 119.6 custom sources and run now
     path('', include('threat_exposure.urls_sources')),  # 119.4 intelligence sources and capability registry
     path('', include('threat_exposure.urls_inventory')),  # 119.5 technology inventory
     # Last: its <int:org_id>/<slug:area>/ routes would otherwise shadow the fixed area paths above.

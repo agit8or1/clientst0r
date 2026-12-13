@@ -1372,3 +1372,57 @@ Remaining (other ids): per-device patch and protection facts, backup server vers
 (119.24, `inventory/writers_security.py`); parsed firewall policy and firewall management APIs (119.25); Rem0te
 software inventory (119.26, contract-gated); ownership and verification queue UI (119.16); 119.10 replaces
 118.25's `intel.inventory()` with a read of current rows.
+## 27. Core vulnerability feeds and source registry additions (119.6)
+
+Five fetchers on the 119.4 connector SDK (`threat_exposure/feeds/`), registered with `sources.registry` by
+`feeds/registry.register()` (called from `apps.ready()`), which also registers the `advisory` and `threat_signal`
+record sinks: both go to `intel.store.ingest` (119.9). A store that stops (`IngestResult.ok` false) raises, and
+`sources.runner.run_source` now treats any store exception as a failed run: the transaction is rolled back, the
+checkpoint stays where it was, the run and the source show `store_failed: ...`.
+
+| Fetcher | Source key / kind | Reads | Checkpoint | Emits |
+|---|---|---|---|---|
+| `kev.KevConnector` | `cisa_kev` / exploitation | the KEV JSON file (conditional request; no parse when `catalogVersion` is unchanged) | `catalog_version`, `date_released`, `listed` (CVE ids), HTTP validators | `threat_signal` per listed CVE (known exploited, dates, ransomware, required action; no vendor / product text, so it never matches inventory); `kev_listed: false` for a CVE that left the catalog (not withdrawn) |
+| `nvd.NvdConnector` | `nvd` / vuln_catalog | CVE API 2.0, 2000 per page, `max_pages` 5 per run | `mode` (backfill / incremental), `backfill_started`, `last_modified_through`, `window_start` / `window_end`, `cursor` (startIndex) | `advisory` per CVE: English description, CVSS (v4.0 > v3.1 > v3.0 > v2, NVD's primary first), CPE configurations as affected rows with structured ranges (vulnerable matches; the AND platform kept as a prerequisite; a start-excluding bound kept as inclusive), references, dates, `Rejected` = rejected, NVD's copy of KEV dates |
+| `epss.EpssConnector` | `epss` / scoring | the daily gzip CSV (conditional; first line `#model_version`, `score_date`) | `score_date`, `model_version`, validators | `threat_signal` with EPSS probability, percentile and date, only for CVEs that already have a `Threat`, and only when the stored value moved by 0.005 / 0.01 or is 7 days old |
+| `cvelist.CveListConnector` | `cvelist` / vuln_catalog | `cves/deltaLog.json`, then one record file per queued CVE (100 per page) | `since` (newest `fetchTime` read), `queue` (CVE ids still to fetch, at most 20,000), validators | `advisory` from the CNA container (title, description, affected versions: `lessThan` = fixed, `lessThanOrEqual` = last affected, exact versions; unaffected, `git` and unreadable bounds skipped; `changes` not modelled), CNA CVSS, dates, REJECTED |
+| `vulnrichment.VulnrichmentConnector` | `vulnrichment` / vuln_catalog | the same delta log and files as the CVE List | as the CVE List | `threat_signal` from the CISA ADP container only (SSVC exploitation, KEV date, ADP CVSS); records without it are skipped, not failed |
+
+Rules:
+- Every built-in source is disabled until an administrator enables it; the feed job runs only with the module,
+  "Threat intelligence" and "Vulnerability feeds" on (`jobs.run_ti_task`).
+- NVD: optional API key in the `apiKey` header (checked against the live API on 2026-12-13). The connector paces
+  requests to NVD's documented limits (one per 6 s without a key, one per 0.6 s with one) on top of the per-host
+  token bucket (capped at 10 / 100 per minute); 403 / 429 become a rate-limit wait. Incremental windows are at most
+  120 days (the API refuses more) and start 15 minutes before the last completed window (replays are idempotent);
+  a long gap is walked window by window in one run. The NVD notice (`sources.builtin.NVD_NOTICE`) is shown on the
+  sources list and on the NVD source page.
+- CVE List / Vulnrichment: file URLs are derived from the CVE id and the configured repository (GitHub raw host for
+  the github.com repositories, else the source URL as a mirror base); links inside the delta log are never followed.
+  The first run covers the delta log's 30 days; history comes from NVD.
+- EPSS never creates a threat: the fetcher keeps only CVEs with a threat and the store skips any other score-only
+  signal.
+
+Feed job (`ti_feeds_vuln` -> `feeds.registry.run_vuln_feeds`, registered in `jobs.TI_RUNNERS`; it also runs the
+119.7 vulnerability sources): (1) sources an administrator asked to run now (trigger "Run now", the user recorded),
+(2) every due source (`runner.run_due`), (3) sources with work left over (`has_more`: an NVD backfill cursor, a CVE
+List queue) again, trigger "Backfill", until a 15-minute budget is spent. Each pass is its own `IntelFetchRun`.
+
+Pages (119.4's source pages extended; new routes in `urls_feeds.py` / `views_feeds.py`):
+- `intel/sources/add/` (`ti_source_add`, `threat_manage_intel_sources` everywhere): an administrator-defined source
+  read by a registered fetcher with `custom_ok` (KEV JSON, NVD-compatible API, EPSS file, CVE List layout; news
+  fetchers can opt in). Created disabled, URL validated by the safe client's policy, credential write-only,
+  built-in keys reserved; `checkpoint['fetcher']` names the fetcher.
+- `intel/sources/<pk>/run/` (`ti_source_run`, POST, `threat_run_sync` everywhere): sets `checkpoint['run_requested']`
+  for the next job pass; refused for a disabled source; no outside call while a page renders.
+- The source settings form now edits category, trust level and priority (a built-in refresh no longer overwrites the
+  category); the list shows trust / priority.
+
+Built-in definitions changed: the CVE List and Vulnrichment rate limit is 60 per minute (one raw file per changed
+CVE); NVD has no fixed rate limit (the connector's documented pace applies; a configured value only lowers it);
+the NVD note records the verified header.
+
+Known limits: SSVC "Automatable" / "Technical Impact" and CWE ids are parsed but the advisory store has no field
+for them; no CVE List baseline archive import; NVD's notice on advisory pages arrives with the advisory detail
+(119.14); every feed is fixture tested only (`threat_exposure/tests/test_ti_core_feeds.py`, hand-made samples in
+`threat_exposure/tests/fixtures/ti/core/`).

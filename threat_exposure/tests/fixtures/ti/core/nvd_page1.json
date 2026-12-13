@@ -1,0 +1,41 @@
+{
+  "resultsPerPage": 2, "startIndex": 0, "totalResults": 3, "format": "NVD_CVE", "version": "2.0",
+  "timestamp": "2026-12-12T10:00:00.000",
+  "vulnerabilities": [
+    {"cve": {
+      "id": "CVE-2099-0001", "sourceIdentifier": "psirt@vendor.example.com",
+      "published": "2026-11-18T14:15:09.143", "lastModified": "2026-11-21T09:12:44.513", "vulnStatus": "Analyzed",
+      "cveTags": [],
+      "descriptions": [{"lang": "en", "value": "Examplesoft Gateway before 4.2.1 allows path traversal. An unauthenticated attacker can read arbitrary files."},
+                       {"lang": "es", "value": "Examplesoft Gateway antes de 4.2.1 permite recorrido de directorios."}],
+      "metrics": {
+        "cvssMetricV31": [
+          {"source": "nvd@nist.gov", "type": "Primary", "cvssData": {"version": "3.1", "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N", "baseScore": 7.5, "baseSeverity": "HIGH"}, "exploitabilityScore": 3.9, "impactScore": 3.6},
+          {"source": "psirt@vendor.example.com", "type": "Secondary", "cvssData": {"version": "3.1", "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H", "baseScore": 10.0, "baseSeverity": "CRITICAL"}, "exploitabilityScore": 3.9, "impactScore": 6.0}
+        ]
+      },
+      "cisaExploitAdd": "2026-11-20", "cisaActionDue": "2026-12-11",
+      "cisaRequiredAction": "Apply mitigations per vendor instructions.",
+      "cisaVulnerabilityName": "Examplesoft Gateway Path Traversal Vulnerability",
+      "weaknesses": [{"source": "nvd@nist.gov", "type": "Primary", "description": [{"lang": "en", "value": "CWE-22"}]}],
+      "configurations": [
+        {"nodes": [{"operator": "OR", "negate": false, "cpeMatch": [
+          {"vulnerable": true, "criteria": "cpe:2.3:a:examplesoft:gateway:*:*:*:*:*:*:*:*", "versionStartIncluding": "4.0", "versionEndExcluding": "4.2.1", "matchCriteriaId": "00000000-0000-0000-0000-000000000001"},
+          {"vulnerable": true, "criteria": "cpe:2.3:a:examplesoft:gateway:3.9.7:*:*:*:*:*:*:*", "matchCriteriaId": "00000000-0000-0000-0000-000000000002"}
+        ]}]},
+        {"operator": "AND", "nodes": [
+          {"operator": "OR", "negate": false, "cpeMatch": [{"vulnerable": true, "criteria": "cpe:2.3:o:examplesoft:gateway_firmware:*:*:*:*:*:*:*:*", "versionEndIncluding": "2.7.0", "matchCriteriaId": "00000000-0000-0000-0000-000000000003"}]},
+          {"operator": "OR", "negate": false, "cpeMatch": [{"vulnerable": false, "criteria": "cpe:2.3:h:examplesoft:gw-100:-:*:*:*:*:*:*:*", "matchCriteriaId": "00000000-0000-0000-0000-000000000004"}]}
+        ]}
+      ],
+      "references": [{"url": "https://vendor.example.com/advisory/1", "source": "psirt@vendor.example.com", "tags": ["Vendor Advisory"]},
+                     {"url": "javascript:alert(1)", "source": "bad", "tags": []}]
+    }},
+    {"cve": {
+      "id": "CVE-2099-0004", "sourceIdentifier": "cve@mitre.example",
+      "published": "2026-11-30T08:00:00.000", "lastModified": "2026-12-01T08:00:00.000", "vulnStatus": "Rejected",
+      "descriptions": [{"lang": "en", "value": "Rejected reason: This candidate was withdrawn by its CNA."}],
+      "metrics": {}, "references": []
+    }}
+  ]
+}

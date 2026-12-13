@@ -1417,3 +1417,48 @@ class ThreatInventoryBudgetTests(PageBudgetBase):
                     self.assertLessEqual(n, THREAT_TI_INVENTORY_BUDGETS[name][column], f'{name} ran {n} queries')
         self.grow(org, 9)
         self.assertEqual(self.counts(user, org, pid), few)
+
+
+# 119.6: the custom intelligence source form (superuser, MSP technician), module and "Threat
+# intelligence" on; the fetcher choices come from the in-memory registry (no query per source).
+THREAT_TI_FEEDS_BUDGETS = {
+    'threat_exposure:ti_source_add': (14, 17),
+}
+
+
+class ThreatIntelFeedsBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.save()
+
+    def grow(self, n):
+        from threat_exposure.models import IntelSource
+        start = IntelSource.objects.count()
+        for i in range(n):
+            IntelSource.objects.create(key=f'feeds-budget-{start + i}', label=f'Budget {i}', kind='custom',
+                                       url=f'https://feeds{i}.example.com/feed')
+
+    def counts(self, user):
+        self.login(user)
+        out = {}
+        for name in THREAT_TI_FEEDS_BUDGETS:
+            response, n = self.warm_count(reverse(name))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_feed_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        self.grow(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_ti_feeds_tech'))):
+            few = self.counts(user)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_FEEDS_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.grow(9)
+        self.assertEqual(self.counts(user), few)

@@ -60,6 +60,7 @@ SCHEDULED_TASKS.update({task: (cmd, args, switch) for task, (cmd, args, switch, 
 # task -> "module:function(write, **options) -> str", added by the owning id (one line each).
 TI_RUNNERS = {}
 TI_RUNNERS['ti_inventory'] = 'threat_exposure.inventory.runner:run'  # 119.5
+TI_RUNNERS['ti_feeds_vuln'] = 'threat_exposure.feeds.registry:run_vuln_feeds'  # 119.6 (also runs 119.7 sources)
 
 
 def job_allowed(switch='automated_scoring_enabled'):
