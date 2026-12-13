@@ -6,7 +6,9 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from accounts.models import Membership, Role
 from core.models import Organization
@@ -43,40 +45,79 @@ class _Base(TestCase):
 
 
 class SecretScrubTests(_Base):
-    def test_org_secrets_only_this_customer_and_long_enough(self):
-        from psa_ai.services.secret_scrub import org_secrets
-        secrets = org_secrets(self.org)
-        self.assertIn(VAULT_SECRET, secrets)
-        self.assertNotIn(OTHER_SECRET, secrets)
-        self.assertNotIn('1234', secrets)
+    """51.145: vault entries are never decrypted or matched to scrub AI text;
+    a stored password gets exactly the treatment of any other string, so no
+    AI feature can confirm a guess. Pattern redaction stays as a second net."""
 
-    def test_vault_secret_removed_from_policy_call_payload(self):
+    def _no_vault_reads(self):
+        """Patches that fail the test if anything decrypts a vault entry."""
+        boom = AssertionError('vault entry decrypted for AI scrubbing')
+        return (patch.object(Password, 'get_password', side_effect=boom),
+                patch.object(Password, 'get_secure_notes', side_effect=boom),
+                patch.object(Password, 'get_otp_secret', side_effect=boom))
+
+    def test_org_secrets_withdrawn(self):
+        from psa_ai.services.secret_scrub import org_secrets
+        with self.assertNumQueries(0):
+            self.assertEqual(org_secrets(self.org), [])
+
+    def _policy_call(self, user_text):
         from psa_ai.services import policy_call
         sent = {}
 
-        def fake_call(profile, system, user_text):
-            sent['system'], sent['user'] = system, user_text
+        def fake_call(profile, system, text):
+            sent['system'], sent['user'] = system, text
             return 'ok', 1, 1
+        p1, p2, p3 = self._no_vault_reads()
         with patch('psa_ai.services.gateway.call_provider', side_effect=fake_call), \
                 patch('psa_ai.services.profiles.estimate', return_value=(0, 0, 0)), \
                 patch('psa_ai.services.profiles.actual_cost', return_value=0), \
-                patch('psa_ai.services.budget.settle'):
-            policy_call.complete_for_org(self.org, None, object(), 'system',
-                                         f'ticket says {VAULT_SECRET} and the pin is 1234')
-        self.assertNotIn(VAULT_SECRET, sent['user'])
-        self.assertIn('[REDACTED VAULT SECRET]', sent['user'])
+                patch('psa_ai.services.budget.settle'), p1, p2, p3:
+            policy_call.complete_for_org(self.org, None, object(), 'system', user_text)
+        return sent['user']
 
-    def test_vault_secret_removed_from_stored_evidence(self):
+    def test_policy_call_treats_stored_password_like_any_string(self):
+        stored = self._policy_call(f'ticket says {VAULT_SECRET} today')
+        random_ = self._policy_call('ticket says Qx7!RandomNotStored today')
+        self.assertEqual(stored.replace(VAULT_SECRET, 'X'), random_.replace('Qx7!RandomNotStored', 'X'))
+        self.assertNotIn('REDACTED VAULT SECRET', stored)
+
+    def test_policy_call_still_redacts_credential_patterns(self):
+        sent = self._policy_call('the admin password: hunter2hunter2 and key sk-ant-' + 'a' * 24)
+        self.assertNotIn('hunter2hunter2', sent)
+        self.assertNotIn('sk-ant-' + 'a' * 24, sent)
+
+    def test_evidence_does_not_read_the_vault_and_counts_reveal_nothing(self):
         from psa_ai.services.evidence import build_evidence
-        evidence = build_evidence(self.ticket)
-        text = json.dumps(evidence)
-        self.assertNotIn(VAULT_SECRET, text)
+        p1, p2, p3 = self._no_vault_reads()
+        with p1, p2, p3:
+            stored = build_evidence(self.ticket)
+            self.ticket.description = 'The new front desk password is Qx7!RandomNotStored please fix the PC'
+            random_ = build_evidence(self.ticket)
+        self.assertEqual(stored['redactions'], random_['redactions'])
+        self.assertNotIn('vault_secret', stored['redactions'])
+        # Pattern redaction still keeps the "password is ..." phrase out.
+        self.assertNotIn(VAULT_SECRET, json.dumps(stored))
 
-    def test_troubleshoot_masker_removes_secret(self):
+    def test_troubleshoot_masker_counts_identical_for_stored_and_random(self):
         from psa_ai.services.troubleshoot import _Masker
         from psa_ai.services.tenant_rules import sharing_rules
-        mask = _Masker(sharing_rules(None), secrets=[VAULT_SECRET])
-        self.assertNotIn(VAULT_SECRET, mask(f'output: {VAULT_SECRET}'))
+        results = []
+        for candidate in (VAULT_SECRET, 'Qx7!RandomNotStored'):
+            mask = _Masker(sharing_rules(None), secrets=[VAULT_SECRET])
+            red = {}
+            text = mask(f'output: {candidate}', redactions=red)
+            results.append((text.replace(candidate, 'X'), dict(mask.counts), red))
+        self.assertEqual(results[0], results[1])
+
+    def test_troubleshoot_observations_never_decrypt(self):
+        from psa_ai.services.troubleshoot import build_observations
+        user = User.objects.create_user('ai-sec-obs', password='pw')
+        Membership.objects.create(user=user, organization=self.org, role=Role.OWNER, is_active=True)
+        p1, p2, p3 = self._no_vault_reads()
+        with p1, p2, p3:
+            obs = build_observations(user, ticket=self.ticket)
+        self.assertNotIn('vault_secret', json.dumps(obs.get('redactions', {})))
 
 
 class DocumentationAIGuardTests(_Base):
@@ -109,9 +150,27 @@ class DocumentationAIGuardTests(_Base):
         inner2, guarded2 = self._guarded('ollama')
         self.assertTrue(guarded2.generate(user_prompt='x')['success'])
 
-    def test_text_with_vault_secret_or_credential_not_sent(self):
+    def test_stored_secret_gets_same_answer_as_random_string(self):
+        """51.145: the guard is not an oracle. A prompt containing a real
+        stored password is answered exactly like one with a random string,
+        with no vault query and no decryption."""
+        boom = AssertionError('vault entry decrypted by the documentation AI guard')
+        answers = []
+        with patch.object(Password, 'get_password', side_effect=boom), \
+                patch.object(Password, 'get_secure_notes', side_effect=boom):
+            for candidate in (VAULT_SECRET, 'Qx7!RandomNotStored'):
+                inner, guarded = self._guarded()
+                with CaptureQueriesContext(connection) as ctx:
+                    result = guarded.generate(user_prompt=f'Wi-Fi uses {candidate}')
+                vault_queries = [q['sql'] for q in ctx.captured_queries if '"passwords"' in q['sql']]
+                answers.append((result, len(inner.calls), vault_queries))
+        self.assertEqual(answers[0][0], answers[1][0])
+        self.assertEqual(answers[0][1], answers[1][1])
+        self.assertEqual(answers[0][2], [])
+        self.assertEqual(answers[1][2], [])
+
+    def test_credential_patterns_not_sent(self):
         inner, guarded = self._guarded()
-        self.assertFalse(guarded.generate(user_prompt=f'Wi-Fi uses {VAULT_SECRET}')['success'])
         self.assertFalse(guarded.generate(user_prompt='admin password: hunter2hunter2')['success'])
         self.assertFalse(guarded.generate(user_prompt='-----BEGIN RSA PRIVATE KEY-----\nabc')['success'])
         self.assertEqual(inner.calls, [])

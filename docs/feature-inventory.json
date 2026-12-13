@@ -14153,6 +14153,99 @@
    "testing": "none",
    "title": "Python 3.13 container base (Dependabot PR #227)"
   },
+  "51.145": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa_ai/services/secret_scrub.py",
+    "docs/services/ai_guard.py",
+    "psa_ai/services/evidence.py",
+    "psa_ai/services/troubleshoot.py",
+    "psa_ai/services/policy_call.py"
+   ],
+   "implementation_note": "secret_scrub.org_secrets returns [] with no query; scrub/scrub_for_org apply credential-pattern redaction only; docs AI guard refuses on patterns only; evidence and troubleshoot masker no longer match stored values, so responses, masked text and redaction counts are independent of vault contents (G-15, G-21, G-25).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "psa_ai/tests_ai_security.py::SecretScrubTests",
+    "psa_ai/tests_ai_security.py::DocumentationAIGuardTests"
+   ],
+   "testing": "automated",
+   "title": "OPTIONAL AI never compares text with stored vault secrets"
+  },
+  "51.146": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/bitwarden_import.py",
+    "vault/management/commands/vault_reencrypt_bitwarden_imports.py"
+   ],
+   "implementation_note": "Notes, card number/CVV/holder/expiry, identity data and hidden fields sealed via Password.set_secure_notes; text/boolean fields and card brand stay in custom_fields; reencrypt command dry-run by default, counts only, --apply per-entry transactions with read-back check and one audit row (G-16).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_vaultgaps.py::BitwardenImportEncryptionTests",
+    "vault/tests_vaultgaps.py::ReencryptBitwardenImportsCommandTests"
+   ],
+   "testing": "automated",
+   "title": "Bitwarden import stores secrets encrypted"
+  },
+  "51.147": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/permissions.py",
+    "vault/views.py",
+    "core/dashboard_panels.py",
+    "netconfig/views.py",
+    "core/settings_views.py",
+    "core/management/commands/run_scheduler.py"
+   ],
+   "implementation_note": "visible_passwords excludes other users' personal entries (personal_scope); every vault web view resolves through personal_scope; dashboard expiry panel, netconfig picker/link, admin export and expiry e-mails exclude or owner-route personal entries; REST, GraphQL, mobile, extension and search already owner-only (G-17).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_vaultgaps.py::PersonalEntryIsolationTests"
+   ],
+   "testing": "automated",
+   "title": "Personal vault entries are visible only to their owner"
+  },
+  "51.148": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/views.py"
+   ],
+   "implementation_note": "PasswordViewSet.perform_update answers 400 when organization differs from the entry's own (G-04).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_vaultgaps.py::RestMoveRefusedTests"
+   ],
+   "testing": "automated",
+   "title": "REST API refuses to move vault entries between customers"
+  },
+  "51.149": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found by the vault access-path inventory (S-01, 2026-12-13).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Integration connection tests use stored credentials only for the saved endpoint"
+  },
   "51.20": {
    "implementation": "complete",
    "implementation_evidence": [

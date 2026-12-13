@@ -2,24 +2,50 @@
 from accounts.permission_utils import filter_by_org_perm, user_has_org_perm
 
 
+def personal_scope(user, qs=None):
+    """`qs` without other users' personal (My Vault) entries (51.147).
+
+    A personal entry is visible only to its owner, on every channel and for
+    every role — superusers and MSP staff included. Entries flagged personal
+    with no owner are visible to nobody.
+    """
+    from django.db.models import Q
+    if qs is None:
+        from .models import Password
+        qs = Password.objects.all()
+    owner_id = getattr(user, 'pk', None) if user is not None and user.is_authenticated else None
+    if owner_id is None:
+        return qs.filter(is_personal=False)
+    return qs.filter(Q(is_personal=False) | Q(is_personal=True, personal_owner_id=owner_id))
+
+
+def is_visible_personal(user, password):
+    """False when `password` is someone else's personal entry."""
+    if not getattr(password, 'is_personal', False):
+        return True
+    return (user is not None and user.is_authenticated
+            and password.personal_owner_id is not None and password.personal_owner_id == user.pk)
+
+
 def visible_passwords(user, qs=None):
     """Entries whose existence (title, username, counts) `user` may see.
 
     `vault_view` in the entry's customer decides — the same rule as the
     /vault/ section gate, search, REST, GraphQL, mobile and the extension.
     Seeing an entry is separate from revealing it (`vault_view_password`).
+    Other users' personal entries are never included (51.147).
     """
     if qs is None:
         from .models import Password
         qs = Password.objects.all()
-    return filter_by_org_perm(qs, user, 'vault_view')
+    return personal_scope(user, filter_by_org_perm(qs, user, 'vault_view'))
 
 
 def can_access_password(user, password, permission='vault_view_password'):
     if not user or not user.is_authenticated or not user.is_active:
         return False
     if password.is_personal:
-        return password.personal_owner_id == user.pk
+        return password.personal_owner_id is not None and password.personal_owner_id == user.pk
     return user_has_org_perm(user, password.organization_id, permission)
 
 

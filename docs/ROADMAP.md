@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.4%** | 1064 complete, 6 substantial, 9 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.4%** | 1073 of 1102 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **81.8%** | 901 of 1102 features implemented, tested and without a known gap |
+| **Development completion** | **97.3%** | 1068 complete, 6 substantial, 9 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.3%** | 1077 of 1107 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **81.8%** | 905 of 1107 features implemented, tested and without a known gap |
 
-1102 current features counted; 146 future and 3 withdrawn features are excluded (1251 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1107 current features counted; 146 future and 3 withdrawn features are excluded (1256 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 307 | 91.9% | 92.5% | 75.2% |
+| Security | 312 | 91.7% | 92.3% | 75.3% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1624,6 +1624,11 @@ reconciling every historical review against the code):**
 - **51.102 Autotask ticket statuses map from the connection, the instance picklist, then defaults** *(shipped v3.17.NEXT — the status map repeated the key `5` three times, so only its last entry survived. A status now comes from the connection's own `field_mappings["ticket_status_map"]` (kept as configured), then the labels of the instance's ticket status picklist (fetched once per sync, cached for an hour), then Autotask's out-of-the-box values (1 New, 5 Complete, 7 Waiting Customer, 8 In Progress); anything else is treated as an open, new ticket and logged once with the numeric value only)*
 - **51.103 Static-analysis corrections (undefined names, duplicate keys, redefinitions)** *(shipped v3.17.NEXT — the duplicate `v2.14.9` release entry in `create_github_releases` is one entry holding the fuller release notes; `connect/source_policy.py` and `psa_ai/services/reply_generator.py` import their annotation types under `TYPE_CHECKING`; `core/sms.py` no longer shadows the Django settings module. `ruff --select F821,F811,F601,PGH004,F632,F841` on production code: F821 6→0, F601 3→0, invalid noqa 1→0, F811 22→21 (the rest are redundant local re-imports, not defects), F841 86 unchanged (dead stores, reviewed, none hides a defect))*
 - **51.99 No shared default administrator password** *(shipped v3.17.895 — `install.sh` creates `admin` with a random 24-character password, printed once and saved nowhere; before, every install got the same password, printed by the installer and written in the install docs. Sign-in with that former published password, or the example value the Docker guide showed, is refused on every path (staff, portal, mobile API, Connect) by `accounts.default_password.RefusePublishedPasswordBackend`, with a message naming the shell reset (`manage.py changepassword`); a password validator stops it being set again. The readiness check and system warning (96.1) now say how to reset. Extends 96.1)*
+- **51.145 OPTIONAL AI never compares text with stored vault secrets** *(shipped v3.17.NEXT — the documentation and asset AI guard, Analyze-ticket evidence, AI Troubleshoot and every policy-stack AI call no longer decrypt the customer's vault entries to look for them in outgoing text, and nothing in an AI response, refusal, masked text or redaction count depends on stored values; vault data stays out of AI context because the prompt builders use explicit field allowlists; credential-shaped patterns (private keys, API keys, tokens, "password: …") are still redacted or refused as a second net; `psa_ai.services.secret_scrub` no longer reads the vault. Gated by `psa_ai_enabled` / the documentation AI switch as before)* — AI requests treat stored vault values like any other text.
+- **51.146 Bitwarden import stores secrets encrypted** *(shipped v3.17.NEXT — item notes, card number, CVV, cardholder and expiry, identity data and hidden custom fields go into the entry's encrypted secure notes (reveal-only), never into the plaintext notes or custom-field columns; only the card brand and text/boolean custom fields stay plain; `manage.py vault_reencrypt_bitwarden_imports` moves values left by earlier imports (dry run by default, counts only, `--apply` to write, never run automatically))* — imported secrets readable only through the reveal flow.
+- **51.147 Personal vault entries are visible only to their owner** *(shipped v3.17.NEXT — in every view and API: list, detail, edit, delete, reveal, TOTP, QR code, breach check, reveal requests, Global View, pickers, KPIs, dashboard panels, network-device credential links, the administrator data export and expiry e-mails (sent to the owner only); superusers included. `vault.permissions.personal_scope`)* — tenant/user isolation matrix test.
+- **51.148 REST API refuses to move vault entries between customers** *(shipped v3.17.NEXT — `PATCH /api/passwords/<id>/` with a different `organization` is answered 400; the web app has no move path either, and stored secrets are bound to their customer. Same-customer values and other edits are unchanged)*
+- **51.149 Integration connection tests use stored credentials only for the saved endpoint** *(planned)* — when an integration's address is changed, the stored credentials should be re-entered before a connection test or sync uses them (as network-device links already require). Found by the vault access-path inventory; needs integrations administrator rights.
 
 </details>
 
