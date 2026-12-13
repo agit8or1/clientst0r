@@ -6789,7 +6789,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Not yet linked from Customer 360 (118.16); posture-change history is 118.18.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_wizard.py::ConditionalSectionTests",
@@ -6823,7 +6823,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Not yet verified by hand in a browser against a live customer (final screenshot pass is 118.28); projected risk after remediation waits for the what-if planner (118.21).",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_overview.py::SummaryStateTests",
@@ -6856,7 +6856,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "The customer decision and exception approval workflow is 118.22; links from Customer 360 (118.16) and the MSP dashboard (118.19); not yet verified by hand in a browser.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_findings.py::GenerationTests",
@@ -6883,7 +6883,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Report sections built on history are 118.23 and the Customer 360 link is 118.16; not yet verified by hand in a browser.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_history.py::CodecTests",
@@ -6911,7 +6911,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Findings-based widgets and the new-advisories query read only foundation Finding / RiskException fields until 118.17 (findings lifecycle) and 118.25 (threat intelligence) populate them; no manual verification on a live install yet.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_dashboard.py::CategoryScoresTests",
@@ -7049,7 +7049,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Not yet verified by hand against a live AI provider (the tests mock the AI client); final screenshot pass is 118.28.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ai.py::AIOffTests",

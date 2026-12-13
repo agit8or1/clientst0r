@@ -5,6 +5,55 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.895] - 2026-12-12
+
+### Upgrade notes
+- **Accounts using the former installer password can no longer sign in.** Earlier installers gave every new install the same `admin` password. Sign-in with that password is now refused everywhere. If an account still uses it, set a new password on the server: `python manage.py changepassword <username>` (Docker: `docker compose exec app python manage.py changepassword <username>`). Settings → System warnings lists any such accounts.
+- **Threat & Exposure stays switched off.** This release adds its day-to-day pages. Nothing appears until an administrator turns the module on in Settings → Modules → Threat & Exposure. The customer-facing switches (risk visibility, questionnaires and customer reports) stay off until each one is turned on.
+- **Legacy unrestricted API keys keep working.** Retirement is off by default, so no existing integration key changes behaviour on upgrade. Administrators can review these keys under API keys → Legacy keys, approve the suggested scopes and choose a retirement date when they are ready. One change applies to new keys only: they must name the resources they can reach, and a key form submitted without a resource choice is now refused with an explanation.
+
+### Critical security
+- **No shared default administrator password.**
+  - The installer used to create `admin` with the same password on every install. That password was printed by the installer and written in the install documentation, so anyone who could reach an install where it had not been changed could sign in as administrator.
+  - `install.sh` now generates a random 24-character password, shows it once and saves it nowhere.
+  - Sign-in with the former default password is refused wherever a password is accepted (staff sign-in, customer portal, mobile app), whichever account it is tried against. The same applies to the example password the Docker guide showed.
+  - The staff sign-in page explains how to reset from the server, and a password check stops either value being set again.
+
+### Added
+- **Threat & Exposure Assessment, second part** (off by default):
+  - **Customer 360 risk section:** the score, band, completeness and confidence, the top risks and the category breakdown. Pages that are not available yet say so instead of showing a placeholder.
+  - **Findings and remediation:** findings are created from scored gaps and deduplicated. Each finding moves through an audited lifecycle, and can create a ticket, a project or a quote. Remediation progress is shown per customer.
+  - **History:** stored snapshots with change tracking between assessments.
+  - **MSP-wide dashboard:** every customer in one view, with saved filters and a CSV export. The export is audited and limited to the customers the viewer may see.
+  - **Assessment wizard and questionnaires:** a guided assessment, plus questionnaires for customer contacts answered in the portal (portal access needs its own switch).
+  - **OPTIONAL AI assistance:** it needs both the AI switch and its own Threat & Exposure switch.
+    - AI-suggested assessment answers are checked against the allowed values and confirmed or rejected by a technician.
+    - Eleven on-demand drafts (summaries, explanations, a remediation plan, a QBR narrative and customer communications) are labelled AI-drafted and never sent automatically.
+    - AI score adjustments are off by default. In Suggest mode a technician accepts or rejects each one; in Auto-apply mode each one is applied, labelled and can be reverted.
+  - **Guide:** a Threat & Exposure guide in Help, with a screenshot.
+- **Legacy API key review (CS-1212-01):**
+  - A list of keys without resource scopes, showing owner, customer, dates, expiry, review status and the clients using them (key prefix only).
+  - Usage counted per route, read or write.
+  - Suggested scopes that an administrator approves (audited before and after).
+  - Periodic reviews, with system warnings when one is overdue.
+  - Rotation and expiry from the same page.
+  - An optional retirement policy: warning headers first, then refusal after a date the administrator sets.
+
+### Fixed
+- **Support workflows connected to Rem0te no longer fail with "database is locked":**
+  - Rem0te is polled with no database transaction open, and the run is updated afterwards in one short step.
+  - Ticket notes are posted only after the update is saved.
+  - A locked database is retried a few times with backoff, and only that error is retried.
+  - Sending the same request again is ignored instead of refused; a different request while one is in progress is still refused.
+- **Vault changes are recorded reliably (CS-1212-02):**
+  - Creating, editing, rotating and deleting passwords, and linking them to assets, now commit together with their audit entry in the mobile app, the REST API and the web vault. If the audit entry cannot be written, the change is rolled back and the request is refused (503); before, some of these paths dropped the audit failure silently.
+  - The web vault's Bitwarden import and access rules no longer write their audit entry after the change has committed.
+  - Audit entries record which fields changed, never their values, and a failed audit write raises the existing audit-health alert.
+- **Remediation tickets for a vulnerability now name only the customer's own assets.** A vulnerability recorded for every customer listed matching assets from all customers in one customer's ticket. Calling it again while that ticket is open returns the same ticket instead of creating another.
+- **The Threat & Exposure CSV export neutralises spreadsheet formulas** in user-entered names.
+- **Settings → Updates loads much faster:** the applied migrations are read once per page instead of once per listed release.
+- **The update page no longer stays on "running" after a successful update:** the update script now writes progress to the same file the page reads.
+
 ## [3.17.894] - 2026-12-12
 
 ### Upgrade notes
