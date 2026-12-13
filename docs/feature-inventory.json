@@ -7121,7 +7121,7 @@
   "118.25": {
    "implementation": "substantial",
    "implementation_evidence": [
-    "threat_exposure/intel.py",
+    "threat_exposure/intel/correlation.py",
     "threat_exposure/models/intel.py",
     "threat_exposure/migrations/0011_intel.py",
     "core/migrations/0149_intel.py",
@@ -23880,18 +23880,38 @@
    "title": "Security newsfeed and non-CVE threat records"
   },
   "119.9": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/intel/store.py",
+    "threat_exposure/intel/merge.py",
+    "threat_exposure/intel/revisions.py",
+    "threat_exposure/intel/__init__.py",
+    "threat_exposure/intel/correlation.py",
+    "threat_exposure/models/intel.py",
+    "threat_exposure/vocab.py",
+    "threat_exposure/migrations/0013_advisory_processing.py"
+   ],
+   "implementation_note": "substantial — ingest API (idempotent per source record, batched transactions, resumable, bounded queries per batch), advisories with multi-product affected rows and source facts, one threat per CVE with multi-CVE links, alias dedup and CVE-assignment rename / merge keeping matches and manual work, effective threat fields with provenance and precedence (vendor versions, NVD CVSS, KEV raised by any / lowered by its own source), material-change revisions with field diffs, rejected / withdrawn threats withdrawing matches without deleting or losing manual status, material-change signal and hook. No production caller yet: the feeds that call ingest are 119.6-119.8.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness_gap": "No feed calls the ingest yet (119.6-119.8); security updates and mitigations kept as remediation text until 119.3 / 119.10; fixture tests only, no live feed data.",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_advisory_processing.py::IdempotencyTests",
+    "threat_exposure/tests/test_ti_advisory_processing.py::MultiCveTests",
+    "threat_exposure/tests/test_ti_advisory_processing.py::CveAssignmentTests",
+    "threat_exposure/tests/test_ti_advisory_processing.py::PrecedenceTests",
+    "threat_exposure/tests/test_ti_advisory_processing.py::RevisionTests",
+    "threat_exposure/tests/test_ti_advisory_processing.py::RejectionTests",
+    "threat_exposure/tests/test_ti_advisory_processing.py::BatchTests",
+    "threat_exposure/tests/test_ti_advisory_processing.py::HookTests",
+    "threat_exposure/tests/test_ti_advisory_processing.py::ReexportTests"
+   ],
+   "testing": "automated",
    "title": "Advisory processing, multi-source merge and revision history"
   },
+
   "119.10": {
    "implementation": "not_started",
    "implementation_evidence": [],

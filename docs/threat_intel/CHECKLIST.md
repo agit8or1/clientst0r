@@ -371,43 +371,43 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 8.37 |  | For news sources, store permitted metadata, headlines, short summaries, publication dates and links to original articles rather than unnecessarily copying entire articles. | 119.8 | planned | metadata only |
 | 8.38 |  | Support configurable source categories, trust levels, polling frequencies and source priority. | 119.6 | planned |  |
 | 8.39 |  | Allow administrators to enable or disable individual feeds. | 119.6 | planned |  |
-| 8.40 |  | Automatically deduplicate stories and advisories covering the same vulnerability or threat while preserving all supporting sources. | 119.9 | planned |  |
+| 8.40 |  | Automatically deduplicate stories and advisories covering the same vulnerability or threat while preserving all supporting sources. | 119.9 | done v3.17.NEXT | fixture-tested; advisories of several sources for one CVE share one threat, no-CVE ones join by alias or merge on CVE assignment; every source row kept (`test_ti_advisory_processing::CveAssignmentTests`, `MultiCveTests`); story clustering is 119.8 |
 | 8.41 |  | Do not require a paid subscription for the core functionality. | 119.6 | planned |  |
 
 ## 9. Intelligence Processing
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 9.01 | For every applicable advisory, collect and normalize | CVE identifier | 119.9 | planned |  |
-| 9.02 | For every applicable advisory, collect and normalize | Other advisory identifiers | 119.9 | planned |  |
-| 9.03 | For every applicable advisory, collect and normalize | Title | 119.9 | planned |  |
-| 9.04 | For every applicable advisory, collect and normalize | Description | 119.9 | planned |  |
-| 9.05 | For every applicable advisory, collect and normalize | Affected manufacturer | 119.9 | planned |  |
-| 9.06 | For every applicable advisory, collect and normalize | Affected products | 119.9 | planned |  |
-| 9.07 | For every applicable advisory, collect and normalize | Affected versions | 119.9 | planned |  |
-| 9.08 | For every applicable advisory, collect and normalize | Affected components | 119.9 | planned |  |
-| 9.09 | For every applicable advisory, collect and normalize | Affected configurations | 119.9 | planned |  |
-| 9.10 | For every applicable advisory, collect and normalize | CVSS score and version | 119.9 | planned |  |
-| 9.11 | For every applicable advisory, collect and normalize | EPSS probability and percentile | 119.9 | planned |  |
-| 9.12 | For every applicable advisory, collect and normalize | Known exploitation status | 119.9 | planned |  |
-| 9.13 | For every applicable advisory, collect and normalize | Known ransomware association | 119.9 | planned |  |
-| 9.14 | For every applicable advisory, collect and normalize | Severity | 119.9 | planned |  |
-| 9.15 | For every applicable advisory, collect and normalize | Publication date | 119.9 | planned |  |
-| 9.16 | For every applicable advisory, collect and normalize | Last revision | 119.9 | planned |  |
-| 9.17 | For every applicable advisory, collect and normalize | Exploitation disclosure date | 119.9 | planned |  |
-| 9.18 | For every applicable advisory, collect and normalize | Patch availability | 119.9 | planned |  |
-| 9.19 | For every applicable advisory, collect and normalize | Fixed versions | 119.9 | planned |  |
-| 9.20 | For every applicable advisory, collect and normalize | Applicable security updates | 119.9 | planned |  |
-| 9.21 | For every applicable advisory, collect and normalize | Vendor-recommended mitigations | 119.9 | planned |  |
-| 9.22 | For every applicable advisory, collect and normalize | Vendor references | 119.9 | planned |  |
-| 9.23 | For every applicable advisory, collect and normalize | Source references | 119.9 | planned |  |
-| 9.24 | For every applicable advisory, collect and normalize | Source confidence | 119.9 | planned |  |
-| 9.25 | For every applicable advisory, collect and normalize | Advisory revision history | 119.9 | planned |  |
-| 9.26 |  | Support multiple advisories referring to the same CVE. | 119.9 | planned |  |
-| 9.27 |  | Support one advisory describing multiple CVEs. | 119.9 | planned |  |
-| 9.28 |  | Process advisory updates, corrections, rejected CVEs, withdrawn advisories and revised affected version ranges. | 119.9 | planned |  |
-| 9.29 |  | Never assume an advisory is complete solely because one source has provided a record. | 119.9 | planned |  |
-| 9.30 |  | Maintain an auditable history of material changes. | 119.9 | planned |  |
+| 9.01 | For every applicable advisory, collect and normalize | CVE identifier | 119.9 | done v3.17.NEXT | fixture-tested; `Advisory.cve_ids`, one threat per CVE |
+| 9.02 | For every applicable advisory, collect and normalize | Other advisory identifiers | 119.9 | done v3.17.NEXT | fixture-tested; `Advisory.aliases`, `Threat.aliases` |
+| 9.03 | For every applicable advisory, collect and normalize | Title | 119.9 | done v3.17.NEXT | fixture-tested |
+| 9.04 | For every applicable advisory, collect and normalize | Description | 119.9 | done v3.17.NEXT | fixture-tested |
+| 9.05 | For every applicable advisory, collect and normalize | Affected manufacturer | 119.9 | done v3.17.NEXT | fixture-tested; per affected product (`AdvisoryAffected.vendor_text`) |
+| 9.06 | For every applicable advisory, collect and normalize | Affected products | 119.9 | done v3.17.NEXT | fixture-tested; one advisory, many products (`AdvisoryAffected`) |
+| 9.07 | For every applicable advisory, collect and normalize | Affected versions | 119.9 | done v3.17.NEXT | fixture-tested; structured ranges per product; revised ranges are material revisions |
+| 9.08 | For every applicable advisory, collect and normalize | Affected components | 119.9 | done v3.17.NEXT | fixture-tested; `AdvisoryAffected.affected_components` |
+| 9.09 | For every applicable advisory, collect and normalize | Affected configurations | 119.9 | done v3.17.NEXT | fixture-tested; `AdvisoryAffected.configuration_prerequisites` |
+| 9.10 | For every applicable advisory, collect and normalize | CVSS score and version | 119.9 | done v3.17.NEXT | fixture-tested; per source; NVD by default on the threat, others alongside |
+| 9.11 | For every applicable advisory, collect and normalize | EPSS probability and percentile | 119.9 | done v3.17.NEXT | fixture-tested; source facts; the scoring source on the threat |
+| 9.12 | For every applicable advisory, collect and normalize | Known exploitation status | 119.9 | done v3.17.NEXT | fixture-tested; strongest status any source states |
+| 9.13 | For every applicable advisory, collect and normalize | Known ransomware association | 119.9 | done v3.17.NEXT | fixture-tested; KEV ransomware use |
+| 9.14 | For every applicable advisory, collect and normalize | Severity | 119.9 | done v3.17.NEXT | fixture-tested; stated, else the CVSS band; unknown stays empty |
+| 9.15 | For every applicable advisory, collect and normalize | Publication date | 119.9 | done v3.17.NEXT | fixture-tested |
+| 9.16 | For every applicable advisory, collect and normalize | Last revision | 119.9 | done v3.17.NEXT | fixture-tested; `Advisory.revision`, `modified_at`, `last_seen_at` |
+| 9.17 | For every applicable advisory, collect and normalize | Exploitation disclosure date | 119.9 | done v3.17.NEXT | fixture-tested; `exploitation_at` (earliest) |
+| 9.18 | For every applicable advisory, collect and normalize | Patch availability | 119.9 | done v3.17.NEXT | fixture-tested; vendor first; provenance recorded |
+| 9.19 | For every applicable advisory, collect and normalize | Fixed versions | 119.9 | done v3.17.NEXT | fixture-tested; per product and on the material state |
+| 9.20 | For every applicable advisory, collect and normalize | Applicable security updates | 119.9 | partial v3.17.NEXT — kept as remediation text and references; KB / update supersedence is read by 119.3 / 119.10 |  |
+| 9.21 | For every applicable advisory, collect and normalize | Vendor-recommended mitigations | 119.9 | partial v3.17.NEXT — kept as `remediation` text per source; no structured mitigation list yet |  |
+| 9.22 | For every applicable advisory, collect and normalize | Vendor references | 119.9 | done v3.17.NEXT | fixture-tested; references per source row |
+| 9.23 | For every applicable advisory, collect and normalize | Source references | 119.9 | done v3.17.NEXT | fixture-tested; references and `raw_ref` (URL of the source record only) |
+| 9.24 | For every applicable advisory, collect and normalize | Source confidence | 119.9 | done v3.17.NEXT | fixture-tested; `IntelSource.trust_level` / `priority` drive precedence; provenance names the source |
+| 9.25 | For every applicable advisory, collect and normalize | Advisory revision history | 119.9 | done v3.17.NEXT | fixture-tested; `AdvisoryRevision` field-level diffs (`RevisionTests`) |
+| 9.26 |  | Support multiple advisories referring to the same CVE. | 119.9 | done v3.17.NEXT | fixture-tested; `MultiCveTests`, `PrecedenceTests` |
+| 9.27 |  | Support one advisory describing multiple CVEs. | 119.9 | done v3.17.NEXT | fixture-tested; `Advisory.threats` links every CVE threat (`MultiCveTests`) |
+| 9.28 |  | Process advisory updates, corrections, rejected CVEs, withdrawn advisories and revised affected version ranges. | 119.9 | done v3.17.NEXT | fixture-tested; `RevisionTests`, `RejectionTests`, `MultiCveTests::test_a_corrected_cve_list_moves_the_links` |
+| 9.29 |  | Never assume an advisory is complete solely because one source has provided a record. | 119.9 | done v3.17.NEXT | fixture-tested; every source kept; effective values merged with provenance and alternatives |
+| 9.30 |  | Maintain an auditable history of material changes. | 119.9 | done v3.17.NEXT | fixture-tested; `AdvisoryRevision` (material fields only, with source run) |
 
 ## 10. Automatic Customer Impact Correlation
 
@@ -991,9 +991,9 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 27.14 | Test at minimum | Stale RMM data. | 119.5 | planned |  |
 | 27.15 | Test at minimum | Disconnected firewall management. | 119.5 | planned |  |
 | 27.16 | Test at minimum | Failed intelligence feeds. | 119.6 | planned |  |
-| 27.17 | Test at minimum | Duplicate CVE advisories. | 119.9 | planned |  |
-| 27.18 | Test at minimum | Revised advisories. | 119.9 | planned |  |
-| 27.19 | Test at minimum | Withdrawn vulnerabilities. | 119.9 | planned |  |
+| 27.17 | Test at minimum | Duplicate CVE advisories. | 119.9 | done v3.17.NEXT | fixture-tested; `test_ti_advisory_processing::IdempotencyTests`, `MultiCveTests`, `CveAssignmentTests` |
+| 27.18 | Test at minimum | Revised advisories. | 119.9 | done v3.17.NEXT | fixture-tested; `test_ti_advisory_processing::RevisionTests` |
+| 27.19 | Test at minimum | Withdrawn vulnerabilities. | 119.9 | done v3.17.NEXT | fixture-tested; `test_ti_advisory_processing::RejectionTests` |
 | 27.20 | Test at minimum | Known exploited vulnerability. | 119.10 | planned |  |
 | 27.21 | Test at minimum | Product present but unaffected version. | 119.10 | planned |  |
 | 27.22 | Test at minimum | Product present with unknown version. | 119.10 | planned |  |

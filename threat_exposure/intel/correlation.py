@@ -1,5 +1,11 @@
 """Threat intelligence correlation (118.25, spec section 17).
 
+119.9 moved this module from threat_exposure/intel.py into the intel/
+package unchanged apart from the relative imports and the withdrawn status
+(a rejected or withdrawn threat's matches show "withdrawn", manual statuses
+kept); threat_exposure.intel re-exports every public name. 119.10 replaces
+the correlation body.
+
 Defensive correlation of the local advisory store (models.Advisory) with the
 inventory Clientst0r already holds for each customer. No outbound feed is
 added (no existing integration downloads advisory data), and nothing is
@@ -57,8 +63,9 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from . import access, audit
-from .scoring import constants as C
+from .. import access, audit
+from ..scoring import constants as C
+from ..vocab import INTEL_WITHDRAWN
 
 SWITCH = 'threat_intel_enabled'
 VIEW_PERM = 'threat_view_details'
@@ -78,6 +85,7 @@ STATUS_TONE = {
     C.INTEL_CONFIRMED_AFFECTED: 'danger', C.INTEL_POTENTIALLY_AFFECTED: 'warn', C.INTEL_VERSION_UNKNOWN: 'neutral',
     C.INTEL_PATCH_STATUS_UNKNOWN: 'neutral', C.INTEL_REQUIRES_VERIFICATION: 'neutral', C.INTEL_MITIGATED: 'info',
     C.INTEL_REMEDIATED: 'active', C.INTEL_NOT_AFFECTED: 'active',
+    INTEL_WITHDRAWN: 'neutral',  # 119.9: the threat was rejected or withdrawn
 }
 
 
@@ -230,7 +238,7 @@ def inventory(org, now=None):
     from assets.models import Asset
     from integrations.models import RMMSoftware
 
-    from .models import ExternalService
+    from ..models import ExternalService
     now = now or timezone.now()
     items = []
     services = list(ExternalService.objects.filter(organization=org, is_archived=False)
@@ -296,15 +304,21 @@ def inventory(org, now=None):
 def _advisories_for(org):
     from django.db.models import Q
 
-    from .models import Advisory
+    from ..models import Advisory
     return list(Advisory.objects.filter(is_active=True).filter(Q(organization__isnull=True) | Q(organization=org))
-                .order_by('pk'))
+                .select_related('threat').order_by('pk'))
+
+
+def _threat_withdrawn(adv):
+    """119.9: True when the advisory's threat is rejected or withdrawn."""
+    t = adv.threat if adv.threat_id else None
+    return bool(t is not None and (t.rejected or t.withdrawn))
 
 
 def correlate_org(org, now=None):
     """Re-derive the customer's matches. Returns counts and whether anything
     that the engine reads changed."""
-    from .models import AdvisoryMatch
+    from ..models import AdvisoryMatch
     now = now or timezone.now()
     advisories = _advisories_for(org)
     items = inventory(org, now) if advisories else []
@@ -320,6 +334,11 @@ def correlate_org(org, now=None):
         for adv in advisories:
             if adv.threat_id is None:  # 119.2: every advisory belongs to a threat
                 adv.save(update_fields=['threat'])
+            # 119.9: a withdrawn or rejected source record of a live threat no longer produces
+            # matches; on a rejected / withdrawn threat every match shows "withdrawn".
+            gone = _threat_withdrawn(adv)
+            if adv.status in ('rejected', 'withdrawn') and not gone:
+                continue
             needle = f' {norm(adv.product)} '
             for item in items:
                 if needle not in item['_norm']:
@@ -328,6 +347,8 @@ def correlate_org(org, now=None):
                 if res is None:
                     continue
                 status, conf, evidence = res
+                if gone:
+                    status, evidence = INTEL_WITHDRAWN, f'{evidence} The threat was rejected or withdrawn.'
                 key = (adv.threat_id, item['key'][:80])
                 if key in seen:
                     continue
@@ -357,7 +378,8 @@ def correlate_org(org, now=None):
                 for k, v in fields.items():
                     setattr(m, k, v)
                 m.advisory_id = adv.pk  # 119.2: the advisory that produced the threat's match
-                m.status = m.manual_status or status
+                # 119.9: withdrawn wins over a recorded status (which is kept in manual_*).
+                m.status = status if status == INTEL_WITHDRAWN else (m.manual_status or status)
                 m.save()
                 updated += 1
                 if before != (m.status, m.scope_id, m.is_current, m.category):
@@ -379,7 +401,7 @@ def customers_to_correlate():
 def correlate_all(now=None, *, queue=True):
     """Correlate every customer; queue a background recalculation for each
     whose matches changed (never inline: this runs in the scheduler)."""
-    from . import recalc
+    from .. import recalc
     out = {}
     for org in customers_to_correlate():
         summary = correlate_org(org, now)
@@ -397,10 +419,11 @@ def engine_matches(org, as_of=None):
     matches carry no signal and are left out."""
     if not enabled():
         return ()
-    from .models import AdvisoryMatch
-    from .scoring import ThreatIntelMatch
+    from ..models import AdvisoryMatch
+    from ..scoring import ThreatIntelMatch
     rows = (AdvisoryMatch.objects.filter(organization=org, is_current=True, advisory__is_active=True)
-            .exclude(status=C.INTEL_NOT_AFFECTED).select_related('advisory').order_by('pk'))
+            .exclude(status__in=(C.INTEL_NOT_AFFECTED, INTEL_WITHDRAWN))  # 119.9: withdrawn carries no signal
+            .select_related('advisory').order_by('pk'))
     out = []
     for m in rows:
         adv = m.advisory
@@ -421,7 +444,7 @@ def _require(user, org, perm):
 
 
 def set_manual_status(match, user, status, note=''):
-    from .models.intel import MANUAL_STATUSES
+    from ..models.intel import MANUAL_STATUSES
     _require(user, match.organization, MANAGE_PERM)
     if status not in MANUAL_STATUSES:
         raise ValidationError('Choose a status a technician may record.')
@@ -438,7 +461,7 @@ def set_manual_status(match, user, status, note=''):
     match.save()
     audit.record(user, 'update', match, f'Advisory match {match} set to {status}', event='threat_intel_status',
                  changes={'status': {'from': before, 'to': status}}, extra={'note': match.manual_note[:500]})
-    from . import recalc
+    from .. import recalc
     recalc.request(match.organization, reason='threat intelligence status recorded', user=user)
     return match
 
@@ -452,7 +475,7 @@ def clear_manual_status(match, user):
     match.save()
     audit.record(user, 'update', match, f'Advisory match {match}: recorded status cleared',
                  event='threat_intel_status', changes={'status': {'from': before, 'to': match.status}})
-    from . import recalc
+    from .. import recalc
     recalc.request(match.organization, reason='threat intelligence status cleared', user=user)
     return match
 
@@ -462,7 +485,7 @@ def raise_finding(match, user):
     the finding lifecycle gives it a technician, a due date, a ticket and
     verification. It shares the match's dedup key, so the engine counts the
     condition once."""
-    from .models import Finding
+    from ..models import Finding
     _require(user, match.organization, MANAGE_PERM)
     adv = match.advisory
     with transaction.atomic():
@@ -488,13 +511,13 @@ def raise_finding(match, user):
         audit.record(user, 'create' if created else 'update', f,
                      f'Finding {"raised" if created else "updated"} from advisory {adv.key}',
                      event='threat_intel_finding', extra={'match_id': match.pk})
-    from . import recalc
+    from .. import recalc
     recalc.request(match.organization, reason='finding raised from threat intelligence', user=user)
     return f
 
 
 def AdvisoryMatch_update(match, finding):  # noqa: N802 - small helper kept next to its caller
-    from .models import AdvisoryMatch
+    from ..models import AdvisoryMatch
     AdvisoryMatch.objects.filter(organization=match.organization, advisory=match.advisory,
                                  scope_id=match.scope_id).update(finding=finding)
     match.finding = finding
@@ -531,7 +554,7 @@ def _date(v, field):
 
 
 def _row_values(row):
-    from .models.intel import ADVISORY_SEVERITIES
+    from ..models.intel import ADVISORY_SEVERITIES
     key = str(row.get('key') or '').strip()[:80]
     product = str(row.get('product') or '').strip()[:200]
     if not key:
@@ -581,7 +604,7 @@ def parse_import(name, data):
 def import_file(name, data, user):
     """Create or update advisories by key. Invalid rows are skipped and
     reported; valid rows are saved. Audited."""
-    from .models import Advisory
+    from ..models import Advisory
     rows = parse_import(name, data)
     created = updated = 0
     errors = []
@@ -619,7 +642,7 @@ def import_vulnerabilities(user=None):
     in the store (False for new rows)."""
     from assets.models import Vulnerability
 
-    from .models import Advisory
+    from ..models import Advisory
     created = updated = 0
     for v in Vulnerability.objects.all().order_by('pk'):
         if not (v.affected_pattern or '').strip():
@@ -654,7 +677,7 @@ def new_advisory_matches(now=None):
     matched) in the last NEW_ADVISORY_DAYS days. Empty while the switch is off."""
     from django.db.models import Q
 
-    from .models import AdvisoryMatch
+    from ..models import AdvisoryMatch
     if not enabled():
         return AdvisoryMatch.objects.none()
     now = now or timezone.now()

@@ -360,3 +360,11 @@ APPLICABILITY_FACTS = (
     ('has_email', 'The customer uses business e-mail'),
 )
 APPLICABILITY_FACT_KEYS = tuple(k for k, _l in APPLICABILITY_FACTS)
+
+# --- threat intelligence match status (119.9) ------------------------------------
+# A match whose threat was rejected (CVE rejected) or withdrawn shows
+# "withdrawn": it carries no engine signal and is never deleted; a status a
+# technician recorded stays in AdvisoryMatch.manual_* and returns if the threat
+# is reinstated. Not an engine status (the engine only weighs confirmed and
+# potentially affected), so it lives here rather than in scoring.constants.
+INTEL_WITHDRAWN = 'withdrawn'
