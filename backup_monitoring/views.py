@@ -268,6 +268,9 @@ def connection_form(request, pk=None, spec=None):
             obj.save()
             if 'allow_private_address' in form.changed_data or (not instance and obj.allow_private_address):
                 _audit_private_address(request, obj)
+            from integrations.credential_destination import audit_destination_change
+            audit_destination_change(request, obj, getattr(form, 'destination_changes', None),
+                                     'backup_monitoring.BackupConnection')
             secret = getattr(obj, 'issued_ingest_secret', None)
             if secret:
                 messages.success(request, 'Connection saved. Copy the signing secret now; it is not shown again.')

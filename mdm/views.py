@@ -365,6 +365,8 @@ def connection_form(request, pk=None, spec=None):
                 _audit(request, obj, f'MDM connection "{obj.name}" created ({obj.get_provider_display()})', 'create')
             elif rotated:
                 _audit(request, obj, f'MDM connection "{obj.name}": credentials rotated', event='mdm_credentials_rotated')
+            from integrations.credential_destination import audit_destination_change
+            audit_destination_change(request, obj, getattr(form, 'destination_changes', None), 'mdm.MdmConnection')
             if 'allow_private_address' in form.changed_data:
                 _audit(request, obj, f'MDM connection "{obj.name}": private network address '
                                      f'{"allowed" if obj.allow_private_address else "not allowed"}')

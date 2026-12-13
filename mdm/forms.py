@@ -2,6 +2,7 @@ from django import forms
 
 from vault.secret_fields import SECRET_PLACEHOLDER
 
+from integrations.credential_destination import DestinationBoundSecretsMixin
 from integrations.forms import ProviderScreenMixin
 
 from .models import MdmConnection, MdmCustomerMapping, MdmPolicy
@@ -30,8 +31,15 @@ SECRET_LABELS = {
 TEXTAREA = {'private_key', 'service_account_json'}
 
 
-class MdmConnectionForm(ProviderScreenMixin, forms.ModelForm):
+class MdmConnectionForm(ProviderScreenMixin, DestinationBoundSecretsMixin, forms.ModelForm):
     provider_field = 'provider'
+    # 51.149: the fields that decide where the credentials are sent (Jamf
+    # URL, Intune tenant, Kandji subdomain and region, Android enterprise).
+    DESTINATION_FIELDS = ('base_url', 'region', 'account_ref')
+
+    def destination_secret_fields(self, cleaned_data):
+        spec = PROVIDER_FIELDS.get(cleaned_data.get('provider')) or {}
+        return {k: k for k in spec.get('secrets', ()) if k in self.fields and k not in ('client_id', 'key_id')}
 
     client_id = forms.CharField(required=False, label=SECRET_LABELS['client_id'])
     client_secret = forms.CharField(required=False, label=SECRET_LABELS['client_secret'],
@@ -110,6 +118,7 @@ class MdmConnectionForm(ProviderScreenMixin, forms.ModelForm):
         if provider != 'android' and data.get('organization') is None and self.msp_wide:
             self.add_error('organization', 'This provider has one account (tenant) per customer: choose the '
                                            'customer. MSP-wide connections are for Android Enterprise projects.')
+        self._refuse_stored_secrets_at_new_destination(data)
         current = self.instance.get_credentials() if self.instance.pk else {}
         if self.instance.pk and self.instance.provider != provider:
             current = {}

@@ -3,10 +3,11 @@ Integrations forms
 """
 from django import forms
 from vault.secret_fields import SecretInput
+from .credential_destination import DestinationBoundSecretsMixin
 from .models import PSAConnection, RMMConnection, UnifiConnection, M365Connection, OmadaConnection, GrandstreamConnection
 
 
-class KeepStoredSecretsMixin:
+class KeepStoredSecretsMixin(DestinationBoundSecretsMixin):
     """Never echo stored secrets into the form; blank keeps the stored value.
 
     `SECRET_FIELDS` maps form field -> (provider_type, credential key); a
@@ -14,8 +15,21 @@ class KeepStoredSecretsMixin:
     render empty; in clean() a blank secret for the connection's current
     provider is filled from the stored credentials, so the provider's
     required-field checks and save() see the existing value.
+
+    Not when the address changes (51.149): with a changed
+    `DESTINATION_FIELDS` value, every stored secret sent to that address
+    must be entered again (credential_destination). `SIGNING_ONLY_SECRETS`
+    are never transmitted (they sign requests) and keep the old rule.
     """
     SECRET_FIELDS = {}
+    DESTINATION_FIELDS = ('base_url',)
+    SIGNING_ONLY_SECRETS = ()
+
+    def destination_secret_fields(self, cleaned_data):
+        provider_type = cleaned_data.get('provider_type')
+        return {name: key for name, (provider, key) in self.SECRET_FIELDS.items()
+                if name in self.fields and name not in self.SIGNING_ONLY_SECRETS
+                and (provider == '*' or provider == provider_type)}
 
     def _protect_secret_fields(self):
         editing = bool(self.instance and self.instance.pk)
@@ -27,19 +41,23 @@ class KeepStoredSecretsMixin:
             attrs = dict(field.widget.attrs)
             attrs.pop('value', None)
             if editing:
-                attrs['placeholder'] = 'Stored encrypted — leave blank to keep'
+                attrs['placeholder'] = 'Stored encrypted — leave blank to keep (re-enter it if you change the address)'
             field.widget = SecretInput(attrs=attrs)
 
     def _fill_blank_secrets_from_storage(self, cleaned_data):
+        self._compute_destination_changes(cleaned_data)  # for the view's audit entry
         if not (self.instance and self.instance.pk):
             return
         provider_type = cleaned_data.get('provider_type')
         if provider_type != self.instance.provider_type:
             return  # switching provider: the old secrets do not apply
+        moved = bool(self._refuse_stored_secrets_at_new_destination(cleaned_data))
         stored = None
         for name, (provider, key) in self.SECRET_FIELDS.items():
             if (provider != '*' and provider != provider_type) or cleaned_data.get(name):
                 continue
+            if moved and name not in self.SIGNING_ONLY_SECRETS:
+                continue  # new address: refused above, never refilled
             if stored is None:
                 stored = self.instance.get_credentials() or {}
             if stored.get(key):
@@ -573,6 +591,9 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
         'ticket_rmm_outbound_secret': ('*', 'integration_outbound_secret'),
         'ticket_rmm_inbound_secret': ('*', 'integration_inbound_secret'),
     }
+    # The ticket pairing secrets only sign requests; they are never sent to
+    # the RMM's address, and a pairing change already needs re-approval.
+    SIGNING_ONLY_SECRETS = ('ticket_rmm_outbound_secret', 'ticket_rmm_inbound_secret')
 
     # NinjaOne credentials
     ninja_client_id = forms.CharField(
@@ -982,8 +1003,11 @@ def _ticket_rmm_pairing_apply(self, connection, credentials):
 RMMConnectionForm._apply_pairing = _ticket_rmm_pairing_apply
 
 
-class UnifiConnectionForm(OwnerFieldMixin, forms.ModelForm):
+class UnifiConnectionForm(OwnerFieldMixin, DestinationBoundSecretsMixin, forms.ModelForm):
     """Form for creating/editing UniFi connections."""
+    # 51.149: a changed address needs these secrets entered again.
+    DESTINATION_FIELDS = ('host', 'mode')
+    DESTINATION_SECRETS = {'api_key': 'api_key', 'password': 'password'}
 
     api_key = forms.CharField(
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'UniFi API key'}),
@@ -1021,8 +1045,13 @@ class UnifiConnectionForm(OwnerFieldMixin, forms.ModelForm):
         self._init_owner(organization, owner_choices)
         if self.instance and self.instance.pk:
             self.fields['api_key'].required = False
-            self.fields['api_key'].help_text += ' (leave blank to keep existing key)'
+            self.fields['api_key'].help_text += ' (leave blank to keep existing key; re-enter it if you change the address)'
             self.fields['password'].help_text = 'Leave blank to keep existing password.'
+
+    def clean(self):
+        cleaned_data = super().clean()
+        self._refuse_stored_secrets_at_new_destination(cleaned_data)
+        return cleaned_data
 
     def save(self, commit=True):
         instance = super().save(commit=False)
@@ -1046,8 +1075,11 @@ class UnifiConnectionForm(OwnerFieldMixin, forms.ModelForm):
         return instance
 
 
-class M365ConnectionForm(OwnerFieldMixin, forms.ModelForm):
+class M365ConnectionForm(OwnerFieldMixin, DestinationBoundSecretsMixin, forms.ModelForm):
     """Form for creating/editing M365 tenant connections."""
+    # 51.149: a changed address needs these secrets entered again.
+    DESTINATION_FIELDS = ('tenant_id',)
+    DESTINATION_SECRETS = {'client_secret': 'client_secret'}
 
     client_id = forms.CharField(
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Application (client) ID'}),
@@ -1083,6 +1115,11 @@ class M365ConnectionForm(OwnerFieldMixin, forms.ModelForm):
             for f in ('client_id', 'client_secret'):
                 self.fields[f].help_text += ' (leave blank to keep existing)'
 
+    def clean(self):
+        cleaned_data = super().clean()
+        self._refuse_stored_secrets_at_new_destination(cleaned_data)
+        return cleaned_data
+
     def save(self, commit=True):
         instance = super().save(commit=False)
         self._apply_owner(instance)
@@ -1103,8 +1140,11 @@ class M365ConnectionForm(OwnerFieldMixin, forms.ModelForm):
         return instance
 
 
-class OmadaConnectionForm(OwnerFieldMixin, forms.ModelForm):
+class OmadaConnectionForm(OwnerFieldMixin, DestinationBoundSecretsMixin, forms.ModelForm):
     """Form for creating/editing TP-Link Omada SDN Controller connections."""
+    # 51.149: a changed address needs these secrets entered again.
+    DESTINATION_FIELDS = ('host',)
+    DESTINATION_SECRETS = {'password': 'password'}
 
     username = forms.CharField(
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Omada admin username'}),
@@ -1142,6 +1182,11 @@ class OmadaConnectionForm(OwnerFieldMixin, forms.ModelForm):
             self.fields['password'].required = False
             self.fields['password'].help_text = 'Leave blank to keep existing password.'
 
+    def clean(self):
+        cleaned_data = super().clean()
+        self._refuse_stored_secrets_at_new_destination(cleaned_data)
+        return cleaned_data
+
     def save(self, commit=True):
         instance = super().save(commit=False)
         self._apply_owner(instance)
@@ -1160,8 +1205,11 @@ class OmadaConnectionForm(OwnerFieldMixin, forms.ModelForm):
         return instance
 
 
-class GrandstreamConnectionForm(OwnerFieldMixin, forms.ModelForm):
+class GrandstreamConnectionForm(OwnerFieldMixin, DestinationBoundSecretsMixin, forms.ModelForm):
     """Form for creating/editing Grandstream GWN Manager connections."""
+    # 51.149: a changed address needs these secrets entered again.
+    DESTINATION_FIELDS = ('host',)
+    DESTINATION_SECRETS = {'api_key': 'api_key'}
 
     api_key = forms.CharField(
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'GWN Manager API key'}),
@@ -1191,6 +1239,11 @@ class GrandstreamConnectionForm(OwnerFieldMixin, forms.ModelForm):
         if self.instance and self.instance.pk:
             self.fields['api_key'].required = False
             self.fields['api_key'].help_text = 'Leave blank to keep existing API key.'
+
+    def clean(self):
+        cleaned_data = super().clean()
+        self._refuse_stored_secrets_at_new_destination(cleaned_data)
+        return cleaned_data
 
     def save(self, commit=True):
         instance = super().save(commit=False)

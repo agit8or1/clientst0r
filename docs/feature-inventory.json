@@ -14234,16 +14234,34 @@
    "title": "REST API refuses to move vault entries between customers"
   },
   "51.149": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found by the vault access-path inventory (S-01, 2026-12-13).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/credential_destination.py",
+    "integrations/forms.py",
+    "integrations/views.py",
+    "mdm/forms.py",
+    "backup_monitoring/forms.py"
+   ],
+   "implementation_note": "Shared DestinationBoundSecretsMixin / destination_changes / secrets_to_reenter: a changed destination field (base_url, host, mode, tenant_id, account_ref, region) refuses blank stored secrets with a field error; KeepStoredSecretsMixin (PSA, RMM), UniFi, Omada, Grandstream, M365, MDM, backup forms and the distributor view use it; saved changes audited host-only (audit_destination_change). Accounting and warranty screens take no address input.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-12-13 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_credential_destination.py::PSADestinationTests",
+    "integrations/tests_credential_destination.py::RMMDestinationTests",
+    "integrations/tests_credential_destination.py::UnifiDestinationTests",
+    "integrations/tests_credential_destination.py::OmadaDestinationTests",
+    "integrations/tests_credential_destination.py::GrandstreamDestinationTests",
+    "integrations/tests_credential_destination.py::M365DestinationTests",
+    "integrations/tests_credential_destination.py::DistributorDestinationTests",
+    "integrations/tests_credential_destination.py::AccountingAndWarrantyDestinationTests",
+    "integrations/tests_credential_destination.py::HelperTests",
+    "mdm/tests_credential_destination.py::MdmDestinationTests",
+    "backup_monitoring/tests_credential_destination.py::BackupDestinationTests"
+   ],
+   "testing": "automated",
    "title": "Integration connection tests use stored credentials only for the saved endpoint"
   },
   "51.20": {
