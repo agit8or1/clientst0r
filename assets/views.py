@@ -1083,7 +1083,7 @@ def contact_delete(request, pk):
 # SR-13: no CSRF exemption; the rack and closet pages send X-CSRFToken.
 @login_required
 @org_flag_required({'GET': 'assets_view', 'PATCH': 'assets_edit'}, owner(Asset), json=True)
-def asset_api_detail(request, pk):  # noqa: write permission checked inline for PATCH
+def asset_api_detail(request, pk):  # Write permission for PATCH is enforced by org_flag_required above.
     """
     GET  /assets/api/assets/<pk>/  — return asset info as JSON
     PATCH /assets/api/assets/<pk>/ — update editable fields
@@ -1406,6 +1406,7 @@ def equipment_model_create(request):
 def equipment_model_edit(request, pk):
     """Edit existing equipment model."""
     from .forms import EquipmentModelForm
+    from .models import EquipmentModel
     model = get_object_or_404(EquipmentModel, pk=pk)
 
     if request.method == 'POST':

@@ -13954,6 +13954,81 @@
    "testing": "automated",
    "title": "One place for the destinations"
   },
+  "51.100": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "assets/views.py"
+   ],
+   "implementation_note": "equipment_model_edit imports EquipmentModel; invalid noqa on asset_api_detail replaced with a comment.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "assets/tests_catalog_access.py::EquipmentModelCrudTests",
+    "assets/tests_catalog_access.py::EquipmentCatalogAccessTests"
+   ],
+   "testing": "automated",
+   "title": "Equipment model editing works again"
+  },
+  "51.101": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "locations/views.py"
+   ],
+   "implementation_note": "_floor_plan_diagram_org resolves the owner (or the selected customer for a shared location, with the same flags checked); _save_floor_plan_diagram reuses the floor plan diagram, snapshots the replaced drawing as a DiagramVersion and never overwrites an unrelated slug.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "locations/tests_floor_plan_generate.py::GenerateFloorPlanOrganizationTests"
+   ],
+   "testing": "automated",
+   "title": "AI floor plan generation files its records under the right customer (OPTIONAL AI)"
+  },
+  "51.102": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/autotask.py"
+   ],
+   "implementation_note": "map_ticket_status: field_mappings ticket_status_map, then Tickets entityInformation status picklist labels (cached 1h), then defaults 1/5/7/8; unknown -> new, logged once with the numeric value only.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Picklist parsing is tested against the documented entityInformation response shape with mocks; not yet checked against a live Autotask instance.",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_autotask_status.py::AutotaskStatusMappingTests"
+   ],
+   "testing": "automated",
+   "title": "Autotask ticket statuses map from the connection, the instance picklist, then defaults"
+  },
+  "51.103": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/management/commands/create_github_releases.py",
+    "connect/source_policy.py",
+    "psa_ai/services/reply_generator.py",
+    "core/sms.py"
+   ],
+   "implementation_note": "duplicate v2.14.9 entry merged into the fuller one; TYPE_CHECKING imports for annotation types; sms local variable renamed.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "manual",
+   "title": "Static-analysis corrections (undefined names, duplicate keys, redefinitions)",
+   "verification": {
+    "by": "Claude Code (ruff 0.17.7)",
+    "date": "2026-12-12",
+    "note": "ruff check --select F821,F811,F601,PGH004,F632,F841 --no-cache --exclude venv,**/tests,**/tests.py,**/tests_*.py,**/test_*.py,**/migrations . on dev/mnt-bugs vs 6cbb1e1f0: F821 6->0, F601 3->0, invalid noqa warning 1->0, F811 22->21, F841 86->86, F632 0; changed modules import cleanly under django.setup()."
+   }
+  },
   "51.20": {
    "implementation": "complete",
    "implementation_evidence": [
