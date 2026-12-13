@@ -1357,3 +1357,68 @@ class ThreatIntelSourcesBudgetTests(PageBudgetBase):
                     self.assertLessEqual(n, THREAT_TI_SOURCES_BUDGETS[name][column], f'{name} ran {n} queries')
         self.rows(9)
         self.assertEqual(self.counts(user, src), few)
+
+
+# 119.20: the import builder (sources and history, new import, mapping
+# templates, one run with its errors), (superuser, MSP technician holding
+# threat_manage_integrations for every customer), module, "Threat
+# intelligence" and "Integration adapters" on, stored rows only. The count is
+# fixed whatever the number of runs, row errors and templates.
+THREAT_TI_IMPORTS_BUDGETS = {
+    'threat_exposure:ti_imports': (18, 21),
+    'threat_exposure:ti_import_new': (16, 19),
+    'threat_exposure:ti_import_templates': (16, 19),
+    'threat_exposure:ti_import_run': (20, 23),
+}
+
+
+class ThreatImportBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.integration_adapters_enabled = True
+        st.save()
+
+    def grow(self, n):
+        from threat_exposure.models import ConnectorDefinition, ImportRowError, ImportRun, MappingTemplate
+        start = ConnectorDefinition.objects.count()
+        run = None
+        for i in range(n):
+            conn = ConnectorDefinition.objects.create(key=f'budget-imp-{start + i}', name=f'Budget {i}', kind='file',
+                                                      enabled=True)
+            MappingTemplate.objects.create(key=f'budget-tpl-{start + i}', name=f'Budget template {i}', kind='file',
+                                           mapping={'fields': {'asset_hostname': {'source': 'h'}}})
+            run = ImportRun.objects.create(connector=conn, kind='file', file_name=f'b{i}.csv', dry_run=False,
+                                           status='partial', user=self.superuser,
+                                           checkpoint={'org_ids': [self.orgs[0].pk],
+                                                       'summary': {'rows_total': 3, 'per_org': {
+                                                           str(self.orgs[0].pk): {'rows': 2, 'facts': 4,
+                                                                                  'linked': 1}}}})
+            ImportRowError.objects.bulk_create([ImportRowError(run=run, row_number=r, field='customer',
+                                                               message='not mapped') for r in range(5)])
+        return run
+
+    def counts(self, user, run):
+        self.login(user)
+        out = {}
+        for name in THREAT_TI_IMPORTS_BUDGETS:
+            args = [run.pk] if name.endswith('ti_import_run') else []
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_import_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        run = self.grow(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_ti_imp_tech'))):
+            few = self.counts(user, run)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_IMPORTS_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.grow(9)
+        self.assertEqual(self.counts(user, run), few)

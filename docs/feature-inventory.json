@@ -23911,7 +23911,6 @@
    "testing": "automated",
    "title": "Advisory processing, multi-source merge and revision history"
   },
-
   "119.10": {
    "implementation": "not_started",
    "implementation_evidence": [],
@@ -24043,16 +24042,37 @@
    "title": "Watchlists, suggested watchlists and briefings"
   },
   "119.20": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/connectors/__init__.py",
+    "threat_exposure/connectors/files.py",
+    "threat_exposure/connectors/mapping.py",
+    "threat_exposure/connectors/transforms.py",
+    "threat_exposure/views_connectors.py",
+    "threat_exposure/urls_connectors.py",
+    "threat_exposure/migrations/0015_import_builder.py",
+    "templates/threat_exposure/connectors/list.html",
+    "templates/threat_exposure/connectors/new.html",
+    "templates/threat_exposure/connectors/map.html",
+    "templates/threat_exposure/connectors/run.html",
+    "templates/threat_exposure/connectors/templates.html"
+   ],
+   "implementation_note": "substantial — CSV / XLSX / JSON / XML readers with byte, record, column and cell caps (CSV and XLSX through imports.services.tabular; XLSX without macros or external links, cached values only; defusedxml with DTDs and entities refused; JSON depth limit); encrypted staging; mapping wizard with sample data, suggestions from column names, a fixed list of 20 transforms (no code, no user regex), explicit customer mapping (fixed customer or value-by-value, never guessed, limited to the user's customers), unique-match asset linking, validation, in-file and same-file duplicate detection, dry run with catalog match counts, commit, results, row errors with a formula-safe audited CSV, reusable templates (built-in spec example), import sources with enable / disable, history scoped by customer; audited. Commit writes through the 119.5 inventory writer via an adapter (files._inventory_writer): until 119.5 is merged a commit reports the inventory as unavailable.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "readiness_gap": "Commit depends on the 119.5 writer (adapter wired at the stage B merge; the real-writer test is skipped until then); advisory / news targets are not mapped (inventory only); scheduled file pickup is 119.21; not verified by hand in a browser.",
+   "reviewed": "2026-12-13 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_imports.py::ReaderTests",
+    "threat_exposure/tests/test_ti_imports.py::TransformTests",
+    "threat_exposure/tests/test_ti_imports.py::MappingValidationTests",
+    "threat_exposure/tests/test_ti_imports.py::EvaluateTests",
+    "threat_exposure/tests/test_ti_imports.py::WriterAdapterTests",
+    "threat_exposure/tests/test_ti_imports.py::ImportPageTests",
+    "core/tests/test_page_budgets.py::ThreatImportBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Generic import builder"
   },
   "119.21": {

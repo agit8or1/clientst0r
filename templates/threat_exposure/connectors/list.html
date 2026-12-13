@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Imports · threat intelligence{% endblock %}
+{% block content %}
+{% include "threat_exposure/connectors/_nav.html" with crumb="Sources and history" %}
+{% page_header title="Imports" icon="fas fa-file-import" %}
+{% ph_subtitle %}Bring technology inventory from tools without a native adapter: upload a CSV, XLSX, JSON or XML export, map its columns to Clientst0r fields, check the dry run, then import. Each import of a source replaces that source's facts for the customers in the file; facts it no longer reports are kept as history.{% end_ph_subtitle %}
+  <a class="btn btn-primary" href="{% url 'threat_exposure:ti_import_new' %}"><i class="fas fa-upload" aria-hidden="true"></i> New import</a>
+{% endpage_header %}
+<div class="card mb-3">
+  <div class="card-header small fw-semibold">Import sources</div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Import sources, {{ sources|length }} listed</caption>
+      <thead><tr><th scope="col">Source</th><th scope="col">State</th><th scope="col">Last import</th><th scope="col">Last successful import</th><th scope="col">Last error</th>{% if can_manage_sources %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for s in sources %}
+      <tr>
+        <th scope="row" class="fw-normal">{{ s.name }}<div class="text-muted">import.{{ s.key }}</div></th>
+        <td>{% if s.enabled %}<span class="ui-badge ui-badge--success">Enabled</span>{% else %}<span class="ui-badge ui-badge--neutral">Disabled</span>{% endif %}</td>
+        <td>{{ s.last_run_at|date:"Y-m-d H:i"|default:"Never" }}</td>
+        <td>{{ s.last_success_at|date:"Y-m-d H:i"|default:"Never" }}</td>
+        <td>{{ s.last_error|truncatechars:120|default:"—" }}</td>
+        {% if can_manage_sources %}<td class="text-end"><form method="post" action="{% url 'threat_exposure:ti_import_source_toggle' s.pk %}">{% csrf_token %}<input type="hidden" name="enabled" value="{% if s.enabled %}0{% else %}1{% endif %}"><button class="btn btn-sm btn-outline-secondary" type="submit">{% if s.enabled %}Disable{% else %}Enable{% endif %}</button></form></td>{% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">{% include "core/_empty_state.html" with compact=True title="No import source yet" text="A source is created with your first import; name it after the tool the export comes from." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="card mb-3">
+  <div class="card-header small fw-semibold">Import history</div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Imports, {{ page.paginator.count }} listed</caption>
+      <thead><tr><th scope="col">When</th><th scope="col">Source</th><th scope="col">File</th><th scope="col">Type</th><th scope="col">Result</th><th scope="col">Rows</th><th scope="col">By</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_import_run' r.pk %}">{{ r.created_at|date:"Y-m-d H:i" }}</a></th>
+        <td>{{ r.connector.name|default:"—" }}</td>
+        <td>{{ r.file_name|truncatechars:60 }}</td>
+        <td>{% if r.dry_run %}Dry run{% else %}Import{% endif %}</td>
+        <td>{% include "threat_exposure/connectors/_status.html" with run=r %}</td>
+        <td>{{ r.rows_total }} read{% if r.rows_failed %}, {{ r.rows_failed }} failed{% endif %}{% if r.rows_duplicate %}, {{ r.rows_duplicate }} duplicate{% endif %}</td>
+        <td>{{ r.user|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">{% include "core/_empty_state.html" with compact=True title="No imports yet" text="Imports and dry runs you may see are listed here." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "threat_exposure/intel/_pages.html" %}
+<p class="small text-muted">{{ template_count }} mapping template{{ template_count|pluralize }} available.</p>
+{% endblock %}

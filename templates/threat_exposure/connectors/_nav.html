@@ -1,0 +1,13 @@
+{# 119.20 breadcrumb and tabs of the import builder pages. #}
+<nav aria-label="Breadcrumb" class="mb-2">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item">Threat &amp; Exposure</li>
+    <li class="breadcrumb-item"><a href="{% url 'threat_exposure:ti_imports' %}">Imports</a></li>
+    {% if crumb %}<li class="breadcrumb-item active" aria-current="page">{{ crumb }}</li>{% endif %}
+  </ol>
+</nav>
+<ul class="nav nav-tabs mb-3 small" aria-label="Import sections">
+  <li class="nav-item"><a class="nav-link{% if tab == 'history' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_imports' %}">Sources and history</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'new' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_import_new' %}">New import</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'templates' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_import_templates' %}">Mapping templates</a></li>
+</ul>

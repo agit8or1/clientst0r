@@ -93,19 +93,19 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.03 | Rmm Platforms | NinjaOne | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
 | 4.04 | Rmm Platforms | Datto RMM | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
 | 4.05 | Rmm Platforms | ConnectWise Automate | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
-| 4.06 | Rmm Platforms | ConnectWise RMM | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
+| 4.06 | Rmm Platforms | ConnectWise RMM | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
 | 4.07 | Rmm Platforms | Atera | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
 | 4.08 | Rmm Platforms | Syncro | 119.24 | planned | PSA client exists; RMM assets API not verified |
-| 4.09 | Rmm Platforms | N-able N-central | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.10 | Rmm Platforms | N-able N-sight | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
+| 4.09 | Rmm Platforms | N-able N-central | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
+| 4.10 | Rmm Platforms | N-able N-sight | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
 | 4.11 | Rmm Platforms | Tactical RMM | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
-| 4.12 | Rmm Platforms | Kaseya VSA | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.13 | Rmm Platforms | Pulseway | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.14 | Rmm Platforms | Action1 | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.15 | Rmm Platforms | ManageEngine Endpoint Central | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.16 | Rmm Platforms | Level.io | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
+| 4.12 | Rmm Platforms | Kaseya VSA | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
+| 4.13 | Rmm Platforms | Pulseway | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
+| 4.14 | Rmm Platforms | Action1 | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
+| 4.15 | Rmm Platforms | ManageEngine Endpoint Central | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
+| 4.16 | Rmm Platforms | Level.io | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
 | 4.17 | Rmm Platforms | rem0te | 119.5 | planned | existing RMM client (inventory, alerts); security findings contract-gated (119.26) |
-| 4.18 | Rmm Platforms | Other RMM platforms | 119.20 | planned | generic connector (119.20 / 119.21) |
+| 4.18 | Rmm Platforms | Other RMM platforms | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; generic connector (119.20 / 119.21) |
 | 4.19 | Firewalls And Network Management | Fortinet FortiGate and FortiManager | 119.25 | planned | FortiGate SSH collector exists (firmware); FortiManager no code, API not verified |
 | 4.20 | Firewalls And Network Management | SonicWall and NSM | 119.25 | planned | webhook choice only; firmware/API not verified |
 | 4.21 | Firewalls And Network Management | Sophos Firewall and Sophos Central | 119.25 | planned | webhook choice only; firmware/API not verified |
@@ -120,7 +120,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.30 | Firewalls And Network Management | pfSense | 119.25 | planned | webhook choice only; firmware/API not verified |
 | 4.31 | Firewalls And Network Management | OPNsense | 119.25 | planned | no client; API not verified; generic connector meanwhile |
 | 4.32 | Firewalls And Network Management | OPNMGR | 119.26 | planned | no code; Agit8or Connect capability not in catalog; contract-gated |
-| 4.33 | Firewalls And Network Management | Other firewall and network management platforms | 119.20 | planned | netconfig generic SSH + generic connector |
+| 4.33 | Firewalls And Network Management | Other firewall and network management platforms | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; netconfig generic SSH + generic connector |
 | 4.34 | Endpoint Security | SentinelOne | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
 | 4.35 | Endpoint Security | Microsoft Defender | 119.24 | planned | alerts via M365 Graph sync; security_alerts adapter is a stub |
 | 4.36 | Endpoint Security | CrowdStrike | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
@@ -137,27 +137,27 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.47 | Identity, Cloud And Device Management | Microsoft Intune | 119.5 | planned | existing MDM client (devices, OS, compliance); apps not fetched |
 | 4.48 | Identity, Cloud And Device Management | Microsoft Defender for Cloud | 119.24 | planned | no code; API / licensing not verified |
 | 4.49 | Identity, Cloud And Device Management | Google Workspace | 119.24 | planned | licences only today; security data API not verified |
-| 4.50 | Identity, Cloud And Device Management | Okta | 119.20 | planned | no code; generic connector; API not verified |
-| 4.51 | Identity, Cloud And Device Management | Duo | 119.20 | planned | no code; generic connector; API not verified |
-| 4.52 | Identity, Cloud And Device Management | JumpCloud | 119.20 | planned | no code; generic connector; API not verified |
+| 4.50 | Identity, Cloud And Device Management | Okta | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.51 | Identity, Cloud And Device Management | Duo | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.52 | Identity, Cloud And Device Management | JumpCloud | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.53 | Identity, Cloud And Device Management | Other identity and MDM providers | 119.5 | planned | Jamf, Kandji, ABM, Android Enterprise clients exist |
 | 4.54 | Backup And Disaster Recovery | Veeam | 119.24 | planned | existing backup client; product version observation |
-| 4.55 | Backup And Disaster Recovery | Datto | 119.20 | planned | no code; generic connector; API not verified |
-| 4.56 | Backup And Disaster Recovery | Acronis | 119.20 | planned | no code; generic connector; API not verified |
-| 4.57 | Backup And Disaster Recovery | Cove | 119.20 | planned | no code; generic connector; API not verified |
-| 4.58 | Backup And Disaster Recovery | Dropsuite | 119.20 | planned | no code; generic connector; API not verified |
-| 4.59 | Backup And Disaster Recovery | Synology | 119.20 | planned | hardware catalog only; generic connector |
+| 4.55 | Backup And Disaster Recovery | Datto | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.56 | Backup And Disaster Recovery | Acronis | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.57 | Backup And Disaster Recovery | Cove | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.58 | Backup And Disaster Recovery | Dropsuite | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.59 | Backup And Disaster Recovery | Synology | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; hardware catalog only; generic connector |
 | 4.60 | Backup And Disaster Recovery | Other backup providers | 119.24 | planned | PBS, Comet, restic/Borg/Kopia push exist |
 | 4.61 | Email, Dns And Web Security | Check Point | 119.25 | planned | no client; API not verified; generic connector meanwhile |
 | 4.62 | Email, Dns And Web Security | Microsoft Defender for Office 365 | 119.24 | planned | alerts via M365 Graph only |
-| 4.63 | Email, Dns And Web Security | Proofpoint | 119.20 | planned | no code; generic connector; API not verified |
-| 4.64 | Email, Dns And Web Security | Mimecast | 119.20 | planned | no code; generic connector; API not verified |
-| 4.65 | Email, Dns And Web Security | Barracuda | 119.20 | planned | no code; generic connector; API not verified |
-| 4.66 | Email, Dns And Web Security | Cloudflare | 119.20 | planned | no code; generic connector; API not verified |
-| 4.67 | Email, Dns And Web Security | Cisco Umbrella | 119.20 | planned | no code; generic connector; API not verified |
-| 4.68 | Email, Dns And Web Security | DNSFilter | 119.20 | planned | no code; generic connector; API not verified |
-| 4.69 | Email, Dns And Web Security | dope.security | 119.20 | planned | no code; generic connector; API not verified |
-| 4.70 | Email, Dns And Web Security | Other SWG, DNS, email and DLP providers | 119.20 | planned | generic connector + Customer 360 documented profile |
+| 4.63 | Email, Dns And Web Security | Proofpoint | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.64 | Email, Dns And Web Security | Mimecast | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.65 | Email, Dns And Web Security | Barracuda | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.66 | Email, Dns And Web Security | Cloudflare | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.67 | Email, Dns And Web Security | Cisco Umbrella | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.68 | Email, Dns And Web Security | DNSFilter | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.69 | Email, Dns And Web Security | dope.security | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.70 | Email, Dns And Web Security | Other SWG, DNS, email and DLP providers | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; generic connector + Customer 360 documented profile |
 | 4.71 | Vulnerability And Security Management | Tenable | 119.23 | planned | export file import, fixture tested with synthetic files; API backlog |
 | 4.72 | Vulnerability And Security Management | Qualys | 119.23 | planned | export file import, fixture tested with synthetic files; API backlog |
 | 4.73 | Vulnerability And Security Management | Rapid7 | 119.23 | planned | export file import, fixture tested with synthetic files; API backlog |
@@ -166,15 +166,15 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.76 | Vulnerability And Security Management | Existing SIEM and SOC integrations | 119.21 | planned | SIEMWebhookEndpoint reused as generic ingestion |
 | 4.77 | Vulnerability And Security Management | Existing security vendor webhook integrations | 119.21 | planned | SecurityVendorConnection webhook reused |
 | 4.78 | Vulnerability And Security Management | Other authorized vulnerability assessment providers | 119.23 | planned | generic scanner import mapping |
-| 4.79 | Infrastructure And Monitoring | VMware | 119.20 | planned | no code; generic connector; API not verified |
-| 4.80 | Infrastructure And Monitoring | Proxmox | 119.20 | planned | no code; generic connector; API not verified |
-| 4.81 | Infrastructure And Monitoring | Hyper-V | 119.20 | planned | no code; generic connector; API not verified |
-| 4.82 | Infrastructure And Monitoring | Synology | 119.20 | planned | hardware catalog only; generic connector |
-| 4.83 | Infrastructure And Monitoring | QNAP | 119.20 | planned | no code; generic connector; API not verified |
-| 4.84 | Infrastructure And Monitoring | Zabbix | 119.20 | planned | no code; generic connector; API not verified |
-| 4.85 | Infrastructure And Monitoring | PRTG | 119.20 | planned | no code; generic connector; API not verified |
+| 4.79 | Infrastructure And Monitoring | VMware | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.80 | Infrastructure And Monitoring | Proxmox | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.81 | Infrastructure And Monitoring | Hyper-V | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.82 | Infrastructure And Monitoring | Synology | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; hardware catalog only; generic connector |
+| 4.83 | Infrastructure And Monitoring | QNAP | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.84 | Infrastructure And Monitoring | Zabbix | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
+| 4.85 | Infrastructure And Monitoring | PRTG | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.86 | Infrastructure And Monitoring | m0nitor | 119.26 | planned | no code; planned Connect app; contract-gated |
-| 4.87 | Infrastructure And Monitoring | Other monitoring and infrastructure platforms | 119.20 | planned | generic connector |
+| 4.87 | Infrastructure And Monitoring | Other monitoring and infrastructure platforms | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; generic connector |
 | 4.88 |  | These lists are coverage targets, not an exhaustive list or an assumption that every vendor offers an accessible API. | 119.5 | planned |  |
 | 4.89 |  | Verify actual API support, authentication requirements, licensing dependencies and permissions using current official vendor documentation. | 119.5 | planned |  |
 | 4.90 |  | Implement existing and accessible integrations first. | 119.5 | planned |  |
@@ -194,13 +194,13 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 5.01 |  | This is a critical requirement. | 119.20 | planned | framing: the builder is a release blocker for vendor independence |
-| 5.02 |  | Administrators must have a way to integrate products that clientst0r does not have a native adapter for. | 119.20 | planned |  |
+| 5.01 |  | This is a critical requirement. | 119.20 | done v3.17.NEXT | import builder pages, readers and mapping (`threat_exposure/connectors/`); commit via the 119.5 writer; framing: the builder is a release blocker for vendor independence |
+| 5.02 |  | Administrators must have a way to integrate products that clientst0r does not have a native adapter for. | 119.20 | done v3.17.NEXT | any tool that exports CSV / XLSX / JSON / XML: `views_connectors.py` |
 | 5.03 | Create a user-friendly generic integration builder supporting | Read-only REST APIs | 119.21 | planned |  |
-| 5.04 | Create a user-friendly generic integration builder supporting | JSON imports | 119.20 | planned |  |
-| 5.05 | Create a user-friendly generic integration builder supporting | CSV imports | 119.20 | planned |  |
-| 5.06 | Create a user-friendly generic integration builder supporting | XLSX imports | 119.20 | planned |  |
-| 5.07 | Create a user-friendly generic integration builder supporting | XML imports | 119.20 | planned |  |
+| 5.04 | Create a user-friendly generic integration builder supporting | JSON imports | 119.20 | done v3.17.NEXT | `connectors/files._read_json` (records path, depth limit, flattening) |
+| 5.05 | Create a user-friendly generic integration builder supporting | CSV imports | 119.20 | done v3.17.NEXT | `imports.services.tabular` with the 10 MB / 20 000-record cap (`connectors/files.py`) |
+| 5.06 | Create a user-friendly generic integration builder supporting | XLSX imports | 119.20 | done v3.17.NEXT | .xlsx only, macros and external links refused, stored values only (`files.check_xlsx_archive`) |
+| 5.07 | Create a user-friendly generic integration builder supporting | XML imports | 119.20 | done v3.17.NEXT | defusedxml, DTD / entities refused (`files._read_xml`) |
 | 5.08 | Create a user-friendly generic integration builder supporting | Authenticated webhooks | 119.21 | planned |  |
 | 5.09 | Create a user-friendly generic integration builder supporting | Existing SIEM ingestion | 119.21 | planned |  |
 | 5.10 | Create a user-friendly generic integration builder supporting | Scheduled imports | 119.21 | planned |  |
@@ -208,23 +208,23 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 5.12 | Create a user-friendly generic integration builder supporting | STIX/TAXII where supported | 119.8 | planned | generic TAXII 2.1 client in feeds/taxii.py; CISA AIS needs an agreement (SOURCES.md) |
 | 5.13 | Create a user-friendly generic integration builder supporting | Existing integration framework capabilities | 119.4 | partial v3.17.NEXT | connectors reuse the registry and the safe client; builder 119.20 / 119.21 |
 | 5.14 |  | Support common authentication options using the existing secure credential storage architecture. | 119.21 | planned | vault/secret_fields EncryptedTextField / SealedTextField |
-| 5.15 |  | Provide a visual field mapping wizard. | 119.20 | planned |  |
-| 5.16 |  | Third-party field         clientst0r field ------------------------------------------------ customer_name             Customer device_hostname           Asset hostname manufacturer              Manufacturer product_model             Hardware model firmware                  Firmware version operating_system          Operating system build_number              OS build installed_apps            Software inventory patch_status              Patch status security_status           Endpoint protection | 119.20 | planned | the example mapping is a seeded mapping template and a test fixture |
+| 5.15 |  | Provide a visual field mapping wizard. | 119.20 | done v3.17.NEXT | `/threat-exposure/intel/imports/<run>/map/` (column, transforms, mapped sample, customers, assets) |
+| 5.16 |  | Third-party field         clientst0r field ------------------------------------------------ customer_name             Customer device_hostname           Asset hostname manufacturer              Manufacturer product_model             Hardware model firmware                  Firmware version operating_system          Operating system build_number              OS build installed_apps            Software inventory patch_status              Patch status security_status           Endpoint protection | 119.20 | done v3.17.NEXT | built-in template `generic-device-inventory` (migration 0015_import_builder) and `test_ti_imports` fixture; the example mapping is a seeded mapping template and a test fixture |
 | 5.17 | Provide | Connection test | 119.21 | planned | file imports have no connection; REST / webhook test in 119.21 |
-| 5.18 | Provide | Sample data preview | 119.20 | planned |  |
-| 5.19 | Provide | Automatic field mapping suggestions | 119.20 | planned |  |
-| 5.20 | Provide | Customer mapping | 119.20 | planned |  |
-| 5.21 | Provide | Asset mapping | 119.20 | planned |  |
-| 5.22 | Provide | Data transformation using safe predefined operations | 119.20 | planned |  |
-| 5.23 | Provide | Validation | 119.20 | planned |  |
-| 5.24 | Provide | Duplicate detection | 119.20 | planned |  |
-| 5.25 | Provide | Dry run | 119.20 | planned |  |
-| 5.26 | Provide | Import results | 119.20 | planned |  |
-| 5.27 | Provide | Error reporting | 119.20 | planned |  |
-| 5.28 | Provide | Reusable mapping templates | 119.20 | planned |  |
+| 5.18 | Provide | Sample data preview | 119.20 | done v3.17.NEXT | first records and the mapped sample on the mapping page; preview rows on the dry run |
+| 5.19 | Provide | Automatic field mapping suggestions | 119.20 | done v3.17.NEXT | `mapping.suggest` (header aliases); confirmed by the administrator |
+| 5.20 | Provide | Customer mapping | 119.20 | done v3.17.NEXT | explicit: one customer or value by value, never guessed, only the importer's customers |
+| 5.21 | Provide | Asset mapping | 119.20 | done v3.17.NEXT | unique host name or serial match within the same customer only; ambiguity counted |
+| 5.22 | Provide | Data transformation using safe predefined operations | 119.20 | done v3.17.NEXT | `connectors/transforms.OPS` (20 fixed operations, literal parameters) |
+| 5.23 | Provide | Validation | 119.20 | done v3.17.NEXT | `mapping.validate` / `validate_customer_rules` / row validation in `evaluate` |
+| 5.24 | Provide | Duplicate detection | 119.20 | done v3.17.NEXT | duplicate records in a file; the same file again needs confirmation |
+| 5.25 | Provide | Dry run | 119.20 | done v3.17.NEXT | `mapping.evaluate` writes nothing; catalog match counts shown |
+| 5.26 | Provide | Import results | 119.20 | done v3.17.NEXT | run page: counts, per customer, inventory writer summary |
+| 5.27 | Provide | Error reporting | 119.20 | done v3.17.NEXT | `ImportRowError` rows, formula-safe audited CSV |
+| 5.28 | Provide | Reusable mapping templates | 119.20 | done v3.17.NEXT | `MappingTemplate` save / reuse / delete; templates never hold customers |
 | 5.29 | Provide | Scheduled synchronization | 119.21 | planned |  |
-| 5.30 | Provide | Import history | 119.20 | planned |  |
-| 5.31 |  | Do not allow arbitrary executable code in field mappings. | 119.20 | planned |  |
+| 5.30 | Provide | Import history | 119.20 | done v3.17.NEXT | `ImportRun` history scoped by customer |
+| 5.31 |  | Do not allow arbitrary executable code in field mappings. | 119.20 | done v3.17.NEXT | no expression language, no user regex: `transforms.validate_chain` |
 | 5.32 |  | Protect generic connectors against SSRF, unsafe redirects, credential leakage, malicious files and untrusted content. | 119.21 | planned |  |
 | 5.33 |  | Support explicitly authorized private management endpoints through the existing network access policies. | 119.21 | planned |  |
 | 5.34 |  | Document a stable, versioned ingestion API and adapter SDK with working examples for third-party developers. | 119.22 | planned |  |
@@ -924,16 +924,16 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 25.07 | Include | SSRF protection | 119.4 | done v3.17.NEXT | connect-time IP pinning, redirects re-checked, private hosts only by `IntelHostAllowance`, metadata always refused |
 | 25.08 | Include | Secure webhook authentication | 119.21 | planned |  |
 | 25.09 | Include | Replay protection where supported | 119.21 | planned |  |
-| 25.10 | Include | Import validation | 119.20 | planned |  |
-| 25.11 | Include | File size limits | 119.20 | planned |  |
-| 25.12 | Include | Safe XML parsing | 119.20 | planned |  |
+| 25.10 | Include | Import validation | 119.20 | done v3.17.NEXT | `connectors/mapping.validate` and per-row validation (119.20) |
+| 25.11 | Include | File size limits | 119.20 | done v3.17.NEXT | 10 MB, 20 000 records, 200 columns, 4 000 characters per value (`connectors/files.py`) |
+| 25.12 | Include | Safe XML parsing | 119.20 | done v3.17.NEXT | defusedxml with forbid_dtd / forbid_entities / forbid_external for XML imports (119.20) |
 | 25.13 | Include | HTML sanitization | 119.8 | planned |  |
 | 25.14 | Include | Secure outbound requests | 119.4 | done v3.17.NEXT | generic User-Agent `Clientst0r/<version>`, credentials in headers, dropped on cross-host redirects |
 | 25.15 | Include | Audit logging | 119.2 | planned |  |
 | 25.16 | Include | Data retention controls | 119.29 | planned |  |
 | 25.17 | Include | Secrets excluded from logs | 119.4 | done v3.17.NEXT | credentials never logged (`test_ti_sources::HttpClientTests`) |
 | 25.18 | Include | Protection against malicious feed content | 119.8 | planned |  |
-| 25.19 | Include | Protection against spreadsheet formula injection | 119.20 | planned | core/csv_safe; XLSX exports need a safe writer (AUDIT G12, 119.28); dashboard CSV bug B3 |
+| 25.19 | Include | Protection against spreadsheet formula injection | 119.20 | partial v3.17.NEXT | import error report through core/csv_safe (119.20); core/csv_safe; XLSX exports need a safe writer (AUDIT G12, 119.28); dashboard CSV bug B3 |
 | 25.20 |  | Do not introduce external telemetry or mandatory cloud dependencies. | 119.2 | planned |  |
 | 25.21 |  | Use authorized, read-only information sources. | 119.2 | planned |  |
 

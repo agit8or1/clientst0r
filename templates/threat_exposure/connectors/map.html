@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Map columns · imports{% endblock %}
+{% block content %}
+{% include "threat_exposure/connectors/_nav.html" with crumb="Map columns" %}
+{% page_header title="Map columns" icon="fas fa-arrows-left-right" %}
+{% ph_subtitle %}{{ run.file_name }} · {{ rows_total }} record{{ rows_total|pluralize }} · source {{ run.connector.name }}. Choose the column for each Clientst0r field and optional transforms from the fixed list (no formulas or code). Then run the dry run: nothing is written until you confirm the result.{% end_ph_subtitle %}
+{% endpage_header %}
+{% if errors %}<div class="alert alert-danger small" role="alert"><ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% for w in warnings %}<div class="alert alert-warning small" role="status">{{ w }}</div>{% endfor %}
+{% if suggested %}<div class="alert alert-secondary small" role="status">Columns were suggested from their names. Check each one: a suggestion is only a starting point.</div>{% endif %}
+
+<div class="card mb-3">
+  <div class="card-header small fw-semibold">Sample data (first {{ sample_raw|length }} records)</div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 small">
+      <caption class="visually-hidden">Sample of the uploaded file</caption>
+      <thead><tr>{% for h in headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in sample_raw %}<tr>{% for v in row %}<td>{{ v|truncatechars:80 }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+
+<form method="post" aria-label="Field mapping">
+  {% csrf_token %}
+  <div class="card mb-3">
+    <div class="card-header small fw-semibold">Fields</div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 small">
+        <caption class="visually-hidden">Clientst0r field, file column and transforms</caption>
+        <thead><tr><th scope="col">Clientst0r field</th><th scope="col">Column in the file</th><th scope="col">Transforms (in order)</th></tr></thead>
+        <tbody>
+        {% for f in fields %}
+        <tr>
+          <th scope="row" class="fw-normal"><label for="src-{{ f.key }}">{{ f.label }}</label>{% if f.help %}<div class="text-muted">{{ f.help }}</div>{% endif %}</th>
+          <td><select class="form-select form-select-sm" id="src-{{ f.key }}" name="src_{{ f.key }}"><option value="">Not imported</option>{% for h in headers %}<option value="{{ h }}"{% if h == f.source %} selected{% endif %}>{{ h }}</option>{% endfor %}</select></td>
+          <td><div class="d-flex flex-wrap gap-1">{% for s in f.slots %}
+            <select class="form-select form-select-sm w-auto" name="op_{{ f.key }}_{{ s.n }}" aria-label="{{ f.label }}: transform {{ forloop.counter }}"><option value="">—</option>{% for k, l in ops %}<option value="{{ k }}"{% if k == s.op %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+            <input class="form-control form-control-sm w-auto" name="arg_{{ f.key }}_{{ s.n }}" value="{{ s.arg }}" maxlength="200" size="10" aria-label="{{ f.label }}: parameter of transform {{ forloop.counter }}">
+          {% endfor %}</div></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer small text-muted">Parameters are literal text. "Replace text" takes <code>find=&gt;replacement</code>; "Map values" takes <code>from=to; from=to</code>; "Split into a list" takes the separator.</div>
+  </div>
+
+  {% if mapped_targets %}
+  <div class="card mb-3">
+    <div class="card-header small fw-semibold">Mapped sample (as Clientst0r will read it)</div>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0 small">
+        <caption class="visually-hidden">Sample after mapping and transforms</caption>
+        <thead><tr>{% for t, l in mapped_targets %}<th scope="col">{{ l }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in sample_mapped %}<tr>{% for v in row %}<td>{{ v|truncatechars:80 }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card mb-3">
+    <div class="card-header small fw-semibold">Customers</div>
+    <div class="card-body small">
+      <p class="mb-2">Every row needs a customer. Clientst0r never guesses: choose one customer for the whole file, or assign each value of the customer column yourself. Rows whose value is not assigned are reported as errors.</p>
+      <fieldset>
+        <legend class="visually-hidden">How rows are assigned to customers</legend>
+        <div class="form-check"><input class="form-check-input" type="radio" name="customer_mode" id="cm-fixed" value="fixed"{% if customer_mode != 'column' %} checked{% endif %}><label class="form-check-label" for="cm-fixed">All rows belong to one customer</label></div>
+        <div class="ms-4 mb-2"><label class="visually-hidden" for="cm-org">Customer</label><select class="form-select form-select-sm w-auto" id="cm-org" name="customer_fixed"><option value="">Choose…</option>{% for o in orgs %}<option value="{{ o.pk }}"{% if customer_fixed == o.pk|stringformat:"s" %} selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="customer_mode" id="cm-col" value="column"{% if customer_mode == 'column' %} checked{% endif %}><label class="form-check-label" for="cm-col">Take the customer from the "Customer" column</label></div>
+      </fieldset>
+      {% if customer_values %}
+      <table class="table table-sm align-middle mt-2 mb-0">
+        <caption class="visually-hidden">Customer values found in the file</caption>
+        <thead><tr><th scope="col">Value in the file</th><th scope="col">Customer</th></tr></thead>
+        <tbody>{% for c in customer_values %}
+        <tr><th scope="row" class="fw-normal"><label for="cust-{{ c.n }}">{{ c.value }}</label><input type="hidden" name="custv_{{ c.n }}" value="{{ c.value }}"></th>
+          <td><select class="form-select form-select-sm" id="cust-{{ c.n }}" name="cust_{{ c.n }}"><option value="">Not assigned (rows are errors)</option>{% for o in orgs %}<option value="{{ o.pk }}"{% if c.org == o.pk|stringformat:"s" %} selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></td></tr>
+        {% endfor %}</tbody>
+      </table>
+      {% elif customer_mode == 'column' %}<p class="text-muted mt-2 mb-0">Map the "Customer" field to a column and choose "Update the sample" to list its values.</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body small row g-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="asset-rule">Documented assets</label>
+        <select class="form-select form-select-sm" id="asset-rule" name="asset_rule" aria-describedby="asset-help">{% for k, l in asset_rules %}<option value="{{ k }}"{% if k == asset_rule %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        <div class="form-text" id="asset-help">A row is linked only when exactly one asset of that customer has the host name or serial number; otherwise it keeps its own name.</div>
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label" for="fresh">Fresh for (days)</label>
+        <input class="form-control form-control-sm" type="number" min="1" max="365" id="fresh" name="fresh_days" value="{{ fresh_days }}" aria-describedby="fresh-help">
+        <div class="form-text" id="fresh-help">After this, imported facts read as stale until the next import.</div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="form-check mt-4"><input class="form-check-input" type="checkbox" id="save-tpl" name="save_template" value="1"><label class="form-check-label" for="save-tpl">Save as a template</label></div>
+        <label class="visually-hidden" for="tpl-name">Template name</label>
+        <input class="form-control form-control-sm" id="tpl-name" name="template_name" maxlength="160" placeholder="Template name">
+      </div>
+    </div>
+  </div>
+  <div class="d-flex gap-2 mb-3">
+    <button class="btn btn-outline-secondary" type="submit" name="action" value="refresh">Update the sample</button>
+    <button class="btn btn-primary" type="submit" name="action" value="preview">Run the dry run</button>
+  </div>
+</form>
+{% endblock %}
