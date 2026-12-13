@@ -295,42 +295,42 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 86.9,
+        "development_pct": 87.1,
         "features": 318,
         "implementation": {
           "complete": 268,
           "early": 0,
-          "not_started": 37,
+          "not_started": 36,
           "partial": 6,
-          "substantial": 7
+          "substantial": 8
         },
         "implemented_untested": 2,
         "key": "security",
         "label": "Security",
         "readiness_pct": 69.2,
         "ready": 220,
-        "tested": 279,
+        "tested": 280,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 87.7
+        "testing_pct": 88.1
       },
       {
-        "development_pct": 73.9,
+        "development_pct": 74.6,
         "features": 118,
         "implementation": {
           "complete": 85,
           "early": 0,
-          "not_started": 29,
+          "not_started": 28,
           "partial": 3,
-          "substantial": 1
+          "substantial": 2
         },
         "implemented_untested": 0,
         "key": "integrations",
         "label": "Integrations",
         "readiness_pct": 58.5,
         "ready": 69,
-        "tested": 89,
+        "tested": 90,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 75.4
+        "testing_pct": 76.3
       },
       {
         "development_pct": 100.0,
@@ -380,14 +380,14 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 95.9,
+      "development_pct": 96.0,
       "features": 1113,
       "implementation": {
         "complete": 1056,
         "early": 0,
-        "not_started": 39,
+        "not_started": 38,
         "partial": 9,
-        "substantial": 9
+        "substantial": 10
       },
       "implemented_untested": 6,
       "readiness_pct": 80.0,
@@ -397,7 +397,7 @@
         "future": 146,
         "withdrawn": 3
       },
-      "tested": 1068,
+      "tested": 1069,
       "tested_share_of_implemented_pct": 99.4,
       "testing_pct": 96.0,
       "total": 1262

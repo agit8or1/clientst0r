@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Capability registry · Threat &amp; Exposure{% endblock %}
+{% block content %}
+{% page_header title="Capability registry" icon="fas fa-table-cells" %}
+{% ph_subtitle %}What each integration, adapter and source really supplies. "Fixture tested" means automated tests with recorded or fake responses; "Live tested" only a recorded manual verification against a real instance (date, by, note).{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_sources' %}">Intelligence sources</a>
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:adapters_registry' %}">Integration adapters</a>
+{% endpage_header %}
+<p class="small">{{ declared_count }} declared capabilit{{ declared_count|pluralize:"y,ies" }}: {{ fixture_count }} fixture tested, {{ live_count }} live tested.</p>
+<form method="post" action="{% url 'threat_exposure:ti_capabilities_sync' %}" class="mb-3">{% csrf_token %}
+  <button class="btn btn-sm btn-outline-secondary" type="submit">Refresh declarations from the code</button>
+</form>
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Adapters (per-adapter switches)</h2></div>
+  <div class="card-body small pb-0"><p>The "Integration adapters" switch is {% if adapters_on %}on{% else %}off{% endif %}. An adapter switched off here writes nothing; its earlier observations are kept and become stale.</p></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Integration adapters and their switches</caption>
+    <thead><tr><th scope="col">Adapter</th><th scope="col">Capabilities</th><th scope="col">State</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for r in adapter_rows %}<tr>
+      <th scope="row" class="fw-normal">{{ r.adapter.label }} <code>{{ r.adapter.key }}</code></th>
+      <td>{% for cap, status in r.adapter.capabilities %}{{ cap }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+      <td>{% if r.enabled %}<span class="ui-badge ui-badge--info">On</span>{% else %}<span class="ui-badge ui-badge--neutral">Off</span>{% endif %}{% if r.setting.updated_by %} <span class="text-muted">({{ r.setting.updated_by }})</span>{% endif %}</td>
+      <td class="text-end"><form method="post" action="{% url 'threat_exposure:ti_adapter_toggle' r.adapter.key %}">{% csrf_token %}
+        <input type="hidden" name="enabled" value="{% if r.enabled %}0{% else %}1{% endif %}">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">{% if r.enabled %}Turn off{% else %}Turn on{% endif %}</button></form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Existing connections (reused, never configured twice)</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Existing connections by family</caption>
+    <thead><tr><th scope="col">Connections</th><th scope="col">Total</th><th scope="col">Customers</th><th scope="col">MSP-wide</th></tr></thead>
+    <tbody>{% for c in connections %}<tr><th scope="row" class="fw-normal">{{ c.label }}</th><td>{{ c.total }}</td><td>{{ c.customers }}</td><td>{{ c.msp_wide }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% for p in providers %}
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">{{ p.label }} <span class="text-muted small">{{ p.family }}{% if p.owner %} · next: {{ p.owner }}{% endif %}</span></h2></div>
+  {% if p.note or p.code %}<div class="card-body small pb-0">{% if p.note %}<p class="mb-1">{{ p.note }}</p>{% endif %}{% if p.code %}<p class="text-muted mb-1">Code: <code>{{ p.code }}</code>{% if p.tests %} · tests: {% for t in p.tests %}<code>{{ t }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %} · no client tests{% endif %}</p>{% endif %}</div>{% endif %}
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Capabilities of {{ p.label }}</caption>
+    <thead><tr><th scope="col">Capability</th><th scope="col">Declared</th><th scope="col">Fixture tested</th><th scope="col">Live tested</th><th scope="col">Record a live verification</th></tr></thead>
+    <tbody>{% for c in p.caps %}<tr>
+      <th scope="row" class="fw-normal">{{ c.label }}</th>
+      <td><span class="ui-badge ui-badge--{% if c.row.status == 'fully_implemented' %}success{% elif c.row.status == 'partial' or c.row.status == 'generic' or c.row.status == 'import' %}info{% else %}neutral{% endif %}">{{ c.status_label }}</span>{% if c.row.note %}<span class="d-block text-muted">{{ c.row.note }}</span>{% endif %}</td>
+      <td>{% if c.row.fixture_tested %}Yes{% else %}No{% endif %}</td>
+      <td>{% if c.row.live_tested %}{{ c.row.live_tested_on|date:"Y-m-d" }} by {{ c.row.live_tested_by }}: {{ c.row.live_test_note }}
+        <form method="post" action="{% url 'threat_exposure:ti_capability_live' c.row.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="clear" value="1"><button class="btn btn-sm btn-link p-0" type="submit">Clear</button></form>{% else %}Not live tested{% endif %}</td>
+      <td>{% if not c.row.live_tested %}<form method="post" action="{% url 'threat_exposure:ti_capability_live' c.row.pk %}" class="d-flex gap-1">{% csrf_token %}
+        <label class="visually-hidden" for="lt-{{ c.row.pk }}">Verified on</label><input id="lt-{{ c.row.pk }}" class="form-control form-control-sm" type="date" name="live_tested_on" required>
+        <label class="visually-hidden" for="ln-{{ c.row.pk }}">Note</label><input id="ln-{{ c.row.pk }}" class="form-control form-control-sm" name="live_test_note" maxlength="500" placeholder="What, against which instance" required>
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Save</button></form>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% empty %}<p class="text-muted">No declarations stored yet: use "Refresh declarations from the code".</p>{% endfor %}
+{% endblock %}

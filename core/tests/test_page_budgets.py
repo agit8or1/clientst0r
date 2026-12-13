@@ -1302,3 +1302,58 @@ class ThreatCatalogBudgetTests(PageBudgetBase):
                     self.assertLessEqual(n, THREAT_TI_CATALOG_BUDGETS[name][column], f'{name} ran {n} queries')
         self.grow(9)
         self.assertEqual(self.counts(user), few)
+
+
+# 119.4: the intelligence source administration (sources list, one source with
+# its fetch runs) and the capability registry, (superuser, MSP technician),
+# module and "Threat intelligence" on, stored rows only (no outbound call).
+# The count is fixed whatever the number of sources, runs or declarations.
+THREAT_TI_SOURCES_BUDGETS = {
+    'threat_exposure:ti_sources': (16, 19),
+    'threat_exposure:ti_source': (16, 19),
+    'threat_exposure:ti_capabilities': (26, 29),
+}
+
+
+class ThreatIntelSourcesBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.save()
+
+    def rows(self, n):
+        from threat_exposure.models import IntelFetchRun, IntelSource
+        from threat_exposure.sources import builtin
+        src = builtin.ensure_source('cisa_kev')
+        start = IntelSource.objects.count()
+        for i in range(n):
+            other = IntelSource.objects.create(key=f'budget-{start + i}', label=f'Budget {i}', kind='custom',
+                                               url=f'https://budget{i}.example.com/feed')
+            IntelFetchRun.objects.create(source=other, started_at=timezone.now(), ok=False, error='x')
+            IntelFetchRun.objects.create(source=src, started_at=timezone.now(), ok=True)
+        return src
+
+    def counts(self, user, src):
+        self.login(user)
+        out = {}
+        for name in THREAT_TI_SOURCES_BUDGETS:
+            args = [src.pk] if name.endswith('ti_source') else []
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_source_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        src = self.rows(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_ti_src_tech'))):
+            few = self.counts(user, src)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_SOURCES_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.rows(9)
+        self.assertEqual(self.counts(user, src), few)

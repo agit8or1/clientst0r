@@ -20,8 +20,17 @@ re-implemented here.
                              the adapters that cover it, or labelled planned /
                              not available with the reason
     register(adapter)
-    available() -> [Adapter]
+    available() -> [Adapter]     enabled adapters (119.4: AdapterSetting rows)
+    registered() -> [Adapter]    every adapter, enabled or not (119.4)
     get(key) -> Adapter | None
+
+119.4 (capability registry): every adapter declares the spec section 3
+capabilities it supplies (`ADAPTER_CAPABILITIES`, copied onto
+`Adapter.capabilities` at registration; threat_exposure.sources reads them),
+and `available()` leaves out adapters an administrator switched off with an
+`AdapterSetting` row (no row = on, following the module switches). A
+switched-off adapter writes nothing; its earlier observations are kept and
+age into stale as usual.
 """
 from __future__ import annotations
 
@@ -56,19 +65,42 @@ class Adapter:
     sources: Callable
     categories: tuple = ()
     integrations: tuple = field(default_factory=tuple)
+    capabilities: tuple = ()   # 119.4: ((capability, status), ...), from ADAPTER_CAPABILITIES
 
 
 REGISTRY: 'OrderedDict[str, Adapter]' = OrderedDict()
 
 
 def register(adapter: Adapter) -> Adapter:
+    if not adapter.capabilities and adapter.key in ADAPTER_CAPABILITIES:   # 119.4
+        from dataclasses import replace
+        adapter = replace(adapter, capabilities=tuple(ADAPTER_CAPABILITIES[adapter.key].items()))
     REGISTRY[adapter.key] = adapter
     return adapter
 
 
-def available():
+def registered():
+    """119.4: every registered adapter, switched off or not."""
     _load()
     return list(REGISTRY.values())
+
+
+def disabled_keys():
+    """119.4: adapter keys switched off by an AdapterSetting row. Fails open
+    to "none disabled" only when the table is unreadable (an install that has
+    not migrated yet), which keeps the 118.24 behaviour."""
+    try:
+        from ..models import AdapterSetting
+        return set(AdapterSetting.objects.filter(enabled=False).values_list('adapter_key', flat=True))
+    except Exception:  # pragma: no cover - table missing before migrate
+        return set()
+
+
+def available():
+    """The adapters that run: registered and not switched off (119.4)."""
+    _load()
+    off = disabled_keys()
+    return [a for a in REGISTRY.values() if a.key not in off]
 
 
 def get(key):
@@ -80,6 +112,24 @@ def _load():
     if not REGISTRY:
         from . import builtin  # noqa: F401  (registers on import)
 
+
+# 119.4: the spec section 3 capabilities each adapter supplies, as control
+# evidence read from stored integration data (status per models.sources
+# CAPABILITY_STATUSES). "partial" = only some of the capability's facts are
+# stored (each adapter's `reads` text says which).
+ADAPTER_CAPABILITIES = {
+    'identity_local': {'identity_protection': 'partial', 'mfa_coverage': 'partial'},
+    'cloud_local': {'cloud_applications': 'partial'},
+    'endpoint_local': {'device_inventory': 'partial', 'patch_status': 'partial', 'endpoint_protection': 'partial',
+                       'device_compliance': 'partial', 'security_alerts': 'partial'},
+    'email_local': {'email_protection': 'partial'},
+    'website_monitor': {'certificate_inventory': 'fully_implemented'},
+    'prefill.backup': {'backup_protection': 'partial'},
+    'prefill.monitoring': {'security_alerts': 'partial', 'active_incidents': 'partial'},
+    'network_local': {'firewall_inventory': 'partial', 'firewall_config': 'partial', 'network_controls': 'partial'},
+    'remote_access': {'installed_software': 'partial'},
+    'customer360_security': {'dns_filtering': 'partial', 'web_filtering': 'partial', 'email_protection': 'partial'},
+}
 
 # Section 18's list. (name, adapter keys, state, note). An empty key list is a
 # planned adapter: Clientst0r stores no data from that source, so nothing is

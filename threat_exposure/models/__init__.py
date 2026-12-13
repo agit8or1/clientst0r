@@ -25,7 +25,7 @@ from .feeds import IntelFetchRun, IntelSource, NewsItem  # noqa: F401,E402  (119
 from .intel import AdvisoryAffected, AdvisoryRevision, Threat, ThreatTriage  # noqa: F401,E402  (119.9 / 119.14)
 from .catalog import (Manufacturer, ManufacturerAlias, PatchSupersedence, Product,  # noqa: F401,E402  (119.3)
                       ProductAlias, ProductEdition, ProductIdentifier, UnmatchedProduct)
-from .sources import AdapterSetting, CapabilityDeclaration  # noqa: F401,E402  (119.4)
+from .sources import AdapterSetting, CapabilityDeclaration, IntelHostAllowance  # noqa: F401,E402  (119.4)
 from .inventory import (AssetIdentity, AssetIdentityLink, InventoryObservation,  # noqa: F401,E402  (119.5)
                         OwnershipReview)
 from .connectors import ConnectorDefinition, ImportRowError, ImportRun, MappingTemplate  # noqa: F401,E402

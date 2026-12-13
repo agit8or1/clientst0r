@@ -21901,17 +21901,21 @@
    "implementation_evidence": [
     "security_alerts/adapters/base.py",
     "security_alerts/capabilities.py",
-    "events/coverage.py"
+    "events/coverage.py",
+    "threat_exposure/sources/connector.py",
+    "threat_exposure/sources/runner.py",
+    "core/safe_http.py"
    ],
-   "implementation_note": "SecurityProvider base has poll, probe, history, telemetry, dedup, backfill checkpoints; token expiry and rate-limit handling thin.",
+   "implementation_note": "partial — SecurityProvider base (poll, probe, history, telemetry, dedup, backfill checkpoints); the pull-connector SDK (checkpoints, pagination, rate limits, backoff, retries, health, connection test) delivered by 119.4 on the guarded client. Token expiry, rotation and per-vendor conformance cases remain.",
    "phase": "84",
    "readiness": "not_ready",
-   "readiness_gap": "Rate-limit, token-expiry and rotation handling missing",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Token-expiry warnings, credential rotation and C1–C13 conformance per vendor connector missing",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "future",
    "scope_reason": "Phase not started, view later; no code yet",
    "test_evidence": [
-    "events/tests_coverage.py::CoverageAcceptanceTests"
+    "events/tests_coverage.py::CoverageAcceptanceTests",
+    "threat_exposure/tests/test_ti_sources.py::RunnerTests"
    ],
    "testing": "automated",
    "title": "Connector SDK"
@@ -23783,16 +23787,44 @@
    "title": "Normalized technology catalog and version comparison"
   },
   "119.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "core/safe_http.py",
+    "threat_exposure/http.py",
+    "threat_exposure/sources/__init__.py",
+    "threat_exposure/sources/connector.py",
+    "threat_exposure/sources/registry.py",
+    "threat_exposure/sources/runner.py",
+    "threat_exposure/sources/health.py",
+    "threat_exposure/sources/capabilities.py",
+    "threat_exposure/sources/builtin.py",
+    "threat_exposure/adapters/__init__.py",
+    "threat_exposure/models/sources.py",
+    "threat_exposure/migrations/0013_sources.py",
+    "threat_exposure/views_sources.py",
+    "threat_exposure/urls_sources.py",
+    "templates/threat_exposure/sources/list.html",
+    "templates/threat_exposure/sources/detail.html",
+    "templates/threat_exposure/sources/capabilities.html"
+   ],
+   "implementation_note": "substantial — guarded streamed download (SSRF per hop, caps, decompression bomb, token bucket, retries) and the intelligence HTTP wrapper; connector SDK, fetcher/sink registry and fetch-run lifecycle; capability registry as data with honest statuses and manual live-test records; per-adapter switches; built-in source definitions (disabled, no SANS ISC); source and capability pages. Customer and asset mapping and per-connection sync are 119.5; IntegrationProvider capability attribute not added.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness_gap": "Customer / asset mapping interface (119.5) and fetchers (119.6-119.8) pending; not verified by hand in a browser; nothing live tested.",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_sources.py::SSRFTests",
+    "threat_exposure/tests/test_ti_sources.py::DownloadCapTests",
+    "threat_exposure/tests/test_ti_sources.py::TokenBucketTests",
+    "threat_exposure/tests/test_ti_sources.py::HttpClientTests",
+    "threat_exposure/tests/test_ti_sources.py::RunnerTests",
+    "threat_exposure/tests/test_ti_sources.py::CapabilityTests",
+    "threat_exposure/tests/test_ti_sources.py::BuiltinSourceTests",
+    "threat_exposure/tests/test_ti_sources.py::SourcePageTests",
+    "core/tests/test_page_budgets.py::ThreatIntelSourcesBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Capability registry, connector interface and safe outbound client"
   },
   "119.5": {

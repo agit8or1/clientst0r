@@ -1122,3 +1122,67 @@ Policy); everything else reads "unknown" until 119.7's lifecycle feed or an admi
 Remaining (other ids): the inventory writers (119.5) and the correlator (119.10) call `resolve_many` and
 `record_unmatched`; hardware models are supported as products of kind hardware but none is seeded and
 `hardware.EquipmentModel` is not linked yet; component and configuration-prerequisite evaluation is 119.10.
+## 24. Capability registry, connector interface and safe outbound client (119.4)
+
+119.4 is the one outbound path and the one connector interface of Phase 119 (it also delivers the 84.1 connector
+SDK for pull connectors and intelligence sources). It wraps the existing provider families; it does not replace
+them.
+
+### 24.1 Safe outbound client
+
+| Layer | Where | Rules |
+|---|---|---|
+| Streamed download | `core/safe_http.download_to_file` (id-commented 119.4, AUDIT G7) | every `core.safe_http` guard (URL text check, connect-time IP pinning so DNS cannot rebind, no proxies, metadata always refused); redirects followed by hand (at most 3), each hop re-checked and optionally held to an allowed host set; caller headers (credentials, validators) dropped on a hop to another host; byte cap, separate decompressed cap and ratio cap for gzip (also a transfer `Content-Encoding`) and zip (member count, declared and actual sizes, members written to numbered files so archive paths never reach the filesystem), content-type allowlist; a 0700 private temporary directory removed by `DownloadResult.cleanup()`; wall-clock deadline at the socket |
+| Retries and rate | same | the `providers/base._create_session` pattern: at most 3 retries with exponential backoff on 5xx, never on 429 (its Retry-After is returned as `RateLimitedError.retry_after`, never slept on); a per-host token bucket (`host_bucket`) |
+| Intelligence wrapper | `threat_exposure/http.py` | User-Agent `Clientst0r/<version>` that a caller cannot override (owner decision 4); credentials from `IntelSource.credential` (encrypted) in headers only; ETag / Last-Modified from the source checkpoint (`conditional_headers`, `remember_validators`); private networks only for hosts an administrator lists (`IntelHostAllowance`: RFC 1918 / CGNAT / ULA, never loopback, link-local or metadata); every error and log line passes `redact`; refuses to run under the test runner (`NetworkRefused`) |
+
+Nothing calls out while a page renders: the pages read stored rows; the connection test is a POST (one bounded GET,
+nothing parsed or stored, 10 per hour per user, audited).
+
+### 24.2 Connector interface and fetch runs
+
+`sources/connector.FeedConnector` implements the 119.2 `feeds.base.FeedFetcher` protocol and adds connection
+validation (`test_connection`), declared `supplies` / `capabilities`, retrieval helpers bound to the source's hosts,
+cursor pagination (`fetch_page` → `Page`, at most `max_pages`; the checkpoint moves only with a complete page),
+`normalize` (a bad record counts as failed and never stops the run), typed redacted errors and `health`.
+`sources/registry` registers fetchers by source key (custom sources by `checkpoint['fetcher']`) and record sinks by
+`FeedRecord.kind` (119.9 advisories / threat signals, 119.8 news, 119.3 lifecycle / supersedence).
+`sources/runner.run_source` owns the lifecycle: a disabled source never runs; an `IntelFetchRun` per run with counts,
+HTTP status, checkpoint before / after and a redacted error classified with the `events.source_health` reasons;
+a 429 sets `rate_limited_until`; failures back off (interval × 2^failures, at most 24 h); a failed run keeps the
+checkpoint and the stored records. `run_due(kinds)` is what the 119.6 / 119.7 / 119.8 task runners call
+(`jobs.TI_RUNNERS` stays theirs). `sources/health.py` derives one state from stored fields (disabled, never
+synchronized, current, stale, failing, rate limited, no fetcher yet) and always shows the last successful sync.
+
+### 24.3 Capability registry and per-adapter switches
+
+`sources/capabilities.py` declares, per provider, the spec section 3 capabilities it really stores today (seeded
+from PROVIDERS.md: RMM, MDM, identity, backup, network, security webhooks, recorded vulnerabilities, monitors, peers
+and planned imports), the code path and the fixture test classes; the 118.24 adapters declare theirs in
+`adapters.ADAPTER_CAPABILITIES` (copied onto `Adapter.capabilities`). `sync_declarations` writes
+`CapabilityDeclaration` rows (migration 0013 seeds the providers; "Refresh declarations from the code" adds the
+adapters), never touches the live-test record and never deletes (a dropped declaration is marked "no longer
+declared"). "Live tested" is only a manual record (date, by = the signed-in user, note), never set by code.
+`discover_connections` counts the existing connection rows per family (total, customers, MSP-wide) so nothing is
+configured twice. `adapters.available()` leaves out adapters switched off by an `AdapterSetting` row
+(`registered()` lists all); a switched-off adapter writes nothing and its observations age into stale.
+
+### 24.4 Built-in sources
+
+`sources/builtin.py` lists the source matrix (SOURCES.md) as definitions: core vulnerability (KEV, NVD with its
+mandatory notice, EPSS, Vulnrichment, CVE List), ecosystem and vendor (OSV bulk, GHSA, MSRC CSAF, Red Hat and Siemens
+CSAF, CERT-EU, CERT/CC, CISA advisories, FortiGuard PSIRT, endoflife.date) and news feeds. SANS ISC is not built in
+(owner decision 3). No row exists until an administrator adds the definitions (all disabled); enabling one is the
+consent to that traffic. Existing rows keep the administrator's URL, interval, rate limit, credential and switch.
+
+### 24.5 Pages and permissions
+
+| Page | URL | Permission | Gate |
+|---|---|---|---|
+| Intelligence sources (list, add definitions, enable / disable, allowed hosts) | `/threat-exposure/intel/sources/` | `threat_manage_intel_sources` for every customer | module + "Threat intelligence" (404) |
+| One source (settings, write-only credential, connection test, fetch runs) | `/threat-exposure/intel/sources/<pk>/` | same | same |
+| Capability registry (matrix, live records, connections, adapter switches) | `/threat-exposure/settings/capabilities/` | `threat_manage_integrations` for every customer | module |
+
+Every change is an audited change (`audit.guard.audited_change`) with a Threat & Exposure audit entry; a credential
+appears in the log only as "[replaced]" / "[removed]". Migration: `threat_exposure` 0013_sources
+(`IntelHostAllowance`, capability seed).

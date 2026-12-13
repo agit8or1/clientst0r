@@ -101,3 +101,26 @@ class AdapterSetting(models.Model):
         """A missing row = enabled (the adapter follows the module switches)."""
         row = cls.objects.filter(adapter_key=adapter_key).only('enabled').first()
         return True if row is None else row.enabled
+
+
+class IntelHostAllowance(models.Model):
+    """119.4: a host an administrator explicitly allows the safe outbound
+    client to reach on a private network (RFC1918, CGNAT or IPv6 ULA), e.g.
+    a self-hosted feed mirror. Without a row every intelligence source and
+    connector reaches public addresses only. Loopback, link-local and cloud
+    metadata addresses stay refused for every host (core.safe_http)."""
+    host = models.CharField(max_length=253, unique=True, help_text='Hostname or IP address, lower case.')
+    reason = models.CharField(max_length=300)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        ordering = ['host']
+
+    def __str__(self):
+        return self.host
+
+    def save(self, *args, **kwargs):
+        self.host = (self.host or '').strip().lower().rstrip('.')
+        super().save(*args, **kwargs)
