@@ -1,25 +1,27 @@
-<ul class="dash-stat-list">
-    <li><a href="{{ w.more_url }}" class="dash-stat"><span><span class="dash-dot dash-fill-danger" aria-hidden="true"></span> Down</span><strong>{{ w.counts.down }}</strong></a></li>
-    <li><a href="{{ w.more_url }}" class="dash-stat"><span><span class="dash-dot dash-fill-warning" aria-hidden="true"></span> Warning</span><strong>{{ w.counts.warning }}</strong></a></li>
-    <li><a href="{{ w.more_url }}" class="dash-stat"><span><span class="dash-dot dash-fill-secondary" aria-hidden="true"></span> All monitors</span><strong>{{ w.counts.total }}</strong></a></li>
+{# Monitor health (core.dashboard_global.build_g_monitors_down). "No data" (never checked or status unknown) is never shown as healthy. #}
+{% if w.state == 'none' %}
+<div class="dash-w-state dash-health-none"><i class="fas fa-circle-minus" aria-hidden="true"></i> No monitors configured at your clients. <a href="{{ w.more_url }}">Monitoring</a></div>
+{% else %}
+<ul class="dash-health" aria-label="Monitors by status">
+    <li><a href="{{ w.more_url }}" class="dash-health-cell dash-h-danger{% if w.counts.down %} is-on{% endif %}"><span class="dash-health-n">{{ w.counts.down }}</span><span class="dash-health-k"><span class="dash-dot dash-fill-danger" aria-hidden="true"></span>Down</span></a></li>
+    <li><a href="{{ w.more_url }}" class="dash-health-cell dash-h-warning{% if w.counts.warning %} is-on{% endif %}"><span class="dash-health-n">{{ w.counts.warning }}</span><span class="dash-health-k"><span class="dash-dot dash-fill-warning" aria-hidden="true"></span>Warning</span></a></li>
+    <li><a href="{{ w.more_url }}" class="dash-health-cell dash-h-success"><span class="dash-health-n">{{ w.counts.healthy }}</span><span class="dash-health-k"><span class="dash-dot dash-fill-success" aria-hidden="true"></span>Healthy</span></a></li>
+    <li><a href="{{ w.more_url }}" class="dash-health-cell dash-h-neutral"><span class="dash-health-n">{{ w.counts.total }}</span><span class="dash-health-k">Total</span></a></li>
 </ul>
 {% if w.rows %}
-<div class="dash-list-day">Down now</div>
-<ul class="dash-list">
+<ul class="dash-health-list" data-dash-fitlist aria-label="Monitors with a problem">
     {% for m in w.rows %}
-    <li>
-        <a href="{{ w.more_url }}" class="dash-row" title="{{ m.name }} ({{ m.organization.name }})">
-            <span class="dash-row-main dash-trunc">
-                <span class="dash-row-title">{{ m.name }}</span>
-                <span class="dash-row-sub">{{ m.organization.name }}</span>
-            </span>
-            <span class="dash-row-meta text-danger">down</span>
-        </a>
-    </li>
+    <li><a href="{{ w.more_url }}" class="dash-health-row" title="{{ m.name }} ({{ m.organization.name }}): {{ m.get_status_display|lower }}">
+        <span class="dash-dot {% if m.status == 'down' %}dash-fill-danger{% else %}dash-fill-warning{% endif %}" aria-hidden="true"></span>
+        <span class="dash-health-name">{{ m.name }}</span>
+        <span class="dash-health-org">{{ m.organization.name }}</span>
+        <span class="dash-health-st {% if m.status == 'down' %}dash-sub-danger{% else %}dash-sub-warning{% endif %}">{{ m.get_status_display|lower }}</span>
+    </a></li>
     {% endfor %}
 </ul>
-{% elif w.counts.total %}
-<div class="dash-w-state"><i class="fas fa-check-circle" aria-hidden="true"></i> No monitor is down</div>
+{% elif w.state == 'nodata' %}
+<div class="dash-health-msg dash-health-nodata" role="status"><i class="fas fa-circle-question" aria-hidden="true"></i> No check results yet: monitoring data is unavailable, so health is unknown.</div>
 {% else %}
-<div class="dash-w-state">No monitors configured at your clients.</div>
+<div class="dash-health-msg dash-health-ok"><i class="fas fa-check-circle" aria-hidden="true"></i> All checked monitors are up{% if w.counts.nodata %} · {{ w.counts.nodata }} without a result yet{% endif %}</div>
+{% endif %}
 {% endif %}

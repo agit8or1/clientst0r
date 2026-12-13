@@ -1,6 +1,8 @@
-<div class="dash-sla-head">
+{# The total sits on the headline line, so the panel fits the bottom row (2026-12-13). #}
+<div class="dash-sla-head"{% if w.compliance is not None %} title="{{ w.compliance }}% of running SLAs within deadline · {{ w.total }} open ticket{{ w.total|pluralize }} at this customer"{% endif %}>
     {% if w.compliance is not None %}<strong class="dash-sla-pct">{{ w.compliance }}%</strong> <span class="dash-row-sub d-inline">of running SLAs within deadline</span>
     {% else %}<span class="dash-row-sub d-inline">No open tickets with a running SLA</span>{% endif %}
+    <span class="dash-row-sub d-inline dash-sla-total">· {{ w.total }} open ticket{{ w.total|pluralize }} at this customer</span>
 </div>
 <ul class="dash-bars">
     {% for r in w.rows %}
@@ -13,4 +15,3 @@
     </li>
     {% endfor %}
 </ul>
-<div class="dash-w-foot">{{ w.total }} open ticket{{ w.total|pluralize }} at this customer</div>

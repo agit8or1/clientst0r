@@ -602,11 +602,15 @@ def build_system_status(request, org):
         mem = psutil.virtual_memory().percent
     except Exception:
         mem = None
+    def tone(pct):
+        if pct is None:
+            return ''
+        return 'danger' if pct >= 90 else 'warning' if pct >= 75 else 'success'
     return {
         'version': current, 'update': update, 'security_update': security_update,
         'last_check': getattr(s, 'latest_release_checked_at', None),
         'db_ok': db_ok, 'db_engine': connection.vendor,
-        'disk': disk, 'mem': mem,
+        'disk': disk, 'mem': mem, 'disk_tone': tone(disk), 'mem_tone': tone(mem),
         'status_url': url('core:system_status'),
         'updates_url': url('core:system_updates'),
     }
@@ -1560,13 +1564,6 @@ def header_actions(request):
     return out
 
 
-def greeting(user):
-    hour = timezone.localtime().hour
-    part = 'morning' if hour < 12 else 'afternoon' if hour < 18 else 'evening'
-    name = (user.first_name or user.get_username()) if user.is_authenticated else ''
-    return f'Good {part}, {name}' if name else f'Good {part}'
-
-
 # ---------------------------------------------------------------------------
 # Registry
 # ---------------------------------------------------------------------------
@@ -1826,16 +1823,23 @@ WIDGETS = (
     Widget('g_rmm_alerts', 'Recent RMM alerts', 'fa-triangle-exclamation', _dg.gate_g_rmm,
            _dg.build_g_rmm_alerts, 'core/dashboard/_w_g_rmm_alerts.html', lazy=True,
            link='integrations:rmm_alerts', scope='global'),
-    Widget('g_monitors_down', 'Monitors down', 'fa-globe', _dg.gate_g_monitoring,
+    Widget('g_monitors_down', 'Monitor health', 'fa-heart-pulse', _dg.gate_g_monitoring,
            _dg.build_g_monitors_down, 'core/dashboard/_w_g_monitors_down.html', lazy=True,
-           link='monitoring:website_monitor_list', scope='global'),
-    Widget('g_audit', 'Audit activity (all clients)', 'fa-clock-rotate-left', _dg.gate_g_audit,
-           _dg.build_g_audit, 'core/dashboard/_w_g_audit.html', lazy=True,
-           link='audit:audit_log_list', scope='global'),
-    Widget('g_map', 'Client locations', 'fa-map-marked-alt', _dg.gate_g_map, _dg.build_g_map,
-           'core/dashboard/_w_map.html', link='locations:location_list', scope='global',
-           description='Every client location (shown to users who reach every client).'),
+           link='monitoring:website_monitor_list', scope='global',
+           description='Down, warning and healthy monitors, and the affected ones by name.'),
+    # Removed in the dashboard redesign (owner request 2026-12-13):
+    #   g_audit  "Audit activity (all clients)": the audit log keeps its own
+    #            pages (audit:audit_log_list) and reports; nothing about
+    #            auditing changed, the dashboard just no longer queries it.
+    #   g_map    "Client locations": now a dialog opened from the Active
+    #            clients figure (dashboard_global.build_g_kpi_clients).
+    # Saved layouts that still name them lose the key on load (clean_layout
+    # drops unknown keys); see RETIRED_KEYS.
 )
+
+# Keys of panels that were retired. clean_layout already drops any unknown
+# key; the list documents them and lets tests prove old layouts still load.
+RETIRED_KEYS = ('g_audit', 'g_map')
 
 BY_KEY = {w.key: w for w in WIDGETS}
 KEYS = tuple(BY_KEY)
@@ -1856,35 +1860,39 @@ def get(key):
 # a widget only some of its users can open (Recent activity needs admin
 # rights at the customer, System status a superuser, and so on).
 #
-# Sized so the default dashboard fits a 1366x768 window: at most seven
-# figures, and panels filling two rows of the three-column grid.
+# Sized so the default dashboard fits one desktop window: at most seven
+# figures in one row, the lead panel, and (service desk presets) three panels
+# in the bottom row.
 
 _SERVICE_KPIS = ('kpi_my_open', 'kpi_sla_risk', 'kpi_overdue', 'kpi_unassigned',
                  'kpi_approvals', 'kpi_due_today')
 
 _PRESETS = {
+    # Dashboard redesign (owner request 2026-12-13): every service desk
+    # preset is the figures, Needs attention (taking the rest of the window)
+    # and one bottom row of three panels, so the default dashboard fits one
+    # desktop window without scrolling. Panels that left a preset stay
+    # addable from Customize; saved layouts keep whatever they list.
     # Owner / administrator: the service desk figures, the queue, how the
     # team and the SLAs are doing, and the installation's health.
     PRESET_ADMIN: _SERVICE_KPIS + ('kpi_rmm_alerts',) + (
-        'attention', 'my_queue', 'sla_overview', 'workload', 'tasks', 'system_status'),
+        'attention', 'sla_overview', 'workload', 'system_status'),
     # Service manager / dispatcher (also Billing / Finance and Auditor, the
-    # other oversight roles): unassigned work first, workload, SLA
-    # compliance, approvals, trends.
+    # other oversight roles): workload, SLA compliance, utilization.
     PRESET_MANAGER: ('kpi_unassigned', 'kpi_sla_risk', 'kpi_overdue', 'kpi_due_today',
                      'kpi_approvals', 'kpi_my_open', 'kpi_escalated') + (
-        'attention', 'unassigned_queue', 'workload', 'sla_overview', 'team_utilization', 'billing_summary',
-        'reports'),
-    # L3: escalated / advanced work, infrastructure and RMM.
+        'attention', 'workload', 'sla_overview', 'team_utilization'),
+    # L3: own queue, SLA warnings, RMM.
     PRESET_L3: ('kpi_my_open', 'kpi_sla_risk', 'kpi_overdue', 'kpi_due_today', 'kpi_rmm_alerts',
                 'kpi_tasks', 'kpi_escalated') + (
-        'attention', 'my_queue', 'sla_overview', 'rmm_alerts', 'monitors', 'tasks'),
-    # L2: own queue, SLA warnings, tasks, RMM alerts.
+        'attention', 'my_queue', 'sla_overview', 'rmm_alerts'),
+    # L2: own queue, SLA warnings, tasks.
     PRESET_L2: ('kpi_my_open', 'kpi_sla_risk', 'kpi_overdue', 'kpi_due_today', 'kpi_unassigned',
                 'kpi_tasks', 'kpi_escalated') + (
-        'attention', 'my_queue', 'sla_overview', 'tasks', 'rmm_alerts', 'ticket_recent'),
-    # L1: own queue, SLA warnings, tasks, own time.
+        'attention', 'my_queue', 'sla_overview', 'tasks'),
+    # L1: own queue, SLA warnings, own time.
     PRESET_L1: ('kpi_my_open', 'kpi_sla_risk', 'kpi_overdue', 'kpi_due_today', 'kpi_tasks') + (
-        'attention', 'my_queue', 'sla_overview', 'tasks', 'ticket_recent', 'my_time'),
+        'attention', 'my_queue', 'sla_overview', 'my_time'),
     # Sales: pipeline, quotes, signatures, renewals, what closed and what
     # was done.
     # (Contracts ending is in the Contract renewals panel; its figure is
@@ -1903,9 +1911,14 @@ _PRESETS = {
 # gates drop what a role may not see. Saved per user separately
 # (UserProfile.dashboard_global_layout).
 PRESET_GLOBAL = 'global'
+# Dashboard redesign (owner request 2026-12-13): the figures in one row,
+# Needs attention taking the rest of the window, and one bottom row of three
+# panels (clients 40%, monitor health 30%, system status 30%). Recent RMM
+# alerts stays available in Customize; the Active RMM alerts figure (shown
+# only where an RMM is connected) links to the alert list.
 _PRESETS[PRESET_GLOBAL] = ('g_kpi_open', 'g_kpi_unassigned', 'g_kpi_sla_risk', 'g_kpi_breached',
                            'g_kpi_rmm', 'g_kpi_monitors_down', 'g_kpi_clients') + (
-    'g_attention', 'g_top_clients', 'g_rmm_alerts', 'g_monitors_down', 'g_audit', 'system_status', 'g_map')
+    'g_attention', 'g_top_clients', 'g_monitors_down', 'system_status')
 
 # Widgets that are never in a customer's built-in layout, whatever an
 # administrator saves for the customer preset: MSP-only data. Their gates
@@ -1922,8 +1935,10 @@ MSP_ONLY = frozenset({
 
 _PRESET_SIZES = {
     PRESET_CUSTOMER: {'map': 1},
-    # Six panels on a 3 x 2 grid: the unassigned queue takes one cell here.
-    PRESET_MANAGER: {'unassigned_queue': 1},
+    # One bottom-row cell each (the row splits 40/30/30).
+    PRESET_L1: {'my_queue': 1},
+    PRESET_L2: {'my_queue': 1},
+    PRESET_L3: {'my_queue': 1},
 }
 
 

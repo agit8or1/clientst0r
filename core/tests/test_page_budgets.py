@@ -66,7 +66,9 @@ BUDGETS = {
     # once the table is known. Measured (superuser, technician) before -> after
     # on the fixture below; ceilings are the new counts plus a little headroom.
     'psa:ticket_list': (24, 28),                  # 26/33 -> 22/26
-    'core:dashboard': (20, 26),                   # 23/31 -> 20/26; 51.125 -2
+    # 51.150: 18/24 -> 13/24 measured (the administrator preset dropped from
+    # five page-built panels to Needs attention plus three; no greeting).
+    'core:dashboard': (15, 25),                   # 23/31 -> 20/26; 51.125 -2; 51.150
     'assets:asset_list': (21, 25),                # 24/31 -> 20/24; 51.125 -1
     'docs:document_list': (17, 20),               # 19/24 -> 15/17; 117.1 tech +1
     'integrations:integration_list': (26, 28),    # 29/33 -> 26/28; 51.125 -2

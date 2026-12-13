@@ -1,21 +1,24 @@
 {# Batch 2: Needs attention (core/dashboard_attention.py). Rows: one per ticket, primary reason first. #}
-<div class="att" data-att data-att-scope="{{ w.scope }}">
-    <div class="att-bar">
-        <div class="att-scope"><span class="att-scope-k">{% if w.global %}Clients{% else %}Customer{% endif %}</span> <strong>{{ w.scope_label }}</strong> <span class="att-scope-sep" aria-hidden="true">·</span> <span class="att-scope-k">Showing</span> <strong>{{ w.scope_name }}</strong></div>
+{# Dashboard redesign (2026-12-13): the scope switch, the counts and "View all" ([data-dash-headx-src]) move into the panel header once loaded (dashboard.js), and the page shows as many complete rows as fit (dashboard_attention.js); the expanded panel shows every row sent. #}
+<div class="att" data-att data-att-scope="{{ w.scope }}" data-att-total="{{ w.total }}" data-att-sent="{{ w.rows|length }}">
+    <div class="att-bar" data-dash-headx-src>
+        <span class="visually-hidden">{% if w.global %}Clients{% else %}Customer{% endif %}: {{ w.scope_label }}. Showing: {{ w.scope_name }}.</span>
         {% if w.scopes %}
         <nav class="att-seg" aria-label="Whose tickets">
-            {% for s in w.scopes %}<a href="{{ s.url }}" class="att-seg-btn" data-att-scope-link="{{ s.key }}"{% if s.current %} aria-current="true"{% endif %}>{{ s.label }}</a>{% endfor %}
+            {% for s in w.scopes %}<a href="{{ s.url }}" class="att-seg-btn" data-att-scope-link="{{ s.key }}"{% if s.current %} aria-current="true"{% endif %} title="{{ w.scope_label }}: {{ s.label }}">{{ s.label }}</a>{% endfor %}
         </nav>
+        {% else %}
+        <span class="att-scope" title="{{ w.scope_label }}">{{ w.scope_name }}</span>
+        {% endif %}
+        {% if w.chips %}
+        <ul class="att-counts" aria-label="Action counts">
+            {% for c in w.chips %}
+            <li><a class="att-count att-tone-{{ c.tone }}" href="{{ c.url }}" data-att-keep><i class="fas {{ c.icon }}" aria-hidden="true"></i> {{ c.label }} <strong>{{ c.count }}</strong></a></li>
+            {% endfor %}
+        </ul>
         {% endif %}
         <a class="att-all" href="{{ w.more_url }}" data-att-keep>View all <span class="att-all-n">{{ w.total }}</span></a>
     </div>
-    {% if w.chips %}
-    <ul class="att-counts" aria-label="Action counts">
-        {% for c in w.chips %}
-        <li><a class="att-count att-tone-{{ c.tone }}" href="{{ c.url }}" data-att-keep><i class="fas {{ c.icon }}" aria-hidden="true"></i> {{ c.label }} <strong>{{ c.count }}</strong></a></li>
-        {% endfor %}
-    </ul>
-    {% endif %}
     {% if w.integrations_failing %}
     <div class="att-warn" role="status" data-att-integrations><i class="fas fa-plug-circle-exclamation" aria-hidden="true"></i> {{ w.integrations_failing.count }} integration{{ w.integrations_failing.count|pluralize }} failing to sync. <a href="{{ w.integrations_failing.url }}">Integration health</a></div>
     {% endif %}
@@ -43,7 +46,7 @@
         </li>
         {% endfor %}
     </ul>
-    <div class="att-foot" id="att-keys-{{ w.scope }}">{% if w.total > w.rows|length %}Showing the {{ w.rows|length }} most urgent of {{ w.total }} · {% endif %}<span class="att-keys">↑ ↓ move · Enter opens · P previews</span></div>
+    <div class="att-foot" id="att-keys-{{ w.scope }}"><span data-att-showing>{% if w.total > w.rows|length %}Showing the {{ w.rows|length }} most urgent of {{ w.total }}{% else %}All {{ w.total }} shown, most urgent first{% endif %}</span> · <a href="{{ w.more_url }}" data-att-keep>View all</a><span class="att-keys"> · ↑ ↓ move · Enter opens · P previews</span></div>
     {% elif not w.errors %}
     <div class="dash-w-state att-empty"><i class="fas fa-check-circle" aria-hidden="true"></i> {{ w.empty }}{% if w.only_mine_note %}<br><span class="att-muted">Shown here: tickets assigned to you, and approvals, held replies or reminders you can act on.</span>{% endif %}</div>
     {% endif %}

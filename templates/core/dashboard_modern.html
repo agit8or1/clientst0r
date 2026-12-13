@@ -4,6 +4,8 @@
 {% block title %}Dashboard - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
 {% block body_class %}dash-page{% endblock %}
 {% block main_class %}dash-main container-fluid{% endblock %}
+{# The header below names the page and the client; the Dashboard / Overview trail would repeat it. Section tabs, when a section has them, stay. #}
+{% block page_frame %}{% if nav.tabs or nav.configure %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block extra_css %}
 <link href="{% static 'css/dashboard.css' %}" rel="stylesheet">
@@ -13,16 +15,15 @@
 <div class="dash" id="dash" data-dash-density="{{ ui_density }}"
      data-widget-url="{% url 'core:dashboard_widget' 'WIDGET_KEY' %}"
      data-save-url="{% url 'core:dashboard_layout_save' %}{% if global_view %}?scope=global{% endif %}"
+     data-leaflet-js="{% static 'vendor/leaflet/1.9.4/leaflet.js' %}"
+     data-leaflet-css="{% static 'vendor/leaflet/1.9.4/leaflet.css' %}"
      {% if can_manage_role_defaults %}data-role-url="{% url 'core:dashboard_role_default_save' %}"{% endif %}>
 
     <header class="dash-head">
-        <div class="dash-head-main">
-            <h1 class="dash-title">
-                <i class="fas fa-tachometer-alt" aria-hidden="true"></i> Dashboard
-                {% if current_organization %}<span class="dash-org" title="Current customer">{{ current_organization.name }}</span>{% elif global_view %}<span class="dash-org" title="No client selected: figures across every client you can reach"><i class="fas fa-globe" aria-hidden="true"></i> Global View</span>{% endif %}
-            </h1>
-            <span class="dash-greet">{{ greeting }}<span class="dash-greet-date"> · {% now "l j F" %}</span></span>
-        </div>
+        <h1 class="dash-title">
+            <i class="fas fa-tachometer-alt" aria-hidden="true"></i> Dashboard
+            {% if current_organization %}<span class="dash-org" title="Current customer">{{ current_organization.name }}</span>{% elif global_view %}<span class="dash-org" title="No client selected: figures across every client you can reach"><i class="fas fa-globe" aria-hidden="true"></i> Global View</span>{% endif %}
+        </h1>
         <div class="dash-head-actions">
             {% if header_actions %}
             <nav class="dash-head-qa" aria-label="Quick actions">
@@ -35,7 +36,7 @@
             {% endif %}
             <div class="dash-head-tools">
                 {% if psa_enabled %}
-                <a href="{% url 'psa:my_work' %}" class="btn btn-outline-secondary btn-sm" title="My Work"><i class="fas fa-user-check" aria-hidden="true"></i> <span class="dash-btn-text">My Work</span></a>
+                <a href="{% url 'psa:my_work' %}" class="btn btn-outline-secondary btn-sm" title="My Work" aria-label="My Work"><i class="fas fa-user-check" aria-hidden="true"></i> <span class="dash-btn-text">My Work</span></a>
                 {% endif %}
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="dash-refresh" title="Reload every widget" aria-label="Refresh">
                     <i class="fas fa-rotate" aria-hidden="true"></i> <span class="dash-btn-text">Refresh</span>
@@ -51,50 +52,35 @@
     {% for b in banners %}{% include b.widget.template with w=b.ctx widget=b.widget %}{% endfor %}
 
     {% if kpis %}
-    <section class="dash-kpis" aria-label="Key figures">
+    <section class="dash-kpis" aria-label="Key figures" style="--dash-kpi-count: {{ kpis|length }}">
         {% for k in kpis %}{% if k.widget.lazy %}<span class="dash-kpi dash-tone-secondary is-loading" data-kpi="{{ k.key }}" data-dash-lazy aria-busy="true">
-            <span class="dash-kpi-icon" aria-hidden="true"><i class="fas {{ k.widget.icon }}"></i></span>
-            <span class="dash-kpi-text"><span class="dash-kpi-value">&hellip;</span><span class="dash-kpi-label">{{ k.widget.label }}</span></span>
+            <span class="dash-kpi-link">
+                <span class="dash-kpi-icon" aria-hidden="true"><i class="fas {{ k.widget.icon }}"></i></span>
+                <span class="dash-kpi-value">&hellip;</span><span class="dash-kpi-label">{{ k.widget.label }}</span>
+            </span>
         </span>{% else %}{% include k.widget.template with w=k.ctx widget=k.widget %}{% endif %}{% endfor %}
     </section>
     {% endif %}
 
     {% for t in toolbar %}{% include t.widget.template with w=t.ctx widget=t.widget %}{% endfor %}
 
-    <section class="dash-grid" id="dash-grid" aria-label="Dashboard panels">
-        {% for p in grid %}
-        <article class="dash-w{% if p.widget.pass_params %} dash-w-lead{% endif %}" id="dash-w-{{ p.key }}" data-key="{{ p.key }}" data-size="{{ p.size }}"
-                 {% if p.widget.pass_params %}data-dash-pass="{{ p.widget.pass_params|join:' ' }}" {% endif %}aria-labelledby="dash-w-{{ p.key }}-title">
-            <header class="dash-w-head">
-                <h2 class="dash-w-title" id="dash-w-{{ p.key }}-title">
-                    <i class="fas {{ p.widget.icon }}" aria-hidden="true"></i> {{ p.widget.label }}
-                </h2>
-                <div class="dash-w-tools">
-                    {% if p.link %}<a href="{{ p.link }}" class="dash-w-link">View all</a>{% endif %}
-                    {% if p.widget.expandable %}
-                    <button type="button" class="dash-w-btn" data-dash-expand aria-expanded="false"
-                            title="Expand" aria-label="Expand {{ p.widget.label }}">
-                        <i class="fas fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
-                    </button>
-                    {% endif %}
-                </div>
-            </header>
-            <div class="dash-w-body"{% if p.widget.lazy %} data-dash-lazy{% endif %}>
-                {% if p.widget.lazy %}
-                <div class="dash-w-state"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Loading…</div>
-                {% elif p.ctx.load_error %}
-                <div class="dash-w-state text-danger"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> This panel could not be loaded.</div>
-                {% else %}
-                {% include p.widget.template with w=p.ctx widget=p.widget %}
-                {% endif %}
-            </div>
-        </article>
+    <section class="dash-grid{% if lead %} has-lead{% endif %}" id="dash-grid" aria-label="Dashboard panels">
+        {% if lead %}
+        {% for p in lead %}{% include "core/dashboard/_panel.html" with p=p is_lead=True %}{% endfor %}
+        {% if bottom %}
+        <div class="dash-bottom{% if bottom_cols %} has-cols{% endif %}" data-count="{{ bottom|length }}"{% if bottom_cols %} style="--dash-bottom-cols: {{ bottom_cols }}"{% endif %}>
+            {% for p in bottom %}{% include "core/dashboard/_panel.html" with p=p is_lead=False %}{% endfor %}
+        </div>
+        {% endif %}
+        {% else %}
+        {% for p in grid %}{% include "core/dashboard/_panel.html" with p=p is_lead=False %}
         {% empty %}
         <div class="dash-empty">
             <i class="fas fa-table-cells-large" aria-hidden="true"></i>
             <p>No panels are shown. Use <strong>Customize</strong> to add some.</p>
         </div>
         {% endfor %}
+        {% endif %}
     </section>
 </div>
 <div class="dash-backdrop" id="dash-backdrop" hidden></div>
