@@ -12,25 +12,39 @@ release branch at aaea27606. The owner's full specification is in `docs/vault_se
 - Tests that need physical keys or unavailable environments are recorded here as pending.
 
 ## Phases
-| # | Phase | Status | Notes |
-|---|---|---|---|
-| 0 | Review codex/vault-incident-controls-20261212 (07221b643), architecture, threat model | in progress | |
-| 1 | Access path inventory, central policy and disclosure service, tenant isolation tests | in progress | |
-| 2 | Per-customer envelope encryption | planned | |
-| 3 | Host-proof high security vault | planned | priority |
-| 4 | Security classifications | planned | |
-| 5 | Optional hardware security keys | planned | |
-| 6 | Suspicious access detection | planned | |
-| 7 | Emergency vault lockdown | planned | |
-| 8 | Encrypt sensitive metadata | planned | |
-| 9 | Sharing and approvals | planned | |
-| 10 | Auditing and tamper detection | planned | |
-| 11 | AI and integration security | planned | |
-| 12 | Vault Security dashboard | planned | |
-| 13 | Security setup wizard | planned | |
-| 14 | Backup, recovery and migration | planned | |
-| 15 | Automated security testing | planned | runs alongside every phase |
-| 16 | Documentation and release | planned | |
+Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](WORKPACKAGES.md).
+
+| # | Phase | Status | Packages | Notes |
+|---|---|---|---|---|
+| 0 | Review codex branch (07221b643), architecture, threat model | complete (design) | — | [CODEX_BRANCH_REVIEW.md](CODEX_BRANCH_REVIEW.md), [ARCHITECTURE.md](ARCHITECTURE.md), [THREAT_MODEL.md](THREAT_MODEL.md) |
+| 1 | Access path inventory, central policy and disclosure service, tenant isolation tests | inventory complete; implementation planned | WP-01, WP-02a, WP-02b, WP-02c | [INVENTORY.md](INVENTORY.md): 33 confirmed gaps (4 high), 8 suspected |
+| 2 | Per-customer envelope encryption | planned | WP-04, WP-05a, WP-05b, WP-05c | |
+| 3 | Host-proof high security vault | planned | WP-12, WP-13 | priority; libsodium.js sumo 0.8.4 chosen |
+| 4 | Security classifications | planned | WP-06 | |
+| 5 | Optional hardware security keys | planned | WP-07 | physical-key tests pending (no keys here) |
+| 6 | Suspicious access detection | planned | WP-03, WP-09 | |
+| 7 | Emergency vault lockdown | planned | WP-03, WP-10 | |
+| 8 | Encrypt sensitive metadata | planned | WP-15 | |
+| 9 | Sharing and approvals | planned | WP-08 | |
+| 10 | Auditing and tamper detection | planned | WP-11 | hash chain already exists (audit/chain.py) |
+| 11 | AI and integration security | planned | WP-16 | G-15 oracle is high severity: do early |
+| 12 | Vault Security dashboard | planned | WP-14 | |
+| 13 | Security setup wizard | planned | WP-17 | |
+| 14 | Backup, recovery and migration | planned | WP-18 (+ WP-04, WP-05b) | |
+| 15 | Automated security testing | planned | every package + WP-19 | runs alongside every phase |
+| 16 | Documentation and release | planned | WP-20 | capability comparison stays in docs/vault_security/ |
+
+## Environment notes
+- Tests: `/home/administrator/venv/bin/python manage.py test <modules>` with
+  `PYTHONPATH=/home/administrator/.cache/b1-pydeps:/home/administrator/.cache/c360-pydeps`, serially; never the full
+  suite (machine shared with other agents).
+- Database is SQLite in production (MySQL supported); `default` cache is per-process LocMem, so cross-worker state
+  uses database generation rows.
+- Playwright + Chromium available for the user's Python (`~/.local/bin/playwright`, `~/.cache/ms-playwright/`), not in
+  the venv; Node 22 under `~/.nvm`.
+- Pending (cannot test here): physical YubiKey/FIDO2 USB and NFC keys, platform-authenticator attestation, MySQL run
+  unless an instance is provided, Safari/Firefox.
 
 ## Log
 - 2026-12-12: branch created; review and phase 1 started.
+- 2026-12-13: design stage complete: inventory (33 confirmed gaps, 8 suspected), architecture, threat model, work packages (24), codex branch review (port, do not merge); roadmap Phase 151 (151.1–151.24, planned) — phases 119–150 are reserved by the unmerged dev/plan-master enterprise plan.

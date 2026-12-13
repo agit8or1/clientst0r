@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.6%** | 1056 complete, 6 substantial, 9 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.6%** | 1065 of 1091 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **81.9%** | 894 of 1091 features implemented, tested and without a known gap |
+| **Development completion** | **95.5%** | 1056 complete, 6 substantial, 9 partial, 0 early, 44 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.5%** | 1065 of 1115 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **80.2%** | 894 of 1115 features implemented, tested and without a known gap |
 
-1091 current features counted; 146 future and 3 withdrawn features are excluded (1240 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1115 current features counted; 146 future and 3 withdrawn features are excluded (1264 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 296 | 92.6% | 93.2% | 75.7% |
+| Security | 320 | 85.6% | 86.3% | 70.0% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -49,13 +49,13 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **115** in total |
-| Phases complete (records) | **48.7%** — 56 of 115 phases ([how this is counted](#maintaining)) |
+| Phases | **116** in total |
+| Phases complete (records) | **48.3%** — 56 of 116 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
 | 🔵 In progress | 32 |
 | 🟡 Partial | 6 |
-| ⬜ Planned | 18 |
+| ⬜ Planned | 19 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -333,6 +333,7 @@ unchanged. Click a feature for its details.
 | 81 | [API access control and network restrictions](#phase-81) | — | 🟡 Partial | — | 81.4 per-key concurrency limits |
 | 117 | [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 51, 53 | 117.1 explicit grants |
 | 118 | [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 116, 117 | 118.2 data model, permissions and switches; 118.3 scoring engine |
+| 151 | [Vault security hardening and host-proof encryption](#phase-151) | P0 | ⬜ Planned | 111, 117 | 151.1 central policy and disclosure service; 151.2 security state models; 151.3 root key store |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -4604,6 +4605,61 @@ specification, the architecture review and the requirement checklist:
 - **118.26 OPTIONAL AI assistance** *(shipped v3.17.NEXT — "Generate assessment with AI" (values validated against the catalog and allowed values, citing records, stored as AI suggested; invalid output dropped and logged), confirm or reject one at a time or in bulk, AI score adjustment Suggest / Auto-apply with accept, reject, revert and background re-request of stale adjustments (manage.py threat_exposure_ai_adjust), and eleven on-demand drafts (executive summary, explanations, recommendations, documentation gaps, evidence summaries, remediation plan, QBR narrative, customer communication drafts never sent, score-change explanation, finding priorities) at /threat-exposure/<customer>/ai/, all hidden with AI off; scheduler registration of the re-request command and the "Why this score?" adjustment line (118.16, 118.17) remain)* — **OPTIONAL AI** — gated by `psa_ai_enabled` and the module's AI switches. AI drafts the business profile and assessment answers (data classification, control states and coverage, external-service details) from existing records and onboarding answers, or a full suggested assessment in one action; drafted values carry the provenance AI suggested with their source records, count in the score labelled, lower evidence confidence and keep the result provisional until a technician confirms them (one at a time or in bulk, audited); they never count as verified effective, and the engine never takes a number from AI. Selectable AI score adjustment (Off by default, Suggest, Auto-apply; per-customer override; maximum 0–25 points, default 10): a signed adjustment with a reason citing records, bounded by the engine (never below a critical-override floor, clamped 0–100), stored and shown beside the engine score and the final score, audited on every decision, dropped when stale. AI never invents evidence, marks a control verified, accepts a risk, closes a finding or sends anything to the customer.
 - **118.27 Optional contribution to the customer health score** *(planned)*
 - **118.28 Demo data, documentation, screenshots and README highlight** *(partial — user guide `docs/THREAT_EXPOSURE.md` (Clientst0r Docs, mapped to the Threat & Exposure navigation section) with the annotated MSP dashboard figure `guide-tea-dashboard`, and the demo seed `scripts/demo/seed_tea.py` (scores from the engine at three points in time, services, findings) shipped v3.17.NEXT; screenshots of the customer pages, wizard and portal, and the README highlight remain)*
+
+**Sizing:** **XL**.
+
+</details>
+
+---
+
+<a id="phase-151"></a>
+
+## Phase 151 — Vault security hardening and host-proof encryption **(XL · P0 · security)** [planned]
+<!-- phase: ws=F area=security deps="111, 117" next="151.1 central policy and disclosure service; 151.2 security state models; 151.3 root key store" -->
+**Status:** ⬜ Planned · **Priority:** P0 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 111, 117  
+**Next:** 151.1 central policy and disclosure service; 151.2 security state models; 151.3 root key store
+
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+Requested 2026-12-12. Hardens the credential vault end to end without any external key management service, paid
+subscription or mandatory third-party infrastructure: one policy and disclosure service for every channel, per-customer
+envelope encryption under a locally held root key, an optional host-proof layer encrypted in the browser, security
+classifications, optional hardware security keys, suspicious access detection, scoped emergency lockdown,
+tamper-evident auditing and a Vault Security dashboard. Existing credentials stay readable throughout; nothing is
+migrated or reclassified automatically. The owner's specification, the access path inventory (33 confirmed gaps,
+ranked), the architecture, the threat model, the work packages and the review of the earlier incident-controls branch:
+[docs/vault_security/](vault_security/REQUIREMENTS.md) ([inventory](vault_security/INVENTORY.md),
+[architecture](vault_security/ARCHITECTURE.md), [work packages](vault_security/WORKPACKAGES.md),
+[threat model](vault_security/THREAT_MODEL.md), [branch review](vault_security/CODEX_BRANCH_REVIEW.md),
+[progress](vault_security/PROGRESS.md)). Host-proof protection does not cover a compromised server that serves
+modified browser code or a compromised browser; this is documented, not hidden.
+
+- **151.1 Central policy and disclosure service** *(planned)* — one `decide()` for user, channel, credential and action (allow, deny, step-up or approval required, with a stable reason code); `disclose()` re-checks it inside the audit transaction; no superuser or staff shortcuts; Global View always checks the credential's own customer.
+- **151.2 Security state models, generations and permissions** *(planned)* — lockdown, suspension, incident and counter tables; a policy generation read once per request so every worker honours changes on the next request; new vault security view/admin and export permissions, off by default.
+- **151.3 Root key store and encrypted recovery kit** *(planned)* — a local root key file outside the database (0600, refused when world-readable), never in backups; passphrase-encrypted offline recovery kit (Argon2id, AES-256-GCM) with verify and restore commands.
+- **151.4 Web, personal vault and portal paths through the policy** *(planned)* — reveal, TOTP, QR, breach check, approvals, break-glass, personal vault and portal reveal all decided centrally; closes the personal-entry metadata leak and the ungated breach check.
+- **151.5 REST, GraphQL, mobile and browser extension paths through the policy** *(planned)* — reveal throttles, write-class API scope for reveals, safe customer moves, audit before decryption, extension permissions without staff bypass, stronger extension token issue.
+- **151.6 Envelope encryption with per-customer and per-credential keys** *(planned)* — immutable record identifiers, per-customer key-encryption keys, per-credential data keys, AES-256-GCM bound to customer, record, field purpose and format; legacy formats stay readable, no silent downgrade.
+- **151.7 Security classifications** *(planned)* — Standard, Sensitive, Privileged and Critical with the default policy table, global and customer policies, stricter-only credential overrides, mandatory floors, single-administrator mode with warnings.
+- **151.8 Audit chain key, vault audit fields, integrity page and retention** *(planned)* — audit HMAC key from the root key file, channel, authentication method, device, ticket, reason and correlation fields, verification page and warnings, retention policies, syslog forwarding through the existing targets.
+- **151.9 Background, server-use and export paths; tenant isolation matrix** *(planned)* — scheduled breach scans, collectors, imports, admin and exports through the policy; a test that fails on any direct decryption outside the allowlist; synthetic multi-customer isolation tests across every channel.
+- **151.10 Key rotation and migration jobs** *(planned)* — root, customer and credential key rotation as resumable batch jobs with verification after every write, progress, heartbeat recovery and retirement only after verification; keys are never deleted automatically.
+- **151.11 Optional hardware security keys** *(planned)* — approved authenticators by AAGUID and verified attestation, administered in the UI; enforcement per user, role, customer, classification or credential; revocation, replacement and a recovery procedure that cannot touch host-proof data. Physical-key verification pending.
+- **151.12 Approvals, grants, checkout and offboarding** *(planned)* — approvals bound to credential, customer, user, channel and action and consumed atomically; two-person approval; time-limited grants and checkout; break-glass governed by policy; offboarding report and one-step revocation.
+- **151.13 Suspicious access detection and incidents** *(planned)* — configurable rules (10 reveals in 5 minutes alerts, 25 in 15 minutes suspends, 5 customers in 5 minutes opens an incident, failed unlocks, after-hours critical access, new devices), monitor or enforce, per-actor counters without global locks, deduplicated notifications by email, in-app warning, push, webhook and optional ticket.
+- **151.14 Emergency vault lockdown and console recovery** *(planned)* — install, customer, user, credential, classification, API-only and extension-only scopes; revokes extension tokens, approvals and grants and ends unlock sessions; survives restarts; recovery from the server console with a separately held recovery code, never restoring revoked material; affected-credential review and rotation tasks.
+- **151.15 AI and integration boundary** *(planned)* — allowlisted serializers for every AI entry point, no decryption of vault entries to scrub prompts, no answers that reveal whether text matches a stored secret, separate handling of integration credentials.
+- **151.16 Host-proof vault core** *(planned)* — browser-side keys protected by a separate vault passphrase (Argon2id), credentials encrypted in the browser with locally hosted, pinned and checksummed libraries under a strict content security policy; the server stores only ciphertext and wrapped keys.
+- **151.17 Sensitive metadata encryption and safe search** *(planned)* — password notes encrypted by default, configurable protection for usernames and connection details with exact-match blind indexes, legacy plaintext TOTP migration, and a report of remaining unencrypted fields without values.
+- **151.18 Migration tooling** *(planned)* — preflight, backup restore test, dry run, resumable idempotent batches, record count verification, finalize only after verification, rollback.
+- **151.19 Host-proof sharing, rotation and recovery** *(planned)* — sharing by wrapping keys to verified recipient public keys with fingerprint pins and key-change warnings, removal with key rotation, personal recovery kits and optional organisational M-of-N recovery that each user opts into.
+- **151.20 Vault Security dashboard** *(planned)* — Security → Vault Security: a 0–100 vault security score (higher is better) with an explanation for every deduction, unknown metrics shown as unknown, encryption and host-proof coverage, password health, incidents, lockdowns, approvals, key rotation, recovery verification and audit integrity, with filters and drill-down.
+- **151.21 Integration credentials on root-derived keys** *(planned)* — optional move of the existing encrypted settings and integration credentials from the application master key to keys derived from the root key file, with the same migration discipline.
+- **151.22 Security setup wizard** *(planned)* — the 13 guided steps with Standard, Enhanced, Maximum Security and custom profiles, compatibility warnings and a recorded recovery verification before any setting that could cause permanent loss.
+- **151.23 Integration, concurrency, multi-worker and browser tests** *(planned)* — the full regression list from the specification on the real framework and database engine, including concurrent approvals and lockdown, multiple workers, and an automated browser run of the host-proof flows; physical keys remain a manual check.
+- **151.24 Documentation and release** *(planned)* — architecture, key lifecycle, host-proof, hardware keys, classifications, monitoring, lockdown, recovery, migration, limitations and test results, plus README, SECURITY, API and extension documentation.
 
 **Sizing:** **XL**.
 
