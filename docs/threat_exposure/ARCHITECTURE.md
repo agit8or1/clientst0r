@@ -1028,3 +1028,97 @@ of 119.2 so 119.6, 119.7 and 119.8 build in parallel.
 
 Not in 119.2 (moved): the "Threat Intelligence" navigation section and its guide arrive with the first page,
 119.13, so no empty section or placeholder page ships.
+
+## 23. Normalized technology catalog and version comparison (119.3)
+
+Install-wide reference data that maps what inventory sources report ("Microsoft Windows NT 10.0.14393", "Google
+Chrome", "FortiGate") to one catalog product with its edition and a version read under that product's scheme. Code:
+`threat_exposure/catalog/` (pure `versions.py` and `normalize.py`; `resolver.py`, `review.py`, `edits.py`,
+`lifecycle.py`, `seed.py`, `forms.py`), pages `views_catalog.py` / `urls_catalog.py` /
+`templates/threat_exposure/catalog/`. Migrations: `0013_catalog` adds `Product.vendor_scheme`; `0013_catalog_seed`
+loads a small curated seed (idempotent, keeps administrator edits, reverse keeps the data). No outbound call and no
+new dependency (owner decision 1).
+
+### 23.1 Version comparison (`catalog/versions.py`, pure)
+
+| Scheme | Rules |
+|---|---|
+| `generic` | the 118.25 comparator kept exactly (numeric and word tokens, 2.0rc1 < 2.0 = 2.0.0) |
+| `dotted` | any number of numeric parts, trailing zeros equal |
+| `semver` | MAJOR.MINOR.PATCH, pre-release below the release, numeric identifiers below alphanumeric, build metadata ignored |
+| `pep440` | the already installed `packaging` |
+| `rpm` | [epoch:]version[-release] with rpmvercmp (`~` before everything, `^` after the base); a missing release matches any release |
+| `debian` | dpkg ordering of [epoch:]upstream[-revision] |
+| `windows_build` | major.minor.build.revision; the same build with one revision missing cannot be ordered (unknown) |
+| `vendor` | `Product.vendor_scheme`: FortiOS (`7.2.5 build 1517`), Cisco IOS / IOS XE (different trains of one release are not ordered), Junos (R / X trains not ordered), PAN-OS (`-hN` hotfixes) |
+
+`evaluate(version, ranges, fixed=, fixed_builds=, scheme=, vendor_scheme=, backports=)` returns a `Verdict`
+(`affected`, `not_affected`, `unknown` and a reason). Ranges: `*`; comma = and; `;` or `||` = or; a bare version,
+`2.4.*` or `2.4.x` = that version and its sub-versions; `1.2 - 1.5` inclusive; a list of such strings; structured
+ranges (`introduced` / `fixed` / `last_affected` / `limit` / `version`, OSV `events`, an optional `scheme`). Every
+range 118.25 accepts gives the same answer (`IntelParityTests`). **An unreadable version or range is unknown, never
+"not affected"**. Backports: a version at or above a listed fixed build of the same release stream (rpm / Debian:
+same epoch and upstream version; others: same leading parts) is not affected whatever the range says; for a product
+whose vendor backports fixes (`Product.backports_fixes`), an "affected" verdict without a fixed-build list is only
+unknown.
+
+### 23.2 Resolving reported strings (`catalog/resolver.py`)
+
+`resolve(vendor, product, version) -> CatalogMatch(product, edition, version_parsed, basis, confidence, version,
+manufacturer, suggested_product, reason, candidates)` and `resolve_many(items)` for a batch. Steps, first hit wins:
+CPE / package URL identifier (100) → exact alias (100) → normalized alias on the reported text, then without
+bracketed notes / architecture / version, without a leading manufacturer name, without edition words (95, 90 after
+a transformation) → the product's normalized name with a confirmed manufacturer, or no vendor reported and one
+product of that name (90) → token alias, every token present, two at least (85). A reported vendor not in the
+catalog lowers an alias hit by 10. An alias limited to a manufacturer applies only when the reported vendor is that
+manufacturer (every one-word seed alias is limited: Apple "iOS" never maps to Cisco IOS); a product of another
+recognized manufacturer never matches; two products tied at one priority are `ambiguous` (no product). Anything else
+is at most a `fuzzy` **suggestion** (`product=None`, `suggested_product` set, confidence ≤ 60): name similarity never
+confirms (audit B7, PROGRAM 1.3). `CatalogMatch.deterministic` / `.advisory_basis` ('exact' / 'fuzzy') map onto
+`AdvisoryMatch.match_basis`. Versions come from the reported version, the identifier or the product text and are
+parsed under the product's scheme (`version_parsed` None when unreadable).
+
+Performance (spec 24): `CatalogIndex` holds every lookup in memory (six queries); a stamp query (row count, latest
+change and highest id of the six catalog tables, one `UNION ALL`) decides whether the cached index is current, so a
+batch costs one query once cached and nothing per row (`ResolverTests.test_bulk_resolve_reads_the_catalog_once`).
+Edits invalidate the index in the editing process; other workers see the stamp change. Catalog changes therefore go
+through `save()` (a queryset `update()` does not move the stamp). `CatalogIndex.family_ids(product_id)` gives the
+family chain for 119.10.
+
+### 23.3 Review queue, edits, lifecycle and supersedence
+
+* `review.record_unmatched(rows)` (callers: 119.5 writers, 119.10) aggregates unmatched and ambiguous strings by
+  `vendor|product|kind` (version, architecture and bracketed notes removed) in two queries per 500 strings:
+  occurrences, the largest number of customers in one run, up to ten source keys, the fuzzy suggestion. It never
+  stores a customer name. `map_unmatched` adds a normalized alias (origin "review", limited to the reported
+  manufacturer; an unknown vendor text becomes a manufacturer alias when free; a vendor of another manufacturer is
+  refused); `ignore_unmatched` / `reopen_unmatched`. Every decision is audited.
+* `edits.*`: manufacturers, products (normalized name, family loop refused, vendor scheme required for "vendor"),
+  manufacturer aliases, product aliases (token aliases need two words), identifiers (canonical, one product per
+  identifier), editions, supersedence (KB ids normalized), removal. Every change is audited (`threat_exposure.audit`,
+  install-wide) and refreshes the index.
+* `lifecycle.lifecycle_state(product)` (supported / mainstream ended / security ended / end of life / **unknown when
+  no date**); `lifecycle.fix_installed(required, installed, product)` follows supersedence chains (product rows and
+  rows without a product; cycle-safe; one query).
+
+### 23.4 Pages and access
+
+`/threat-exposure/intel/catalog/` (products, resolve tester), `products/new/`, `products/<pk>/` (aliases,
+identifiers, editions, supersedence, version tester), `products/<pk>/edit/`, `manufacturers/[<pk>/]`,
+`review/[<pk>/]`. Every page needs `threat_manage_catalog` **for every customer** (the catalog changes matching for
+all of them; `access.require_install_perm`) and is 404 while the module or "Threat intelligence" is off (data kept).
+The pages hold no customer data. Linked from the advisory store until 119.13 adds the Threat Intelligence section.
+Query budgets: `core.tests.test_page_budgets.ThreatCatalogBudgetTests`.
+
+### 23.5 Seed
+
+About 60 common MSP products from 32 manufacturers: Windows and Windows Server families, Exchange, SQL Server, IIS,
+Office, Microsoft 365 Apps, Edge, Teams, browsers, PDF reader, archivers, Java, remote access tools, Apache HTTP
+Server, Tomcat, Log4j (CPE and Maven package URL), OpenSSL, OpenSSH, nginx, Python, Node.js, ESXi, vCenter, Veeam,
+FortiOS, Cisco IOS / IOS XE, Junos, PAN-OS, SonicOS, UniFi, NetScaler ADC, Ivanti Connect Secure, RHEL, Ubuntu and
+Debian (backporting vendors). Lifecycle dates are seeded only where the vendor publishes them (Microsoft Lifecycle
+Policy); everything else reads "unknown" until 119.7's lifecycle feed or an administrator fills it.
+
+Remaining (other ids): the inventory writers (119.5) and the correlator (119.10) call `resolve_many` and
+`record_unmatched`; hardware models are supported as products of kind hardware but none is seeded and
+`hardware.EquipmentModel` is not linked yet; component and configuration-prerequisite evaluation is 119.10.

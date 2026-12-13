@@ -28,6 +28,13 @@ VERSION_SCHEMES = (
     ('debian', 'Debian'), ('windows_build', 'Windows build (major.minor.build.revision)'),
     ('vendor', 'Vendor-specific (see the product note)'),
 )
+# 119.3: vendor schemes implemented by threat_exposure.catalog.versions (kept in step by a test).
+VENDOR_VERSION_SCHEMES = (
+    ('fortios', 'Fortinet FortiOS (7.2.5 build 1517)'),
+    ('cisco_ios', 'Cisco IOS (15.2(4)M7) and IOS XE (17.9.4a)'),
+    ('junos', 'Juniper Junos OS (21.4R3-S5)'),
+    ('panos', 'Palo Alto Networks PAN-OS (10.2.4-h4)'),
+)
 ALIAS_PATTERN_KINDS = (
     ('exact', 'Exact text'), ('normalized', 'Normalized text (case, punctuation and spacing ignored)'),
     ('token', 'All tokens present (no regular expressions)'),
@@ -85,6 +92,8 @@ class Product(_Stamped):
                                help_text='Family product this one belongs to (family matches, spec 10).')
     kind = models.CharField(max_length=12, choices=PRODUCT_KINDS, default='application')
     version_scheme = models.CharField(max_length=16, choices=VERSION_SCHEMES, default='generic')
+    # 119.3: which vendor scheme `version_scheme='vendor'` uses (catalog.versions.VENDOR_SCHEMES).
+    vendor_scheme = models.CharField(max_length=16, choices=VENDOR_VERSION_SCHEMES, blank=True)
     # Lifecycle (spec 7). Asset-level EOL dates stay on assets.Asset / hardware.EquipmentModel.
     released_on = models.DateField(null=True, blank=True)
     end_of_mainstream_support = models.DateField(null=True, blank=True)
@@ -112,6 +121,8 @@ class Product(_Stamped):
     def clean(self):
         if self.parent_id and self.parent_id == self.pk:
             raise ValidationError({'parent': 'A product cannot be its own family.'})
+        if self.version_scheme == 'vendor' and not self.vendor_scheme:
+            raise ValidationError({'vendor_scheme': 'Choose the vendor version scheme.'})
 
 
 class ProductAlias(_Stamped):

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% if obj %}{% include "threat_exposure/catalog/_nav.html" with crumb=obj.name %}{% else %}{% include "threat_exposure/catalog/_nav.html" with crumb="Add a product" %}{% endif %}
+{% page_header title=page_title icon="fas fa-sitemap" %}{% endpage_header %}
+<form method="post" class="card card-body small" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="row g-3">
+    {% for field in form %}
+    <div class="col-12 {% if field.name == 'note' %}col-md-12{% else %}col-md-4{% endif %}">
+      {% if field.field.widget.input_type == 'checkbox' %}
+      <div class="form-check mt-4">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+      {% else %}
+      <label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      {% endif %}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      {% for e in field.errors %}<div class="text-danger" role="alert">{{ e }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <p class="form-text mt-2 mb-2">Version scheme "Vendor-specific" needs the vendor scheme. Lifecycle dates left empty read "unknown", never "supported".</p>
+  <div><button class="btn btn-sm btn-primary" type="submit">Save</button>
+  <a class="btn btn-sm btn-outline-secondary" href="{% if obj %}{% url 'threat_exposure:catalog_product' obj.pk %}{% else %}{% url 'threat_exposure:catalog_list' %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}

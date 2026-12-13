@@ -286,27 +286,27 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
 | 7.01 |  | Build a unified normalized technology inventory. | 119.5 | planned | InventoryObservation (model in 119.2) |
-| 7.02 |  | Different providers may describe the same product differently. | 119.3 | planned |  |
-| 7.03 |  | Windows Server 2016 Microsoft Windows Server 2016 Standard Windows Server 2016 Datacenter Microsoft Windows NT 10.0.14393 | 119.3 | planned | seed aliases + test: all four strings map to one product with edition/build kept |
-| 7.04 |  | Normalize product identity while preserving editions, builds and version-specific differences. | 119.3 | planned |  |
-| 7.05 | Support | Manufacturer aliases | 119.3 | planned |  |
-| 7.06 | Support | Product aliases | 119.3 | planned |  |
-| 7.07 | Support | CPE identifiers | 119.3 | planned |  |
-| 7.08 | Support | Package URLs where applicable | 119.3 | planned |  |
-| 7.09 | Support | Product families | 119.3 | planned |  |
-| 7.10 | Support | Hardware models | 119.3 | planned |  |
-| 7.11 | Support | Editions | 119.3 | planned |  |
-| 7.12 | Support | Version ranges | 119.3 | planned |  |
-| 7.13 | Support | Build numbers | 119.3 | planned |  |
-| 7.14 | Support | Firmware versions | 119.3 | planned |  |
-| 7.15 | Support | Installed components | 119.3 | planned |  |
-| 7.16 | Support | Configuration prerequisites | 119.3 | planned |  |
-| 7.17 | Support | Vendor-specific version comparison | 119.3 | planned |  |
-| 7.18 | Support | Patch supersedence | 119.3 | planned |  |
-| 7.19 | Support | Backported security fixes | 119.3 | planned |  |
-| 7.20 | Support | Product lifecycle | 119.3 | planned |  |
-| 7.21 |  | Maintain an administrator-editable product mapping catalog. | 119.3 | planned |  |
-| 7.22 |  | Provide a review queue for unidentified and ambiguous products. | 119.3 | planned |  |
+| 7.02 |  | Different providers may describe the same product differently. | 119.3 | done v3.17.NEXT | catalog.resolver: identifiers, exact / normalized / token aliases, product names, manufacturer aliases (ResolverTests) |
+| 7.03 |  | Windows Server 2016 Microsoft Windows Server 2016 Standard Windows Server 2016 Datacenter Microsoft Windows NT 10.0.14393 | 119.3 | done v3.17.NEXT | seed aliases; all four strings resolve to Windows Server 2016 with edition and build kept (ResolverTests.test_spec_example_strings_map_to_one_product_with_edition_and_build) |
+| 7.04 |  | Normalize product identity while preserving editions, builds and version-specific differences. | 119.3 | done v3.17.NEXT | CatalogMatch keeps edition, reported version and the version parsed under the product scheme |
+| 7.05 | Support | Manufacturer aliases | 119.3 | done v3.17.NEXT | ManufacturerAlias + corporate-suffix normalization; admin page; review mapping adds vendor aliases |
+| 7.06 | Support | Product aliases | 119.3 | done v3.17.NEXT | ProductAlias exact / normalized / token (two words at least, no regex); one-word aliases limited to their manufacturer |
+| 7.07 | Support | CPE identifiers | 119.3 | done v3.17.NEXT | CPE 2.3 and 2.2 canonicalized (version split off); seeded for common products |
+| 7.08 | Support | Package URLs where applicable | 119.3 | done v3.17.NEXT | package URL canonicalized (type / namespace lower-case, no version / qualifiers) |
+| 7.09 | Support | Product families | 119.3 | done v3.17.NEXT | Product.parent family chains; CatalogIndex.family_ids for 119.10 family matches |
+| 7.10 | Support | Hardware models | 119.3 | partial v3.17.NEXT | products of kind hardware are supported and resolvable; no hardware models seeded and no link to hardware.EquipmentModel yet (119.5) |
+| 7.11 | Support | Editions | 119.3 | done v3.17.NEXT | ProductEdition rows detected in the reported text (longest first) |
+| 7.12 | Support | Version ranges | 119.3 | done v3.17.NEXT | catalog.versions ranges: 118.25 syntax, lists, hyphen and wildcard ranges, structured / OSV events (RangeTableTests, IntelParityTests) |
+| 7.13 | Support | Build numbers | 119.3 | done v3.17.NEXT | Windows build scheme (major.minor.build.revision; a missing revision on the same build is unknown) |
+| 7.14 | Support | Firmware versions | 119.3 | done v3.17.NEXT | firmware vendor schemes FortiOS, Cisco IOS / IOS XE, Junos, PAN-OS (CompareTableTests) |
+| 7.15 | Support | Installed components | 119.3 | partial v3.17.NEXT | components are catalog products (kind package, purl); matching an advisory component to installed components is 119.10 |
+| 7.16 | Support | Configuration prerequisites | 119.3 | partial v3.17.NEXT | stored on AdvisoryAffected (119.2); evaluating configuration prerequisites is 119.10 |
+| 7.17 | Support | Vendor-specific version comparison | 119.3 | done v3.17.NEXT | per-product version scheme and vendor scheme; semver, dotted, PEP 440, rpm, Debian, Windows build, vendor (no new dependency) |
+| 7.18 | Support | Patch supersedence | 119.3 | done v3.17.NEXT | PatchSupersedence edits and lifecycle.fix_installed (transitive, per product; LifecycleTests) |
+| 7.19 | Support | Backported security fixes | 119.3 | done v3.17.NEXT | fixed-build lists override a range; backporting vendors without a fixed build give unknown (BackportTests) |
+| 7.20 | Support | Product lifecycle | 119.3 | done v3.17.NEXT | lifecycle dates and state (unknown when no date); Microsoft dates seeded |
+| 7.21 |  | Maintain an administrator-editable product mapping catalog. | 119.3 | done v3.17.NEXT | Technology catalog pages (threat_manage_catalog for every customer, audited edits; CatalogPageTests) |
+| 7.22 |  | Provide a review queue for unidentified and ambiguous products. | 119.3 | done v3.17.NEXT | unmatched / ambiguous strings queue (catalog.review), map or ignore; fuzzy suggestions never confirm. Fed by 119.5 / 119.10 callers |
 | 7.23 | Every observation must include | MSP tenant | 119.5 | planned |  |
 | 7.24 | Every observation must include | Customer | 119.5 | planned |  |
 | 7.25 | Every observation must include | Associated asset or service | 119.5 | planned |  |

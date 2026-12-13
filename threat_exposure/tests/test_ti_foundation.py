@@ -293,10 +293,11 @@ class InventoryAndIsolationTests(_Base):
     def test_shared_rows_have_no_customer(self):
         for model in (IntelSource, IntelFetchRun, NewsItem, Threat, Manufacturer, Product):
             self.assertFalse(any(f.name == 'organization' for f in model._meta.get_fields()), model.__name__)
-        mfr = Manufacturer.objects.create(name='Microsoft', normalized_name='microsoft')
-        p = Product.objects.create(manufacturer=mfr, name='Windows Server', normalized_name='windows server')
+        # 119.3: the catalog seed (0013_catalog_seed) already holds Microsoft, so use an unseeded vendor.
+        mfr = Manufacturer.objects.create(name='Foundation Vendor', normalized_name='foundation vendor')
+        p = Product.objects.create(manufacturer=mfr, name='Foundation Server', normalized_name='foundation server')
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Product.objects.create(manufacturer=mfr, name='Windows server', normalized_name='windows server')
+            Product.objects.create(manufacturer=mfr, name='Foundation server', normalized_name='foundation server')
         with self.assertRaises(IntegrityError), transaction.atomic():
             PatchSupersedence.objects.create(product=p, update_id='KB1', supersedes_id='KB1')
 
