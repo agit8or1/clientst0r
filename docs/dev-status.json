@@ -91,7 +91,7 @@
       "total": 19
     },
     {
-      "active": 4,
+      "active": 6,
       "completed": 10,
       "counts": {
         "awaiting_verification": 0,
@@ -109,7 +109,7 @@
       "total": 22
     },
     {
-      "active": 5,
+      "active": 7,
       "completed": 1,
       "counts": {
         "awaiting_verification": 0,
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 25,
-      "inactive": 15,
+      "active": 27,
+      "inactive": 13,
       "not_started": 18
     },
     "completed": 56,
@@ -1322,13 +1322,13 @@
       "workstream": "H"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "security",
         "integrations"
       ],
       "category": "planned",
-      "last_activity_version": "3.17.723",
+      "last_activity_version": "3.17.898",
       "number": "84",
       "title": "Security connector framework and vendor integrations",
       "workstream": "D"
@@ -1703,25 +1703,25 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.895",
+      "last_activity_version": "3.17.898",
       "number": "118",
       "title": "Threat & Exposure Assessment",
       "workstream": "F"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "security",
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.898",
       "number": "119",
       "title": "Threat intelligence, vulnerability management and customer impact",
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.897",
+  "reference_version": "3.17.898",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

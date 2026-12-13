@@ -5,6 +5,54 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.898] - 2026-12-13
+
+Threat intelligence foundation and feeds, risk scenarios, what-if planner, risk decisions and reports, and a dashboard that fits one screen.
+
+### Added
+- **Threat & Exposure: threat scenarios and heatmap (118.20).** The 16 threat scenarios are rated for each customer: likelihood and impact on a 1–5 scale (labelled estimates, not probabilities), inherent and residual risk, and a heatmap. Ratings come from stored controls, the profile, documented exposure, open findings and unresolved incidents.
+- **What-if remediation planner (118.21).** Choose open findings, missing or partial controls, or the recommended set, and see the projected score, the reduction (overlaps counted once), per-category and per-scenario changes, and labour and cost. Plans can be saved.
+- **Risk acceptance and customer decisions (118.22).** A decisions register for each customer covers accepted, declined, deferred, transferred, temporary and expiring risks. Decisions are requested from a finding, a control answer or by hand, with justification, compensating controls and business owner. Expiry reminders run on the scheduler.
+- **Reports (118.23).** Seven report types, built only from stored results and exported to PDF: executive summary, technical assessment, findings and remediation, external exposure, risk acceptance register, quarterly business review and per-category detail. Customer-facing reports need the Customer reports switch.
+- **Integration adapters (118.24).** Data your integrations have already stored (Microsoft 365 / Entra, RMM, device management and others) becomes control observations with source, sync time, confidence and freshness. Conflicting sources are flagged for a technician. Off by default (Integration adapters switch).
+- **Optional health-score contribution (118.27).** Threat & Exposure can feed the Security dimension of the customer health score. It is off by default, with its own switch on the health score weights page.
+- **Threat intelligence platform, first two stages (Phase 119).** Every part is off by default behind the Threat intelligence switch and its own feature switches:
+  - Shared data model, permissions, switches, scheduled tasks and settings (119.2). Every new switch defaults off, and the AI switches are marked OPTIONAL AI.
+  - A product catalog with version comparison for common versioning schemes, including backported fixes (119.3). It adds no new dependency.
+  - A guarded outbound client for feeds (119.4): checks on every redirect against private-address (SSRF) requests, size and decompression caps, bounded retries and per-host pacing.
+  - Advisory processing with multi-source merge and revision history (119.9).
+  - A unified technology inventory built from records you already hold: documented assets, external services, business applications, and RMM device and software inventory (119.5). Nothing is fetched to build it.
+  - Vulnerability feeds, all disabled until an administrator enables them (119.6): CISA KEV, NVD, EPSS and others.
+  - Ecosystem and vendor advisory feeds (119.7): OSV, GitHub Advisory Database, Microsoft (MSRC) and CSAF / VEX.
+  - Security newsfeeds stored as metadata only (119.8): headline, short sanitized excerpt and link.
+  - A generic import builder for CSV, XLSX, JSON and XML (119.20), with strict size limits, formulas never calculated, encrypted staging and a dry run.
+  - Generic read-only REST connectors and signed webhook receivers (119.21).
+
+### Changed
+- **Dashboard fits one desktop screen (51.150).** The Global View and client dashboards now fit the window without page scrolling on desktop screens from 1280×720 to 1920×1080:
+  - The header is one row, with no breadcrumb trail or greeting.
+  - The key figures sit in one row of compact tiles with full labels. Non-zero warning and critical counts stand out and zero counts are subdued.
+  - Needs attention is the main panel. It shows only whole ticket rows that fit, with the true total, an expand button and View all.
+  - Below it is one row of three panels: clients with the most open tickets, monitor health and system status (administrators only).
+  - Narrow or short windows, phones and zoomed pages scroll normally. Nothing is hidden by clipping, scaling or inner scrollbars.
+- **Monitor health panel.** The former "Monitors down" panel now counts down, warning, healthy and total monitors, and lists monitors with no data separately from healthy ones.
+- **Client map in a dialog.** The client locations map opens from a map button on the Active clients figure, in a dialog that can go fullscreen. The bundled map library now loads only when the dialog opens, not on every page.
+- **Fewer panels by default.** The default service-desk layouts show Needs attention plus three panels. For L2 technicians the third panel is RMM alerts when an RMM is connected and Tasks otherwise. Reset to default layout restores the new arrangement.
+- The Customer 360 risk section and the findings list (118.16, 118.17) link to the new scenarios, planner, decisions register and reports.
+
+### Fixed
+- A refused audited download (when the audit log could not be written) closed the request's database connection mid-request. The file is now released without touching the connection.
+- Webhook receiver refusals and errors are logged without the receiver token in the logged path.
+- Webhook receiver tokens are stored as a keyed hash, like every other issued token, and the column is covered by the secret-storage check.
+- The sample documents tests could lose their temporary files when the parallel test runner ran another module between two of their classes; each class now uses its own folder.
+
+### Removed
+- **Audit activity panel.** The panel and its queries are removed from the dashboard. Audit logging and the audit log pages are unchanged.
+- **Embedded client map panel.** Saved layouts that still name either removed panel load without them.
+
+### Known issues
+- File uploads whose names contain a blocked pattern as a substring are refused, for example `report.json` (contains `.js`). Tracked as 51.151.
+
 ## [3.17.897] - 2026-12-13
 
 Integration credentials stay with the address they were saved for, Rem0te contract revision 3 support, mobile time-stamp fix and faster busy pages.
