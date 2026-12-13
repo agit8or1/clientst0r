@@ -25,6 +25,13 @@ class EncryptionError(Exception):
     pass
 
 
+class EncryptionDowngradeError(EncryptionError):
+    """A record written with envelope encryption v3 (roadmap 151.6) holds a
+    value in an older format. Raised instead of reading it with a legacy
+    decoder: legacy formats have weaker or no context binding, so accepting
+    one would let anyone able to write the database substitute ciphertext."""
+
+
 # Encryption version for future key rotation
 ENCRYPTION_VERSION = 2
 
@@ -209,10 +216,16 @@ def decrypt_v2(
     context: bytes = KEY_CONTEXT_GENERIC,
     org_id: Optional[int] = None,
     record_type: Optional[str] = None,
-    record_id: Optional[int] = None
+    record_id: Optional[int] = None,
+    record_crypto_version: Optional[int] = None,
 ) -> str:
     """
     Decrypt encrypted string with version detection and AAD verification.
+
+    ``record_crypto_version=3`` says the caller's record uses envelope
+    encryption v3 (151.6): every legacy reader (v2, the silent v1 fallback,
+    Fernet) is refused with ``EncryptionDowngradeError``. Records with any
+    other value read exactly as before.
 
     Supports:
     - Version 2: Enhanced encryption with AAD and key derivation
@@ -246,6 +259,10 @@ def decrypt_v2(
 
     if not encrypted:
         return ""  # Empty string is valid, return empty
+
+    if record_crypto_version is not None and record_crypto_version >= 3:
+        raise EncryptionDowngradeError(
+            "Refused: a legacy-format value in a record that uses envelope encryption v3")
 
     # v3.17.453: legacy Fernet-encoded entries (signature `gAAAAA`) use
     # URL-safe base64 that standard `base64.b64decode` rejects with a
@@ -333,7 +350,8 @@ def encrypt_password(
 def decrypt_password(
     encrypted: str,
     org_id: int,
-    password_id: Optional[int] = None
+    password_id: Optional[int] = None,
+    record_crypto_version: Optional[int] = None,
 ) -> str:
     """
     Decrypt a password with password-specific context.
@@ -351,7 +369,8 @@ def decrypt_password(
         context=KEY_CONTEXT_PASSWORD,
         org_id=org_id,
         record_type='password',
-        record_id=password_id
+        record_id=password_id,
+        record_crypto_version=record_crypto_version,
     )
 
 
@@ -370,9 +389,10 @@ def encrypt_totp_secret(plaintext: str, org_id: int) -> str:
     return encrypt_v2(plaintext, KEY_CONTEXT_TOTP, org_id=org_id, record_type='totp')
 
 
-def decrypt_totp_secret(encrypted: str, org_id: int) -> str:
+def decrypt_totp_secret(encrypted: str, org_id: int, record_crypto_version: Optional[int] = None) -> str:
     """Decrypt TOTP secret with TOTP-specific context."""
-    return decrypt_v2(encrypted, KEY_CONTEXT_TOTP, org_id=org_id, record_type='totp')
+    return decrypt_v2(encrypted, KEY_CONTEXT_TOTP, org_id=org_id, record_type='totp',
+                      record_crypto_version=record_crypto_version)
 
 
 # Backward compatibility - import v1 functions
@@ -392,4 +412,5 @@ __all__ = [
     'encrypt_dict',
     'decrypt_dict',
     'EncryptionError',
+    'EncryptionDowngradeError',
 ]

@@ -256,6 +256,18 @@ key rows, caching unwrapped KEKs per process for 60 s and unwrapped DEKs for the
   `secret_fields` AAD `vault.Password.license_key` with no org or row, so it can be moved between customers; secure
   notes also omit the record id; Personal vault binds to the user id only.
 
+**Implementation notes (WP-05a, 2026-12-13).** (1) Migrations: the programme pre-assigned only vault 0021 to WP-05a
+(0022/0023 went to WP-06/WP-11), so the design's 0021–0024 split is one migration, `0021_envelope_v3` (add nullable →
+populate in batches of 500 → unique non-null, `crypto_version`, `VaultCustomerKey`, `VaultDataKey`). (2) `license_key`
+keeps its `EncryptedTextField` column: on a v3 record the column's `enc2$` layer wraps the v3 value, so
+`rotate_encryption_key` and `check_secrets_storage` keep working unchanged; `Password.get_license_key()` /
+`set_license_key()` are the explicit accessors and a clear value assigned through a form or the API is sealed with v3 in
+`save()`, while an unchanged legacy value loaded from a v3 record is refused (not re-sealed). (3) `Password` uses the
+customer scope even for My Vault entries (the policy service enforces owner-only access); `PersonalVault` uses a per-user
+KEK. (4) Key rows cascade with their customer or user (the records they protect are deleted with them). (5) Residual:
+someone able to write the database can set `crypto_version` back to 2 and substitute legacy ciphertext; closing that
+needs the finalize step that disables legacy reads install-wide (151.18).
+
 ### 2.6 Moving a credential between customers
 
 `move` decrypts every field with the source customer's DEK chain and re-encrypts under a fresh DEK wrapped by the

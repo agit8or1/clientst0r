@@ -1,6 +1,8 @@
 """
 Vault models - Password storage with encryption
 """
+import uuid
+
 from django.conf import settings as django_settings
 from django.db import models
 from django.contrib.auth.models import User
@@ -15,6 +17,7 @@ from .encryption_v2 import (
     KEY_CONTEXT_GENERIC, KEY_CONTEXT_PASSWORD,
     EncryptionError
 )
+from .models_envelope import EnvelopeRecordMixin
 
 
 class PasswordFolder(BaseModel):
@@ -59,7 +62,7 @@ class PasswordFolder(BaseModel):
         return count
 
 
-class Password(BaseModel):
+class Password(EnvelopeRecordMixin, BaseModel):
     """
     Password vault entry with encrypted secret.
     Never stores plaintext passwords.
@@ -148,6 +151,16 @@ class Password(BaseModel):
     last_modified_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='passwords_modified')
 
     # Organization-scoped manager
+    # Envelope encryption (roadmap 151.6): immutable record identity, assigned
+    # before any field is encrypted, and the format the record's secrets use
+    # (2 = legacy APP_MASTER_KEY formats, 3 = envelope v3 only).
+    record_uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    crypto_version = models.PositiveSmallIntegerField(default=2, editable=False)
+
+    ENVELOPE_COLUMNS = {'encrypted_password': 'password', 'encrypted_notes': 'secure_notes',
+                        'otp_secret': 'totp_seed'}
+    ENVELOPE_SCOPE = ('org', 'organization_id')
+
     objects = OrganizationManager()
 
     class Meta:
@@ -168,12 +181,17 @@ class Password(BaseModel):
         Also calculates and stores password strength score.
         """
         from .utils import calculate_password_strength
+        from .crypto.envelope import seal_field
 
-        self.encrypted_password = encrypt_password(
-            plaintext_password,
-            org_id=self.organization_id,
-            password_id=None  # Don't use ID in AAD to avoid mismatch on create
-        )
+        # Envelope v3 records seal under their own DEK (151.6); legacy records
+        # keep the v2 format below.
+        self.encrypted_password = seal_field(
+            self, 'password', plaintext_password,
+            legacy=lambda p: encrypt_password(
+                p,
+                org_id=self.organization_id,
+                password_id=None  # Don't use ID in AAD to avoid mismatch on create
+            ))
 
         # Calculate and store password strength
         strength_result = calculate_password_strength(plaintext_password)
@@ -184,30 +202,56 @@ class Password(BaseModel):
         Decrypt and return password using v2 encryption with AAD verification.
         Falls back to v1 decryption for legacy passwords.
         """
-        return decrypt_password(
-            self.encrypted_password,
-            org_id=self.organization_id,
-            password_id=None  # Match encryption: don't use ID in AAD
-        )
+        from .crypto.envelope import open_field
+        return open_field(
+            self, 'password', self.encrypted_password,
+            legacy=lambda v: decrypt_password(
+                v,
+                org_id=self.organization_id,
+                password_id=None  # Match encryption: don't use ID in AAD
+            ))
 
     SECURE_NOTES_RECORD_TYPE = 'password_notes'
 
     def set_secure_notes(self, plaintext):
         """Seal secure notes with the password key and this organization as
         AAD. Empty text clears them."""
+        from .crypto.envelope import seal_field
         if not plaintext:
             self.encrypted_notes = ''
             return
-        self.encrypted_notes = encrypt_v2(
-            plaintext, context=KEY_CONTEXT_PASSWORD, org_id=self.organization_id,
-            record_type=self.SECURE_NOTES_RECORD_TYPE, record_id=None)
+        self.encrypted_notes = seal_field(
+            self, 'secure_notes', plaintext,
+            legacy=lambda p: encrypt_v2(
+                p, context=KEY_CONTEXT_PASSWORD, org_id=self.organization_id,
+                record_type=self.SECURE_NOTES_RECORD_TYPE, record_id=None))
 
     def get_secure_notes(self):
+        from .crypto.envelope import open_field
         if not self.encrypted_notes:
             return ''
-        return decrypt_v2(
-            self.encrypted_notes, context=KEY_CONTEXT_PASSWORD, org_id=self.organization_id,
-            record_type=self.SECURE_NOTES_RECORD_TYPE, record_id=None)
+        return open_field(
+            self, 'secure_notes', self.encrypted_notes,
+            legacy=lambda v: decrypt_v2(
+                v, context=KEY_CONTEXT_PASSWORD, org_id=self.organization_id,
+                record_type=self.SECURE_NOTES_RECORD_TYPE, record_id=None))
+
+    def set_license_key(self, plaintext):
+        """Store a license key. Legacy records keep the transparent ``enc2$``
+        field encryption. On a v3 record the value is sealed with v3 (purpose
+        ``license_key``, bound to customer, record and field) and the column's
+        own ``enc2$`` layer wraps that v3 value."""
+        from .crypto.envelope import seal_field
+        self.license_key = seal_field(self, 'license_key', plaintext or '', legacy=lambda p: p)
+
+    def get_license_key(self):
+        """The license key in clear, for any record format. Prefer this to the
+        ``license_key`` attribute, which on a v3 record holds the v3 value."""
+        from .crypto.envelope import open_field
+        value = self.license_key
+        if not value:
+            return value or ''
+        return open_field(self, 'license_key', value, legacy=lambda v: v)
 
     @property
     def has_secure_notes(self):
@@ -217,10 +261,10 @@ class Password(BaseModel):
         """
         Encrypt and store OTP secret using TOTP-specific encryption context.
         """
-        self.otp_secret = encrypt_totp_secret(
-            plaintext_secret,
-            org_id=self.organization_id
-        )
+        from .crypto.envelope import seal_field
+        self.otp_secret = seal_field(
+            self, 'totp_seed', plaintext_secret,
+            legacy=lambda p: encrypt_totp_secret(p, org_id=self.organization_id))
 
     def get_otp_secret(self):
         """
@@ -232,6 +276,13 @@ class Password(BaseModel):
 
         if not self.otp_secret:
             return None
+
+        # Envelope v3 (151.6): v3 values open by prefix; a v3 record accepts
+        # nothing else (no lazy re-encryption of plaintext otpauth:// on read).
+        from .crypto import is_v3
+        from .crypto.envelope import open_field, record_is_v3
+        if is_v3(self.otp_secret) or record_is_v3(self):
+            return open_field(self, 'totp_seed', self.otp_secret, legacy=None)
 
         # Check if it's stored as plaintext (migration case - old imports stored otpauth:// URIs unencrypted)
         if self.otp_secret.startswith('otpauth://'):
@@ -426,7 +477,53 @@ class Password(BaseModel):
         if hasattr(self, '_plaintext_password'):
             self.set_password(self._plaintext_password)
             delattr(self, '_plaintext_password')
+        self._envelope_pre_save()
+        self._license_key_pre_save()
         super().save(*args, **kwargs)
+        self._envelope_post_save()
+
+    def _license_key_pre_save(self):
+        """On a v3 record a license key assigned in clear (forms, API) is sealed
+        with v3 here; an unchanged legacy value loaded from the database is a
+        downgrade and refused, never re-sealed (that would launder it)."""
+        from .crypto import EncryptionDowngradeError, is_v3
+        from .crypto.envelope import record_is_v3, report_downgrade
+        value = self.license_key
+        if not record_is_v3(self) or not value or is_v3(value):
+            return
+        loaded = self.__dict__.get('_envelope_loaded') or {}
+        if loaded.get('license_key') is not None and value == loaded['license_key']:
+            report_downgrade(self, 'license_key')
+            raise EncryptionDowngradeError(
+                'Refused: a legacy-format value in a record that uses envelope encryption v3')
+        self.set_license_key(value)
+
+    def reencrypt_for_organization(self, organization):
+        """Move this entry to ``organization`` with every secret re-encrypted for
+        it (ARCHITECTURE §2.6): v3 entries get a fresh DEK under the target
+        customer's KEK; legacy entries are re-sealed with the target's AAD.
+        Authorization (``decide(action='move')``) is the caller's job. The
+        caller saves; nothing is written here."""
+        from .crypto.envelope import record_is_v3
+        from .crypto import keys as envelope_keys
+        password = self.get_password() if self.encrypted_password else ''
+        notes = self.get_secure_notes()
+        otp = self.get_otp_secret() if self.otp_secret else ''
+        license_key = self.get_license_key()
+        self.organization = organization
+        if record_is_v3(self):
+            envelope_keys.forget_record_keys(self)
+            self.__dict__['_envelope_fresh_dek'] = True
+        self.__dict__['_envelope_rekeyed'] = True
+        if password:
+            self.set_password(password)
+        else:
+            self.encrypted_password = ''
+        self.set_secure_notes(notes)
+        if otp:
+            self.set_otp_secret(otp)
+        if license_key:
+            self.set_license_key(license_key)
 
 
 class PasswordRelation(BaseModel):
@@ -455,7 +552,7 @@ class PasswordRelation(BaseModel):
         return f"{self.password.title} -> {self.relation_type}:{self.relation_id}"
 
 
-class PersonalVault(BaseModel):
+class PersonalVault(EnvelopeRecordMixin, BaseModel):
     """
     User-specific encrypted vault for personal quick notes.
     Each user has their own vault with user-specific encryption.
@@ -473,6 +570,13 @@ class PersonalVault(BaseModel):
     # Quick access favorites
     is_favorite = models.BooleanField(default=False)
 
+    # Envelope encryption (151.6): see Password. Keys are per user.
+    record_uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    crypto_version = models.PositiveSmallIntegerField(default=2, editable=False)
+
+    ENVELOPE_COLUMNS = {'encrypted_content': 'personal_content'}
+    ENVELOPE_SCOPE = ('user', 'user_id')
+
     class Meta:
         db_table = 'personal_vault'
         ordering = ['-is_favorite', '-updated_at']
@@ -489,28 +593,39 @@ class PersonalVault(BaseModel):
         Encrypt and store content using v2 encryption.
         Uses user ID as context for user-specific encryption.
         """
-        self.encrypted_content = encrypt_v2(
-            plaintext_content,
-            context=KEY_CONTEXT_GENERIC,
-            org_id=None,  # Personal vault is not org-scoped
-            record_type='personal_vault',
-            record_id=self.user_id
-        )
+        from .crypto.envelope import seal_field
+        self.encrypted_content = seal_field(
+            self, 'personal_content', plaintext_content,
+            legacy=lambda p: encrypt_v2(
+                p,
+                context=KEY_CONTEXT_GENERIC,
+                org_id=None,  # Personal vault is not org-scoped
+                record_type='personal_vault',
+                record_id=self.user_id
+            ))
 
     def get_content(self):
         """
         Decrypt and return content using v2 encryption.
         Falls back to v1 decryption for legacy content.
         """
+        from .crypto.envelope import open_field
         if not self.encrypted_content:
             return ''
-        return decrypt_v2(
-            self.encrypted_content,
-            context=KEY_CONTEXT_GENERIC,
-            org_id=None,
-            record_type='personal_vault',
-            record_id=self.user_id
-        )
+        return open_field(
+            self, 'personal_content', self.encrypted_content,
+            legacy=lambda v: decrypt_v2(
+                v,
+                context=KEY_CONTEXT_GENERIC,
+                org_id=None,
+                record_type='personal_vault',
+                record_id=self.user_id
+            ))
+
+    def save(self, *args, **kwargs):
+        self._envelope_pre_save()
+        super().save(*args, **kwargs)
+        self._envelope_post_save()
 
 
 class PasswordBreachCheck(BaseModel):
@@ -1059,3 +1174,5 @@ from .models_security import (  # noqa: E402,F401
 )
 # Root key store (roadmap 151.3): key references, recovery verifications, crypto state.
 from .models_keystore import VaultCryptoState, VaultRecoveryVerification, VaultRootKeyRef  # noqa: E402,F401
+# Envelope encryption v3 (roadmap 151.6): wrapped customer KEKs and record DEKs.
+from .models_envelope import VaultCustomerKey, VaultDataKey  # noqa: E402,F401

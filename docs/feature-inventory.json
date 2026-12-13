@@ -24108,16 +24108,29 @@
    "title": "REST, GraphQL, mobile and browser extension paths through the policy"
   },
   "151.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "vault/crypto/__init__.py",
+    "vault/crypto/envelope.py",
+    "vault/crypto/keys.py",
+    "vault/models_envelope.py",
+    "vault/models.py",
+    "vault/encryption_v2.py",
+    "vault/migrations/0021_envelope_v3.py"
+   ],
+   "implementation_note": "Format v3 (cs0r3$ + base64url(0x03|dek_version|nonce|AES-256-GCM)), field keys HKDF-SHA256(DEK, cs0r-field-v1|purpose), AAD cs0r3|scope|record_uuid|purpose|dek_version; customer KEK wrapped under the root key, record DEK under the KEK (AAD binds scope, versions, kid); record_uuid assigned in __init__ and immutable; crypto_version 2/3 per record; v3 writes only for new records while VaultCryptoState.envelope_writes is on (off by default, enable requires ready keys + verified kit, disable refused while v3 records exist); legacy readers unchanged for v2 records; legacy value in a v3 record raises EncryptionDowngradeError with audit row and system warning; Password.reencrypt_for_organization for moves. Remaining: license-key reveal call sites (vault/views.py, api) still read the attribute and must use get_license_key() (WP-02a/02b); existing records are converted by 151.10.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Envelope writes are off until the migration tooling (151.18) switches them on; license-key reveal paths not yet on get_license_key(); no record conversion until 151.10; not run on MySQL.",
+   "reviewed": "2026-12-13 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_envelope.py::FormatTests",
+    "vault/tests_envelope.py::EnvelopeRecordTests",
+    "vault/tests_envelope.py::FailClosedTests",
+    "vault/tests_envelope.py::WritesOffTests"
+   ],
+   "testing": "automated",
    "title": "Envelope encryption with per-customer and per-credential keys"
   },
   "151.7": {
