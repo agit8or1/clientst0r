@@ -50,7 +50,9 @@ class RegistryStatusTests(TestCase):
 
     def test_only_featureless_flags_remain(self):
         left = {p.key for p in reg.PERMISSIONS if p.status != reg.ENFORCED}
-        self.assertEqual(left, {'portal_contract_review', 'vault_export'})
+        # vault_security_view/admin (151.2) are stored now; the vault security pages that check them
+        # arrive with 151.9/151.10, and they are off on every role until then.
+        self.assertEqual(left, {'portal_contract_review', 'vault_export', 'vault_security_view', 'vault_security_admin'})
 
 
 class InternalNotesTests(TestCase):

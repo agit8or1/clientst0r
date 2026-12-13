@@ -315,13 +315,13 @@ class HookTests(_PolicyBase):
         self.assertTrue(self.decide(self.revealer, 'reveal_password', self.entry).allowed)
 
     def test_lockdown_and_suspension(self):
-        with patch('vault.policy_state.active_lockdowns', return_value=[SimpleNamespace(pk=7, scope='install')]):
+        with patch('vault.policy_state.lockdowns_for_request', return_value=[SimpleNamespace(pk=7, scope='install')]):
             d = self.decide(self.revealer, 'view_metadata', self.entry)
             self.assertEqual((d.code, d.status), (policy.CODE_LOCKDOWN_ACTIVE, 423))
             with self.assertRaises(RevealDenied) as ctx:
                 gate_reveal(self.request(self.revealer), self.entry)
             self.assertEqual((ctx.exception.code, ctx.exception.status), ('lockdown_active', 423))
-        with patch('vault.policy_state.active_suspension', return_value=SimpleNamespace(pk=3)):
+        with patch('vault.policy_state.suspension_for_request', return_value=SimpleNamespace(pk=3)):
             d = self.decide(self.revealer, 'reveal_password', self.entry, channel='api')
             self.assertEqual((d.code, d.status), (policy.CODE_VAULT_SUSPENDED, 429))
 
@@ -396,7 +396,7 @@ class DisclosePolicyTests(_PolicyBase):
     def test_lockdown_inside_the_transaction_refuses(self):
         req = self.request(self.revealer)
         before = AuditLog.objects.count()
-        with patch('vault.policy_state.active_lockdowns', return_value=[SimpleNamespace(pk=1, scope='install')]):
+        with patch('vault.policy_state.lockdowns_for_request', return_value=[SimpleNamespace(pk=1, scope='install')]):
             with self.assertRaises(DisclosureDenied) as ctx:
                 disclose(req, self.entry, description='reveal', channel='web',
                          access=self._access(self.revealer, req, self.entry), reveal=self.entry.get_password)
