@@ -3,6 +3,15 @@
  * location map and the customize panel. Every widget body comes from
  * /core/dashboard/widget/<key>/, which re-runs the widget's permission
  * check on the server; nothing here decides what a user may see.
+ *
+ * Viewport redesign (2026-12-13): on a desktop window the dashboard takes
+ * exactly the height under the top bar; the lead panel (Needs attention)
+ * shows as many complete ticket rows as fit and says how many of the total
+ * it shows, the bottom row gets 150-240px, and lists in the bottom panels
+ * show only the rows that fit. Rows are hidden whole (the hidden attribute),
+ * never cut; the expanded panel and "View all" show everything. When even
+ * three ticket rows don't fit (a short window, browser zoom) the page
+ * scrolls naturally instead. Leaflet is loaded only when a map is opened.
  */
 (function () {
     'use strict';
@@ -45,46 +54,163 @@
     }
 
     // ------------------------------------------------------------------
-    // Viewport fit: on a desktop-sized window the dashboard takes exactly
-    // the height left under the top bar (less the footer), and the grid's
-    // panels scroll inside themselves. Smaller windows scroll the page.
+    // Viewport fit
     // ------------------------------------------------------------------
-    var FIT_MIN_W = 1200, FIT_MIN_H = 700;
+    var FIT_MIN_W = 1100, FIT_MIN_H = 560;   // width and height breakpoints
+    var MIN_ROWS = 3;                         // fewer ticket rows: scroll instead
+    var NATURAL_ROWS = 10;                    // ticket rows in the scrolling layout
+    var BOTTOM_MIN = 150, BOTTOM_MAX = 210, BOTTOM_LIMIT = 240;
+
+    function visibleItems(list) {
+        return Array.prototype.filter.call(list.children, function (li) { return !li.hidden; });
+    }
+
+    function showAll(scope) {
+        scope.querySelectorAll('[data-att-list] > li[hidden], [data-dash-fitlist] > li[hidden]').forEach(function (li) {
+            li.hidden = false;
+        });
+    }
+
+    function overflow(body) { return body.scrollHeight - body.clientHeight; }
+
+    // Hide trailing rows of `list` until `body` no longer overflows; never
+    // fewer than `min` rows. Returns true when it fits.
+    function trimList(list, body, min) {
+        var items = visibleItems(list);
+        while (overflow(body) > 0 && items.length > min) {
+            items.pop().hidden = true;
+        }
+        return overflow(body) <= 0;
+    }
+
+    // The Needs attention footer and keyboard stop follow the rows shown.
+    function syncAttention(art) {
+        var att = art.querySelector('[data-att]');
+        var list = art.querySelector('[data-att-list]');
+        if (!att || !list) return;
+        var shown = visibleItems(list);
+        var total = parseInt(att.getAttribute('data-att-total'), 10) || 0;
+        var label = art.querySelector('[data-att-showing]');
+        if (label) {
+            label.textContent = shown.length < total
+                ? 'Showing the ' + shown.length + ' most urgent of ' + total
+                : 'All ' + total + ' shown, most urgent first';
+        }
+        var stop = list.querySelector('li:not([hidden]) [data-att-row][tabindex="0"]');
+        if (!stop && shown.length) {
+            list.querySelectorAll('[data-att-row]').forEach(function (r) { r.setAttribute('tabindex', '-1'); });
+            var first = shown[0].querySelector('[data-att-row]');
+            if (first) first.setAttribute('tabindex', '0');
+        }
+    }
+
+    // Fit every panel's lists to its box (fitted) or show the natural set.
+    // Returns false when the lead panel can't show MIN_ROWS complete rows.
+    function fitPanels(fitted) {
+        var ok = true;
+        document.querySelectorAll('#dash-grid .dash-w[data-key]').forEach(function (art) {
+            var body = art.querySelector('.dash-w-body');
+            if (!body) return;
+            showAll(art);
+            var attList = art.querySelector('[data-att-list]');
+            if (!fitted || art.classList.contains('is-expanded')) {
+                if (attList && !fitted) {
+                    visibleItems(attList).slice(NATURAL_ROWS).forEach(function (li) { li.hidden = true; });
+                }
+                if (attList) syncAttention(art);
+                return;
+            }
+            if (attList) {
+                if (!trimList(attList, body, MIN_ROWS)) ok = false;
+                syncAttention(art);
+            }
+            art.querySelectorAll('[data-dash-fitlist]').forEach(function (list) { trimList(list, body, 1); });
+        });
+        return ok;
+    }
+
+    // The bottom row: about a fifth of the window (150-210px), more when a
+    // panel's fixed content (system status) needs it, up to 240px.
+    function sizeBottom() {
+        var row = document.querySelector('#dash-grid .dash-bottom');
+        if (!row) return;
+        var h = Math.round(Math.min(BOTTOM_MAX, Math.max(BOTTOM_MIN, window.innerHeight * 0.2)));
+        root.style.setProperty('--dash-bottom-h', h + 'px');
+        var need = h;
+        row.querySelectorAll(':scope > .dash-w').forEach(function (art) {
+            var body = art.querySelector('.dash-w-body');
+            if (!body || body.querySelector('[data-dash-fitlist]')) return;
+            var over = overflow(body);
+            if (over > 0) need = Math.max(need, art.offsetHeight + over);
+        });
+        if (need > h) root.style.setProperty('--dash-bottom-h', Math.min(BOTTOM_LIMIT, need) + 'px');
+    }
+
+    function pageBottom() {
+        var main = root.parentElement || root;
+        var footer = document.querySelector('.app-main > footer');
+        var b = main.getBoundingClientRect().bottom;
+        if (footer) b = Math.max(b, footer.getBoundingClientRect().bottom);
+        return Math.ceil(b + window.scrollY);
+    }
+
+    function natural() {
+        root.classList.remove('dash-fit');
+        root.style.height = '';
+        root.style.removeProperty('--dash-bottom-h');
+        fitPanels(false);
+    }
 
     function fit() {
         var wide = window.innerWidth >= FIT_MIN_W && window.innerHeight >= FIT_MIN_H;
-        root.classList.toggle('dash-fit', wide);
-        if (!wide) {
-            root.style.height = '';
+        if (!wide || expanded) {
+            if (!wide) { natural(); root.setAttribute('data-dash-layout', 'scroll-window'); }
+            invalidateMaps();
             return;
         }
+        root.classList.add('dash-fit');
+        root.style.height = '';
         var top = root.getBoundingClientRect().top + window.scrollY;
         var footer = document.querySelector('.app-main > footer') || document.querySelector('footer');
         var footerH = footer ? footer.getBoundingClientRect().height : 0;
         var h = Math.floor(window.innerHeight - top - footerH - 8);
         root.style.height = Math.max(360, h) + 'px';
         // Whatever the shell adds below (margins, padding) comes off too.
-        var over = document.documentElement.scrollHeight - window.innerHeight;
+        // Measured on the page's own flow (the main column and the footer),
+        // not the document's scroll size, which off-screen panels such as
+        // the closed Customize drawer can briefly inflate.
+        var over = pageBottom() - window.innerHeight;
         if (over > 0) root.style.height = Math.max(360, h - over) + 'px';
-        // The panels must fit at their minimum height (two rows on a laptop
-        // screen). If they don't (zoomed-in browser, many panels), the page
-        // scrolls naturally instead of squeezing them or scrolling the grid
-        // inside the page.
+        sizeBottom();
+        var ok = fitPanels(true);
+        // Panels without a lead (a plain grid) must fit at their minimum
+        // height, and the page must not scroll; otherwise scroll naturally.
         var grid = document.getElementById('dash-grid');
-        if (grid && grid.scrollHeight > grid.clientHeight + 4) {
-            root.classList.remove('dash-fit');
-            root.style.height = '';
-        }
+        var why = !ok ? 'rows' : (grid && grid.scrollHeight > grid.clientHeight + 1) ? 'panels'
+            : pageBottom() > window.innerHeight + 1 ? 'page' : '';
+        if (why) natural();
+        // Why the page scrolls, for support and the browser checks.
+        root.setAttribute('data-dash-layout', why ? 'scroll-' + why : 'fit');
         invalidateMaps();
     }
 
     var fitTimer = null;
     function scheduleFit() {
         clearTimeout(fitTimer);
-        fitTimer = setTimeout(fit, 120);
+        fitTimer = setTimeout(fit, 80);
     }
     window.addEventListener('resize', scheduleFit);
     document.addEventListener('closed.bs.alert', scheduleFit);
+    // The sidebar (expanded / collapsed) changes the width of the main
+    // column without a window resize; follow its width only.
+    if (window.ResizeObserver) {
+        var lastW = 0;
+        var mainCol = root.parentElement || root;
+        new ResizeObserver(function (entries) {
+            var w = Math.round(entries[0].contentRect.width);
+            if (w !== lastW) { lastW = w; scheduleFit(); }
+        }).observe(mainCol);
+    }
     fit();
     window.addEventListener('load', fit);
 
@@ -123,14 +249,27 @@
             if (html == null) return;
             destroyMaps(body);
             body.innerHTML = html;
+            moveHeadx(article);
             initWidget(body);
+            if (article.classList.contains('is-expanded')) showAll(article);
             article.dispatchEvent(new CustomEvent('dash:loaded', {bubbles: true}));
+            scheduleFit();
         }).catch(function () {
             setState(body, '<i class="fas fa-triangle-exclamation text-danger" aria-hidden="true"></i> ' +
                 'This panel could not be loaded. <button type="button" class="btn btn-link btn-sm p-0" data-dash-retry>Try again</button>');
         }).finally(function () {
             body.removeAttribute('aria-busy');
         });
+    }
+
+    // The lead panel's scope switch, counts and "View all" go into its
+    // header, so the heading row carries them instead of a row of its own.
+    function moveHeadx(article) {
+        var slot = article.querySelector('[data-dash-headx]');
+        var src = article.querySelector('.dash-w-body [data-dash-headx-src]');
+        if (!slot) return;
+        if (src) slot.replaceChildren(src);
+        else slot.replaceChildren();
     }
 
     function loadKpi(card) {
@@ -147,6 +286,7 @@
             var tmp = document.createElement('div');
             tmp.innerHTML = html.trim();
             if (tmp.firstElementChild) card.replaceWith(tmp.firstElementChild);
+            scheduleFit();
         }).catch(function () { /* keep the old figure */ });
     }
 
@@ -228,7 +368,7 @@
         expanded = null;
         if (backdrop) backdrop.hidden = true;
         document.body.classList.remove('dash-has-expanded');
-        invalidateMaps();
+        fit();
     }
 
     function expand(article) {
@@ -252,6 +392,9 @@
         }
         if (backdrop) backdrop.hidden = false;
         document.body.classList.add('dash-has-expanded');
+        // The larger view: every row the panel was sent.
+        showAll(article);
+        if (article.querySelector('[data-att-list]')) syncAttention(article);
         invalidateMaps();
     }
 
@@ -271,7 +414,7 @@
     // follows its grid cell; Leaflet is told whenever the cell changes.
     // ------------------------------------------------------------------
     function invalidateMaps() {
-        document.querySelectorAll('.dash [data-dash-map], .dash-w.is-expanded [data-dash-map]').forEach(function (el) {
+        document.querySelectorAll('.dash [data-dash-map], .dash-w.is-expanded [data-dash-map], .dash-mapdlg [data-dash-map]').forEach(function (el) {
             var m = maps.get(el);
             if (m && m.map) setTimeout(function () { m.map.invalidateSize(); }, 60);
         });
@@ -279,8 +422,101 @@
 
     if (window.ResizeObserver) {
         var ro = new ResizeObserver(function () { invalidateMaps(); });
-        root.querySelectorAll('.dash-w').forEach(function (a) { ro.observe(a); });
+        root.querySelectorAll('.dash-w[data-key="map"]').forEach(function (a) { ro.observe(a); });
     }
+
+    // Leaflet (the vendored copy, static/vendor/leaflet) is loaded the first
+    // time a map is shown, not with every page.
+    var leafletLoading = null;
+    function loadLeaflet() {
+        if (window.L) return Promise.resolve(window.L);
+        if (leafletLoading) return leafletLoading;
+        leafletLoading = new Promise(function (resolve, reject) {
+            var css = root.getAttribute('data-leaflet-css');
+            if (css && !document.querySelector('link[data-leaflet]')) {
+                var link = document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = css;
+                link.setAttribute('data-leaflet', '');
+                document.head.appendChild(link);
+            }
+            var script = document.createElement('script');
+            script.src = root.getAttribute('data-leaflet-js');
+            script.async = true;
+            script.onload = function () {
+                if (window.L) resolve(window.L); else reject(new Error('Leaflet did not load'));
+            };
+            script.onerror = function () {
+                leafletLoading = null;
+                reject(new Error('Leaflet did not load'));
+            };
+            document.head.appendChild(script);
+        });
+        return leafletLoading;
+    }
+
+    // The client locations map in a large dialog (Active clients figure).
+    var mapDialog = null, mapOpener = null;
+    function openMapDialog(btn) {
+        mapOpener = btn;
+        if (!mapDialog) {
+            mapDialog = document.createElement('dialog');
+            mapDialog.className = 'dash-mapdlg';
+            mapDialog.setAttribute('aria-labelledby', 'dash-mapdlg-title');
+            mapDialog.innerHTML =
+                '<div class="dash-mapdlg-head">' +
+                '<h2 class="dash-mapdlg-title" id="dash-mapdlg-title"><i class="fas fa-map-marked-alt" aria-hidden="true"></i> Client locations</h2>' +
+                '<a class="btn btn-sm btn-outline-secondary" href="' + esc(safeUrl(btn.getAttribute('data-more-url'))) + '">All locations</a>' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary" data-mapdlg-full aria-pressed="false" title="Full screen" aria-label="Full screen"><i class="fas fa-expand" aria-hidden="true"></i></button>' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary" data-mapdlg-close title="Close" aria-label="Close map"><i class="fas fa-xmark" aria-hidden="true"></i></button>' +
+                '</div><div class="dash-mapdlg-body">' +
+                '<div class="dash-map" data-dash-map data-locations-url="' + esc(safeUrl(btn.getAttribute('data-locations-url'))) + '"' +
+                ' data-zoom="' + esc(btn.getAttribute('data-zoom')) + '" data-dragging="' + esc(btn.getAttribute('data-dragging')) + '">' +
+                '<div class="dash-map-tools">' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary" data-map-drag hidden aria-pressed="false" title="Dragging disabled"><i class="fas fa-lock" aria-hidden="true"></i> <span>Dragging disabled</span></button>' +
+                '<button type="button" class="btn btn-sm btn-outline-info" data-map-satellite hidden aria-pressed="false" title="Satellite view"><i class="fas fa-satellite" aria-hidden="true"></i> <span>Satellite view</span></button>' +
+                '</div><div class="dash-map-canvas" data-map-canvas></div>' +
+                '<div class="dash-w-state" data-map-message hidden><i class="fas fa-map-marker-alt" aria-hidden="true"></i> <span>Loading map…</span></div>' +
+                '</div></div>';
+            document.body.appendChild(mapDialog);
+            mapDialog.addEventListener('click', function (e) {
+                if (e.target === mapDialog || e.target.closest('[data-mapdlg-close]')) {
+                    if (document.fullscreenElement === mapDialog) document.exitFullscreen();
+                    mapDialog.close();
+                    return;
+                }
+                if (e.target.closest('[data-mapdlg-full]')) {
+                    if (document.fullscreenElement === mapDialog) document.exitFullscreen();
+                    else if (mapDialog.requestFullscreen) mapDialog.requestFullscreen().catch(function () {});
+                }
+            });
+            mapDialog.addEventListener('close', function () {
+                if (mapOpener && document.body.contains(mapOpener)) mapOpener.focus();
+                else {
+                    var again = document.querySelector('[data-dash-map-open]');
+                    if (again) again.focus();
+                }
+            });
+            document.addEventListener('fullscreenchange', function () {
+                var full = document.fullscreenElement === mapDialog;
+                var b = mapDialog.querySelector('[data-mapdlg-full]');
+                if (b) {
+                    b.setAttribute('aria-pressed', full ? 'true' : 'false');
+                    b.querySelector('i').className = 'fas ' + (full ? 'fa-compress' : 'fa-expand');
+                    b.title = full ? 'Leave full screen' : 'Full screen';
+                    b.setAttribute('aria-label', b.title);
+                }
+                invalidateMaps();
+            });
+        }
+        mapDialog.showModal();
+        var el = mapDialog.querySelector('[data-dash-map]');
+        if (maps.has(el)) invalidateMaps(); else initMap(el);
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-dash-map-open]');
+        if (btn) { e.preventDefault(); openMapDialog(btn); }
+    });
 
     function locationColor(status, primary) {
         if (primary) return '#ffc107';
@@ -310,6 +546,24 @@
     }
 
     function initMap(el) {
+        if (maps.has(el)) return;
+        maps.set(el, {map: null, deviceMarkers: [], pending: true});
+        var msg = el.querySelector('[data-map-message]');
+        if (msg) msg.hidden = false;
+        loadLeaflet().then(function () {
+            if (msg) msg.hidden = true;
+            maps.delete(el);
+            if (document.body.contains(el)) buildMap(el);
+        }, function () {
+            maps.delete(el);
+            if (msg) {
+                msg.hidden = false;
+                msg.querySelector('span').textContent = 'The map could not be loaded. Reload the page to try again.';
+            }
+        });
+    }
+
+    function buildMap(el) {
         if (maps.has(el) || typeof L === 'undefined') return;
         var canvas = el.querySelector('[data-map-canvas]');
         var message = el.querySelector('[data-map-message]');

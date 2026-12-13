@@ -1,0 +1,28 @@
+{# One dashboard panel (core/dashboard_modern.html). is_lead: the Needs attention panel, which takes the rest of the window; its scope switch, counts and "View all" move into this header when it loads ([data-dash-headx]). #}
+<article class="dash-w{% if is_lead %} dash-w-lead{% endif %}" id="dash-w-{{ p.key }}" data-key="{{ p.key }}" data-size="{{ p.size }}"
+         {% if is_lead %}data-dash-lead {% endif %}{% if p.widget.pass_params %}data-dash-pass="{{ p.widget.pass_params|join:' ' }}" {% endif %}aria-labelledby="dash-w-{{ p.key }}-title">
+    <header class="dash-w-head">
+        <h2 class="dash-w-title" id="dash-w-{{ p.key }}-title">
+            <i class="fas {{ p.widget.icon }}" aria-hidden="true"></i> {{ p.widget.label }}
+        </h2>
+        {% if is_lead %}<div class="dash-w-headx" data-dash-headx></div>{% endif %}
+        <div class="dash-w-tools">
+            {% if p.link %}<a href="{{ p.link }}" class="dash-w-link">View all</a>{% endif %}
+            {% if p.widget.expandable %}
+            <button type="button" class="dash-w-btn" data-dash-expand aria-expanded="false"
+                    title="Expand" aria-label="Expand {{ p.widget.label }}">
+                <i class="fas fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
+            </button>
+            {% endif %}
+        </div>
+    </header>
+    <div class="dash-w-body"{% if p.widget.lazy %} data-dash-lazy{% endif %}>
+        {% if p.widget.lazy %}
+        <div class="dash-w-state"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Loading…</div>
+        {% elif p.ctx.load_error %}
+        <div class="dash-w-state text-danger"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> This panel could not be loaded.</div>
+        {% else %}
+        {% include p.widget.template with w=p.ctx widget=p.widget %}
+        {% endif %}
+    </div>
+</article>

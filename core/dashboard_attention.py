@@ -24,6 +24,11 @@ from urllib.parse import urlencode
 from django.urls import reverse
 from django.utils import timezone
 
+# Rows sent to the panel. The page shows as many complete rows as fit the
+# window (static/js/dashboard_attention.js) and says how many of the total it
+# shows; the expanded view shows all of these. "View all" opens the list.
+DASH_ROWS = 20
+
 ERROR_LABELS = {
     'held_reply': 'held replies',
     'approval': 'approvals',
@@ -87,7 +92,7 @@ def build(request, org):
         base = base.filter(organization_id=org.pk)
     prepared = att.prepare(request, base, scope, now)
     c = att.counts(prepared)
-    rows = att.rows(prepared, now=now)
+    rows = att.rows(prepared, limit=DASH_ROWS, now=now)
     dash = reverse('core:dashboard')
     scopes = [{'key': k, 'label': ('Everyone here' if (k == 'all' and org is not None) else att.SCOPES[k]),
                'url': f'{dash}?ascope={k}', 'current': k == scope}

@@ -185,15 +185,22 @@ class DashboardScopeTests(TestCase):
         self.assertTrue(any('alice printer' in t for t in own))
         self.assertFalse(any('bob laptop' in t for t in own))
 
-    def test_global_dashboard_audit_feed_needs_audit_view(self):
+    def test_global_dashboard_shows_no_audit_feed(self):
+        """Dashboard redesign (2026-12-13): the Global View no longer carries
+        the install-wide audit feed (the retired g_audit panel) for anyone,
+        and its endpoint is gone; the audit log itself and its page are
+        untouched and keep their own permission."""
         from audit.models import AuditLog
         AuditLog.log(user=None, action='update', organization=self.other,
                      object_type='x', object_id=1, object_repr='secret-change',
                      description='Rotated Umbrella payroll credentials')
-        # v3.17.885: the old Global View page is retired; the install-wide
-        # audit feed is the Global View's g_audit widget, with the same rule.
+        self.assertTrue(AuditLog.objects.filter(object_repr='secret-change').exists())
         widget = reverse('core:dashboard_widget', args=['g_audit'])
         l1 = _staff('authz_d_l1', RoleTemplate.objects.create(name='AuthzDL1', audit_view=False))
+        auditor = _staff('authz_d_aud', RoleTemplate.objects.create(name='AuthzDAud', audit_view=True))
+        root = User.objects.create_user('authz_d_root', 'r@msp.test', 'pw-authz-123',
+                                        is_superuser=True, is_staff=True)
+
         def global_view(user):
             c = _login(user)
             s = c.session
@@ -201,17 +208,27 @@ class DashboardScopeTests(TestCase):
             s['global_view_mode'] = True
             s.save()
             return c
-        c = global_view(l1)
-        r = c.get(reverse('core:global_dashboard'))
-        self.assertEqual(r.status_code, 200)
-        keys = {p.key for p in r.context['grid']} | {p.key for p in r.context['kpis']}
-        self.assertNotIn('g_audit', keys)
-        self.assertEqual(c.get(widget).status_code, 404)
-        self.assertNotIn(b'Rotated Umbrella', r.content)
-        auditor = _staff('authz_d_aud', RoleTemplate.objects.create(name='AuthzDAud', audit_view=True))
-        r = global_view(auditor).get(widget)
-        self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'secret-change')
+        for user in (l1, auditor, root):
+            c = global_view(user)
+            r = c.get(reverse('core:global_dashboard'))
+            with self.subTest(user=user.username):
+                self.assertEqual(r.status_code, 200)
+                keys = {p.key for p in r.context['grid']} | {p.key for p in r.context['kpis']}
+                self.assertNotIn('g_audit', keys)
+                self.assertNotIn(b'Rotated Umbrella', r.content)
+                self.assertNotIn(b'secret-change', r.content)
+                self.assertEqual(c.get(widget).status_code, 404)
+        # The audit log page still opens for an administrator and lists the
+        # entry; a technician without admin rights is still refused.
+        c = _login(root)
+        s = c.session
+        s['current_organization_id'] = self.other.pk
+        s.pop('global_view_mode', None)
+        s.save()
+        self.assertContains(c.get(reverse('audit:audit_log_list')), 'secret-change')
+        entry = AuditLog.objects.get(object_repr='secret-change')
+        self.assertContains(c.get(reverse('audit:audit_log_detail', args=[entry.pk])), 'Rotated Umbrella')
+        self.assertNotEqual(global_view(l1).get(reverse('audit:audit_log_list')).status_code, 200)
 
     def test_customer_ops_sla_section_follows_customer_ticket_audience(self):
         from types import SimpleNamespace

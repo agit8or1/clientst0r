@@ -132,7 +132,7 @@ class RolePresetTests(_Base):
         shown = self._shown(self.user('service_manager'))
         # v3.17.681: Ticket trends gave way to Team utilization (and Billing
         # summary / Reports where the role may see them); trends stay addable.
-        for key in ('unassigned_queue', 'workload', 'sla_overview', 'kpi_unassigned',
+        for key in ('workload', 'sla_overview', 'kpi_unassigned',
                     'kpi_approvals', 'kpi_sla_risk', 'team_utilization'):
             self.assertIn(key, shown)
         self.assertIn('ticket_activity', {p.key for p in dw.visible_widgets(
@@ -141,7 +141,7 @@ class RolePresetTests(_Base):
     def test_admin_defaults(self):
         shown = self._shown(self.root)
         self.assertTrue(SERVICE_KPIS <= shown, SERVICE_KPIS - shown)
-        for key in ('my_queue', 'sla_overview', 'workload', 'tasks', 'system_status'):
+        for key in ('attention', 'sla_overview', 'workload', 'system_status'):
             self.assertIn(key, shown)
 
     def test_sales_defaults(self):
@@ -360,7 +360,8 @@ class HeaderActionTests(_Base):
         r = self.client.get(reverse('core:dashboard'))
         self.assertContains(r, 'data-dash-action="dispatch_board"')
         self.assertContains(r, reverse('psa:dispatch_board'))
-        self.assertContains(r, 'Good ')
+        # 51.150: the compact header has no greeting or date.
+        self.assertNotContains(r, 'class="dash-greet"')
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

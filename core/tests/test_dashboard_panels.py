@@ -321,8 +321,11 @@ class DashboardRenderTests(TestCase):
         response = self.client.get(reverse('core:dashboard'))
         self.assertEqual(response.status_code, 200)
         body = response.content.decode()
-        self.assertIn('Core switch', body)
         self.assertIn('Schedule (next 7 days)', body)  # listed in Customize
+        # 51.150: Upcoming tasks left the administrator preset (Needs
+        # attention plus three panels); it stays in Customize and its endpoint.
+        self.assertIn('Core switch', self.client.get(
+            reverse('core:dashboard_widget', args=['tasks'])).content.decode())
         body = self.client.get(reverse('core:dashboard_widget', args=['schedule'])).content.decode()
         self.assertIn('Swap the firewall', body)
 
@@ -354,6 +357,8 @@ class DashboardRenderTests(TestCase):
         # Schedule isn't in the administrator preset: its endpoint.
         body += self.client.get(reverse('core:dashboard_widget',
                                         args=['schedule'])).content.decode()
+        body += self.client.get(reverse('core:dashboard_widget',
+                                        args=['tasks'])).content.decode()
         self.assertIn('Nothing scheduled in the next 7 days', body)
         self.assertIn('Nothing outstanding', body)
 

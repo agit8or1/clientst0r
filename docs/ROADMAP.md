@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.8%** | 1080 complete, 17 substantial, 10 partial, 0 early, 39 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.1%** | 1101 of 1146 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **79.3%** | 909 of 1146 features implemented, tested and without a known gap |
+| **Development completion** | **95.8%** | 1081 complete, 17 substantial, 10 partial, 0 early, 39 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.1%** | 1102 of 1147 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **79.3%** | 910 of 1147 features implemented, tested and without a known gap |
 
-1146 current features counted; 146 future and 3 withdrawn features are excluded (1295 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1147 current features counted; 146 future and 3 withdrawn features are excluded (1296 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 351 | 87.4% | 88.9% | 68.1% |
+| Security | 352 | 87.4% | 88.9% | 68.2% |
 | Integrations | 118 | 79.0% | 82.2% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1640,6 +1640,7 @@ reconciling every historical review against the code):**
 - **51.147 Personal vault entries are visible only to their owner** *(shipped v3.17.896 — in every view and API: list, detail, edit, delete, reveal, TOTP, QR code, breach check, reveal requests, Global View, pickers, KPIs, dashboard panels, network-device credential links, the administrator data export and expiry e-mails (sent to the owner only); superusers included. `vault.permissions.personal_scope`)* — tenant/user isolation matrix test.
 - **51.148 REST API refuses to move vault entries between customers** *(shipped v3.17.896 — `PATCH /api/passwords/<id>/` with a different `organization` is answered 400; the web app has no move path either, and stored secrets are bound to their customer. Same-customer values and other edits are unchanged)*
 - **51.149 Integration connection tests use stored credentials only for the saved endpoint** *(shipped v3.17.897 — changing an integration's address now requires re-entering its credentials: on the PSA, RMM, UniFi, Omada, Grandstream, Microsoft 365, distributor, MDM and backup-server connection screens, AI model profiles (provider, and an Ollama profile's address), SMTP (host, port), LDAP (server URI, also for its connection test) and the off-host backup SFTP destination (host, port), a change to any field that decides where credentials are sent (base URL, host, controller mode, tenant, subdomain, region) makes every stored secret on that screen required again, with a field error and nothing saved otherwise; other edits keep blank secrets as before. One shared helper (`core/credential_destination.py`, re-exported by `integrations.credential_destination`) serves every screen; connection tests and syncs only use the saved connection; each saved address change is audited with the old and new host (never a secret). The accounting and warranty screens take no address input, which tests now pin; tax and payment gateways use fixed provider addresses; an SFTP private key is never sent (key sign-in signs), so only the password must be re-entered)* — stored credentials stay with the address they were saved for.
+- **51.150 Dashboard fits one desktop screen** *(shipped v3.17.898 — Global View and client dashboards: the Audit activity panel and its queries are gone (audit log pages unchanged); the client map opens in a dialog with fullscreen from a button on the Active clients figure, and the vendored map library loads only then; one-row header without trail or greeting; key figures in one row of 52 px tiles with full labels, non-zero warning and critical counts emphasised and zero counts subdued; Needs attention is the main panel and shows only whole ticket rows that fit, with the true total, expand and View all; a bottom row of three panels (clients with the most open tickets, monitor health with down / warning / healthy / total and no-data separate from healthy, system status for administrators). Sized by flex/grid and a resize observer, never by hidden overflow, scaling or inner scrollbars; narrow (< 1100 px) or short (< 560 px) windows scroll normally. Saved layouts naming the removed panels are cleaned; Reset to default restores the new layout. Fewer panel requests (Global View 7 → 5))* — fits without page scroll at 1280×720 to 1920×1080 in the browser checks.
 
 </details>
 

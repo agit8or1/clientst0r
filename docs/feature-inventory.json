@@ -24968,6 +24968,34 @@
    ],
    "testing": "automated",
    "title": "No shared default administrator password"
+  },
+  "51.150": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_widgets.py",
+    "core/dashboard_global.py",
+    "core/dashboard_views.py",
+    "core/dashboard_attention.py",
+    "templates/core/dashboard_modern.html",
+    "static/js/dashboard.js",
+    "static/css/dashboard.css"
+   ],
+   "implementation_note": "g_audit and g_map retired (RETIRED_KEYS; clean_layout drops them); map moved to a dialog on the Active clients KPI with lazy vendored Leaflet; lead + bottom split (split_grid); dashboard.js fit() trims whole attention rows and bottom lists, falls back to natural scrolling below 1100x560; monitor health counts nodata separately; system status superuser-only.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_dashboard_viewport.py::DefaultLayoutTests",
+    "core/tests/test_dashboard_viewport.py::SavedLayoutTests",
+    "core/tests/test_dashboard_viewport.py::PanelAccessTests",
+    "core/tests/test_dashboard_viewport.py::MonitorHealthTests",
+    "core/tests/test_dashboard_viewport.py::AttentionRowsTests",
+    "core/tests/test_dashboard_viewport.py::AssetAndBudgetTests"
+   ],
+   "testing": "automated",
+   "title": "Dashboard fits one desktop screen"
   }
  },
  "schema": 1
