@@ -17,7 +17,7 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | # | Phase | Status | Packages | Notes |
 |---|---|---|---|---|
 | 0 | Review codex branch (07221b643), architecture, threat model | complete (design) | — | [CODEX_BRANCH_REVIEW.md](CODEX_BRANCH_REVIEW.md), [ARCHITECTURE.md](ARCHITECTURE.md), [THREAT_MODEL.md](THREAT_MODEL.md) |
-| 1 | Access path inventory, central policy and disclosure service, tenant isolation tests | inventory complete; implementation planned | WP-01, WP-02a, WP-02b, WP-02c | [INVENTORY.md](INVENTORY.md): 33 confirmed gaps (4 high), 8 suspected |
+| 1 | Access path inventory, central policy and disclosure service, tenant isolation tests | inventory complete; WP-01 `decide()` built (dev/v-wp01), path routing planned | WP-01, WP-02a, WP-02b, WP-02c | [INVENTORY.md](INVENTORY.md): 33 confirmed gaps (4 high), 8 suspected |
 | 2 | Per-customer envelope encryption | planned | WP-04, WP-05a, WP-05b, WP-05c | |
 | 3 | Host-proof high security vault | planned | WP-12, WP-13 | priority; libsodium.js sumo 0.8.4 chosen |
 | 4 | Security classifications | planned | WP-06 | |
@@ -48,3 +48,14 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 ## Log
 - 2026-12-12: branch created; review and phase 1 started.
 - 2026-12-13: design stage complete: inventory (33 confirmed gaps, 8 suspected), architecture, threat model, work packages (24), codex branch review (port, do not merge); roadmap Phase 151 (151.1–151.24, planned) — phases 119–150 are reserved by the unmerged dev/plan-master enterprise plan.
+- 2026-12-13: WP-01 (151.1) on `dev/v-wp01`: `vault/policy.py` (`AccessRequest`, `Decision`, `decide`, `ACTIONS`,
+  `ACTION_PERMS`, `audit_denial`), `vault/classification.py` (§4.2 defaults, stricter-of resolution; reads
+  `classification`, `policy_overrides`, `VaultClassificationPolicy` when WP-06 adds them), `vault/policy_state.py`
+  (inert adapters for WP-03/WP-07/WP-10: `active_lockdowns`, `active_suspension`, `policy_generation`,
+  `hardware_key_required_for`, `hardware_credential_approved`). `gate_reveal`, `gate_portal_reveal`,
+  `can_access_password` run on `decide()`; `disclose(access=…)` re-decides inside its transaction (re-run on a
+  generation change) and claims single-use step-up stamps; `mark_fresh_auth` records via / credential / hardware class
+  / single-use id. Deviation (recorded in `vault/policy.py`): the approval check runs before access rules, MFA and
+  step-up, as `gate_reveal` did, so the refusal code clients branch on is unchanged. The portal-user channel rule is
+  enforced on `web` only for now (where middleware already enforces it); WP-02b adds the bearer channels. Two-person
+  approval (`approvers_required >= 2`) fails closed until WP-08 adds approver counts.

@@ -29,6 +29,8 @@ from functools import wraps
 
 from django.db import transaction
 
+from .permissions import RevealDenied
+
 logger = logging.getLogger('vault')
 degraded_logger = logging.getLogger('audit.degraded')
 
@@ -58,6 +60,11 @@ class DisclosureReadError(Exception):
         super().__init__('The credential could not be read.')
         self.cause = cause
         self.original = original
+
+
+class DisclosureDenied(RevealDenied):
+    """vault.policy.decide() refused the disclosure (151.1): nothing was
+    audited, claimed or decrypted. `code`, `status` and `decision` say why."""
 
 
 class ApprovalAlreadyUsedError(DisclosureAuditError):
@@ -131,10 +138,50 @@ def record_disclosure(request, password, *, action='reveal', description, channe
         raise DisclosureAuditError(AUDIT_UNAVAILABLE_MESSAGE) from exc
 
 
+def _disclosure_denied(decision):
+    return DisclosureDenied.from_decision(decision)
+
+
+def _decide_in_transaction(access):
+    """decide() inside the disclosure transaction, re-run when the policy
+    generation moved while it ran (a lockdown or policy change committed in
+    between, ARCHITECTURE §1.2 / §7.3)."""
+    from . import policy_state
+    from .policy import decide
+    before = policy_state.policy_generation()
+    decision = decide(access)
+    if policy_state.policy_generation() != before:
+        decision = decide(access)
+    return decision
+
+
+def _needs_single_use(access, decision):
+    from .policy import SECRET_ACTIONS
+    policy = decision.policy
+    return bool(policy is not None and access.action in SECRET_ACTIONS and access.purpose == 'human'
+                and (policy.single_use_authorization or policy.fresh_auth_seconds == 0))
+
+
+def _claim_single_use_stamp(request):
+    from tech_access.protected import claim_single_use, fresh_auth_detail
+    try:
+        return claim_single_use(request, fresh_auth_detail(request).get('single_use_id'))
+    except Exception:  # noqa: BLE001 - no session, no stamp: refuse
+        return False
+
+
 def disclose(request, password, *, description, channel, field='password',
-             action='reveal', consume=True, extra=None, reveal=None, object_type='password'):
+             action='reveal', consume=True, extra=None, reveal=None, object_type='password',
+             access=None):
     """Audit the disclosure and spend the single-use approval, atomically,
     then (with `reveal`) read the secret.
+
+    `access` (151.1) is the vault.policy.AccessRequest for this disclosure.
+    With it, decide() runs first inside the transaction (re-run if the policy
+    generation changes meanwhile); a refusal raises DisclosureDenied (a
+    RevealDenied) before anything is audited, claimed or decrypted. Under an
+    "each disclosure" policy the step-up's single-use stamp is claimed too.
+    Without it the pre-151.1 behaviour is unchanged (shim, removed in WP-02c).
 
     Raises DisclosureAuditError (nothing consumed) when the audit row cannot
     be written, and ApprovalAlreadyUsedError (status 403) when the entry
@@ -147,13 +194,34 @@ def disclose(request, password, *, description, channel, field='password',
     DisclosureReadError is raised. Without `reveal`, call this after the
     secret has been read and before it is returned.
     """
-    from .permissions import ApprovalAlreadyUsed, consume_approval
+    from . import permissions
+    from .permissions import ApprovalAlreadyUsed
+    if access is not None and (access.credential is None or access.credential.pk != password.pk
+                               or type(access.credential) is not type(password)):
+        raise ValueError('disclose(): access.credential must be the entry being disclosed')
     try:
         with transaction.atomic():
+            decision = None
+            if access is not None:
+                decision = _decide_in_transaction(access)
+                if not decision.allowed:
+                    raise _disclosure_denied(decision)
             # The approval is claimed first with one conditional UPDATE, so a
             # concurrent reveal that lost the race writes no audit row (117.72).
             if consume:
-                consume_approval(password, request.user)
+                if (decision is not None and decision.policy is not None and decision.policy.approval_required
+                        and not getattr(password, 'requires_reveal_approval', False)):
+                    # Approval required by classification policy, not the legacy flag.
+                    permissions.consume_approval(password, request.user, force=True)
+                else:
+                    permissions.consume_approval(password, request.user)
+            if decision is not None and _needs_single_use(access, decision):
+                if not _claim_single_use_stamp(request):
+                    from .policy import CODE_STEP_UP_REQUIRED, OUTCOME_STEP_UP, Decision
+                    raise _disclosure_denied(Decision(
+                        outcome=OUTCOME_STEP_UP, code=CODE_STEP_UP_REQUIRED,
+                        reason=step_up_denial_message(request), requirements=('fresh_auth',),
+                        policy=decision.policy, status=403))
             record_disclosure(request, password, action=action, description=description,
                               channel=channel, field=field, extra=extra, object_type=object_type)
             if reveal is None:
