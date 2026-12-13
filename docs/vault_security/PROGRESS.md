@@ -22,7 +22,7 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | 3 | Host-proof high security vault | planned | WP-12, WP-13 | priority; libsodium.js sumo 0.8.4 chosen |
 | 4 | Security classifications | planned | WP-06 | |
 | 5 | Optional hardware security keys | planned | WP-07 | physical-key tests pending (no keys here) |
-| 6 | Suspicious access detection | planned | WP-03, WP-09 | |
+| 6 | Suspicious access detection | WP-03 state built (dev/v-wp03); WP-09 planned | WP-03, WP-09 | counters, incidents, suspensions, DoS-safe metrics (151.2) |
 | 7 | Emergency vault lockdown | planned | WP-03, WP-10 | |
 | 8 | Encrypt sensitive metadata | planned | WP-15 | |
 | 9 | Sharing and approvals | planned | WP-08 | |
@@ -59,3 +59,4 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   step-up, as `gate_reveal` did, so the refusal code clients branch on is unchanged. The portal-user channel rule is
   enforced on `web` only for now (where middleware already enforces it); WP-02b adds the bearer channels. Two-person
   approval (`approvers_required >= 2`) fails closed until WP-08 adds approver counts.
+- 2026-12-13: WP-03 (151.2) on dev/v-wp03: vault 0019 security state models (+ codex table clean-up), accounts 0081 `vault_security_view` / `vault_security_admin` (off, pending), `vault/generation.py`, `vault/counters.py`, `vault/policy_state.py` (fills WP-01's stubs: `policy_generation`, `active_lockdowns`, `active_suspension`, plus `active_lockdowns_for`, `is_locked_down`, `is_suspended`, `can_view/admin_vault_security`); concurrency verified with 8 threads on a file SQLite database (production options); MySQL pending. Note: accounts 0081 number is also used by dev/tea-118 (`0081_roletemplate_threat_intel`); the coordinator needs a merge migration and must recompute untouched built-in seed checksums after both.

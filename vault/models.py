@@ -1048,3 +1048,12 @@ class WebExtensionAuthToken(models.Model):
         """Bump last_used_at to now. Cheap single-field save."""
         self.last_used_at = timezone.now()
         self.save(update_fields=['last_used_at'])
+
+
+# Vault security state (roadmap 151.2): lockdowns, suspensions, incidents,
+# counters, generations and settings live in their own module.
+from .models_security import (  # noqa: E402,F401
+    VaultAccessCounter, VaultCustomerTouch, VaultIncidentNote, VaultLockdown, VaultLockdownTarget,
+    VaultPolicyGeneration, VaultSecurityIncident, VaultSecuritySettings, VaultSessionGeneration,
+    VaultSuspension,
+)

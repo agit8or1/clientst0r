@@ -438,7 +438,7 @@ def _decide(req: AccessRequest) -> Decision:
         return _reach_denial(req, policy)
 
     # 2. lockdown
-    lockdowns = list(policy_state.active_lockdowns(req) or ())
+    lockdowns = list(policy_state.lockdowns_for_request(req) or ())
     if lockdowns:
         return _deny(CODE_LOCKDOWN_ACTIVE, LOCKDOWN_MESSAGE, 423, policy=policy,
                      context={'lockdown_ids': [getattr(x, 'pk', None) for x in lockdowns]})
@@ -461,7 +461,7 @@ def _decide(req: AccessRequest) -> Decision:
         return denial
 
     # 5. suspension
-    suspension = policy_state.active_suspension(req)
+    suspension = policy_state.suspension_for_request(req)
     if suspension is not None:
         return _deny(CODE_VAULT_SUSPENDED, SUSPENDED_MESSAGE, 429, policy=policy,
                      context={'suspension_id': getattr(suspension, 'pk', None)})
