@@ -120,7 +120,7 @@ expires = 2027-06-10
 tool = "semgrep"
 rule = "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args"
 path = "scripts/capture_walkthrough.py"
-count = 2
+count = 1
 reason = "Developer tool run from a shell: it starts its own helper processes and ffmpeg with an argv list (no shell); the ffmpeg path and environment values come from the developer's own environment, not from the application."
 owner = "security maintainers"
 expires = 2027-06-10
@@ -226,15 +226,6 @@ expires = 2027-06-10
 
 [[finding]]
 tool = "bandit"
-rule = "B103"
-path = "core/migrations/0017_auto_apply_gunicorn_fix.py"
-count = 1
-reason = "0o755 on a shell script shipped in the repository so it can be executed; owner-writable only."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "bandit"
 rule = "B608"
 path = "core/migrations/0076_hash_share_link_tokens.py"
 count = 4
@@ -329,15 +320,6 @@ rule = "B310"
 path = "deploy/network-collector/collector.py"
 count = 2
 reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "bandit"
-rule = "B506"
-path = "hardware/catalog_import.py"
-count = 1
-reason = "yaml.load with SafeLoader / CSafeLoader only (_LOADER); no Python object construction."
 owner = "security maintainers"
 expires = 2027-06-10
 
@@ -487,15 +469,6 @@ expires = 2027-06-10
 
 [[finding]]
 tool = "bandit"
-rule = "B314"
-path = "scripts/office/live/livecheck/ooxml.py"
-count = 1
-reason = "Developer live-check tool parsing documents produced by the test document server; size-capped; Python's expat limits entity expansion."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "bandit"
 rule = "B108"
 path = "scripts/ux/seed_scale.py"
 count = 2
@@ -554,15 +527,6 @@ rule = "S608"
 path = "core/management/commands/rotate_encryption_key.py"
 count = 2
 reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "ruff"
-rule = "S103"
-path = "core/migrations/0017_auto_apply_gunicorn_fix.py"
-count = 1
-reason = "0o755 on a shell script shipped in the repository so it can be executed; owner-writable only."
 owner = "security maintainers"
 expires = 2027-06-10
 
@@ -635,15 +599,6 @@ rule = "S310"
 path = "deploy/network-collector/collector.py"
 count = 4
 reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "ruff"
-rule = "S506"
-path = "hardware/catalog_import.py"
-count = 1
-reason = "yaml.load with SafeLoader / CSafeLoader only (_LOADER); no Python object construction."
 owner = "security maintainers"
 expires = 2027-06-10
 
@@ -725,15 +680,6 @@ rule = "S310"
 path = "scripts/generate_mobile_screenshots.py"
 count = 2
 reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "ruff"
-rule = "S314"
-path = "scripts/office/live/livecheck/ooxml.py"
-count = 1
-reason = "Developer live-check tool parsing documents produced by the test document server; size-capped; Python's expat limits entity expansion."
 owner = "security maintainers"
 expires = 2027-06-10
 

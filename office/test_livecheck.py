@@ -664,6 +664,15 @@ class PureHelperTests(TestCase):
         self.assertNotEqual(other, blank('docx'))
         zipfile.ZipFile(io.BytesIO(other)).testzip()
 
+    def test_ooxml_part_with_entities_is_skipped(self):
+        # Parts are read with defusedxml: a DTD with entity declarations is refused, not expanded.
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as z:
+            z.writestr('word/document.xml', '<?xml version="1.0"?><!DOCTYPE d [<!ENTITY m "LIVECHECK">]>'
+                                            '<d xmlns:w="urn:w"><w:t>&m;</w:t></d>')
+            z.writestr('word/header1.xml', '<d xmlns:w="urn:w"><w:t>plain</w:t></d>')
+        self.assertEqual(ooxml.text_of(buf.getvalue(), 'docx'), 'plain')
+
     def test_upgrade_and_reinstall_decisions(self):
         a = {'id': 'a', 'version': '25.04.1', 'edition': 'code', 'compat': 'c', 'problem': ''}
         b = dict(a, id='b', version='25.04.2')

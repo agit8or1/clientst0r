@@ -208,7 +208,7 @@ class _SecretFiles:
                 return f'/proc/self/fd/{fd}'
         if self._dir is None:
             self._dir = tempfile.mkdtemp(prefix=TMP_PREFIX, dir=_private_dir_root())
-            os.chmod(self._dir, 0o700)
+            os.chmod(self._dir, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- owner-only private directory
         fd, path = tempfile.mkstemp(prefix='k-', suffix='.pem', dir=self._dir)
         try:
             os.fchmod(fd, 0o600)

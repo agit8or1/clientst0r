@@ -151,7 +151,7 @@ class Harness:
         self.args = args
         self.report = Report()
         self.run_dir = tempfile.mkdtemp(prefix='clientst0r-interop-', dir=args.work_dir)
-        os.chmod(self.run_dir, 0o700)
+        os.chmod(self.run_dir, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- owner-only private directory
         self.insts = {}
         self.b = {}        # (side, user) -> Browser
         self.ctx = {}

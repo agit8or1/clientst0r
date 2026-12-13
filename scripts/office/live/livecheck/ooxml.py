@@ -11,7 +11,7 @@ from __future__ import annotations
 import io
 import re
 import zipfile
-from xml.etree import ElementTree
+from defusedxml import DefusedXmlException, ElementTree  # no DTDs, entities or external references
 
 PARTS = {
     'docx': (r'^word/(document|header\d*|footer\d*)\.xml$',),
@@ -34,7 +34,7 @@ def text_of(data: bytes, fmt: str) -> str:
                 continue
             try:
                 root = ElementTree.fromstring(z.read(name))
-            except ElementTree.ParseError:
+            except (ElementTree.ParseError, DefusedXmlException):
                 continue
             for el in root.iter():
                 if isinstance(el.tag, str) and el.tag.endswith(TEXT_TAGS) and el.text:
