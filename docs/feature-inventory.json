@@ -24992,10 +24992,24 @@
     "core/tests/test_dashboard_viewport.py::PanelAccessTests",
     "core/tests/test_dashboard_viewport.py::MonitorHealthTests",
     "core/tests/test_dashboard_viewport.py::AttentionRowsTests",
-    "core/tests/test_dashboard_viewport.py::AssetAndBudgetTests"
+    "core/tests/test_dashboard_viewport.py::AssetAndBudgetTests",
+    "core/tests/test_standalone_ui.py::StandaloneUITests"
    ],
    "testing": "automated",
    "title": "Dashboard fits one desktop screen"
+  },
+  "51.151": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found 2026-12-13 while building the 119.20 import builder (.json refused by the '.js' substring check).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "File upload type check matches whole extensions"
   }
  },
  "schema": 1

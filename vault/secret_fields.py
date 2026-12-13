@@ -567,6 +567,7 @@ HASHED_SECRET_FIELDS = [
     ('integrations', 'DistributorConnection', 'webhook_token_hash', 'hex64'),
     ('security_alerts', 'SecurityVendorConnection', 'webhook_token_hash', 'hex64'),
     ('security_alerts', 'SIEMWebhookEndpoint', 'token_hash', 'hex64'),
+    ('threat_exposure', 'ConnectorDefinition', 'webhook_token_hash', 'hex64'),  # 119.21 webhook receivers
     ('api', 'APIKey', 'key_hash', 'hex64'),
     ('network_discovery', 'NetworkDiscoveryToken', 'token_hash', 'hex64'),
     ('network_discovery', 'DiscoverySite', 'key_hash', 'hex64'),

@@ -67,7 +67,10 @@ MAX_RECORDS = 5000
 
 
 def token_hash(token: str) -> str:
-    return hashlib.sha256((token or '').encode('utf-8')).hexdigest()
+    # Keyed like every other issued-token hash (vault.secret_fields.hash_token),
+    # registered in HASHED_SECRET_FIELDS for the secret-storage check.
+    from vault.secret_fields import hash_token
+    return hash_token(token, 'ti-webhook-receiver')
 
 
 def issue_credentials(connector):

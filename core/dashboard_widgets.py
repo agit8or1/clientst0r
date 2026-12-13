@@ -1889,7 +1889,7 @@ _PRESETS = {
     # L2: own queue, SLA warnings, tasks.
     PRESET_L2: ('kpi_my_open', 'kpi_sla_risk', 'kpi_overdue', 'kpi_due_today', 'kpi_unassigned',
                 'kpi_tasks', 'kpi_escalated') + (
-        'attention', 'my_queue', 'sla_overview', 'tasks'),
+        'attention', 'my_queue', 'sla_overview', 'rmm_alerts'),
     # L1: own queue, SLA warnings, own time.
     PRESET_L1: ('kpi_my_open', 'kpi_sla_risk', 'kpi_overdue', 'kpi_due_today', 'kpi_tasks') + (
         'attention', 'my_queue', 'sla_overview', 'my_time'),
@@ -1942,14 +1942,32 @@ _PRESET_SIZES = {
 }
 
 
+# A preset panel that can be unavailable (no RMM connected: standalone rule)
+# names the hidden panel that takes its slot, so the preset keeps its three
+# bottom panels either way. Only built-in presets carry these.
+_PRESET_FALLBACKS = {
+    PRESET_L2: {'rmm_alerts': 'tasks'},
+}
+
+
 def preset_layout(preset):
     """The built-in layout for a preset key (unknown keys fall back to L2)."""
     if preset not in _PRESETS:
         preset = PRESET_L2
     shown = [k for k in _PRESETS.get(preset, ()) if k in BY_KEY]
-    order = shown + [k for k in KEYS if k not in shown]
+    fallbacks = {k: v for k, v in _PRESET_FALLBACKS.get(preset, {}).items()
+                 if k in shown and v in BY_KEY and v not in shown}
+    order = []
+    for k in shown:
+        order.append(k)
+        if k in fallbacks:
+            order.append(fallbacks[k])
+    order += [k for k in KEYS if k not in order]
     hidden = [w.key for w in WIDGETS if w.hideable and w.key not in shown]
-    return {'order': order, 'hidden': hidden, 'sizes': dict(_PRESET_SIZES.get(preset, {}))}
+    layout = {'order': order, 'hidden': hidden, 'sizes': dict(_PRESET_SIZES.get(preset, {}))}
+    if fallbacks:
+        layout['fallbacks'] = fallbacks
+    return layout
 
 
 # The legacy built-in role templates (accounts.models.RoleTemplate
@@ -2045,7 +2063,16 @@ def clean_layout(raw):
         except (TypeError, ValueError):
             continue
         sizes[k] = min(max(n, 1), 3)
-    return {'order': order, 'hidden': hidden, 'sizes': sizes}, errors
+    layout = {'order': order, 'hidden': hidden, 'sizes': sizes}
+    # Preset fallbacks ({unavailable panel: hidden panel shown in its place});
+    # both must be known panels. The replacement still passes its own gate.
+    raw_fb = raw.get('fallbacks') or {}
+    if isinstance(raw_fb, dict):
+        fallbacks = {k: v for k, v in list(raw_fb.items())[:4]
+                     if isinstance(k, str) and isinstance(v, str) and k in BY_KEY and v in BY_KEY and k != v}
+        if fallbacks:
+            layout['fallbacks'] = fallbacks
+    return layout, errors
 
 
 def _role_rows():
@@ -2239,6 +2266,10 @@ def visible_widgets(request, layout=None):
         layout = effective_layout(request)[0]
     hidden = set(layout.get('hidden', []))
     sizes = layout.get('sizes', {})
+    for key, alt in (layout.get('fallbacks') or {}).items():
+        w = BY_KEY.get(key)
+        if key not in hidden and (w is None or not widget_available(request, w)):
+            hidden.discard(alt)
     out = []
     for key in layout['order']:
         w = BY_KEY.get(key)
