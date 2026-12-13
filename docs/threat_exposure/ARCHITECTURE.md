@@ -1546,3 +1546,83 @@ idle while the module, "Threat intelligence" or "Security newsfeeds" (`intel_new
 source stays disabled until an administrator enables it (consent to outbound traffic). No view is added: the
 newsfeed page is 119.13, the add-source form 119.6. The optional public-advisory AI summaries are not part of
 119.8.
+## 30. Import builder: file connectors with field mapping and transforms (119.20)
+
+Administrators bring technology facts from tools Clientst0r has no adapter for: they upload a CSV, XLSX, JSON or XML
+export, map its columns to Clientst0r fields with safe predefined transforms, check a dry run, then commit to the
+technology inventory. Code: `threat_exposure/connectors/files.py` (readers, staging, writer adapter),
+`connectors/mapping.py` (targets, suggestions, validation, customer and asset mapping, dry run),
+`connectors/transforms.py` (the fixed transform list), `views_connectors.py` / `urls_connectors.py`,
+`templates/threat_exposure/connectors/`. Tables are the 119.2 `ConnectorDefinition` (kind `file` = an import source),
+`MappingTemplate`, `ImportRun`, `ImportRowError`; migration `0015_import_builder` only seeds the built-in template
+(the spec section 5 example mapping). No new dependency, no outside call.
+
+### 30.1 Reading files safely
+
+| Check | Where |
+|---|---|
+| Name: `.csv`, `.xlsx`, `.json` or `.xml` only; no executable or macro part (`report.exe.csv`, `.xlsm`) | `files.file_format` |
+| Content agrees with the type (`files.upload_rules.check_magic` / `check_declared_type`; a zip or OLE body under a text name is refused) | `files.check_upload` |
+| 10 MB per file, 20 000 records, 200 columns, 4 000 characters per value (longer values cut and reported); over a cap the file is refused, never silently truncated | `files.MAX_*` |
+| CSV and XLSX through `imports.services.tabular.read_tabular` (one tabular reader; its CSV has no size cap, audit G6, so the cap is applied before) | `files._read_tabular` |
+| XLSX: archive members and uncompressed size capped; `vbaProject.bin`, a macro-enabled content type and external links refused; openpyxl reads stored values (`data_only`): a formula is never calculated | `files.check_xlsx_archive` |
+| JSON: depth limit checked before parsing, records at a dotted path, nested objects flattened to dotted columns | `files._read_json` |
+| XML: `defusedxml` with `forbid_dtd`, `forbid_entities`, `forbid_external`; element count capped; attributes become `@name` columns | `files._read_xml` |
+
+`files.upload_rules.check_file` itself is not used because its name check refuses every `.json` file (the substring
+`.js` of the extension matches its dangerous-pattern list); the import path applies the magic and declared-type checks
+and its own stricter name check instead. Values stay text: a cell such as `=HYPERLINK(...)` is stored as written and
+neutralised by `core.csv_safe` in the error report.
+
+The uploaded bytes are staged sealed with the import staging key (`imports.staging_storage`, AES-GCM, 0600) under
+`imports/staging/threat_intel/`; the existing import retention job removes an unreferenced staging file after its
+grace period, an upload removes staged files of dry runs older than a day, and a commit removes its file at once.
+
+### 30.2 Mapping (data, never code)
+
+`{"version": 1, "fields": {target: {"source": column, "transforms": [{"op", "args"}]}}, "options": {...}}`. Targets:
+customer, source record id, asset hostname, serial number, manufacturer, hardware model, firmware version, operating
+system, OS version, OS build, software inventory (list), software publisher / name / version (one row per install),
+installed and missing updates, patch status, endpoint protection product / version / state, last seen. Suggestions
+come from header aliases (exact, then a word at either end); they are a starting point the administrator confirms.
+Transforms (max 8 per field, literal parameters of at most 200 characters): trim, collapse spaces, lower, upper,
+replace, remove prefix / suffix, split, join, first, last, list item, value when empty, treat as empty, map values,
+keep the first characters, keep only / remove the version, normalize an update id, parse a date. There is no
+expression language and no user-written regular expression.
+
+Customers are explicit: one customer for the file, or each distinct value of the customer column mapped by hand to a
+customer the importer holds the permission at. An unmapped value is a row error; nothing is inferred. Assets: a row
+links to a documented asset of the same customer only when exactly one asset has that host name (name, host name or
+its short form) or serial number; otherwise the fact keeps its own label and the dry run counts the ambiguity.
+
+### 30.3 Dry run, commit, history
+
+`mapping.evaluate` runs the whole import without writing: row validation, the record key (record id, else serial,
+else host name), duplicates inside the file (first wins), facts per row (hardware, firmware, OS with patch status as
+evidence, software with the version recognised at the end of an entry, update ids, protection), per-customer counts,
+and how many product facts the catalog identifies (`resolver.resolve_many`, no review-queue write). A file whose hash
+was already committed for the same source needs an explicit "import again". The commit re-reads the staged file,
+re-validates the mapping and the customers against the importer's current permissions and evaluates again.
+
+Facts are written per customer through the 119.5 single writer (`inventory/writer.apply`) under the writer key
+`import.<source key>` with source `import`, confidence 60 and the chosen freshness (default 30 days). The writer is
+reached only through `files._inventory_writer` (an adapter over the 119.5 module; on this branch it raises
+`InventoryUnavailable` and the run is recorded as failed). Re-importing a source replaces that source's facts for the
+customers in the file: changed facts supersede, missing facts are retired and kept as history; customers not in the
+file are untouched. A writer failure rolls the commit back and is recorded on the run and the source (redacted).
+
+| Page | URL | Permission |
+|---|---|---|
+| Sources and history | `/threat-exposure/intel/imports/` | `threat_manage_integrations` at a customer; runs listed only when all their customers are the viewer's; staged dry runs only to their uploader; enable / disable a source needs it for every customer |
+| New import | `.../intel/imports/new/` | as above |
+| Mapping wizard | `.../intel/imports/<run>/map/` | the uploader |
+| Dry run / import result | `.../intel/imports/<run>/` | as the history |
+| Error report (CSV, `core.csv_safe`, `audited_export`) | `.../intel/imports/<run>/errors.csv` | as the history |
+| Mapping templates (columns and transforms only, never customers; built-in template cannot be deleted) | `.../intel/imports/templates/` | as above; delete own, or for every customer |
+
+All 404 while the module, "Threat intelligence" or "Integration adapters" is off (data kept). Uploads, dry runs,
+commits (one entry per customer), failures, templates and source changes are audited (`threat_intel_import_*`).
+Budgets: `core.tests.test_page_budgets.ThreatImportBudgetTests`. Tests: `threat_exposure/tests/test_ti_imports.py`.
+
+Remaining: advisory and news targets (inventory only now); scheduled pickup of files (119.21); scanner export formats
+(119.23, `connectors/scanners/`).

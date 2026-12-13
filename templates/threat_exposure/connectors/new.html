@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}New import · threat intelligence{% endblock %}
+{% block content %}
+{% include "threat_exposure/connectors/_nav.html" with crumb="New import" %}
+{% page_header title="New import" icon="fas fa-upload" %}
+{% ph_subtitle %}Upload an export of devices, software, firmware, updates or endpoint protection. Next you map its columns; nothing is imported until you have checked the dry run and confirmed.{% end_ph_subtitle %}
+{% endpage_header %}
+<form method="post" enctype="multipart/form-data" class="card card-body mb-3" aria-label="Upload an export">
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-12 col-md-6">
+      <label class="form-label" for="imp-file">File</label>
+      <input class="form-control" type="file" id="imp-file" name="file" accept=".csv,.xlsx,.json,.xml" required aria-describedby="imp-file-help">
+      <div class="form-text" id="imp-file-help">CSV, Excel workbook (.xlsx, without macros), JSON or XML. At most {{ max_mb }} MB and {{ max_rows }} records. Formulas are never calculated: the stored value of each cell is read.</div>
+    </div>
+    <div class="col-12 col-md-6">
+      <label class="form-label" for="imp-source">Import source</label>
+      <select class="form-select" id="imp-source" name="source">
+        <option value="">New source…</option>
+        {% for s in sources %}<option value="{{ s.pk }}"{% if values.source == s.pk|stringformat:"s" %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select>
+      <label class="form-label mt-2" for="imp-new">New source name</label>
+      <input class="form-control" id="imp-new" name="new_source" maxlength="160" value="{{ values.new_source|default:'' }}" placeholder="The tool the export comes from" aria-describedby="imp-new-help">
+      <div class="form-text" id="imp-new-help">A source keeps its mapping and customer assignments for the next import. Each import of a source replaces that source's facts for the customers in the file.</div>
+    </div>
+    <div class="col-12 col-md-6">
+      <label class="form-label" for="imp-tpl">Mapping template (optional)</label>
+      <select class="form-select" id="imp-tpl" name="template">
+        <option value="">Suggest from the column names</option>
+        {% for t in templates %}<option value="{{ t.pk }}">{{ t.name }}{% if t.is_builtin %} (built in){% endif %}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-3">
+      <label class="form-label" for="imp-path">JSON records path</label>
+      <input class="form-control" id="imp-path" name="records_path" maxlength="200" value="{{ values.records_path|default:'' }}" placeholder="data.devices" aria-describedby="imp-path-help">
+      <div class="form-text" id="imp-path-help">Only for JSON: where the array of records is. Empty: the top-level array.</div>
+    </div>
+    <div class="col-12 col-md-3">
+      <label class="form-label" for="imp-el">XML record element</label>
+      <input class="form-control" id="imp-el" name="record_element" maxlength="100" value="{{ values.record_element|default:'' }}" placeholder="device" aria-describedby="imp-el-help">
+      <div class="form-text" id="imp-el-help">Only for XML: the element of one record. Empty: each child of the root.</div>
+    </div>
+  </div>
+  <div class="mt-3"><button class="btn btn-primary" type="submit">Upload and map columns</button></div>
+</form>
+{% endblock %}

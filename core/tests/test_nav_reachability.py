@@ -37,6 +37,8 @@ ALLOWED_UNLINKED = {
     'threat_exposure:ti_sources': 'reached from the capability registry (Intelligence sources button); the Threat Intelligence section (119.13) links it later (119.4)',
     'threat_exposure:ti_inventory': 'reached from each customer\'s technology inventory page (All customers tab) and its Threat & Exposure "Threat intelligence" section page (Technology inventory button); the Threat Intelligence section (119.13) links it later (119.5)',
     'threat_exposure:ti_capabilities': 'reached from the intelligence sources page (Capability registry button) (119.4)',
+    'threat_exposure:ti_imports': 'reached from the import builder tabs (connectors/_nav.html); the Threat Intelligence section (119.13) links it later (119.20)',
+    'threat_exposure:ti_import_templates': 'reached from the import builder tabs (connectors/_nav.html, Mapping templates) (119.20)',
     'threat_exposure:finding_list_all': 'reached from each customer\'s Threat & Exposure findings page (All customers button); the MSP-wide dashboard (118.19) links it later (118.17)',
     'integrations:accounting_removed_history': 'reached from the Accounting Connections page (History of deleted connections link, shown when a removed connection left history) (117.78)',
     'mdm:policy_list': 'reached from the MDM section tabs (mdm/_nav.html "Policy assignments") on every MDM page (63.23)',
