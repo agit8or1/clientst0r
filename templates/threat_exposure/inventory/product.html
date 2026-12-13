@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ product.name }} · Technology inventory · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/inventory/_nav.html" with tab="products" crumb=product.name %}
+{% page_header title=product.name icon="fas fa-cube" %}
+{% ph_subtitle %}{{ org.name }} · {{ product.manufacturer.name }} · {{ product.get_kind_display }} · lifecycle: {{ lifecycle|lower }}. Every observation of this catalog product at this customer, with its source and freshness.{% end_ph_subtitle %}
+{% endpage_header %}
+
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Versions</h2></div>
+  <div class="card-body small">{% for v in versions %}<span class="me-3">{{ v.normalized_version|default:"Version unknown" }} <span class="badge text-bg-light">{{ v.n }}</span>{% if v.stale %} <span class="ui-badge ui-badge--warn">{{ v.stale }} stale</span>{% endif %}</span>{% empty %}<span class="text-muted">No current observation.</span>{% endfor %}</div>
+</div>
+
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Observations</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Current observations of {{ product.name }}, {{ page.paginator.count }} listed</caption>
+    <thead><tr><th scope="col">Asset or service</th><th scope="col">Reported</th><th scope="col">Version</th><th scope="col">Source</th><th scope="col">Observed / last sync</th><th scope="col">Freshness and verification</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+    <tbody>{% for o in rows %}<tr>
+      <th scope="row" class="fw-normal">{% if o.asset_identity %}{{ o.asset_identity.display_name }}{% elif o.asset %}{{ o.asset.name }}{% elif o.external_service %}{{ o.external_service.name }}{% else %}{{ o.subject_label|default:"—" }}{% endif %}
+        <div class="text-muted">{{ o.get_kind_display }}{% if o.edition %} · {{ o.edition.name }}{% endif %}</div></th>
+      <td>{{ o.vendor_reported }} {{ o.product_reported }}{% if o.version_reported %}<div class="text-muted">as reported: {{ o.version_reported }}</div>{% endif %}</td>
+      <td>{{ o.normalized_version|default:"Version unknown" }}</td>
+      <td>{{ o.source_label|default:o.get_source_display }}{% if o.evidence_reference %}<div><a href="{{ o.evidence_reference }}">Evidence</a></div>{% endif %}<div class="text-muted">confidence {{ o.confidence }}%</div></td>
+      <td>{{ o.observed_at|date:"Y-m-d H:i" }}<div class="text-muted">sync {{ o.last_sync_at|date:"Y-m-d H:i"|default:"never" }}</div></td>
+      <td>{% include "threat_exposure/inventory/_fresh.html" %}</td>
+      {% if can_edit %}<td class="text-end">{% if o.verification != 'technician_verified' %}<form method="post" action="{% url 'threat_exposure:ti_inventory_observation' org.pk o.pk 'verify' %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="product"><button class="btn btn-sm btn-outline-secondary" type="submit">Verify</button></form>{% endif %}</td>{% endif %}
+    </tr>{% empty %}<tr><td colspan="7" class="text-muted">This product is not recorded at this customer.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% include "threat_exposure/intel/_pages.html" %}
+
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">History</h2></div>
+  <ul class="list-group list-group-flush small">{% for o in history %}<li class="list-group-item">{{ o.normalized_version|default:"Version unknown" }} · {{ o.source_label|default:o.get_source_display }} · {{ o.subject_label }} <span class="text-muted">observed {{ o.observed_at|date:"Y-m-d" }}, {% if o.superseded_by_id %}replaced by a newer observation{% else %}no longer reported{% endif %} {{ o.updated_at|date:"Y-m-d" }}</span></li>{% empty %}<li class="list-group-item text-muted">No earlier observations.</li>{% endfor %}</ul>
+</div>
+{% endblock %}

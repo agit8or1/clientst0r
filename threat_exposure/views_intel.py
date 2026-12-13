@@ -79,6 +79,7 @@ def customer(request, org_id):
         'intel_on': intel.enabled(), 'can_manage': can_manage,
         'can_store': access.can_manage_install(request.user, intel.STORE_PERM),
         'status_form': MatchStatusForm() if can_manage else None,
+        'inventory_on': access.intel_feature_enabled('intel_impact_enabled'),  # 119.5
     })
 
 

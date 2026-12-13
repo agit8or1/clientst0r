@@ -34,6 +34,8 @@ VERIFICATION_STATES = (('unverified', 'Unverified'), ('technician_verified', 'Ve
                        ('conflicting', 'Conflicting sources'))
 IDENTITY_STATUSES = (('active', 'Active'), ('needs_review', 'Needs review'), ('retired', 'Retired'))
 OWNERSHIP_STATUSES = (('open', 'Open'), ('resolved', 'Resolved'), ('ignored', 'Ignored'))
+MATCH_BASES = (('exact', 'Catalog match'), ('fuzzy', 'Suggestion only (not confirmed)'),
+               ('ambiguous', 'Ambiguous name'), ('unmatched', 'Not in the catalog'))  # 119.5
 
 
 class AssetIdentity(CustomerScoped):
@@ -124,6 +126,10 @@ class InventoryObservation(EvidenceFields, CustomerScoped):
                                     related_name='+')
     verified_at = models.DateTimeField(null=True, blank=True)
     is_current = models.BooleanField(default=True)
+    # 119.5: how the catalog identified the product ('exact' = deterministic catalog match; a fuzzy suggestion or
+    # an ambiguous name never sets `product`) and the source connection as people know it.
+    match_basis = models.CharField(max_length=12, choices=MATCH_BASES, blank=True)
+    source_label = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ['-observed_at', '-pk']

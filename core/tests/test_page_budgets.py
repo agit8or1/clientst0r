@@ -1357,3 +1357,63 @@ class ThreatIntelSourcesBudgetTests(PageBudgetBase):
                     self.assertLessEqual(n, THREAT_TI_SOURCES_BUDGETS[name][column], f'{name} ran {n} queries')
         self.rows(9)
         self.assertEqual(self.counts(user, src), few)
+
+
+# 119.5: the technology inventory pages (all customers, one customer, its
+# consolidated assets, one product at one customer), (superuser, MSP technician
+# scoped to the customer), module, "Threat intelligence" and "Customer impact
+# assessment" on, stored rows only. The count is fixed whatever the number of
+# assets, observations and products.
+THREAT_TI_INVENTORY_BUDGETS = {
+    'threat_exposure:ti_inventory': (23, 23),
+    'threat_exposure:ti_inventory_customer': (34, 34),
+    'threat_exposure:ti_inventory_assets': (21, 21),
+    'threat_exposure:ti_inventory_product': (25, 25),
+}
+
+
+class ThreatInventoryBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.intel_impact_enabled = True
+        st.save()
+
+    def grow(self, org, n):
+        from assets.models import Asset
+        from threat_exposure.inventory import runner
+        start = Asset.objects.count()
+        for i in range(n):
+            Asset.objects.create(organization=org, name=f'Budget PC {start + i}', manufacturer='Dell',
+                                 model=f'OptiPlex {start + i}', serial_number=f'BUDGET-SN-{start + i}',
+                                 os_name='Windows 11', os_version='10.0.22631', asset_type='switch' if i % 2 else 'desktop')
+        runner.run(lambda _m: None)
+
+    def counts(self, user, org, product_id):
+        self.login(user, org)
+        out = {}
+        for name in THREAT_TI_INVENTORY_BUDGETS:
+            args = [] if name == 'threat_exposure:ti_inventory' else (
+                [org.pk, product_id] if name.endswith('product') else [org.pk])
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_inventory_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        from threat_exposure.models import Product
+        org = self.orgs[0]
+        pid = Product.objects.get(normalized_name='windows 11').pk
+        self.grow(org, 3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_inv_tech', orgs=[org]))):
+            few = self.counts(user, org, pid)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_INVENTORY_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.grow(org, 9)
+        self.assertEqual(self.counts(user, org, pid), few)

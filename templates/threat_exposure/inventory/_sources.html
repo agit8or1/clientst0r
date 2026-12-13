@@ -1,0 +1,17 @@
+{# 119.5 source health lines of a customer's inventory writers (`sources`). #}
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Sources</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Inventory sources with their last synchronization</caption>
+    <thead><tr><th scope="col">Source</th><th scope="col">Connection</th><th scope="col">Last successful sync</th><th scope="col">State</th><th scope="col">Last inventory run</th></tr></thead>
+    <tbody>{% for s in sources %}{% for line in s.lines %}<tr>
+      {% if forloop.first %}<th scope="row" class="fw-normal" rowspan="{{ s.lines|length }}">{{ s.writer.label }}</th>{% endif %}
+      <td>{{ line.name }}</td>
+      <td>{{ line.at|date:"Y-m-d H:i"|default:"—" }}</td>
+      <td>{% if not line.connected %}<span class="ui-badge ui-badge--danger">Disconnected</span>{% elif line.stale %}<span class="ui-badge ui-badge--warn">Stale</span>{% else %}<span class="ui-badge ui-badge--neutral">Current</span>{% endif %}{% if line.note %} <span class="text-muted">{{ line.note }}</span>{% endif %}</td>
+      {% if forloop.first %}<td rowspan="{{ s.lines|length }}">{{ s.run.ran_at|date:"Y-m-d H:i" }}{% if s.run and not s.run.ok %} <span class="ui-badge ui-badge--danger">Failed</span> <span class="text-muted">{{ s.run.error|truncatechars:120 }}</span>{% endif %}</td>{% endif %}
+    </tr>{% endfor %}{% endfor %}
+    {% for s in sources %}{% if not s.lines and s.run %}<tr><th scope="row" class="fw-normal">{{ s.writer.label }}</th><td colspan="3" class="text-muted">Nothing stored for this customer</td><td>{{ s.run.ran_at|date:"Y-m-d H:i" }}{% if not s.run.ok %} <span class="ui-badge ui-badge--danger">Failed</span>{% endif %}</td></tr>{% endif %}{% endfor %}
+    </tbody>
+  </table></div>
+  <div class="card-footer small text-muted">A disconnected or failing source keeps its earlier observations as evidence and they are marked stale; they never count as current and never make the customer look unaffected.</div>
+</div>
