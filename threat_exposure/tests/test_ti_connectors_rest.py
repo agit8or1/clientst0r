@@ -493,6 +493,16 @@ class WebhookTests(_Base):
         self.assertEqual(self.c.webhook_refused_total, 5)
         self.assertIn('timestamp', self.c.webhook_last_refusal)
 
+    def test_refusals_never_log_the_receiver_token(self):
+        # Django's request logger writes the path of every 4xx; the path holds the token.
+        with self.assertLogs('django.request', level='WARNING') as logs:
+            self.assertEqual(self.post(sig='0' * 64).status_code, 401)
+            self.assertEqual(self.client.get(self.url).status_code, 405)
+            self.assertEqual(self.post(url=reverse('threat_exposure:ti_connector_hook', args=['nope'])).status_code, 404)
+        joined = '\n'.join(logs.output)
+        self.assertNotIn(self.token, joined)
+        self.assertIn('[token]', joined)
+
     def test_signature_covers_the_timestamp(self):
         body = self.body()
         ts = int(time.time())

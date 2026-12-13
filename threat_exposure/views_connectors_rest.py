@@ -405,8 +405,30 @@ def connector_rotate(request, pk):
     return _credentials(request, connector, token, secret)
 
 
+_HOOK_PATH = '/threat-exposure/intel/connectors/hooks/[token]/'
+
+
 @csrf_exempt
 def connector_hook(request, token):
     """Signed webhook receiver (no session: the URL token and the HMAC
-    signature authenticate; see connectors.webhook)."""
-    return webhook.handle(request, token)
+    signature authenticate; see connectors.webhook).
+
+    The path carries the receiver token, so Django's request logger (which
+    writes the path of every 4xx/5xx response) is bypassed here: refusals and
+    errors are logged by this view with the token replaced."""
+    import logging
+
+    from django.http import HttpResponse
+    log = logging.getLogger('django.request')
+    try:
+        response = webhook.handle(request, token)
+    except Http404:
+        response = HttpResponse('Not found', status=404, content_type='text/plain')
+    except Exception as exc:
+        logging.getLogger(__name__).error('Webhook receiver failed: %s (%s %s)',
+                                          exc.__class__.__name__, request.method, _HOOK_PATH)
+        response = HttpResponse('Server error', status=500, content_type='text/plain')
+    if response.status_code >= 400:
+        log.warning('%s: %s %s', response.reason_phrase, request.method, _HOOK_PATH)
+        response._has_been_logged = True
+    return response
