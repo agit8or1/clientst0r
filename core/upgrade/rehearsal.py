@@ -231,10 +231,48 @@ def _child_env(scratch: Path) -> dict:
         # Logs and backups of the rehearsal stay in the scratch directory.
         'ITDOCS_LOG_DIR': str(scratch / 'logs'),
         'CLIENTST0R_BACKUP_DIR': str(scratch / 'backups'),
+        'UPLOAD_ROOT': str(scratch / 'uploads'),
     })
     for name in ('UPDATE_PROGRESS_DIR', 'MAINTENANCE_FLAG_FILE', 'UPGRADE_REHEARSAL_DIR'):
         env.pop(name, None)
     return env
+
+
+# Settings call load_dotenv(override=True), which searches upward from the
+# code and would find the live install's .env (the scratch directory sits
+# inside the install): its values beat the child's environment. The copy
+# written next to the checked-out code is found first; it keeps the keys data
+# migrations need but points everything with a side effect into the scratch
+# directory, so a rehearsal never writes to the live database, uploads, logs
+# or backups.
+_DOTENV_OVERRIDES = ('DB_ENGINE', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT',
+                     'UPLOAD_ROOT', 'ITDOCS_LOG_DIR', 'CLIENTST0R_BACKUP_DIR',
+                     'UPDATE_PROGRESS_DIR', 'MAINTENANCE_FLAG_FILE', 'UPGRADE_REHEARSAL_DIR')
+
+
+def _write_child_dotenv(code: Path, scratch: Path) -> None:
+    lines = []
+    live = Path(settings.BASE_DIR) / '.env'
+    try:
+        raw = live.read_text(encoding='utf-8')
+    except (FileNotFoundError, PermissionError):
+        raw = ''
+    for line in raw.splitlines():
+        key = line.split('=', 1)[0].strip()
+        if key.startswith('export '):
+            key = key[len('export '):].strip()
+        if key in _DOTENV_OVERRIDES:
+            continue
+        lines.append(line)
+    (scratch / 'uploads').mkdir(mode=0o700, exist_ok=True)
+    lines += ['DB_ENGINE=sqlite3',
+              f"UPLOAD_ROOT={scratch / 'uploads'}",
+              f"ITDOCS_LOG_DIR={scratch / 'logs'}",
+              f"CLIENTST0R_BACKUP_DIR={scratch / 'backups'}"]
+    target = code / '.env'
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(lines) + '\n')
 
 
 def _run_migrate(code: Path, env: dict, timeout: int):
@@ -382,6 +420,7 @@ def _rehearse(target, result, say, timeout):
         result['copy_seconds'] = round(time.monotonic() - t_copy, 1)
         say(f"Copied the database with SQLite's backup API in {result['copy_seconds']}s")
 
+        _write_child_dotenv(code, scratch)
         rc, out, secs = _run_migrate(code, _child_env(scratch), timeout)
         migrations = parse_migrate_output(out)
         timed = sorted((m for m in migrations if m['seconds'] is not None),

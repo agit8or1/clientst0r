@@ -196,6 +196,28 @@ class RehearsalRunTests(_Base):
         self.assertEqual(env['CLIENTST0R_BACKUP_DIR'], str(self.tmp / 's' / 'backups'))
         self.assertEqual(env['ITDOCS_LOG_DIR'], str(self.tmp / 's' / 'logs'))
 
+    def test_child_dotenv_keeps_keys_but_points_side_effects_at_the_scratch_dir(self):
+        # load_dotenv(override=True) in the child finds the nearest .env first; the
+        # live .env (database, uploads, logs) must never reach a rehearsal.
+        live = self.tmp / 'live'
+        live.mkdir()
+        (live / '.env').write_text('APP_MASTER_KEY=k1\nDB_ENGINE=mysql\nexport DB_NAME=prod\n'
+                                   'UPLOAD_ROOT=/var/lib/itdocs/uploads\nAPI_KEY_SECRET=k2\n')
+        code, scratch = self.tmp / 'code', self.tmp / 'scratch'
+        code.mkdir()
+        scratch.mkdir()
+        with self.settings(BASE_DIR=live):
+            rehearsal._write_child_dotenv(code, scratch)
+        text = (code / '.env').read_text()
+        self.assertIn('APP_MASTER_KEY=k1', text)
+        self.assertIn('API_KEY_SECRET=k2', text)
+        self.assertNotIn('mysql', text)
+        self.assertNotIn('prod', text)
+        self.assertNotIn('/var/lib/itdocs/uploads', text)
+        self.assertIn('DB_ENGINE=sqlite3', text)
+        self.assertIn(f"UPLOAD_ROOT={scratch / 'uploads'}", text)
+        self.assertEqual(oct((code / '.env').stat().st_mode & 0o777), '0o600')
+
     def test_a_dead_running_entry_reads_as_failed(self):
         rehearsal.write_state({'status': 'running', 'pid': 999999999, 'target': self.target.as_dict()})
         self.assertEqual(rehearsal.current()['status'], 'failed')
