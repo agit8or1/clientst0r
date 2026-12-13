@@ -5,6 +5,25 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.897] - 2026-12-13
+
+Integration credentials stay with the address they were saved for, Rem0te contract revision 3 support, mobile time-stamp fix and faster busy pages.
+
+### Fixed
+- Changing an integration's address now requires re-entering its credentials. On the PSA, RMM, UniFi, Omada, Grandstream, Microsoft 365, distributor, MDM and backup-server connection screens, changing the base URL, host, controller mode, tenant, subdomain or region makes every stored secret on that screen required again; the form explains why and saves nothing until they are entered. Other edits still keep blank secrets as before. Connection tests and syncs use only the saved connection, and every saved address change is recorded in the audit log with the old and new host. (51.149)
+- The same applies to the SMTP server (host and port), the LDAP server (adding a server that is not already saved, also when testing the connection; removing or reordering saved servers keeps the password), the off-host backup SFTP server (host and port; the stored password must be entered again, an SSH key keeps working) and AI model profiles (changing the provider, or an Ollama profile's address, needs the API key again). (51.149)
+- Rem0te ticket integration: Rem0te 0.158 and later report contract ticket-rmm-v1 revision 3, which Clientst0r only tolerated and never validated strictly. Clientst0r now supports contract revisions 1 to 3: a revision-3 Rem0te is validated against the revision-3 schema, a revision-2 Rem0te exactly as before, and a Rem0te that reports a newer revision is used as revision 3 with a warning. A capabilities document that does not match the revision it claims is refused with a clear reason. (51.110)
+- The mobile location ping and time entry endpoints answered with an error when a timestamp had no time zone offset (they still used `django.utils.timezone.utc`, removed in Django 5). The Connect certificate check and the Rem0te capability recheck had the same problem. Times without an offset are read as UTC again. (51.126)
+- The ticket page's prepaid forecast read an agreement's block balances once for every pending time entry instead of once per agreement. (51.125)
+- A mobile scheduling test failed in the last hour before local midnight; it now uses a fixed clock.
+
+### Changed
+- With a revision-3 Rem0te, Clientst0r offers ticket analysis and catalog actions only when Rem0te lists them in its capabilities, and sends the `Idempotency-Key` header with job and action-proposal requests. Handoffs, read-only diagnostics and remote launch stay unavailable for Rem0te until Clientst0r uses Rem0te's revision-3 routes (51.113, planned). The connection checklist shows the revision Rem0te reports and the revision in use. (51.111)
+- The cross-peer test matrix runs against Rem0te 0.68.0 (revision 2) and 0.194.3 (revision 3) on every integration change, and daily against Rem0te main. (51.112)
+- Busy pages run fewer database queries: the audit trail reuses the client the request already resolved; read-only settings come from the per-request copy on Customer 360, the asset pages, My Work, customer operations and pulse; the dashboard counts "My open tickets" once; the Integrations page reads its network links in one query; Ready for Billing and the dispatch board stop re-reading rows. The page query budgets were lowered to match. (51.125)
+- PyMuPDF is imported under its current name (`pymupdf`). (51.126)
+- Client resolution, the ticket list filters, the asset list filters and the sidebar build were split into smaller functions without changing what they do. (51.127)
+
 ## [3.17.896] - 2026-12-13
 
 ### Upgrade notes
