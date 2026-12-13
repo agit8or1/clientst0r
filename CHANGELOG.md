@@ -5,6 +5,89 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.896] - 2026-12-13
+
+### Upgrade notes
+- **If you ever used the Bitwarden import,** run `python manage.py vault_reencrypt_bitwarden_imports` after updating. It is a dry run that prints counts only. Run it again with `--apply` to move secrets left in plain text by earlier imports into encrypted storage. Each entry is checked before its plain-text copy is removed. Entries from an import that used no folder and no custom fields can be selected with `--created-by` or a date window.
+- **OPTIONAL AI no longer compares text with stored vault passwords.** Credential-shaped text (private keys, API keys, tokens, "password: ...") is still redacted or refused. A password pasted into a ticket without such wording is no longer removed before it reaches the AI provider.
+
+### Critical security
+- **Personal vault entries are visible only to their owner.** This applies to every view and API, including lists, detail pages, reveal and TOTP, Global View, pickers, KPIs, dashboard panels, network-device credential links, the administrator data export and expiry e-mails, which now go to the owner only. Superusers do not see other people's personal entries either. (51.147)
+- **Bitwarden imports store secrets encrypted.** Item notes, card numbers, security codes, cardholder and expiry details, identity data and hidden custom fields now go into the entry's encrypted secure notes instead of plain-text columns. See the upgrade note for earlier imports. (51.146)
+- **OPTIONAL AI features no longer decrypt vault entries** to compare outgoing text with stored passwords or license keys. AI responses, refusals and redaction counts no longer depend on what is stored in the vault. Vault data is kept out of AI requests by allowlisted prompt builders. (51.145)
+
+### Fixed
+- The REST API no longer moves a vault entry to another customer. A password update with a different `organization` is refused with a clear error; other edits are unchanged. (51.148)
+- Secret scanning finds secrets again:
+  - The Gitleaks configuration defined no detection rules, so every scan reported no leaks; it now extends the built-in rule set.
+  - The ignore entries Gitleaks rejected as invalid are replaced by fingerprints of individually reviewed findings, and the whole-file allowlist is gone. (51.115)
+- Editing an equipment model in the hardware catalog no longer fails with a server error. (51.100)
+- AI floor plan generation (OPTIONAL AI) works again:
+  - It files its records under the location's customer, or the selected customer for a shared location.
+  - Generating again keeps the earlier drawing as a version and never overwrites an unrelated diagram.
+  - In Global View a shared location is refused before anything is written. (51.101)
+- Autotask ticket statuses are mapped correctly. Statuses such as In Progress and Waiting Customer were previously reported wrongly. A status now comes from the connection's own mapping, then the instance's status labels, then Autotask's defaults. Anything else is shown as a new, open ticket and logged once. (51.102)
+- Hardening found by the scanner review:
+  - Office document XML is parsed with defusedxml, and the hardware catalog import names its safe YAML loader.
+  - Permission registry checks no longer rely on `assert`.
+  - The SLA recompute page and the Threat & Exposure scope selector only navigate to same-site addresses. (51.117)
+
+### Changed
+- Scanner exceptions were rechecked against the current code with Bandit, Ruff, Semgrep, Trivy and Gitleaks. Obsolete entries were removed and counts matched to the actual findings. `docs/security/SCANNER_EXCEPTIONS.md` lists every accepted exception with its reason, owner and expiry. (51.116)
+- Static-analysis cleanup: no undefined names or duplicate dictionary keys remain in production code. (51.103)
+- GitHub Actions updated to their latest minor releases (CodeQL 4.39.5, setup-node 7.2.0, harden-runner 2.24.0), still pinned to full commit SHAs. (51.140)
+- The hash-locked dependency file was regenerated within the existing ranges. Only filelock moves (4.5.0 → 4.5.2), and pip-audit and OSV-Scanner report no known vulnerabilities. (51.140)
+- The container stays on Python 3.12. The 3.13 base image is a planned item until a 3.13 build and test run can be verified. (51.141)
+
+## [3.17.895] - 2026-12-12
+
+### Upgrade notes
+- **Accounts using the former installer password can no longer sign in.** Earlier installers gave every new install the same `admin` password. Sign-in with that password is now refused everywhere. If an account still uses it, set a new password on the server: `python manage.py changepassword <username>` (Docker: `docker compose exec app python manage.py changepassword <username>`). Settings → System warnings lists any such accounts.
+- **Threat & Exposure stays switched off.** This release adds its day-to-day pages. Nothing appears until an administrator turns the module on in Settings → Modules → Threat & Exposure. The customer-facing switches (risk visibility, questionnaires and customer reports) stay off until each one is turned on.
+- **Legacy unrestricted API keys keep working.** Retirement is off by default, so no existing integration key changes behaviour on upgrade. Administrators can review these keys under API keys → Legacy keys, approve the suggested scopes and choose a retirement date when they are ready. One change applies to new keys only: they must name the resources they can reach, and a key form submitted without a resource choice is now refused with an explanation.
+
+### Critical security
+- **No shared default administrator password.**
+  - The installer used to create `admin` with the same password on every install. That password was printed by the installer and written in the install documentation, so anyone who could reach an install where it had not been changed could sign in as administrator.
+  - `install.sh` now generates a random 24-character password, shows it once and saves it nowhere.
+  - Sign-in with the former default password is refused wherever a password is accepted (staff sign-in, customer portal, mobile app), whichever account it is tried against. The same applies to the example password the Docker guide showed.
+  - The staff sign-in page explains how to reset from the server, and a password check stops either value being set again.
+
+### Added
+- **Threat & Exposure Assessment, second part** (off by default):
+  - **Customer 360 risk section:** the score, band, completeness and confidence, the top risks and the category breakdown. Pages that are not available yet say so instead of showing a placeholder.
+  - **Findings and remediation:** findings are created from scored gaps and deduplicated. Each finding moves through an audited lifecycle, and can create a ticket, a project or a quote. Remediation progress is shown per customer.
+  - **History:** stored snapshots with change tracking between assessments.
+  - **MSP-wide dashboard:** every customer in one view, with saved filters and a CSV export. The export is audited and limited to the customers the viewer may see.
+  - **Assessment wizard and questionnaires:** a guided assessment, plus questionnaires for customer contacts answered in the portal (portal access needs its own switch).
+  - **OPTIONAL AI assistance:** it needs both the AI switch and its own Threat & Exposure switch.
+    - AI-suggested assessment answers are checked against the allowed values and confirmed or rejected by a technician.
+    - Eleven on-demand drafts (summaries, explanations, a remediation plan, a QBR narrative and customer communications) are labelled AI-drafted and never sent automatically.
+    - AI score adjustments are off by default. In Suggest mode a technician accepts or rejects each one; in Auto-apply mode each one is applied, labelled and can be reverted.
+  - **Guide:** a Threat & Exposure guide in Help, with a screenshot.
+- **Legacy API key review (CS-1212-01):**
+  - A list of keys without resource scopes, showing owner, customer, dates, expiry, review status and the clients using them (key prefix only).
+  - Usage counted per route, read or write.
+  - Suggested scopes that an administrator approves (audited before and after).
+  - Periodic reviews, with system warnings when one is overdue.
+  - Rotation and expiry from the same page.
+  - An optional retirement policy: warning headers first, then refusal after a date the administrator sets.
+
+### Fixed
+- **Support workflows connected to Rem0te no longer fail with "database is locked":**
+  - Rem0te is polled with no database transaction open, and the run is updated afterwards in one short step.
+  - Ticket notes are posted only after the update is saved.
+  - A locked database is retried a few times with backoff, and only that error is retried.
+  - Sending the same request again is ignored instead of refused; a different request while one is in progress is still refused.
+- **Vault changes are recorded reliably (CS-1212-02):**
+  - Creating, editing, rotating and deleting passwords, and linking them to assets, now commit together with their audit entry in the mobile app, the REST API and the web vault. If the audit entry cannot be written, the change is rolled back and the request is refused (503); before, some of these paths dropped the audit failure silently.
+  - The web vault's Bitwarden import and access rules no longer write their audit entry after the change has committed.
+  - Audit entries record which fields changed, never their values, and a failed audit write raises the existing audit-health alert.
+- **Remediation tickets for a vulnerability now name only the customer's own assets.** A vulnerability recorded for every customer listed matching assets from all customers in one customer's ticket. Calling it again while that ticket is open returns the same ticket instead of creating another.
+- **The Threat & Exposure CSV export neutralises spreadsheet formulas** in user-entered names.
+- **Settings → Updates loads much faster:** the applied migrations are read once per page instead of once per listed release.
+- **The update page no longer stays on "running" after a successful update:** the update script now writes progress to the same file the page reads.
+
 ## [3.17.894] - 2026-12-12
 
 ### Upgrade notes

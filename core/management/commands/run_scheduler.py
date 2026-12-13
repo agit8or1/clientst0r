@@ -401,11 +401,20 @@ class Command(BaseCommand):
         from collections import defaultdict
         by_org = defaultdict(list)
         for pw in all_due:
-            by_org[pw.organization_id].append(pw)
+            if pw.is_personal:
+                # Personal (My Vault) entries go to their owner only, never
+                # to the customer's administrators (51.147).
+                by_org[('personal', pw.personal_owner_id)].append(pw)
+            else:
+                by_org[pw.organization_id].append(pw)
 
         notified_count = 0
         for org_id, passwords in by_org.items():
-            recipients = notification_recipients(org_id)
+            if isinstance(org_id, tuple):
+                owner = passwords[0].personal_owner
+                recipients = [owner.email] if owner is not None and owner.is_active and owner.email else []
+            else:
+                recipients = notification_recipients(org_id)
 
             if not recipients:
                 self.stdout.write(f'    No recipients for org {org_id} — marking as notified anyway')

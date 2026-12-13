@@ -220,20 +220,117 @@ class AutotaskProvider(BaseProvider):
             'raw_data': raw_data,
         }
 
+    # ---- Ticket status -----------------------------------------------------
+    # Autotask ticket statuses are a per-instance picklist: the values are
+    # integers and each instance can rename, add or retire them. A value is
+    # mapped to Clientst0r's generic status (PSATicket.STATUS_CHOICES) from,
+    # in order:
+    #   1. the connection's own mapping, field_mappings['ticket_status_map']
+    #      ({"<value>": "<generic status>"}), which always wins;
+    #   2. the labels of the instance's Tickets.status picklist
+    #      (GET /v1.0/Tickets/entityInformation/fields), fetched once per
+    #      provider instance and cached for an hour;
+    #   3. Autotask's out-of-the-box values, used only when neither of the
+    #      above knows the value.
+    # Anything still unknown is `new` (an open ticket, never silently closed)
+    # and is logged once per provider instance with the numeric value only.
+    STATUS_MAP_KEY = 'ticket_status_map'
+    UNKNOWN_STATUS = 'new'
+    GENERIC_STATUSES = ('new', 'in_progress', 'waiting', 'resolved', 'closed')
+    DEFAULT_STATUS_MAP = {
+        '1': 'new',          # New
+        '5': 'closed',       # Complete
+        '7': 'waiting',      # Waiting Customer
+        '8': 'in_progress',  # In Progress
+    }
+    STATUS_LABEL_CACHE_SECONDS = 3600
+    # Checked in order; the first keyword found in the lower-cased label wins.
+    _STATUS_LABEL_KEYWORDS = (
+        ('complete', 'closed'), ('closed', 'closed'), ('cancel', 'closed'),
+        ('resolved', 'resolved'),
+        ('waiting', 'waiting'), ('on hold', 'waiting'), ('pending', 'waiting'),
+        ('in progress', 'in_progress'), ('dispatched', 'in_progress'), ('escalat', 'in_progress'),
+        ('assigned', 'in_progress'), ('scheduled', 'in_progress'),
+        ('new', 'new'),
+    )
+
+    def _configured_status_map(self) -> Dict[str, str]:
+        mappings = getattr(self.connection, 'field_mappings', None) or {}
+        raw = mappings.get(self.STATUS_MAP_KEY) if isinstance(mappings, dict) else None
+        if not isinstance(raw, dict):
+            return {}
+        return {str(k).strip(): v for k, v in raw.items()
+                if isinstance(v, str) and v in self.GENERIC_STATUSES}
+
+    @classmethod
+    def status_from_label(cls, label) -> Optional[str]:
+        text = str(label or '').strip().lower()
+        if not text:
+            return None
+        for keyword, status in cls._STATUS_LABEL_KEYWORDS:
+            if keyword in text:
+                return status
+        return None
+
+    def _status_label_cache_key(self):
+        return f'integrations:autotask:ticket_status_labels:{getattr(self.connection, "pk", None)}'
+
+    def _fetch_status_labels(self) -> Dict[str, str]:
+        """{value: label} for the instance's Tickets.status picklist; {} when
+        the metadata cannot be read (the defaults then apply)."""
+        try:
+            response = self._make_request('GET', '/v1.0/Tickets/entityInformation/fields')
+            fields = (response.json() or {}).get('fields') or []
+        except Exception as exc:
+            logger.warning("Autotask: ticket status picklist unavailable (%s); using defaults",
+                           type(exc).__name__)
+            return {}
+        for field in fields:
+            if isinstance(field, dict) and str(field.get('name', '')).lower() == 'status':
+                return {str(v.get('value')): str(v.get('label') or '')
+                        for v in (field.get('picklistValues') or [])
+                        if isinstance(v, dict) and v.get('value') is not None}
+        return {}
+
+    def _status_labels(self) -> Dict[str, str]:
+        if getattr(self, '_status_labels_memo', None) is None:
+            from django.core.cache import cache
+            key = self._status_label_cache_key()
+            labels = None
+            if getattr(self.connection, 'pk', None) is not None:
+                labels = cache.get(key)
+            if labels is None:
+                labels = self._fetch_status_labels()
+                if labels and getattr(self.connection, 'pk', None) is not None:
+                    cache.set(key, labels, self.STATUS_LABEL_CACHE_SECONDS)
+            self._status_labels_memo = labels
+        return self._status_labels_memo
+
+    def map_ticket_status(self, value) -> str:
+        key = str(value if value is not None else '').strip()
+        configured = self._configured_status_map()
+        if key in configured:
+            return configured[key]
+        if key:
+            from_label = self.status_from_label(self._status_labels().get(key))
+            if from_label:
+                return from_label
+            if key in self.DEFAULT_STATUS_MAP:
+                return self.DEFAULT_STATUS_MAP[key]
+        logged = self.__dict__.setdefault('_unknown_statuses_logged', set())
+        if key not in logged:
+            logged.add(key)
+            shown = key if key.isdigit() and len(key) <= 6 else 'non-numeric'
+            logger.warning("Autotask connection %s: unmapped ticket status value %s; treated as '%s'. "
+                           "Map it in the connection's %s.", getattr(self.connection, 'pk', None),
+                           shown, self.UNKNOWN_STATUS, self.STATUS_MAP_KEY)
+        return self.UNKNOWN_STATUS
+
     def normalize_ticket(self, raw_data: Dict) -> Dict:
         """
         Normalize Autotask ticket to standard format.
         """
-        # Map Autotask status to generic status (simplified)
-        status_map = {
-            '1': 'new',
-            '5': 'in_progress',
-            '8': 'waiting',
-            '5': 'resolved',
-            '5': 'closed',
-        }
-        at_status = str(raw_data.get('status', '1'))
-        status = status_map.get(at_status, 'new')
+        status = self.map_ticket_status(raw_data.get('status', 1))
 
         # Map priority (Autotask uses 1-4)
         priority_map = {

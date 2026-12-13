@@ -153,14 +153,18 @@ def get_source(revision='', revision_date=None) -> CatalogSource:
 
 # --------------------------------------------------------------------------- parsing
 
-_LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+# Safe loaders only (no Python object construction): the C implementation when PyYAML was built with it.
+try:
+    from yaml import CSafeLoader as SafeLoader
+except ImportError:  # pragma: no cover - PyYAML without libyaml
+    from yaml import SafeLoader
 
 
 def load_file(path: Path):
     raw = path.read_bytes()
     sha = hashlib.sha256(raw).hexdigest()
     try:
-        data = yaml.load(raw, Loader=_LOADER)
+        data = yaml.load(raw, Loader=SafeLoader)
     except yaml.YAMLError as e:
         raise ImportFileError(f'YAML error: {e}'.splitlines()[0]) from None
     if not isinstance(data, dict):

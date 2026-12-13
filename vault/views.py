@@ -28,7 +28,7 @@ from .breach_checker import PasswordBreachChecker
 from .encryption import EncryptionError
 from accounts.permission_utils import can_view_row, user_has_org_perm
 from .permissions import (RevealDenied, can_access_password, check_step_up, denial_body,
-                          gate_reveal, visible_passwords)
+                          gate_reveal, personal_scope, visible_passwords)
 from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store, no_store_view
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from .access_rules import evaluate as _evaluate_vault_access
@@ -198,8 +198,9 @@ def password_detail(request, pk):
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
         # Organization view: filter by current org
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
     if not password.is_personal and not can_view_row(request.user, password, 'vault_view'):
+        # A personal entry reaches here only for its owner (personal_scope, 51.147).
         raise Http404   # same rule as the list (117.4)
 
     # v3.17.163: VaultAccessRule gate -- GeoIP / IP / time-of-day check.
@@ -312,7 +313,7 @@ def password_reveal(request, pk):
     if in_global_view:
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     if not can_access_password(request.user, password):
         return JsonResponse({'error': 'Password reveal permission required'}, status=403)
@@ -464,7 +465,7 @@ def password_request_reveal(request, pk):
     if in_global_view:
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     if not can_access_password(request.user, password):
         return JsonResponse({'error': 'Password reveal permission required'}, status=403)
@@ -514,7 +515,7 @@ def password_break_glass(request, pk):
     if in_global_view:
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     if not can_access_password(request.user, password):
         return JsonResponse({'error': 'Password reveal permission required'}, status=403)
@@ -740,7 +741,7 @@ def password_test_breach(request, pk):
     if not org and (request.user.is_superuser or _is_staff):
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     if not can_access_password(request.user, password):
         return JsonResponse({'error': 'Password reveal permission required'}, status=403)
@@ -904,8 +905,9 @@ def _password_for_change(request, pk, permission):
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
         org = password.organization
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
     if not password.is_personal and not can_view_row(request.user, password, 'vault_view'):
+        # A personal entry reaches here only for its owner (personal_scope, 51.147).
         raise Http404   # same rule as the list (117.4)
     # Everyone is checked on the entry itself. Until this release only MSP
     # staff were: a customer member passed on @require_write alone, i.e. any
@@ -1150,7 +1152,7 @@ def generate_otp_api(request, pk):
     if not org and (request.user.is_superuser or _is_staff):
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     # The same gate as every other plaintext channel (REST /otp/, the
     # extension's /totp/): per-entry permission, the reveal-approval
@@ -1213,7 +1215,7 @@ def password_qrcode(request, pk):
     if not org and (request.user.is_superuser or _is_staff):
         password = get_object_or_404(visible_passwords(request.user), pk=pk)
     else:
-        password = get_org_object_or_404(Password, org, pk=pk)
+        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
 
     # The same gate as every other plaintext channel (REST /otp/, the
     # extension's /totp/): per-entry permission, the reveal-approval
@@ -1695,8 +1697,8 @@ def access_rule_form(request, pk=None):
         # Targets must belong to the rule's customer: a forged id must not
         # attach a rule to another customer's entry or user.
         if error is None and target_password_id:
-            if not Password.objects.filter(pk=target_password_id,
-                                           organization=target_org).exists():
+            if not personal_scope(request.user).filter(pk=target_password_id,
+                                                        organization=target_org).exists():
                 error = 'Target password not found.'
         if error is None and target_user_id:
             from accounts.models import Membership as _M

@@ -153,13 +153,13 @@ def get_sms_client():
     """Get configured SMS client based on system settings."""
     from core.models import SystemSetting
 
-    settings = SystemSetting.get_settings()
+    system_settings = SystemSetting.get_settings()
 
-    if not settings.sms_enabled:
+    if not system_settings.sms_enabled:
         return None
 
     # EncryptedTextField: the attribute is already the plaintext.
-    auth_token = settings.sms_auth_token or ''
+    auth_token = system_settings.sms_auth_token or ''
 
     provider_map = {
         'twilio': TwilioProvider,
@@ -168,16 +168,16 @@ def get_sms_client():
         'telnyx': TelnyxProvider,
     }
 
-    provider_class = provider_map.get(settings.sms_provider)
+    provider_class = provider_map.get(system_settings.sms_provider)
 
     if not provider_class:
-        logger.error(f"Unknown SMS provider: {settings.sms_provider}")
+        logger.error(f"Unknown SMS provider: {system_settings.sms_provider}")
         return None
 
     return provider_class(
-        account_sid=settings.sms_account_sid,
+        account_sid=system_settings.sms_account_sid,
         auth_token=auth_token,
-        from_number=settings.sms_from_number
+        from_number=system_settings.sms_from_number
     )
 
 

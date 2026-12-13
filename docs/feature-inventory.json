@@ -6789,7 +6789,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Not yet linked from Customer 360 (118.16); posture-change history is 118.18.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_wizard.py::ConditionalSectionTests",
@@ -6823,7 +6823,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Not yet verified by hand in a browser against a live customer (final screenshot pass is 118.28); projected risk after remediation waits for the what-if planner (118.21).",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_overview.py::SummaryStateTests",
@@ -6856,7 +6856,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "The customer decision and exception approval workflow is 118.22; links from Customer 360 (118.16) and the MSP dashboard (118.19); not yet verified by hand in a browser.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_findings.py::GenerationTests",
@@ -6883,7 +6883,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Report sections built on history are 118.23 and the Customer 360 link is 118.16; not yet verified by hand in a browser.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_history.py::CodecTests",
@@ -6911,7 +6911,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Findings-based widgets and the new-advisories query read only foundation Finding / RiskException fields until 118.17 (findings lifecycle) and 118.25 (threat intelligence) populate them; no manual verification on a live install yet.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_dashboard.py::CategoryScoresTests",
@@ -7049,7 +7049,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Not yet verified by hand against a live AI provider (the tests mock the AI client); final screenshot pass is 118.28.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.895",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ai.py::AIOffTests",
@@ -13953,6 +13953,298 @@
    ],
    "testing": "automated",
    "title": "One place for the destinations"
+  },
+  "51.100": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "assets/views.py"
+   ],
+   "implementation_note": "equipment_model_edit imports EquipmentModel; invalid noqa on asset_api_detail replaced with a comment.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "assets/tests_catalog_access.py::EquipmentModelCrudTests",
+    "assets/tests_catalog_access.py::EquipmentCatalogAccessTests"
+   ],
+   "testing": "automated",
+   "title": "Equipment model editing works again"
+  },
+  "51.101": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "locations/views.py"
+   ],
+   "implementation_note": "_floor_plan_diagram_org resolves the owner (or the selected customer for a shared location, with the same flags checked); _save_floor_plan_diagram reuses the floor plan diagram, snapshots the replaced drawing as a DiagramVersion and never overwrites an unrelated slug.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "locations/tests_floor_plan_generate.py::GenerateFloorPlanOrganizationTests"
+   ],
+   "testing": "automated",
+   "title": "AI floor plan generation files its records under the right customer (OPTIONAL AI)"
+  },
+  "51.102": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/autotask.py"
+   ],
+   "implementation_note": "map_ticket_status: field_mappings ticket_status_map, then Tickets entityInformation status picklist labels (cached 1h), then defaults 1/5/7/8; unknown -> new, logged once with the numeric value only.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Picklist parsing is tested against the documented entityInformation response shape with mocks; not yet checked against a live Autotask instance.",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_autotask_status.py::AutotaskStatusMappingTests"
+   ],
+   "testing": "automated",
+   "title": "Autotask ticket statuses map from the connection, the instance picklist, then defaults"
+  },
+  "51.103": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/management/commands/create_github_releases.py",
+    "connect/source_policy.py",
+    "psa_ai/services/reply_generator.py",
+    "core/sms.py"
+   ],
+   "implementation_note": "duplicate v2.14.9 entry merged into the fuller one; TYPE_CHECKING imports for annotation types; sms local variable renamed.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "manual",
+   "title": "Static-analysis corrections (undefined names, duplicate keys, redefinitions)",
+   "verification": {
+    "by": "Claude Code (ruff 0.17.7)",
+    "date": "2026-12-12",
+    "note": "ruff check --select F821,F811,F601,PGH004,F632,F841 --no-cache --exclude venv,**/tests,**/tests.py,**/tests_*.py,**/test_*.py,**/migrations . on dev/mnt-bugs vs 6cbb1e1f0: F821 6->0, F601 3->0, invalid noqa warning 1->0, F811 22->21, F841 86->86, F632 0; changed modules import cleanly under django.setup()."
+   }
+  },
+  "51.115": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".gitleaks.toml",
+    ".gitleaksignore"
+   ],
+   "implementation_note": "Config extends gitleaks' default rules; .gitleaksignore holds 227 reviewed fingerprints; full history 0 leaks, 0 invalid entries (gitleaks 8.30.1).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::ScannerConfigurationTests"
+   ],
+   "testing": "automated",
+   "title": "Secret scanning detects again; gitleaks ignore entries are single reviewed findings"
+  },
+  "51.116": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/security-exceptions.toml",
+    "scripts/ci/scanner_exceptions_doc.py",
+    "docs/security/SCANNER_EXCEPTIONS.md"
+   ],
+   "implementation_note": "Obsolete and fixed register entries removed, counts matched to findings, Semgrep warnings documented in place; register page generated and checked.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::ScannerConfigurationTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
+   "title": "Scanner exceptions revalidated against the current code, with a generated register page"
+  },
+  "51.117": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/office/live/livecheck/ooxml.py",
+    "hardware/catalog_import.py",
+    "accounts/permission_registry.py",
+    "psa/sla_calendar_views.py",
+    "templates/threat_exposure/network/scope.html",
+    ".oss-scanner/Dockerfile"
+   ],
+   "implementation_note": "defusedxml in the live-check OOXML reader, explicit safe YAML loader, registry checks without assert, same-site redirect on SLA recompute, same-site scope navigation, HEALTHCHECK NONE on the analysis image.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "office/test_livecheck.py::PureHelperTests",
+    "psa/tests/test_sla_calendars.py::CalendarSettingsViewTests",
+    "hardware/tests.py::ImportTests"
+   ],
+   "testing": "automated",
+   "title": "Fixes from the scanner triage"
+  },
+  "51.118": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found by 51.116 (2026-12-13).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "CodeQL register entries and open code-scanning alerts revalidated with a local CodeQL run"
+  },
+  "51.119": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found by 51.116 (2026-12-13).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Offline analysis image runs as a non-root user"
+  },
+  "51.140": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/codeql.yml",
+    ".github/workflows/security.yml",
+    ".github/workflows/cross-peer-e2e.yml",
+    "requirements-lock.txt"
+   ],
+   "implementation_note": "Dependabot #228 action bumps applied SHA-pinned; lock regenerated within existing ranges (filelock 4.5.0 -> 4.5.2), reproducible, installs with --require-hashes; pip-audit and OSV 0 findings before and after.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_dependency_lock.py::LockCheckTests",
+    "core/tests/test_dependency_lock.py::OptionalLockCheckTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "core/tests/test_dependency_floors.py::DependencyFloorTests"
+   ],
+   "testing": "automated",
+   "title": "Dependency maintenance, December 2026: GitHub Actions and the hash lock"
+  },
+  "51.141": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — Dependabot #227 not adopted: no Python 3.13 interpreter or Docker access to verify (2026-12-12). maxminddb 2.6.2 has no cp313 wheel.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-12 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Python 3.13 container base (Dependabot PR #227)"
+  },
+  "51.145": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa_ai/services/secret_scrub.py",
+    "docs/services/ai_guard.py",
+    "psa_ai/services/evidence.py",
+    "psa_ai/services/troubleshoot.py",
+    "psa_ai/services/policy_call.py"
+   ],
+   "implementation_note": "secret_scrub.org_secrets returns [] with no query; scrub/scrub_for_org apply credential-pattern redaction only; docs AI guard refuses on patterns only; evidence and troubleshoot masker no longer match stored values, so responses, masked text and redaction counts are independent of vault contents (G-15, G-21, G-25).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "psa_ai/tests_ai_security.py::SecretScrubTests",
+    "psa_ai/tests_ai_security.py::DocumentationAIGuardTests"
+   ],
+   "testing": "automated",
+   "title": "OPTIONAL AI never compares text with stored vault secrets"
+  },
+  "51.146": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/bitwarden_import.py",
+    "vault/management/commands/vault_reencrypt_bitwarden_imports.py"
+   ],
+   "implementation_note": "Notes, card number/CVV/holder/expiry, identity data and hidden fields sealed via Password.set_secure_notes; text/boolean fields and card brand stay in custom_fields; reencrypt command dry-run by default, counts only, --apply per-entry transactions with read-back check and one audit row (G-16).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_vaultgaps.py::BitwardenImportEncryptionTests",
+    "vault/tests_vaultgaps.py::ReencryptBitwardenImportsCommandTests"
+   ],
+   "testing": "automated",
+   "title": "Bitwarden import stores secrets encrypted"
+  },
+  "51.147": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/permissions.py",
+    "vault/views.py",
+    "core/dashboard_panels.py",
+    "netconfig/views.py",
+    "core/settings_views.py",
+    "core/management/commands/run_scheduler.py"
+   ],
+   "implementation_note": "visible_passwords excludes other users' personal entries (personal_scope); every vault web view resolves through personal_scope; dashboard expiry panel, netconfig picker/link, admin export and expiry e-mails exclude or owner-route personal entries; REST, GraphQL, mobile, extension and search already owner-only (G-17).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_vaultgaps.py::PersonalEntryIsolationTests"
+   ],
+   "testing": "automated",
+   "title": "Personal vault entries are visible only to their owner"
+  },
+  "51.148": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/views.py"
+   ],
+   "implementation_note": "PasswordViewSet.perform_update answers 400 when organization differs from the entry's own (G-04).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_vaultgaps.py::RestMoveRefusedTests"
+   ],
+   "testing": "automated",
+   "title": "REST API refuses to move vault entries between customers"
+  },
+  "51.149": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found by the vault access-path inventory (S-01, 2026-12-13).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-13 implementation",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Integration connection tests use stored credentials only for the saved endpoint"
   },
   "51.20": {
    "implementation": "complete",

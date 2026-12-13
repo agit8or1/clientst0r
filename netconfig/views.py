@@ -254,9 +254,11 @@ def target_edit(request, asset_id):
         if credential_id:
             # Scoped to the asset's own organization: a switch in one client's
             # rack must not be reachable with another client's credential.
-            cred = filter_by_org_perm(Password.objects.filter(
+            # Other users' personal entries are never linkable (51.147).
+            from vault.permissions import personal_scope
+            cred = personal_scope(request.user, filter_by_org_perm(Password.objects.filter(
                 pk=credential_id, organization_id=asset.organization_id),
-                request.user, 'vault_view').first()
+                request.user, 'vault_view')).first()
             if cred is None:
                 messages.error(
                     request,
@@ -298,8 +300,9 @@ def target_edit(request, asset_id):
         return redirect('netconfig:device_detail', asset_id=asset.pk)
 
     # Vault titles only for users whose role grants vault_view here.
-    credentials = filter_by_org_perm(Password.objects.filter(
-        organization_id=asset.organization_id), request.user, 'vault_view').order_by('title')
+    from vault.permissions import personal_scope
+    credentials = personal_scope(request.user, filter_by_org_perm(Password.objects.filter(
+        organization_id=asset.organization_id), request.user, 'vault_view')).order_by('title')
 
     return render(request, 'netconfig/target_edit.html', {
         'asset': asset,

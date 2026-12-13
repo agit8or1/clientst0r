@@ -332,22 +332,6 @@ When you click "Apply Update":
 ---
 🤖 Generated with [Claude Code](https://claude.com/claude-code)'''
             },
-            'v2.14.9': {
-                'name': 'v2.14.9 - Real-Time Update Progress UI (Complete)',
-                'body': '''## ✨ New Features
-
-### Real-Time Update Progress UI (Complete)
-- Beautiful animated progress bar showing update progress
-- Live step-by-step status with spinning/checkmark icons
-- AJAX-based update without page refresh
-- Polls progress API every second for real-time updates
-- Shows all 5 update steps
-- Auto-reloads page after successful completion
-- Error handling with clear error messages
-
----
-🤖 Generated with [Claude Code](https://claude.com/claude-code)'''
-            },
             'v2.14.10': {
                 'name': 'v2.14.10 - Update Process Pip Install Fix',
                 'body': '''## 🐛 Bug Fixes

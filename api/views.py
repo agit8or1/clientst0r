@@ -456,6 +456,18 @@ class PasswordViewSet(OrganizationScopedViewSet):
         self._require_key('vault_edit', 'editing passwords')
         if not can_access_password(self.request.user, serializer.instance, 'vault_edit'):
             raise PermissionDenied('You do not have permission to edit this password.')
+        # Moving an entry to another organization is not supported through
+        # the API (51.148): the web app has no move path either, the stored
+        # secrets are bound to their organization, and access rules and
+        # approvals belong to the source customer. Same-organization values
+        # are accepted unchanged.
+        target_org = serializer.validated_data.get('organization')
+        if ('organization' in serializer.validated_data
+                and getattr(target_org, 'pk', None) != serializer.instance.organization_id):
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({'organization': [
+                'Vault entries cannot be moved to another organization. Create the entry in the '
+                'target organization and delete the original.']})
         fields = list(serializer.validated_data.keys())
         rotated = bool({'password', 'otp_secret', 'license_key', 'secure_notes'} & set(fields))
         with transaction.atomic():
