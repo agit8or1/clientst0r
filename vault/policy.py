@@ -363,7 +363,15 @@ def _mfa_satisfied(req) -> bool:
         token = getattr(req.request, 'extension_token', None) or getattr(req.request, 'auth', None)
         return bool(getattr(token, 'mfa_verified', False))
     is_verified = getattr(req.user, 'is_verified', None)
-    return bool(callable(is_verified) and is_verified())
+    if callable(is_verified) and is_verified():
+        return True
+    # 151.7: a single sign-on whose provider confirmed MFA counts as the
+    # session's second factor, exactly as accounts.middleware treats it.
+    try:
+        from accounts.sso_mfa import sso_counts_as_2fa
+        return bool(sso_counts_as_2fa(req.request))
+    except Exception:  # noqa: BLE001 - cannot tell: not verified
+        return False
 
 
 def _window_satisfied(req, seconds) -> bool:
@@ -431,7 +439,7 @@ def _decide(req: AccessRequest) -> Decision:
         raise ValueError('only system jobs decide without a request')
 
     from .classification import resolve_policy
-    policy = resolve_policy(req.credential, req.organization_id)
+    policy = resolve_policy(req.credential, req.organization_id, request=req.request)
 
     # 1. identity
     if not _identity_ok(req):

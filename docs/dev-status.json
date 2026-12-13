@@ -295,14 +295,14 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 85.9,
+        "development_pct": 85.8,
         "features": 336,
         "implementation": {
           "complete": 281,
           "early": 1,
           "not_started": 42,
-          "partial": 7,
-          "substantial": 5
+          "partial": 8,
+          "substantial": 4
         },
         "implemented_untested": 2,
         "key": "security",
@@ -386,8 +386,8 @@
         "complete": 1069,
         "early": 1,
         "not_started": 44,
-        "partial": 10,
-        "substantial": 7
+        "partial": 11,
+        "substantial": 6
       },
       "implemented_untested": 6,
       "readiness_pct": 80.0,

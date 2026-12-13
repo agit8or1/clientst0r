@@ -1,0 +1,2 @@
+{# Security classification badge (151.7). Nothing for Standard. #}
+{% if password.classification == 'sensitive' %}<span class="ui-badge ui-badge--info" title="Security classification">Sensitive</span>{% elif password.classification == 'privileged' %}<span class="ui-badge ui-badge--warn" title="Security classification">Privileged</span>{% elif password.classification == 'critical' %}<span class="ui-badge ui-badge--danger" title="Security classification">Critical</span>{% endif %}

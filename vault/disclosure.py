@@ -170,6 +170,39 @@ def _claim_single_use_stamp(request):
         return False
 
 
+_FIELD_ACTIONS = {
+    'password': 'reveal_password', 'license_key': 'reveal_license_key',
+    'secure_notes': 'reveal_secure_notes', 'totp_code': 'totp_code', 'totp_seed': 'totp_seed',
+}
+
+
+def _classified_access(request, password, channel, field):
+    """151.7: an AccessRequest for a caller that passed none, when the entry's
+    classification policy asks for more than the pre-151.7 checks (a
+    classification above Standard, a credential override or a policy row).
+
+    Callers that are not routed through decide() yet (WP-02a/b) still get the
+    classification enforced at the point of disclosure; for an unclassified
+    entry nothing changes (None is returned and the legacy path runs).
+    Fails closed: when the policy cannot be resolved an AccessRequest is
+    returned anyway and decide() refuses with policy_unavailable."""
+    from .models import Password
+    if not isinstance(password, Password):
+        return None
+    from dataclasses import replace
+    from .classification import DEFAULTS, STANDARD, resolve_policy
+    from .policy import CHANNELS, AccessRequest
+    try:
+        policy = resolve_policy(password, request=request)
+        if replace(policy, approval_required=False) == DEFAULTS[STANDARD]:
+            return None  # baseline: the legacy flag alone is handled by the existing path
+    except Exception:  # noqa: BLE001 - decide() resolves again and refuses
+        pass
+    return AccessRequest(user=request.user, request=request,
+                         channel=channel if channel in CHANNELS else 'web',
+                         action=_FIELD_ACTIONS.get(field, 'reveal_password'), credential=password)
+
+
 def disclose(request, password, *, description, channel, field='password',
              action='reveal', consume=True, extra=None, reveal=None, object_type='password',
              access=None):
@@ -196,6 +229,8 @@ def disclose(request, password, *, description, channel, field='password',
     """
     from . import permissions
     from .permissions import ApprovalAlreadyUsed
+    if access is None:
+        access = _classified_access(request, password, channel, field)
     if access is not None and (access.credential is None or access.credential.pk != password.pk
                                or type(access.credential) is not type(password)):
         raise ValueError('disclose(): access.credential must be the entry being disclosed')

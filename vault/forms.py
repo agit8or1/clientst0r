@@ -1,6 +1,8 @@
 """
 Vault forms
 """
+import copy
+
 from django import forms
 from django.conf import settings
 from .models import Password, PasswordBreachCheck
@@ -63,8 +65,11 @@ class PasswordForm(forms.ModelForm):
             'database_name', 'ssh_host', 'ssh_port', 'license_key',
             # Client portal access (RBAC — see vault.models for semantics)
             'client_visible', 'client_access_mode', 'client_allowed_users',
+            # Security classification (151.7): raise here, lower on the classification page.
+            'classification',
         ]
         widgets = {
+            'classification': forms.Select(attrs={'class': 'form-select'}),
             'client_visible': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'client_access_mode': forms.Select(attrs={'class': 'form-select'}),
             'client_allowed_users': forms.SelectMultiple(attrs={'class': 'form-select', 'size': '6'}),
@@ -133,6 +138,8 @@ class PasswordForm(forms.ModelForm):
             )
             self.fields['client_allowed_users'].queryset = User.objects.filter(pk__in=member_ids).order_by('username')
         self.fields['client_allowed_users'].required = False
+        # 151.7: optional; when not submitted the entry keeps its classification.
+        self.fields['classification'].required = False
         self.fields['client_visible'].required = False
 
         # If editing existing password, populate OTP secret if it exists
@@ -146,6 +153,32 @@ class PasswordForm(forms.ModelForm):
                     'Secure notes stored encrypted — leave blank to keep them, or type to replace them')
                 self.fields['plaintext_secure_notes'].help_text = (
                     'Leave blank to keep the current secure notes. Typing here replaces them.')
+
+    def clean_classification(self):
+        """151.7: this form may keep or raise the classification, never lower it
+        (lowering needs vault security administration and a confirmed identity,
+        on the entry's classification page). A classification nobody could
+        satisfy is refused."""
+        from . import classification as vc
+        current = (self.instance.classification or vc.STANDARD) if self.instance.pk else vc.STANDARD
+        if 'classification' not in self.data or not self.cleaned_data.get('classification'):
+            # Forms, imports and clients that don't send the field keep the entry's value.
+            return current
+        value = self.cleaned_data['classification']
+        if value == current:
+            return value
+        if vc.is_lowering(current, value):
+            raise forms.ValidationError(
+                'Lowering the classification is done on the entry\'s Classification page by a vault '
+                'security administrator.')
+        org_id = self.instance.organization_id or getattr(self.organization, 'pk', None)
+        probe = copy.copy(self.instance)
+        probe.organization_id = org_id
+        problems = vc.assignable(value, probe, org_id)
+        if problems:
+            raise forms.ValidationError(
+                f'{vc.classification_label(value)} cannot be used for this entry yet: ' + ' '.join(problems))
+        return value
 
     def clean(self):
         cleaned_data = super().clean()

@@ -390,6 +390,12 @@ class VaultSecuritySettings(models.Model):
                                      help_text='Open an internal ticket in this queue for new incidents '
                                                '(none = no tickets).')
     ticket_min_severity = models.CharField(max_length=10, choices=SEVERITY_CHOICES, default='high')
+    # 151.7 (ARCHITECTURE §4.2): an install with one administrator cannot meet
+    # two-person approval. Explicit only, never switched on automatically.
+    single_admin_mode = models.BooleanField(
+        default=False,
+        help_text='One administrator: Critical credentials fall back from two-person approval to one '
+                  'approval with a mandatory reason and administrator notification.')
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')
