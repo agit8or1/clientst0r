@@ -24163,16 +24163,34 @@
    "title": "Security classifications"
   },
   "151.8": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "audit/chain.py",
+    "audit/retention.py",
+    "audit/vault_fields.py",
+    "audit/views_integrity.py",
+    "templates/audit/integrity.html",
+    "audit/migrations/0006_retention_policy.py",
+    "vault/disclosure.py",
+    "vault/policy.py",
+    "vault/management/commands/vault_keys.py",
+    "core/system_warnings.py"
+   ],
+   "implementation_note": "substantial v3.17.NEXT — root-file audit key (chain_kid root:aN, HMAC-derived, separate from encryption keys; legacy kids verify; no fallback once used), first_broken_seq and per-key summary on AuditChainState, §10.2 fields on disclosure and denial rows, integrity page (vault_security_view/admin install-wide), key-unavailable and stale-check warnings, AuditRetentionPolicy capping prune_before, durable root key changes. Daily verification is the existing audit_chain scheduled task (no separate core task). Lockdown/policy/approval security events switch to require_security_audit when 151.14/151.7/151.12 land.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Lockdown, classification-policy and approval events are not yet routed through require_security_audit (their packages are unbuilt); no audit-key rotation command (a new aN key is added by hand-edited file or a later vault_keys subcommand); not run on MySQL.",
+   "reviewed": "2026-12-13 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "audit/tests_vault_audit.py::ChainKeySwitchTests",
+    "audit/tests_vault_audit.py::TamperDetectionTests",
+    "audit/tests_vault_audit.py::RetentionTests",
+    "audit/tests_vault_audit.py::VaultAuditFieldTests",
+    "audit/tests_vault_audit.py::DurableKeyChangeTests",
+    "audit/tests_vault_audit.py::IntegrityPageTests"
+   ],
+   "testing": "automated",
    "title": "Audit chain key, vault audit fields, integrity page and retention"
   },
   "151.9": {

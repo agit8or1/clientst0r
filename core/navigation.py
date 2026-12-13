@@ -351,6 +351,12 @@ def _check_members(u, ctx):
             or user_has_org_perm(u, org, 'org_invite_members'))
 
 
+def _can_view_vault_security_everywhere(u):
+    """audit.views_integrity.integrity: vault_security_view/admin install-wide (151.8)."""
+    from vault.policy_state import can_view_vault_security
+    return bool(u.is_active and can_view_vault_security(u, None))
+
+
 def _can_manage_role_dashboards(u):
     """core.dashboard_views.dashboard_role_settings: can_manage_role_defaults."""
     from core.dashboard_views import can_manage_role_defaults
@@ -1079,6 +1085,9 @@ SECTIONS = (
             keywords='activity history who'),
         Tab(_('External audit copy'), 'audit:external_copy', 'fa-file-shield', gate=_superuser,
             keywords='audit syslog siem splunk tamper append-only log shipping'),
+        Tab(_('Audit integrity'), 'audit:integrity', 'fa-link',
+            gate=_view_check(lambda u, ctx: _can_view_vault_security_everywhere(u)),
+            keywords='audit tamper chain verify hash retention vault security'),
         Tab(_('Role Dashboards'), 'core:dashboard_role_settings', 'fa-table-cells-large',
             gate=_view_check(lambda u, ctx: _can_manage_role_dashboards(u)),
             keywords='dashboard widgets landing page sidebar quick actions role defaults presets'),

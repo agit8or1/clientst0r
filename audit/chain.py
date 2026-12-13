@@ -21,7 +21,14 @@ seal, so a copy exists outside the database for installs that ship logs.
 
 Retention (``prune_before``) removes only sealed rows from the start of the
 chain, after writing them to a compressed archive; the chain then starts from
-the last removed row's MAC, so verification still covers what remains.
+the last removed row's MAC, so verification still covers what remains. The
+retention policies (audit.retention, 151.8) set how long each class of entry
+is kept at least; the first entry still inside its period stops a clean-up.
+
+Keys (151.8): when the vault root key file holds an audit key, new rows are
+sealed with a key derived from it (chain_kid "root:a1"), separate from every
+encryption key; rows sealed earlier keep the APP_MASTER_KEY-derived kid and
+still verify. Once the chain uses a root-file key it never falls back.
 
 What it does not do on its own: stop someone holding both the database and
 the key from rewriting history. The external copy (audit.shipping, 94.1)
@@ -67,20 +74,94 @@ def _kid(key):
     return hashlib.sha256(b'kid:' + key).hexdigest()[:16]
 
 
-def current_key():
+# Rows sealed with an audit key from the vault root key file (151.8, WP-11)
+# carry chain_kid "root:<kid>" (e.g. "root:a1"); rows sealed before carry the
+# 16-hex kid of the APP_MASTER_KEY-derived key and stay verifiable with it.
+ROOT_KID_PREFIX = 'root:'
+_ROOT_LABEL = b'clientst0r audit chain v2 root-file'
+
+
+class AuditKeyUnavailable(Exception):
+    """The audit chain key that must be used cannot be loaded. Sealing stops
+    (fail closed) instead of falling back to a weaker key; the message names
+    the problem, never key material."""
+
+
+def _derive_root(raw):
+    return hmac.new(raw, _ROOT_LABEL, hashlib.sha256).digest()
+
+
+def _legacy_key():
     key = _derive(getattr(settings, 'APP_MASTER_KEY', '') or settings.SECRET_KEY)
     return _kid(key), key
 
 
-def _keys():
-    """Every key a sealed row may have used: current, then previous."""
+def _root_file():
+    """The parsed vault root key file, or None in legacy mode (no file).
+    Raises vault.keystore.KeystoreError when a file exists but is unusable."""
+    from vault import keystore
+    try:
+        return keystore.load()
+    except keystore.RootKeyMissing:
+        return None
+
+
+def root_key_in_use():
+    """True once any entry was sealed with a root-file audit key."""
+    from .models import AuditChainState
+    state = AuditChainState.objects.filter(pk=1).only('root_key_required').first()
+    return bool(state and state.root_key_required)
+
+
+def current_key():
+    """(chain_kid, key) for new seals: the newest active audit key of the
+    vault root key file when it has one, else the APP_MASTER_KEY-derived key.
+
+    Fails closed (AuditKeyUnavailable) when a root key file exists but cannot
+    be used, or when the chain already uses a root-file key and the file (or
+    its audit key) is gone: never a silent fall back to the weaker key."""
+    from vault import keystore
+    try:
+        f = _root_file()
+        active = [e for e in f.audit_keys if e['status'] == 'active'] if f is not None else []
+    except keystore.KeystoreError as e:
+        raise AuditKeyUnavailable(f'the audit chain key cannot be loaded: {e}') from None
+    if active:
+        return ROOT_KID_PREFIX + active[-1]['kid'], _derive_root(active[-1]['key'])
+    if root_key_in_use():
+        raise AuditKeyUnavailable('the audit chain is sealed with an audit key from the vault root key file, '
+                                  'which is no longer available' + ('' if f is None else ' in that file'))
+    return _legacy_key()
+
+
+def _keys(problems_out=None):
+    """Every key a sealed row may have used: the root-file audit keys (any
+    status), then the APP_MASTER_KEY-derived current and previous keys. A root
+    key file that cannot be loaded is reported through ``problems_out``."""
     out = {}
+    from vault import keystore
+    try:
+        f = _root_file()
+        for e in (f.audit_keys if f is not None else []):
+            out[ROOT_KID_PREFIX + e['kid']] = _derive_root(e['key'])
+    except keystore.KeystoreError as e:
+        if problems_out is not None:
+            problems_out.append(str(e))
     for secret in (getattr(settings, 'APP_MASTER_KEY', ''), getattr(settings, 'APP_MASTER_KEY_PREVIOUS', ''),
                    settings.SECRET_KEY):
         key = _derive(secret)
         if key:
             out.setdefault(_kid(key), key)
     return out
+
+
+def key_source(kid):
+    """Human label for a chain_kid (never key material)."""
+    if not kid:
+        return 'not sealed yet'
+    if kid.startswith(ROOT_KID_PREFIX):
+        return f'vault root key file, audit key {kid[len(ROOT_KID_PREFIX):]}'
+    return 'install key (APP_MASTER_KEY)'
 
 
 # ---------------------------------------------------------------------------
@@ -111,7 +192,8 @@ def seal(batch=SEAL_BATCH):
 
     Safe to run from several processes: the state row is advanced with a
     compare-and-set on head_seq, so a second sealer that read the same head
-    rolls back instead of forking the chain."""
+    rolls back instead of forking the chain. Raises AuditKeyUnavailable (and
+    seals nothing) when the key it must use cannot be loaded."""
     from .models import AuditChainState, AuditLog
     kid, key = current_key()
     total = 0
@@ -132,8 +214,9 @@ def seal(batch=SEAL_BATCH):
                 prev = row.chain_mac
             AuditLog.objects.bulk_update(rows, ['chain_seq', 'chain_mac', 'chain_kid'])
             now = timezone.now()
+            extra = {'root_key_required': True} if kid.startswith(ROOT_KID_PREFIX) else {}
             moved = AuditChainState.objects.filter(pk=state.pk, head_seq=state.head_seq).update(
-                head_seq=seq, head_mac=prev, sealed_at=now)
+                head_seq=seq, head_mac=prev, sealed_at=now, **extra)
             if not moved:
                 transaction.set_rollback(True)
                 logger.warning('audit chain: another sealer advanced the head; stopping this run')
@@ -150,11 +233,29 @@ def seal(batch=SEAL_BATCH):
 # ---------------------------------------------------------------------------
 
 def verify(record=True, max_problems=20):
-    """Walk the chain from its base to its head. Returns (ok, problems)."""
+    """Walk the chain from its base to its head. Returns (ok, problems).
+
+    Records the result on AuditChainState: when, ok, the problems, the first
+    broken sequence number (``first_broken_seq``) and a summary (entries
+    checked, per key). An entry whose key cannot be loaded fails the check:
+    what cannot be verified is never reported as verified."""
+    import time
     from .models import AuditChainState, AuditLog
+    started = time.monotonic()
     state = AuditChainState.get()
-    keys = _keys()
+    key_problems = []
+    keys = _keys(key_problems)
     problems = []
+    first_broken = None
+    per_kid = {}
+    checked = 0
+
+    def broken(seq, text):
+        nonlocal first_broken
+        problems.append(text)
+        if seq is not None and (first_broken is None or seq < first_broken):
+            first_broken = seq
+
     expected, prev = state.base_seq, state.base_mac
     last_mac = prev
     qs = (AuditLog.objects.filter(chain_seq__isnull=False).order_by('chain_seq')
@@ -166,30 +267,45 @@ def verify(record=True, max_problems=20):
         if len(problems) >= max_problems:
             break
         max_pk = max(max_pk, row.pk)
+        checked += 1
+        per_kid[row.chain_kid or ''] = per_kid.get(row.chain_kid or '', 0) + 1
         if row.chain_seq <= state.base_seq:
-            problems.append(f'entry #{row.chain_seq} is older than the start of the chain')
+            broken(row.chain_seq, f'entry #{row.chain_seq} is older than the start of the chain')
             continue
         if row.chain_seq != expected + 1:
-            problems.append(f'entries #{expected + 1}–#{row.chain_seq - 1} are missing')
+            broken(expected + 1, f'entries #{expected + 1}–#{row.chain_seq - 1} are missing')
         key = keys.get(row.chain_kid)
         if key is None:
-            problems.append(f'entry #{row.chain_seq} was sealed with an unknown key ({row.chain_kid or "none"})')
+            if (row.chain_kid or '').startswith(ROOT_KID_PREFIX):
+                why = '; '.join(key_problems) or 'it is not in the vault root key file'
+                broken(row.chain_seq, f'entry #{row.chain_seq} was sealed with {key_source(row.chain_kid)}, '
+                                      f'which cannot be loaded ({why[:300]})')
+            else:
+                broken(row.chain_seq, f'entry #{row.chain_seq} was sealed with an unknown key '
+                                      f'({row.chain_kid or "none"})')
         elif not hmac.compare_digest(_mac(key, prev, row), row.chain_mac):
-            problems.append(f'entry #{row.chain_seq} (id {row.pk}) does not match its seal: changed, '
-                            'or the entry before it was removed')
+            broken(row.chain_seq, f'entry #{row.chain_seq} (id {row.pk}) does not match its seal: changed, '
+                                  'or the entry before it was removed')
         expected, prev, last_mac = row.chain_seq, row.chain_mac, row.chain_mac
     if len(problems) < max_problems:
         if expected != state.head_seq or (state.head_seq and last_mac != state.head_mac):
-            problems.append(f'the chain ends at #{expected} but the recorded head is #{state.head_seq}: '
-                            'the newest sealed entries were removed or changed')
-        inserted = AuditLog.objects.filter(chain_seq__isnull=True, pk__lt=max_pk).count()
-        if inserted:
-            problems.append(f'{inserted} unsealed entr{"y sits" if inserted == 1 else "ies sit"} among sealed '
-                            'history (added after the fact)')
+            broken(expected + 1, f'the chain ends at #{expected} but the recorded head is #{state.head_seq}: '
+                                 'the newest sealed entries were removed or changed')
+        inserted = AuditLog.objects.filter(chain_seq__isnull=True, pk__lt=max_pk)
+        count = inserted.count()
+        if count:
+            first_pk = inserted.order_by('pk').values_list('pk', flat=True).first()
+            after = (AuditLog.objects.filter(chain_seq__isnull=False, pk__gt=first_pk).order_by('pk')
+                     .values_list('chain_seq', flat=True).first())
+            broken(after, f'{count} unsealed entr{"y sits" if count == 1 else "ies sit"} among sealed '
+                          'history (added after the fact)')
     ok = not problems
     if record:
+        summary = {'checked': checked, 'kids': per_kid, 'base_seq': state.base_seq, 'head_seq': state.head_seq,
+                   'seconds': round(time.monotonic() - started, 3)}
         AuditChainState.objects.filter(pk=state.pk).update(
-            verified_at=timezone.now(), verify_ok=ok, verify_detail='\n'.join(problems)[:5000])
+            verified_at=timezone.now(), verify_ok=ok, verify_detail='\n'.join(problems)[:5000],
+            first_broken_seq=first_broken, verify_summary=summary)
     if not ok:
         logger.error('audit chain verification failed: %s', '; '.join(problems[:5]))
     return ok, problems
@@ -199,7 +315,13 @@ def tick():
     """Scheduler entry: seal, copy to the external destinations, and
     verify once a day."""
     from .models import AuditChainState
-    sealed = seal()
+    try:
+        sealed = seal()
+    except AuditKeyUnavailable as e:
+        # Nothing is sealed with a weaker key; the copy and the daily check
+        # still run on what is sealed, and a system warning names the problem.
+        logger.error('audit chain: sealing stopped: %s', e)
+        sealed = 0
     try:
         from . import shipping
         shipping.tick()
@@ -261,7 +383,10 @@ def prune_before(cutoff):
     stays verifiable from its new base. Refuses when the chain does not
     verify: a clean-up must not erase the evidence of tampering."""
     from .models import AuditChainState, AuditLog
-    seal()
+    try:
+        seal()
+    except AuditKeyUnavailable as e:
+        raise PruneRefused(f'Nothing was deleted: new entries cannot be sealed ({e}).') from None
     ok, problems = verify()
     if not ok:
         raise PruneRefused('The audit log does not verify, so nothing was deleted: ' + problems[0])
@@ -269,6 +394,16 @@ def prune_before(cutoff):
     first_kept = (AuditLog.objects.filter(chain_seq__isnull=False, timestamp__gte=cutoff)
                   .order_by('chain_seq').values_list('chain_seq', flat=True).first())
     last_removed = (first_kept - 1) if first_kept is not None else state.head_seq
+    # Not past the first entry its retention policy still keeps (151.8): the
+    # chain is removed oldest-first, so that entry stops the clean-up.
+    from . import retention
+    try:
+        protected = retention.first_protected_seq(state.base_seq)
+    except Exception as e:  # noqa: BLE001 - a policy that cannot be read deletes nothing
+        logger.error('audit prune: retention policies could not be read (%s)', type(e).__name__)
+        raise PruneRefused('Nothing was deleted: the audit retention policies could not be read.') from None
+    if protected is not None and protected - 1 < last_removed:
+        last_removed = protected - 1
     # Not before every enabled external copy has these entries (94.1).
     from .shipping import min_shipped_seq
     shipped = min_shipped_seq()
@@ -311,3 +446,49 @@ def _delete_and_record(doomed, state, last_removed, boundary, path, cutoff):
                                   'last_seq': last_removed, 'deleted': deleted, 'archive': path.name,
                                   'cutoff': cutoff.isoformat()})
     return deleted
+
+
+# ---------------------------------------------------------------------------
+# Warnings (151.8)
+# ---------------------------------------------------------------------------
+
+VERIFY_STALE = timedelta(hours=48)
+
+
+def system_warnings():
+    """Entries for core.system_warnings: the chain cannot be sealed with the
+    key it must use, or it has not been verified for two days (a check that
+    did not run is not a check that passed). The failed-check warning itself
+    is core.system_warnings._warnings_from_audit_chain."""
+    from .models import AuditChainState
+    out = []
+    now = timezone.now()
+    try:
+        current_key()
+    except AuditKeyUnavailable as e:
+        out.append({
+            'id': 'audit_chain_key_unavailable', 'severity': 'critical', 'category': 'audit_chain',
+            'title': 'New audit log entries cannot be sealed',
+            'detail': (str(e)[:240] + '. Entries are still written but not sealed into the tamper-evident chain '
+                       'until the key is available again (python manage.py vault_keys status).'),
+            'action_url': '', 'action_label': '', 'source_date': now,
+        })
+    state = AuditChainState.objects.filter(pk=1).first()
+    if state and state.head_seq and (state.verified_at is None or now - state.verified_at >= VERIFY_STALE):
+        out.append({
+            'id': f'audit_chain_unverified:{now:%Y%m%d}', 'severity': 'high', 'category': 'audit_chain',
+            'title': 'The audit log has not been checked for tampering recently',
+            'detail': ('Last check: ' + (f'{state.verified_at:%Y-%m-%d %H:%M} UTC' if state.verified_at else 'never')
+                       + '. The scheduler task "Audit Log Seal and Tamper Check" verifies it daily; check that it '
+                         'runs, or run python manage.py audit_chain verify.'),
+            'action_url': _integrity_url(), 'action_label': 'Audit integrity', 'source_date': now,
+        })
+    return out
+
+
+def _integrity_url():
+    try:
+        from django.urls import reverse
+        return reverse('audit:integrity')
+    except Exception:  # noqa: BLE001
+        return ''

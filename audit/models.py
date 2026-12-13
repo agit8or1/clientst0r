@@ -171,6 +171,13 @@ class AuditChainState(models.Model):
     verified_at = models.DateTimeField(null=True, blank=True)
     verify_ok = models.BooleanField(null=True)
     verify_detail = models.TextField(blank=True)
+    # 151.8 (WP-11): the first sequence number the last check found broken,
+    # what it checked (entries, per key), and whether the chain has started
+    # using an audit key from the vault root key file (then sealing never
+    # falls back to the APP_MASTER_KEY-derived key).
+    first_broken_seq = models.BigIntegerField(null=True, blank=True)
+    verify_summary = models.JSONField(default=dict, blank=True)
+    root_key_required = models.BooleanField(default=False)
 
     class Meta:
         db_table = 'audit_chain_state'
@@ -226,3 +233,25 @@ class AuditShipTarget(models.Model):
     @property
     def destination(self):
         return f'{self.host}:{self.port}' if self.kind == self.SYSLOG else self.url
+
+
+class AuditRetentionPolicy(models.Model):
+    """How long one class of audit entry is kept at least (roadmap 151.8).
+
+    A retention clean-up (audit.chain.prune_before, from Maintenance or
+    ``manage.py audit_chain prune``) removes entries oldest-first and stops at
+    the first entry still inside its class's period, so the chain keeps
+    verifying. Classes and defaults are in audit.retention.CLASSES; a class
+    without a row uses its default."""
+    action_class = models.CharField(max_length=40, unique=True)
+    keep_days = models.PositiveIntegerField()
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'audit_retention_policies'
+        ordering = ['action_class']
+
+    def __str__(self):
+        return f'{self.action_class}: {self.keep_days} days'

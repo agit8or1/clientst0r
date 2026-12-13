@@ -107,19 +107,29 @@ def _write_audit(**fields):
 
 
 def record_disclosure(request, password, *, action='reveal', description, channel,
-                      field='password', extra=None, object_type='password'):
+                      field='password', extra=None, object_type='password', access=None, decision=None):
     """Write the audit row for disclosing `password`'s `field` or raise.
 
     Runs in its own savepoint so a failed write cannot leave the caller's
     transaction broken, and is logged to ``audit.degraded`` (never with the
     secret) so administrators see the audit subsystem failing.
+
+    The row carries the 151.8 fields (audit.vault_fields: channel, action,
+    record_uuid, classification, auth_method, device_id, ticket_id, reason,
+    result, correlation_id, policy_generation, approval_id); `extra` is
+    added last and keeps the keys callers already record.
     """
     user = request.user
-    data = {'field': field, 'channel': channel}
-    if extra:
-        data.update(extra)
     try:
         with transaction.atomic():
+            from audit.vault_fields import find_spent_approval, vault_audit_fields
+            data = vault_audit_fields(
+                request, password, action=(getattr(access, 'action', None) or action), channel=channel,
+                access=access, decision=decision, result='allowed',
+                approval_id=find_spent_approval(password, user, decision))
+            data.update({'field': field, 'channel': channel})
+            if extra:
+                data.update(extra)
             return _write_audit(
                 request=request,
                 organization=password.organization,
@@ -258,7 +268,8 @@ def disclose(request, password, *, description, channel, field='password',
                         reason=step_up_denial_message(request), requirements=('fresh_auth',),
                         policy=decision.policy, status=403))
             record_disclosure(request, password, action=action, description=description,
-                              channel=channel, field=field, extra=extra, object_type=object_type)
+                              channel=channel, field=field, extra=extra, object_type=object_type,
+                              access=access, decision=decision)
             if reveal is None:
                 return None
             try:
