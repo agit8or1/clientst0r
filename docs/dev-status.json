@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.895",
+      "last_activity_version": "3.17.896",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1709,7 +1709,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.895",
+  "reference_version": "3.17.896",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -5,6 +5,40 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.896] - 2026-12-13
+
+### Upgrade notes
+- **If you ever used the Bitwarden import,** run `python manage.py vault_reencrypt_bitwarden_imports` after updating. It is a dry run that prints counts only. Run it again with `--apply` to move secrets left in plain text by earlier imports into encrypted storage. Each entry is checked before its plain-text copy is removed. Entries from an import that used no folder and no custom fields can be selected with `--created-by` or a date window.
+- **OPTIONAL AI no longer compares text with stored vault passwords.** Credential-shaped text (private keys, API keys, tokens, "password: ...") is still redacted or refused. A password pasted into a ticket without such wording is no longer removed before it reaches the AI provider.
+
+### Critical security
+- **Personal vault entries are visible only to their owner.** This applies to every view and API, including lists, detail pages, reveal and TOTP, Global View, pickers, KPIs, dashboard panels, network-device credential links, the administrator data export and expiry e-mails, which now go to the owner only. Superusers do not see other people's personal entries either. (51.147)
+- **Bitwarden imports store secrets encrypted.** Item notes, card numbers, security codes, cardholder and expiry details, identity data and hidden custom fields now go into the entry's encrypted secure notes instead of plain-text columns. See the upgrade note for earlier imports. (51.146)
+- **OPTIONAL AI features no longer decrypt vault entries** to compare outgoing text with stored passwords or license keys. AI responses, refusals and redaction counts no longer depend on what is stored in the vault. Vault data is kept out of AI requests by allowlisted prompt builders. (51.145)
+
+### Fixed
+- The REST API no longer moves a vault entry to another customer. A password update with a different `organization` is refused with a clear error; other edits are unchanged. (51.148)
+- Secret scanning finds secrets again:
+  - The Gitleaks configuration defined no detection rules, so every scan reported no leaks; it now extends the built-in rule set.
+  - The ignore entries Gitleaks rejected as invalid are replaced by fingerprints of individually reviewed findings, and the whole-file allowlist is gone. (51.115)
+- Editing an equipment model in the hardware catalog no longer fails with a server error. (51.100)
+- AI floor plan generation (OPTIONAL AI) works again:
+  - It files its records under the location's customer, or the selected customer for a shared location.
+  - Generating again keeps the earlier drawing as a version and never overwrites an unrelated diagram.
+  - In Global View a shared location is refused before anything is written. (51.101)
+- Autotask ticket statuses are mapped correctly. Statuses such as In Progress and Waiting Customer were previously reported wrongly. A status now comes from the connection's own mapping, then the instance's status labels, then Autotask's defaults. Anything else is shown as a new, open ticket and logged once. (51.102)
+- Hardening found by the scanner review:
+  - Office document XML is parsed with defusedxml, and the hardware catalog import names its safe YAML loader.
+  - Permission registry checks no longer rely on `assert`.
+  - The SLA recompute page and the Threat & Exposure scope selector only navigate to same-site addresses. (51.117)
+
+### Changed
+- Scanner exceptions were rechecked against the current code with Bandit, Ruff, Semgrep, Trivy and Gitleaks. Obsolete entries were removed and counts matched to the actual findings. `docs/security/SCANNER_EXCEPTIONS.md` lists every accepted exception with its reason, owner and expiry. (51.116)
+- Static-analysis cleanup: no undefined names or duplicate dictionary keys remain in production code. (51.103)
+- GitHub Actions updated to their latest minor releases (CodeQL 4.39.5, setup-node 7.2.0, harden-runner 2.24.0), still pinned to full commit SHAs. (51.140)
+- The hash-locked dependency file was regenerated within the existing ranges. Only filelock moves (4.5.0 → 4.5.2), and pip-audit and OSV-Scanner report no known vulnerabilities. (51.140)
+- The container stays on Python 3.12. The 3.13 base image is a planned item until a 3.13 build and test run can be verified. (51.141)
+
 ## [3.17.895] - 2026-12-12
 
 ### Upgrade notes
