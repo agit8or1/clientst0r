@@ -342,7 +342,8 @@ class SchedulerTests(_Base):
         settings_on(intel_news_enabled=True)
         out = StringIO()
         call_command('threat_intel_feeds', '--kind', 'news', stdout=out)
-        self.assertIn('no work is registered for ti_feeds_news', out.getvalue())
+        # 119.8 registered the news runner: it runs (no source is enabled, so nothing is fetched).
+        self.assertIn('0 source(s) fetched', out.getvalue())
         set_system(threat_exposure_enabled=False)
         out = StringIO()
         call_command('threat_intel_retention', stdout=out)

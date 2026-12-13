@@ -31,3 +31,5 @@ class ThreatExposureConfig(AppConfig):
         register_core_feeds()
         # 119.7: ecosystem, vendor and CERT feed fetchers, lifecycle and supersedence stores.
         from .feeds.ecosystem import register as register_ecosystem_feeds; register_ecosystem_feeds()  # noqa: E702
+        # 119.8: news RSS / Atom and TAXII fetchers, the news store, the non-CVE step of the advisory sink.
+        from .feeds.rss import register as register_news_feeds; register_news_feeds()  # noqa: E702

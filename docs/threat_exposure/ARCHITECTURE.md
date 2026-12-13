@@ -1464,3 +1464,85 @@ Tests: `threat_exposure/tests/test_ti_feeds_ecosystem.py` (fixture tests with ha
 tested. Not done: OpenPGP signature and `.sha256` checks of CSAF documents (no new dependency), per-record
 licence storage for OSV (no field; the source's licence note covers it), vendor prioritisation by customer
 inventory (8.17, needs 119.5), more built-in vendor PSIRT definitions.
+## 29. Security newsfeeds, TAXII and non-CVE threats (119.8)
+
+Code: `threat_exposure/feeds/rss.py` (news fetcher, news store, registration, task runner),
+`threat_exposure/feeds/taxii.py` (TAXII 2.1 client, STIX mapping, the advisory sink wrapper),
+`threat_exposure/intel/threats_noncve.py` (categories, non-CVE threat facts, name merge, news-cluster threats),
+`threat_exposure/intel/sanitize.py` (HTML and URL sanitising). No migration: the 119.2 `NewsItem` and `Threat`
+tables carry everything. Tests: `threat_exposure/tests/test_ti_news.py` (fixtures in `tests/fixtures/ti/b4/`).
+
+### 29.1 News ingestion
+
+`NewsRssConnector` (one per built-in news source in `sources/builtin.py`, plus `news_rss` for custom sources, kinds
+news / custom) makes one conditional GET per run through the 119.4 client (RSS / Atom / XML content types, at most
+4 MB) and does not call again inside the feed's `<ttl>` (kept in the checkpoint with the fetch time). RSS 2.0,
+RSS 1.0 (RDF) and Atom are parsed with defusedxml (no DTD, entities or external references), at most 200 items.
+Per item it keeps metadata only: headline (sanitized text), the feed's excerpt (`description` / Atom `summary`;
+`content:encoded` and Atom `content` are never read) as sanitized text of at most 500 characters, publication and
+update times (absurd dates left empty), the link (http(s) only, tracking parameters removed), categories, CVE ids
+found locally and the threat categories as tags. An item without a headline or an http(s) link is skipped and
+counted as failed; a hostile or malformed feed fails the run visibly and keeps the stored rows.
+
+### 29.2 Sanitising (`intel/sanitize.py`)
+
+The input is truncated (256 KB), tokenised with the standard library parser and rebuilt from tokens, so no input
+markup passes through. `sanitize_html` keeps a small tag allowlist, links with http(s) targets only (rel
+`noopener noreferrer nofollow`), drops every other attribute, removes scripts, styles, frames, forms, objects,
+SVG / MathML with their content, and removes images altogether (no tracking pixels or remote resources); unclosed
+tags are closed and nesting capped. `to_text` (what news summaries store) strips everything, decodes entities once
+and strips again when a feed double-escapes markup. `safe_url` refuses non-http(s), relative, credentialed or
+malformed URLs and drops tracking parameters; `canonical_url` is the duplicate-detection form.
+
+### 29.3 News store, deduplication and clustering (`store_news`, the `news` sink)
+
+Unique (source, guid): a replayed or repeated item is unchanged, a changed headline / excerpt / time updates the
+row. Every story gets a `cluster_key`: its first CVE (`cve:CVE-…`), else the cluster of a stored story with the
+same canonical link, else that of a story from another source in the last 72 hours sharing at least 60 % of its
+significant headline words, else its own link hash. Duplicate stories share the key; news feeds no score, so a
+story told twice never adds risk (spec 13 / 15.22). A story naming a CVE whose threat exists is linked to it;
+news never creates a CVE threat, and `link_pending_news` (registered with `intel.on_material_change`) links
+stories of the last 30 days once their CVE threat is created. The sink re-validates every record (URL, headline,
+CVE ids). Queries per call are bounded: the batch's existing rows, the CVE threats it names, at most 500 recent
+cluster candidates.
+
+### 29.4 Non-CVE threats (`intel/threats_noncve.py`)
+
+`classify` is a deterministic keyword classifier (word boundaries, first matching rule sets the kind among the
+`Threat.kind` values; every match adds a tag; industries and regions from fixed lists); no AI. Two writers:
+
+- **News clusters.** A cluster without a CVE that at least two sources report and that `classify` puts in a
+  category becomes one `TI-<uuid>` threat (alias `news-cluster:<key>`, no severity: unknown is not low); all its
+  stories link to it. One outlet alone never creates a threat.
+- **TAXII / STIX.** Records go through `intel.store.ingest` as advisories without a CVE (one advisory store,
+  revisions and the 119.9 alias dedup apply); `apply_records` then sets the threat's kind, industries, regions and
+  a `name:<normalised>` alias, and merges TI threats with the same name alias into the oldest one
+  (`merge.merge_threat`; the duplicate stays with `merged_into`). CVE threats are never touched.
+
+`taxii.ensure_advisory_sink()` wraps whatever `advisory` sink is registered (the plain 119.9 ingest by default, or
+the one 119.6 / 119.7 registered) so `apply_records` runs after the store; it is idempotent and also called by the
+news task runner. Non-CVE threats affect no customer by themselves: their correlation is 119.10.
+
+### 29.5 TAXII 2.1 client (`TaxiiConnector`, fetcher `taxii`)
+
+An administrator-defined source (kind `taxii`, or `checkpoint.fetcher = taxii`): a collection URL (the client
+reads `objects/`) or a static STIX bundle (`….json`), credential in headers (basic / bearer / API key). Paging:
+`limit` (1000), `added_after` and the server's `next`; at most 20 pages per run, the cursor kept when the run
+stops early; after a complete pass `added_after` is the run start minus one hour (the client does not expose
+`X-TAXII-Date-Added-Last`; replays are idempotent). Each page is at most 10 MB; wrong shapes fail the run
+visibly. Mapping: `vulnerability` with a CVE reference and reports / indicators naming CVEs → advisories for those
+CVEs; campaigns, intrusion sets, threat actors, malware families, reports and named indicators without a CVE →
+non-CVE threats (kind from the STIX type and `classify`, industries from `targets` → identity sectors, regions from
+`targets` → location); an indicator that `indicates` a threat object on the page is counted on that threat (pattern
+types noted, patterns never stored or executed); single malware samples, anonymous indicators and unusable objects
+are skipped; revoked objects are withdrawn; TLP:AMBER, AMBER+STRICT and RED (1.0 ids, 2.0 ids and marking names)
+are skipped because public intelligence is shared install-wide. Known limit: relationships are read within one
+page or bundle.
+
+### 29.6 Scheduling and switches
+
+`jobs.TI_RUNNERS['ti_feeds_news'] = feeds.rss.run_news` runs `sources.runner.run_due(kinds=('news', 'taxii'))`;
+idle while the module, "Threat intelligence" or "Security newsfeeds" (`intel_news_enabled`) is off, and every
+source stays disabled until an administrator enables it (consent to outbound traffic). No view is added: the
+newsfeed page is 119.13, the add-source form 119.6. The optional public-advisory AI summaries are not part of
+119.8.

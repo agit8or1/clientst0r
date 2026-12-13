@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://rdf.example.com/"><title>RDF feed</title><link>https://rdf.example.com/</link></channel>
+  <item rdf:about="https://rdf.example.com/a">
+    <title>Vendor pulls defective update after boot loops</title>
+    <link>https://rdf.example.com/a</link>
+    <description>The update was withdrawn.</description>
+    <dc:date>2026-12-10T12:00:00Z</dc:date>
+    <dc:subject>Patches</dc:subject>
+  </item>
+</rdf:RDF>

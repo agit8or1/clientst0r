@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+  <title>Example Security News</title>
+  <link>https://news.example.com/</link>
+  <ttl>60</ttl>
+  <item>
+    <title>Critical &lt;b&gt;ExampleVPN&lt;/b&gt; flaw CVE-2026-7001 exploited in attacks</title>
+    <link>https://news.example.com/2026/12/examplevpn-flaw/?utm_source=rss&amp;utm_medium=feed&amp;id=7</link>
+    <guid isPermaLink="false">news-7001</guid>
+    <pubDate>Fri, 11 Dec 2026 09:30:00 GMT</pubDate>
+    <category>Vulnerabilities</category>
+    <description><![CDATA[<p>Attackers exploit <a href="javascript:alert(1)">CVE-2026-7001</a> in ExampleVPN gateways.</p><script>alert('x')</script><style>p{color:red}</style><img src="https://tracker.example.net/pixel.gif" width="1" height="1"> Patch now.]]></description>
+    <content:encoded><![CDATA[<p>FULL ARTICLE BODY THAT MUST NEVER BE STORED. Lorem ipsum dolor sit amet.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>LockBit ransomware campaign hits hospitals in Germany</title>
+    <link>https://news.example.com/2026/12/lockbit-hospitals/</link>
+    <guid>https://news.example.com/2026/12/lockbit-hospitals/</guid>
+    <pubDate>Fri, 11 Dec 2026 08:00:00 GMT</pubDate>
+    <description>A ransomware gang is targeting healthcare providers across Europe.</description>
+  </item>
+  <item>
+    <title>Phishing lure abuses calendar invites</title>
+    <link>javascript:alert(document.cookie)</link>
+    <guid>bad-link</guid>
+    <description>Should be skipped: no http(s) link.</description>
+  </item>
+  <item>
+    <title></title>
+    <link>https://news.example.com/no-title/</link>
+    <description>Should be skipped: no headline.</description>
+  </item>
+  <item>
+    <title>Critical ExampleVPN flaw CVE-2026-7001 exploited in attacks</title>
+    <link>https://news.example.com/2026/12/examplevpn-flaw/</link>
+    <guid isPermaLink="false">news-7001</guid>
+    <description>Duplicate guid in the same feed.</description>
+  </item>
+</channel>
+</rss>
