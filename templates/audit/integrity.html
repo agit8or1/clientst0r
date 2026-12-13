@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Integrity - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="row">
+<div class="col-12 col-xl-10">
+
+<h4 class="mb-3"><i class="fas fa-link"></i> Audit log integrity</h4>
+<p class="text-body-secondary">
+    Every audit log entry is sealed into a keyed hash chain a few minutes after it is written. A changed, removed or
+    inserted entry no longer matches the chain. This shows tampering by someone who can change the database; someone
+    who controls this server <em>and</em> its audit key could rewrite the chain, which is why the
+    <a href="{% url 'audit:external_copy' %}">external copy</a> keeps a second record outside it. The log is not
+    immutable.
+</p>
+
+<div class="card mb-3">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <strong>Last verification</strong>
+        {% if can_admin %}
+        <form method="post" class="m-0">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-primary" name="action" value="verify">
+                <i class="fas fa-rotate"></i> Verify now</button>
+        </form>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if state.verified_at is None %}
+            <span class="badge text-bg-secondary">Not verified yet</span>
+            <span class="small text-body-secondary">The scheduler checks the whole chain once a day.</span>
+        {% elif state.verify_ok %}
+            <span class="badge text-bg-success">Verifies</span>
+            <span class="small">{{ state.verified_at|date:"Y-m-d H:i" }} ({{ state.verified_at|timesince }} ago)</span>
+        {% else %}
+            <span class="badge text-bg-danger">Does not verify</span>
+            <span class="small">{{ state.verified_at|date:"Y-m-d H:i" }} ({{ state.verified_at|timesince }} ago)</span>
+            {% if state.first_broken_seq %}<div class="mt-2" role="alert"><strong>First broken entry: #{{ state.first_broken_seq }}</strong></div>{% endif %}
+            <ul class="small text-danger mt-2 mb-0">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
+        {% endif %}
+        <dl class="row small mt-3 mb-0">
+            <dt class="col-sm-4">Chain</dt>
+            <dd class="col-sm-8">entries #{{ state.base_seq|add:1 }}–#{{ state.head_seq }}{% if state.base_seq %} (older entries were archived by a retention clean-up; the chain starts from the last removed entry's seal){% endif %}</dd>
+            <dt class="col-sm-4">Waiting to be sealed</dt>
+            <dd class="col-sm-8">{{ unsealed }}</dd>
+            <dt class="col-sm-4">New entries are sealed with</dt>
+            <dd class="col-sm-8">
+                {% if key_problem %}<span class="text-danger" role="alert"><i class="fas fa-triangle-exclamation"></i> {{ key_problem }}</span>
+                {% else %}{{ key_label }}{% endif %}
+            </dd>
+            {% if kids %}
+            <dt class="col-sm-4">Checked last time</dt>
+            <dd class="col-sm-8">
+                {% for k in kids %}<div>{{ k.count }} entr{{ k.count|pluralize:"y,ies" }} sealed with {{ k.label }}</div>{% endfor %}
+            </dd>
+            {% endif %}
+            <dt class="col-sm-4">External copies</dt>
+            <dd class="col-sm-8">
+                {% for t in targets %}<div>{{ t.name }}: through #{{ t.shipped_through_seq }}</div>
+                {% empty %}None enabled (<a href="{% url 'audit:external_copy' %}">set one up</a>){% endfor %}
+            </dd>
+        </dl>
+        <p class="small text-body-secondary mt-3 mb-0">
+            Entries sealed before the vault root key file held an audit key keep the install key
+            (APP_MASTER_KEY) and still verify with it.{% if root_in_use %} This chain now uses the root key file's
+            audit key and never falls back to the install key: if that key cannot be loaded, sealing stops and a
+            system warning is raised.{% endif %}
+        </p>
+    </div>
+</div>
+
+<div class="card mb-3" id="retention">
+    <div class="card-header"><strong>Retention</strong></div>
+    <div class="card-body">
+        <p class="small text-body-secondary">
+            How long each kind of entry is kept at least. A clean-up (Maintenance, or
+            <code>manage.py audit_chain prune</code>) archives and removes entries oldest-first and stops at the first
+            entry still inside its period, so the chain keeps verifying. Nothing is removed automatically.
+        </p>
+        {% if can_admin %}
+        <form method="post">{% csrf_token %}
+            <input type="hidden" name="action" value="retention">
+            {% for r in retention_rows %}
+            <div class="row g-2 align-items-center mb-2">
+                <div class="col-sm-6">
+                    <label class="form-label mb-0" for="days_{{ r.key }}"><strong>{{ r.label }}</strong></label>
+                    <div class="small text-body-secondary">{{ r.description }}. Default {{ r.default }} days.
+                        {% if r.updated_by %}Set by {{ r.updated_by.get_username }} {{ r.updated_at|timesince }} ago.{% endif %}</div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="input-group input-group-sm">
+                        <input class="form-control" type="number" id="days_{{ r.key }}" name="days_{{ r.key }}"
+                               value="{{ r.days }}" min="{{ min_days }}" max="{{ max_days }}" required>
+                        <span class="input-group-text">days</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            <details class="small mb-2">
+                <summary>Shortening a period? Confirm your identity</summary>
+                <div class="row g-2 mt-1">
+                    <div class="col-sm-5"><input class="form-control form-control-sm" type="password" name="password"
+                        autocomplete="current-password" placeholder="Your password" aria-label="Your password"></div>
+                    <div class="col-sm-4"><input class="form-control form-control-sm" type="text" name="otp"
+                        inputmode="numeric" autocomplete="one-time-code" placeholder="Authenticator code"
+                        aria-label="Authenticator code"></div>
+                </div>
+            </details>
+            <button class="btn btn-sm btn-primary">Save retention</button>
+        </form>
+        {% else %}
+        <ul class="mb-0">{% for r in retention_rows %}<li>{{ r.label }}: {{ r.days }} days</li>{% endfor %}</ul>
+        {% endif %}
+    </div>
+</div>
+
+</div>
+</div>
+{% endblock %}

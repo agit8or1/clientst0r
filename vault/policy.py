@@ -528,6 +528,17 @@ def _decide(req: AccessRequest) -> Decision:
 DENIAL_AUDIT_WINDOW = 60  # seconds: one row per actor, entry and code per window
 
 
+def _denial_fields(req, decision):
+    """The 151.8 audit fields for a refusal (audit.vault_fields), without the
+    typed reason. Never fails the refusal."""
+    try:
+        from audit.vault_fields import vault_audit_fields
+        return vault_audit_fields(req.request, req.credential, action=req.action, channel=req.channel,
+                                  access=req, decision=decision, include_reason=False)
+    except Exception:  # noqa: BLE001
+        return {'event_class': 'vault'}
+
+
 def audit_denial(req: AccessRequest, decision: Decision):
     """Record a refused vault action (non-durable, rate-limited per actor).
 
@@ -557,7 +568,8 @@ def audit_denial(req: AccessRequest, decision: Decision):
             object_repr=(getattr(credential, 'title', '') or '')[:255],
             description=f'Vault {req.action} refused ({decision.code})',
             success=False,
-            extra_data={'channel': req.channel, 'action': req.action, 'code': decision.code,
+            extra_data={**_denial_fields(req, decision),
+                        'channel': req.channel, 'action': req.action, 'code': decision.code,
                         'status': decision.status, 'requirements': list(decision.requirements)},
         )
     except Exception:  # noqa: BLE001 - auditing a refusal never turns it into an error

@@ -28,7 +28,7 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | 7 | Emergency vault lockdown | planned | WP-03, WP-10 | |
 | 8 | Encrypt sensitive metadata | planned | WP-15 | |
 | 9 | Sharing and approvals | planned | WP-08 | |
-| 10 | Auditing and tamper detection | planned | WP-11 | hash chain already exists (audit/chain.py) |
+| 10 | Auditing and tamper detection | in progress | WP-11 | WP-11 built (dev/v-wp11, 151.8): root-file audit key, §10.2 fields, Integrity page, warnings, retention |
 | 11 | AI and integration security | planned | WP-16 | G-15 oracle is high severity: do early |
 | 12 | Vault Security dashboard | planned | WP-14 | |
 | 13 | Security setup wizard | planned | WP-17 | |
@@ -63,3 +63,17 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   approval (`approvers_required >= 2`) fails closed until WP-08 adds approver counts.
 - 2026-12-13: WP-03 (151.2) on dev/v-wp03: vault 0019 security state models (+ codex table clean-up), accounts 0081 `vault_security_view` / `vault_security_admin` (off, pending), `vault/generation.py`, `vault/counters.py`, `vault/policy_state.py` (fills WP-01's stubs: `policy_generation`, `active_lockdowns`, `active_suspension`, plus `active_lockdowns_for`, `is_locked_down`, `is_suspended`, `can_view/admin_vault_security`); concurrency verified with 8 threads on a file SQLite database (production options); MySQL pending. Note: accounts 0081 number is also used by dev/tea-118 (`0081_roletemplate_threat_intel`); the coordinator needs a merge migration and must recompute untouched built-in seed checksums after both.
 - 2026-12-13: WP-04 (151.3) on dev/v-wp04: vault/keystore.py, vault/recovery_kit.py, `vault_keys` command (init, status, export-recovery-kit/export-kit, verify-recovery-kit/verify-kit, restore-kit, rotate-root dry run first), vault 0020_keystore (depends on 0018 here; repoint to 0019 at merge), backup/off-host/snapshot exclusion. Deviations: default path `/etc/clientst0r/vault/root.key` (dedicated 0700 dir; `/etc/clientst0r` is 0755) and group-readable files are refused, not warned (owner brief: refuse looser than 0600/0700); kit AAD binds every header field, not only install id + kids; `rotate-root` here only adds a key (no data to re-wrap until WP-05a; WP-05b adds the job). Pending: Docker secret mount on a real container, MySQL. No diagnostic/support bundle exists in the code base today; `vault.keystore.is_excluded_path()` is the hook for one.
+- 2026-12-13: WP-11 (151.8) on dev/v-wp11: `audit/chain.py` seals new entries with an HMAC key derived from the root
+  key file's newest active audit key (chain_kid `root:aN`; older entries keep the APP_MASTER_KEY kid and verify;
+  `AuditChainState.root_key_required` forbids falling back once used — sealing stops, tick keeps copying/verifying, a
+  critical warning names the problem); verify records `first_broken_seq` and a per-key summary; `audit/vault_fields.py`
+  (§10.2 builder + `require_security_audit`), used by `record_disclosure` and `audit_denial` (no reason on refusals);
+  `audit/retention.py` + `AuditRetentionPolicy` (audit 0006; vault 7 years, other 30 days, floor 30) caps
+  `prune_before` at the first kept entry; `audit:integrity` page (vault_security_view/admin install-wide, Verify now,
+  retention form: shortening needs identity confirmation, durable audit, announcement); `vault_keys`
+  init/restore-kit/rotate-root write their audit row first in the same transaction and refuse when it fails.
+  Deviations: no core 0150 `vault_audit_verify` task — the existing `audit_chain` task (enabled, every 5 min) already
+  verifies daily; a second task would duplicate it, so a "not checked for 48 h" warning was added instead. No vault
+  0023 migration was needed. Retention is a minimum period, never automatic deletion (clean-ups keep the two-admin
+  approval of 94.2). `record_uuid` is `<app.model>:<pk>` until 151.6 adds record UUIDs (the builder picks those up).
+  Pending: MySQL; lockdown/policy/approval events adopting `require_security_audit` (WP-10/WP-06/WP-08).

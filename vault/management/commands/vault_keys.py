@@ -21,6 +21,7 @@ import stat
 import sys
 from pathlib import Path
 
+from django.db import transaction
 from django.core.management.base import BaseCommand, CommandError
 
 from vault import keystore, recovery_kit
@@ -41,6 +42,21 @@ def _audit(description, extra, success=True):
                      extra_data=dict(extra, source='manage.py vault_keys', os_user=_os_user()), success=success)
     except Exception as e:  # the key operation itself already happened; say so loudly
         sys.stderr.write(f'WARNING: could not write the audit log entry ({e.__class__.__name__}).\n')
+
+
+def _audit_required(description, extra):
+    """Durable record of a key change (151.8): written in the change's
+    transaction before the key file is touched; when it cannot be written the
+    change is refused (fail closed) and nothing is changed."""
+    from audit.guard import AuditUnavailable
+    from audit.vault_fields import require_security_audit
+    try:
+        require_security_audit(extra.get('event', 'vault_root_key_change'), description=description[:500],
+                               object_type='vault_root_key',
+                               extra=dict(extra, source='manage.py vault_keys', os_user=_os_user()))
+    except AuditUnavailable:
+        raise CommandError('the audit log entry for this key change could not be written, so nothing was '
+                           'changed; fix the audit log (database) and try again') from None
 
 
 class Command(BaseCommand):
@@ -131,16 +147,17 @@ class Command(BaseCommand):
                 f'this database already references root keys ({", ".join(refs)}); a new key file would not '
                 f'match them. Restore the original with: manage.py vault_keys restore-kit KIT')
         f = keystore.new_key_file()
-        keystore.write_new_file(path, f)
+        with transaction.atomic():
+            _audit_required(f'Created the vault root key file ({", ".join(f.kids())})',
+                            {'event': 'vault_root_key_init', 'kids': f.kids(), 'fingerprints': f.fingerprints(),
+                             'path': str(path)})
+            keystore.write_new_file(path, f)
         try:
             keystore.record_refs(f, created_by=_os_user())
         except Exception as e:
             self.stderr.write(self.style.WARNING(
                 f'The key file was written but the database could not record it ({e.__class__.__name__}); '
                 f'run: manage.py vault_keys status --record'))
-        _audit(f'Created the vault root key file ({", ".join(f.kids())})',
-               {'event': 'vault_root_key_init', 'kids': f.kids(), 'fingerprints': f.fingerprints(),
-                'path': str(path)})
         self.stdout.write(self.style.SUCCESS(f'Created {path} (mode 0600).'))
         self.stdout.write(f'Install id {f.install_id}')
         self._show_keys(f)
@@ -284,10 +301,12 @@ class Command(BaseCommand):
         wrong = [r.kid for r in VaultRootKeyRef.objects.exclude(status='retired') if fps.get(r.kid) != r.fingerprint]
         if wrong:
             raise CommandError('the kit does not hold the root keys this database references: ' + ', '.join(wrong))
-        keystore.write_new_file(path, opened)
+        with transaction.atomic():
+            _audit_required(f'Restored the vault root key file from a recovery kit ({", ".join(opened.kids())})',
+                            {'event': 'vault_root_key_restore', 'kids': opened.kids(), 'fingerprints': fps,
+                             'path': str(path)})
+            keystore.write_new_file(path, opened)
         keystore.record_refs(opened, created_by=_os_user())
-        _audit(f'Restored the vault root key file from a recovery kit ({", ".join(opened.kids())})',
-               {'event': 'vault_root_key_restore', 'kids': opened.kids(), 'fingerprints': fps, 'path': str(path)})
         self.stdout.write(self.style.SUCCESS(f'Restored {path} (mode 0600) with keys {", ".join(opened.kids())}.'))
         self._show_keys(opened)
 
@@ -313,11 +332,12 @@ class Command(BaseCommand):
         if keystore.container_mode():
             raise CommandError('the key file is a read-only container secret; rotate by generating a new secret '
                                'outside the container')
-        keystore.replace_file(path, planned)
+        with transaction.atomic():
+            _audit_required(f'Rotated the vault root key: new active key {new["kid"]}',
+                            {'event': 'vault_root_key_rotate', 'kids': planned.kids(),
+                             'fingerprints': planned.fingerprints(), 'new_kid': new['kid']})
+            keystore.replace_file(path, planned)
         keystore.record_refs(planned, created_by=_os_user())
-        _audit(f'Rotated the vault root key: new active key {new["kid"]}',
-               {'event': 'vault_root_key_rotate', 'kids': planned.kids(), 'fingerprints': planned.fingerprints(),
-                'new_kid': new['kid']})
         self.stdout.write(self.style.SUCCESS(f'Rotated: {new["kid"]} is the active root key '
                                              f'(fingerprint {keystore.fingerprint(new["key"])}).'))
         self.stdout.write(self.style.WARNING('Your existing recovery kit does not hold the new key. Export and '

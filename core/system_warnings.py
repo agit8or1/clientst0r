@@ -65,6 +65,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_legacy_api_keys())
     warnings.extend(_warnings_from_default_password())
     warnings.extend(_warnings_from_audit_chain())
+    warnings.extend(_warnings_from_audit_chain_key())
     warnings.extend(_warnings_from_audit_shipping())
     warnings.extend(_warnings_from_audit_writes())
     warnings.extend(_warnings_from_offhost_backup())
@@ -293,10 +294,20 @@ def _warnings_from_audit_chain():
         'category': 'audit_chain',
         'title': 'The audit log failed its tamper check',
         'detail': first[:300],
-        'action_url': _safe_reverse('audit:audit_log_list'),
-        'action_label': 'Open audit log',
+        'action_url': _safe_reverse('audit:integrity') or _safe_reverse('audit:audit_log_list'),
+        'action_label': 'Audit integrity',
         'source_date': state.verified_at,
     }]
+
+
+def _warnings_from_audit_chain_key():
+    """The audit chain key is unavailable or the chain has not been verified
+    for two days (151.8, audit.chain.system_warnings)."""
+    try:
+        from audit.chain import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
 
 
 def _warnings_from_audit_shipping():

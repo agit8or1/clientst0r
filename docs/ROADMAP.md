@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.4%** | 1069 complete, 6 substantial, 10 partial, 1 early, 45 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.5%** | 1080 of 1131 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **95.4%** | 1069 complete, 7 substantial, 10 partial, 1 early, 44 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.6%** | 1081 of 1131 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **80.0%** | 905 of 1131 features implemented, tested and without a known gap |
 
 1131 current features counted; 146 future and 3 withdrawn features are excluded (1280 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 336 | 85.6% | 86.6% | 69.9% |
+| Security | 336 | 85.9% | 86.9% | 69.9% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4659,7 +4659,7 @@ modified browser code or a compromised browser; this is documented, not hidden.
 - **151.5 REST, GraphQL, mobile and browser extension paths through the policy** *(planned)* — reveal throttles, write-class API scope for reveals, safe customer moves, audit before decryption, extension permissions without staff bypass, stronger extension token issue.
 - **151.6 Envelope encryption with per-customer and per-credential keys** *(planned)* — immutable record identifiers, per-customer key-encryption keys, per-credential data keys, AES-256-GCM bound to customer, record, field purpose and format; legacy formats stay readable, no silent downgrade.
 - **151.7 Security classifications** *(planned)* — Standard, Sensitive, Privileged and Critical with the default policy table, global and customer policies, stricter-only credential overrides, mandatory floors, single-administrator mode with warnings.
-- **151.8 Audit chain key, vault audit fields, integrity page and retention** *(planned)* — audit HMAC key from the root key file, channel, authentication method, device, ticket, reason and correlation fields, verification page and warnings, retention policies, syslog forwarding through the existing targets.
+- **151.8 Audit chain key, vault audit fields, integrity page and retention** *(partial — v3.17.NEXT: new audit entries are sealed with a key derived from the root key file's audit key (`root:a1`; earlier entries keep the install key and still verify; no fall back once in use, sealing stops and warns instead); vault disclosure and refusal rows carry channel, action, record id, classification, authentication method, device hash, ticket, truncated redacted reason, result, correlation id, policy generation and approval id (`audit/vault_fields.py`); Audit log → Integrity page (vault security permission install-wide: last check, first broken entry, per-key counts, Verify now); warnings for an unavailable chain key and a check older than two days; retention policies per class (vault 7 years, other 30 days) that stop a clean-up at the first kept entry, shortening needs identity confirmation and is announced; root key init / restore / rotate refused when their audit row cannot be written. Lockdown, policy-change and approval events adopt `require_security_audit` as 151.14, 151.7 and 151.12 land)* — audit HMAC key from the root key file, channel, authentication method, device, ticket, reason and correlation fields, verification page and warnings, retention policies, syslog forwarding through the existing targets.
 - **151.9 Background, server-use and export paths; tenant isolation matrix** *(planned)* — scheduled breach scans, collectors, imports, admin and exports through the policy; a test that fails on any direct decryption outside the allowlist; synthetic multi-customer isolation tests across every channel.
 - **151.10 Key rotation and migration jobs** *(planned)* — root, customer and credential key rotation as resumable batch jobs with verification after every write, progress, heartbeat recovery and retirement only after verification; keys are never deleted automatically.
 - **151.11 Optional hardware security keys** *(planned)* — approved authenticators by AAGUID and verified attestation, administered in the UI; enforcement per user, role, customer, classification or credential; revocation, replacement and a recovery procedure that cannot touch host-proof data. Physical-key verification pending.
