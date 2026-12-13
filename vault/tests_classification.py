@@ -146,7 +146,8 @@ class ResolutionTests(_Base):
         p = vc.resolve_policy(entry)
         self.assertFalse(p.api_allowed)
         self.assertTrue(p.mfa_required)
-        self.assertEqual(p.sources, ('default', 'global', 'customer'))
+        # The credential's override is applied (stricter-of), so it is listed as a source.
+        self.assertEqual(p.sources, ('default', 'global', 'customer', 'credential'))
 
     def test_customer_can_relax_a_non_mandatory_default(self):
         VaultClassificationPolicy.objects.create(organization=self.a, classification='privileged',

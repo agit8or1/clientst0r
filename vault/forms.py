@@ -138,6 +138,8 @@ class PasswordForm(forms.ModelForm):
             )
             self.fields['client_allowed_users'].queryset = User.objects.filter(pk__in=member_ids).order_by('username')
         self.fields['client_allowed_users'].required = False
+        # 151.7: optional; when not submitted the entry keeps its classification.
+        self.fields['classification'].required = False
         self.fields['client_visible'].required = False
 
         # If editing existing password, populate OTP secret if it exists
@@ -158,8 +160,11 @@ class PasswordForm(forms.ModelForm):
         on the entry's classification page). A classification nobody could
         satisfy is refused."""
         from . import classification as vc
-        value = self.cleaned_data.get('classification') or vc.STANDARD
-        current = self.instance.classification if self.instance.pk else vc.STANDARD
+        current = (self.instance.classification or vc.STANDARD) if self.instance.pk else vc.STANDARD
+        if 'classification' not in self.data or not self.cleaned_data.get('classification'):
+            # Forms, imports and clients that don't send the field keep the entry's value.
+            return current
+        value = self.cleaned_data['classification']
         if value == current:
             return value
         if vc.is_lowering(current, value):
