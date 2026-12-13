@@ -369,10 +369,13 @@ class RunnerTests(_Base):
     def setUp(self):
         super().setUp()
         self.stored = []
+        self._kept_sink = registry.sink_for('advisory')   # 119.6 registers the advisory store; restored below
         registry.register_sink('advisory', lambda src, recs, run: (self.stored.extend(recs) or (len(recs), 0, 0)))
 
     def tearDown(self):
         registry.unregister_sink('advisory')
+        if self._kept_sink is not None:
+            registry.register_sink('advisory', self._kept_sink)
         for key in ('src-a', 'src-b'):
             registry.unregister_fetcher(key)
         super().tearDown()
@@ -641,7 +644,7 @@ class SourcePageTests(_Base):
     def test_connection_test_rate_limited_and_audited(self):
         url = reverse('threat_exposure:ti_source_test', args=[self.src.pk])
         ok = connector.TestResult(True, 'Reached www.cisa.gov: HTTP 200', 200)
-        with mock.patch.object(connector.GenericFeedConnector, 'test_connection', return_value=ok) as tested:
+        with mock.patch.object(connector.FeedConnector, 'test_connection', return_value=ok) as tested:  # 119.6: KEV has its own fetcher
             for _i in range(12):
                 self.c.post(url)
         self.assertEqual(tested.call_count, 10)

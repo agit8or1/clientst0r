@@ -5,6 +5,7 @@
 {% page_header title="Intelligence sources" icon="fas fa-satellite-dish" %}
 {% ph_subtitle %}Public vulnerability, exploitation, lifecycle and news sources. Every source starts disabled: enabling one is your consent to that outbound traffic. Data is downloaded once and matched locally; no customer inventory is ever sent to a source.{% end_ph_subtitle %}
   <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_capabilities' %}">Capability registry</a>
+  <a class="btn btn-outline-primary" href="{% url 'threat_exposure:ti_source_add' %}">Add a custom source</a>
 {% endpage_header %}
 <div class="alert alert-secondary small" role="status">
   Scheduled downloads also need the switches in the Threat &amp; Exposure settings:
@@ -12,6 +13,7 @@
   A source whose fetcher is not built yet is listed as "No fetcher yet" and never runs.
   Requests identify as a generic <code>Clientst0r/&lt;version&gt;</code> client with no user or company details.
 </div>
+<p class="small mb-3" role="note"><strong>{{ nvd_notice }}</strong> Each source's licence and attribution are on its page.</p>
 {% if missing %}
 <form method="post" action="{% url 'threat_exposure:ti_sources_add_builtin' %}" class="mb-3">{% csrf_token %}
   <button class="btn btn-sm btn-outline-primary" type="submit">Add the {{ missing }} built-in definition{{ missing|pluralize }} (disabled)</button>
@@ -20,13 +22,14 @@
 <div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Sources ({{ enabled_count }} enabled)</h2></div>
   <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
     <caption class="visually-hidden">Intelligence sources with their state and health</caption>
-    <thead><tr><th scope="col">Source</th><th scope="col">Kind</th><th scope="col">Supplies</th><th scope="col">Health</th><th scope="col">Fetcher</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <thead><tr><th scope="col">Source</th><th scope="col">Kind</th><th scope="col">Supplies</th><th scope="col">Trust / priority</th><th scope="col">Health</th><th scope="col">Fetcher</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
     <tbody>{% for r in rows %}<tr>
       <th scope="row" class="fw-normal">{% if r.source %}<a href="{% url 'threat_exposure:ti_source' r.source.pk %}">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}
         {% if r.recommended %}<span class="ui-badge ui-badge--info">Recommended</span>{% endif %}
         {% if r.source and not r.source.is_builtin %}<span class="ui-badge ui-badge--neutral">Custom</span>{% endif %}</th>
       <td>{{ r.kind_label }}</td>
       <td>{{ r.supplies|join:", "|default:"—" }}</td>
+      <td>{% if r.source %}{{ r.source.get_trust_level_display }} / {{ r.source.priority }}{% else %}{{ r.spec.trust_level|capfirst }} / {{ r.spec.priority }}{% endif %}</td>
       <td>{% include "threat_exposure/sources/_health.html" with h=r.health %}</td>
       <td>{% if r.has_fetcher %}Registered{% else %}Not built yet{% if r.owner %} ({{ r.owner }}){% endif %}{% endif %}</td>
       <td class="text-end">{% if r.source %}

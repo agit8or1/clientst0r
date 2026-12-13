@@ -107,6 +107,25 @@ def run_source(source, *, trigger='scheduler', user=None, dry_run=False, now=Non
         source.save(update_fields=['last_attempt_at', 'consecutive_failures', 'last_error', 'rate_limited_until',
                                    'updated_at'])
         return run
+    try:
+        return _commit(source, run, result, before, now, secrets)
+    except Exception as exc:  # noqa: BLE001 - 119.6: a store failure fails the run; nothing is half-stored
+        msg = http.redact(f'store_failed: {exc.args[0] if exc.args else type(exc).__name__}', secrets)
+        log.warning('threat intel source %s could not be stored: %s', source.key, msg)
+        run.ok, run.error, run.finished_at, run.checkpoint_after = False, msg, timezone.now(), before
+        run.records_in = len(result.records)
+        run.records_new = run.records_updated = run.records_failed = 0
+        run.save()
+        source.refresh_from_db(fields=['checkpoint', 'last_success_at', 'consecutive_failures', 'rate_limited_until',
+                                       'imported_count', 'updated_count', 'failed_count'])
+        source.consecutive_failures += 1
+        source.last_error = msg
+        source.save(update_fields=['last_attempt_at', 'consecutive_failures', 'last_error', 'updated_at'])
+        return run
+
+
+def _commit(source, run, result, before, now, secrets):
+    """Store the records and advance the checkpoint in one transaction."""
     with transaction.atomic():
         new, updated, failed = (0, 0, 0) if result.not_modified else _store(source, result.records, run)
         failed += result.failed

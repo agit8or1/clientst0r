@@ -1,0 +1,17 @@
+{
+  "resultsPerPage": 1, "startIndex": 2, "totalResults": 3, "format": "NVD_CVE", "version": "2.0",
+  "timestamp": "2026-12-12T10:00:07.000",
+  "vulnerabilities": [
+    {"cve": {
+      "id": "CVE-2099-0005", "sourceIdentifier": "secure@sample.example",
+      "published": "2026-12-02T11:00:00.000", "lastModified": "2026-12-03T11:00:00.000", "vulnStatus": "Awaiting Analysis",
+      "descriptions": [{"lang": "en", "value": "A heap overflow in Sample Corp Mail Server 9.x allows remote code execution."}],
+      "metrics": {
+        "cvssMetricV40": [{"source": "secure@sample.example", "type": "Secondary", "cvssData": {"version": "4.0", "vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N", "baseScore": 9.3, "baseSeverity": "CRITICAL"}}],
+        "cvssMetricV31": [{"source": "secure@sample.example", "type": "Secondary", "cvssData": {"version": "3.1", "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "baseScore": 9.8, "baseSeverity": "CRITICAL"}}]
+      },
+      "configurations": [],
+      "references": [{"url": "https://sample.example/security/2026-12", "source": "secure@sample.example"}]
+    }}
+  ]
+}

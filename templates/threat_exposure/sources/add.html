@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Add a custom source · Intelligence sources{% endblock %}
+{% block content %}
+{% page_header title="Add a custom intelligence source" icon="fas fa-satellite-dish" %}
+{% ph_subtitle %}A self-hosted mirror or another feed in a format a registered fetcher reads. It is created disabled; it is fetched only after you enable it. Use it under the source's own licence and terms.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_sources' %}">All sources</a>
+{% endpage_header %}
+<div class="card mb-3"><div class="card-body small">
+  <p>Addresses on a private network are refused unless the host is allowed on the Intelligence sources page. Requests identify as a generic <code>Clientst0r/&lt;version&gt;</code> client.</p>
+  <form method="post" novalidate>{% csrf_token %}
+    <div class="row g-3">{% for field in form %}<div class="col-md-6">
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      {% for e in field.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}
+    </div>{% endfor %}</div>
+    {% for e in form.non_field_errors %}<div class="text-danger">{{ e }}</div>{% endfor %}
+    <button class="btn btn-sm btn-primary mt-3" type="submit">Add the source (disabled)</button>
+  </form>
+</div></div>
+{% endblock %}

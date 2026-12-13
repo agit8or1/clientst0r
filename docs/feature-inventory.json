@@ -23841,16 +23841,36 @@
    "title": "Unified technology inventory from internal records and existing integrations"
   },
   "119.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/feeds/registry.py",
+    "threat_exposure/feeds/kev.py",
+    "threat_exposure/feeds/nvd.py",
+    "threat_exposure/feeds/epss.py",
+    "threat_exposure/feeds/vulnrichment.py",
+    "threat_exposure/feeds/cvelist.py",
+    "threat_exposure/views_feeds.py",
+    "threat_exposure/urls_feeds.py",
+    "threat_exposure/views_sources.py",
+    "threat_exposure/sources/runner.py",
+    "templates/threat_exposure/sources/add.html"
+   ],
+   "implementation_note": "substantial — KEV, NVD API 2.0 (backfill + 120-day incremental windows, apiKey header, documented pacing), EPSS (daily file, known threats only), Vulnrichment (CISA ADP) and CVE List (delta log queue) fetchers registered with the 119.4 SDK and ingesting through intel.store.ingest; ti_feeds_vuln runner (run now, due, continuation); custom mirror sources, run now, trust/priority/category settings and the NVD notice on the source pages. SSVC automatable/impact and CWE not stored; no CVE List baseline import.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "readiness_gap": "Fixture tested only (no live verification of any feed); SSVC automatable / technical impact and CWE not stored; NVD notice on advisory pages waits for 119.14; not verified by hand in a browser.",
+   "reviewed": "2026-12-13 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_core_feeds.py::KevFeedTests",
+    "threat_exposure/tests/test_ti_core_feeds.py::NvdFeedTests",
+    "threat_exposure/tests/test_ti_core_feeds.py::EpssFeedTests",
+    "threat_exposure/tests/test_ti_core_feeds.py::CveListFeedTests",
+    "threat_exposure/tests/test_ti_core_feeds.py::VulnrichmentFeedTests",
+    "threat_exposure/tests/test_ti_core_feeds.py::FeedJobTests",
+    "threat_exposure/tests/test_ti_core_feeds.py::FeedPageTests"
+   ],
+   "testing": "automated",
    "title": "Intelligence source registry and core vulnerability feeds"
   },
   "119.7": {
@@ -23911,7 +23931,6 @@
    "testing": "automated",
    "title": "Advisory processing, multi-source merge and revision history"
   },
-
   "119.10": {
    "implementation": "not_started",
    "implementation_evidence": [],
