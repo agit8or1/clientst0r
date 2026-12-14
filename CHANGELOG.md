@@ -5,6 +5,20 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.899] - 2026-12-14
+
+Faster, safer updates: a maintenance page instead of errors while the database migrates, an optional rehearsal that shows the expected downtime before you apply, and a release check that keeps migrations quick.
+
+### Added
+- **Maintenance page while the database migrates (51.154).** While an update runs its database migrations, the app shows "Clientst0r is updating — back in a few minutes" (HTTP 503 with `Retry-After: 60`; the page reloads every 15 seconds), and API and JSON requests get a JSON 503 with `"code": "maintenance"`. Before, sign-ins and other saves waited 20 seconds each and failed with "database is locked". The page needs no database access and no web server or proxy changes. `/health/` keeps answering 200 (with `"maintenance": true`), so container health checks do not restart the app mid-migration. The page is only up while the migrations run; installing dependencies and collecting static files keep the site open. A maintenance flag older than two hours, or left behind by an update that is no longer running, is ignored. It takes effect for updates installed from this version onwards.
+- **Rehearse an update before applying it (51.153).** Settings → Updates has a **Rehearse** button (and `manage.py upgrade_rehearse`). It runs the update's database migrations on a temporary copy of your database, without changing anything live, and then shows "Expected downtime about N min (rehearsed … against a copy of this database)" with the slowest migrations. If it cannot rehearse, for example on MySQL/MariaDB or when the new release needs Python packages that are not installed yet, it says so and why. Rehearsing is optional and never required before Apply. **Rehearse new updates automatically** is off by default. Only superusers can rehearse, and each rehearsal is written to the audit log.
+
+### Changed
+- **Release check for database migrations (51.152).** Releases are now checked so that a migration has no more than 40 operations and fields of a new table go into its CreateModel. This keeps updates on SQLite from locking the database for minutes, as v3.17.898 did. Migrations that are already released are never changed.
+
+### Planned
+- **PostgreSQL evaluation (51.155).** PostgreSQL will be evaluated as an optional production database: migration time and downtime, concurrent writes, backup and restore parity, install complexity, a migration path with verified rollback, resource use and test compatibility. It will be adopted only if it proves better for the product. SQLite remains fully supported.
+
 ## [3.17.898] - 2026-12-13
 
 Threat intelligence foundation and feeds, risk scenarios, what-if planner, risk decisions and reports, and a dashboard that fits one screen.
