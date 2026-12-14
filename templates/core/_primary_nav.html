@@ -46,6 +46,7 @@ Behaviour lives in static/js/app_nav.js:
     <nav id="appNavList" class="app-nav__body" aria-label="{% trans 'Main menu' %}">
         <ul class="app-nav__groups">
             {% for g in pnav.groups %}{% primary_nav_group g %}{% endfor %}
+            {% if pnav.links %}{% include "core/_primary_nav_links.html" %}{% endif %}
         </ul>
         {% if pnav.extra %}
         {# Filter-only: pages reached from a section's tabs, Configure menu or the settings center. #}

@@ -1,0 +1,24 @@
+{% load i18n %}{% comment %}
+The sidebar's Links group: custom menu links from Settings → General → Menu
+Links (core.menu_links.visible_links, roadmap 113.37). Same markup as a
+section (core/_primary_nav_group.html) so expand / collapse, the icon-rail
+flyout and the filter work unchanged. Drawn only when pnav.links has at least
+one link. A link opening in a new tab carries rel="noopener noreferrer"; the
+URL is only ever an escaped href attribute.
+{% endcomment %}<li class="app-nav__group app-nav__group--links" data-group="links">
+    <button type="button" class="app-nav__group-btn" id="appNavBtn-links"
+            aria-expanded="false" aria-controls="appNavGroup-links" data-tip="{% trans 'Links' %}">
+        <i class="fas fa-link fa-fw app-nav__group-icon" aria-hidden="true"></i><span class="app-nav__text">{% trans "Links" %}</span>
+        <i class="fas fa-chevron-down app-nav__chev" aria-hidden="true"></i>
+    </button>
+    <ul class="app-nav__entries" id="appNavGroup-links" aria-labelledby="appNavBtn-links" hidden>
+        <li class="app-nav__flyout-head" aria-hidden="true">{% trans "Links" %}</li>
+        {% for l in pnav.links %}
+        <li class="app-nav__entry" data-filter="{{ l.label }} {{ l.keywords }} {% trans 'Links' %}">
+            <a class="app-nav__link{% if not l.new_tab and l.href == request.path %} active{% endif %}" href="{{ l.href }}"{% if l.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}{% if not l.new_tab and l.href == request.path %} aria-current="page"{% endif %}>
+                <i class="{{ l.icon }} fa-fw" aria-hidden="true"></i><span class="app-nav__text">{{ l.label }}</span>{% if l.new_tab %}<span class="visually-hidden"> {% trans "(opens in a new tab)" %}</span>{% endif %}
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</li>

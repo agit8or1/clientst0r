@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% comment %}Settings → General → Menu Links (roadmap 113.37, core/menu_link_views.py).{% endcomment %}
+{% block title %}Menu Links{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0"><i class="fas fa-link" aria-hidden="true"></i> Menu Links</h1>
+    <a href="{% url 'core:menu_link_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus" aria-hidden="true"></i> Add link
+    </a>
+</div>
+<p class="text-muted small">
+    Links added here appear in a <strong>Links</strong> group in the left sidebar, for the people you choose.
+    Use them for your own tools, status pages, wikis or pages of this site you open often.
+    Customer users only see links set to "Everyone signed in"; the customer portal never shows them.
+    Hiding a link does not protect its target: every page keeps its own sign-in and permission checks.
+</p>
+
+<div class="card">
+    <div class="card-body">
+        {% if links %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Order</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">URL</th>
+                        <th scope="col">Who sees it</th>
+                        <th scope="col">Opens in</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for link in links %}
+                    <tr>
+                        <td>{{ link.sort_order }}</td>
+                        <td><i class="fas {{ link.icon }} fa-fw" aria-hidden="true"></i> {{ link.name }}</td>
+                        <td class="text-break small"><code>{{ link.url }}</code>{% if link.external %} <span class="badge text-bg-secondary">external</span>{% endif %}</td>
+                        <td>{{ link.get_visibility_display }}</td>
+                        <td>{% if link.open_in_new_tab %}New tab{% else %}Same tab{% endif %}</td>
+                        <td>{% if link.enabled %}<span class="badge text-bg-success">Shown</span>{% else %}<span class="badge text-bg-secondary">Hidden</span>{% endif %}</td>
+                        <td class="text-nowrap text-end">
+                            <a href="{% url 'core:menu_link_edit' link.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-pen" aria-hidden="true"></i> Edit<span class="visually-hidden"> {{ link.name }}</span>
+                            </a>
+                            <a href="{% url 'core:menu_link_delete' link.pk %}" class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash" aria-hidden="true"></i> Delete<span class="visually-hidden"> {{ link.name }}</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+            <i class="fas fa-link fa-2x mb-2" aria-hidden="true"></i>
+            <p class="mb-2">No menu links yet. The sidebar shows no Links group until you add one.</p>
+            <a href="{% url 'core:menu_link_create' %}" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus" aria-hidden="true"></i> Add the first link
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

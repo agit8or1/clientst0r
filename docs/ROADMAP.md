@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.7%** | 1085 complete, 17 substantial, 10 partial, 0 early, 40 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.0%** | 1106 of 1152 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **79.2%** | 912 of 1152 features implemented, tested and without a known gap |
+| **Development completion** | **95.7%** | 1086 complete, 17 substantial, 10 partial, 0 early, 40 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.0%** | 1107 of 1153 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **79.2%** | 913 of 1153 features implemented, tested and without a known gap |
 
-1152 current features counted; 147 future and 3 withdrawn features are excluded (1302 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1153 current features counted; 147 future and 3 withdrawn features are excluded (1303 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 356 | 87.3% | 88.8% | 67.7% |
 | Integrations | 118 | 79.0% | 82.2% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 102 | 98.5% | 98.0% | 76.5% |
+| Usability | 103 | 98.5% | 98.1% | 76.7% |
 
 <!-- /generated:progress -->
 
@@ -4260,6 +4260,13 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
 - **113.33 Setup controls in context, not in daily navigation** *(planned — found 2026-12-10, Batch 3)* — review which
   sidebar entries are setup pages used rarely (rule, template and policy administration) and reach them from the
   screens they affect (as 115.20 does for a ticket's rules), keeping the navigation tests and tab budgets.
+- **113.37 Custom menu links** *(shipped on dev/menu-links — implemented 2026-12-14; the release version is added
+  when it is released)* — administrators add links to the left sidebar from **Settings → General → Menu Links** (superusers;
+  every change audit-logged): name, URL (an http(s) address or a page of this site starting with a single "/"; other
+  schemes, "//", backslashes, whitespace and credentials refused), Font Awesome icon, who sees it (everyone signed in,
+  MSP staff only, superusers only), open in a new tab (`rel="noopener noreferrer"`), order and on/off. They appear in
+  a **Links** group drawn only when the user may see at least one; links on this site are also Ctrl+K palette
+  destinations; the customer portal never shows them. Tested by `core/tests/test_menu_links.py`.
 
 Acceptance: see [UX_ACCEPTANCE_CRITERIA](ux/UX_ACCEPTANCE_CRITERIA.md). Usability targets are measured, not claimed;
 security steps are counted separately and never removed to save a click.
