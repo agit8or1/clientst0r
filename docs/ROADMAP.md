@@ -4260,8 +4260,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
 - **113.33 Setup controls in context, not in daily navigation** *(planned — found 2026-12-10, Batch 3)* — review which
   sidebar entries are setup pages used rarely (rule, template and policy administration) and reach them from the
   screens they affect (as 115.20 does for a ticket's rules), keeping the navigation tests and tab budgets.
-- **113.37 Custom menu links** *(shipped on dev/menu-links — implemented 2026-12-14; the release version is added
-  when it is released)* — administrators add links to the left sidebar from **Settings → General → Menu Links** (superusers;
+- **113.37 Custom menu links** *(shipped v3.17.901)* — administrators add links to the left sidebar from **Settings → General → Menu Links** (superusers;
   every change audit-logged): name, URL (an http(s) address or a page of this site starting with a single "/"; other
   schemes, "//", backslashes, whitespace and credentials refused), Font Awesome icon, who sees it (everyone signed in,
   MSP staff only, superusers only), open in a new tab (`rel="noopener noreferrer"`), order and on/off. They appear in

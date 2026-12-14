@@ -14,7 +14,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from audit import chain
+from audit import chain, health
 from audit.models import AuditChainState, AuditLog
 
 
@@ -108,6 +108,8 @@ class ChainTests(TestCase):
 
 class RetentionTests(TestCase):
     def setUp(self):
+        health.reset_for_tests()   # no failure summary row from an earlier test
+        self.addCleanup(health.reset_for_tests)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         p = mock.patch('audit.chain.archive_dir', return_value=Path(self.tmp.name))

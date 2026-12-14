@@ -82,8 +82,8 @@ class _Base(TestCase):
 
     def setUp(self):
         _clear_throttle_cache()
-        health._take()
-        health._alerted_at[0] = None
+        health.reset_for_tests()
+        self.addCleanup(health.reset_for_tests)   # leave no failure count for later tests
         mail.outbox = []
         self.setUp_alert_spy()
 
