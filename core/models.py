@@ -1289,6 +1289,14 @@ class SystemSetting(models.Model):
         help_text='Also remove verified pre-upgrade backups older than this many days (the newest '
                   'is always kept). Blank: no age limit.')
 
+    # Upgrade rehearsal (core/upgrade/rehearsal.py, 51.153): rehearse the
+    # recommended update's migrations on a copy of the database as soon as
+    # the scheduled update check finds it. Off by default.
+    upgrade_auto_rehearse = models.BooleanField(
+        default=False,
+        help_text='Rehearse the migrations of a newly found update on a copy of the database '
+                  '(Settings -> Updates shows the expected downtime).')
+
     # First-install Setup Assistant (Phase 96.2, core/setup_assistant.py).
     # A settings row created on a fresh install starts 'offered'; migration
     # core 0126 gives every row that already existed 'not_offered', so an
@@ -1522,6 +1530,23 @@ class ScheduledTask(models.Model):
         ('threat_exposure_findings', 'Threat & Exposure: Automated Findings'),
         ('threat_exposure_snapshots', 'Threat & Exposure: Scheduled Snapshots and Retention'),
         ('threat_exposure_ai_adjust', 'Threat & Exposure: AI Score Adjustments (optional AI)'),
+        # Phase 118.22: risk decision expiry, expiry and review reminders, assessment expiry.
+        ('threat_exposure_maintenance', 'Threat & Exposure: Risk Decision Expiry and Reminders'),
+        # Phase 118.24: stored integration data into observations and conflicts (idle while the
+        # module or the "Integration adapters" switch is off).
+        ('threat_exposure_adapters', 'Threat & Exposure: Integration Adapters'),
+        ('threat_exposure_intel', 'Threat & Exposure: Threat Intelligence Correlation'),
+        # Phase 119 (119.2): threat intelligence tasks (threat_exposure.jobs.TI_TASKS). Seeded
+        # disabled; each is idle while the module, "Threat intelligence" or its switch is off.
+        ('ti_feeds_vuln', 'Threat Intelligence: Vulnerability Feeds'),
+        ('ti_feeds_news', 'Threat Intelligence: Security Newsfeeds'),
+        ('ti_inventory', 'Threat Intelligence: Technology Inventory'),
+        ('ti_correlate', 'Threat Intelligence: Customer Impact Correlation'),
+        ('ti_reconcile', 'Threat Intelligence: Daily Reconciliation'),
+        ('ti_connectors', 'Threat Intelligence: Generic Connectors'),
+        ('ti_alerts', 'Threat Intelligence: Alert Rules'),
+        ('ti_briefings', 'Threat Intelligence: Watchlist Briefings'),
+        ('ti_retention', 'Threat Intelligence: Retention'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2367,6 +2392,90 @@ class ScheduledTask(models.Model):
                            'stale adjustments (does nothing while AI or the module is off)',
             'interval_minutes': 60,
             'enabled': True,
+        },
+        {
+            # 118.22: idle while Threat & Exposure is off. Expires risk decisions past their date
+            # (reopening the finding), sends expiry and review reminders once per date.
+            'task_type': 'threat_exposure_maintenance',
+            'description': 'Expire Threat & Exposure risk decisions past their date, send expiry and overdue '
+                           'review reminders, expire approved assessments (does nothing while the module is off)',
+            'interval_minutes': 360,
+            'enabled': True,
+        },
+        {
+            # 118.24: idle unless Threat & Exposure and "Integration adapters" are on. Reads only
+            # data the integrations already stored; no outside call.
+            'task_type': 'threat_exposure_adapters',
+            'description': 'Read stored integration data into Threat & Exposure observations, fill unanswered '
+                           'controls and detect conflicts (does nothing while the module or Integration '
+                           'adapters is off)',
+            'interval_minutes': 180,
+            'enabled': True,
+        },
+        {
+            # 118.25: idle unless Threat & Exposure and "Threat intelligence" are on.
+            'task_type': 'threat_exposure_intel',
+            'description': 'Correlate the advisory store with customer inventory and queue Threat & Exposure '
+                           'recalculations (local records only; does nothing while the module or Threat '
+                           'intelligence is off)',
+            'interval_minutes': 360,
+            'enabled': True,
+        },
+        # 119.2: Phase 119 threat intelligence. Seeded disabled: an administrator enables each
+        # task once its feature has shipped; every command is also idle while its switch is off.
+        {
+            'task_type': 'ti_feeds_vuln',
+            'description': 'Fetch due vulnerability feeds (each enabled source keeps its own interval: KEV 6 h, NVD 2 h, EPSS daily) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 60,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_feeds_news',
+            'description': 'Fetch due security newsfeeds (headline, summary, date, link only) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 30,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_inventory',
+            'description': 'Refresh the unified technology inventory from stored integration data (incremental) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 60,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_correlate',
+            'description': 'Correlate changed threats and customers (queued, batched) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 15,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_reconcile',
+            'description': 'Daily full reconciliation of threat intelligence matches (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 1440,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_connectors',
+            'description': 'Run due generic REST connectors (each connector keeps its own schedule) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 15,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_alerts',
+            'description': 'Evaluate intelligence alert rules and deliver alerts (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 5,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_briefings',
+            'description': 'Send due watchlist briefings (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 60,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_retention',
+            'description': 'Apply threat intelligence retention (fetch runs, news, superseded observations) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 1440,
+            'enabled': False,
         },
     ]
 

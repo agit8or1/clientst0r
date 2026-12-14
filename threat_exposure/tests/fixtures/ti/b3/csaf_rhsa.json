@@ -1,0 +1,31 @@
+{
+ "document": {
+  "category": "csaf_security_advisory", "csaf_version": "2.0", "title": "Red Hat Security Advisory: openssl security update",
+  "aggregate_severity": {"namespace": "https://access.redhat.com/security/updates/classification/", "text": "Important"},
+  "distribution": {"text": "Copyright Red Hat", "tlp": {"label": "WHITE", "url": "https://www.first.org/tlp/"}},
+  "notes": [{"category": "summary", "text": "An update for openssl is now available for <i>Red Hat Enterprise Linux 9</i>.", "title": "Topic"}],
+  "publisher": {"category": "vendor", "name": "Red Hat Product Security", "namespace": "https://www.redhat.com"},
+  "references": [{"category": "self", "summary": "https://access.redhat.com/errata/RHSA-2026:1234", "url": "https://access.redhat.com/errata/RHSA-2026:1234"}],
+  "tracking": {"id": "RHSA-2026:1234", "status": "final", "version": "2", "initial_release_date": "2026-11-02T10:00:00+00:00",
+   "current_release_date": "2026-11-05T12:00:00+00:00", "revision_history": [{"number": "1", "date": "2026-11-02T10:00:00+00:00", "summary": "Initial"}, {"number": "2", "date": "2026-11-05T12:00:00+00:00", "summary": "Last updated"}]}
+ },
+ "product_tree": {
+  "branches": [{"category": "vendor", "name": "Red Hat", "branches": [
+   {"category": "product_family", "name": "Red Hat Enterprise Linux", "branches": [
+     {"category": "product_name", "name": "Red Hat Enterprise Linux AppStream (v. 9)", "product": {"name": "Red Hat Enterprise Linux AppStream (v. 9)", "product_id": "AppStream-9.4.0.Z.MAIN",
+       "product_identification_helper": {"cpe": "cpe:/a:redhat:enterprise_linux:9::appstream"}}}]},
+   {"category": "product_version", "name": "openssl-1:3.0.7-28.el9_4", "product": {"name": "openssl-1:3.0.7-28.el9_4", "product_id": "openssl-1:3.0.7-28.el9_4",
+       "product_identification_helper": {"purl": "pkg:rpm/redhat/openssl@3.0.7-28.el9_4?arch=src&epoch=1"}}}
+  ]}],
+  "relationships": [{"category": "default_component_of", "product_reference": "openssl-1:3.0.7-28.el9_4", "relates_to_product_reference": "AppStream-9.4.0.Z.MAIN",
+    "full_product_name": {"name": "openssl-1:3.0.7-28.el9_4 as a component of Red Hat Enterprise Linux AppStream (v. 9)", "product_id": "AppStream-9.4.0.Z.MAIN:openssl-1:3.0.7-28.el9_4"}}]
+ },
+ "vulnerabilities": [{
+   "cve": "CVE-2026-1111", "ids": [{"system_name": "Red Hat Bugzilla ID", "text": "2299999"}],
+   "notes": [{"category": "description", "text": "A flaw was found in OpenSSL."}],
+   "product_status": {"fixed": ["AppStream-9.4.0.Z.MAIN:openssl-1:3.0.7-28.el9_4"]},
+   "remediations": [{"category": "vendor_fix", "details": "Apply the update.", "url": "https://access.redhat.com/errata/RHSA-2026:1234", "product_ids": ["AppStream-9.4.0.Z.MAIN:openssl-1:3.0.7-28.el9_4"]}],
+   "scores": [{"cvss_v3": {"attackVector": "NETWORK", "baseScore": 7.5, "baseSeverity": "HIGH", "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H", "version": "3.1"}, "products": ["AppStream-9.4.0.Z.MAIN:openssl-1:3.0.7-28.el9_4"]}],
+   "threats": [{"category": "impact", "details": "Important"}]
+ }]
+}

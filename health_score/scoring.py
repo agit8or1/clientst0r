@@ -26,7 +26,7 @@ def _weighted(pairs):
 
 def compute_dimension(dimension, ctx, config):
     signals = []
-    enabled = [sig for sig in signals_for(dimension) if registry.signal_enabled(sig)]
+    enabled = [sig for sig in signals_for(dimension) if registry.signal_enabled(sig, config)]
     for sig in enabled:
         out = run_signal(sig, ctx)
         out['weight'] = config.signal_weight(sig.key)
@@ -104,6 +104,30 @@ def latest_snapshot(client):
 
 
 # ------------------------------------------------------------ explanations
+
+def methodology_changes(current, previous, exclude_requires=()):
+    """Signals added to or removed from the computation between two snapshots
+    (e.g. the optional Threat & Exposure component turned on or off, 118.27).
+    These change how the score is computed, not the customer's health, so the
+    overall change is labelled a methodology change and the signal is not
+    listed under "Why it changed"."""
+    if previous is None:
+        return []
+
+    def keys(snap):
+        out = {}
+        for dim in (snap.dimensions or {}).values():
+            if dim.get('disabled'):
+                continue
+            for sig in dim.get('signals', []):
+                if registry.requirement_of(sig) not in exclude_requires:
+                    out[sig['key']] = sig.get('label', sig['key'])
+        return out
+    now, before = keys(current), keys(previous)
+    changes = [{'key': k, 'label': now[k], 'change': 'added'} for k in sorted(set(now) - set(before))]
+    changes += [{'key': k, 'label': before[k], 'change': 'removed'} for k in sorted(set(before) - set(now))]
+    return changes
+
 
 def _ref_key(r):
     return (r.get('model'), r.get('pk'))

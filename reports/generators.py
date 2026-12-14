@@ -741,6 +741,22 @@ PSA_REPORT_DEFINITIONS = [
 ]
 
 
+# Report types registered by optional apps (118.23 Threat & Exposure): key ->
+# (label, visible) where `visible()` says whether the type may be offered now
+# (e.g. its module is on). Their generators go in REPORT_GENERATORS and their
+# view flag in reports.access.REPORT_TYPE_PERMS, from the app's ready().
+EXTRA_REPORT_TYPES = {}
+
+
+def register_report_type(key, label, generator, perm=None, visible=None):
+    """Register a scheduled-report type from another app."""
+    from .access import REPORT_TYPE_PERMS
+    EXTRA_REPORT_TYPES[key] = (label, visible)
+    REPORT_GENERATORS[key] = generator
+    if perm:
+        REPORT_TYPE_PERMS[key] = perm
+
+
 def get_report_generator(report_type):
     """Get report generator class by type"""
     return REPORT_GENERATORS.get(report_type)
@@ -775,7 +791,8 @@ def generate_report(template, output_format='pdf', organization=None, parameters
         # Used to write a "successful" file holding only an error message.
         raise ValueError(f'There is no generator for the report type "{template.report_type}".')
     org = organization or getattr(template, 'organization', None)
-    data = cls(org, parameters or {}).generate()
+    generator = cls(org, parameters or {})
+    data = generator.generate()
 
     fmt = (output_format or 'pdf').lower()
     if fmt not in OUTPUT_FORMATS:
@@ -803,6 +820,15 @@ def generate_report(template, output_format='pdf', organization=None, parameters
     if fmt in ('json',):
         return (f'{safe_name}-{stamp}.json',
                 _json.dumps(data, indent=2, default=str).encode('utf-8'))
+
+    # A generator registered by another app may render its own PDF
+    # (register_report_type): Threat & Exposure reports use their report
+    # layout instead of a dump of the data.
+    render_pdf = getattr(generator, 'render_pdf', None)
+    if callable(render_pdf):
+        pdf_bytes = render_pdf(data)
+        if pdf_bytes:
+            return f'{safe_name}-{stamp}.pdf', pdf_bytes
 
     # Default: PDF — minimal hand-rolled PDF so we don't need reportlab in
     # the cron runner. The body is a single text-stream containing a JSON

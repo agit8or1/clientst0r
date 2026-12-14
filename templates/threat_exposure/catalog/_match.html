@@ -1,0 +1,8 @@
+{# 119.3 one CatalogMatch: product, basis, confidence, edition, parsed version. #}
+<dl class="row mb-0 small">
+  <dt class="col-sm-3">Result</dt>
+  <dd class="col-sm-9">{% if match.deterministic %}<span class="ui-badge ui-badge--success">Catalog match</span> <a href="{% url 'threat_exposure:catalog_product' match.product.pk %}">{{ match.product.manufacturer.name }} · {{ match.product.name }}</a>{% elif match.suggested_product %}<span class="ui-badge ui-badge--warning">{% if match.basis == 'ambiguous' %}Ambiguous{% else %}Suggestion only{% endif %}</span> {{ match.suggested_product.name }} <span class="text-muted">(never confirms; goes to the review queue)</span>{% else %}<span class="ui-badge ui-badge--neutral">No match</span> <span class="text-muted">(goes to the review queue)</span>{% endif %}</dd>
+  <dt class="col-sm-3">Basis</dt><dd class="col-sm-9">{{ match.basis }} · confidence {{ match.confidence }} · {{ match.reason }}</dd>
+  <dt class="col-sm-3">Edition</dt><dd class="col-sm-9">{{ match.edition.name|default:"—" }}</dd>
+  <dt class="col-sm-3">Version</dt><dd class="col-sm-9">{{ match.version|default:"not recorded" }}{% if match.version and match.deterministic %}{% if match.version_parsed %} <span class="text-muted">(read as {{ match.product.get_version_scheme_display }})</span>{% else %} <span class="ui-badge ui-badge--warning">cannot be read as {{ match.product.get_version_scheme_display }}: unknown</span>{% endif %}{% endif %}</dd>
+</dl>

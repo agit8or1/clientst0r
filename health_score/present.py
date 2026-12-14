@@ -54,6 +54,7 @@ def present(snapshot, user, client=None):
         rows.append(d)
     previous = scoring.previous_snapshot(snapshot)
     changes = scoring.explain_change(snapshot, previous, exclude_requires=hidden)
+    methodology = scoring.methodology_changes(snapshot, previous, exclude_requires=hidden)
     prev_overall = None
     if previous is not None:
         prev_overall = scoring.overall_from(restrict(previous.dimensions, config, hidden), config)[0]
@@ -67,4 +68,5 @@ def present(snapshot, user, client=None):
         'overall_delta': (round(overall - prev_overall, 1)
                           if overall is not None and prev_overall is not None else None),
         'config': config,
+        'methodology_changes': methodology,
     }

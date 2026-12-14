@@ -72,11 +72,32 @@ def section_context(request, org):
     if later is not None:
         ctx['later'] = later
         return ctx
+    if sub in ('scenarios', 'roadmap'):  # 118.20 scenarios / 118.21 remediation roadmap, drawn in place
+        ctx['te_section'] = sub
+        if sub == 'scenarios':
+            from .views_scenarios import scenario_context
+            ctx['scen'] = scenario_context(org) if ctx['can_details'] else None
+        else:
+            ctx['roadmap'] = _roadmap_context(user, org)
+        return ctx
     ctx['te_sub'] = 'overview'
     ctx['nav'] = overview.section_nav(org, 'overview', base)
     ctx['d'] = overview.dashboard(org, staff=True)
     ctx['queued'] = _queued(org)
     return ctx
+
+
+def _roadmap_context(user, org):
+    """118.21: saved remediation plans (projected) and the planner link."""
+    from . import planner
+    from .models import RemediationPlan
+    on = planner.enabled()
+    can_plan = on and access.has_perm(user, org, planner.VIEW_PERM)
+    plans = list(RemediationPlan.objects.filter(organization=org, status='active').order_by('-created_at', '-pk')
+                 .only('pk', 'name', 'created_at', 'current_score', 'projected_score', 'projected_band',
+                       'projected_insufficient', 'reduction', 'organization_id')[:10]) if can_plan else []
+    return {'enabled': on, 'can_plan': can_plan, 'plans': plans,
+            'planner_url': reverse('threat_exposure:planner', args=[org.pk]) if can_plan else ''}
 
 
 def _queued(org):

@@ -1,0 +1,15 @@
+{# 119.5 breadcrumb and tabs of the technology inventory pages. #}
+<nav aria-label="Breadcrumb" class="mb-2">
+  <ol class="breadcrumb mb-0">
+    {% if org %}<li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>{% endif %}
+    <li class="breadcrumb-item">Threat &amp; Exposure</li>
+    <li class="breadcrumb-item"><a href="{% if org %}{% url 'threat_exposure:ti_inventory_customer' org.pk %}{% else %}{% url 'threat_exposure:ti_inventory' %}{% endif %}">Technology inventory</a></li>
+    {% if crumb %}<li class="breadcrumb-item active" aria-current="page">{{ crumb }}</li>{% endif %}
+  </ol>
+</nav>
+{% if org %}<ul class="nav nav-tabs mb-3 small" aria-label="Inventory sections">
+  <li class="nav-item"><a class="nav-link{% if tab == 'products' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_inventory_customer' org.pk %}">Products</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'assets' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_inventory_assets' org.pk %}">Consolidated assets</a></li>
+  <li class="nav-item"><a class="nav-link" href="{% url 'threat_exposure:intel_customer' org.pk %}">Advisory matches</a></li>
+  <li class="nav-item"><a class="nav-link" href="{% url 'threat_exposure:ti_inventory' %}">All customers</a></li>
+</ul>{% endif %}

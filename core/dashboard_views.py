@@ -205,7 +205,9 @@ def modern_dashboard(request, org):
             p.ctx = ctx
         zones[p.widget.zone].append(p)
 
-    profile = _profile(request.user)
+    # The profile the middleware already loaded (request.user.profile); a
+    # user without one gets it created, as before.
+    profile = getattr(request.user, 'profile', None) or _profile(request.user)
     customize = {
         'kpi': [p for p in placed if p.widget.zone == 'kpi'],
         'grid': [p for p in placed if p.widget.zone == 'grid'],
@@ -214,15 +216,18 @@ def modern_dashboard(request, org):
     global_view = org is None
     # Role default layouts are per-customer presets; Global View has none.
     manage_defaults = can_manage_role_defaults(request.user) and not global_view
+    lead, bottom, bottom_cols = split_grid(zones['grid'])
     return render(request, 'core/dashboard_modern.html', {
         'global_view': global_view,
         'current_organization': org,
-        'greeting': dw.greeting(request.user),
         'header_actions': dw.header_actions(request),
         'banners': zones['banner'],
         'kpis': zones['kpi'],
         'toolbar': zones['toolbar'],
         'grid': zones['grid'],
+        'lead': lead,
+        'bottom': bottom,
+        'bottom_cols': bottom_cols,
         'widget_errors': errors,
         'customize': customize,
         'quick_action_options': _quick_action_options(request),
@@ -234,6 +239,29 @@ def modern_dashboard(request, org):
         'ui_density': profile.ui_density or 'compact',
         'layout_json': _json.dumps(layout),
     })
+
+
+def split_grid(grid):
+    """Dashboard redesign (owner request 2026-12-13): the lead panel (Needs
+    attention) when it is the first panel, and the panels below it.
+
+    Returns (lead, bottom, bottom_cols). With a lead panel and at most three
+    panels below it, those form one bottom row whose columns split 40/30/30
+    for three single-size panels (a wider panel gets proportionally more);
+    `bottom_cols` is that grid-template-columns value. More panels wrap in
+    rows of three (bottom_cols ''). Without a lead panel everything stays in
+    the plain three-column grid (lead and bottom empty)."""
+    from core import dashboard_widgets as dw
+    if not grid or grid[0].key not in dw.LEAD_KEYS:
+        return [], [], ''
+    lead, bottom = [grid[0]], list(grid[1:])
+    cols = ''
+    if 0 < len(bottom) <= 3:
+        widths = [3 * max(1, min(int(p.size or 1), 3)) for p in bottom]
+        if len(bottom) == 3:
+            widths[0] += 1
+        cols = ' '.join(f'minmax(0, {w}fr)' for w in widths)
+    return lead, bottom, cols
 
 
 def _link_probe(request):

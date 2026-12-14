@@ -10,7 +10,7 @@ Rem0te is autoescaped text.
 <div class="row">
     <div class="col-md-9" data-rem0te-setup>
         <h1 class="h3"><i class="fas fa-desktop"></i> Rem0te setup</h1>
-        <p class="text-muted">Contract <code>{{ pin.contract }}</code>, revision {{ implemented_revision }} (tested against Rem0te {{ pin.rem0te_version }} <code title="{{ pin.rem0te_sha }}">{{ pin.rem0te_sha|slice:":12" }}</code>). A Rem0te at revision 1 still works; features it lacks are shown as not supported by the connected Rem0te.</p>
+        <p class="text-muted">Contract <code>{{ pin.contract }}</code>, revisions {{ supported_revisions }} (contract copied from Rem0te {{ pin.rem0te_version }} <code title="{{ pin.rem0te_sha }}">{{ pin.rem0te_sha|slice:":12" }}</code>). A Rem0te at an older revision still works; features it lacks are shown as not supported by the connected Rem0te. A Rem0te at a newer revision is used as revision {{ implemented_revision }}.</p>
 
         <div class="card mb-3">
             <div class="card-header"><strong>1. Clientst0r's identity</strong> <span class="text-muted">(one peer for every organization)</span></div>

@@ -201,6 +201,79 @@ Every stage is recorded in `backups/upgrades/journal.json`, so an interrupted
 upgrade is recognised afterwards. Each run is also written to the audit log
 (`system_update` / `system_update_failed`, with the output tail).
 
+### Maintenance page while the database migrates
+
+On SQLite, `migrate` holds the database's write lock until it finishes. Right
+before the migration starts, Apply writes a maintenance flag
+(`var/run/maintenance.json` in the install directory: when it was set and the
+version being installed). While it is there, every page answers
+**503 "Clientst0r is updating — back in a few minutes"** with `Retry-After: 60`
+(the page reloads itself every 15 seconds), and API and JSON requests get
+`{"detail": "...", "code": "maintenance"}` with status 503, instead of waiting
+20 seconds for the lock and failing with "database is locked". The page is
+served by Django itself before sessions or sign-in are looked at, so it never
+touches the database; the web server and any reverse proxy in front need no
+changes.
+
+- `/health/` keeps answering 200, with `"maintenance": true`, so a container
+  health check does not restart the app in the middle of a migration.
+  Static files are served as usual.
+- The flag comes down as soon as the migration has finished or failed, and
+  again when the update script ends for any reason. Installing dependencies
+  and collecting static files do not lock the database, so the site stays
+  open for them.
+- A flag older than 2 hours, or one whose upgrade processes are no longer
+  running, is ignored (and logged), so a crashed upgrade cannot keep the
+  site closed.
+- The page needs the running code to know about the flag: it works for
+  upgrades *from* the release that added it onwards.
+
+### Rehearsing an update on a copy of the database
+
+**Rehearse** on Settings -> Updates (or `manage.py upgrade_rehearse`) runs
+the offered update's migrations against a copy of this database and shows,
+before you click Apply, **"Expected downtime about N min (rehearsed ... against
+a copy of this database)"** with the slowest migrations. Nothing live changes:
+
+1. The revision is fetched and verified the way Apply verifies it (pinned
+   sha, release tag signature), because the rehearsal runs its migration code.
+2. It needs free space for about twice the database plus a checkout, in
+   `backups/rehearsal/` (`UPGRADE_REHEARSAL_DIR`); with less it refuses and
+   says so.
+3. The release is checked out into a temporary `git worktree` (the live
+   checkout is not touched), the database is copied into it with SQLite's
+   online backup API (never `cp`: in WAL mode the newest commits are in the
+   `-wal` file), and `manage.py migrate -v 2` runs there with this install's
+   virtualenv and a one-hour limit. Each migration's time is recorded.
+4. The checkout and the copy (both in a private 0700 directory) are deleted
+   afterwards, whatever happened.
+
+The result is kept in `var/run/upgrade_rehearsal.json` and in the audit log
+(`update_rehearsal`). A rehearsal that cannot run says "Could not rehearse"
+with the reason, for example a MySQL/MariaDB database (only SQLite copies are
+rehearsed) or a new release that needs Python packages this virtualenv does
+not have yet (the real update installs them before migrating). It is never
+shown as a success. Rehearsing is optional and never required before Apply.
+"Rehearse new updates automatically" (off by default) starts one in the
+background when the scheduled update check finds a new version.
+
+```bash
+python manage.py upgrade_rehearse            # the update this channel offers
+python manage.py upgrade_rehearse --ref v3.17.900 --sha <40-hex>
+python manage.py upgrade_rehearse --show     # the stored result
+```
+
+### Release check: migrations that are quick to apply
+
+Before a release, `python3 scripts/check_migrations.py --since-last-release`
+(CI: `.github/workflows/migration-check.yml`; `scripts/release.sh` runs it too)
+fails when a migration the release adds has more than 40 operations, or adds or
+alters a field of a model that another migration of the same release creates.
+Fold the field into the `CreateModel`, or squash the unreleased migrations,
+before releasing. Released migrations are never edited; the ones up to
+v3.17.898 that break a rule are listed in
+`scripts/check_migrations_baseline.json`.
+
 ## Upgrade from the command line
 
 Use this when the web UI is unavailable. It runs the same pipeline:

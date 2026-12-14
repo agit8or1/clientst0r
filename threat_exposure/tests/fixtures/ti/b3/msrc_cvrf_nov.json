@@ -1,0 +1,7 @@
+{"DocumentTitle": {"Value": "November 2026 Security Updates"},
+ "ProductTree": {"FullProductName": [{"ProductID": "11571", "Value": "Windows Server 2019"}, {"ProductID": "11923", "Value": "Windows Server 2022"}]},
+ "Vulnerability": [{"CVE": "CVE-2026-2222", "Remediations": [
+   {"Description": {"Value": "5046615"}, "URL": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5046615", "Supercedence": "5044277", "ProductID": ["11571"], "Type": 2, "SubType": "Security Update", "FixedBuild": "10.0.17763.6532"},
+   {"Description": {"Value": "5046616"}, "Supercedence": "5044281", "ProductID": ["11923"], "Type": 2, "SubType": "Security Update"},
+   {"Description": {"Value": "Release Notes"}, "Supercedence": "", "ProductID": ["11923"], "Type": 5}
+ ]}]}

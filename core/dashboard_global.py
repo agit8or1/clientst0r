@@ -19,7 +19,9 @@ from __future__ import annotations
 
 from django.db.models import Count, Q
 
-TOP_CLIENTS = 8
+# The bottom row's Clients panel lists the top five (owner request
+# 2026-12-13: the dashboard fits one window); "View all" opens the list.
+TOP_CLIENTS = 5
 LIST_ROWS = 12
 
 
@@ -103,12 +105,6 @@ def gate_g_clients(request):
     return gate_global(request) and reach(request) != set()
 
 
-def gate_g_audit(request):
-    # The old Global View's rule for the install-wide audit log.
-    from reports.access import has_msp_wide_perm
-    return gate_global(request) and has_msp_wide_perm(request.user, 'audit_view', legacy='staff')
-
-
 def gate_g_system(request):
     return gate_global(request) and request.user.is_superuser
 
@@ -116,7 +112,10 @@ def gate_g_system(request):
 def gate_g_map(request):
     # locations.views.global_location_map_data returns every customer's
     # locations, so the map is offered only to users who reach every
-    # customer, and only when the global map is switched on.
+    # customer, and only when the global map is switched on. Since the
+    # dashboard redesign (2026-12-13) the map is no longer a panel: the
+    # Active clients figure carries a map button that opens it in a dialog
+    # (build_g_kpi_clients), loading Leaflet only then.
     if not (gate_global(request) and unrestricted(request)):
         return False
     from core.models import SystemSetting
@@ -227,9 +226,15 @@ def _clients(request):
 
 
 def build_g_kpi_clients(request, org):
+    dw = _dw()
     n = _clients(request).count()
-    return _dw()._kpi(n, 'Active clients', 'fa-building', _dw().url('accounts:organization_list'),
-                      tone='primary')
+    ctx = dw._kpi(n, 'Active clients', 'fa-building', dw.url('accounts:organization_list'),
+                  tone='primary')
+    # The client locations map, opened from this figure (the map panel's
+    # rule: gate_g_map).
+    if gate_g_map(request):
+        ctx['map'] = map_config(request)
+    return ctx
 
 
 def build_g_top_clients(request, org):
@@ -251,13 +256,35 @@ def build_g_top_clients(request, org):
 
 
 def build_g_monitors_down(request, org):
+    """Monitor health (the bottom row's centre panel): how many monitors are
+    down, warning, healthy and without a result yet, and the affected ones by
+    name. A monitor that has never been checked, or whose status is unknown,
+    counts as "no data", never as healthy."""
     dw = _dw()
     qs = _monitors(request)
-    down = list(qs.filter(status='down').select_related('organization')
-                .order_by('organization__name', 'name')[:LIST_ROWS])
-    c = qs.aggregate(total=Count('id'), down=Count('id', filter=Q(status='down')),
-                     warning=Count('id', filter=Q(status='warning')))
-    return {'rows': down, 'counts': c, 'more_url': dw.url('monitoring:website_monitor_list')}
+    nodata = Q(status='unknown') | Q(last_checked_at__isnull=True)
+    c = qs.aggregate(total=Count('id'),
+                     down=Count('id', filter=Q(status='down')),
+                     warning=Count('id', filter=Q(status='warning')),
+                     healthy=Count('id', filter=Q(status='active', last_checked_at__isnull=False)),
+                     nodata=Count('id', filter=nodata & ~Q(status__in=('down', 'warning'))))
+    rows = []
+    if c['down'] or c['warning']:
+        rows = list(qs.filter(status__in=('down', 'warning')).select_related('organization')
+                    .order_by('status', 'organization__name', 'name')[:LIST_ROWS])
+        # 'down' sorts before 'warning'.
+    if not c['total']:
+        state = 'none'
+    elif c['down']:
+        state = 'down'
+    elif c['warning']:
+        state = 'warning'
+    elif c['nodata'] == c['total']:
+        state = 'nodata'
+    else:
+        state = 'healthy'
+    return {'rows': rows, 'counts': c, 'state': state,
+            'more_url': dw.url('monitoring:website_monitor_list')}
 
 
 def build_g_rmm_alerts(request, org):
@@ -269,19 +296,9 @@ def build_g_rmm_alerts(request, org):
             'rmm_configured': bool(alerts) or _dw().rmm_configured(request)}
 
 
-def build_g_audit(request, org):
-    from audit.models import AuditLog
-    qs = AuditLog.objects.select_related('user', 'organization')
-    ids = reach(request)
-    if ids is not None:
-        # A scoped technician sees only their customers' rows (no
-        # install-wide rows without a customer).
-        qs = qs.filter(organization_id__in=ids)
-    return {'logs': list(qs.order_by('-timestamp')[:15]),
-            'more_url': _dw().url('audit:audit_log_list')}
-
-
-def build_g_map(request, org):
+def map_config(request):
+    """What the client locations map dialog needs (the all-clients map data
+    endpoint re-checks access when it is fetched)."""
     dw = _dw()
     from core.models import SystemSetting
     s = SystemSetting.get_settings()
@@ -289,6 +306,5 @@ def build_g_map(request, org):
         'map_default_zoom': s.map_default_zoom,
         'map_dragging_enabled': s.map_dragging_enabled,
         'locations_url': dw.url('locations:global_location_map_data'),
-        'devices_url': '',
         'more_url': dw.url('locations:location_list'),
     }

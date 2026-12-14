@@ -119,6 +119,24 @@ def _config_for(request):
     return client
 
 
+def _record_methodology_change(request, config, client):
+    """118.27: turning the Threat & Exposure component on or off changes how
+    the score is computed (a methodology change, not a change in health). It
+    is kept on the configuration (updated_by / updated_at), shown on the next
+    snapshot as a methodology change (present.methodology_changes) and written
+    to the audit log."""
+    from audit.models import AuditLog
+    state = 'on' if config.include_threat_exposure else 'off'
+    AuditLog.log(user=request.user, action='update', organization=client,
+                 object_type='health_score.HealthScoreConfig', object_id=config.pk, object_repr=str(config)[:255],
+                 description=f'Health score methodology changed: Threat & Exposure component turned {state}',
+                 extra_data={'event': 'health_score_methodology_changed', 'component': 'threat_exposure',
+                             'include_threat_exposure': config.include_threat_exposure},
+                 path=request.path)
+    messages.info(request, f'Methodology change recorded: the Threat & Exposure component is {state} from the next '
+                           'computation.')
+
+
 @staff_required
 def settings_view(request):
     client = _config_for(request)
@@ -157,10 +175,17 @@ def settings_view(request):
                 messages.error(request, e)
         else:
             obj = row or HealthScoreConfig(organization=client)
+            if row is None and client is not None:
+                # A new client override starts from the default's component choice.
+                obj.include_threat_exposure = effective.include_threat_exposure
+            was_threat = obj.include_threat_exposure
             obj.dimension_weights, obj.signal_weights = dim_w, sig_w
             obj.ok_threshold, obj.warn_threshold = ok, warn
+            obj.include_threat_exposure = bool(request.POST.get('include_threat_exposure'))
             obj.updated_by = request.user
             obj.save()
+            if obj.include_threat_exposure != was_threat:
+                _record_methodology_change(request, obj, client)
             messages.success(request, 'Health score weights saved. They apply from the next computation.')
             return redirect(f"{reverse('health_score:settings')}" + (f'?client={client.pk}' if client else ''))
     dims = []
@@ -170,4 +195,13 @@ def settings_view(request):
                                   'weight': effective.signal_weight(s.key)}
                                  for s in registry.signals_for(key)]})
     return render(request, 'health_score/settings.html', {
-        'dims': dims, 'config': effective, 'client': client, 'has_override': row is not None and client is not None})
+        'dims': dims, 'config': effective, 'client': client, 'has_override': row is not None and client is not None,
+        'threat_available': _threat_available()})
+
+
+def _threat_available():
+    from django.apps import apps
+    if not apps.is_installed('threat_exposure'):
+        return False
+    from threat_exposure import access
+    return access.module_enabled()

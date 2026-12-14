@@ -53,7 +53,8 @@ STATUS_CSS = {'effective': 'minimal', 'compensating': 'low', 'partial': 'moderat
 
 # The 22 sections of spec section 2, grouped for the secondary navigation.
 # kind: 'overview' (this page), 'page' (a stage B category page, url name +
-# kwargs), 'later' (built by a later 118.x id: an honest empty state).
+# kwargs), 'later' (built by a later 118.x id: an honest empty state), 'section'
+# (drawn in place by its own id: threat_exposure.views_overview.section_context).
 SECTION_GROUPS = (
     ('Summary', (
         ('overview', 'Executive overview', 'fa-gauge-high', 'overview', None),
@@ -86,21 +87,24 @@ SECTION_GROUPS = (
          ('threat_exposure:governance_home', {}), '#cat-governance-h'),
     )),
     ('Decisions and reporting', (
-        ('scenarios', 'Threat scenarios', 'fa-diagram-project', 'later', '118.20'),
+        # 118.20 / 118.21: drawn in place in the Customer 360 section ('section').
+        ('scenarios', 'Threat scenarios', 'fa-diagram-project', 'section', '118.20'),
         # 118.17 / 118.18: their own pages.
         ('findings', 'Findings and recommendations', 'fa-list-check', 'page', ('threat_exposure:findings_home', {})),
-        ('roadmap', 'Remediation roadmap', 'fa-route', 'later', '118.21'),
-        ('acceptance', 'Risk acceptance and exceptions', 'fa-file-signature', 'later', '118.22'),
+        ('roadmap', 'Remediation roadmap', 'fa-route', 'section', '118.21'),
+        # 118.22: the customer decisions register.
+        ('acceptance', 'Risk acceptance and exceptions', 'fa-file-signature', 'page',
+         ('threat_exposure:acceptance_register', {})),
         ('history', 'Assessment history', 'fa-clock-rotate-left', 'page', ('threat_exposure:history_home', {})),
-        ('reports', 'Reports', 'fa-file-lines', 'later', '118.23'),
+        # 118.24: adapter status per customer and the conflicts list.
+        ('integrations', 'Integration data and conflicts', 'fa-plug-circle-check', 'page',
+         ('threat_exposure:adapters_status', {})),
+        # 118.25: advisories affecting the customer.
+        ('intel', 'Threat intelligence', 'fa-bug', 'page', ('threat_exposure:intel_customer', {})),
+        ('reports', 'Reports', 'fa-file-lines', 'page', ('threat_exposure:reports', {})),  # 118.23
     )),
 )
-LATER_TEXT = {
-    'scenarios': 'Threat scenarios with likelihood, impact and the scenario heatmap.',
-    'roadmap': 'The what-if remediation planner and the projected risk after remediation.',
-    'acceptance': 'Formal risk acceptance, temporary exceptions and customer decisions with acknowledgement.',
-    'reports': 'Customer-facing and technical reports, PDF export and the quarterly business review section.',
-}
+LATER_TEXT = {}  # every section has shipped; kept for a future 'later' entry
 
 # Category -> where its controls are captured (stage B pages).
 _CATEGORY_PAGE = {
@@ -253,9 +257,17 @@ def _counts(org, today):
                                      target_date__lt=today)),
         remediated=Count('pk', filter=Q(status='remediated')),
     )
-    accepted = (RiskException.objects.filter(organization=org, decision__in=ACTIVE_EXCEPTION_DECISIONS,
-                                             revoked_at__isnull=True)
-                .filter(Q(expires_on__isnull=True) | Q(expires_on__gte=today)).count())
+    # 118.22: one query for the accepted risks in force and the decisions past their expiry (shown as
+    # expired, never silently kept, until renewed).
+    exc = RiskException.objects.filter(organization=org).aggregate(
+        accepted=Count('pk', distinct=True,
+                       filter=Q(decision__in=ACTIVE_EXCEPTION_DECISIONS, revoked_at__isnull=True)
+                       & (Q(expires_on__isnull=True) | Q(expires_on__gte=today))),
+        expired=Count('pk', distinct=True, filter=(Q(decision='expired') | Q(
+            decision__in=('accepted_risk', 'temporary_exception', 'declined', 'deferred', 'transferred'),
+            revoked_at__isnull=True, expires_on__lt=today)) & Q(renewals__isnull=True)))
+    accepted = exc['accepted']
+    agg['acceptance_expired'] = exc['expired']
     assessment = (Assessment.objects.filter(organization=org).order_by('-created_at')
                   .only('pk', 'status', 'completed_at', 'approved_at', 'next_review_on', 'created_at').first())
     return agg, accepted, assessment
@@ -323,7 +335,7 @@ def risk_summary(org, *, staff, now=None, result=None, _history_rows=None):
         'org': org, 'staff': staff, 'result': result, 'computed_at': getattr(result, 'computed_at', None),
         'findings_tracked': bool(agg['total']),
         'findings': {'critical': agg['critical'], 'high': agg['high'], 'open': agg['open']},
-        'overdue': agg['overdue'], 'accepted': accepted,
+        'overdue': agg['overdue'], 'accepted': accepted, 'acceptance_expired': agg['acceptance_expired'],
         'last_assessment': last_assessed, 'next_assessment': getattr(assessment, 'next_review_on', None),
         'assessment': assessment, 'agg': agg,
     }
@@ -648,8 +660,31 @@ def dashboard(org, *, staff, now=None):
         coverage_totals=[{'key': k, 'label': label, 'n': coverage_totals[k], 'css': STATUS_CSS[k]}
                          for k, label in STATUS_ORDER],
         previous_result=previous, overrides=breakdown.get('overrides') or [],
+        projected_plan=projected_plan(org),  # 118.21
     )
     return summary
+
+
+def projected_plan(org):
+    """118.21: the latest saved (active) remediation plan's projection for
+    "Projected risk after remediation", or None (the empty state stays).
+    One query; a plan's scores are projected, never the actual score."""
+    if not access_feature('remediation_planning_enabled'):
+        return None
+    from .planner import latest_plan
+    plan = latest_plan(org)
+    if plan is None:
+        return None
+    return {'plan': plan, 'current_band': band_info(plan.current_band or C.BAND_INSUFFICIENT),
+            'projected_band': band_info(C.BAND_INSUFFICIENT if plan.projected_insufficient
+                                        else (plan.projected_band or C.BAND_INSUFFICIENT)),
+            'items': len(plan.items or []), 'reduction': round(plan.reduction or 0, 1),
+            'url': _url('threat_exposure:plan_detail', org, {'pk': plan.pk})}
+
+
+def access_feature(switch):
+    from . import access
+    return access.feature_enabled(switch)
 
 
 def section_nav(org, active='overview', base_url=''):

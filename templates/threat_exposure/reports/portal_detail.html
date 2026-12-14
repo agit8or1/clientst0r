@@ -1,0 +1,6 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block content %}
+<p class="small d-print-none"><a href="{% url 'portal:te_reports' %}">All security reports</a> · <a href="{% url 'portal:te_report_pdf' report.pk %}">Download PDF</a></p>
+{% include "threat_exposure/reports/_content.html" %}
+{% endblock %}

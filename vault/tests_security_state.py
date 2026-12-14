@@ -575,7 +575,7 @@ class VaultSecurityPermissionTests(TestCase):
 
         from accounts.role_seeds import checksum
         call_command('seed_roles', verbosity=0)
-        mig = import_module('accounts.migrations.0081_vault_security_permissions')
+        mig = import_module('accounts.migrations.0082_vault_security_permissions')
         names = RoleTemplate.permission_field_names()
         old = [n for n in names if n not in self.KEYS]
         untouched = RoleTemplate.objects.exclude(seed_key='').exclude(seed_key__isnull=True).first()

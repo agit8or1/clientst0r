@@ -290,6 +290,8 @@ DECISION_STATUSES = (
     ('pending_approval', 'Pending approval'), ('approved', 'Approved'), ('declined', 'Declined'),
     ('deferred', 'Deferred'), ('accepted_risk', 'Accepted risk'), ('temporary_exception', 'Temporary exception'),
     ('expired', 'Expired'), ('revoked', 'Revoked'),
+    # 118.22: a decision to transfer the risk (cyber insurance, a third party), and a request the approver refused.
+    ('transferred', 'Transferred (insurance)'), ('rejected', 'Request rejected'),
 )
 
 # --- assessments and snapshots ---------------------------------------------------------
@@ -326,12 +328,13 @@ OBSERVATION_SOURCES = (
     ('manual', 'Manual documentation'), ('customer_self_reported', 'Customer self-reported'),
     ('technician_verification', 'Technician verification'), ('integration', 'Integration adapter'),
     ('clientst0r_record', 'Existing Clientst0r record'),
+    ('import', 'Imported file or generic connector'),  # 119.2 (119.20 / 119.21 / 119.23)
 )
 # Observation source -> the engine's ControlResult.evidence_source (freshness
 # limits and confidence are per evidence source).
 EVIDENCE_SOURCE_FOR_OBSERVATION = {
     'manual': 'document', 'customer_self_reported': 'customer', 'technician_verification': 'technician',
-    'integration': 'integration', 'clientst0r_record': 'document',
+    'integration': 'integration', 'clientst0r_record': 'document', 'import': 'integration',
 }
 
 # --- applicability facts ----------------------------------------------------------------
@@ -357,3 +360,11 @@ APPLICABILITY_FACTS = (
     ('has_email', 'The customer uses business e-mail'),
 )
 APPLICABILITY_FACT_KEYS = tuple(k for k, _l in APPLICABILITY_FACTS)
+
+# --- threat intelligence match status (119.9) ------------------------------------
+# A match whose threat was rejected (CVE rejected) or withdrawn shows
+# "withdrawn": it carries no engine signal and is never deleted; a status a
+# technician recorded stays in AdvisoryMatch.manual_* and returns if the threat
+# is reinstated. Not an engine status (the engine only weighs confirmed and
+# potentially affected), so it lives here rather than in scoring.constants.
+INTEL_WITHDRAWN = 'withdrawn'

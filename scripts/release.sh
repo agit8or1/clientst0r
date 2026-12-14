@@ -40,6 +40,13 @@ if ! git diff-index --quiet HEAD --; then
     fi
 fi
 
+# Migrations this release adds must be quick to apply (51.152): no more than
+# 40 operations each, fields in their CreateModel.
+PREV_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+if [ -n "$PREV_TAG" ]; then
+    python3 scripts/check_migrations.py --base "$PREV_TAG" || { echo "❌ Migration check failed (see above)"; exit 1; }
+fi
+
 echo "Step 1/9: Updating version in config/version.py..."
 # Extract version parts
 IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"

@@ -88,7 +88,7 @@ and suspension through stub functions in `vault/policy_state.py` that WP-03 fill
 - **Additive only:** `vault/models.py` (import of the new module), `vault/policy_state.py` (fill the stubs),
   `vault/admin.py` (read-only admin for incidents/lockdowns, no secrets), `accounts/models.py` and role seeds
   (`vault_security_view`, `vault_security_admin`, `vault_export` permissions, defaulting off except superuser
-  roles), `accounts/migrations/0081_vault_security_permissions.py`.
+  roles), `accounts/migrations/0082_vault_security_permissions.py`.
 - **Migrations:** vault 0019, accounts 0081.
 - **Depends on:** none (WP-01 consumes it through `policy_state.py`).
 - **Acceptance tests:** generation bump is visible to a second database connection without cache (two threads with

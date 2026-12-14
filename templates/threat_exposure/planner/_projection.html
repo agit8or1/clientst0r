@@ -1,0 +1,55 @@
+{# 118.21 a projection (planner.project or a saved plan). PROJECTED: never the actual score. p = decorated projection. #}
+<section class="card mb-3 te-projected" aria-labelledby="pj-h">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center"><h2 class="h6 mb-0 me-auto" id="pj-h"><span class="te-tag-projected">Projected</span> risk after remediation</h2>
+    <span class="te-sub">engine {{ p.model_version }} · scenarios {{ p.scenario_model_version }} · higher means more risk</span></div>
+  <div class="card-body">
+    <div class="te-why-total mb-3">
+      <div class="te-why-line"><span class="te-sub">Current risk (engine)</span><strong>{{ p.current.score }}</strong>{% include "threat_exposure/overview/_badge.html" with band=p.current_band_info %}{% if p.current.insufficient %}<span class="te-sub d-block">insufficient data: conservative estimate</span>{% endif %}</div>
+      <div class="te-why-line"><span class="te-sub">Projected risk</span><strong>{{ p.projected.score }}</strong>{% include "threat_exposure/overview/_badge.html" with band=p.projected_band_info %}{% if p.projected.insufficient %}<span class="te-sub d-block">still insufficient data</span>{% endif %}</div>
+      <div class="te-why-line"><span class="te-sub">Projected risk reduction</span><strong>{% if p.reduction > 0 %}−{{ p.reduction|floatformat:1 }}{% else %}{{ p.reduction|floatformat:1 }}{% endif %}</strong><span class="te-sub">points; a full engine recalculation, overlaps counted once</span></div>
+      <div class="te-why-line"><span class="te-sub">Remaining critical conditions</span><strong>{{ p.remaining_overrides|length }}</strong>{% if p.projected.override_floor %}<span class="te-sub">minimum {{ p.projected.override_floor }}</span>{% endif %}</div>
+      <div class="te-why-line"><span class="te-sub">Remaining critical findings</span><strong>{{ p.remaining_critical_findings|length }}</strong></div>
+      <div class="te-why-line"><span class="te-sub">Estimated labour</span><strong>{% if p.totals.labor_hours is not None %}{{ p.totals.labor_hours }} h{% else %}—{% endif %}</strong>{% if p.totals.items_without_estimate %}<span class="te-sub">{{ p.totals.items_without_estimate }} item(s) without an estimate</span>{% endif %}</div>
+      {% if show_costs %}
+      <div class="te-why-line"><span class="te-sub">One-time costs</span><strong>{% if p.totals.one_time_cost is not None %}{{ p.totals.one_time_cost }}{% else %}—{% endif %}</strong></div>
+      <div class="te-why-line"><span class="te-sub">Recurring costs</span><strong>{% if p.totals.monthly_cost is not None %}{{ p.totals.monthly_cost }}/mo{% else %}—{% endif %}</strong>{% if p.totals.annual_cost is not None %}<span class="te-sub">{{ p.totals.annual_cost }} per year</span>{% endif %}</div>
+      {% endif %}
+    </div>
+    <p class="te-sub">The actual risk score does not change until the remediation is carried out and verified. The AI score adjustment is not part of a projection.</p>
+
+    <h3 class="h6">Recommended implementation order</h3>
+    <div class="table-responsive"><table class="te-scen mb-3">
+      <caption class="visually-hidden">Chosen remediations in the recommended order: critical conditions first, then risk reduction per hour of effort</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Remediation</th><th scope="col">Category</th><th scope="col" class="te-num" title="Projected reduction when done alone">Alone</th><th scope="col" class="te-num">Labour</th><th scope="col" class="te-num" title="Projected points per hour of labour">Per hour</th>{% if show_costs %}<th scope="col" class="te-num">One-time</th><th scope="col" class="te-num">Monthly</th>{% endif %}<th scope="col">Priority</th></tr></thead>
+      <tbody>{% for r in p.ordered %}<tr>
+        <td class="te-num">{% if r.matched %}{{ forloop.counter }}{% endif %}</td>
+        <td>{{ r.label }}{% if r.scope_name %} <span class="te-sub">· {{ r.scope_name }}</span>{% endif %}{% if not r.matched %}<span class="te-sub d-block">Tracked only: the engine has no input to change for it, so it projects no change.</span>{% endif %}</td>
+        <td>{{ r.category_label }}</td>
+        <td class="te-num">{% if r.solo_reduction is not None %}−{{ r.solo_reduction|floatformat:1 }}{% else %}—{% endif %}</td>
+        <td class="te-num">{% if r.labor_hours is not None %}{{ r.labor_hours }} h{% else %}—{% endif %}</td>
+        <td class="te-num">{% if r.reduction_per_hour is not None %}{{ r.reduction_per_hour|floatformat:2 }}{% else %}—{% endif %}</td>
+        {% if show_costs %}<td class="te-num">{{ r.one_time_cost|default_if_none:"—" }}</td><td class="te-num">{{ r.monthly_cost|default_if_none:"—" }}</td>{% endif %}
+        <td>{% if r.resolves_override %}<span class="te-badge te-b--critical">Critical condition</span>{% elif r.severity %}{{ r.severity|capfirst }}{% else %}—{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="te-sub">Dependencies between remediations are not recorded; check them before scheduling.</p>
+
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <h3 class="h6">By category</h3>
+        <table class="te-scen"><caption class="visually-hidden">Residual risk per category, current and projected</caption>
+          <thead><tr><th scope="col">Category</th><th scope="col" class="te-num">Current</th><th scope="col" class="te-num">Projected</th><th scope="col" class="te-num">Change</th></tr></thead>
+          <tbody>{% for c in p.categories %}{% if c.applicable %}<tr><td>{{ c.label }}</td><td class="te-num">{{ c.current|default_if_none:"—" }}</td><td class="te-num">{{ c.projected|default_if_none:"—" }}</td><td class="te-num">{% if c.delta is None %}—{% elif c.delta < 0 %}<span class="te-dir te-dir--improved">{{ c.delta }}</span>{% elif c.delta > 0 %}<span class="te-dir te-dir--deteriorated">+{{ c.delta }}</span>{% else %}0{% endif %}</td></tr>{% endif %}{% endfor %}</tbody>
+        </table>
+      </div>
+      <div class="col-lg-6">
+        <h3 class="h6">By threat scenario</h3>
+        <table class="te-scen"><caption class="visually-hidden">Scenario residual risk, current and projected</caption>
+          <thead><tr><th scope="col">Scenario</th><th scope="col" class="te-num">Current</th><th scope="col" class="te-num">Projected</th><th scope="col" class="te-num">Change</th></tr></thead>
+          <tbody>{% for s in p.scenarios %}{% if s.applicable %}<tr><td>{{ s.title }}{% if s.projected_insufficient %} <span class="te-sub">(insufficient data)</span>{% endif %}</td><td class="te-num">{{ s.current|default_if_none:"—" }}</td><td class="te-num">{{ s.projected|default_if_none:"—" }}</td><td class="te-num">{% if s.delta is None %}—{% elif s.delta < 0 %}<span class="te-dir te-dir--improved">{{ s.delta }}</span>{% elif s.delta > 0 %}<span class="te-dir te-dir--deteriorated">+{{ s.delta }}</span>{% else %}0{% endif %}</td></tr>{% endif %}{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+    {% if p.remaining_overrides %}<h3 class="h6 mt-3">Critical conditions that remain</h3><ul class="te-list">{% for o in p.remaining_overrides %}<li><span class="te-badge te-b--critical">Minimum {{ o.floor }}</span><span class="te-list__main">{{ o.condition|default:o.key }}{% if o.remediation %}<span class="te-sub d-block">{{ o.remediation }}</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+  </div>
+</section>

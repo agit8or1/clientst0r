@@ -32,11 +32,11 @@ class Rev2Base(Rem0teBase):
                                                linked_asset=self.asset_a, data_refreshed_at=timezone.now())
         self.revision(2)
 
-    def revision(self, rev, paused_a=(), **over):
+    def revision(self, rev, paused_a=(), version='0.30.1', **over):
         orgs = [rt.organization(pairing.organization_id(self.conn_a), 'cmbizalpha000000000000001', 'Alpha Dental',
                                 paused_a),
                 rt.organization(pairing.organization_id(self.conn_b), 'cmbizbeta0000000000000001', 'Beta Law')]
-        self.fake.caps = rt.capabilities(version='0.30.1', revision=rev, organizations=orgs,
+        self.fake.caps = rt.capabilities(version=version, revision=rev, organizations=orgs,
                                          model_profiles=[pairing.profile_slug(self.cheap),
                                                          pairing.profile_slug(self.big)], **over)
         for conn in (self.conn_a, self.conn_b):
@@ -116,9 +116,11 @@ class SkippedEventTests(Rev2Base):
         self.fake.alert_event(self.org(self.conn_a), 2, alert_id='cmalertgood00000000000002', endpoint=EP_A)
         self.assertEqual(alerts.poll(self.conn_a), 1)
         self.assertEqual(alerts.cursor(self.conn_a), 2)
-        # Rem0te now declares revision 3 ("revisions only add fields"):
-        # reconciliation re-checks at once and applies the skipped event.
-        self.fake.caps = dict(self.fake.caps, contract_revision=3)
+        # Rem0te now declares a revision newer than Clientst0r implements
+        # ("revisions only add fields"; 3 until 51.110, now 4): reconciliation
+        # re-checks at once and applies the skipped event.
+        from integrations.rem0te import schema
+        self.fake.caps = dict(self.fake.caps, contract_revision=schema.IMPLEMENTED_REVISION + 1)
         self.assertTrue(reconcile.check_due(self.conn_a))
         out = reconcile.reconcile(self.conn_a)
         self.assertTrue(out['checked'])

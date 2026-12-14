@@ -474,6 +474,25 @@ PERMISSIONS: List[Permission] = [
        'Confirm AI-suggested and self-reported values, one at a time or in bulk', staff_only=True),
     _p('threat_approve_ai_adjustments', 'threat', 'approve', X, False,
        'OPTIONAL AI: accept, reject or revert AI score adjustments', staff_only=True),
+    # Threat intelligence (Phase 119, 119.2, accounts 0081). Also needs the module and
+    # "Threat intelligence" (threat_intel_enabled); none is customer-assignable.
+    _p('threat_view_intel', 'threat', 'view', S, False,
+       'See public threat intelligence (advisories, news, threats); affected-customer counts only cover the '
+       'customers the user reaches', staff_only=True),
+    _p('threat_manage_intel_sources', 'threat', 'settings', X, False,
+       'Manage intelligence sources and feeds (outbound downloads, credentials)', staff_only=True),
+    _p('threat_manage_catalog', 'threat', 'settings', E, False,
+       'Manage product mappings, aliases and the unidentified product review queue', staff_only=True),
+    _p('threat_manage_watchlists', 'threat', 'edit', S, False, 'Manage watchlists and briefing subscriptions',
+       staff_only=True),
+    _p('threat_confirm_applicability', 'threat', 'approve', E, False,
+       'Confirm that a customer is affected by a threat (requires verification)', staff_only=True),
+    _p('threat_mark_not_affected', 'threat', 'approve', E, False, 'Mark a customer not affected by a threat',
+       staff_only=True),
+    _p('threat_manage_campaigns', 'threat', 'create', E, False,
+       'Create and run remediation campaigns across customers', staff_only=True),
+    _p('threat_run_sync', 'threat', 'edit', E, False,
+       'Run intelligence and inventory synchronization now', staff_only=True),
 
     # --- AI (OPTIONAL AI) -------------------------------------------------------
     _p('psa_ai_view', 'ai', 'view', S, False, 'View AI suggestions and the AI inbox', staff_only=True),

@@ -1,0 +1,6 @@
+{"canonical_url": "https://security.access.redhat.com/data/csaf/v2/provider-metadata.json",
+ "distributions": [{"directory_url": "https://security.access.redhat.com/data/csaf/v2/advisories/"},
+                   {"directory_url": "https://mirror.evil.example/csaf/"}],
+ "last_updated": "2026-12-01T00:00:00Z", "list_on_CSAF_aggregators": true, "metadata_version": "2.0",
+ "mirror_on_CSAF_aggregators": true, "public_openpgp_keys": [], "publisher": {"category": "vendor", "name": "Red Hat Product Security", "namespace": "https://www.redhat.com"},
+ "role": "csaf_trusted_provider"}

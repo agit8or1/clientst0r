@@ -499,6 +499,15 @@
   },
   {
    "match": {
+    "view": "threat_exposure.views_connectors_rest.connector_hook"
+   },
+   "reason": "Generic threat intelligence webhook connector deliveries (119.21); 404 while the module, Threat intelligence or Integration adapters is off or the connector is disabled.",
+   "owner": "threat_exposure",
+   "mechanism": "per-connector random URL token (stored hashed) + required HMAC-SHA256 signature over timestamp and body (constant-time compare), replay window, size cap, rate limit",
+   "reviewed": "2026-12-13"
+  },
+  {
+   "match": {
     "view": "core.securenotes_views.secure_note_view_link"
    },
    "reason": "Secure note link sent to a recipient.",

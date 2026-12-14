@@ -176,6 +176,9 @@ class Migration(migrations.Migration):
                 ('id', models.PositiveSmallIntegerField(default=1, primary_key=True, serialize=False)),
                 ('notify_email', models.BooleanField(default=True, help_text='E-mail security administrators about new high and critical incidents.')),
                 ('ticket_min_severity', models.CharField(choices=[('low', 'Low'), ('medium', 'Medium'), ('high', 'High'), ('critical', 'Critical')], default='high', max_length=10)),
+                # single_admin_mode belongs to 151.7 (classifications); it is created here because neither
+                # migration is released yet (51.152: a new table's fields go into its CreateModel).
+                ('single_admin_mode', models.BooleanField(default=False, help_text='One administrator: Critical credentials fall back from two-person approval to one approval with a mandatory reason and administrator notification.')),
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('ticket_queue', models.ForeignKey(blank=True, db_constraint=False, help_text='Open an internal ticket in this queue for new incidents (none = no tickets).', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='psa.queue')),
                 ('updated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),

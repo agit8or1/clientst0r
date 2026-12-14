@@ -869,7 +869,7 @@ number range; `manage.py makemigrations --check` must pass on every merge.
 | vault | 0031_host_proof_recovery | `VaultOrgRecoveryKey`, `VaultRecoveryShare`, user recovery wrap fields | WP-13 |
 | vault | 0032_metadata | `Password.notes` → encrypted column, `*_bidx` columns, `VaultMetadataPolicy`, `VaultSensitiveFieldKey`, `VaultPasswordHistory` | WP-15 |
 | vault | 0033_setup | `VaultSetupProgress`, `AuditRetentionPolicy` lives in audit | WP-17 |
-| accounts | 0081_vault_security_permissions | new permissions `vault_security_view`, `vault_security_admin`, `vault_export` on role templates (default off) | WP-03 |
+| accounts | 0082_vault_security_permissions | new permissions `vault_security_view`, `vault_security_admin`, `vault_export` on role templates (default off) | WP-03 |
 | accounts | 0082_hardware_keys | `ApprovedAuthenticator`, `PasskeyCredential` attestation/hardware/revocation fields, `HardwareKeyRequirement`, `HardwareKeyExemption` | WP-07 |
 | audit | 0006_retention_policy | `AuditRetentionPolicy`; no change to `AuditLog` columns | WP-11 |
 | core | 0147 / 0148 / 0149 / 0150 | `ScheduledTask` choices `vault_rotation_tick` (WP-05b), `vault_detection_prune` (WP-09), `vault_grant_sweep` (WP-08), `vault_audit_verify` (WP-11) | as listed |

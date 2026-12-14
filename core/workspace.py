@@ -1047,7 +1047,7 @@ def _review_panel(request, customer_ids):
 def _ai_panel(request):
     """OPTIONAL AI: suggestions waiting for review, only with psa_ai_enabled."""
     from core.models import SystemSetting
-    if not getattr(SystemSetting.get_settings(), 'psa_ai_enabled', False):
+    if not getattr(SystemSetting.get_settings_for_request(), 'psa_ai_enabled', False):
         return None
     try:
         from psa_ai.models import AISuggestion

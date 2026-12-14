@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Threat intelligence · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/intel/_nav.html" with crumb="Threat intelligence" %}
+{% page_header title="Advisories affecting this customer" icon="fas fa-bug" %}
+{% ph_subtitle %}{{ org.name }} · published advisories matched with the documented and synced inventory (external services, assets, RMM software). Only stored records are read; nothing is scanned or probed.{% end_ph_subtitle %}
+  {% if can_manage and intel_on %}<form method="post" action="{% url 'threat_exposure:intel_correlate' org.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Re-correlate now</button></form>{% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:intel_affected' %}">All affected customers</a>
+  {% if inventory_on %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_inventory_customer' org.pk %}">Technology inventory</a>{% endif %}{# 119.5 #}
+  {% if can_store %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:intel_advisories' %}">Advisory store</a>{% endif %}
+{% endpage_header %}
+
+{% if not intel_on %}<div class="alert alert-info small" role="status">Threat intelligence is off in the module settings: correlation and its contribution to the risk score are paused. Stored advisories and matches are kept.</div>{% endif %}
+
+<div class="d-flex flex-wrap gap-1 mb-3 small" aria-label="Matches by status">
+  <a class="btn btn-sm {% if status == 'open' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?status=open">Affecting or unresolved</a>
+  {% for k, l, n in counts %}<a class="btn btn-sm {% if status == k %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?status={{ k }}">{{ l }} <span class="badge text-bg-light">{{ n }}</span></a>{% endfor %}
+  <a class="btn btn-sm {% if status == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?status=all">All</a>
+</div>
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Advisory matches, {{ page.paginator.count }} listed</caption>
+      <thead><tr><th scope="col">Advisory</th><th scope="col">Published / patch</th><th scope="col">Affected inventory</th><th scope="col">Status and confidence</th><th scope="col">Evidence</th><th scope="col">Finding</th>{% if can_manage %}<th scope="col">Actions</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for m in rows %}
+      <tr>
+        <th scope="row" class="fw-normal"><strong>{{ m.advisory.key }}</strong> · {{ m.advisory.title }}
+          <div><span class="ui-badge ui-badge--{% if m.advisory.severity == 'critical' %}danger{% elif m.advisory.severity == 'high' %}warn{% else %}neutral{% endif %}">{{ m.advisory.get_severity_display }}</span>{% if m.advisory.exploited %} <span class="ui-badge ui-badge--danger">Exploited in the wild</span>{% endif %}</div>
+          {% for r in m.advisory.references|slice:":3" %}<div><a href="{{ r }}" rel="noopener noreferrer" target="_blank">Reference {{ forloop.counter }}</a></div>{% endfor %}</th>
+        <td>{{ m.advisory.published_on|date:"Y-m-d"|default:"—" }}<div class="text-muted">patch {{ m.advisory.patch_available_on|date:"Y-m-d"|default:"—" }}</div></td>
+        <td>{{ m.inventory_label }}<div class="text-muted">version {{ m.detected_version|default:"not recorded" }}{% if m.external_service_id %} · {{ m.external_service.get_exposure_display }}{% endif %}{% if m.protections is not None %} · {{ m.protections }} safeguard{{ m.protections|pluralize }} recorded on the service{% endif %}</div>
+          <div class="text-muted">{% if m.source == 'rmm' %}RMM inventory, synced {{ m.source_synced_at|date:"Y-m-d H:i"|default:"never" }}{% if not m.source_connected %} · <span class="ui-badge ui-badge--warn">source disconnected</span>{% endif %}{% else %}Clientst0r records{% endif %}</div></td>
+        <td>{% include "threat_exposure/intel/_status.html" %}<div class="text-muted">confidence {{ m.get_confidence_display|lower }}</div>{% if m.manual_note %}<div class="text-muted">{{ m.manual_note }}</div>{% endif %}</td>
+        <td class="text-muted">{{ m.evidence|truncatechars:240 }}</td>
+        <td>{% if m.finding_id %}<a href="{% url 'threat_exposure:finding_detail' org.pk m.finding_id %}">{{ m.finding.get_status_display }}</a>{% if m.finding.ticket_id %}<div class="text-muted">ticket #{{ m.finding.ticket_id }}</div>{% endif %}{% if m.finding.target_date %}<div class="text-muted">due {{ m.finding.target_date|date:"Y-m-d" }}</div>{% endif %}{% else %}—{% endif %}</td>
+        {% if can_manage %}<td>
+          <form method="post" action="{% url 'threat_exposure:intel_match_action' org.pk m.pk 'status' %}" class="d-flex flex-wrap gap-1 mb-1">{% csrf_token %}
+            <label class="visually-hidden" for="st-{{ m.pk }}">Status for {{ m.advisory.key }}</label>
+            <select class="form-select form-select-sm w-auto" id="st-{{ m.pk }}" name="status">{% for k, l in status_form.fields.status.choices %}<option value="{{ k }}"{% if m.manual_status == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+            <label class="visually-hidden" for="note-{{ m.pk }}">Reason</label>
+            <input class="form-control form-control-sm w-auto" id="note-{{ m.pk }}" name="note" placeholder="Reason">
+            <button class="btn btn-sm btn-outline-secondary" type="submit">Record</button>
+          </form>
+          {% if m.manual_status %}<form method="post" action="{% url 'threat_exposure:intel_match_action' org.pk m.pk 'clear' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-link p-0" type="submit">Use the computed status</button></form>{% endif %}
+          {% if intel_on and not m.finding_id %}<form method="post" action="{% url 'threat_exposure:intel_match_action' org.pk m.pk 'finding' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-link p-0" type="submit">Raise a finding</button></form>{% endif %}
+        </td>{% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">{% include "core/_empty_state.html" with compact=True title="No advisory matches" text="Advisories in the store are matched with this customer's documented and synced inventory by the scheduled correlation. A product with no recorded version shows as Version unknown, never as not affected." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "threat_exposure/intel/_pages.html" %}
+{% endblock %}

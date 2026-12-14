@@ -21,6 +21,17 @@ urlpatterns = gate_patterns([
     path('', include('threat_exposure.urls_findings')),  # 118.17 findings
     path('', include('threat_exposure.urls_history')),  # 118.18 snapshots and history
     path('', include('threat_exposure.urls_dashboard')),  # 118.19 MSP-wide dashboard
+    path('', include('threat_exposure.urls_acceptance')),  # 118.22 risk acceptance and customer decisions
+    path('', include('threat_exposure.urls_reports')),  # 118.23 customer-facing and technical reports
+    path('', include('threat_exposure.urls_scenarios')),  # 118.20 scenarios / 118.21 planner
+    path('', include('threat_exposure.urls_adapters')),  # 118.24 integration adapters and conflicts
+    path('', include('threat_exposure.urls_intel')),  # 118.25 threat intelligence correlation
+    path('', include('threat_exposure.urls_catalog')),  # 119.3 technology catalog and review queue
+    path('', include('threat_exposure.urls_feeds')),  # 119.6 custom sources and run now
+    path('', include('threat_exposure.urls_sources')),  # 119.4 intelligence sources and capability registry
+    path('', include('threat_exposure.urls_inventory')),  # 119.5 technology inventory
+    path('', include('threat_exposure.urls_connectors')),  # 119.20 import builder (file connectors)
+    path('', include('threat_exposure.urls_connectors_rest')),  # 119.21 REST pull and webhook connectors
     # Last: its <int:org_id>/<slug:area>/ routes would otherwise shadow the fixed area paths above.
     path('', include('threat_exposure.urls_identity')),  # 118.7 / 118.8 / 118.10 / 118.11
 ], 'threat_exposure_enabled')

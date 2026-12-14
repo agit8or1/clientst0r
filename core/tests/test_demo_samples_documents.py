@@ -20,11 +20,20 @@ from core.demo_samples.sample_files import build_csv, build_docx, build_xlsx
 from core.models import Organization
 from psa.tests._base import TEST_MIDDLEWARE
 
-MEDIA_TMP = tempfile.mkdtemp(prefix='clientst0r-sample-docs-test-')
+class _OwnMediaRoot:
+    """Each test class writes its sample files to its own temporary MEDIA_ROOT,
+    removed when the class finishes. (A module-level folder removed in
+    tearDownModule could disappear between two classes of this module when the
+    parallel runner ran another module in between.)"""
 
-
-def tearDownModule():
-    shutil.rmtree(MEDIA_TMP, ignore_errors=True)
+    @classmethod
+    def setUpClass(cls):
+        cls._media_dir = tempfile.mkdtemp(prefix='clientst0r-sample-docs-test-')
+        cls._media_override = override_settings(MEDIA_ROOT=cls._media_dir)
+        cls._media_override.enable()
+        cls.addClassCleanup(shutil.rmtree, cls._media_dir, True)
+        cls.addClassCleanup(cls._media_override.disable)
+        super().setUpClass()
 
 
 def _seed(*groups):
@@ -45,8 +54,8 @@ def _body(resp):
     return b''.join(resp.streaming_content) if resp.streaming else resp.content
 
 
-@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, MEDIA_ROOT=MEDIA_TMP)
-class DocumentSamplesTests(TestCase):
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class DocumentSamplesTests(_OwnMediaRoot, TestCase):
     @classmethod
     def setUpTestData(cls):
         for slug in CUSTOMER_SLUGS + (MSP_SLUG,):
@@ -136,8 +145,8 @@ class DocumentSamplesTests(TestCase):
         self.assertEqual(c.get(doc.file.url).status_code, 404)
 
 
-@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, MEDIA_ROOT=MEDIA_TMP)
-class FilePreviewSafetyTests(TestCase):
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class FilePreviewSafetyTests(_OwnMediaRoot, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.org = Organization.objects.create(name='Preview Org', slug='preview-org-657')
@@ -218,8 +227,8 @@ class FilePreviewSafetyTests(TestCase):
             self.assertIn('Download File', html)
 
 
-@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, MEDIA_ROOT=MEDIA_TMP)
-class VaultAndAssetSamplesTests(TestCase):
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class VaultAndAssetSamplesTests(_OwnMediaRoot, TestCase):
     @classmethod
     def setUpTestData(cls):
         from hardware.models import HardwareModel, Manufacturer

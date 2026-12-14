@@ -140,6 +140,9 @@ def main():
                     help='s12/s13: its internal port (default Rem0te port + 1001)')
     ap.add_argument('--db-cache', default=os.environ.get('E2E_DB_CACHE', ''),
                     help='file holding a migrated, empty Clientst0r database to start from')
+    ap.add_argument('--expect-revision', default=os.environ.get('EXPECT_CONTRACT_REVISION', ''),
+                    help='the contract revision this Rem0te must report (PIN.json tested_releases[].contract_revision '
+                         'for the leg); empty = any supported or newer revision (the Rem0te main leg)')
     a = ap.parse_args()
     a.signer_public_port = a.signer_public_port or a.rem0te_port + 1000
     a.signer_internal_port = a.signer_internal_port or a.rem0te_port + 1001
@@ -483,6 +486,46 @@ class Harness(remediation_chain.RemediationChain):
             except Exception:
                 check(False, f'{key} crashed', traceback.format_exc())
 
+    def check_revision(self, ext, conn, doc):
+        """Revision negotiation against the real Rem0te. The leg's expected
+        revision comes from PIN.json (tested_releases[].contract_revision);
+        the main leg accepts any revision from 2 up (the organization →
+        business binding below needs 2) and checks the negotiation."""
+        from integrations.rem0te import pairing, schema
+        rev = doc.get('contract_revision')
+        expect = int(self.a.expect_revision) if str(self.a.expect_revision or '').strip() else None
+        if expect is not None:
+            # Revision 2 legs keep the original check; revision 3 legs check 3.
+            check(rev == expect, f'{ext}: Rem0te speaks contract revision {expect}', rev)
+        else:
+            check(isinstance(rev, int) and rev >= 2, f'{ext}: Rem0te speaks contract revision {rev} (2 or later)', rev)
+        if not isinstance(rev, int):
+            return
+        used = min(rev, schema.IMPLEMENTED_REVISION)
+        check(doc.get('negotiated_revision') == used and pairing.negotiated_revision(conn) == used,
+              f'{ext}: both sides use revision {used} (Clientst0r implements {pairing.SUPPORTED_REVISIONS})',
+              (doc.get('negotiated_revision'), pairing.negotiated_revision(conn)))
+        if rev <= schema.IMPLEMENTED_REVISION:
+            check(doc.get('validated_revision') == rev and not doc.get('unknown_fields'),
+                  f'{ext}: its capabilities match the revision-{rev} schema exactly (nothing unknown tolerated)',
+                  (doc.get('validated_revision'), doc.get('unknown_fields')))
+        else:
+            check(any(f'revision {rev}' in w for w in doc.get('warnings') or []),
+                  f'{ext}: a newer revision ({rev}) is shown as a warning and used as revision {used}',
+                  doc.get('warnings'))
+        if used >= 3:
+            listed = set(doc.get('peer_capabilities') or [])
+            adv = pairing.advertised(conn)
+            check('analysis.jobs' in listed, f'{ext}: revision 3 lists its capabilities ({", ".join(sorted(listed))})',
+                  doc.get('peer_capabilities'))
+            check(not adv & {'rmm_handoff', 'diagnostics_readonly', 'remote_control', 'remote_view'}
+                  and adv - {'alerts'} <= listed,
+                  f'{ext}: Clientst0r offers only what both sides support ({", ".join(sorted(adv))})', (adv, listed))
+        else:
+            check('peer_capabilities' not in doc and pairing.peer_capabilities(conn) is None,
+                  f'{ext}: revision {rev}: its features alone decide (no capabilities list)',
+                  doc.get('peer_capabilities'))
+
     def s1_pairing(self):
         from integrations.models import RMMDevice
         from integrations.rem0te import health, pairing
@@ -498,9 +541,7 @@ class Harness(remediation_chain.RemediationChain):
                   pairing.advertised(conn))
             check(doc.get('rem0te_version'), f'Rem0te reports version {doc.get("rem0te_version")}')
             check(not self.no_secrets(json.dumps(doc)), 'the stored check holds no secrets', self.no_secrets(json.dumps(doc)))
-            # Contract revision 2: the organization → business binding, stated by Rem0te.
-            check(doc.get('contract_revision') == 2, f'{ext}: Rem0te speaks contract revision 2',
-                  doc.get('contract_revision'))
+            self.check_revision(ext, conn, doc)
             own = doc.get('organization') or {}
             check(own.get('organization_id') == ext and own.get('business_id') == self.fx['businesses'][ext],
                   f'{ext}: Rem0te binds it to its own business by id', own)

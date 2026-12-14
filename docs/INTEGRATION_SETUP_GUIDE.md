@@ -544,6 +544,9 @@ account decides whether they can see it and connect. Clientst0r never holds a
 RustDesk password or a session credential. Customers don't see the button or any
 Rem0te details.
 
+**Ticket integration (optional):** pairing a Rem0te connection for tickets uses the ticket-rmm-v1 contract.
+Clientst0r supports contract revisions 1 to 3 (Rem0te 0.26 and later); see `docs/contracts/ticket-rmm-v1/README.md`.
+
 **API Documentation:** `docs/PUBLIC-API.md` in the Rem0te repository (https://github.com/agit8or1/rem0te)
 
 ---

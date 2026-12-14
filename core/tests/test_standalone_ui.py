@@ -161,6 +161,32 @@ class StandaloneUITests(NavbarTestBase):
         shown = [p.key for p in dw.visible_widgets(req, dw.preset_layout(dw.PRESET_L2)) if not p.hidden]
         self.assertIn('rmm_alerts', shown)
 
+    def test_l2_preset_keeps_three_bottom_panels_with_and_without_an_rmm(self):
+        # Dashboard redesign (51.150): RMM alerts hold L2's third bottom panel
+        # when an RMM is connected; without one, Tasks takes that slot.
+        from core import dashboard_widgets as dw
+        from django.test import RequestFactory
+        rf = RequestFactory()
+
+        def shown():
+            req = rf.get('/')
+            req.user = self.tech
+            req.current_organization = self.org
+            req.session = {}
+            return [p.key for p in dw.visible_widgets(req, dw.preset_layout(dw.PRESET_L2))
+                    if not p.hidden and p.widget.zone == 'grid']
+        before = shown()
+        self.assertIn('tasks', before)
+        self.assertNotIn('rmm_alerts', before)
+        _rmm()
+        after = shown()
+        self.assertIn('rmm_alerts', after)
+        self.assertNotIn('tasks', after)
+        self.assertEqual(len(before), len(after))
+        # The layout survives validation with its fallback.
+        layout = dw.preset_layout(dw.PRESET_L2)
+        self.assertEqual(dw.clean_layout(layout)[0], layout)
+
     def test_saved_layout_is_kept_and_rmm_widgets_come_back(self):
         profile = self.su.profile
         saved = {'order': ['rmm_alerts', 'kpi_rmm_alerts', 'my_queue'], 'hidden': [], 'sizes': {}}

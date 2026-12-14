@@ -41,7 +41,7 @@ def recompute_untouched_checksums(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0080_roletemplate_threat_exposure'),
+        ('accounts', '0081_roletemplate_threat_intel'),
     ]
 
     operations = [

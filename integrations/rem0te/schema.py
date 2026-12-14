@@ -10,15 +10,20 @@ resolution (the generated schemas inline everything).
 
 String lengths are counted in UTF-16 code units, as zod counts them.
 
-Revisions. contract/schemas is revision 2 (Rem0te 0.30). contract/rev1/
-holds the revision-1 copies of the schemas revision 2 changed, so a Rem0te
-0.26–0.29 peer is validated against exactly what it sends
-(`errors(..., revision=1)`). Rem0te's schemas are `additionalProperties:
-false`, although the contract says revisions only add fields; until Rem0te
-says how a peer should treat fields from a newer revision (request R2), a
-document *from* a Rem0te that reports a revision newer than Clientst0r
-implements is validated with unknown fields tolerated (`lenient=True`) —
-every field Clientst0r knows is still checked strictly, and the unknown
+Revisions. contract/schemas is revision 3 (Rem0te 0.158; vendored from
+the release named in contract/PIN.json). contract/rev2/ holds the
+revision-2 copies of the schemas revision 3 changed (only capabilities:
+revision 3 adds the optional `capabilities` and `diagnostics` lists), and
+contract/rev1/ the revision-1 copies of the schemas revision 2 changed. The
+schema "as of" revision r is the oldest copy at or above r, so a Rem0te
+0.26–0.29 (revision 1) or 0.30–0.157 (revision 2) peer is validated against
+exactly what it sends (`errors(..., revision=1|2)`); schemas a revision
+introduced (ADDED_IN) do not exist below it. Rem0te's schemas are
+`additionalProperties: false`, although the contract says revisions only add
+fields; until Rem0te says how a peer should treat fields from a newer
+revision (request R2), a document *from* a Rem0te that reports a revision
+newer than Clientst0r implements is validated with unknown fields tolerated
+— every field Clientst0r knows is still checked strictly, and the unknown
 field paths (never their values) are returned in `unknown` and logged by
 the caller. Documents Clientst0r sends are always validated strictly.
 
@@ -41,7 +46,20 @@ SCHEMA_DIR = CONTRACT_DIR / 'schemas'
 FIXTURE_DIR = CONTRACT_DIR / 'fixtures'
 EXAMPLE_DIR = CONTRACT_DIR / 'examples'
 REV1_DIR = CONTRACT_DIR / 'rev1'
-IMPLEMENTED_REVISION = 2
+REV2_DIR = CONTRACT_DIR / 'rev2'
+IMPLEMENTED_REVISION = 3
+OLDEST_REVISION = 1
+# Schemas a revision introduced; they do not exist for an older peer.
+ADDED_IN = {
+    'patch-summary': 2,
+    # Revision 3 (Rem0te 0.158), P2-P10: diagnostics, fixes, remote launch,
+    # handoffs, the computer summary. Vendored and validated; Clientst0r does
+    # not send these requests to Rem0te yet (pairing.advertised()).
+    'computer-summary': 3, 'diagnostic-event': 3, 'diagnostic-request': 3, 'diagnostic-request-view': 3,
+    'fix-event': 3, 'fix-request': 3, 'fix-view': 3, 'handoff': 3, 'handoff-request': 3, 'remote-launch': 3,
+    'remote-launch-request': 3, 'signed-diagnostic-event': 3, 'signed-fix-event': 3,
+}
+_REV_DIRS = {1: REV1_DIR, 2: REV2_DIR}
 
 _UUID = re.compile(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
 _DATETIME = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$')
@@ -56,16 +74,17 @@ class SchemaError(ValueError):
 
 @lru_cache(maxsize=None)
 def load(name: str, revision: int = IMPLEMENTED_REVISION) -> dict:
-    """A vendored schema by its file stem, e.g. 'job-request'. Revision 1
-    uses rev1/schemas for the schemas revision 2 changed."""
-    if not re.match(r'^[a-z-]+$', name):
+    """A vendored schema by its file stem, e.g. 'job-request', as it was in
+    `revision`: the oldest kept copy at or above that revision (rev1/,
+    rev2/, then schemas/). KeyError for a schema the revision does not have."""
+    if not re.match(r'^[a-z-]+$', name) or not OLDEST_REVISION <= revision <= IMPLEMENTED_REVISION:
         raise KeyError(name)
-    if revision == 1:
-        old = REV1_DIR / 'schemas' / f'{name}.schema.json'
+    if ADDED_IN.get(name, OLDEST_REVISION) > revision:
+        raise KeyError(name)  # introduced by a later revision
+    for rev in range(revision, IMPLEMENTED_REVISION):
+        old = _REV_DIRS[rev] / 'schemas' / f'{name}.schema.json'
         if old.exists():
             return json.loads(old.read_text())
-        if name == 'patch-summary':
-            raise KeyError(name)  # revision 2 only
     return json.loads((SCHEMA_DIR / f'{name}.schema.json').read_text())
 
 
@@ -184,17 +203,31 @@ def peer_revision(doc_or_revision) -> int:
     return v if isinstance(v, int) and not isinstance(v, bool) and v >= 1 else 1
 
 
+def negotiated(peer_rev) -> int:
+    """The revision both sides speak: the peer's, capped at the newest one
+    Clientst0r implements. A peer reporting nothing speaks revision 1."""
+    return min(peer_revision(peer_rev), IMPLEMENTED_REVISION)
+
+
 def errors_from_peer(name: str, value: Any, peer_rev: int) -> Tuple[List[str], List[str], int]:
     """Validate a document Rem0te sent. (errors, unknown field paths, the
-    revision it validated against.) Tried against every revision Clientst0r
-    implements, newest first, so a Rem0te upgraded (or downgraded) since the
-    last check is still understood. Unknown fields are tolerated only when
-    the last check said Rem0te speaks a revision newer than
-    IMPLEMENTED_REVISION ("revisions only add fields")."""
+    revision it validated against.) Tried first against the revision the
+    peer reports (capped at IMPLEMENTED_REVISION), then every other revision
+    Clientst0r implements, newest first, so a Rem0te upgraded (or
+    downgraded) since the last check is still understood. Revisions only add
+    optional fields, so a revision-2 document is usually also a valid
+    revision-3 one: trying the reported revision first records the revision
+    the peer actually speaks. Unknown fields are tolerated only when the
+    last check said Rem0te speaks a revision newer than IMPLEMENTED_REVISION
+    ("revisions only add fields")."""
     top = IMPLEMENTED_REVISION
     first = None
-    for rev in range(top, 0, -1):
-        errs = errors(name, value, rev)
+    own = negotiated(peer_rev)
+    for rev in [own] + [r for r in range(top, OLDEST_REVISION - 1, -1) if r != own]:
+        try:
+            errs = errors(name, value, rev)
+        except KeyError:
+            continue  # the schema does not exist in that revision
         if not errs:
             return [], [], rev
         first = first if first is not None else errs

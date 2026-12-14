@@ -60,6 +60,10 @@ REFUSAL_TEXT = {
     'FORBIDDEN': 'Rem0te refused the technician or organization. Check the mappings in Rem0te.',
     'DELEGATION_INVALID': 'Rem0te refused the technician delegation. Check the delegation key and clocks.',
     'IDEMPOTENCY_CONFLICT': 'Rem0te already has a different proposal under this request key.',
+    # Contract revision 3 (Rem0te 0.158+): the Idempotency-Key header and request ids.
+    'IDEMPOTENCY_KEY_MISMATCH': 'Rem0te refused the request: its Idempotency-Key header does not match the '
+                                'request key.',
+    'REQUEST_ID_CONFLICT': 'Rem0te already has this request id under a different request key.',
     # Codes Rem0te 0.31-0.68 can return on the proposal path (apps/api/src/actions/actions.service.ts,
     # re-wrapped into the contract envelope by integration/action-proposals.service.ts).
     'ACTION_NOT_DIRECT': 'Rem0te does not allow that action to run without approval.',

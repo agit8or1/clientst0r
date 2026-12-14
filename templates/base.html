@@ -32,7 +32,7 @@
     <link href="{% static 'vendor/datatables/1.13.7/css/dataTables.bootstrap5.min.css' %}" rel="stylesheet">
     <link href="{% static 'vendor/select2/4.1.0-rc.0/css/select2.min.css' %}" rel="stylesheet" />
     <link href="{% static 'vendor/select2-bootstrap-5-theme/1.3.0/select2-bootstrap-5-theme.min.css' %}" rel="stylesheet" />
-    <link rel="stylesheet" href="{% static 'vendor/leaflet/1.9.4/leaflet.css' %}">
+    {# Leaflet (the dashboard's maps) is loaded by static/js/dashboard.js when a map is opened, not on every page. #}
     {# Design tokens (--cs-*, generated from docs/ux/design-tokens.json), then the colour themes that map onto them. #}
     <link href="{% static 'css/tokens.css' %}" rel="stylesheet">
     <link href="{% static 'css/themes.css' %}" rel="stylesheet">
@@ -243,6 +243,7 @@
         A page that draws its own .breadcrumb keeps it and the trail steps
         aside (navigation.css).
         {% endcomment %}
+        {% block page_frame %}
         {% saved_view_bar as svb %}
         {% if pnav.breadcrumbs or nav.tabs or nav.configure or svb %}
         <div class="page-frame{% if nav.tabs or nav.configure %} page-frame--tabs{% endif %}">
@@ -259,6 +260,7 @@
             {% include "core/_section_tabs.html" with tabs=nav.tabs visible=nav.tabs_visible more=nav.tabs_more configure=nav.configure configure_active=nav.configure_active label=nav.section_label %}
         </div>
         {% endif %}
+        {% endblock page_frame %}
         {% comment %}
         "Back to PSA-…" (core.return_to): shown while ?return_to= names a
         ticket page; the value is validated and rebuilt on the server.
@@ -390,7 +392,6 @@
     <script src="{% static 'vendor/datatables/1.13.7/js/jquery.dataTables.min.js' %}"></script>
     <script src="{% static 'vendor/datatables/1.13.7/js/dataTables.bootstrap5.min.js' %}"></script>
     <script src="{% static 'vendor/select2/4.1.0-rc.0/js/select2.min.js' %}"></script>
-    <script src="{% static 'vendor/leaflet/1.9.4/leaflet.js' %}"></script>
 
     <script nonce="{{ csp_nonce }}">
         // Initialize Select2 for tags fields

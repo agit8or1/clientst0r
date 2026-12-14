@@ -1,0 +1,27 @@
+{
+  "title": "CISA Catalog of Known Exploited Vulnerabilities",
+  "catalogVersion": "2026.12.01",
+  "dateReleased": "2026-12-01T16:00:12.0000Z",
+  "count": 4,
+  "vulnerabilities": [
+    {"cveID": "CVE-2099-0001", "vendorProject": "Examplesoft", "product": "Gateway",
+     "vulnerabilityName": "Examplesoft Gateway Path Traversal Vulnerability", "dateAdded": "2026-11-20",
+     "shortDescription": "Examplesoft Gateway contains a path traversal vulnerability that allows an unauthenticated attacker to read arbitrary files.",
+     "requiredAction": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+     "dueDate": "2026-12-11", "knownRansomwareCampaignUse": "Known", "notes": "https://vendor.example.com/advisory/1 ; https://nvd.nist.gov/vuln/detail/CVE-2099-0001",
+     "cwes": ["CWE-22"]},
+    {"cveID": "CVE-2099-0002", "vendorProject": "Sample Corp", "product": "Mail Server",
+     "vulnerabilityName": "Sample Corp Mail Server Improper Authentication Vulnerability", "dateAdded": "2026-11-28",
+     "shortDescription": "Sample Corp Mail Server contains an improper authentication vulnerability.",
+     "requiredAction": "Apply updates per vendor instructions.", "dueDate": "2026-12-19",
+     "knownRansomwareCampaignUse": "Unknown", "notes": "", "cwes": ["CWE-287"]},
+    {"cveID": "CVE-2099-0003", "vendorProject": "Demo Networks", "product": "VPN Appliance",
+     "vulnerabilityName": "Demo Networks VPN Appliance Command Injection Vulnerability", "dateAdded": "2026-12-01",
+     "shortDescription": "Demo Networks VPN Appliance contains a command injection vulnerability.",
+     "requiredAction": "Apply updates per vendor instructions.", "dueDate": "2026-12-22",
+     "knownRansomwareCampaignUse": "Unknown", "notes": "", "cwes": []},
+    {"cveID": "not-a-cve", "vendorProject": "Broken", "product": "Entry", "vulnerabilityName": "Malformed row",
+     "dateAdded": "2026-12-01", "shortDescription": "", "requiredAction": "", "dueDate": "2026-12-22",
+     "knownRansomwareCampaignUse": "Unknown", "notes": "", "cwes": []}
+  ]
+}

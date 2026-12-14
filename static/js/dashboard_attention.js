@@ -23,7 +23,8 @@
     }
 
     function panel(el) { return el ? el.closest('.dash-w[data-key$="attention"]') : null; }
-    function rowsOf(list) { return Array.prototype.slice.call(list.querySelectorAll('[data-att-row]')); }
+    // Rows the page shows (dashboard.js hides the ones that don't fit).
+    function rowsOf(list) { return Array.prototype.slice.call(list.querySelectorAll('li:not([hidden]) > [data-att-row]')); }
 
     function select(row, focus) {
         var list = row.closest('[data-att-list]');

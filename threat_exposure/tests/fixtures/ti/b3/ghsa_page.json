@@ -1,0 +1,14 @@
+[
+ {"ghsa_id": "GHSA-jfh8-c2jp-5v3q", "cve_id": "CVE-2021-44228", "html_url": "https://github.com/advisories/GHSA-jfh8-c2jp-5v3q",
+  "summary": "Remote code injection in Log4j", "description": "Apache Log4j2 JNDI features do not protect against attacker controlled LDAP endpoints.",
+  "type": "reviewed", "severity": "critical", "identifiers": [{"type": "GHSA", "value": "GHSA-jfh8-c2jp-5v3q"}, {"type": "CVE", "value": "CVE-2021-44228"}],
+  "references": ["https://logging.apache.org/log4j/2.x/security.html", "ftp://bad.example/x"],
+  "published_at": "2021-12-10T00:40:56Z", "updated_at": "2026-12-01T10:00:00Z", "withdrawn_at": null,
+  "vulnerabilities": [{"package": {"ecosystem": "maven", "name": "org.apache.logging.log4j:log4j-core"},
+     "vulnerable_version_range": ">= 2.0-beta9, < 2.15.0", "first_patched_version": "2.15.0", "vulnerable_functions": []}],
+  "cvss_severities": {"cvss_v3": {"vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H", "score": 10.0}}},
+ {"ghsa_id": "GHSA-2222-3333-4444", "cve_id": null, "summary": "Withdrawn advisory", "description": "dup",
+  "severity": "low", "published_at": "2026-01-01T00:00:00Z", "updated_at": "2026-12-02T00:00:00Z", "withdrawn_at": "2026-12-02T00:00:00Z",
+  "vulnerabilities": [{"package": {"ecosystem": "npm", "name": "left-pad"}, "vulnerable_version_range": "= 1.0.0", "first_patched_version": null}]},
+ {"ghsa_id": "not-a-ghsa", "summary": "bad"}
+]

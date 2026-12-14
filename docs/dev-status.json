@@ -91,40 +91,40 @@
       "total": 19
     },
     {
-      "active": 4,
+      "active": 6,
       "completed": 10,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 10,
         "deferred": 0,
-        "in_progress": 5,
+        "in_progress": 6,
         "operational": 0,
         "partial": 3,
         "planned": 4
       },
       "key": "security",
       "label": "Security",
-      "percent_complete": 45.5,
-      "total": 22
+      "percent_complete": 43.5,
+      "total": 23
     },
     {
-      "active": 5,
+      "active": 7,
       "completed": 1,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 1,
         "deferred": 1,
-        "in_progress": 6,
+        "in_progress": 7,
         "operational": 0,
         "partial": 1,
         "planned": 5
       },
       "key": "integrations",
       "label": "Integrations",
-      "percent_complete": 7.1,
-      "total": 14
+      "percent_complete": 6.7,
+      "total": 15
     },
     {
       "active": 2,
@@ -295,42 +295,42 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 86.8,
-        "features": 336,
+        "development_pct": 83.2,
+        "features": 380,
         "implementation": {
-          "complete": 282,
+          "complete": 298,
           "early": 1,
-          "not_started": 38,
-          "partial": 8,
-          "substantial": 7
+          "not_started": 54,
+          "partial": 9,
+          "substantial": 18
         },
         "implemented_untested": 2,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 69.9,
-        "ready": 235,
-        "tested": 296,
+        "readiness_pct": 63.4,
+        "ready": 241,
+        "tested": 324,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 88.1
+        "testing_pct": 85.3
       },
       {
-        "development_pct": 97.7,
-        "features": 88,
+        "development_pct": 79.0,
+        "features": 118,
         "implementation": {
           "complete": 85,
           "early": 0,
-          "not_started": 1,
-          "partial": 2,
-          "substantial": 0
+          "not_started": 21,
+          "partial": 3,
+          "substantial": 9
         },
         "implemented_untested": 0,
         "key": "integrations",
         "label": "Integrations",
-        "readiness_pct": 78.4,
+        "readiness_pct": 58.5,
         "ready": 69,
-        "tested": 87,
+        "tested": 97,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 98.9
+        "testing_pct": 82.2
       },
       {
         "development_pct": 100.0,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 95.7,
-      "features": 1131,
+      "development_pct": 94.2,
+      "features": 1175,
       "implementation": {
-        "complete": 1070,
+        "complete": 1086,
         "early": 1,
-        "not_started": 40,
-        "partial": 11,
-        "substantial": 9
+        "not_started": 56,
+        "partial": 12,
+        "substantial": 20
       },
       "implemented_untested": 6,
-      "readiness_pct": 80.0,
-      "ready": 905,
+      "readiness_pct": 77.5,
+      "ready": 911,
       "scope": {
-        "current": 1131,
-        "future": 146,
+        "current": 1175,
+        "future": 147,
         "withdrawn": 3
       },
-      "tested": 1085,
+      "tested": 1113,
       "tested_share_of_implemented_pct": 99.4,
-      "testing_pct": 95.9,
-      "total": 1280
+      "testing_pct": 94.7,
+      "total": 1325
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 25,
-      "inactive": 14,
+      "active": 27,
+      "inactive": 13,
       "not_started": 19
     },
     "completed": 56,
@@ -431,13 +431,13 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 32,
+      "in_progress": 33,
       "operational": 0,
       "partial": 6,
       "planned": 19
     },
-    "percent_complete": 48.3,
-    "total": 116
+    "percent_complete": 47.9,
+    "total": 117
   },
   "phases": [
     {
@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.896",
+      "last_activity_version": "3.17.899",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1322,13 +1322,13 @@
       "workstream": "H"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "security",
         "integrations"
       ],
       "category": "planned",
-      "last_activity_version": "3.17.723",
+      "last_activity_version": "3.17.898",
       "number": "84",
       "title": "Security connector framework and vendor integrations",
       "workstream": "D"
@@ -1703,9 +1703,21 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.895",
+      "last_activity_version": "3.17.898",
       "number": "118",
       "title": "Threat & Exposure Assessment",
+      "workstream": "F"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "security",
+        "integrations"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.898",
+      "number": "119",
+      "title": "Threat intelligence, vulnerability management and customer impact",
       "workstream": "F"
     },
     {
@@ -1720,7 +1732,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.896",
+  "reference_version": "3.17.899",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

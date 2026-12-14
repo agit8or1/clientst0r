@@ -295,6 +295,49 @@
                 </button>
                 {% endif %}
             </div>
+            {% if update_info.target and upgrade_state.state != 'running' or rehearsal %}
+            <!-- Migration rehearsal on a copy of this database (51.153) -->
+            <div class="upd-line upd-line--{% if not rehearsal %}update{% elif rehearsal.status == 'ok' %}ok{% elif rehearsal.status == 'running' %}running{% else %}stale{% endif %}" id="updRehearsal" role="status">
+                <div class="upd-line__text">
+                    {% if not rehearsal %}
+                    <span class="small">Not rehearsed yet. <strong>Rehearse</strong> runs this update's database migrations on a copy of this database (nothing live changes) and tells you how long the site will show its maintenance page.</span>
+                    {% elif rehearsal.status == 'running' %}
+                    <strong>Rehearsing {{ rehearsal.target.ref }} on a copy of this database&hellip;</strong>
+                    <span class="small upd-muted">started {% if rehearsal.when %}{{ rehearsal.when|timesince }} ago{% endif %}; reload this page for the result.</span>
+                    {% elif rehearsal.status == 'ok' %}
+                    {% if rehearsal.expected_downtime_minutes %}
+                    <strong>Expected downtime about {{ rehearsal.expected_downtime_minutes }} min</strong>
+                    {% else %}
+                    <strong>No database migrations: no downtime expected</strong>
+                    {% endif %}
+                    <span class="small upd-muted">(rehearsed {% if rehearsal.when %}{{ rehearsal.when|timesince }} ago{% endif %} against a copy of this database: {{ rehearsal.applied_count }} migration{{ rehearsal.applied_count|pluralize }} in {{ rehearsal.migrate_seconds }}s)</span>
+                    {% if rehearsal.slowest %}
+                    <details class="small w-100"><summary>Slowest migrations</summary>
+                        <ul class="mb-0 ps-3">{% for m in rehearsal.slowest %}<li><span class="git-status">{{ m.name }}</span> {{ m.seconds_fmt }}</li>{% endfor %}</ul>
+                    </details>
+                    {% endif %}
+                    {% else %}
+                    <strong>{% if rehearsal.status == 'unavailable' %}Could not rehearse{% elif rehearsal.status == 'timeout' %}Rehearsal timed out{% else %}Rehearsal failed{% endif %}</strong>
+                    <span class="small">{{ rehearsal.error }}</span>
+                    {% endif %}
+                </div>
+                {% if update_info.target and upgrade_state.state != 'running' and rehearsal.status != 'running' %}
+                <form method="POST" action="{% url 'core:upgrade_rehearse' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="kind" value="{{ update_info.target.kind }}">
+                    <input type="hidden" name="ref" value="{{ update_info.target.ref }}">
+                    <input type="hidden" name="sha" value="{{ update_info.target.sha }}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-vial"></i> {% if rehearsal %}Rehearse again{% else %}Rehearse{% endif %}</button>
+                </form>
+                {% endif %}
+                <form method="POST" action="{% url 'core:upgrade_rehearsal_settings' %}" class="d-inline-flex align-items-center gap-1">
+                    {% csrf_token %}
+                    <input class="form-check-input" type="checkbox" name="auto_rehearse" id="updAutoRehearse"{% if auto_rehearse %} checked{% endif %}>
+                    <label class="small" for="updAutoRehearse">Rehearse new updates automatically</label>
+                    <button type="submit" class="btn btn-sm btn-link p-0">Save</button>
+                </form>
+            </div>
+            {% endif %}
             <div id="updPollNotice" class="upd-line upd-line--stale" style="display:none;" role="alert">
                 <div class="upd-line__text" data-poll-text></div>
             </div>
@@ -962,6 +1005,13 @@ function pollProgress() {
                     return Promise.reject({signedOut: true});
                 }
                 hidePollNotice('updateSignedOut');
+                if (response.status === 503 && response.headers.get('Retry-After')) {
+                    // The maintenance page while the database migrates (51.154):
+                    // the upgrade is working, not unreachable.
+                    progressMisses = 0;
+                    pollCeilingMs = Math.max(pollCeilingMs, Date.now() - pollStartedAt + POLL_CEILING_MS);
+                    return lastKnownProgress;
+                }
                 if (!response.ok) {
                     // Expected for a moment while the app reloads; said if it lasts.
                     progressMisses += 1;

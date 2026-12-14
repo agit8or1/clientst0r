@@ -126,4 +126,7 @@ confirmation is refused until you sign out and sign in again. Quick Connect work
 and pairs only with exact addresses; use a pairing code for another port. The independent review of
 2026-12-08 and its resolutions are in `docs/agit8or-connect/SECURITY_REVIEW_2026-12-08.md`.
 
-The Rem0te link keeps working as before, and existing connections are not retested when upgrading.
+The Rem0te link keeps working as before, and existing connections are not retested when upgrading. Clientst0r supports Rem0te's
+ticket-rmm-v1 contract revisions 1 to 3 (Rem0te 0.26 and later) and uses a newer revision as revision 3; the
+connection's checklist shows the revision Rem0te reports and the one in use. Details:
+`docs/contracts/ticket-rmm-v1/README.md`.

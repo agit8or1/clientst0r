@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Integration adapters · Threat &amp; Exposure{% endblock %}
+{% block content %}
+{% page_header title="Integration adapters" icon="fas fa-plug-circle-check" %}
+{% ph_subtitle %}Threat &amp; Exposure reads what the integrations Clientst0r already syncs have stored. It makes no outside call and never scans. Sources Clientst0r does not store are labelled planned; their controls stay manual.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:settings' %}">Threat &amp; Exposure settings</a>
+{% endpage_header %}
+<div class="alert alert-{% if switch_on %}info{% else %}secondary{% endif %} small" role="status">The "Integration adapters" switch is {% if switch_on %}on: the scheduled job reads stored integration data for every customer.{% else %}off (the default): no adapter runs. Turn it on in the Threat &amp; Exposure settings.{% endif %}</div>
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Available adapters</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Registered adapters, in run order</caption>
+    <thead><tr><th scope="col">Adapter</th><th scope="col">Key</th><th scope="col">Reads (stored records only)</th></tr></thead>
+    <tbody>{% for a in adapters %}<tr><th scope="row" class="fw-normal">{{ a.label }}</th><td><code>{{ a.key }}</code></td><td>{{ a.reads }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Integrations of the specification</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Each integration with its support state</caption>
+    <thead><tr><th scope="col">Integration</th><th scope="col">State</th><th scope="col">Adapters</th><th scope="col">What is read</th></tr></thead>
+    <tbody>{% for m in matrix %}<tr>
+      <th scope="row" class="fw-normal">{{ m.name }}</th>
+      <td><span class="ui-badge ui-badge--{% if m.state == 'available' %}info{% elif m.state == 'partial' %}warn{% else %}neutral{% endif %}">{{ m.state_label }}</span></td>
+      <td>{% for a in m.adapters %}<code>{{ a.key }}</code>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+      <td>{{ m.note }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

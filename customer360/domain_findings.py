@@ -123,7 +123,7 @@ def effective_cert_expiry(domain, obs_map=None):
 
 def _window(kind):
     from core.models import SystemSetting
-    s = SystemSetting.get_settings()
+    s = SystemSetting.get_settings_for_request()
     field = 'domain_expiry_warning_days' if kind == 'domain' else 'ssl_expiry_warning_days'
     return int(getattr(s, field, 30) or 30)
 

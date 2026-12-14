@@ -932,6 +932,16 @@ class MobileFieldOpsTests(TestCase):
         from field_ops.models import TechnicianLocation
         self.assertEqual(TechnicianLocation.objects.filter(tech=self.user).count(), 1)
 
+    def test_location_ping_naive_timestamp_is_read_as_utc(self):
+        # A timestamp without an offset is UTC. It used to reach
+        # django.utils.timezone.utc, which Django 5 removed, and answer 500.
+        resp = _auth_post(
+            self.client, '/api/mobile/v1/locations/', self.token,
+            {'lat': '40.123456', 'lon': '-73.987654', 'accuracy': 10,
+             'timestamp': '2026-05-09T12:00:00'},
+        )
+        self.assertIn(resp.status_code, (201, 204), resp.content)
+
     def test_location_ping_off_shift_dropped(self):
         # 02:00 UTC — outside 9-5 — should return 204 + no row
         from django.utils import timezone as tz
@@ -1204,6 +1214,21 @@ class MobileTicketTimeEntryTests(TestCase):
         self.assertEqual(resp.status_code, 201, resp.content)
         body = resp.json()
         self.assertEqual(body['duration_minutes'], 90)
+
+    def test_log_time_naive_started_ended_read_as_utc(self):
+        # Times without an offset are UTC (they used to 500 on the removed
+        # django.utils.timezone.utc).
+        url = f'/api/mobile/v1/tickets/{self.ticket.id}/time/'
+        resp = _auth_post(self.client, url, self.token, {
+            'started_at': '2026-05-09T09:00:00',
+            'ended_at':   '2026-05-09T09:45:00',
+        })
+        self.assertEqual(resp.status_code, 201, resp.content)
+        self.assertEqual(resp.json()['duration_minutes'], 45)
+        from datetime import datetime, timezone as dt_timezone
+        from psa.models import TicketTimeEntry
+        entry = TicketTimeEntry.objects.get(pk=resp.json()['id'])
+        self.assertEqual(entry.started_at, datetime(2026, 5, 9, 9, 0, tzinfo=dt_timezone.utc))
 
     def test_log_time_with_classification(self):
         """Phase 101.5: optional classification; older clients send none."""

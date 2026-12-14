@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Other Security Blog</title>
+  <id>urn:example:other</id>
+  <updated>2026-12-11T10:00:00Z</updated>
+  <entry>
+    <title type="html">LockBit ransomware campaign hits German hospitals</title>
+    <id>urn:example:other:lockbit-1</id>
+    <link rel="alternate" href="https://blog.example.org/lockbit-german-hospitals"/>
+    <published>2026-12-11T09:00:00Z</published>
+    <updated>2026-12-11T09:45:00Z</updated>
+    <category term="ransomware" label="Ransomware"/>
+    <summary type="html">&lt;p&gt;Hospitals in Germany report ransomware intrusions.&lt;/p&gt;&lt;img src="https://t.example.net/p.gif"&gt;</summary>
+    <content type="html">FULL ATOM CONTENT THAT MUST NEVER BE STORED.</content>
+  </entry>
+  <entry>
+    <title>ExampleVPN gateways under attack (CVE-2026-7001)</title>
+    <id>urn:example:other:vpn</id>
+    <link rel="alternate" href="https://blog.example.org/examplevpn"/>
+    <published>2026-12-11T09:10:00Z</published>
+    <summary>Second outlet covering CVE-2026-7001.</summary>
+  </entry>
+</feed>

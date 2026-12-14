@@ -1,4 +1,4 @@
 {# Customer 360 section "Threat & Exposure" (118.16), at ?tab=threat; sub-sections at &te=<key>. #}
-{% with org=organization %}{% with te_nav=ws.nav later=ws.later d=ws.d can_details=ws.can_details can_edit=ws.can_edit can_scoring=ws.can_scoring queued=ws.queued standalone=False te_base=ws.te_base %}
+{% with org=organization %}{% with te_nav=ws.nav later=ws.later d=ws.d can_details=ws.can_details can_edit=ws.can_edit can_scoring=ws.can_scoring queued=ws.queued standalone=False te_base=ws.te_base te_section=ws.te_section scen=ws.scen roadmap=ws.roadmap %}
 {% include "threat_exposure/overview/_body.html" %}
 {% endwith %}{% endwith %}

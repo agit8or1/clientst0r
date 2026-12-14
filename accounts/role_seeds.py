@@ -113,12 +113,19 @@ THREAT_ALL = tuple(k for k in ALL_KEYS if k.startswith('threat_'))
 THREAT_TECH = ('threat_view_scores', 'threat_view_details', 'threat_view_history', 'threat_view_recommendations',
                'threat_create_assessments', 'threat_edit_assessments', 'threat_manage_evidence',
                'threat_manage_findings')
-THREAT_SENIOR_TECH = THREAT_TECH + ('threat_view_sensitive', 'threat_verify_controls', 'threat_resolve_findings',
+# accounts 0081 (Phase 119, 119.2): threat intelligence. Technicians view intelligence and keep
+# watchlists; senior technicians confirm applicability and mark not affected (they recorded every
+# intel status with threat_manage_findings before); managers also run campaigns and synchronization.
+THREAT_INTEL_TECH = ('threat_view_intel', 'threat_manage_watchlists')
+THREAT_TECH = THREAT_TECH + THREAT_INTEL_TECH
+THREAT_SENIOR_TECH = THREAT_TECH + ('threat_confirm_applicability', 'threat_mark_not_affected',
+                                    'threat_view_sensitive', 'threat_verify_controls', 'threat_resolve_findings',
                                     'threat_generate_reports', 'threat_confirm_ai')
 THREAT_MANAGER = THREAT_SENIOR_TECH + ('threat_approve_exceptions', 'threat_accept_risk', 'threat_view_costs',
                                        'threat_publish_reports', 'threat_export', 'threat_view_global_dashboard',
-                                       'threat_ai_generate')
-THREAT_READER = ('threat_view_scores', 'threat_view_details', 'threat_view_history', 'threat_view_global_dashboard')
+                                       'threat_ai_generate', 'threat_manage_campaigns', 'threat_run_sync')
+THREAT_READER = ('threat_view_scores', 'threat_view_details', 'threat_view_history', 'threat_view_global_dashboard',
+                 'threat_view_intel')  # accounts 0081
 THREAT_CUSTOMER = ('threat_view_scores', 'threat_view_history')
 
 _OWNER = {k: True for k in ALL_KEYS}
@@ -259,6 +266,7 @@ _SECURITY_ANALYST = _on(
     'assets_view', 'docs_view', 'files_view', 'monitoring_view', 'integrations_view', 'view_backup_status',
     'compliance_evidence',  # accounts 0079 (117.43)
     *THREAT_SENIOR_TECH, 'threat_view_global_dashboard',  # accounts 0080 (Phase 118)
+    'threat_run_sync',  # accounts 0081 (Phase 119)
 )
 _SECURITY_ADMIN = dict(_SECURITY_ANALYST, **_on(
     'security_alerts_manage_connections', 'security_alerts_create_rules', 'events_manage_ingestion',
@@ -266,6 +274,7 @@ _SECURITY_ADMIN = dict(_SECURITY_ANALYST, **_on(
     # accounts 0080 (Phase 118): the security administrator runs the module.
     *THREAT_MANAGER, 'threat_manage_scoring', 'threat_manage_templates', 'threat_manage_integrations',
     'threat_manage_notifications', 'threat_approve_ai_adjustments',
+    'threat_manage_intel_sources', 'threat_manage_catalog',  # accounts 0081 (Phase 119)
 ))
 
 # The event layer permissions follow the security alert ones in every
@@ -297,39 +306,39 @@ def _definitions() -> List[RoleDef]:
         RoleDef('org_owner', 'Owner', 'internal',
                 'Organization owner: full business administration, users and administrators, billing, '
                 'security policy and ownership transfer. Not a platform superuser.',
-                _OWNER, version=12, adopt=('Owner',), spec_name='Organization Owner'),
+                _OWNER, version=13, adopt=('Owner',), spec_name='Organization Owner'),
         RoleDef('org_admin', 'Organization Administrator', 'internal',
                 'Manages users, roles, configuration and authorized integrations. No ownership transfer or '
-                'owner-only operations; stored secrets need explicit vault permissions.', _ORG_ADMIN, version=8),
+                'owner-only operations; stored secrets need explicit vault permissions.', _ORG_ADMIN, version=9),
         RoleDef('service_manager', 'Manager', 'internal',
                 'Service operations: queues, assignment, escalation, change / problem / release and service '
                 'reports for authorized clients. No billing administration, secrets or security settings.',
-                _SERVICE_MANAGER, version=5, spec_name='Service Manager', former_names=('Service Manager',)),
+                _SERVICE_MANAGER, version=6, spec_name='Service Manager', former_names=('Service Manager',)),
         RoleDef('tech_l1', 'L1 Tech', 'internal',
                 'Level 1 Technician: assigned tickets and authorized client records, approved documentation '
                 'and basic asset information. No stored passwords, remote shell, scripts, exports, '
                 'integrations, user administration or destructive operations.',
-                l1, adopt=(l1_name,), rmm_tier='l1', spec_name='Level 1 Technician', version=5,
+                l1, adopt=(l1_name,), rmm_tier='l1', spec_name='Level 1 Technician', version=6,
                 former_names=(l1_name,)),
         RoleDef('tech_l2', 'L2 Tech', 'internal',
                 'Level 2 Technician: Level 1 plus troubleshooting and asset-management actions. Remote '
                 'access and credentials stay separate permissions.',
-                l2, adopt=(l2_name,), rmm_tier='l2', spec_name='Level 2 Technician', version=5,
+                l2, adopt=(l2_name,), rmm_tier='l2', spec_name='Level 2 Technician', version=6,
                 former_names=(l2_name,)),
         RoleDef('tech_l3', 'L3 Tech', 'internal',
                 'Level 3 Technician: advanced technical work for authorized clients. Scripts, remote shell, '
                 'credentials and destructive actions stay explicit permissions; no organization '
                 'administration.',
-                l3, adopt=(l3_name,), rmm_tier='l3', spec_name='Level 3 Technician', version=5,
+                l3, adopt=(l3_name,), rmm_tier='l3', spec_name='Level 3 Technician', version=6,
                 former_names=(l3_name,)),
         RoleDef('security_analyst', 'Security Analyst', 'internal',
                 'Triage of security alerts and the shared event list for authorized clients: acknowledge, '
                 'link tickets and incidents, open tickets. No vendor connections, rules, ingestion settings, '
-                'credentials or remote tools.', _SECURITY_ANALYST, version=3),
+                'credentials or remote tools.', _SECURITY_ANALYST, version=4),
         RoleDef('security_admin', 'Security Administrator', 'internal',
                 'Security Analyst plus vendor connections, SIEM endpoints, auto-ticket rules, event ingestion '
                 'and retention, and the audit log. No billing, user administration or stored secrets.',
-                _SECURITY_ADMIN, version=3),
+                _SECURITY_ADMIN, version=4),
         RoleDef('sales_rep', 'Sales', 'internal',
                 'Leads, opportunities, quotes and contract drafts. No technical credentials, remote access, '
                 'internal technical notes or security administration; sending contracts, approving '
@@ -344,7 +353,7 @@ def _definitions() -> List[RoleDef]:
                 _BILLING, version=6),
         RoleDef('auditor', 'Auditor', 'internal',
                 'Reads authorized records, reports and the audit log. No editing or operational actions; '
-                'secret reveal, file downloads and exports stay separate.', _AUDITOR, version=5,
+                'secret reveal, file downloads and exports stay separate.', _AUDITOR, version=6,
                 spec_name='Internal Read-Only / Auditor', former_names=('Internal Read-Only / Auditor',)),
         RoleDef('customer_admin', 'Customer Administrator', 'customer',
                 "Manages the customer's portal users and contacts with approved customer roles; sees the "

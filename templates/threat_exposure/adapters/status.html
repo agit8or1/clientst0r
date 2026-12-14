@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Integration data · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/adapters/_nav.html" %}
+{% page_header title="Integration data and conflicts" icon="fas fa-plug-circle-check" %}
+{% ph_subtitle %}{{ org.name }} · what the integrations Clientst0r already syncs say about this customer's controls. Only stored data is read; nothing is scanned or called. A stale or disconnected source is never counted as healthy, and an integration never overwrites an answer a person recorded.{% end_ph_subtitle %}
+  {% if can_refresh %}<form method="post" action="{% url 'threat_exposure:adapters_refresh' org.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-primary" type="submit">Refresh from integrations</button></form>{% endif %}
+{% endpage_header %}
+
+{% if not switch_on %}<div class="alert alert-info small" role="status">Integration adapters are off in the module settings. Stored observations and conflicts are kept and shown; nothing new is read until the switch is turned on.</div>{% endif %}
+
+{% if open_count %}
+<div class="alert alert-warning small" role="status"><strong>{{ open_count }} conflict{{ open_count|pluralize }} need{{ open_count|pluralize:"s," }} review.</strong> An integration disagrees with a recorded answer or with another integration. The answer is kept until a technician with "Verify controls" resolves it. <a href="{% url 'threat_exposure:adapters_conflicts' org.pk %}">Review conflicts</a></div>
+{% endif %}
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Integration adapters for {{ org.name }}</caption>
+      <thead><tr><th scope="col">Adapter</th><th scope="col">Sources (last successful sync)</th><th scope="col">Last run</th><th scope="col" class="text-end">Live observations</th><th scope="col" class="text-end">Stale</th><th scope="col">Newest sync</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <th scope="row" class="fw-normal"><strong>{{ r.adapter.label }}</strong><div class="text-muted">{{ r.adapter.reads }}</div></th>
+        <td>
+          {% for s in r.sources %}
+          <div>{{ s.name }} · {% if s.at %}{{ s.at|date:"Y-m-d H:i" }}{% else %}never synced{% endif %}
+            {% if s.stale or not s.connected %}<span class="ui-badge ui-badge--warn">Stale or disconnected</span>{% else %}<span class="ui-badge ui-badge--info">Reporting</span>{% endif %}
+            {% if s.note %}<span class="text-muted">· {{ s.note }}</span>{% endif %}</div>
+          {% empty %}
+          <span class="text-muted">{% if r.run %}No source of this kind for this customer.{% else %}Not run yet.{% endif %}</span>
+          {% endfor %}
+        </td>
+        <td>{% if r.run %}{{ r.run.ran_at|date:"Y-m-d H:i" }}{% if not r.run.ok %} <span class="ui-badge ui-badge--danger">Failed</span><div class="text-muted">{{ r.run.error|truncatechars:120 }}</div>{% else %}<div class="text-muted">{{ r.run.updated }} filled · {{ r.run.kept }} kept · {{ r.run.observations }} new</div>{% endif %}{% else %}—{% endif %}</td>
+        <td class="text-end">{{ r.live }}</td>
+        <td class="text-end">{% if r.stale %}<span class="ui-badge ui-badge--warn">{{ r.stale }} stale</span>{% else %}0{% endif %}</td>
+        <td>{{ r.last_sync|date:"Y-m-d H:i"|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if open_conflicts %}
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Conflicts needing review</h2></div>
+  <ul class="list-group list-group-flush small">
+    {% for c in open_conflicts %}
+    <li class="list-group-item"><a href="{% url 'threat_exposure:adapters_conflict' org.pk c.pk %}">{{ c.control.title }}</a> <span class="text-muted">({{ c.control_assessment.scope_key }})</span> · {{ c.summary }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+<p class="small text-muted">Planned and partly available sources are listed in the adapter registry (Threat &amp; Exposure settings). Where no integration holds the data, record the answer by hand on the category page.</p>
+{% endblock %}

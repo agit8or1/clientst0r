@@ -1,11 +1,17 @@
 /*
- * Compact dashboard (Phase 67). Loaded only by templates/core/dashboard_modern.html.
+ * Compact dashboard (Phase 67; viewport redesign 2026-12-13). Loaded by
+ * templates/core/dashboard_modern.html (the KPI tile styles are shared with
+ * the Threat & Exposure dashboard and the component showcase).
  *
- * Layout: header, KPI row, quick-actions toolbar, then a 3-column grid that
- * takes the rest of the window (dashboard.js sets the height on desktop-sized
- * windows, `.dash-fit`). `min-height: 0` all the way down lets each panel
- * scroll inside itself instead of the page. Below 1200px wide or 700px tall
- * the page scrolls and panels get a fixed height; phones stack one column.
+ * Layout on a desktop window (`.dash-fit`, set by dashboard.js when the
+ * window is at least 1100 x 560): one header row, the figures in one row,
+ * the lead panel (Needs attention) taking the rest of the height, and one
+ * bottom row of panels (--dash-bottom-h, 150-240px, measured by
+ * dashboard.js). dashboard.js shows only the list rows that fit completely
+ * and says how many of the total are shown; nothing is clipped or hidden
+ * with overflow, and no zoom or scaling is used. When the window is smaller
+ * than that, too short for three ticket rows, or zoomed in, the page simply
+ * scrolls with panels at their natural height; phones stack one column.
  *
  * Colours come from the theme (Bootstrap variables and the theme's
  * --surface / --primary-color when present); nothing here defines a palette.
@@ -40,7 +46,6 @@
     --dash-row-pad: 7px;
     font-size: .9375rem;
 }
-.dash.dash-fit { overflow: hidden; }
 
 /* ── Header ───────────────────────────────────────────── */
 .dash-head {
@@ -50,6 +55,8 @@
     flex-wrap: wrap;
     gap: 6px 12px;
     flex: 0 0 auto;
+    container-type: inline-size;
+    container-name: dash-head;
     /* A surface of its own: the title and actions stay readable over any
        theme wallpaper, like the panels below. */
     padding: 5px 8px 5px 12px;
@@ -84,13 +91,17 @@
 .dash-head-qa, .dash-head-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .dash-head-qa .btn, .dash-head-tools .btn { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .dash-head-tools { padding-left: 10px; border-left: 1px solid var(--dash-border); }
-/* Laptop widths: the secondary tools go icon-only (their names stay in
-   title / aria-label) so the header keeps to one line. */
-@media (max-width: 1799.98px) {
+/* The header keeps to one line: the secondary tools go icon-only first,
+   then the other header actions (New Ticket keeps its name); every button's
+   name stays in its title and aria-label. */
+@container dash-head (max-width: 1300px) {
     .dash-head-tools .dash-btn-text { display: none; }
 }
-@media (max-width: 1499.98px) {
-    .dash-greet-date { display: none; }
+@container dash-head (max-width: 1060px) {
+    .dash-head-qa .btn:not(.btn-primary) .dash-act-text { display: none; }
+}
+@container dash-head (max-width: 640px) {
+    .dash-head-qa .dash-act-text { display: none; }
 }
 
 .dash-banner { margin: 0; padding-top: 6px; padding-bottom: 6px; flex: 0 0 auto; }
@@ -102,14 +113,7 @@
     gap: var(--dash-gap);
     flex: 0 0 auto;
 }
-/* On a fitted (desktop) window the figures share one line; a long
-   personal list wraps to a second line rather than squeezing every tile. */
-.dash-fit .dash-kpis { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
 .dash-kpi.is-loading .dash-kpi-value { color: var(--dash-muted); }
-@media (max-width: 1799.98px) {
-    .dash-fit .dash-kpi-icon { display: none; }
-    .dash-fit .dash-kpi { gap: 6px; padding: 5px 8px; }
-}
 .dash-kpi {
     --tone: var(--dash-accent);
     display: flex;
@@ -203,6 +207,79 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
 .dash-sub-warning { color: var(--bs-warning-text-emphasis, #997404); font-weight: 600; }
 .dash-sub-success { color: var(--bs-success-text-emphasis, #146c43); font-weight: 600; }
 
+/* The Overview's figures (#dash): one row of tiles about 52px tall, the
+   value beside a label that wraps to a second line instead of being cut.
+   A long personal list wraps to a second row rather than squeezing every
+   tile. Nonzero warning / critical counts get a tinted tile; a count of
+   zero with nothing to act on is subdued. */
+#dash .dash-kpis { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+#dash .dash-kpi {
+    --tone-text: var(--cs-color-text-primary, inherit);
+    container-type: inline-size;
+    height: 52px;
+    padding: 4px 4px 4px 10px;
+    gap: 4px;
+}
+#dash .dash-kpi-link { gap: 8px; height: 100%; }
+#dash .dash-kpi-icon { width: 28px; height: 28px; font-size: .8125rem; }
+#dash .dash-kpi-value { font-size: 1.375rem; line-height: 1; flex: 0 0 auto; color: var(--tone-text); }
+#dash .dash-kpi-label {
+    font-size: var(--cs-font-size-xs, 12px);
+    line-height: 1.25;
+    color: var(--cs-color-text-secondary, var(--dash-muted));
+    white-space: normal;
+    overflow-wrap: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-width: 0;
+}
+#dash .dash-kpi-sub { color: var(--cs-color-text-muted, var(--dash-muted)); }
+#dash .dash-kpi.dash-tone-danger:not(.is-clear) {
+    --tone-text: var(--cs-color-status-danger-text);
+    background: var(--cs-color-status-danger-subtle, var(--dash-surface));
+    border-color: var(--cs-color-status-danger-border, var(--tone));
+}
+#dash .dash-kpi.dash-tone-warning:not(.is-clear) {
+    --tone-text: var(--cs-color-status-warning-text);
+    background: var(--cs-color-status-warning-subtle, var(--dash-surface));
+    border-color: var(--cs-color-status-warning-border, var(--tone));
+}
+#dash .dash-kpi.is-clear {
+    --tone: var(--cs-color-border-default, var(--dash-border));
+    --tone-text: var(--cs-color-text-muted, var(--dash-muted));
+}
+#dash .dash-kpi.is-clear .dash-kpi-icon { color: var(--cs-color-text-muted, var(--dash-muted)); }
+#dash .dash-kpi-def, .dash-kpi-btn { align-self: center; }
+.dash-kpi-btn {
+    flex: 0 0 auto;
+    border: 1px solid var(--cs-color-border-default, var(--dash-border));
+    background: var(--cs-color-bg-surface, transparent);
+    color: var(--cs-color-text-link, var(--dash-accent));
+    border-radius: var(--cs-radius-sm, 4px);
+    min-width: 26px;
+    min-height: 26px;
+    padding: 0 4px;
+    line-height: 1;
+}
+.dash-kpi-btn:hover, .dash-kpi-btn:focus-visible { background: var(--cs-color-bg-hover, transparent); color: var(--cs-color-text-link-hover, var(--dash-accent)); }
+.dash-kpi-btn:focus-visible, #dash .dash-kpi-def:focus-visible {
+    outline: var(--cs-border-width-focus, 2px) solid var(--cs-color-focus-ring, #2563eb);
+    outline-offset: 1px;
+}
+/* Narrow tiles drop the icon first, then the definition button moves to
+   the corner, so the label keeps its words. */
+#dash .dash-kpi { position: relative; }
+@container (max-width: 170px) {
+    #dash .dash-kpi-icon { display: none; }
+}
+@container (max-width: 150px) {
+    #dash .dash-kpi { padding-right: 12px; }
+    #dash .dash-kpi-def { position: absolute; top: 1px; right: 1px; min-width: 18px; min-height: 18px; font-size: .6875rem; }
+    #dash .dash-kpi-link { gap: 6px; }
+}
+
 /* ── Quick actions toolbar ────────────────────────────── */
 .dash-qa {
     display: flex;
@@ -257,12 +334,23 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
 .dash-fit .dash-grid {
     flex: 1 1 auto;
     min-height: 0;
-    /* Rows share the height; with many panels the grid scrolls inside
-       itself rather than squeezing panels below a usable height. */
-    grid-auto-rows: minmax(200px, 1fr);
-    overflow-y: auto;
-    scrollbar-width: thin;
+    /* Rows share the height. If the panels don't fit at this minimum,
+       dashboard.js lets the page scroll instead (no scrolling grid). */
+    grid-auto-rows: minmax(160px, 1fr);
 }
+/* With the lead panel: it takes what the bottom row leaves. */
+.dash-grid.has-lead { display: flex; flex-direction: column; gap: var(--dash-gap); }
+.dash-fit .dash-grid.has-lead > .dash-w-lead { flex: 1 1 auto; min-height: 0; }
+.dash-bottom {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--dash-gap);
+    min-width: 0;
+}
+.dash-bottom.has-cols { grid-template-columns: var(--dash-bottom-cols); }
+.dash-bottom.has-cols > .dash-w { grid-column: auto; }
+.dash-fit .dash-bottom { flex: 0 0 auto; grid-auto-rows: var(--dash-bottom-h, clamp(150px, 20dvh, 210px)); }
+.dash-bottom .dash-w-body { padding: 6px 10px; }
 .dash-w {
     display: flex;
     flex-direction: column;
@@ -273,8 +361,11 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
     background: var(--dash-surface);
     overflow: hidden;
 }
-.dash:not(.dash-fit) .dash-w { height: 320px; }
+/* Scrolling layout: panels as tall as their content (the chart and the
+   map fill a box of their own). */
+.dash:not(.dash-fit) .dash-w { min-height: 140px; }
 .dash:not(.dash-fit) .dash-w[data-key="map"] { height: 380px; }
+.dash:not(.dash-fit) .dash-w[data-key="ticket_activity"] { height: 260px; }
 .dash-w[data-size="2"] { grid-column: span 2; }
 .dash-w[data-size="3"] { grid-column: span 3; }
 
@@ -298,6 +389,13 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
 }
 .dash-w-title i { color: var(--dash-accent); margin-right: 2px; }
 .dash-w-tools { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.dash-w-head .dash-w-title { flex: 0 1 auto; }
+/* The lead panel's header carries its scope switch, counts and View all. */
+.dash-w-headx { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
+.dash-w-headx:empty { display: none; }
+.dash-w-lead > .dash-w-head { flex-wrap: nowrap; align-items: flex-start; padding-top: 4px; padding-bottom: 4px; }
+.dash-w-lead > .dash-w-head > .dash-w-title, .dash-w-lead > .dash-w-head > .dash-w-tools { min-height: 24px; display: flex; align-items: center; gap: 4px; }
+.dash-w-lead > .dash-w-head > .dash-w-title { flex: 0 0 auto; overflow: visible; }
 .dash-w-link { font-size: .78rem; text-decoration: none; }
 .dash-w-btn {
     border: 0;
@@ -401,7 +499,7 @@ a.dash-stat:hover span:first-child { color: var(--dash-accent); }
 .dash-sla-paused { background: var(--bs-info, #0dcaf0); }
 
 /* SLA overview */
-.dash-sla-head { margin-bottom: 4px; }
+.dash-sla-head { margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dash-sla-pct { font-size: 1.1rem; }
 .dash-bar-fill.dash-fill-danger { background: var(--bs-danger, #dc3545); }
 .dash-bar-fill.dash-fill-warning { background: var(--bs-warning, #ffc107); }
@@ -412,10 +510,11 @@ a.dash-stat:hover span:first-child { color: var(--dash-accent); }
 .dash-bars { list-style: none; margin: 0; padding: 0; }
 .dash-bar-row {
     display: grid;
-    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) minmax(2.5rem, auto);
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) minmax(2.5rem, auto);
     align-items: center;
     gap: 8px;
-    padding: 3px 0;
+    padding: 1px 0;
+    min-height: 23px;
     color: inherit;
     text-decoration: none;
     font-size: .8125rem;
@@ -484,6 +583,7 @@ a.dash-bar-row:hover .dash-bar-label { color: var(--dash-accent); text-decoratio
 }
 .dash-w.is-expanded {
     font-size: .875rem;
+    display: flex;
     position: fixed;
     inset: 5vh 5vw;
     z-index: 1056;
@@ -498,6 +598,7 @@ body.dash-has-expanded { overflow: hidden; }
 body.dash-page .app-main > footer { padding: 3px 0; }
 body.dash-page .app-main > footer small + small { display: none; }
 body.dash-page .app-main > footer small { font-size: .75rem; line-height: 1.4; }
+body.dash-page .app-main > footer .container { padding-top: 0; padding-bottom: 0; }
 
 /* ── Customize panel ──────────────────────────────────── */
 .dash-customize { --bs-offcanvas-width: 420px; }
@@ -545,7 +646,7 @@ body.dash-page .app-main > footer small { font-size: .75rem; line-height: 1.4; }
     /* Phones: a panel is as tall as its content (scrolling inside past
        360px), so an empty list doesn't leave a tall blank box. The chart
        and the map keep a fixed height because they fill their box. */
-    .dash:not(.dash-fit) .dash-w { height: auto; max-height: 360px; }
+    .dash:not(.dash-fit) .dash-w { height: auto; }
     .dash:not(.dash-fit) .dash-w[data-key="ticket_activity"] { height: 240px; }
     .dash:not(.dash-fit) .dash-w[data-key="map"] { height: 340px; max-height: none; }
     /* mobile.css stretches buttons to the full row; the map's three tools
@@ -574,10 +675,10 @@ body.dash-page .app-main > footer small { font-size: .75rem; line-height: 1.4; }
 /* ── Needs attention (Batch 2) ────────────────────────────
    The working queue: first panel, full width. Colours are the shared
    semantic tokens (static/css/tokens.css, set per theme in themes.css). */
-.dash-fit .dash-grid:has(> .dash-w-lead:first-child) { grid-template-rows: minmax(340px, 2fr); }
-.dash:not(.dash-fit) .dash-w.dash-w-lead { height: auto; min-height: 240px; max-height: 480px; }
+.dash:not(.dash-fit) .dash-w.dash-w-lead { height: auto; min-height: 200px; }
 .att { display: flex; flex-direction: column; gap: var(--cs-space-1, 4px); min-height: 0; }
-.att-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cs-space-1, 4px) var(--cs-space-3, 12px); }
+.att-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cs-space-1, 4px) var(--cs-space-2, 8px); }
+.dash-w-headx .att-bar { justify-content: flex-end; font-weight: var(--cs-font-weight-regular, 400); }
 .att-scope { margin: 0; font-size: var(--cs-font-size-sm, 13px); color: var(--cs-color-text-secondary, var(--dash-muted)); min-width: 0; }
 .att-scope strong { color: var(--cs-color-text-primary, inherit); font-weight: var(--cs-font-weight-semibold, 600); }
 .att-scope-k { color: var(--cs-color-text-muted, var(--dash-muted)); }
@@ -625,7 +726,7 @@ body.dash-page .app-main > footer small { font-size: .75rem; line-height: 1.4; }
 .att-list { list-style: none; margin: 0; padding: 0; }
 .att-item { display: flex; align-items: stretch; border-bottom: 1px solid var(--cs-color-border-subtle, var(--dash-border)); }
 .att-row {
-    flex: 1 1 auto; min-width: 0; padding: 4px 6px; color: var(--cs-color-text-primary, inherit);
+    flex: 1 1 auto; min-width: 0; min-height: 30px; padding: 2px 6px; color: var(--cs-color-text-primary, inherit);
     text-decoration: none; font-size: var(--cs-font-size-sm, 13px); border-radius: var(--cs-radius-sm, 4px);
 }
 .att-row:hover { background: var(--cs-color-bg-hover, transparent); color: var(--cs-color-text-primary, inherit); }
@@ -651,7 +752,8 @@ body.dash-page .app-main > footer small { font-size: .75rem; line-height: 1.4; }
     border-radius: var(--cs-radius-sm, 4px);
 }
 .att-pv-btn:hover { color: var(--cs-color-text-link, var(--dash-accent)); background: var(--cs-color-bg-hover, transparent); }
-.att-foot { margin: 2px 0 0; font-size: var(--cs-font-size-xs, 12px); color: var(--cs-color-text-muted, var(--dash-muted)); }
+.att-foot { margin: 2px 0 0; font-size: var(--cs-font-size-xs, 12px); color: var(--cs-color-text-muted, var(--dash-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.att-item[hidden] { display: none; }
 .att-keys { white-space: nowrap; }
 .att-empty { padding: 14px 8px; }
 
@@ -689,7 +791,6 @@ body.att-has-preview { overflow: hidden; }
     .att-head span:nth-child(6), .att-c-age { display: none; }
 }
 @media (max-width: 767.98px) {
-    .dash:not(.dash-fit) .dash-w.dash-w-lead { max-height: none; }
     .att-head { display: none; }
     .att-row {
         grid-template-columns: minmax(0, 1fr) auto;
@@ -714,13 +815,118 @@ body.att-has-preview { overflow: hidden; }
 }
 /* The themes colour every link with !important (themes.css "a:not(.btn)…");
    the panel's links are rows, segments and counts, coloured here instead. */
-.att a.att-row:not(.btn):not(.nav-link):not(.badge),
-.att a.att-row:not(.btn):not(.nav-link):not(.badge):hover { color: var(--cs-color-text-primary) !important; }
-.att a.att-seg-btn:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-text-secondary) !important; }
-.att a.att-seg-btn[aria-current="true"]:not(.btn):not(.nav-link):not(.badge),
-.att a.att-seg-btn[aria-current="true"]:not(.btn):not(.nav-link):not(.badge):hover { color: var(--cs-color-action-primary-text) !important; }
-.att a.att-count.att-tone-danger:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-danger-text) !important; }
-.att a.att-count.att-tone-warning:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-warning-text) !important; }
-.att a.att-count.att-tone-info:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-info-text) !important; }
-.att a.att-count.att-tone-neutral:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-neutral-text) !important; }
+:is(.att, .att-bar) a.att-row:not(.btn):not(.nav-link):not(.badge),
+:is(.att, .att-bar) a.att-row:not(.btn):not(.nav-link):not(.badge):hover { color: var(--cs-color-text-primary) !important; }
+:is(.att, .att-bar) a.att-seg-btn:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-text-secondary) !important; }
+:is(.att, .att-bar) a.att-seg-btn[aria-current="true"]:not(.btn):not(.nav-link):not(.badge),
+:is(.att, .att-bar) a.att-seg-btn[aria-current="true"]:not(.btn):not(.nav-link):not(.badge):hover { color: var(--cs-color-action-primary-text) !important; }
+:is(.att, .att-bar) a.att-count.att-tone-danger:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-danger-text) !important; }
+:is(.att, .att-bar) a.att-count.att-tone-warning:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-warning-text) !important; }
+:is(.att, .att-bar) a.att-count.att-tone-info:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-info-text) !important; }
+:is(.att, .att-bar) a.att-count.att-tone-neutral:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-neutral-text) !important; }
 .att .att-c-cust { color: var(--cs-color-text-secondary); }
+
+/* ── Bottom row panels (viewport redesign 2026-12-13) ─────
+   Colours are the shared semantic tokens; each status is also named in
+   text, so colour is never the only signal. */
+[data-dash-fitlist] > li[hidden] { display: none; }
+
+/* Monitor health */
+.dash-health { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dash-health-cell {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 3px 8px;
+    border: 1px solid var(--cs-color-border-subtle, var(--dash-border)); border-radius: var(--cs-radius-md, 6px);
+    color: var(--cs-color-text-primary, inherit); text-decoration: none; min-width: 0;
+}
+.dash-health-n { font-size: 1.125rem; font-weight: var(--cs-font-weight-bold, 700); line-height: 1.2; }
+.dash-health-k { font-size: var(--cs-font-size-xs, 12px); color: var(--cs-color-text-secondary, var(--dash-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.dash-health-cell:hover, .dash-health-cell:focus-visible { border-color: var(--cs-color-border-strong, var(--dash-accent)); }
+.dash-h-danger.is-on { background: var(--cs-color-status-danger-subtle); border-color: var(--cs-color-status-danger-border); }
+.dash-h-danger.is-on .dash-health-n, .dash-h-danger.is-on .dash-health-k { color: var(--cs-color-status-danger-text); }
+.dash-h-warning.is-on { background: var(--cs-color-status-warning-subtle); border-color: var(--cs-color-status-warning-border); }
+.dash-h-warning.is-on .dash-health-n, .dash-h-warning.is-on .dash-health-k { color: var(--cs-color-status-warning-text); }
+.dash-health-list { list-style: none; margin: 0; padding: 0; }
+.dash-health-row {
+    display: grid; grid-template-columns: 10px minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: center; gap: 6px;
+    padding: 1px 0; min-height: 22px; font-size: var(--cs-font-size-sm, 13px); color: var(--cs-color-text-primary, inherit); text-decoration: none;
+}
+.dash-health-row .dash-dot { margin: 0; }
+.dash-health-name, .dash-health-org { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-health-org { color: var(--cs-color-text-secondary, var(--dash-muted)); font-size: var(--cs-font-size-xs, 12px); }
+.dash-health-st { font-size: var(--cs-font-size-xs, 12px); }
+.dash-health-row:hover .dash-health-name, .dash-health-row:focus-visible .dash-health-name { text-decoration: underline; }
+.dash-health-msg { font-size: var(--cs-font-size-sm, 13px); padding: 2px 0; }
+.dash-health-ok { color: var(--cs-color-status-success-text); }
+.dash-health-nodata { color: var(--cs-color-status-neutral-text); background: var(--cs-color-status-neutral-subtle); border: 1px solid var(--cs-color-status-neutral-border); border-radius: var(--cs-radius-md, 6px); padding: 2px 8px; }
+.dash-health-none { padding: 10px 6px; }
+
+/* System status */
+.dash-sys { list-style: none; margin: 0; padding: 0; container-type: inline-size; }
+/* A narrow panel keeps the icons and moves the names to screen readers. */
+@container (max-width: 300px) {
+    .dash-sys .dash-sys-row { grid-template-columns: 1.4rem minmax(0, 1fr) auto; }
+    .dash-sys-kt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.dash-sys > li + li { border-top: 1px solid var(--cs-color-border-subtle, var(--dash-border)); }
+.dash-sys-row {
+    display: grid; grid-template-columns: 6.25rem minmax(0, 1fr) auto; align-items: center; gap: 8px;
+    min-height: 24px; padding: 1px 0; font-size: var(--cs-font-size-sm, 13px);
+    color: var(--cs-color-text-primary, inherit); text-decoration: none;
+}
+.dash-sys-k { color: var(--cs-color-text-secondary, var(--dash-muted)); white-space: nowrap; }
+.dash-sys-k i { width: 1.1em; text-align: center; color: var(--cs-color-text-muted, var(--dash-muted)); }
+.dash-sys-v { grid-column: 2 / -1; display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-sys-ver { font-family: var(--cs-font-family-mono, monospace); font-size: var(--cs-font-size-xs, 12px); }
+.dash-sys-muted { color: var(--cs-color-text-muted, var(--dash-muted)); font-size: var(--cs-font-size-xs, 12px); }
+.dash-sys-pct { font-size: var(--cs-font-size-sm, 13px); min-width: 3.4em; text-align: right; }
+.dash-sys-row:hover .dash-sys-k, .dash-sys-row:focus-visible .dash-sys-k { color: var(--cs-color-text-link, var(--dash-accent)); }
+.dash-meter { display: block; height: 8px; border-radius: 4px; overflow: hidden; background: var(--cs-color-bg-sunken, rgba(0, 0, 0, .08)); border: 1px solid var(--cs-color-border-subtle, transparent); }
+.dash-meter > span { display: block; height: 100%; border-radius: 4px; background: var(--cs-color-status-success-solid); min-width: 2px; }
+.dash-meter-warning > span { background: var(--cs-color-status-warning-solid); }
+.dash-meter-danger > span { background: var(--cs-color-status-danger-solid); }
+.dash-pill { display: inline-block; padding: 0 6px; border-radius: var(--cs-radius-pill, 999px); border: 1px solid; font-size: var(--cs-font-size-xs, 12px); font-weight: var(--cs-font-weight-semibold, 600); line-height: 1.5; }
+.dash-pill-danger { color: var(--cs-color-status-danger-text); background: var(--cs-color-status-danger-subtle); border-color: var(--cs-color-status-danger-border); }
+.dash-pill-warning { color: var(--cs-color-status-warning-text); background: var(--cs-color-status-warning-subtle); border-color: var(--cs-color-status-warning-border); }
+.dash-sys-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font-size: var(--cs-font-size-xs, 12px); color: var(--cs-color-text-muted, var(--dash-muted)); white-space: nowrap; }
+.dash-sys-foot span { overflow: hidden; text-overflow: ellipsis; }
+
+/* The client locations map dialog (opened from the Active clients figure) */
+.dash-mapdlg {
+    width: min(1200px, calc(100vw - 32px)); height: min(820px, calc(100dvh - 32px));
+    max-width: none; max-height: none; padding: 0;
+    border: 1px solid var(--cs-color-border-default, rgba(0, 0, 0, .15)); border-radius: var(--cs-radius-lg, 8px);
+    background: var(--cs-color-bg-raised, #fff); color: var(--cs-color-text-primary, inherit);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .35);
+}
+.dash-mapdlg[open] { display: flex; flex-direction: column; }
+.dash-mapdlg::backdrop { background: var(--cs-color-bg-backdrop, rgba(0, 0, 0, .5)); }
+.dash-mapdlg:fullscreen { width: 100vw; height: 100vh; border-radius: 0; }
+.dash-mapdlg-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--cs-color-border-subtle, rgba(0, 0, 0, .1)); flex: 0 0 auto; }
+.dash-mapdlg-title { font-size: 1rem; font-weight: var(--cs-font-weight-semibold, 600); margin: 0 auto 0 0; }
+.dash-mapdlg-title i { color: var(--dash-accent, var(--cs-color-text-link)); }
+.dash-mapdlg-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.dash-mapdlg-body > .dash-map { flex: 1 1 auto; }
+[data-bs-theme="dark"] .dash-mapdlg .leaflet-popup-content-wrapper,
+[data-bs-theme="dark"] .dash-mapdlg .leaflet-popup-tip { background-color: var(--cs-color-bg-raised, #2b3035); color: var(--cs-color-text-primary, #dee2e6); }
+
+/* Below the fitted width: two bottom panels a row, then one. */
+@media (max-width: 1099.98px) {
+    .dash-bottom, .dash-bottom.has-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dash-bottom > .dash-w[data-size="3"] { grid-column: span 2; }
+}
+@media (max-width: 767.98px) {
+    .dash-bottom, .dash-bottom.has-cols { grid-template-columns: minmax(0, 1fr); }
+    .dash-bottom > .dash-w[data-size] { grid-column: auto; }
+    .dash-w-lead > .dash-w-head { align-items: flex-start; }
+    .dash-w-headx { flex-basis: 100%; order: 3; justify-content: flex-start; }
+    #dash .dash-kpi { height: auto; min-height: 52px; }
+}
+
+/* The themes colour every link with !important (see the Needs attention
+   block above); the bottom panels' cells and rows are coloured here. */
+.dash-health a.dash-health-cell:not(.btn):not(.nav-link):not(.badge),
+.dash-sys a.dash-sys-row:not(.btn):not(.nav-link):not(.badge),
+.dash-health-list a.dash-health-row:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-text-primary) !important; }
+.dash-health a.dash-h-danger.is-on:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-danger-text) !important; }
+.dash-health a.dash-h-warning.is-on:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-warning-text) !important; }
+#dash .dash-kpi a.dash-kpi-link:not(.btn):not(.nav-link):not(.badge) { color: inherit !important; }

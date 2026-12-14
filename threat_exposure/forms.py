@@ -6,9 +6,11 @@ from django.core.exceptions import ValidationError
 
 from . import vocab
 from .models import CriticalOverrideRule, IndustryTemplate, ThreatExposureSettings
-from .models.config import FEATURE_SWITCHES, validate_band_thresholds, validate_category_weights
+from .models.config import FEATURE_SWITCHES, INTEL_SWITCHES, validate_band_thresholds, validate_category_weights
 
 SWITCH_FIELDS = [f for f, _l, _d in FEATURE_SWITCHES]
+# 119.2: "Threat intelligence" leads its group, then the Phase 119 switches.
+INTEL_GROUP = ('threat_intel_enabled',) + INTEL_SWITCHES
 
 
 class SettingsForm(forms.ModelForm):
@@ -39,7 +41,11 @@ class SettingsForm(forms.ModelForm):
         })
 
     def switch_fields(self):
-        return [self[f] for f in SWITCH_FIELDS]
+        # 119.2: the threat intelligence switches have their own group (intel_switch_fields).
+        return [self[f] for f in SWITCH_FIELDS if f not in INTEL_GROUP]
+
+    def intel_switch_fields(self):
+        return [self[f] for f in INTEL_GROUP]
 
     def other_fields(self):
         return [self[f] for f in self.Meta.fields if f not in SWITCH_FIELDS]

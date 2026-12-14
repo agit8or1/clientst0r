@@ -1,0 +1,4 @@
+{"vuid": "VU#123456", "idnumber": "123456", "name": "Example router firmware contains a hard-coded credential",
+ "overview": "<p>Example router firmware versions before 2.4 contain a hard-coded credential.</p>",
+ "resolution": "Update the firmware.", "workarounds": "", "cveids": ["CVE-2026-6666", "not-a-cve"],
+ "public": ["https://example.com/advisory"], "publicdate": "2026-12-01T00:00:00Z", "dateupdated": "2026-12-02T00:00:00Z", "revision": 3}

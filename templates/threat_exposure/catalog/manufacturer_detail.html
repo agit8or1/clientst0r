@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ m.name }} · catalog{% endblock %}
+{% block content %}
+{% include "threat_exposure/catalog/_nav.html" with crumb=m.name %}
+{% page_header title=m.name icon="fas fa-industry" %}
+{% ph_subtitle %}Normalized key <code>{{ m.normalized_name }}</code> · {{ m.get_origin_display }}{% end_ph_subtitle %}
+{% endpage_header %}
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-6">
+    <form method="post" class="card card-body small h-100">{% csrf_token %}
+      <h2 class="h6">Manufacturer</h2>
+      {% for field in form %}
+      {% if field.field.widget.input_type == 'checkbox' %}<div class="form-check mt-2">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+      {% else %}<label class="form-label mb-0 mt-1" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+      {% for e in field.errors %}<div class="text-danger" role="alert">{{ e }}</div>{% endfor %}
+      {% endfor %}
+      <div class="mt-2"><button class="btn btn-sm btn-primary" type="submit">Save</button></div>
+    </form>
+  </div>
+  <div class="col-12 col-lg-6">
+    <div class="card card-body small h-100">
+      <h2 class="h6">Aliases</h2>
+      <ul class="list-unstyled mb-2">
+      {% for a in aliases %}<li class="d-flex justify-content-between align-items-center mb-1"><span>{{ a.alias }} <code>{{ a.normalized_alias }}</code> <span class="text-muted">({{ a.get_origin_display }})</span></span>
+        <form method="post" action="{% url 'threat_exposure:catalog_manufacturer_action' m.pk 'remove' %}">{% csrf_token %}<input type="hidden" name="id" value="{{ a.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove alias {{ a.alias }}">Remove</button></form></li>
+      {% empty %}<li class="text-muted">No aliases.</li>{% endfor %}
+      </ul>
+      <form method="post" action="{% url 'threat_exposure:catalog_manufacturer_action' m.pk 'alias' %}" class="row g-2 align-items-end">{% csrf_token %}
+        <div class="col-9"><label class="form-label mb-0" for="{{ alias_form.alias.id_for_label }}">Alias</label>{{ alias_form.alias }}</div>
+        <div class="col-3"><button class="btn btn-sm btn-outline-secondary" type="submit">Add</button></div>
+      </form>
+      <h2 class="h6 mt-3">Products</h2>
+      <ul class="mb-0">{% for p in products %}<li><a href="{% url 'threat_exposure:catalog_product' p.pk %}">{{ p.name }}</a> <span class="text-muted">{{ p.get_kind_display }}</span></li>{% empty %}<li class="text-muted">None.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

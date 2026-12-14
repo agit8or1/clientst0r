@@ -17,6 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from core.safe_redirect import redirect_to_current_path
 
 from audit.models import AuditLog
+from core.credential_destination import DestinationBoundSecretsMixin, audit_destination_change
 from core.models import Organization
 
 from .models import AIBusinessPolicy, AIInstallationSettings, AIModelProfile
@@ -27,10 +28,26 @@ def _admin(user):
     return user.is_authenticated and user.is_active and user.is_superuser
 
 
-class ProfileForm(forms.ModelForm):
+class ProfileForm(DestinationBoundSecretsMixin, forms.ModelForm):
     api_key = forms.CharField(required=False, widget=forms.PasswordInput(render_value=False),
-                              help_text='Write-only. Leave blank to keep the stored key.')
+                              help_text='Write-only. Leave blank to keep the stored key '
+                                        '(re-enter it if you change the provider or address).')
     clear_key = forms.BooleanField(required=False, label='Remove the stored key')
+    # 51.149: the stored key is only used with the provider and address it
+    # was saved for.
+    DESTINATION_FIELDS = ('provider', 'base_url')
+    DESTINATION_SECRETS = {'api_key': 'api_key'}
+
+    def stored_secret_flags(self, fields):
+        return {'api_key': bool(self.instance.sealed_api_key)} if 'api_key' in fields else {}
+
+    def _destination_after(self, cleaned_data):
+        # A cloud provider's address is fixed (gateway.CLOUD_ORIGINS); only
+        # an Ollama profile is sent to its base URL.
+        after = super()._destination_after(cleaned_data)
+        if cleaned_data.get('provider') != 'ollama':
+            after.pop('base_url', None)
+        return after
 
     class Meta:
         model = AIModelProfile
@@ -57,6 +74,10 @@ class ProfileForm(forms.ModelForm):
             self.add_error('owner_user', "A technician key names the technician.")
         if c.get('provider') == 'ollama' and not c.get('base_url'):
             self.add_error('base_url', 'Ollama needs its address.')
+        if c.get('clear_key'):
+            self._compute_destination_changes(c)   # the stored key is removed, not reused
+        else:
+            self._refuse_stored_secrets_at_new_destination(c)
         return c
 
 
@@ -172,6 +193,8 @@ def profiles(request):
                 profile.approved_destination, profile.local_approved = '', False
             profile.save()
             form.save_m2m()
+            audit_destination_change(request, profile, getattr(form, 'destination_changes', None),
+                                     'ai_model_profile', organization=None)
             AuditLog.log(user=request.user, action='update' if edit else 'create', object_type='ai_model_profile',
                          object_id=profile.pk, object_repr=profile.name, description=f'AI profile {profile.name} saved',
                          extra_data={'provider': profile.provider, 'model': profile.model,

@@ -287,7 +287,7 @@ class ManagerWidgetTests(_Base):
     def test_manager_preset(self):
         shown = {p.key for p in dw.visible_widgets(_req(self.user('service_manager'), self.org_a))
                  if not p.hidden}
-        self.assertTrue({'unassigned_queue', 'workload', 'sla_overview', 'team_utilization'} <= shown)
+        self.assertTrue({'workload', 'sla_overview', 'team_utilization'} <= shown)
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
@@ -690,8 +690,11 @@ class GlobalViewTests(_Base):
         keys = {w.key for w in dw.WIDGETS if w.scope == 'global'}
         self.assertTrue({'g_kpi_open', 'g_kpi_unassigned', 'g_kpi_sla_risk', 'g_kpi_breached',
                          'g_kpi_rmm', 'g_kpi_monitors_down', 'g_kpi_clients', 'g_top_clients',
-                         'g_rmm_alerts', 'g_monitors_down', 'g_audit', 'g_map'} <= keys)
+                         'g_rmm_alerts', 'g_monitors_down'} <= keys)
         self.assertTrue(keys <= dw.MSP_ONLY)
+        # Dashboard redesign (2026-12-13): the audit feed and the map panel
+        # are retired (the map opens from the Active clients figure).
+        self.assertFalse(set(dw.RETIRED_KEYS) & set(dw.KEYS))
 
     def test_customer_gets_no_global_widgets(self):
         req = self._greq(self.customer)
@@ -747,11 +750,10 @@ class GlobalViewTests(_Base):
         mons = dw.build_widget(req, dw.get('g_monitors_down'))
         self.assertEqual([m.name for m in mons['rows']], ['Alpha site'])
         self.assertEqual(mons['counts']['total'], 1)
-        if dw._dg.gate_g_audit(req):
-            logs = dw.build_widget(req, dw.get('g_audit'))['logs']
-            self.assertFalse([l for l in logs if l.organization_id == self.org_b.pk])
-        # The all-clients map would list every client's locations.
+        # The all-clients map would list every client's locations: no map
+        # button on the Active clients figure either.
         self.assertFalse(dw._dg.gate_g_map(req))
+        self.assertNotIn('map', dw.build_widget(req, dw.get('g_kpi_clients')))
 
     def test_classic_global_view_retired(self):
         # v3.17.885: a saved Classic choice no longer brings back the old
@@ -813,7 +815,7 @@ class GlobalViewTests(_Base):
             r = self.client.get(reverse('core:dashboard'))
         self.assertEqual(r.status_code, 200)
         self.assertLessEqual(len(ctx.captured_queries), 90)
-        for key in ('g_top_clients', 'g_rmm_alerts', 'g_monitors_down', 'g_audit', 'g_kpi_rmm'):
+        for key in ('g_top_clients', 'g_rmm_alerts', 'g_monitors_down', 'g_kpi_rmm'):
             with CaptureQueriesContext(connection) as ctx:
                 r = self.client.get(reverse('core:dashboard_widget', args=[key]))
             with self.subTest(key=key):

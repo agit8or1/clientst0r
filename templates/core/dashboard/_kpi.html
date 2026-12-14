@@ -1,11 +1,18 @@
-<div class="dash-kpi dash-tone-{{ w.tone|default:'primary' }}{% if w.definition %} has-def{% endif %}" data-kpi="{{ widget.key }}">
+<div class="dash-kpi dash-tone-{{ w.tone|default:'primary' }}{% if w.definition %} has-def{% endif %}{% if not w.value and w.tone == 'secondary' %} is-clear{% endif %}" data-kpi="{{ widget.key }}">
     <a class="dash-kpi-link"{% if w.href %} href="{{ w.href }}"{% endif %} title="{{ w.label }}{% if w.sub %}: {{ w.sub }}{% endif %}">
         <span class="dash-kpi-icon" aria-hidden="true"><i class="fas {{ w.icon }}"></i></span>
-        <span class="dash-kpi-text">
-            <span class="dash-kpi-value">{{ w.value }}</span>
-            <span class="dash-kpi-label">{{ w.label }}{% if w.sub %} <span class="dash-kpi-sub{% if w.sub_tone %} dash-sub-{{ w.sub_tone }}{% endif %}">· {{ w.sub }}</span>{% endif %}</span>
-        </span>
+        <span class="dash-kpi-value">{{ w.value }}</span>
+        <span class="dash-kpi-label" title="{{ w.label }}{% if w.sub %} · {{ w.sub }}{% endif %}">{{ w.label }}{% if w.sub %} <span class="dash-kpi-sub{% if w.sub_tone %} dash-sub-{{ w.sub_tone }}{% endif %}">· {{ w.sub }}</span>{% endif %}</span>
     </a>
+    {% if w.map %}
+    {# The client locations map, opened in a dialog; Leaflet loads only then (dashboard.js). #}
+    <button type="button" class="dash-kpi-btn" data-dash-map-open
+            data-locations-url="{{ w.map.locations_url }}" data-more-url="{{ w.map.more_url }}"
+            data-zoom="{{ w.map.map_default_zoom }}" data-dragging="{{ w.map.map_dragging_enabled|yesno:'true,false' }}"
+            aria-haspopup="dialog" aria-label="Show client locations on a map" title="Client locations map">
+        <i class="fas fa-map-location-dot" aria-hidden="true"></i>
+    </button>
+    {% endif %}
     {% if w.definition %}
     <button type="button" class="dash-kpi-def" popovertarget="kpi-def-{{ widget.key }}" aria-label="How “{{ w.label }}” is counted" title="How this is counted">
         <i class="fas fa-circle-info" aria-hidden="true"></i>

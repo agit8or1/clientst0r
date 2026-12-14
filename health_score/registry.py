@@ -62,6 +62,10 @@ class Signal:
     description: str = ''
     requires: str = ''      # '' | 'billing' | 'profitability': extra permission to see it
     module: str = ''        # core.feature_gates module switch; while it is off the signal is not run
+    # Optional callable(config) -> bool: a configuration switch the signal
+    # needs (e.g. HealthScoreConfig.include_threat_exposure, 118.27); while it
+    # returns False the signal is left out like a switched-off module.
+    enabled: Optional[Callable] = None
 
 
 _SIGNALS: Dict[str, Signal] = {}
@@ -77,7 +81,7 @@ def requirement_of(sig: dict) -> str:
     return sig.get('requires', '') or ('rmm' if sig.get('key') in RMM_SIGNAL_KEYS else '')
 
 
-def signal(dimension, key, label, weight=1.0, description='', requires='', module=''):
+def signal(dimension, key, label, weight=1.0, description='', requires='', module='', enabled=None):
     """Register a signal provider. `module` names the Settings -> Modules
     switch (core.feature_gates.MODULE_SWITCHES) its data belongs to: while
     that module is off the signal is left out altogether, so a disabled
@@ -86,13 +90,21 @@ def signal(dimension, key, label, weight=1.0, description='', requires='', modul
         raise ValueError(f'Unknown health dimension {dimension!r}')
 
     def deco(fn):
-        _SIGNALS[key] = Signal(dimension, key, label, fn, weight, description, requires, module)
+        _SIGNALS[key] = Signal(dimension, key, label, fn, weight, description, requires, module, enabled)
         return fn
     return deco
 
 
-def signal_enabled(sig: Signal) -> bool:
-    """False while the module switch the signal belongs to is off."""
+def signal_enabled(sig: Signal, config=None) -> bool:
+    """False while the module switch the signal belongs to is off, or while
+    its configuration switch (`Signal.enabled`) is off for `config`."""
+    if sig.enabled is not None:
+        try:
+            if not sig.enabled(config):
+                return False
+        except Exception:  # noqa: BLE001 - an unreadable switch leaves the signal out
+            logger.exception('health_score signal %s: enabled check failed', sig.key)
+            return False
     if not sig.module:
         return True
     from core.feature_gates import feature_on

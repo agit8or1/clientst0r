@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Review "{{ item.product_text }}"{% endblock %}
+{% block content %}
+{% include "threat_exposure/catalog/_nav.html" with crumb="Review" %}
+{% page_header title=item.product_text icon="fas fa-question-circle" %}
+{% ph_subtitle %}Reported vendor: {{ item.vendor_text|default:"none" }} · seen {{ item.occurrences }} time{{ item.occurrences|pluralize }} · sources {{ item.sample_sources|join:", "|default:"—" }} · status {{ item.get_status_display }}{% if item.decided_by %} ({{ item.decided_by }}, {{ item.decided_at|date:"Y-m-d" }}){% endif %}{% end_ph_subtitle %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:catalog_review' %}">Back to the queue</a>
+{% endpage_header %}
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-7">
+    <div class="card card-body small h-100">
+      <h2 class="h6">Map to a product</h2>
+      {% if item.suggested_product %}
+      <form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="action" value="map"><input type="hidden" name="product" value="{{ item.suggested_product.pk }}">
+        <p class="mb-1">Suggestion ({% if item.suggestion_basis == 'ambiguous' %}one of several equal matches{% else %}name similarity{% endif %}; a technician decides): <strong>{{ item.suggested_product.manufacturer.name }} · {{ item.suggested_product.name }}</strong></p>
+        <button class="btn btn-sm btn-primary" type="submit">Map to the suggestion</button>
+      </form>
+      {% endif %}
+      <form method="get" class="row g-2 align-items-end mb-2" aria-label="Find a product">
+        <div class="col-9"><label class="form-label mb-0" for="ri-q">Find a product</label><input class="form-control form-control-sm" id="ri-q" name="q" value="{{ q }}"></div>
+        <div class="col-3"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Find</button></div>
+      </form>
+      {% if q %}
+      <ul class="list-unstyled mb-0">
+      {% for p in results %}<li class="d-flex justify-content-between align-items-center mb-1"><span>{{ p.manufacturer.name }} · {{ p.name }} <span class="text-muted">{{ p.get_kind_display }}</span></span>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="map"><input type="hidden" name="product" value="{{ p.pk }}"><button class="btn btn-sm btn-outline-primary" type="submit" aria-label="Map to {{ p.name }}">Map</button></form></li>
+      {% empty %}<li class="text-muted">No product found. <a href="{% url 'threat_exposure:catalog_product_new' %}">Add a product</a> first.</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="card card-body small h-100">
+      <h2 class="h6">Other decisions</h2>
+      {% if item.status == 'open' %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="ignore"><p class="mb-1">Not a product to track (a driver, a language pack ...). It stays recorded and can be reopened.</p><button class="btn btn-sm btn-outline-secondary" type="submit">Ignore</button></form>
+      {% else %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="reopen"><p class="mb-1">Put it back in the open queue (an alias added by a mapping stays until removed on the product page).</p><button class="btn btn-sm btn-outline-secondary" type="submit">Reopen</button></form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

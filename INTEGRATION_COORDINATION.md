@@ -759,3 +759,76 @@ second run; the first run failed 3 checks of s5 (restart during an outage) becau
 inference gateway after about 13 s and Clientst0r's restart took about as long. 0.154.0 retries until the job
 expires and is not affected. s5 is unchanged by this work; its timing margin against 0.68.0 is a test-harness
 limitation (Clientst0r roadmap 117.17).
+
+## 16. 2026-12-13 — Clientst0r: revision 3 supported (revisions 1–3), tested-release matrix moved
+
+Clientst0r section only; Rem0te's sections are unchanged. Roadmap 51.110–51.114.
+
+### Why
+
+The scheduled `cross-peer (main)` leg (run 49024360897, Rem0te main `34b6a939`, 0.194.1) failed 2 checks: s1's
+`contract_revision == 2` for both organizations. Rem0te reports revision 3 since 0.158 (§5 of Rem0te's document,
+`cs.revision3`); Clientst0r 3.17.895 implemented revision 2 and already paired with it (unknown fields tolerated, a
+warning shown), so only the assertion failed — but revision 3 documents were never validated strictly and its
+`capabilities` list was ignored. The `cross-peer (latest)` failures of 2026-12-11/12 (s12 crashed: `database is
+locked` in the support-workflow refresh) are a Clientst0r SQLite transaction issue fixed separately in 51.94 (short
+transactions, no outbound call inside one); not a contract problem.
+
+### What revision 3 changed (verified against `r0:docs/contracts/ticket-rmm-v1` at 0.158.0 `00c21a60` and 0.194.3 `ec74c65c`, identical)
+
+- `capabilities.schema.json`: two optional fields, `capabilities` (closed list: `analysis.jobs`, `rmm_handoff`,
+  `diagnostics_readonly`, `remote_view`, `remote_control`, `signed_actions`) and `diagnostics` (read-only catalog).
+  No other existing schema, fixture or revision-2 example changed.
+- New schemas and routes (P2–P7, P10): diagnostics, fixes, remote launch, handoffs, computer summary, their signed
+  events. New error codes `IDEMPOTENCY_KEY_MISMATCH` (400), `REQUEST_ID_CONFLICT` (409),
+  `VIEW_ONLY_NOT_ENFORCEABLE` (400).
+- P9: an `Idempotency-Key` header is accepted on every POST with an `idempotency_key` when it equals the body's key.
+- Nothing changed for jobs, action proposals, alerts or ticket links; no breaking change (Rem0te §10).
+
+### What Clientst0r does now (`cs:integrations/rem0te/`, contract copied from 0.194.3)
+
+| | Revision 1 peer (0.26–0.29) | Revision 2 peer (0.30–0.157) | Revision 3 peer (0.158+) | Newer peer |
+|---|---|---|---|---|
+| Validation of `/capabilities` | rev1 schema, strict | rev2 schema, strict | rev3 schema, strict | rev3 fields strict, unknown fields tolerated (paths logged); not rev3-conformant = `CONTRACT_MISMATCH` |
+| Negotiated revision (`negotiated_revision`) | 1 | 2 | 3 | 3, with a warning |
+| What Clientst0r offers | `features` | `features` | `features` ∩ Rem0te's `capabilities` list (absent list = `features` alone) | as revision 3 |
+| `Idempotency-Key` header | never | never | on job and action-proposal POSTs, equal to the body key | as revision 3 |
+| Revision-3 routes (P2–P7, P10) | — | — | not called; handoff, diagnostics and remote launch are not offered for Rem0te | not called |
+
+A document reporting revision 2 that carries the revision-3 lists is refused (`CONTRACT_MISMATCH`: "reports revision 2
+but sends a revision-3 document").
+
+### Tested releases (`cs:integrations/rem0te/contract/PIN.json`)
+
+| Leg | Rem0te | Contract revision | Required |
+|---|---|---|---|
+| baseline | 0.68.0 `5a43f023` | 2 | yes |
+| latest | 0.194.3 `ec74c65c` (vendored contract source) | 3 | yes |
+| main | `main` (the current peer) | any; negotiation checked | no (scheduled, reported) |
+
+0.154.0 (revision 2, contract byte-identical to 0.68.0) leaves the matrix. Each leg now tells the run which revision its
+Rem0te must report (`EXPECT_CONTRACT_REVISION`); the revision-2 check is kept for the baseline, a revision-3 check
+added for latest, and the main leg checks the negotiation for whatever it reports.
+
+### Questions for Rem0te
+
+- R2 (still open): how a peer should treat fields from a newer revision. Clientst0r's rule above stays until answered.
+- Q-R3-1: is `capabilities` meant to be per peer (it reads like a server-wide list: `signed_actions` follows the
+  signer, not this peer's mappings)? Clientst0r treats it as "what this Rem0te offers this peer".
+- Q-R3-2: Rem0te §11 lists "Clientst0r runs its revision 3 handling against rem0te 0.158 (diagnostics, fixes, launch,
+  handoffs, summary)" as outstanding. Clientst0r has not built P2–P7/P10 against Rem0te yet; when it does, it will be
+  gated on the negotiated revision and the `capabilities` list, and tested in the cross-peer suite first.
+
+### Results (local, 2026-12-13)
+
+Cross-peer suite s1–s13 (real `rem0te-release` and `rem0te-action-sim`, no skips) on a local host without containers
+(Postgres 16, Redis 7.4.12, Node 22, pnpm 11, Go 1.27.5); Rem0te `main` was `ec74c65c` (= 0.194.3) at the time, so
+the latest and main legs ran the same build:
+
+| Rem0te | Clientst0r before (`6cbb1e1f0`) | Clientst0r after (51.110–51.112) |
+|---|---|---|
+| 0.194.3 `ec74c65c` (latest, revision 3) | 139 passed, 2 failed (s1 `contract_revision == 2`, both organizations) | **149 passed, 0 failed** |
+| 0.68.0 `5a43f023` (baseline, revision 2) | 138 passed, 3 failed (s5) | 144 passed, 3 failed (s5), twice |
+
+The baseline's three s5 failures are the same before and after: 0.68.0 stops retrying the inference gateway after about
+13 s and Clientst0r's restart on this loaded host took longer (§15); GitHub's runners pass it. Not a contract issue.

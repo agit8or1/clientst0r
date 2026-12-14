@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static page_header %}
+{% block title %}{{ plan.name }} · {{ org.name }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/threat_exposure.css' %}">
+{% include "threat_exposure/planner/_crumbs.html" %}
+{% page_header title=plan.name icon="fas fa-route" %}
+{% ph_subtitle %}{{ org.name }} · projected remediation plan saved {{ plan.created_at|date:"Y-m-d H:i" }}{% if plan.created_by %} by {{ plan.created_by }}{% endif %} · {{ plan.get_status_display }}. These scores are projected, not the actual score.{% end_ph_subtitle %}
+  {% if can_save %}<form method="post" action="{% url 'threat_exposure:plan_status' org.pk plan.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="status" value="{% if plan.status == 'archived' %}active{% else %}archived{% endif %}"><button class="btn btn-outline-secondary">{% if plan.status == 'archived' %}Restore{% else %}Archive{% endif %}</button></form>{% endif %}
+  <a class="btn btn-outline-secondary" href="{{ planner_url }}">Planner</a>
+{% endpage_header %}
+{% if plan.notes %}<p class="small">{{ plan.notes|linebreaksbr }}</p>{% endif %}
+{% if projection %}{% include "threat_exposure/planner/_projection.html" with p=projection %}{% endif %}
+
+<section class="card" aria-labelledby="cv-h">
+  <div class="card-header"><h2 class="h6 mb-0" id="cv-h">Tickets, projects and quotes</h2></div>
+  <div class="card-body small">
+    <p>Each finding of the plan gets at most one ticket, one project and one quote: converting again links the existing record. {{ linked_findings }} of {{ plan.items|length }} item(s) are linked to a finding; gaps without a finding are recorded as findings first.</p>
+    {% if can_save %}<div class="d-flex flex-wrap gap-2 mb-2">
+      <form method="post" action="{% url 'threat_exposure:plan_convert' org.pk plan.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="ticket"><button class="btn btn-sm btn-outline-primary"{% if not can_convert.ticket or not linked_findings %} disabled title="Needs the service desk for this customer and the ticket permission"{% endif %}>Create tickets</button></form>
+      <form method="post" action="{% url 'threat_exposure:plan_convert' org.pk plan.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="project"><button class="btn btn-sm btn-outline-primary"{% if not can_convert.project or not linked_findings %} disabled title="Needs projects and the service desk for this customer"{% endif %}>Create projects</button></form>
+      <form method="post" action="{% url 'threat_exposure:plan_convert' org.pk plan.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="quote"><button class="btn btn-sm btn-outline-primary"{% if not can_convert.quote or not linked_findings %} disabled title="Needs the service desk for this customer and the pipeline permission"{% endif %}>Create quotes</button></form>
+    </div>{% endif %}
+    {% if plan.conversions %}<ul class="te-list">{% for c in plan.conversions %}<li><span class="te-list__main">{{ c.kind|capfirst }} {{ c.label }}</span><span class="te-list__meta"><a href="{% url 'threat_exposure:finding_detail' org.pk c.finding_id %}">finding</a></span></li>{% endfor %}</ul>
+    {% else %}<p class="te-empty mb-0"><i class="fas fa-circle-info" aria-hidden="true"></i><span>Nothing converted yet.</span></p>{% endif %}
+  </div>
+</section>
+{% endblock %}

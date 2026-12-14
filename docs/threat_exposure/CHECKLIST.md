@@ -31,7 +31,7 @@ Status values: **planned** · **partial** · **done**.
 | 1.16 | | Do not create duplicate records or require technicians to enter information already stored elsewhere in Clientst0r. | 118.1 | done v3.17.NEXT |
 | 1.17 | | Preserve existing functionality, permissions, API compatibility, customer boundaries, historical data and integrations. | 118.1 | done v3.17.NEXT |
 | 1.18 | | Keep the threat risk score independent from the existing customer health score. | 118.1 | done v3.17.NEXT |
-| 1.19 | | Allow an optional, configurable contribution to the customer health score, accounting for the opposite scoring directions. | 118.27 | planned |
+| 1.19 | | Allow an optional, configurable contribution to the customer health score, accounting for the opposite scoring directions. | 118.27 | done v3.17.NEXT |
 | 1.20 | | Build this as a modular feature that can operate independently without requiring any external integration or paid service. | 118.1 | done v3.17.NEXT |
 
 ## 2. Customer 360 — Risk Profile
@@ -56,12 +56,12 @@ Status values: **planned** · **partial** · **done**.
 | 2.16 | | Provide the following sections: Third-Party and Vendor Risk | 118.16 | done v3.17.NEXT |
 | 2.17 | | Provide the following sections: Human Risk and Security Awareness | 118.16 | done v3.17.NEXT |
 | 2.18 | | Provide the following sections: Governance and Compliance | 118.16 | done v3.17.NEXT |
-| 2.19 | | Provide the following sections: Threat Scenarios | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.20 |
+| 2.19 | | Provide the following sections: Threat Scenarios | 118.16 | done v3.17.NEXT — the navigation entry (118.16) now draws the scenario list and heatmap in place (118.20) |
 | 2.20 | | Provide the following sections: Findings and Recommendations | 118.16 | done v3.17.NEXT — the grouped navigation entry opens the findings list (118.17) |
-| 2.21 | | Provide the following sections: Remediation Roadmap | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.21 |
-| 2.22 | | Provide the following sections: Risk Acceptance and Exceptions | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.22 |
+| 2.21 | | Provide the following sections: Remediation Roadmap | 118.16 | done v3.17.NEXT — the navigation entry now lists the saved (projected) plans and opens the what-if planner (118.21) |
+| 2.22 | | Provide the following sections: Risk Acceptance and Exceptions | 118.16 | done v3.17.NEXT — the grouped navigation entry opens the customer decisions register (118.22) |
 | 2.23 | | Provide the following sections: Assessment History | 118.16 | done v3.17.NEXT — the grouped navigation entry opens the history and snapshots page (118.18) |
-| 2.24 | | Provide the following sections: Reports | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.23 |
+| 2.24 | | Provide the following sections: Reports | 118.16 | done v3.17.NEXT — the Customer 360 entry opens the reports page (118.23) |
 | 2.25 | | Use organized secondary navigation, grouped sections or a compact sidebar. | 118.16 | done v3.17.NEXT |
 | 2.26 | | Avoid creating an excessively long horizontal row of tabs. | 118.16 | done v3.17.NEXT |
 
@@ -98,13 +98,13 @@ Status values: **planned** · **partial** · **done**.
 | 3.27 | Visual Components | Implement: Horizontal category risk bars | 118.16 | done v3.17.NEXT |
 | 3.28 | Visual Components | Implement: Historical risk trend chart | 118.16 | done v3.17.NEXT |
 | 3.29 | Visual Components | Implement: Risk distribution by severity | 118.16 | done v3.17.NEXT — open findings by severity (stacked bar and legend); empty state until findings exist |
-| 3.30 | Visual Components | Implement: Risk heatmap | 118.16 | done v3.17.NEXT — category heatmap (inherent, residual, completeness, confidence); the likelihood x impact scenario heatmap is 118.20 |
+| 3.30 | Visual Components | Implement: Risk heatmap | 118.16 | done v3.17.NEXT — category heatmap (inherent, residual, completeness, confidence); the likelihood x impact scenario heatmap is in the Threat scenarios section (118.20) |
 | 3.31 | Visual Components | Implement: Protection coverage matrix | 118.16 | done v3.17.NEXT — coverage summary per category from the stored result, linking the 118.6 network matrix |
 | 3.32 | Visual Components | Implement: Assessment completeness indicator | 118.16 | done v3.17.NEXT |
 | 3.33 | Visual Components | Implement: Evidence freshness indicator | 118.16 | done v3.17.NEXT |
 | 3.34 | Visual Components | Implement: Remediation progress | 118.16 | done v3.17.NEXT — remediated against remediated + open findings, with the overdue count (from the findings lifecycle, 118.17) |
 | 3.35 | Visual Components | Implement: Top risk contributors | 118.16 | done v3.17.NEXT |
-| 3.36 | Visual Components | Implement: Projected risk after remediation | 118.16 | partial v3.17.NEXT — panel present with an empty state; the projection is the what-if planner (118.21) |
+| 3.36 | Visual Components | Implement: Projected risk after remediation | 118.16 | done v3.17.NEXT — shows the latest saved plan's projection (118.21), labelled projected; the empty state stays without a plan |
 | 3.37 | Visual Components | Implement: Significant changes since last assessment | 118.16 | done v3.17.NEXT |
 | 3.38 | Visual Components | 0–19     Minimal      Green 20–34    Low          Light green 35–49    Moderate     Yellow 50–69    Elevated     Orange 70–84    High         Red 85–100   Critical     Dark red | 118.16 | done v3.17.NEXT |
 | 3.39 | Visual Components | Unknown = Neutral gray Not applicable = Muted gray | 118.16 | done v3.17.NEXT |
@@ -304,7 +304,7 @@ Status values: **planned** · **partial** · **done**.
 | 5.92 | Network And Access Documentation | For every service document: Approved devices | 118.5 | done v3.17.NEXT |
 | 5.93 | Network And Access Documentation | For every service document: Access schedules | 118.5 | done v3.17.NEXT |
 | 5.94 | Network And Access Documentation | For every service document: Vendor access requirements | 118.5 | done v3.17.NEXT |
-| 5.95 | Network And Access Documentation | For every service document: Associated exceptions | 118.5 | partial v3.17.NEXT — findings and accepted controls of a service are linked; a direct service-to-exception link comes with 118.22 |
+| 5.95 | Network And Access Documentation | For every service document: Associated exceptions | 118.5 | partial v3.17.NEXT — findings and accepted controls of a service are linked; risk exceptions (118.22) attach to findings and controls; a direct service-to-exception link is not built yet |
 | 5.96 | Network And Access Documentation | For every service document: Last rule review | 118.5 | done v3.17.NEXT |
 | 5.97 | External Safeguards | For every service document: Public exposure justified | 118.5 | done v3.17.NEXT |
 | 5.98 | External Safeguards | For every service document: Source IP restrictions | 118.5 | done v3.17.NEXT |
@@ -881,120 +881,120 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 16.1 | | Generate customer-specific threat scenarios based on documented exposure, business impact and existing safeguards. | 118.20 | planned |
-| 16.2 | | Include: Internet-facing application compromise | 118.20 | planned |
-| 16.3 | | Include: Ransomware | 118.20 | planned |
-| 16.4 | | Include: Business email compromise | 118.20 | planned |
-| 16.5 | | Include: Credential theft | 118.20 | planned |
-| 16.6 | | Include: Unauthorized remote access | 118.20 | planned |
-| 16.7 | | Include: Data exfiltration | 118.20 | planned |
-| 16.8 | | Include: Insider threats | 118.20 | planned |
-| 16.9 | | Include: Vendor compromise | 118.20 | planned |
-| 16.10 | | Include: Cloud account compromise | 118.20 | planned |
-| 16.11 | | Include: Unauthorized file sharing | 118.20 | planned |
-| 16.12 | | Include: Backup destruction | 118.20 | planned |
-| 16.13 | | Include: Loss of critical infrastructure | 118.20 | planned |
-| 16.14 | | Include: Physical equipment theft | 118.20 | planned |
-| 16.15 | | Include: Business interruption | 118.20 | planned |
-| 16.16 | | Include: Sensitive information disclosure | 118.20 | planned |
-| 16.17 | | Include: Loss of critical vendor services | 118.20 | planned |
-| 16.18 | | For each scenario display: Description in plain English | 118.20 | planned |
-| 16.19 | | For each scenario display: Likelihood | 118.20 | planned |
-| 16.20 | | For each scenario display: Business impact | 118.20 | planned |
-| 16.21 | | For each scenario display: Inherent risk | 118.20 | planned |
-| 16.22 | | For each scenario display: Residual risk | 118.20 | planned |
-| 16.23 | | For each scenario display: Confidence | 118.20 | planned |
-| 16.24 | | For each scenario display: Affected systems | 118.20 | planned |
-| 16.25 | | For each scenario display: Affected applications | 118.20 | planned |
-| 16.26 | | For each scenario display: Affected locations | 118.20 | planned |
-| 16.27 | | For each scenario display: Affected business processes | 118.20 | planned |
-| 16.28 | | For each scenario display: Relevant data classifications | 118.20 | planned |
-| 16.29 | | For each scenario display: Existing safeguards | 118.20 | planned |
-| 16.30 | | For each scenario display: Missing safeguards | 118.20 | planned |
-| 16.31 | | For each scenario display: Recommended remediation | 118.20 | planned |
-| 16.32 | | For each scenario display: Associated tickets | 118.20 | planned |
-| 16.33 | | For each scenario display: Associated projects | 118.20 | planned |
-| 16.34 | | For each scenario display: Estimated remediation cost | 118.20 | planned |
-| 16.35 | | For each scenario display: Projected risk reduction | 118.20 | planned |
-| 16.36 | | Provide a professional likelihood-versus-impact heatmap. | 118.20 | planned |
-| 16.37 | | Avoid presenting estimated likelihood ratings as statistically validated incident probabilities. | 118.20 | planned |
+| 16.1 | | Generate customer-specific threat scenarios based on documented exposure, business impact and existing safeguards. | 118.20 | done v3.17.NEXT — `threat_exposure/scoring/scenarios.py` (model `tea-scen-2026.1`), evaluated by recalc from the engine result and stored in `ScoreResult.breakdown["scenarios"]` |
+| 16.2 | | Include: Internet-facing application compromise | 118.20 | done v3.17.NEXT |
+| 16.3 | | Include: Ransomware | 118.20 | done v3.17.NEXT |
+| 16.4 | | Include: Business email compromise | 118.20 | done v3.17.NEXT |
+| 16.5 | | Include: Credential theft | 118.20 | done v3.17.NEXT |
+| 16.6 | | Include: Unauthorized remote access | 118.20 | done v3.17.NEXT |
+| 16.7 | | Include: Data exfiltration | 118.20 | done v3.17.NEXT |
+| 16.8 | | Include: Insider threats | 118.20 | done v3.17.NEXT |
+| 16.9 | | Include: Vendor compromise | 118.20 | done v3.17.NEXT |
+| 16.10 | | Include: Cloud account compromise | 118.20 | done v3.17.NEXT |
+| 16.11 | | Include: Unauthorized file sharing | 118.20 | done v3.17.NEXT |
+| 16.12 | | Include: Backup destruction | 118.20 | done v3.17.NEXT |
+| 16.13 | | Include: Loss of critical infrastructure | 118.20 | done v3.17.NEXT |
+| 16.14 | | Include: Physical equipment theft | 118.20 | done v3.17.NEXT |
+| 16.15 | | Include: Business interruption | 118.20 | done v3.17.NEXT |
+| 16.16 | | Include: Sensitive information disclosure | 118.20 | done v3.17.NEXT |
+| 16.17 | | Include: Loss of critical vendor services | 118.20 | done v3.17.NEXT |
+| 16.18 | | For each scenario display: Description in plain English | 118.20 | done v3.17.NEXT |
+| 16.19 | | For each scenario display: Likelihood | 118.20 | done v3.17.NEXT — 1-5 estimated rating from base threat, documented exposure, findings and incidents, reduced by preventive safeguard credit |
+| 16.20 | | For each scenario display: Business impact | 118.20 | done v3.17.NEXT — 1-5 rating from business impact, data sensitivity and criticality (internet-facing scope criticality for 16.2), reduced by recovery safeguards |
+| 16.21 | | For each scenario display: Inherent risk | 118.20 | done v3.17.NEXT |
+| 16.22 | | For each scenario display: Residual risk | 118.20 | done v3.17.NEXT |
+| 16.23 | | For each scenario display: Confidence | 118.20 | done v3.17.NEXT — weighted evidence confidence and completeness of the scenario safeguards; unknown below the threshold shows Insufficient data |
+| 16.24 | | For each scenario display: Affected systems | 118.20 | done v3.17.NEXT — affected asset scopes (weak or unknown safeguards); a single weak scope is never masked |
+| 16.25 | | For each scenario display: Affected applications | 118.20 | done v3.17.NEXT — affected external services (internet-facing services for 16.2) |
+| 16.26 | | For each scenario display: Affected locations | 118.20 | done v3.17.NEXT — affected location scopes |
+| 16.27 | | For each scenario display: Affected business processes | 118.20 | done v3.17.NEXT — business processes linked to the affected services, assets and locations |
+| 16.28 | | For each scenario display: Relevant data classifications | 118.20 | done v3.17.NEXT — relevant classifications with held / not held / unknown from the data classification records |
+| 16.29 | | For each scenario display: Existing safeguards | 118.20 | done v3.17.NEXT |
+| 16.30 | | For each scenario display: Missing safeguards | 118.20 | done v3.17.NEXT |
+| 16.31 | | For each scenario display: Recommended remediation | 118.20 | done v3.17.NEXT — largest weighted gaps first, links to the control pages and the what-if planner |
+| 16.32 | | For each scenario display: Associated tickets | 118.20 | done v3.17.NEXT — tickets of the associated open findings |
+| 16.33 | | For each scenario display: Associated projects | 118.20 | done v3.17.NEXT — projects of the associated open findings |
+| 16.34 | | For each scenario display: Estimated remediation cost | 118.20 | done v3.17.NEXT — sum of the associated findings' estimates (needs threat_view_costs); findings without an estimate are counted |
+| 16.35 | | For each scenario display: Projected risk reduction | 118.20 | done v3.17.NEXT — scenario-model projection with every missing, partial and unknown safeguard verified, labelled projected |
+| 16.36 | | Provide a professional likelihood-versus-impact heatmap. | 118.20 | done v3.17.NEXT — 5 x 5 likelihood x impact heatmap (Customer 360 section and scenario page); insufficient-data scenarios are listed apart, never plotted |
+| 16.37 | | Avoid presenting estimated likelihood ratings as statistically validated incident probabilities. | 118.20 | done v3.17.NEXT — ratings are labelled estimates from the documented posture on every page and in each explanation |
 
 ## 17. Threat Intelligence Correlation
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 17.1 | | Support defensive correlation against trusted threat intelligence and vendor advisories. | 118.25 | planned |
-| 17.2 | | Potential sources: CISA Known Exploited Vulnerabilities | 118.25 | planned |
-| 17.3 | | Potential sources: NVD | 118.25 | planned |
-| 17.4 | | Potential sources: CVE records | 118.25 | planned |
-| 17.5 | | Potential sources: Microsoft security advisories | 118.25 | planned |
-| 17.6 | | Potential sources: Vendor security advisories | 118.25 | planned |
-| 17.7 | | Potential sources: Existing security integrations | 118.25 | planned |
-| 17.8 | | Potential sources: Existing vulnerability management platforms | 118.25 | planned |
-| 17.9 | | Correlate published information with authorized, documented customer inventory, versions and patch records. | 118.25 | planned |
-| 17.10 | | Clearly distinguish: Confirmed affected | 118.25 | planned |
-| 17.11 | | Clearly distinguish: Potentially affected | 118.25 | planned |
-| 17.12 | | Clearly distinguish: Version unknown | 118.25 | planned |
-| 17.13 | | Clearly distinguish: Patch status unknown | 118.25 | planned |
-| 17.14 | | Clearly distinguish: Mitigated | 118.25 | planned |
-| 17.15 | | Clearly distinguish: Remediated | 118.25 | planned |
-| 17.16 | | Clearly distinguish: Not affected | 118.25 | planned |
-| 17.17 | | Clearly distinguish: Requires verification | 118.25 | planned |
-| 17.18 | | Provide an MSP-wide affected customer report. | 118.25 | planned |
-| 17.19 | | Include: Advisory publication date | 118.25 | planned |
-| 17.20 | | Include: Patch availability date | 118.25 | planned |
-| 17.21 | | Include: Customer exposure | 118.25 | planned |
-| 17.22 | | Include: Affected inventory | 118.25 | planned |
-| 17.23 | | Include: Existing protections | 118.25 | planned |
-| 17.24 | | Include: Responsible technician | 118.25 | planned |
-| 17.25 | | Include: Remediation deadline | 118.25 | planned |
-| 17.26 | | Include: Associated tickets | 118.25 | planned |
-| 17.27 | | Include: Verification status | 118.25 | planned |
-| 17.28 | | Use existing inventory and authorized integration data. | 118.25 | planned |
-| 17.29 | | Do not introduce exploit testing, offensive scanning or unauthorized probing as part of this feature. | 118.25 | planned |
+| 17.1 | | Support defensive correlation against trusted threat intelligence and vendor advisories. | 118.25 | done v3.17.NEXT |
+| 17.2 | | Potential sources: CISA Known Exploited Vulnerabilities | 118.25 | partial v3.17.NEXT — entered or imported from a file (CSV / JSON); no feed download (no existing integration downloads one) |
+| 17.3 | | Potential sources: NVD | 118.25 | partial v3.17.NEXT — entered or imported from a file; no feed download |
+| 17.4 | | Potential sources: CVE records | 118.25 | done v3.17.NEXT |
+| 17.5 | | Potential sources: Microsoft security advisories | 118.25 | partial v3.17.NEXT — entered or imported from a file; no feed download |
+| 17.6 | | Potential sources: Vendor security advisories | 118.25 | partial v3.17.NEXT — entered or imported from a file; no feed download |
+| 17.7 | | Potential sources: Existing security integrations | 118.25 | partial v3.17.NEXT — RMM software inventory is correlated; no connected security integration supplies advisories |
+| 17.8 | | Potential sources: Existing vulnerability management platforms | 118.25 | partial v3.17.NEXT — file import only; no vulnerability management integration exists to read from |
+| 17.9 | | Correlate published information with authorized, documented customer inventory, versions and patch records. | 118.25 | done v3.17.NEXT |
+| 17.10 | | Clearly distinguish: Confirmed affected | 118.25 | done v3.17.NEXT |
+| 17.11 | | Clearly distinguish: Potentially affected | 118.25 | done v3.17.NEXT |
+| 17.12 | | Clearly distinguish: Version unknown | 118.25 | done v3.17.NEXT |
+| 17.13 | | Clearly distinguish: Patch status unknown | 118.25 | done v3.17.NEXT |
+| 17.14 | | Clearly distinguish: Mitigated | 118.25 | done v3.17.NEXT |
+| 17.15 | | Clearly distinguish: Remediated | 118.25 | done v3.17.NEXT |
+| 17.16 | | Clearly distinguish: Not affected | 118.25 | done v3.17.NEXT |
+| 17.17 | | Clearly distinguish: Requires verification | 118.25 | done v3.17.NEXT |
+| 17.18 | | Provide an MSP-wide affected customer report. | 118.25 | done v3.17.NEXT |
+| 17.19 | | Include: Advisory publication date | 118.25 | done v3.17.NEXT |
+| 17.20 | | Include: Patch availability date | 118.25 | done v3.17.NEXT |
+| 17.21 | | Include: Customer exposure | 118.25 | done v3.17.NEXT |
+| 17.22 | | Include: Affected inventory | 118.25 | done v3.17.NEXT |
+| 17.23 | | Include: Existing protections | 118.25 | partial v3.17.NEXT — safeguards recorded on the matched external service; endpoint protection states are not shown |
+| 17.24 | | Include: Responsible technician | 118.25 | done v3.17.NEXT |
+| 17.25 | | Include: Remediation deadline | 118.25 | done v3.17.NEXT |
+| 17.26 | | Include: Associated tickets | 118.25 | done v3.17.NEXT |
+| 17.27 | | Include: Verification status | 118.25 | done v3.17.NEXT |
+| 17.28 | | Use existing inventory and authorized integration data. | 118.25 | done v3.17.NEXT |
+| 17.29 | | Do not introduce exploit testing, offensive scanning or unauthorized probing as part of this feature. | 118.25 | done v3.17.NEXT |
 
 ## 18. Automated Assessments And Integrations
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 18.1 | | Build an integration adapter architecture. | 118.24 | planned |
-| 18.2 | | Support existing integrations first and provide extensibility for: rem0te | 118.24 | planned |
-| 18.3 | | Support existing integrations first and provide extensibility for: OPNMGR | 118.24 | planned |
-| 18.4 | | Support existing integrations first and provide extensibility for: m0nitor | 118.24 | planned |
-| 18.5 | | Support existing integrations first and provide extensibility for: Microsoft 365 | 118.24 | planned |
-| 18.6 | | Support existing integrations first and provide extensibility for: Microsoft Entra | 118.24 | planned |
-| 18.7 | | Support existing integrations first and provide extensibility for: Microsoft Intune | 118.24 | planned |
-| 18.8 | | Support existing integrations first and provide extensibility for: Microsoft Defender | 118.24 | planned |
-| 18.9 | | Support existing integrations first and provide extensibility for: SentinelOne | 118.24 | planned |
-| 18.10 | | Support existing integrations first and provide extensibility for: NinjaOne | 118.24 | planned |
-| 18.11 | | Support existing integrations first and provide extensibility for: Other RMM platforms | 118.24 | planned |
-| 18.12 | | Support existing integrations first and provide extensibility for: Other EDR platforms | 118.24 | planned |
-| 18.13 | | Support existing integrations first and provide extensibility for: Firewall management platforms | 118.24 | planned |
-| 18.14 | | Support existing integrations first and provide extensibility for: DNS filtering platforms | 118.24 | planned |
-| 18.15 | | Support existing integrations first and provide extensibility for: Secure web gateways | 118.24 | planned |
-| 18.16 | | Support existing integrations first and provide extensibility for: Email security providers | 118.24 | planned |
-| 18.17 | | Support existing integrations first and provide extensibility for: Backup platforms | 118.24 | planned |
-| 18.18 | | Support existing integrations first and provide extensibility for: Vulnerability management platforms | 118.24 | planned |
-| 18.19 | | Support existing integrations first and provide extensibility for: SIEM and SOC platforms | 118.24 | planned |
-| 18.20 | | Support existing integrations first and provide extensibility for: Future WAF integrations | 118.24 | planned |
-| 18.21 | | For each observation store: Customer | 118.24 | planned |
-| 18.22 | | For each observation store: Asset | 118.24 | planned |
-| 18.23 | | For each observation store: Control | 118.24 | planned |
-| 18.24 | | For each observation store: Source | 118.24 | planned |
-| 18.25 | | For each observation store: Observation timestamp | 118.24 | planned |
-| 18.26 | | For each observation store: Last successful synchronization | 118.24 | planned |
-| 18.27 | | For each observation store: Raw status | 118.24 | planned |
-| 18.28 | | For each observation store: Normalized status | 118.24 | planned |
-| 18.29 | | For each observation store: Evidence reference | 118.24 | planned |
-| 18.30 | | For each observation store: Confidence | 118.24 | planned |
-| 18.31 | | For each observation store: Expiration or freshness period | 118.24 | planned |
-| 18.32 | | Allow manual documentation and verification when integrations are unavailable. | 118.24 | planned |
-| 18.33 | | Never fabricate integration support or successful observations. | 118.24 | planned |
-| 18.34 | | Clearly label planned or unsupported adapters. | 118.24 | planned |
-| 18.35 | | A disconnected integration must not silently mark a control healthy or erase historical evidence. | 118.24 | planned |
-| 18.36 | | Detect disagreements between manual documentation and observed integration data. | 118.24 | planned |
-| 18.37 | | Create review tasks when conflicting information exists. | 118.24 | planned |
-| 18.38 | | Use read-only integrations by default. | 118.24 | planned |
+| 18.1 | | Build an integration adapter architecture. | 118.24 | done v3.17.NEXT — `threat_exposure/adapters/` registry, one writer (`runner.apply`), job and pages |
+| 18.2 | | Support existing integrations first and provide extensibility for: rem0te | 118.24 | done v3.17.NEXT — read as an RMM provider (endpoint_local, prefill.monitoring, remote_access) |
+| 18.3 | | Support existing integrations first and provide extensibility for: OPNMGR | 118.24 | partial v3.17.NEXT — labelled planned: Clientst0r stores no OPNMGR data; registry slot ready |
+| 18.4 | | Support existing integrations first and provide extensibility for: m0nitor | 118.24 | partial v3.17.NEXT — labelled planned: Clientst0r stores no m0nitor data; registry slot ready |
+| 18.5 | | Support existing integrations first and provide extensibility for: Microsoft 365 | 118.24 | done v3.17.NEXT — identity_local, cloud_local, email_local from the stored sync |
+| 18.6 | | Support existing integrations first and provide extensibility for: Microsoft Entra | 118.24 | done v3.17.NEXT — conditional access and Entra device compliance (identity_local, endpoint_local) |
+| 18.7 | | Support existing integrations first and provide extensibility for: Microsoft Intune | 118.24 | done v3.17.NEXT — device management connections, Intune provider (endpoint_local) |
+| 18.8 | | Support existing integrations first and provide extensibility for: Microsoft Defender | 118.24 | partial v3.17.NEXT — connection health and alerts only; per-device protection state is not stored |
+| 18.9 | | Support existing integrations first and provide extensibility for: SentinelOne | 118.24 | partial v3.17.NEXT — connection health and alerts only; per-device protection state is not stored |
+| 18.10 | | Support existing integrations first and provide extensibility for: NinjaOne | 118.24 | done v3.17.NEXT — RMM provider (endpoint_local, prefill.monitoring, remote_access) |
+| 18.11 | | Support existing integrations first and provide extensibility for: Other RMM platforms | 118.24 | done v3.17.NEXT — every synced RMM provider |
+| 18.12 | | Support existing integrations first and provide extensibility for: Other EDR platforms | 118.24 | partial v3.17.NEXT — security vendor connections and alerts; Datto RMM antivirus state |
+| 18.13 | | Support existing integrations first and provide extensibility for: Firewall management platforms | 118.24 | partial v3.17.NEXT — firewall vendor connections, network configuration backups, UniFi |
+| 18.14 | | Support existing integrations first and provide extensibility for: DNS filtering platforms | 118.24 | partial v3.17.NEXT — no integration; documented Customer 360 profile state only; labelled |
+| 18.15 | | Support existing integrations first and provide extensibility for: Secure web gateways | 118.24 | partial v3.17.NEXT — labelled planned: no data stored |
+| 18.16 | | Support existing integrations first and provide extensibility for: Email security providers | 118.24 | partial v3.17.NEXT — domain records only (email_local); labelled |
+| 18.17 | | Support existing integrations first and provide extensibility for: Backup platforms | 118.24 | done v3.17.NEXT — backup monitoring (prefill.backup, prefill.monitoring) |
+| 18.18 | | Support existing integrations first and provide extensibility for: Vulnerability management platforms | 118.24 | partial v3.17.NEXT — labelled planned: no scanner data stored; correlation is 118.25 |
+| 18.19 | | Support existing integrations first and provide extensibility for: SIEM and SOC platforms | 118.24 | partial v3.17.NEXT — SIEM webhook endpoints only (prefill.monitoring) |
+| 18.20 | | Support existing integrations first and provide extensibility for: Future WAF integrations | 118.24 | partial v3.17.NEXT — labelled planned: no WAF integration exists |
+| 18.21 | | For each observation store: Customer | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.22 | | For each observation store: Asset | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.23 | | For each observation store: Control | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.24 | | For each observation store: Source | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.25 | | For each observation store: Observation timestamp | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.26 | | For each observation store: Last successful synchronization | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.27 | | For each observation store: Raw status | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.28 | | For each observation store: Normalized status | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.29 | | For each observation store: Evidence reference | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.30 | | For each observation store: Confidence | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.31 | | For each observation store: Expiration or freshness period | 118.24 | done v3.17.NEXT — `Observation` fields (118.2) written by `adapters.runner.apply` |
+| 18.32 | | Allow manual documentation and verification when integrations are unavailable. | 118.24 | done v3.17.NEXT — controls without a source stay manual on the category pages; adapters never overwrite a person's answer |
+| 18.33 | | Never fabricate integration support or successful observations. | 118.24 | done v3.17.NEXT — only stored data is read; planned adapters observe nothing |
+| 18.34 | | Clearly label planned or unsupported adapters. | 118.24 | done v3.17.NEXT — registry page with available / partly available / planned labels |
+| 18.35 | | A disconnected integration must not silently mark a control healthy or erase historical evidence. | 118.24 | done v3.17.NEXT — stale or disconnected sources read stale (row and `adapters.evidence`); observations superseded, never deleted |
+| 18.36 | | Detect disagreements between manual documentation and observed integration data. | 118.24 | done v3.17.NEXT — `adapters.conflicts.detect` (answer and source disagreements) |
+| 18.37 | | Create review tasks when conflicting information exists. | 118.24 | done v3.17.NEXT — `ObservationConflict` review tasks, resolved with `threat_verify_controls`, audited |
+| 18.38 | | Use read-only integrations by default. | 118.24 | done v3.17.NEXT — adapters only read stored data; nothing is written to an integration |
 
 ## 19. Findings And Remediation
 
@@ -1045,8 +1045,8 @@ Status values: **planned** · **partial** · **done**.
 | 19.43 | | Provide actions: Create quote | 118.17 | done v3.17.NEXT |
 | 19.44 | | Provide actions: Assign technician | 118.17 | done v3.17.NEXT |
 | 19.45 | | Provide actions: Schedule review | 118.17 | done v3.17.NEXT |
-| 19.46 | | Provide actions: Request customer approval | 118.17 | partial v3.17.NEXT — the request is recorded on the finding (who, when, what) and the finding moves to Awaiting customer; the customer decision workflow is 118.22 |
-| 19.47 | | Provide actions: Document exception | 118.17 | done v3.17.NEXT — creates a RiskException awaiting approval; approval itself is 118.22 |
+| 19.46 | | Provide actions: Request customer approval | 118.17 | done v3.17.NEXT — the request is recorded on the finding (who, when, what) and the finding moves to Awaiting customer; the customer decides in the decisions register and the portal risk decisions page (118.22) |
+| 19.47 | | Provide actions: Document exception | 118.17 | done v3.17.NEXT — creates a RiskException awaiting approval; approved, rejected, renewed or revoked in the decisions register (118.22) |
 | 19.48 | | Provide actions: Accept risk | 118.17 | done v3.17.NEXT — RiskException with decision accepted risk and an expiry; the technical score is unchanged (finding keeps counting, a linked control keeps its state); renewal and customer acknowledgement are 118.22 |
 | 19.49 | | Provide actions: Attach evidence | 118.17 | done v3.17.NEXT |
 | 19.50 | | Provide actions: Verify remediation | 118.17 | done v3.17.NEXT |
@@ -1059,115 +1059,115 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 20.1 | | Build an interactive risk reduction planner. | 118.21 | planned |
-| 20.2 | | Allow technicians to select proposed improvements and display: Current risk | 118.21 | planned |
-| 20.3 | | Allow technicians to select proposed improvements and display: Projected risk | 118.21 | planned |
-| 20.4 | | Allow technicians to select proposed improvements and display: Projected risk reduction | 118.21 | planned |
-| 20.5 | | Allow technicians to select proposed improvements and display: One-time costs | 118.21 | planned |
-| 20.6 | | Allow technicians to select proposed improvements and display: Monthly recurring costs | 118.21 | planned |
-| 20.7 | | Allow technicians to select proposed improvements and display: Annual recurring costs | 118.21 | planned |
-| 20.8 | | Allow technicians to select proposed improvements and display: Estimated labor | 118.21 | planned |
-| 20.9 | | Allow technicians to select proposed improvements and display: Implementation priority | 118.21 | planned |
-| 20.10 | | Allow technicians to select proposed improvements and display: Dependencies | 118.21 | planned |
-| 20.11 | | Allow technicians to select proposed improvements and display: Remaining critical findings | 118.21 | planned |
-| 20.12 | | Allow technicians to select proposed improvements and display: Remaining risk | 118.21 | planned |
-| 20.13 | | Allow technicians to select proposed improvements and display: Recommended implementation order | 118.21 | planned |
-| 20.14 | | Current risk: 78 | 118.21 | planned |
-| 20.15 | | Enable geographic restrictions Enable inbound and outbound IP reputation Enforce administrative MFA Remediate outstanding security updates Implement WAF Implement immutable backups Implement centralized monitoring | 118.21 | planned |
-| 20.16 | | Projected risk: 34 | 118.21 | planned |
-| 20.17 | | Recalculate the complete scenario through the actual scoring engine. | 118.21 | planned |
-| 20.18 | | Do not simply add individual projected reductions because controls may overlap. | 118.21 | planned |
-| 20.19 | | Keep projected improvements separate from verified improvements. | 118.21 | planned |
-| 20.20 | | Never change the actual risk assessment until remediation has been verified. | 118.21 | planned |
-| 20.21 | | Allow converting selected recommendations into quotes, projects and tickets using existing Clientst0r functionality. | 118.21 | planned |
+| 20.1 | | Build an interactive risk reduction planner. | 118.21 | done v3.17.NEXT — `/threat-exposure/<customer>/planner/` (`views_planner.py`, `planner.py`, `scoring/planner.py`) |
+| 20.2 | | Allow technicians to select proposed improvements and display: Current risk | 118.21 | done v3.17.NEXT |
+| 20.3 | | Allow technicians to select proposed improvements and display: Projected risk | 118.21 | done v3.17.NEXT |
+| 20.4 | | Allow technicians to select proposed improvements and display: Projected risk reduction | 118.21 | done v3.17.NEXT |
+| 20.5 | | Allow technicians to select proposed improvements and display: One-time costs | 118.21 | done v3.17.NEXT — from the findings' estimates (threat_view_costs) |
+| 20.6 | | Allow technicians to select proposed improvements and display: Monthly recurring costs | 118.21 | done v3.17.NEXT — from the findings' estimates (threat_view_costs) |
+| 20.7 | | Allow technicians to select proposed improvements and display: Annual recurring costs | 118.21 | done v3.17.NEXT — monthly x 12 |
+| 20.8 | | Allow technicians to select proposed improvements and display: Estimated labor | 118.21 | done v3.17.NEXT — sum of the findings' labour estimates |
+| 20.9 | | Allow technicians to select proposed improvements and display: Implementation priority | 118.21 | done v3.17.NEXT — critical conditions first, then the finding severity |
+| 20.10 | | Allow technicians to select proposed improvements and display: Dependencies | 118.21 | partial v3.17.NEXT — dependencies between remediations are not modelled; the page says so |
+| 20.11 | | Allow technicians to select proposed improvements and display: Remaining critical findings | 118.21 | done v3.17.NEXT — critical findings still counted after the plan |
+| 20.12 | | Allow technicians to select proposed improvements and display: Remaining risk | 118.21 | done v3.17.NEXT |
+| 20.13 | | Allow technicians to select proposed improvements and display: Recommended implementation order | 118.21 | done v3.17.NEXT — critical conditions first, then projected reduction per hour of labour (each item projected alone through the engine) |
+| 20.14 | | Current risk: 78 | 118.21 | done v3.17.NEXT — the example is a display example; the current engine score of the stored inputs is shown |
+| 20.15 | | Enable geographic restrictions Enable inbound and outbound IP reputation Enforce administrative MFA Remediate outstanding security updates Implement WAF Implement immutable backups Implement centralized monitoring | 118.21 | done v3.17.NEXT — any combination of controls and findings can be chosen; the recommended set is one click |
+| 20.16 | | Projected risk: 34 | 118.21 | done v3.17.NEXT — projected engine score of the chosen set |
+| 20.17 | | Recalculate the complete scenario through the actual scoring engine. | 118.21 | done v3.17.NEXT — full engine run on the inputs stored with the latest score (`ScoreEngineData`) |
+| 20.18 | | Do not simply add individual projected reductions because controls may overlap. | 118.21 | done v3.17.NEXT — one recalculation of the whole set; per-item reductions are shown separately and never summed |
+| 20.19 | | Keep projected improvements separate from verified improvements. | 118.21 | done v3.17.NEXT — saved plans (`RemediationPlan`) are labelled projected and never stored as results or snapshots |
+| 20.20 | | Never change the actual risk assessment until remediation has been verified. | 118.21 | done v3.17.NEXT — the planner writes no ScoreResult, snapshot or control answer (tested) |
+| 20.21 | | Allow converting selected recommendations into quotes, projects and tickets using existing Clientst0r functionality. | 118.21 | done v3.17.NEXT — plans convert through the 118.17 finding actions: one ticket, project and quote per finding, never duplicated |
 
 ## 21. Risk Acceptance And Customer Decisions
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 21.1 | | Implement formal risk acceptance and exception management. | 118.22 | planned |
-| 21.2 | | Record: Identified risk | 118.22 | planned |
-| 21.3 | | Record: Affected assets | 118.22 | planned |
-| 21.4 | | Record: Business impact | 118.22 | planned |
-| 21.5 | | Record: Recommended remediation | 118.22 | planned |
-| 21.6 | | Record: Estimated cost | 118.22 | planned |
-| 21.7 | | Record: Customer decision | 118.22 | planned |
-| 21.8 | | Record: Reason for declining | 118.22 | planned |
-| 21.9 | | Record: Compensating controls | 118.22 | planned |
-| 21.10 | | Record: Responsible customer representative | 118.22 | planned |
-| 21.11 | | Record: Technician | 118.22 | planned |
-| 21.12 | | Record: Approval date | 118.22 | planned |
-| 21.13 | | Record: Acceptance date | 118.22 | planned |
-| 21.14 | | Record: Expiration date | 118.22 | planned |
-| 21.15 | | Record: Next review date | 118.22 | planned |
-| 21.16 | | Record: Supporting documents | 118.22 | planned |
-| 21.17 | | Record: Electronic acknowledgement | 118.22 | planned |
-| 21.18 | | Record: Associated correspondence | 118.22 | planned |
-| 21.19 | | Record: Full change history | 118.22 | planned |
-| 21.20 | | Support: Approved | 118.22 | planned |
-| 21.21 | | Support: Declined | 118.22 | planned |
-| 21.22 | | Support: Deferred | 118.22 | planned |
-| 21.23 | | Support: Accepted risk | 118.22 | planned |
-| 21.24 | | Support: Temporary exception | 118.22 | planned |
-| 21.25 | | Support: Pending approval | 118.22 | planned |
-| 21.26 | | Support: Expired | 118.22 | planned |
-| 21.27 | | Support: Revoked | 118.22 | planned |
-| 21.28 | | Accepted risks must remain visible in the residual risk score. | 118.22 | planned |
-| 21.29 | | Risk acceptance is an administrative decision and does not automatically reduce the underlying technical risk. | 118.22 | planned |
-| 21.30 | | Generate reminders for expiring exceptions and overdue reviews. | 118.22 | planned |
-| 21.31 | | Support customer-facing risk acknowledgement documents. | 118.22 | planned |
-| 21.32 | | Do not represent these documents as guaranteed legal protection or automatic regulatory compliance. | 118.22 | planned |
+| 21.1 | | Implement formal risk acceptance and exception management. | 118.22 | done v3.17.NEXT — threat_exposure/acceptance.py on the RiskException record: request, approval by another approver, re-review, renewal, revoke, expiry |
+| 21.2 | | Record: Identified risk | 118.22 | done v3.17.NEXT — identified_risk (filled from the finding or control) |
+| 21.3 | | Record: Affected assets | 118.22 | done v3.17.NEXT — affected assets (from the finding, or chosen on the request form) |
+| 21.4 | | Record: Business impact | 118.22 | done v3.17.NEXT — business impact |
+| 21.5 | | Record: Recommended remediation | 118.22 | done v3.17.NEXT — recommended remediation |
+| 21.6 | | Record: Estimated cost | 118.22 | done v3.17.NEXT — estimated cost (shown and entered only with threat_view_costs) |
+| 21.7 | | Record: Customer decision | 118.22 | done v3.17.NEXT — requested decision and the decision in force; the register filters by decision |
+| 21.8 | | Record: Reason for declining | 118.22 | done v3.17.NEXT — decline_reason from the justification of a Declined request |
+| 21.9 | | Record: Compensating controls | 118.22 | done v3.17.NEXT — compensating controls |
+| 21.10 | | Record: Responsible customer representative | 118.22 | done v3.17.NEXT — customer representative (contact or name) and business owner |
+| 21.11 | | Record: Technician | 118.22 | done v3.17.NEXT — technician (requester); approver, reviewer and revoker are recorded too |
+| 21.12 | | Record: Approval date | 118.22 | done v3.17.NEXT — approval date and time, approver |
+| 21.13 | | Record: Acceptance date | 118.22 | done v3.17.NEXT — acceptance date set on approval |
+| 21.14 | | Record: Expiration date | 118.22 | done v3.17.NEXT — expiry date, always required |
+| 21.15 | | Record: Next review date | 118.22 | done v3.17.NEXT — next review date; overdue reviews raise a reminder |
+| 21.16 | | Record: Supporting documents | 118.22 | done v3.17.NEXT — supporting documents (customer documents) |
+| 21.17 | | Record: Electronic acknowledgement | 118.22 | done v3.17.NEXT — portal acknowledgement behind "Electronic acknowledgement": name, time, IP, browser and the exact text with its SHA-256 |
+| 21.18 | | Record: Associated correspondence | 118.22 | done v3.17.NEXT — associated correspondence; review outcomes are appended |
+| 21.19 | | Record: Full change history | 118.22 | done v3.17.NEXT — every step audited; the decision page lists the change history |
+| 21.20 | | Support: Approved | 118.22 | done v3.17.NEXT — approval of a request; the Approved status is kept for existing records |
+| 21.21 | | Support: Declined | 118.22 | done v3.17.NEXT — Declined (customer declined the recommendation) |
+| 21.22 | | Support: Deferred | 118.22 | done v3.17.NEXT — Deferred (the finding stays open with a review date) |
+| 21.23 | | Support: Accepted risk | 118.22 | done v3.17.NEXT — Accepted risk |
+| 21.24 | | Support: Temporary exception | 118.22 | done v3.17.NEXT — Temporary exception (also from "Document exception" on a finding) |
+| 21.25 | | Support: Pending approval | 118.22 | done v3.17.NEXT — Pending approval for every request |
+| 21.26 | | Support: Expired | 118.22 | done v3.17.NEXT — Expired by the scheduled job; a past-date decision reads Expired before the job runs |
+| 21.27 | | Support: Revoked | 118.22 | done v3.17.NEXT — Revoked (and Request rejected, Transferred added) |
+| 21.28 | | Accepted risks must remain visible in the residual risk score. | 118.22 | done v3.17.NEXT — the finding keeps counting and a control keeps its technical state; "Accepted risks" shown beside the score |
+| 21.29 | | Risk acceptance is an administrative decision and does not automatically reduce the underlying technical risk. | 118.22 | done v3.17.NEXT — decisions never change engine inputs; tested (scenario 3) |
+| 21.30 | | Generate reminders for expiring exceptions and overdue reviews. | 118.22 | done v3.17.NEXT — manage.py threat_exposure_maintenance on the scheduler: expiry within 14 days and overdue reviews, once per date, e-mail through the existing notification settings |
+| 21.31 | | Support customer-facing risk acknowledgement documents. | 118.22 | done v3.17.NEXT — staff write and review the text, the portal user reads and acknowledges it (Risk decisions in the portal) |
+| 21.32 | | Do not represent these documents as guaranteed legal protection or automatic regulatory compliance. | 118.22 | done v3.17.NEXT — the portal page and the staff form state that it is not legal protection or proof of compliance |
 
 ## 22. Customer-Facing Reports
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 22.1 | | This is a high-priority requirement. | 118.23 | planned |
-| 22.2 | | Integrate the assessment directly into existing client reports, monthly reports and quarterly business review reports. | 118.23 | planned |
-| 22.3 | | Create a dedicated professional Security & Risk Assessment report. | 118.23 | planned |
-| 22.4 | | Support: Customer portal presentation | 118.23 | planned |
-| 22.5 | | Support: Printable HTML | 118.23 | planned |
-| 22.6 | | Support: PDF | 118.23 | planned |
-| 22.7 | | Support: Scheduled reports | 118.23 | planned |
-| 22.8 | | Support: Customer-branded reports | 118.23 | planned |
-| 22.9 | | Support: MSP-branded reports | 118.23 | planned |
-| 22.10 | | Support: White-label reports | 118.23 | planned |
-| 22.11 | | Support: Configurable report sections | 118.23 | planned |
-| 22.12 | | Support: Executive summary | 118.23 | planned |
-| 22.13 | | Support: Detailed technical appendix | 118.23 | planned |
-| 22.14 | Customer Executive Report | Page 1 should be visually impressive, concise and immediately understandable. | 118.23 | planned |
-| 22.15 | Customer Executive Report | Include: Customer logo | 118.23 | planned |
-| 22.16 | Customer Executive Report | Include: MSP logo | 118.23 | planned |
-| 22.17 | Customer Executive Report | Include: Reporting period | 118.23 | planned |
-| 22.18 | Customer Executive Report | Include: Overall risk score | 118.23 | planned |
-| 22.19 | Customer Executive Report | Include: Risk classification | 118.23 | planned |
-| 22.20 | Customer Executive Report | Include: Previous risk score | 118.23 | planned |
-| 22.21 | Customer Executive Report | Include: Improvement or deterioration | 118.23 | planned |
-| 22.22 | Customer Executive Report | Include: Industry and business profile summary | 118.23 | planned |
-| 22.23 | Customer Executive Report | Include: Category risk bars | 118.23 | planned |
-| 22.24 | Customer Executive Report | Include: Historical risk trend | 118.23 | planned |
-| 22.25 | Customer Executive Report | Include: Critical findings | 118.23 | planned |
-| 22.26 | Customer Executive Report | Include: Top five business risks | 118.23 | planned |
-| 22.27 | Customer Executive Report | Include: Top five recommended improvements | 118.23 | planned |
-| 22.28 | Customer Executive Report | Include: Assessment completeness | 118.23 | planned |
-| 22.29 | Customer Executive Report | Include: Evidence confidence | 118.23 | planned |
-| 22.30 | Customer Executive Report | Include: Last verification date | 118.23 | planned |
-| 22.31 | Customer Executive Report | 1. Business and technology exposure summary 2. External application exposure 3. Internal protection coverage 4. Identity and MFA coverage 5. Endpoint and server protection 6. Email and cloud protection 7. Data protection and backup readiness 8. Threat likelihood and impact matrix 9. Improvements completed during reporting period 10. Outstanding recommendations 11. Proposed remediation roadmap 12. Estimated implementation costs 13. Projected risk reduction 14. Customer decisions and accepted risks 15. Next assessment and review date | 118.23 | planned |
-| 22.32 | Customer Report Language | Explain findings in straightforward business language. | 118.23 | planned |
-| 22.33 | Customer Report Language | "Three business applications are accessible from the internet without geographic access restrictions. Two are intended only for employees located in the United States. Restricting access to approved regions would reduce unnecessary exposure." | 118.23 | planned |
-| 22.34 | Customer Report Language | Provide: What we found | 118.23 | planned |
-| 22.35 | Customer Report Language | Provide: Why it matters | 118.23 | planned |
-| 22.36 | Customer Report Language | Provide: What is currently protecting you | 118.23 | planned |
-| 22.37 | Customer Report Language | Provide: What we recommend | 118.23 | planned |
-| 22.38 | Customer Report Language | Provide: What it will cost | 118.23 | planned |
-| 22.39 | Customer Report Language | Provide: How it affects your risk | 118.23 | planned |
-| 22.40 | Customer Report Language | Avoid unnecessary technical jargon and fear-based sales language. | 118.23 | planned |
-| 22.41 | Internal Technical Report | Include detailed evidence, configuration references, affected assets, control status, technical remediation, integration sources, verification history and technician responsibilities. | 118.23 | planned |
-| 22.42 | Internal Technical Report | Protect sensitive infrastructure details. | 118.23 | planned |
-| 22.43 | Internal Technical Report | Customer-facing reports must not expose internal-only notes, credentials, sensitive configuration, unauthorized customer data or unnecessary infrastructure information. | 118.23 | planned |
-| 22.44 | Internal Technical Report | Provide a report preview before generation. | 118.23 | planned |
-| 22.45 | Internal Technical Report | Ensure clean PDF pagination, readable charts, proper margins, no clipped content and no split headings. | 118.23 | planned |
-| 22.46 | Internal Technical Report | Reports must look professionally designed and suitable for presentation to business owners, executives and boards. | 118.23 | planned |
+| 22.1 | | This is a high-priority requirement. | 118.23 | done v3.17.NEXT |
+| 22.2 | | Integrate the assessment directly into existing client reports, monthly reports and quarterly business review reports. | 118.23 | partial v3.17.NEXT — no QBR or monthly client-report feature exists in the codebase: the assessment is a standalone "Quarterly business review" report type and two report types (technical assessment, latest released customer report) registered with the existing scheduled reports (reports.ScheduledReport) |
+| 22.3 | | Create a dedicated professional Security & Risk Assessment report. | 118.23 | done v3.17.NEXT |
+| 22.4 | | Support: Customer portal presentation | 118.23 | done v3.17.NEXT |
+| 22.5 | | Support: Printable HTML | 118.23 | done v3.17.NEXT |
+| 22.6 | | Support: PDF | 118.23 | done v3.17.NEXT |
+| 22.7 | | Support: Scheduled reports | 118.23 | done v3.17.NEXT — registered with the reports app scheduler (`threat_exposure_technical`, `threat_exposure_customer`); a schedule only ever sends a released customer report. The scheduled PDF is the reports app's plain text PDF |
+| 22.8 | | Support: Customer-branded reports | 118.23 | done v3.17.NEXT |
+| 22.9 | | Support: MSP-branded reports | 118.23 | done v3.17.NEXT |
+| 22.10 | | Support: White-label reports | 118.23 | done v3.17.NEXT |
+| 22.11 | | Support: Configurable report sections | 118.23 | done v3.17.NEXT |
+| 22.12 | | Support: Executive summary | 118.23 | done v3.17.NEXT |
+| 22.13 | | Support: Detailed technical appendix | 118.23 | done v3.17.NEXT |
+| 22.14 | Customer Executive Report | Page 1 should be visually impressive, concise and immediately understandable. | 118.23 | done v3.17.NEXT |
+| 22.15 | Customer Executive Report | Include: Customer logo | 118.23 | done v3.17.NEXT |
+| 22.16 | Customer Executive Report | Include: MSP logo | 118.23 | done v3.17.NEXT |
+| 22.17 | Customer Executive Report | Include: Reporting period | 118.23 | done v3.17.NEXT |
+| 22.18 | Customer Executive Report | Include: Overall risk score | 118.23 | done v3.17.NEXT |
+| 22.19 | Customer Executive Report | Include: Risk classification | 118.23 | done v3.17.NEXT |
+| 22.20 | Customer Executive Report | Include: Previous risk score | 118.23 | done v3.17.NEXT |
+| 22.21 | Customer Executive Report | Include: Improvement or deterioration | 118.23 | done v3.17.NEXT |
+| 22.22 | Customer Executive Report | Include: Industry and business profile summary | 118.23 | done v3.17.NEXT |
+| 22.23 | Customer Executive Report | Include: Category risk bars | 118.23 | done v3.17.NEXT |
+| 22.24 | Customer Executive Report | Include: Historical risk trend | 118.23 | done v3.17.NEXT |
+| 22.25 | Customer Executive Report | Include: Critical findings | 118.23 | done v3.17.NEXT |
+| 22.26 | Customer Executive Report | Include: Top five business risks | 118.23 | done v3.17.NEXT |
+| 22.27 | Customer Executive Report | Include: Top five recommended improvements | 118.23 | done v3.17.NEXT |
+| 22.28 | Customer Executive Report | Include: Assessment completeness | 118.23 | done v3.17.NEXT |
+| 22.29 | Customer Executive Report | Include: Evidence confidence | 118.23 | done v3.17.NEXT |
+| 22.30 | Customer Executive Report | Include: Last verification date | 118.23 | done v3.17.NEXT |
+| 22.31 | Customer Executive Report | 1. Business and technology exposure summary 2. External application exposure 3. Internal protection coverage 4. Identity and MFA coverage 5. Endpoint and server protection 6. Email and cloud protection 7. Data protection and backup readiness 8. Threat likelihood and impact matrix 9. Improvements completed during reporting period 10. Outstanding recommendations 11. Proposed remediation roadmap 12. Estimated implementation costs 13. Projected risk reduction 14. Customer decisions and accepted risks 15. Next assessment and review date | 118.23 | partial v3.17.NEXT — all 15 pages are sections of the executive report; the threat likelihood and impact matrix (118.20), proposed remediation roadmap and projected risk reduction (118.21) show "Not available" until those items register a section provider |
+| 22.32 | Customer Report Language | Explain findings in straightforward business language. | 118.23 | done v3.17.NEXT |
+| 22.33 | Customer Report Language | "Three business applications are accessible from the internet without geographic access restrictions. Two are intended only for employees located in the United States. Restricting access to approved regions would reduce unnecessary exposure." | 118.23 | done v3.17.NEXT |
+| 22.34 | Customer Report Language | Provide: What we found | 118.23 | done v3.17.NEXT |
+| 22.35 | Customer Report Language | Provide: Why it matters | 118.23 | done v3.17.NEXT |
+| 22.36 | Customer Report Language | Provide: What is currently protecting you | 118.23 | done v3.17.NEXT |
+| 22.37 | Customer Report Language | Provide: What we recommend | 118.23 | done v3.17.NEXT |
+| 22.38 | Customer Report Language | Provide: What it will cost | 118.23 | done v3.17.NEXT |
+| 22.39 | Customer Report Language | Provide: How it affects your risk | 118.23 | done v3.17.NEXT |
+| 22.40 | Customer Report Language | Avoid unnecessary technical jargon and fear-based sales language. | 118.23 | done v3.17.NEXT |
+| 22.41 | Internal Technical Report | Include detailed evidence, configuration references, affected assets, control status, technical remediation, integration sources, verification history and technician responsibilities. | 118.23 | done v3.17.NEXT |
+| 22.42 | Internal Technical Report | Protect sensitive infrastructure details. | 118.23 | done v3.17.NEXT |
+| 22.43 | Internal Technical Report | Customer-facing reports must not expose internal-only notes, credentials, sensitive configuration, unauthorized customer data or unnecessary infrastructure information. | 118.23 | done v3.17.NEXT |
+| 22.44 | Internal Technical Report | Provide a report preview before generation. | 118.23 | done v3.17.NEXT — a generated report is a draft shown as an HTML preview; it is reviewed before it is released to the portal, and the PDF is built from the same frozen content |
+| 22.45 | Internal Technical Report | Ensure clean PDF pagination, readable charts, proper margins, no clipped content and no split headings. | 118.23 | partial v3.17.NEXT — ReportLab layout with letter margins, wrapped cells and repeated table headers; category bars and the trend are coloured tables, not charts; headings are not yet kept with the table that follows |
+| 22.46 | Internal Technical Report | Reports must look professionally designed and suitable for presentation to business owners, executives and boards. | 118.23 | partial v3.17.NEXT — structured, band-coloured HTML and PDF; no manual design review on a live install yet |
 
 ## 23. Msp-Wide Security Dashboard
 

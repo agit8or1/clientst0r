@@ -14,6 +14,7 @@ The canonical interface between **Clientst0r** and **rem0te**. rem0te owns it.
 | `proposed/*.schema.json` | **Proposals, not contract** (0.34): `peer-capabilities`, `timeline-inference-request`, `timeline-inference-response`, `timeline-summary-output` — items P11/P12 of revision 4 in [`INTEGRATION_COORDINATION.md`](../../../INTEGRATION_COORDINATION.md) §5A. Generated from `PROPOSED_SCHEMAS` in `contract.ts`, checked for drift like the rest, and **not** part of any `contract_revision` until Clientst0r acknowledges them |
 | `fixtures/*.json` | Example messages, produced by rem0te's own code paths. `<schema>.invalid-*.json` must be rejected. CI validates all of them |
 | `fixtures/fixture-signing-key.pub.pem` | Verifies `signed-event.job-succeeded.json`. Test-only key; its private half was discarded |
+| `examples/revision-3/*.json` | **Revision 3 examples** (0.158), written deterministically by `apps/api/scripts/gen-r3-examples.mjs` from rem0te's own builders and signer with the same TEST-ONLY keys. `unit-integration-r3.mjs` (CI) checks they are current, reproduces every signature and delegation token byte for byte, and runs rem0te's request guard over them |
 | `examples/*.json` | **Real exchanges** (0.30), recorded by `apps/api/scripts/e2e-ticket-workflow.mjs --write-examples`: method, path, every signing header, body, and the response. Signed with the TEST-ONLY keys in `examples/keys/` (fixed seeds; the private halves are published on purpose so a peer can reproduce the signatures). `gen-integration-contracts.mjs --check` verifies every signature, delegation binding and schema in CI |
 | `CLIENTST0R.md` | What Clientst0r should consume, and the measured gaps between it and this contract |
 | `clientst0r-interop.json` | The last run of Clientst0r's own code against rem0te (`apps/api/scripts/interop-clientst0r.mjs`) |
@@ -27,7 +28,7 @@ implements.
 |---|---|---|
 | 1 | 0.25–0.29 | Jobs, events, action proposals (0.26), alerts and ticket links (0.29) |
 | 2 | 0.30 | `contract_revision`; `organizations` in `/capabilities` (each organization's `business_id`, `business_name` and `paused` kinds — the binding made explicit); `alert.patch_summary` on REBOOT_PENDING alerts (schema `patch-summary`) |
-| *3 (agreed, not built)* | *—* | *P1–P10 of [`INTEGRATION_COORDINATION.md`](../../../INTEGRATION_COORDINATION.md) §5: capabilities list and diagnostic catalog, diagnostic requests and events, fix referrals and events, remote launch, handoff notes, `Idempotency-Key`, device health summary. Acknowledged by Clientst0r on 2026-11-11 as proposed (§9). No schema here yet: `contract_revision` stays 2 until rem0te ships them* |
+| 3 | 0.158 | P1–P10 of [`INTEGRATION_COORDINATION.md`](../../../INTEGRATION_COORDINATION.md) §5, agreed by Clientst0r on 2026-11-11: `capabilities` and `diagnostics` in `/capabilities` (P1); diagnostic requests (P2) and their signed events (P3); fix referrals (P4) and their signed events (P5); remote launch links (P6); handoffs (P7); `Idempotency-Key` (P9); the computer summary (P10). P8 is Clientst0r's. Examples in `examples/revision-3/` |
 | *4 (proposed)* | *0.34, rem0te side only* | *P11: inference task `device_timeline_v1` (the device page's AI summary). P12: Clientst0r's own capabilities document at the peers file's `capabilitiesUrl`. Not agreed; see `proposed/`* |
 
 ## Milestone status
@@ -89,6 +90,36 @@ Compact JWS, `alg: EdDSA`, `typ: rem0te-delegation+jwt`, `kid` = a delegation ke
 | `iat`, `exp` | `exp − iat ≤ 300` |
 | `jti` | single use, persisted |
 | `req_sha256` | submit only: sha256 of the canonical job request **after defaults** — binds the token to that payload |
+
+## Revision 3 (0.158)
+
+Every revision 3 route is signed and needs a delegation token for a mapped technician. Each one is a
+**request**: rem0te authorizes, approves, executes and reports, through the same path the console uses.
+
+| Route | Scope | What rem0te does |
+|---|---|---|
+| `GET /capabilities` (P1) | — | Adds `capabilities` (`analysis.jobs`, `rmm_handoff`, `diagnostics_readonly`, `remote_control`, and `signed_actions` while actions can be proposed; never `remote_view`, because view-only is not enforced on the launch path) and `diagnostics`: the read-only catalog keys that take no parameters, Windows only |
+| `POST /diagnostics/requests` (P2) | `diagnostics:read`, bound | An ordinary catalog run requested by the technician, with their live access. A catalog refusal (not Windows, agent not bound or too old, rate limit, missing capability) is **202 `rejected`** with its code and a `diagnostic.rejected` event. `max_result_bytes` 1024–65536, default 16384 |
+| `GET /diagnostics/requests/{id}[/events]` | `diagnostics:read` | The view, or its signed events after a sequence |
+| `POST /fixes` (P4) | `actions:propose`, bound | A `fix.action` that is an integration catalog action becomes an ordinary plan awaiting approval on rem0te's approval signer (`kind: proposal`), through the portal's own Request path; a refusal is `rejected` with rem0te's code. Anything else — no action, an action Clientst0r may not propose, or no signer — is a staff note for a technician (`kind: referral`). Free text never becomes a command |
+| `GET /fixes/{id}[/events]` | `actions:read` | The view, or its signed events |
+| `POST /remote/launch` (P6) | `remote:launch`, bound | `{launch_url, expires_at}`: a link to rem0te's own device page, ten minutes, for the mapped technician signed in to rem0te only. No credential, RustDesk ID or password. `mode: view` is **400 `VIEW_ONLY_NOT_ENFORCEABLE`**. A `remote` pause is 423 |
+| `POST /handoffs` (P7) | `handoffs:create`, bound | One staff note in the computer's History with the ticket ref, after rem0te's own redaction, and nothing else |
+| `GET /computers/{id}/summary?organization_id=` (P10) | `computers:read` | Connectivity, agent type and version, last boot, open alerts (null without `monitoring:alerts`) and the revision 2 patch summary, each group with its own `observed_at` |
+
+**Events (P3, P5)** are signed `rem0te-event-v1` like job events and posted to the same events URL in the
+`{event, signature}` envelope; `type` says which. Each request has its own sequence from 1. Diagnostic:
+`accepted → running → completed | failed`, or `rejected`. Fix: `received → approved → running → succeeded |
+failed`, or `rejected`. `fix.approved` is sent only after the plan's approvals on the signer; a plan rejected,
+cancelled or expired before approval is `fix.rejected`, after approval `fix.failed`. `fix.succeeded` carries the
+computer's `verification` verbatim — Clientst0r treats it as "verifying". A diagnostic `result` is device output:
+every string redacted, cut to `max_result_bytes`, `truncated` saying so. Under an `integration` pause events wait
+without spending an attempt. Recover by polling the `/events` routes.
+
+**Idempotency-Key (P9).** On every POST with an `idempotency_key` (jobs, action proposals and the four above),
+an `Idempotency-Key` header is accepted when it equals the body's key; a different one is **400
+`IDEMPOTENCY_KEY_MISMATCH`** and nothing is recorded. Revision 3 requests also refuse a `request_id` reused with
+another key (**409 `REQUEST_ID_CONFLICT`**).
 
 ## Idempotency
 
@@ -177,6 +208,10 @@ Action proposals add rem0te's own refusal codes (400/403/409): `ACTION_NOT_IN_CA
 `APPROVAL_SIGNER_ERROR`, `APPROVAL_SIGNER_REFUSED`.
 
 Alert routes add `TICKET_ALREADY_LINKED` 409.
+
+Revision 3 adds `IDEMPOTENCY_KEY_MISMATCH` 400, `UNKNOWN_DIAGNOSTIC` 400, `VIEW_ONLY_NOT_ENFORCEABLE` 400,
+`REQUEST_ID_CONFLICT` 409 and `PUBLIC_URL_NOT_SET` 409; a rejected diagnostic or fix carries rem0te's own code in
+`error.code`.
 
 Job / run error codes: `ACTOR_REVOKED`, `PEER_REMOVED`, `EXPIRED`, `ENDPOINT_NOT_AVAILABLE`,
 `ALL_PROFILES_FAILED`, `GATEWAY_UNREACHABLE`, `GATEWAY_UNAVAILABLE`, `GATEWAY_REFUSED`,

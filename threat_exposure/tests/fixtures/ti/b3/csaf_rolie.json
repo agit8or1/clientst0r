@@ -1,0 +1,8 @@
+{"feed": {"id": "ssa-feed-tlp-white", "title": "Siemens ProductCERT", "updated": "2026-12-01T00:00:00Z",
+ "entry": [
+  {"id": "SSA-000001", "title": "SSA-000001", "published": "2026-11-10T00:00:00Z", "updated": "2026-11-12T00:00:00Z",
+   "link": [{"rel": "self", "href": "https://cert-portal.siemens.com/productcert/csaf/ssa-000001.json"}],
+   "content": {"type": "application/json", "src": "https://cert-portal.siemens.com/productcert/csaf/ssa-000001.json"}},
+  {"id": "SSA-EVIL", "title": "elsewhere", "updated": "2026-11-13T00:00:00Z",
+   "content": {"src": "https://attacker.example/ssa-evil.json"}}
+ ]}}

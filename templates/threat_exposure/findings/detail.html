@@ -68,7 +68,7 @@
     {% if exceptions %}<section class="card mb-3" aria-labelledby="ex-h">
       <div class="card-header"><h2 class="h6 mb-0" id="ex-h">Exceptions and accepted risks</h2></div>
       <ul class="list-group list-group-flush small">
-        {% for e in exceptions %}<li class="list-group-item"><span class="ui-badge ui-badge--{% if e.decision == 'accepted_risk' %}warn{% else %}neutral{% endif %}">{{ e.get_decision_display }}</span> {{ e.created_at|date:"Y-m-d" }}{% if e.expires_on %} · expires {{ e.expires_on|date:"Y-m-d" }}{% endif %}{% if e.correspondence %} · {{ e.correspondence }}{% endif %}{% if e.compensating_controls %}<div class="text-muted">Compensating controls: {{ e.compensating_controls }}</div>{% endif %}</li>{% endfor %}
+        {% for e in exceptions %}<li class="list-group-item"><a href="{% url 'threat_exposure:acceptance_detail' org.pk e.pk %}"><span class="ui-badge ui-badge--{% if e.effective_decision == 'expired' or e.effective_decision == 'pending_approval' %}warn{% elif e.effective_decision == 'accepted_risk' %}info{% else %}neutral{% endif %}">{{ e.get_effective_decision_display }}</span></a>{% if e.decision == 'pending_approval' and e.requested_decision %} ({{ e.get_requested_decision_display }}){% endif %} {{ e.created_at|date:"Y-m-d" }}{% if e.expires_on %} · expires {{ e.expires_on|date:"Y-m-d" }}{% endif %}{% if e.justification %} · {{ e.justification }}{% elif e.correspondence %} · {{ e.correspondence }}{% endif %}{% if e.compensating_controls %}<div class="text-muted">Compensating controls: {{ e.compensating_controls }}</div>{% endif %}</li>{% endfor %}
       </ul>
     </section>{% endif %}
 
@@ -122,11 +122,11 @@
           </form></details>
         {% endif %}
         {% if can_accept %}
-        <details><summary>Accept risk</summary>
-          <p class="text-muted mt-2 mb-1">Accepting a risk records the decision. It never lowers the technical risk score.</p>
+        <details><summary>Request risk acceptance</summary>
+          <p class="text-muted mt-2 mb-1">The request waits for approval by another person holding "Accept risk". Accepting a risk records the decision; it never lowers the technical risk score. <a href="{% url 'threat_exposure:acceptance_new' org.pk %}?finding={{ f.pk }}">Other decisions (declined, deferred, transferred)</a></p>
           <form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'accept' %}">{% csrf_token %}
             {% for field in accept_form %}<div class="mb-1"><label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
-            <button class="btn btn-sm btn-outline-warning">Accept risk</button>
+            <button class="btn btn-sm btn-outline-warning">Request acceptance</button>
           </form></details>
         {% endif %}
         {% if can_resolve and f.status != 'remediated' and f.status != 'false_positive' %}

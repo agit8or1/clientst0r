@@ -9,7 +9,7 @@ audit-logged and discarded — never written to `TechnicianLocation`.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 
 from django.utils import timezone
@@ -140,7 +140,7 @@ def location_ping_view(request):
         try:
             parsed = datetime.fromisoformat(str(when_raw).replace('Z', '+00:00'))
             if timezone.is_naive(parsed):
-                parsed = timezone.make_aware(parsed, timezone.utc)
+                parsed = timezone.make_aware(parsed, UTC)
             when = parsed
         except (ValueError, TypeError):
             pass

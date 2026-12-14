@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Mapping templates · imports{% endblock %}
+{% block content %}
+{% include "threat_exposure/connectors/_nav.html" with crumb="Mapping templates" %}
+{% page_header title="Mapping templates" icon="fas fa-table-columns" %}
+{% ph_subtitle %}Reusable column mappings. A template holds columns and transforms only, never customers; save one from the mapping step of an import.{% end_ph_subtitle %}
+{% endpage_header %}
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Mapping templates, {{ rows|length }} listed</caption>
+      <thead><tr><th scope="col">Template</th><th scope="col">Format</th><th scope="col">Fields</th><th scope="col">Saved by</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for t in rows %}
+      <tr>
+        <th scope="row" class="fw-normal">{{ t.name }}{% if t.is_builtin %} <span class="ui-badge ui-badge--info">built in</span>{% endif %}{% if t.description %}<div class="text-muted">{{ t.description|truncatechars:160 }}</div>{% endif %}</th>
+        <td>{{ t.file_format|upper|default:"Any" }}</td>
+        <td>{{ t.targets|join:", "|default:"—" }}</td>
+        <td>{% if t.is_builtin %}Clientst0r{% else %}{{ t.created_by|default:"—" }} · {{ t.created_at|date:"Y-m-d" }}{% endif %}</td>
+        <td class="text-end">{% if t.can_delete %}<form method="post" action="{% url 'threat_exposure:ti_import_template_delete' t.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">{% include "core/_empty_state.html" with compact=True title="No templates" text="Save a mapping as a template from the mapping step of an import." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

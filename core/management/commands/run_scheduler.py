@@ -104,6 +104,22 @@ COMMAND_TASKS = {
     'threat_exposure_snapshots': ('threat_exposure_snapshots', []),
     # 118.26 OPTIONAL AI: does nothing unless the module, psa_ai_enabled and AI assistance are on.
     'threat_exposure_ai_adjust': ('threat_exposure_ai_adjust', []),
+    # 118.22: risk decision expiry and reminders (does nothing while the module is off).
+    'threat_exposure_maintenance': ('threat_exposure_maintenance', []),
+    # 118.24: integration adapters (does nothing while the module or its switch is off).
+    'threat_exposure_adapters': ('threat_exposure_adapters', []),
+    # 118.25: threat intelligence correlation (does nothing while the module or its switch is off).
+    'threat_exposure_intel': ('threat_exposure_intel', []),
+    # 119.2: Phase 119 threat intelligence (threat_exposure.jobs.TI_TASKS; each idle while switched off).
+    'ti_feeds_vuln': ('threat_intel_feeds', ['--kind', 'vuln']),
+    'ti_feeds_news': ('threat_intel_feeds', ['--kind', 'news']),
+    'ti_inventory': ('threat_intel_inventory', []),
+    'ti_correlate': ('threat_intel_correlate', []),
+    'ti_reconcile': ('threat_intel_correlate', ['--reconcile']),
+    'ti_connectors': ('threat_intel_connectors', []),
+    'ti_alerts': ('threat_intel_alerts', []),
+    'ti_briefings': ('threat_intel_briefings', []),
+    'ti_retention': ('threat_intel_retention', []),
 }
 
 
@@ -550,6 +566,13 @@ class Command(BaseCommand):
         """Check for system updates from GitHub."""
         from django.core.management import call_command
         call_command('check_updates', verbosity=1)
+        # Optional (off by default): rehearse the update just found on a copy
+        # of the database, in its own background process (51.153). Never
+        # fails the update check.
+        from core.upgrade import rehearsal
+        did = rehearsal.after_update_check()
+        if did not in ('off', 'nothing to rehearse', 'already rehearsed'):
+            self.stdout.write(f'    Upgrade rehearsal: {did}')
 
     def run_cleanup_stuck_scans(self):
         """Cleanup stuck security scans (Snyk scans running > 2 hours)."""

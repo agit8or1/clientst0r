@@ -9,7 +9,7 @@ from django.db import models
 from django.utils import timezone
 
 from .. import vocab
-from .base import CustomerScoped, Provenanced
+from .base import CustomerScoped, EvidenceFields, Provenanced
 
 
 def scope_key_for(scope_kind, location_id=None, zone_id=None, external_service_id=None, asset_id=None,
@@ -211,11 +211,14 @@ class ControlAssessment(CustomerScoped, Provenanced):
                                  asset=self.asset, exception=self.exception, assessment=self.assessment)
 
 
-class Observation(CustomerScoped):
+class Observation(EvidenceFields, CustomerScoped):
     """One piece of evidence about a control (section 18). Append-only: a
     newer observation supersedes an older one; history is never erased, and a
     disconnected integration adds nothing (it never marks a control healthy).
-    `raw_payload` must be stored redacted (no credentials)."""
+    `raw_payload` must be stored redacted (no credentials). The shared
+    evidence fields (source, adapter, observed / last sync, confidence, fresh
+    until, evidence reference, superseded by) come from EvidenceFields
+    (119.2), the same base as InventoryObservation."""
     control = models.ForeignKey('threat_exposure.ControlDefinition', on_delete=models.PROTECT, null=True,
                                 blank=True, related_name='observations')
     control_assessment = models.ForeignKey(ControlAssessment, on_delete=models.SET_NULL, null=True, blank=True,
@@ -223,26 +226,15 @@ class Observation(CustomerScoped):
     asset = models.ForeignKey('assets.Asset', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     external_service = models.ForeignKey('threat_exposure.ExternalService', on_delete=models.SET_NULL, null=True,
                                          blank=True, related_name='observations')
-    source = models.CharField(max_length=24, choices=vocab.OBSERVATION_SOURCES, default='manual')
-    adapter_key = models.CharField(max_length=60, blank=True,
-                                   help_text='Integration adapter that produced it (118.24), empty for manual.')
-    observed_at = models.DateTimeField(default=timezone.now)
-    last_sync_at = models.DateTimeField(null=True, blank=True,
-                                        help_text='Last successful synchronization of the source.')
     raw_status = models.CharField(max_length=120, blank=True)
     raw_payload = models.JSONField(default=dict, blank=True)
     normalized_status = models.CharField(max_length=24, choices=vocab.TECHNICAL_STATES, default='unknown')
-    confidence = models.PositiveSmallIntegerField(default=50, validators=[MaxValueValidator(100)])
     is_confirmed = models.BooleanField(default=False,
                                        help_text='Confirmed event or fact; off = estimate or unverified.')
-    fresh_until = models.DateTimeField(null=True, blank=True)
-    evidence_reference = models.CharField(max_length=500, blank=True,
-                                          help_text='Record reference or URL path of the evidence.')
     evidence_document = models.ForeignKey('docs.Document', on_delete=models.SET_NULL, null=True, blank=True,
                                           related_name='+')
     attachment = models.ForeignKey('files.Attachment', on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+', help_text='Uploaded through the private file store.')
-    superseded_by = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     note = models.TextField(blank=True)
 
     class Meta:
@@ -252,9 +244,6 @@ class Observation(CustomerScoped):
 
     def __str__(self):
         return f'{self.get_source_display()} {self.observed_at:%Y-%m-%d}: {self.normalized_status}'
-
-    def is_fresh(self, now=None):
-        return self.fresh_until is None or self.fresh_until > (now or timezone.now())
 
     def clean(self):
         self.check_same_customer(control_assessment=self.control_assessment, asset=self.asset,

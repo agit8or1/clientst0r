@@ -1,0 +1,3 @@
+{# 119.4: one source health badge with its last successful sync (never "current" when stale or failing). #}
+{% if h %}<span class="ui-badge ui-badge--{{ h.badge }}">{{ h.label }}</span>
+<span class="small text-muted d-block">{% if h.last_success %}Last successful sync {{ h.last_success|date:"Y-m-d H:i" }}{% else %}Never synchronized{% endif %}{% if h.rate_limited_until and h.state == 'rate_limited' %}; waiting until {{ h.rate_limited_until|date:"Y-m-d H:i" }}{% endif %}</span>{% else %}<span class="ui-badge ui-badge--neutral">Not added</span>{% endif %}

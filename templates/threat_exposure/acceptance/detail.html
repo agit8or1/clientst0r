@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ e.identified_risk }} · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/findings/_nav.html" %}
+{% page_header title=e.identified_risk icon="fas fa-file-signature" %}
+{% ph_subtitle %}{{ org.name }} · risk decision{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:acceptance_register' org.pk %}">Register</a>
+{% endpage_header %}
+
+<p class="mb-2">{% include "threat_exposure/acceptance/_decision.html" %}</p>
+{% if e.effective_decision == 'expired' %}<div class="alert alert-danger small" role="status">This decision expired{% if e.expires_on %} on {{ e.expires_on|date:"Y-m-d" }}{% endif %}. It is no longer in force{% if e.finding_id %}; the finding is open again{% endif %}. Renew it as a new request or remediate the risk.</div>{% endif %}
+<div class="alert alert-info small" role="note">A risk decision is an administrative decision. It never lowers the technical risk score: the risk keeps counting and is shown beside the score as accepted risk.</div>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-8">
+    <section class="card mb-3" aria-labelledby="d-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="d-h">Decision record</h2></div>
+      <dl class="card-body row small mb-0">
+        <dt class="col-sm-4">Source</dt><dd class="col-sm-8">{% if e.finding_id %}<a href="{% url 'threat_exposure:finding_detail' org.pk e.finding_id %}">Finding: {{ e.finding.title }}</a> <span class="text-muted">({{ finding_status }})</span>{% elif e.control_assessment_id %}Control: {{ e.control_assessment.control.title }} ({{ e.control_assessment.scope_key }}){% else %}Recorded by hand{% endif %}</dd>
+        <dt class="col-sm-4">Decision requested</dt><dd class="col-sm-8">{{ e.get_requested_decision_display|default:"—" }}</dd>
+        {% if e.decision == 'transferred' or e.requested_decision == 'transferred' %}<dt class="col-sm-4">Transferred to</dt><dd class="col-sm-8">{{ e.transferred_to|default:"—" }}</dd>{% endif %}
+        <dt class="col-sm-4">Justification</dt><dd class="col-sm-8">{{ e.justification|default:"—"|linebreaksbr }}</dd>
+        {% if e.decline_reason %}<dt class="col-sm-4">Reason for declining</dt><dd class="col-sm-8">{{ e.decline_reason|linebreaksbr }}</dd>{% endif %}
+        <dt class="col-sm-4">Compensating controls</dt><dd class="col-sm-8">{{ e.compensating_controls|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-sm-4">Business impact</dt><dd class="col-sm-8">{{ e.business_impact|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-sm-4">Recommended remediation</dt><dd class="col-sm-8">{{ e.recommended_remediation|default:"—"|linebreaksbr }}</dd>
+        {% if show_costs %}<dt class="col-sm-4">Estimated cost</dt><dd class="col-sm-8">{{ e.estimated_cost|default:"—" }}</dd>{% endif %}
+        <dt class="col-sm-4">Business owner</dt><dd class="col-sm-8">{{ e.business_owner|default:"—" }}</dd>
+        <dt class="col-sm-4">Customer representative</dt><dd class="col-sm-8">{{ e.customer_representative_name|default:"—" }}</dd>
+        <dt class="col-sm-4">Requested by</dt><dd class="col-sm-8">{{ e.created_by.get_username|default:"—" }} · {{ e.created_at|date:"Y-m-d H:i" }}</dd>
+        <dt class="col-sm-4">Technician</dt><dd class="col-sm-8">{{ e.technician.get_username|default:"—" }}</dd>
+        <dt class="col-sm-4">{% if e.decision == 'rejected' %}Rejected by{% else %}Approved by{% endif %}</dt><dd class="col-sm-8">{% if e.approved_by_id %}{{ e.approved_by.get_username }} · {{ e.approved_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}{% if e.approval_note %}<div class="text-muted">{{ e.approval_note }}</div>{% endif %}</dd>
+        <dt class="col-sm-4">Approval date</dt><dd class="col-sm-8">{{ e.approved_on|date:"Y-m-d"|default:"—" }}</dd>
+        <dt class="col-sm-4">Acceptance date</dt><dd class="col-sm-8">{{ e.accepted_on|date:"Y-m-d"|default:"—" }}</dd>
+        <dt class="col-sm-4">Expires</dt><dd class="col-sm-8">{{ e.expires_on|date:"Y-m-d"|default:"—" }}</dd>
+        <dt class="col-sm-4">Next review</dt><dd class="col-sm-8">{{ e.next_review_on|date:"Y-m-d"|default:"—" }}{% if e.last_reviewed_at %} <span class="text-muted">· last reviewed {{ e.last_reviewed_at|date:"Y-m-d" }} by {{ e.last_reviewed_by.get_username }}</span>{% endif %}</dd>
+        {% if e.revoked_at or e.decision == 'rejected' %}<dt class="col-sm-4">{% if e.decision == 'rejected' %}Rejection reason{% else %}Revoked{% endif %}</dt><dd class="col-sm-8">{% if e.revoked_at %}{{ e.revoked_at|date:"Y-m-d H:i" }} by {{ e.revoked_by.get_username|default:"—" }} · {% endif %}{{ e.revoke_reason }}</dd>{% endif %}
+        {% if e.expired_at %}<dt class="col-sm-4">Recorded as expired</dt><dd class="col-sm-8">{{ e.expired_at|date:"Y-m-d H:i" }}</dd>{% endif %}
+        <dt class="col-sm-4">Affected assets</dt><dd class="col-sm-8">{% for a in assets %}{{ a.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+        <dt class="col-sm-4">Supporting documents</dt><dd class="col-sm-8">{% for d in documents %}{{ d.title }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+        <dt class="col-sm-4">Correspondence</dt><dd class="col-sm-8">{{ e.correspondence|default:"—"|linebreaksbr }}</dd>
+        {% if e.renewed_from_id %}<dt class="col-sm-4">Renews</dt><dd class="col-sm-8"><a href="{% url 'threat_exposure:acceptance_detail' org.pk e.renewed_from_id %}">{{ e.renewed_from.identified_risk }}</a></dd>{% endif %}
+        {% if renewals %}<dt class="col-sm-4">Renewals</dt><dd class="col-sm-8">{% for r in renewals %}<a href="{% url 'threat_exposure:acceptance_detail' org.pk r.pk %}">{{ r.created_at|date:"Y-m-d" }} ({{ r.get_effective_decision_display }})</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      </dl>
+    </section>
+
+    <section class="card mb-3" aria-labelledby="ack-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ack-h">Customer acknowledgement</h2></div>
+      <div class="card-body small">
+        <p class="mb-1">Status: <strong>{{ e.get_ack_status_display }}</strong>{% if e.ack_recipient_id %} · addressed to {{ e.ack_recipient.get_username }}{% endif %}{% if e.ack_requested_at %} · sent {{ e.ack_requested_at|date:"Y-m-d H:i" }} by {{ e.ack_requested_by.get_username|default:"—" }}{% endif %}</p>
+        {% if e.ack_status == 'acknowledged' or e.ack_status == 'declined' %}<p class="mb-1">{% if e.ack_status == 'acknowledged' %}Acknowledged by {{ e.acknowledged_name }}{% else %}Declined{% endif %} ({{ e.acknowledged_by.get_username|default:"—" }}) on {{ e.acknowledged_at|date:"Y-m-d H:i" }} from {{ e.acknowledged_ip|default:"an unknown address" }}.{% if e.ack_response_note %} Note: {{ e.ack_response_note }}{% endif %}</p>{% endif %}
+        {% if e.ack_text %}<details><summary>Text shown to the customer (SHA-256 {{ e.ack_text_hash|truncatechars:20 }})</summary><div class="border rounded p-2 mt-1">{{ e.ack_text|linebreaksbr }}<p class="text-muted mb-0 mt-2">{{ disclaimer }}</p></div></details>{% endif %}
+        {% if not ack_on %}<p class="text-muted mb-0">Electronic acknowledgement is off in the module settings.</p>{% endif %}
+        {% if can_ack %}
+        <form method="post" action="{% url 'threat_exposure:acceptance_action' org.pk e.pk 'ack' %}" class="mt-2">{% csrf_token %}
+          <label class="form-label mb-0" for="ack-recipient">Portal user</label>
+          <select class="form-select form-select-sm mb-1" id="ack-recipient" name="recipient" required><option value="">Choose…</option>{% for u in portal_users %}<option value="{{ u.pk }}"{% if u.pk == e.ack_recipient_id %} selected{% endif %}>{{ u.get_full_name|default:u.get_username }} ({{ u.get_username }})</option>{% empty %}<option value="" disabled>This customer has no portal user</option>{% endfor %}</select>
+          <label class="form-label mb-0" for="ack-text">Text the customer acknowledges</label>
+          <textarea class="form-control form-control-sm mb-1" id="ack-text" name="text" rows="8" required>{{ ack_default }}</textarea>
+          <p class="text-muted mb-1">The portal adds: "{{ disclaimer }}"</p>
+          <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="ack-reviewed" name="reviewed" value="1" required><label class="form-check-label" for="ack-reviewed">I reviewed this text; it is exactly what the customer will see.</label></div>
+          <button class="btn btn-sm btn-outline-primary">Send for acknowledgement</button>
+        </form>
+        {% endif %}
+        {% if e.ack_status == 'requested' and can_ack %}
+        <form method="post" action="{% url 'threat_exposure:acceptance_action' org.pk e.pk 'unack' %}" class="mt-2">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Withdraw the request</button></form>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card mb-3" aria-labelledby="hi-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="hi-h">Change history</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for h in history %}<li class="list-group-item"><span class="text-muted">{{ h.timestamp|date:"Y-m-d H:i" }} · {{ h.user.get_username|default:"System" }}{% if h.ip_address %} · {{ h.ip_address }}{% endif %}</span><div>{{ h.description }}</div></li>
+        {% empty %}<li class="list-group-item text-muted">No history yet.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <section class="card mb-3" aria-labelledby="act-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="act-h">Actions</h2></div>
+      <div class="card-body small d-grid gap-3">
+        {% if approver_is_requester %}<p class="text-muted mb-0">You requested this decision, so someone else holding "Accept risk" approves it.</p>{% endif %}
+        {% if can_approve %}
+        <form method="post" action="{% url 'threat_exposure:acceptance_action' org.pk e.pk 'approve' %}">{% csrf_token %}
+          <h3 class="h6">Approve</h3>
+          {% for field in approve_form %}<div class="mb-1"><label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+          <button class="btn btn-sm btn-primary">Approve</button>
+        </form>
+        <form method="post" action="{% url 'threat_exposure:acceptance_action' org.pk e.pk 'reject' %}">{% csrf_token %}
+          <label class="form-label mb-0" for="rej-reason">Reject the request</label>
+          <input class="form-control form-control-sm mb-1" id="rej-reason" name="reason" maxlength="255" required placeholder="Reason">
+          <button class="btn btn-sm btn-outline-danger">Reject</button>
+        </form>
+        {% endif %}
+        {% if can_review %}
+        <form method="post" action="{% url 'threat_exposure:acceptance_action' org.pk e.pk 'review' %}">{% csrf_token %}
+          <h3 class="h6">Re-review</h3>
+          {% for field in review_form %}<div class="mb-1"><label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+          <button class="btn btn-sm btn-outline-primary">Record review</button>
+        </form>
+        {% endif %}
+        {% if can_renew %}
+        <form method="post" action="{% url 'threat_exposure:acceptance_action' org.pk e.pk 'renew' %}">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-primary">Renew as a new request</button>
+        </form>
+        {% endif %}
+        {% if can_revoke %}
+        <form method="post" action="{% url 'threat_exposure:acceptance_action' org.pk e.pk 'revoke' %}">{% csrf_token %}
+          <label class="form-label mb-0" for="rev-reason">{% if e.decision == 'pending_approval' %}Withdraw the request{% else %}Revoke the decision{% endif %}</label>
+          <input class="form-control form-control-sm mb-1" id="rev-reason" name="reason" maxlength="255" required placeholder="Reason">
+          <button class="btn btn-sm btn-outline-danger">{% if e.decision == 'pending_approval' %}Withdraw{% else %}Revoke{% endif %}</button>
+        </form>
+        {% endif %}
+        {% if not can_approve and not can_review and not can_renew and not can_revoke and not approver_is_requester %}<p class="text-muted mb-0">No action available to you.</p>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

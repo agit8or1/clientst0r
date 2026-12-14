@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Integration conflicts · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/adapters/_nav.html" %}
+{% page_header title="Integration conflicts" icon="fas fa-code-compare" %}
+{% ph_subtitle %}{{ org.name }} · review tasks raised when an integration disagrees with a recorded answer, or two integrations disagree. The recorded answer is never overwritten until someone with "Verify controls" resolves the conflict; every resolution is audited.{% end_ph_subtitle %}
+{% endpage_header %}
+<ul class="nav nav-tabs small mb-3" aria-label="Conflict status">
+  {% for k, l, n in filters %}<li class="nav-item"><a class="nav-link{% if status_filter == k %} active" aria-current="page{% endif %}" href="?status={{ k }}">{{ l }} ({{ n }})</a></li>{% endfor %}
+</ul>
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Conflicts, {{ page.paginator.count }} matching</caption>
+      <thead><tr><th scope="col">Control</th><th scope="col">Scope</th><th scope="col">Recorded</th><th scope="col">Observed</th><th scope="col">Source</th><th scope="col">Detected</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for c in rows %}
+      <tr>
+        <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:adapters_conflict' org.pk c.pk %}">{{ c.control.title }}</a></th>
+        <td>{{ c.control_assessment.scope_key }}</td>
+        <td>{% include "threat_exposure/adapters/_state.html" with s=c.recorded_state %}</td>
+        <td>{% include "threat_exposure/adapters/_state.html" with s=c.observed_state %}</td>
+        <td>{{ c.adapter_key }}{% if c.other_adapter_key %} / {{ c.other_adapter_key }}{% endif %}</td>
+        <td>{{ c.detected_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ c.get_status_display }}{% if c.resolution %}<div class="text-muted">{{ c.get_resolution_display }}{% if c.resolved_by %} · {{ c.resolved_by.get_username }}{% endif %}</div>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">{% include "core/_empty_state.html" with compact=True title="No conflicts in this list" text="A conflict appears when a connected, current integration disagrees with a recorded answer or another integration." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if page.has_other_pages %}<nav aria-label="Pages"><ul class="pagination pagination-sm">
+  {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?status={{ status_filter }}&page={{ page.previous_page_number }}">Previous</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li class="page-item"><a class="page-link" href="?status={{ status_filter }}&page={{ page.next_page_number }}">Next</a></li>{% endif %}
+</ul></nav>{% endif %}
+{% endblock %}

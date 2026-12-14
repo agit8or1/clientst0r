@@ -245,65 +245,63 @@ def _require_quote_writer(request):
         raise PermissionDenied('Only MSP staff can change quotes.')
 
 
+def _ticket_list_params(GET):
+    """The ticket list's own URL filters (the shared ones are
+    psa.ticket_filters.parse), each reset to '' when its value is unknown so
+    a bookmark never breaks the page."""
+    from . import attention as att
+    from . import ticket_workspace as tw
+    from .my_work import WORK_QUEUES
+
+    def pick(name, allowed):
+        value = GET.get(name) or ''
+        return value if value in allowed else ''
+
+    type_id = GET.get('type') or ''
+    queue_id = GET.get('queue') or ''
+    request_type = GET.get('request_type') or ''
+    # Batch 2: the dashboard's Needs attention panel (psa/attention.py) and
+    # "Due today" open these filters, so each figure equals this list.
+    attention = GET.get('attention') or ''
+    if attention not in att.REASONS and attention != 'any':
+        attention = ''
+    work_queue = queue_id if queue_id in WORK_QUEUES else ''
+    return {
+        'search': (GET.get('q') or '').strip(),
+        'type_id': type_id if type_id.isdigit() else '',
+        'age': pick('age', tw.AGE_FILTERS),
+        'sort': pick('sort', tw.SORTS),
+        'attention': attention,
+        'ascope': pick('ascope', att.SCOPES) if attention else '',
+        'due': pick('due', ('today',)),
+        'work_queue': work_queue,
+        'queue_id': queue_id if (work_queue or queue_id.isdigit()) else '',
+        'request_type': request_type if request_type in ('', 'any') or request_type.isdigit() else '',
+    }
+
+
 def _ticket_list_filter(request, GET, view):
     """Parse the ticket list's URL filters from ``GET`` and apply them to the
     viewer's scoped tickets (psa.views._scoped_ticket_qs). Shared by the list
     and the queue counts (psa/queues.py, 113.19), so a queue's count is the
     number of rows its list shows. Returns a dict with the parsed values,
     ``qs`` (filtered, unordered) and ``pre_sla`` (before the SLA state)."""
-    from . import ticket_workspace as tw
+    from . import attention as att
+    from . import ticket_filters as tf
+    from .my_work import open_q
     qs = _scoped_ticket_qs(request)
-
-    # Filters
-    queue_id = GET.get('queue') or ''
-    search = (GET.get('q') or '').strip()
-    request_type = GET.get('request_type') or ''
-    type_id = GET.get('type') or ''
-    if not type_id.isdigit():
-        type_id = ''
-    age = GET.get('age') or ''
-    if age not in tw.AGE_FILTERS:
-        age = ''
+    p = _ticket_list_params(GET)
     # 113.18: customer, site, team, access group, owner, status, priority and
     # SLA state are the shared filters (psa/ticket_filters.py), read the same
     # way by saved queues and the dispatch console. Each may repeat.
-    from . import ticket_filters as tf
     shared = tf.parse(GET)
-    client_id = str(shared['client'][0]) if shared['client'] else ''
-    status_id = str(shared['status'][0]) if shared['status'] else ''
-    priority_id = str(shared['priority'][0]) if shared['priority'] else ''
-    assigned = shared['assigned']
-    sla = shared['sla']
-    sort = GET.get('sort') or ''
-    if sort not in tw.SORTS:
-        sort = ''
-    # Batch 2: the dashboard's Needs attention panel (psa/attention.py) and
-    # "Due today" open these filters, so each figure equals this list.
-    from . import attention as att
-    attention = GET.get('attention') or ''
-    if attention not in att.REASONS and attention != 'any':
-        attention = ''
-    ascope = GET.get('ascope') or ''
-    if ascope not in att.SCOPES or not attention:
-        ascope = ''
-    due = GET.get('due') or ''
-    if due != 'today':
-        due = ''
-
-    from .my_work import WORK_QUEUES, open_q
-    work_queue = queue_id if queue_id in WORK_QUEUES else ''
-    if not (work_queue or queue_id.isdigit()):
-        queue_id = ''
-    if request_type not in ('', 'any') and not request_type.isdigit():
-        request_type = ''
     if view == 'unassigned':
-        assigned = 'unassigned'
         shared['assigned'] = 'unassigned'
-    params = {
-        'queue': queue_id, 'q': search,
-        'request_type': request_type, 'type': type_id, 'age': age,
-    }
-    qs = _filter_ticket_list(request, qs, params, user=request.user)
+    sla = shared['sla']
+    qs = _filter_ticket_list(request, qs, {
+        'queue': p['queue_id'], 'q': p['search'],
+        'request_type': p['request_type'], 'type': p['type_id'], 'age': p['age'],
+    }, user=request.user)
     qs = tf.apply(qs, dict(shared, sla=''), request.user)
     # The workspace views and an SLA filter are about live work: open only.
     if view in ('unassigned', 'sla', 'escalated') or sla:
@@ -313,18 +311,28 @@ def _ticket_list_filter(request, GET, view):
     pre_sla = qs
     if sla:
         qs = qs.filter(tf.sla_q(sla))
-    if due:
+    if p['due']:
         from .my_work import due_today_q
         qs = qs.filter(open_q()).filter(due_today_q('sla_due_at'))
-    if attention:
-        qs = att.filter_for_list(request, qs, attention, ascope or 'all')
+    if p['attention']:
+        qs = att.filter_for_list(request, qs, p['attention'], p['ascope'] or 'all')
 
-    return {
-        'qs': qs, 'pre_sla': pre_sla, 'shared': shared, 'client_id': client_id, 'status_id': status_id,
-        'priority_id': priority_id, 'assigned': assigned, 'sla': sla, 'sort': sort, 'attention': attention,
-        'ascope': ascope, 'due': due, 'queue_id': queue_id, 'work_queue': work_queue, 'search': search,
-        'request_type': request_type, 'type_id': type_id, 'age': age, 'att': att,
-    }
+    def first(key):
+        return str(shared[key][0]) if shared[key] else ''
+
+    return dict(p, qs=qs, pre_sla=pre_sla, shared=shared, client_id=first('client'),
+                status_id=first('status'), priority_id=first('priority'), assigned=shared['assigned'],
+                sla=sla, att=att)
+
+
+def _order_ticket_list(qs, sort, att):
+    """The ticket list in the order `sort` names (newest first otherwise)."""
+    from .my_work import order_by_sla
+    if sort == 'attention':
+        return qs.order_by(*att.ORDERING)
+    if sort == 'deadline':
+        return order_by_sla(qs)
+    return qs.order_by({'age': 'created_at', 'escalated': '-escalated_at'}.get(sort, '-created_at'))
 
 
 @login_required
@@ -382,7 +390,6 @@ def ticket_list(request):
     # Bound the page; full pagination is Phase 2 polish. Work queues and the
     # SLA / unassigned views read soonest-SLA-first, like My Work.
     from .activity import decorate
-    from .my_work import order_by_sla
     from .visibility import is_msp_staff
     qs = qs.select_related('status', 'priority', 'queue', 'organization', 'assigned_to', 'ticket_type',
                            'escalated_by')
@@ -390,20 +397,10 @@ def ticket_list(request):
         sort = ('attention' if attention
                 else 'deadline' if (work_queue or due or sla or view in ('unassigned', 'sla'))
                 else 'escalated' if view == 'escalated' else 'newest')
-    if sort == 'attention':
-        qs = qs.order_by(*att.ORDERING)
-    elif sort == 'deadline':
-        qs = order_by_sla(qs)
-    elif sort == 'age':
-        qs = qs.order_by('created_at')
-    elif sort == 'escalated':
-        qs = qs.order_by('-escalated_at')
-    else:
-        qs = qs.order_by('-created_at')
-    tickets = list(qs[:200])
+    tickets = list(_order_ticket_list(qs, sort, att)[:200])
     # Last activity and whose move it is (v3.17.654).
-    tickets = decorate(tickets, include_internal=is_msp_staff(request.user))
     staff = is_msp_staff(request.user)
+    tickets = decorate(tickets, include_internal=staff)
     technicians = []
     if staff:
         tw.decorate_sla(tickets)
@@ -6318,7 +6315,7 @@ def dispatch_board(request):
     if can_assign and queue_tickets:
         try:
             from resourcing.views import RankingFacts, rank_techs_for_ticket
-            facts = RankingFacts()
+            facts = RankingFacts(pool=board.get('technician_pool'))
             skill_rankings = {t.pk: rank_techs_for_ticket(t, facts=facts)[:5] for t in queue_tickets[:200]}
         except Exception:  # noqa: BLE001 — advisory
             skill_rankings = {}

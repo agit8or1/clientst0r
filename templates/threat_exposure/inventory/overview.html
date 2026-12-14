@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Technology inventory · Threat &amp; Exposure{% endblock %}
+{% block content %}
+{% include "threat_exposure/inventory/_nav.html" %}
+{% page_header title="Technology inventory" icon="fas fa-microchip" %}
+{% ph_subtitle %}What your customers run, normalized through the technology catalog, from their documentation and every connected integration. Counts cover only the customers you may see.{% end_ph_subtitle %}
+  {% if can_refresh %}<form method="post" action="{% url 'threat_exposure:ti_inventory_refresh' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Refresh now</button></form>{% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:intel_affected' %}">Affected customers</a>
+{% endpage_header %}
+
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Customers with inventory, {{ page.paginator.count }} listed</caption>
+  <thead><tr><th scope="col">Customer</th><th scope="col">Observations</th><th scope="col">Not identified</th><th scope="col">Stale</th><th scope="col">Conflicting</th><th scope="col">Sources</th><th scope="col">Last run</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_inventory_customer' r.org_id %}">{{ r.name }}</a></th>
+    <td>{{ r.total }}</td><td>{{ r.unidentified }}</td>
+    <td>{% if r.stale %}<span class="ui-badge ui-badge--warn">{{ r.stale }}</span>{% else %}0{% endif %}</td>
+    <td>{% if r.conflicting %}<span class="ui-badge ui-badge--danger">{{ r.conflicting }}</span>{% else %}0{% endif %}</td>
+    <td>{% if r.health.errors %}<span class="ui-badge ui-badge--danger">{{ r.health.errors }} failed</span> {% endif %}{% if r.health.disconnected %}<span class="ui-badge ui-badge--danger">{{ r.health.disconnected }} disconnected</span> {% endif %}{% if r.health.stale %}<span class="ui-badge ui-badge--warn">{{ r.health.stale }} stale</span>{% endif %}{% if not r.health.errors and not r.health.disconnected and not r.health.stale %}{% if r.health.ran %}<span class="ui-badge ui-badge--neutral">Current</span>{% else %}<span class="text-muted">not run yet</span>{% endif %}{% endif %}</td>
+    <td>{{ r.health.ran|date:"Y-m-d H:i"|default:"—" }}</td>
+  </tr>{% empty %}<tr><td colspan="7">{% include "core/_empty_state.html" with compact=True title="No inventory yet" text="The scheduled task ti_inventory reads documented assets, services and the stored integration data. It runs while Threat intelligence and Customer impact assessment are on and the task is enabled in the scheduler." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "threat_exposure/intel/_pages.html" %}
+
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Inventory sources</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Inventory sources and their switches</caption>
+    <thead><tr><th scope="col">Source</th><th scope="col">State</th>{% if can_integrations %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+    <tbody>{% for w in writers %}<tr><th scope="row" class="fw-normal">{{ w.writer.label }}</th>
+      <td>{% if w.enabled %}<span class="ui-badge ui-badge--neutral">On</span>{% else %}<span class="ui-badge ui-badge--warn">Off: writes nothing, earlier observations age into stale</span>{% endif %}</td>
+      {% if can_integrations %}<td class="text-end"><form method="post" action="{% url 'threat_exposure:ti_inventory_writer' w.writer.key %}" class="d-inline">{% csrf_token %}<input type="hidden" name="enabled" value="{% if w.enabled %}0{% else %}1{% endif %}"><button class="btn btn-sm btn-outline-secondary" type="submit">{% if w.enabled %}Turn off{% else %}Turn on{% endif %}</button></form></td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+
+{% if can_integrations %}
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Devices with an unresolved customer ({{ review_count }})</h2></div>
+  <div class="card-body small text-muted pb-0">These devices write nothing for any customer until their customer is decided on the device page of the integration.</div>
+  <ul class="list-group list-group-flush small">{% for r, url in reviews %}<li class="list-group-item">{% if url %}<a href="{{ url }}">{{ r.device_label|default:r.source_record_id }}</a>{% else %}{{ r.device_label|default:r.source_record_id }}{% endif %} <span class="text-muted">{{ r.adapter_key|upper }} · {{ r.reason }}</span></li>{% empty %}<li class="list-group-item text-muted">None.</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endblock %}

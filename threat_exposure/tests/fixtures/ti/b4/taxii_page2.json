@@ -1,0 +1,8 @@
+{"more": false, "objects": [
+ {"type": "malware", "spec_version": "2.1", "id": "malware--6c6c0000-0000-4000-8000-000000000008", "created": "2026-12-01T00:00:00Z", "modified": "2026-12-01T00:00:00Z", "name": "IceVault", "is_family": true, "malware_types": ["ransomware"], "description": "Ransomware family."},
+ {"type": "malware", "spec_version": "2.1", "id": "malware--6c6c0000-0000-4000-8000-000000000009", "created": "2026-12-01T00:00:00Z", "modified": "2026-12-01T00:00:00Z", "name": "IceVault sample 42", "is_family": false, "malware_types": ["ransomware"]},
+ {"type": "campaign", "spec_version": "2.1", "id": "campaign--7d7d0000-0000-4000-8000-00000000000a", "created": "2026-12-01T00:00:00Z", "modified": "2026-12-01T00:00:00Z", "name": "Amber Only", "object_marking_refs": ["marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"]},
+ {"type": "campaign", "spec_version": "2.1", "id": "campaign--7d7d0000-0000-4000-8000-00000000000b", "created": "2026-12-01T00:00:00Z", "modified": "2026-12-03T00:00:00Z", "name": "Old Retired Campaign", "revoked": true},
+ {"type": "attack-pattern", "spec_version": "2.1", "id": "attack-pattern--8e8e0000-0000-4000-8000-00000000000c", "created": "2026-12-01T00:00:00Z", "modified": "2026-12-01T00:00:00Z", "name": "Ignored type"},
+ "not an object", 42, {"type": "campaign", "id": 7}
+]}

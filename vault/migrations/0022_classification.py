@@ -36,11 +36,6 @@ class Migration(migrations.Migration):
             name='usage',
             field=models.CharField(choices=[('human', 'Human use'), ('service', 'Service / integration')], default='human', help_text='Service credentials are read by the server for an integration.', max_length=10),
         ),
-        migrations.AddField(
-            model_name='vaultsecuritysettings',
-            name='single_admin_mode',
-            field=models.BooleanField(default=False, help_text='One administrator: Critical credentials fall back from two-person approval to one approval with a mandatory reason and administrator notification.'),
-        ),
         migrations.CreateModel(
             name='VaultClassificationPolicy',
             fields=[

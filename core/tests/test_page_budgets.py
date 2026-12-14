@@ -45,6 +45,17 @@ User = get_user_model()
 # role's row is read and its wider features drawn (+1 to +4 per page, a
 # constant: QueriesDoNotGrowWithRowsTests still holds).
 BUDGETS = {
+    # 51.125 (v3.17.NEXT): lowered where duplicate reads were removed (the
+    # audit trail's client, request-memoized settings, the dashboard profile
+    # and "My open tickets" count, the network links, the forecast's block
+    # balances, the ledger accounts, the dispatch technician list), by the
+    # reduction measured on this fixture (superuser / technician, the
+    # technician exactly as PageQueryBudgetTests logs in):
+    # dashboard 20/26 -> 18/24, asset list 22/25 -> 21/24, integrations
+    # 26/29 -> 24/27, ticket 99/102 -> 98/101, Ready for Billing tech 32 -> 31,
+    # My Work 55/59 -> 54/58, client workspace 64/67 -> 60/63, dispatch
+    # 41/44 -> 40/43. The superuser's Ready for Billing ceiling is kept: its
+    # saving depends on agreements with a ledger in the selected client.
     # 113.7 (2026-12-08): every ceiling lowered after the page-frame pass —
     # the settings row read once per request (core.portal_surface hands it to
     # the request memo), the client switcher and quick actions built once per
@@ -55,10 +66,12 @@ BUDGETS = {
     # once the table is known. Measured (superuser, technician) before -> after
     # on the fixture below; ceilings are the new counts plus a little headroom.
     'psa:ticket_list': (24, 28),                  # 26/33 -> 22/26
-    'core:dashboard': (22, 28),                   # 23/31 -> 20/26
-    'assets:asset_list': (22, 26),                # 24/31 -> 20/24
+    # 51.150: 18/24 -> 13/24 measured (the administrator preset dropped from
+    # five page-built panels to Needs attention plus three; no greeting).
+    'core:dashboard': (15, 25),                   # 23/31 -> 20/26; 51.125 -2; 51.150
+    'assets:asset_list': (21, 25),                # 24/31 -> 20/24; 51.125 -1
     'docs:document_list': (17, 20),               # 19/24 -> 15/17; 117.1 tech +1
-    'integrations:integration_list': (28, 30),    # 29/33 -> 26/28
+    'integrations:integration_list': (26, 28),    # 29/33 -> 26/28; 51.125 -2
     # 116.20 (v3.17.871): +1 for the technician — the ticket's roadmap items
     # ("From the technology roadmap" link, customer360_roadmap.roadmap_origin).
     # 113.7 (2026-12-08): 104/109 -> 92/94 — the agreements read once for the
@@ -69,15 +82,15 @@ BUDGETS = {
     # (the prepaid plan now reads its contract once per page).
     # 51.90 (v3.17.888): +1 — the RMM summary checks containment, explicit
     # denies and deny overrides (integrations.rmm_visibility), one query.
-    'psa:ticket_detail': (99, 103),               # 117.1 tech +2
-    'psa:billing_review': (21, 33),               # 23/38 -> 19/31
+    'psa:ticket_detail': (98, 102),               # 117.1 tech +2; 51.125 -1
+    'psa:billing_review': (21, 32),               # 23/38 -> 19/31; 51.125 tech -1
     'connect:index': (20, None),                  # 21 -> 18
     'vault:password_list': (12, 15),              # 14/20 -> 10/13
     'core:settings_home': (12, 14),               # 13/17 -> 10/12
-    'psa:my_work': (58, 60),                      # 60/62 -> 56/55; 117.1 tech +3
+    'psa:my_work': (57, 59),                      # 60/62 -> 56/55; 117.1 tech +3; 51.125 -1
     # 116.23: +2 fixed lookups (memoized per request) — the customer's profile
     # template (which tabs stay under More) and the custom sections that apply.
-    'accounts:organization_detail': (65, 68),     # 65/67 -> 61/60, +2 (116.23); 117.1 tech +4
+    'accounts:organization_detail': (61, 64),     # 65/67 -> 61/60, +2 (116.23); 117.1 tech +4; 51.125 -4
     # Phase 114 (v3.17.830): +3 fixed lookups — priority and status lists for the
     # filters, and the customers' sites for the scheduling dialog. Still
     # independent of technicians and appointments (NewBudgetPagesScaleTests,
@@ -92,7 +105,7 @@ BUDGETS = {
     # 93.8 (v3.17.NEXT): +1 — the assignees' queues for the "Forecast at
     # risk" tab, one query whatever the number of tickets or technicians
     # (psa.tests.test_sla_forecast; the handling-time history is memoised).
-    'psa:dispatch_board': (42, 45),               # 42/47 -> 39/42
+    'psa:dispatch_board': (41, 44),               # 42/47 -> 39/42; 51.125 -1
     # The Ctrl+K palette fully opened (113.7 target: 10 queries). 18/23 -> 9/10:
     # the navigation context without the template-only processors
     # (navigation.request_context), the user's favorites and recent rows in
@@ -920,3 +933,667 @@ class ThreatDashboardBudgetTests(PageBudgetBase):
                 ceiling = THREAT_DASHBOARD_BUDGETS[name][col]
                 self.assertLessEqual(n, ceiling, f'{name} ran {n} queries for {user.username} (budget {ceiling})')
         self.assertEqual(few, many)
+
+
+# 118.22: the Threat & Exposure customer decisions register and a decision
+# page, (superuser, MSP technician), module on, stored rows only. The count is
+# fixed whatever the number of decisions. Measured 2026-12-12: 15/18 and 18/21.
+THREAT_ACCEPTANCE_BUDGETS = {
+    'threat_exposure:acceptance_register': (18, 21),
+    'threat_exposure:acceptance_detail': (21, 24),
+}
+
+
+class ThreatAcceptanceBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+
+    def decisions(self, org, n):
+        from datetime import timedelta as td
+
+        from threat_exposure.models import Finding, RiskException
+        start = RiskException.objects.count()
+        out = []
+        for i in range(n):
+            f = Finding.objects.create(organization=org, dedup_key=f'budget-acc:{start + i}', title=f'Risk {i}',
+                                       category='endpoint', severity='high', status='accepted_risk')
+            out.append(RiskException.objects.create(
+                organization=org, finding=f, identified_risk=f'Budget risk {start + i}',
+                decision=('accepted_risk', 'declined', 'transferred', 'pending_approval')[i % 4],
+                requested_decision='accepted_risk', expires_on=timezone.localdate() + td(days=10 + i),
+                created_by=self.superuser, approved_by=self.superuser, justification='Budget'))
+        return out
+
+    def counts(self, user, org, exc):
+        self.login(user, org)
+        out = {}
+        for name in THREAT_ACCEPTANCE_BUDGETS:
+            args = [org.pk, exc.pk] if name.endswith('detail') else [org.pk]
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_acceptance_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        org = self.orgs[0]
+        exc = self.decisions(org, 4)[0]
+        for column, user in ((0, self.superuser), (1, self.technician('budget_acc_tech', orgs=[org]))):
+            few = self.counts(user, org, exc)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_ACCEPTANCE_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.decisions(org, 12)
+        self.decisions(self.orgs[1], 5)
+        self.assertEqual(self.counts(user, org, exc), few)
+
+
+# 118.23: the Threat & Exposure reports list and a report preview. The
+# content is frozen when a report is generated, so viewing reads one row and
+# never computes; the count does not grow with the number of reports,
+# findings or sections. (superuser, MSP technician)
+THREAT_REPORTS_BUDGETS = {
+    'threat_exposure:reports': (20, 23),
+    'threat_exposure:report_detail': (19, 22),
+}
+
+
+class ThreatReportsBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+
+    def reports(self, org, n):
+        from threat_exposure import report_builder as rb
+        from threat_exposure.models import Finding, ThreatReport
+        start = Finding.objects.count()
+        for i in range(n):
+            Finding.objects.create(organization=org, dedup_key=f'rb:{start + i}', title=f'Report finding {i}',
+                                   category='identity', severity='high', status='confirmed')
+        content = rb.build(org, report_type='technical', audience=rb.INTERNAL, user=self.superuser,
+                           sections=list(rb.SECTIONS))
+        out = [ThreatReport.objects.create(organization=org, report_type='technical', audience='internal',
+                                           title=f'Budget report {i}', period_start=timezone.localdate(),
+                                           period_end=timezone.localdate(), content=content,
+                                           created_by=self.superuser)
+               for i in range(n)]
+        return out[0]
+
+    def path(self, name, org, report):
+        if name == 'threat_exposure:report_detail':
+            return reverse(name, args=[org.pk, report.pk])
+        return reverse(name, args=[org.pk])
+
+    def counts(self, user, org, report):
+        self.login(user, org)
+        out = {}
+        for name in THREAT_REPORTS_BUDGETS:
+            response, n = self.warm_count(self.path(name, org, report))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_report_pages_stay_within_budget_and_do_not_grow(self):
+        org = self.orgs[0]
+        report = self.reports(org, 2)
+        tech = self.technician('budget_reports_tech', orgs=[org])
+        few = {}
+        for column, user in ((0, self.superuser), (1, tech)):
+            counts = self.counts(user, org, report)
+            few[column] = counts
+            for name, n in counts.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_REPORTS_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.reports(org, 6)
+        self.reports(self.orgs[1], 3)
+        self.assertEqual(self.counts(tech, org, report), few[1])
+
+
+# 118.20 / 118.21: threat scenarios (list, detail, the Customer 360 section)
+# and the what-if planner (home, saved plan). Pages read the scenarios stored
+# with the latest ScoreResult and the saved plans; the planner home lists
+# candidates from the stored result (the engine runs only when a projection
+# is requested). (superuser, MSP technician) ceilings: measured 2026-12-12 at 11/14, 13/16, 34/37,
+# 15/18 and 17/20 queries, plus 3.
+THREAT_SCENARIO_BUDGETS = {
+    'threat_exposure:scenarios': (14, 17),
+    'threat_exposure:scenario_detail': (16, 19),
+    'accounts:organization_detail?tab=threat&te=scenarios': (37, 40),
+    'threat_exposure:planner': (18, 21),
+    'threat_exposure:plan_detail': (20, 23),
+}
+
+
+class ThreatScenarioPlannerBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        self.org = self.orgs[0]
+
+    def scored(self, n_findings):
+        from threat_exposure import planner, recalc
+        from threat_exposure.models import ControlAssessment, ControlDefinition, Finding
+        keys = ['identity-mfa-enforcement', 'backup-immutable-backups', 'endpoint-edr-coverage',
+                'email-dmarc-enforcement']
+        for key in keys:
+            ControlAssessment.objects.update_or_create(
+                organization=self.org, control=ControlDefinition.objects.get(key=key), scope_key='customer',
+                defaults={'scope_kind': 'customer', 'state': 'missing', 'provenance': 'manual',
+                          'observed_at': timezone.now()})
+        start = Finding.objects.filter(organization=self.org).count()
+        for i in range(n_findings):
+            Finding.objects.create(organization=self.org, dedup_key=f'scen-budget-{start + i}', title=f'Gap {i}',
+                                   category='endpoint', severity=('critical', 'high', 'medium')[i % 3],
+                                   status='confirmed')
+        recalc.recalculate(self.org, force=True)
+        return planner.save_plan(self.superuser, self.org, 'Budget plan', ['c:identity-mfa-enforcement@customer'])
+
+    def tpath(self, name, plan):
+        if name.startswith('accounts:organization_detail'):
+            base, _, query = name.partition('?')
+            return reverse(base, args=[self.org.pk]) + f'?{query}'
+        if name == 'threat_exposure:scenario_detail':
+            return reverse(name, args=[self.org.pk, 'ransomware'])
+        if name == 'threat_exposure:plan_detail':
+            return reverse(name, args=[self.org.pk, plan.pk])
+        return reverse(name, args=[self.org.pk])
+
+    def counts(self, user, plan):
+        out = {}
+        for name in THREAT_SCENARIO_BUDGETS:
+            response, n = self.warm_count(self.tpath(name, plan))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_pages_stay_within_budget_and_independent_of_row_count(self):
+        plan = self.scored(2)
+        tech = self.technician('budget_scen_tech', orgs=[self.org])
+        few = {}
+        for column, user in ((0, self.superuser), (1, tech)):
+            self.login(user, self.org)
+            counts = self.counts(user, plan)
+            few[column] = counts
+            for name, n in counts.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_SCENARIO_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.scored(12)
+        self.login(tech, self.org)
+        self.assertEqual(self.counts(tech, plan), few[1])
+
+
+# 118.24: the Threat & Exposure integration pages (adapter status, conflicts
+# list, a conflict and a control's evidence history), (superuser, MSP
+# technician), module on, stored rows only (adapter runs, observations,
+# conflicts): no source is evaluated while a page renders. The count is fixed
+# whatever the number of observations or conflicts.
+# Measured 2026-12-12: 16/19, 13/16, 13/16 and 16/19.
+THREAT_ADAPTERS_BUDGETS = {
+    'threat_exposure:adapters_status': (19, 22),
+    'threat_exposure:adapters_conflicts': (16, 19),
+    'threat_exposure:adapters_conflict': (16, 19),
+    'threat_exposure:adapters_control': (19, 22),
+}
+
+
+class ThreatAdaptersBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+
+    def conflicts(self, org, n):
+        from datetime import timedelta as td
+
+        from threat_exposure.models import ControlAssessment, ControlDefinition, Observation, ObservationConflict
+        controls = list(ControlDefinition.objects.filter(category='monitoring', is_active=True).order_by('pk'))
+        start = ObservationConflict.objects.filter(organization=org).count()
+        out = []
+        now = timezone.now()
+        for i in range(start, start + n):
+            ctl = controls[i % len(controls)]
+            row, _c = ControlAssessment.objects.get_or_create(
+                organization=org, control=ctl, scope_key='customer',
+                defaults={'state': 'missing', 'provenance': 'manual'})
+            obs = Observation.objects.create(organization=org, control=ctl, control_assessment=row,
+                                             source='integration', adapter_key=f'budget{i}',
+                                             normalized_status='enabled_unverified', observed_at=now,
+                                             fresh_until=now + td(days=7), last_sync_at=now,
+                                             raw_payload={'source_connected': True})
+            out.append(ObservationConflict.objects.create(
+                organization=org, control=ctl, control_assessment=row, adapter_key=f'budget{i}', observation=obs,
+                recorded_state='missing', observed_state='enabled_unverified', summary=f'Budget {i}'))
+        return out
+
+    def counts(self, user, org, c):
+        self.login(user, org)
+        out = {}
+        for name in THREAT_ADAPTERS_BUDGETS:
+            if name.endswith('_conflict'):
+                args = [org.pk, c.pk]
+            elif name.endswith('_control'):
+                args = [org.pk, c.control_assessment_id]
+            else:
+                args = [org.pk]
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_adapter_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        org = self.orgs[0]
+        c = self.conflicts(org, 3)[0]
+        for column, user in ((0, self.superuser), (1, self.technician('budget_adapt_tech', orgs=[org]))):
+            few = self.counts(user, org, c)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_ADAPTERS_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.conflicts(org, 9)
+        self.conflicts(self.orgs[1], 4)
+        self.assertEqual(self.counts(user, org, c), few)
+
+
+# 118.25: the threat intelligence pages (advisories affecting a customer, the
+# MSP-wide affected customer report, the advisory store), (superuser, MSP
+# technician), module and "Threat intelligence" on, stored matches only. The
+# count is fixed whatever the number of advisories and matches. Measured
+# 2026-12-12: 15/18, 13/16 and 12/15.
+THREAT_INTEL_BUDGETS = {
+    'threat_exposure:intel_customer': (18, 21),
+    'threat_exposure:intel_affected': (16, 19),
+    'threat_exposure:intel_advisories': (15, 18),
+}
+
+
+class ThreatIntelBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.save()
+
+    def matches(self, org, n):
+        from threat_exposure import intel
+        from threat_exposure.models import Advisory, ExternalService
+        start = Advisory.objects.count()
+        for i in range(n):
+            Advisory.objects.create(key=f'BUDGET-{start + i}', title='Budget', product=f'Budget App {start + i}',
+                                    affected_versions='<2', exploited=bool(i % 2),
+                                    references=['https://example.invalid/a'])
+            ExternalService.objects.create(organization=org, name=f'Budget App {start + i}', app_version='1.0')
+        intel.correlate_org(org)
+
+    def counts(self, user, org):
+        self.login(user, org)
+        out = {}
+        for name in THREAT_INTEL_BUDGETS:
+            args = [org.pk] if name.endswith('customer') else []
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_intel_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        org = self.orgs[0]
+        self.matches(org, 3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_intel_tech', orgs=[org]))):
+            few = self.counts(user, org)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_INTEL_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.matches(org, 9)
+        self.matches(self.orgs[1], 4)
+        self.assertEqual(self.counts(user, org), few)
+
+
+# 119.3: the technology catalog pages (products, manufacturers, review queue,
+# one product), (superuser, MSP technician holding threat_manage_catalog for
+# every customer), module and "Threat intelligence" on. The count is fixed
+# whatever the number of products, aliases and unmatched strings.
+THREAT_TI_CATALOG_BUDGETS = {
+    'threat_exposure:catalog_list': (20, 23),
+    'threat_exposure:catalog_manufacturers': (18, 21),
+    'threat_exposure:catalog_review': (18, 21),
+    'threat_exposure:catalog_product': (22, 25),
+}
+
+
+class ThreatCatalogBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.save()
+
+    def grow(self, n):
+        from threat_exposure.catalog import review
+        from threat_exposure.models import Manufacturer, Product, ProductAlias, ProductIdentifier
+        start = Manufacturer.objects.count()
+        for i in range(n):
+            m = Manufacturer.objects.create(name=f'Budget Vendor {start + i}',
+                                            normalized_name=f'budget vendor {start + i}')
+            p = Product.objects.create(manufacturer=m, name=f'Budget Product {start + i}',
+                                       normalized_name=f'budget product {start + i}')
+            ProductAlias.objects.create(product=p, pattern=f'bp {start + i}', normalized_pattern=f'bp {start + i}')
+            ProductIdentifier.objects.create(product=p, kind='cpe23', value=f'cpe:2.3:a:budget:p{start + i}')
+        review.record_unmatched([{'vendor': f'V{start + i}', 'product': f'Unknown thing {start + i}',
+                                  'source': 'rmm', 'organization_id': self.orgs[0].pk} for i in range(n)])
+
+    def counts(self, user):
+        from threat_exposure.models import Product
+        self.login(user)
+        pk = Product.objects.get(normalized_name='windows server 2016').pk
+        out = {}
+        for name in THREAT_TI_CATALOG_BUDGETS:
+            args = [pk] if name == 'threat_exposure:catalog_product' else []
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_catalog_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        self.grow(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_catalog_tech'))):
+            few = self.counts(user)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_CATALOG_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.grow(9)
+        self.assertEqual(self.counts(user), few)
+
+
+# 119.4: the intelligence source administration (sources list, one source with
+# its fetch runs) and the capability registry, (superuser, MSP technician),
+# module and "Threat intelligence" on, stored rows only (no outbound call).
+# The count is fixed whatever the number of sources, runs or declarations.
+THREAT_TI_SOURCES_BUDGETS = {
+    'threat_exposure:ti_sources': (16, 19),
+    'threat_exposure:ti_source': (16, 19),
+    'threat_exposure:ti_capabilities': (26, 29),
+}
+
+
+class ThreatIntelSourcesBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.save()
+
+    def rows(self, n):
+        from threat_exposure.models import IntelFetchRun, IntelSource
+        from threat_exposure.sources import builtin
+        src = builtin.ensure_source('cisa_kev')
+        start = IntelSource.objects.count()
+        for i in range(n):
+            other = IntelSource.objects.create(key=f'budget-{start + i}', label=f'Budget {i}', kind='custom',
+                                               url=f'https://budget{i}.example.com/feed')
+            IntelFetchRun.objects.create(source=other, started_at=timezone.now(), ok=False, error='x')
+            IntelFetchRun.objects.create(source=src, started_at=timezone.now(), ok=True)
+        return src
+
+    def counts(self, user, src):
+        self.login(user)
+        out = {}
+        for name in THREAT_TI_SOURCES_BUDGETS:
+            args = [src.pk] if name.endswith('ti_source') else []
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_source_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        src = self.rows(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_ti_src_tech'))):
+            few = self.counts(user, src)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_SOURCES_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.rows(9)
+        self.assertEqual(self.counts(user, src), few)
+
+
+# 119.5: the technology inventory pages (all customers, one customer, its
+# consolidated assets, one product at one customer), (superuser, MSP technician
+# scoped to the customer), module, "Threat intelligence" and "Customer impact
+# assessment" on, stored rows only. The count is fixed whatever the number of
+# assets, observations and products.
+THREAT_TI_INVENTORY_BUDGETS = {
+    'threat_exposure:ti_inventory': (23, 23),
+    'threat_exposure:ti_inventory_customer': (34, 34),
+    'threat_exposure:ti_inventory_assets': (21, 21),
+    'threat_exposure:ti_inventory_product': (25, 25),
+}
+
+
+class ThreatInventoryBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.intel_impact_enabled = True
+        st.save()
+
+    def grow(self, org, n):
+        from assets.models import Asset
+        from threat_exposure.inventory import runner
+        start = Asset.objects.count()
+        for i in range(n):
+            Asset.objects.create(organization=org, name=f'Budget PC {start + i}', manufacturer='Dell',
+                                 model=f'OptiPlex {start + i}', serial_number=f'BUDGET-SN-{start + i}',
+                                 os_name='Windows 11', os_version='10.0.22631', asset_type='switch' if i % 2 else 'desktop')
+        runner.run(lambda _m: None)
+
+    def counts(self, user, org, product_id):
+        self.login(user, org)
+        out = {}
+        for name in THREAT_TI_INVENTORY_BUDGETS:
+            args = [] if name == 'threat_exposure:ti_inventory' else (
+                [org.pk, product_id] if name.endswith('product') else [org.pk])
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_inventory_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        from threat_exposure.models import Product
+        org = self.orgs[0]
+        pid = Product.objects.get(normalized_name='windows 11').pk
+        self.grow(org, 3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_inv_tech', orgs=[org]))):
+            few = self.counts(user, org, pid)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_INVENTORY_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.grow(org, 9)
+        self.assertEqual(self.counts(user, org, pid), few)
+
+
+# 119.6: the custom intelligence source form (superuser, MSP technician), module and "Threat
+# intelligence" on; the fetcher choices come from the in-memory registry (no query per source).
+THREAT_TI_FEEDS_BUDGETS = {
+    'threat_exposure:ti_source_add': (14, 17),
+}
+
+
+class ThreatIntelFeedsBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.save()
+
+    def grow(self, n):
+        from threat_exposure.models import IntelSource
+        start = IntelSource.objects.count()
+        for i in range(n):
+            IntelSource.objects.create(key=f'feeds-budget-{start + i}', label=f'Budget {i}', kind='custom',
+                                       url=f'https://feeds{i}.example.com/feed')
+
+    def counts(self, user):
+        self.login(user)
+        out = {}
+        for name in THREAT_TI_FEEDS_BUDGETS:
+            response, n = self.warm_count(reverse(name))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_feed_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        self.grow(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_ti_feeds_tech'))):
+            few = self.counts(user)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_FEEDS_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.grow(9)
+        self.assertEqual(self.counts(user), few)
+
+
+# 119.20: the import builder (sources and history, new import, mapping
+# templates, one run with its errors), (superuser, MSP technician holding
+# threat_manage_integrations for every customer), module, "Threat
+# intelligence" and "Integration adapters" on, stored rows only. The count is
+# fixed whatever the number of runs, row errors and templates.
+THREAT_TI_IMPORTS_BUDGETS = {
+    'threat_exposure:ti_imports': (18, 21),
+    'threat_exposure:ti_import_new': (16, 19),
+    'threat_exposure:ti_import_templates': (16, 19),
+    'threat_exposure:ti_import_run': (20, 23),
+}
+
+
+class ThreatImportBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.integration_adapters_enabled = True
+        st.save()
+
+    def grow(self, n):
+        from threat_exposure.models import ConnectorDefinition, ImportRowError, ImportRun, MappingTemplate
+        start = ConnectorDefinition.objects.count()
+        run = None
+        for i in range(n):
+            conn = ConnectorDefinition.objects.create(key=f'budget-imp-{start + i}', name=f'Budget {i}', kind='file',
+                                                      enabled=True)
+            MappingTemplate.objects.create(key=f'budget-tpl-{start + i}', name=f'Budget template {i}', kind='file',
+                                           mapping={'fields': {'asset_hostname': {'source': 'h'}}})
+            run = ImportRun.objects.create(connector=conn, kind='file', file_name=f'b{i}.csv', dry_run=False,
+                                           status='partial', user=self.superuser,
+                                           checkpoint={'org_ids': [self.orgs[0].pk],
+                                                       'summary': {'rows_total': 3, 'per_org': {
+                                                           str(self.orgs[0].pk): {'rows': 2, 'facts': 4,
+                                                                                  'linked': 1}}}})
+            ImportRowError.objects.bulk_create([ImportRowError(run=run, row_number=r, field='customer',
+                                                               message='not mapped') for r in range(5)])
+        return run
+
+    def counts(self, user, run):
+        self.login(user)
+        out = {}
+        for name in THREAT_TI_IMPORTS_BUDGETS:
+            args = [run.pk] if name.endswith('ti_import_run') else []
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_import_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        run = self.grow(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_ti_imp_tech'))):
+            few = self.counts(user, run)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_IMPORTS_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.grow(9)
+        self.assertEqual(self.counts(user, run), few)
+
+
+# 119.21: the REST and webhook connector pages (list, one connector with its
+# runs and row errors), (superuser, MSP technician), module, "Threat
+# intelligence" and "Integration adapters" on, stored rows only (no outbound
+# call). The count is fixed whatever the number of connectors and runs.
+THREAT_TI_CONNECTORS_REST_BUDGETS = {
+    'threat_exposure:ti_connectors_rest': (40, 40),
+    'threat_exposure:ti_connector_rest': (40, 40),
+}
+
+
+class ThreatConnectorsRestBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.integration_adapters_enabled = True
+        st.save()
+
+    def rows(self, n):
+        from threat_exposure.models import ConnectorDefinition, ImportRowError, ImportRun
+        first, _c = ConnectorDefinition.objects.get_or_create(
+            key='budget-rest', defaults={'name': 'Budget REST', 'kind': 'rest', 'organization': self.orgs[0],
+                                         'base_url': 'https://api.example.com/v1', 'allowed_host': 'api.example.com'})
+        start = ConnectorDefinition.objects.count()
+        for i in range(n):
+            ConnectorDefinition.objects.create(key=f'budget-{start + i}', name=f'Budget {start + i}',
+                                               kind='webhook' if i % 2 else 'rest',
+                                               organization=self.orgs[i % len(self.orgs)])
+            run = ImportRun.objects.create(connector=first, kind='rest', status='partial')
+            ImportRowError.objects.create(run=run, row_number=i + 1, message='x')
+        return first
+
+    def counts(self, user, conn):
+        self.login(user)
+        out = {}
+        for name in THREAT_TI_CONNECTORS_REST_BUDGETS:
+            args = [conn.pk] if name.endswith('ti_connector_rest') else []
+            response, n = self.warm_count(reverse(name, args=args))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_connector_pages_stay_within_budget_and_are_independent_of_row_count(self):
+        conn = self.rows(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_ti_conn_tech'))):
+            few = self.counts(user, conn)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_CONNECTORS_REST_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.rows(9)
+        self.assertEqual(self.counts(user, conn), few)

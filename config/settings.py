@@ -186,6 +186,8 @@ MIDDLEWARE = [
     'core.security_headers_middleware.SecurityHeadersMiddleware',  # Enhanced security headers
     'core.csp_middleware.ContentSecurityPolicyMiddleware',  # CSP header + per-request nonce
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    # While an upgrade migrates the database: a 503 "updating" page, no DB access (51.154).
+    'core.maintenance.MaintenanceModeMiddleware',
     'django.middleware.gzip.GZipMiddleware',  # Compress responses
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
@@ -1001,6 +1003,14 @@ if RUNNING_TESTS and not os.getenv('ITDOCS_LOG_DIR'):
 # Create log directory if it doesn't exist
 elif not DEBUG:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+# The maintenance flag (core/maintenance.py, 51.154): under `manage.py test`
+# one file per test process in the temp directory, so a test that drives the
+# upgrade pipeline never puts another test worker, or this install, into
+# maintenance. '{pid}' is filled in when the path is used.
+if RUNNING_TESTS:
+    import tempfile as _tempfile_mt
+    MAINTENANCE_FLAG_FILE = os.path.join(_tempfile_mt.gettempdir(), 'clientst0r-test-maintenance-{pid}.json')
 
 # Office documents (office/, docs/OFFICE_DOCUMENTS.md). Hard ceiling for one
 # Office file; each editor instance can lower it. OFFICE_SCAN_HOOK names a

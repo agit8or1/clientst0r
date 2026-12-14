@@ -5,7 +5,7 @@ create / edit form.
 
 Reading needs threat_view_details; working findings threat_manage_findings;
 verifying (and false positive) threat_resolve_findings; accepting a risk
-threat_accept_risk; evidence threat_manage_evidence; costs are shown only with
+threat_manage_findings (approval by a holder of threat_accept_risk, 118.22); evidence threat_manage_evidence; costs are shown only with
 threat_view_costs. Lists read stored rows only (no engine run).
 """
 from __future__ import annotations
@@ -145,7 +145,8 @@ def finding_detail(request, org_id, pk):
     ctx = {
         'org': org, 'f': f, 'area': 'findings',
         'can_manage': perms[MANAGE_PERM], 'can_resolve': perms[remediation.RESOLVE_PERM],
-        'can_accept': perms[remediation.ACCEPT_PERM] and access.feature_enabled('risk_acceptance_enabled'),
+        # 118.22: technicians request acceptance; a holder of threat_accept_risk approves it.
+        'can_accept': perms[MANAGE_PERM] and access.feature_enabled('risk_acceptance_enabled'),
         'can_evidence': perms['threat_manage_evidence'], 'show_costs': perms['threat_view_costs'],
         'can_ticket': remediation.can_create(user, org, 'ticket'),
         'can_project': remediation.can_create(user, org, 'project'),
@@ -246,13 +247,14 @@ def finding_action(request, org_id, pk, action):
             if not form.is_valid():
                 raise ValidationError('; '.join(e for errs in form.errors.values() for e in errs))
             remediation.document_exception(f, user, form.cleaned_data)
-            messages.success(request, 'Exception documented; it awaits approval.')
+            messages.success(request, 'Exception documented; it awaits approval by another approver.')
         elif action == 'accept':
             form = AcceptRiskForm(p)
             if not form.is_valid():
                 raise ValidationError('; '.join(e for errs in form.errors.values() for e in errs))
             remediation.accept_risk(f, user, form.cleaned_data)
-            messages.success(request, 'Risk accepted. The technical risk score is unchanged.')
+            messages.success(request, 'Risk acceptance requested; it awaits approval by another approver. The '
+                                      'technical risk score is unchanged.')
         elif action == 'evidence':
             remediation.attach_evidence(f, user, note=p.get('note', ''), upload=request.FILES.get('file'))
             messages.success(request, 'Evidence attached.')

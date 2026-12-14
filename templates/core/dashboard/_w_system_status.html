@@ -1,19 +1,23 @@
-<ul class="dash-stat-list">
-    <li><a href="{{ w.updates_url }}" class="dash-stat">
-        <span><i class="fas fa-code-branch" aria-hidden="true"></i> Version {{ w.version }}</span>
-        {% if w.update and w.security_update %}<span class="badge bg-danger">Security update {{ w.update }} available</span>{% elif w.update %}<span class="badge bg-warning text-dark">Update {{ w.update }} available</span>{% else %}<span class="dash-sub-success">Up to date</span>{% endif %}
+{# System status (superusers; core.dashboard_widgets.build_system_status). #}
+<ul class="dash-sys" aria-label="System status">
+    <li><a href="{{ w.updates_url }}" class="dash-sys-row">
+        <span class="dash-sys-k"><i class="fas fa-code-branch" aria-hidden="true"></i> <span class="dash-sys-kt">Version</span></span>
+        <span class="dash-sys-v"><span class="dash-sys-ver">{{ w.version }}</span>
+        {% if w.update and w.security_update %}<span class="dash-pill dash-pill-danger" title="Security update {{ w.update }} available">Security update {{ w.update }}</span>{% elif w.update %}<span class="dash-pill dash-pill-warning" title="Update {{ w.update }} available">Update {{ w.update }}</span>{% else %}<span class="dash-sub-success">Up to date</span>{% endif %}</span>
     </a></li>
-    <li><a href="{{ w.status_url }}" class="dash-stat">
-        <span><i class="fas fa-database" aria-hidden="true"></i> Database ({{ w.db_engine }})</span>
-        {% if w.db_ok %}<span class="dash-sub-success">Connected</span>{% else %}<span class="dash-sub-danger">Unavailable</span>{% endif %}
+    <li><a href="{{ w.status_url }}" class="dash-sys-row">
+        <span class="dash-sys-k"><i class="fas fa-database" aria-hidden="true"></i> <span class="dash-sys-kt">Database</span></span>
+        <span class="dash-sys-v">{% if w.db_ok %}<span class="dash-sub-success">Connected</span>{% else %}<span class="dash-pill dash-pill-danger">Unavailable</span>{% endif %} <span class="dash-sys-muted">{{ w.db_engine }}</span></span>
     </a></li>
-    {% if w.disk != None %}<li><a href="{{ w.status_url }}" class="dash-stat">
-        <span><i class="fas fa-hard-drive" aria-hidden="true"></i> Disk used</span>
-        <strong class="{% if w.disk >= 90 %}dash-sub-danger{% elif w.disk >= 75 %}dash-sub-warning{% endif %}">{{ w.disk }}%</strong>
-    </a></li>{% endif %}
-    {% if w.mem != None %}<li><a href="{{ w.status_url }}" class="dash-stat">
-        <span><i class="fas fa-memory" aria-hidden="true"></i> Memory used</span>
-        <strong class="{% if w.mem >= 90 %}dash-sub-danger{% elif w.mem >= 75 %}dash-sub-warning{% endif %}">{{ w.mem }}%</strong>
-    </a></li>{% endif %}
+    <li><a href="{{ w.status_url }}" class="dash-sys-row">
+        <span class="dash-sys-k"><i class="fas fa-hard-drive" aria-hidden="true"></i> <span class="dash-sys-kt">Disk</span></span>
+        {% if w.disk != None %}<span class="dash-meter dash-meter-{{ w.disk_tone }}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ w.disk }}" aria-label="Disk used"><span style="width: {{ w.disk }}%"></span></span>
+        <strong class="dash-sys-pct{% if w.disk_tone != 'success' %} dash-sub-{{ w.disk_tone }}{% endif %}">{{ w.disk }}%</strong>{% else %}<span class="dash-sys-muted">not available</span>{% endif %}
+    </a></li>
+    <li><a href="{{ w.status_url }}" class="dash-sys-row">
+        <span class="dash-sys-k"><i class="fas fa-memory" aria-hidden="true"></i> <span class="dash-sys-kt">Memory</span></span>
+        {% if w.mem != None %}<span class="dash-meter dash-meter-{{ w.mem_tone }}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ w.mem }}" aria-label="Memory used"><span style="width: {{ w.mem }}%"></span></span>
+        <strong class="dash-sys-pct{% if w.mem_tone != 'success' %} dash-sub-{{ w.mem_tone }}{% endif %}">{{ w.mem }}%</strong>{% else %}<span class="dash-sys-muted">not available</span>{% endif %}
+    </a></li>
 </ul>
-{% if w.last_check %}<div class="dash-w-foot">Update check {{ w.last_check|timesince }} ago</div>{% endif %}
+<div class="dash-sys-foot"><span>{% if w.last_check %}Update check {{ w.last_check|timesince }} ago{% else %}No update check yet{% endif %}</span> <a href="{{ w.status_url }}">System details</a></div>

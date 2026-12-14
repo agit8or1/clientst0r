@@ -8,6 +8,7 @@ MSP per install.
 """
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -84,3 +85,37 @@ class Provenanced(models.Model):
         if provenance != 'technician_verified':
             self.confirmed_by = None
             self.confirmed_at = None
+
+
+class EvidenceFields(models.Model):
+    """119.2: the evidence vocabulary shared by every observation table, so
+    control evidence (Observation, 118.2 / 118.24) and technology evidence
+    (InventoryObservation, 119.5) never drift (spec section 7: source,
+    source record, observed, last successful synchronization, confidence,
+    freshness, evidence reference). Append-only: a newer observation
+    supersedes an older one and history is never erased; a disconnected
+    source adds nothing and never implies a secure condition."""
+    source = models.CharField(max_length=24, choices=vocab.OBSERVATION_SOURCES, default='manual')
+    adapter_key = models.CharField(max_length=60, blank=True,
+                                   help_text='Integration adapter that produced it (118.24), empty for manual.')
+    observed_at = models.DateTimeField(default=timezone.now)
+    last_sync_at = models.DateTimeField(null=True, blank=True,
+                                        help_text='Last successful synchronization of the source.')
+    confidence = models.PositiveSmallIntegerField(default=50, validators=[MaxValueValidator(100)])
+    fresh_until = models.DateTimeField(null=True, blank=True)
+    evidence_reference = models.CharField(max_length=500, blank=True,
+                                          help_text='Record reference or URL path of the evidence.')
+    superseded_by = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    EVIDENCE_FIELD_NAMES = ('source', 'adapter_key', 'observed_at', 'last_sync_at', 'confidence', 'fresh_until',
+                            'evidence_reference', 'superseded_by')
+
+    class Meta:
+        abstract = True
+
+    def is_fresh(self, now=None):
+        return self.fresh_until is None or self.fresh_until > (now or timezone.now())
+
+    def is_stale(self, now=None):
+        """Stale evidence is never "not affected" or healthy (PROGRAM section 1.3)."""
+        return not self.is_fresh(now)

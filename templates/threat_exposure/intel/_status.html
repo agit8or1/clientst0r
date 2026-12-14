@@ -1,0 +1,1 @@
+<span class="ui-badge ui-badge--{{ m.tone }}">{{ m.get_status_display }}</span>{% if m.manual_status %} <span class="text-muted">(recorded by {{ m.manual_by.get_username|default:"a technician" }})</span>{% endif %}

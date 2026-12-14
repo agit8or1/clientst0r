@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Unmatched products · catalog{% endblock %}
+{% block content %}
+{% include "threat_exposure/catalog/_nav.html" with crumb="Review queue" %}
+{% page_header title="Unmatched products" icon="fas fa-question-circle" %}
+{% ph_subtitle %}Product strings reported by inventory sources that no catalog alias or identifier identifies. Map one to a product (an alias is added, so it matches from then on) or ignore it. Suggestions come from name similarity and never confirm a match on their own.{% end_ph_subtitle %}
+{% endpage_header %}
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the queue">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-5"><label class="form-label mb-0" for="r-q">Search</label><input class="form-control form-control-sm" id="r-q" name="q" value="{{ q }}"></div>
+    <div class="col-8 col-md-4"><label class="form-label mb-0" for="r-st">Status</label><select class="form-select form-select-sm" id="r-st" name="status">{% for k, l, n in statuses %}<option value="{{ k }}"{% if k == status %} selected{% endif %}>{{ l }} ({{ n }})</option>{% endfor %}</select></div>
+    <div class="col-4 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+  </div>
+</form>
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Unmatched products, {{ page.paginator.count }} listed</caption>
+      <thead><tr><th scope="col">Reported product</th><th scope="col">Vendor</th><th scope="col">Seen</th><th scope="col">Sources</th><th scope="col">Suggestion</th><th scope="col">Decision</th></tr></thead>
+      <tbody>
+      {% for u in rows %}
+      <tr>
+        <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:catalog_review_item' u.pk %}">{{ u.product_text }}</a>{% if u.kind %}<div class="text-muted">{{ u.get_kind_display }}</div>{% endif %}</th>
+        <td>{{ u.vendor_text|default:"—" }}</td>
+        <td>{{ u.occurrences }} time{{ u.occurrences|pluralize }}{% if u.customer_count %}<div class="text-muted">up to {{ u.customer_count }} customer{{ u.customer_count|pluralize }} in one run</div>{% endif %}<div class="text-muted">last {{ u.last_seen_at|date:"Y-m-d"|default:"—" }}</div></td>
+        <td>{{ u.sample_sources|join:", "|default:"—" }}</td>
+        <td>{% if u.suggested_product %}{{ u.suggested_product.name }} <span class="ui-badge ui-badge--warning">{% if u.suggestion_basis == 'ambiguous' %}ambiguous{% else %}suggestion{% endif %}</span>{% else %}—{% endif %}</td>
+        <td>{% if u.status == 'mapped' %}Mapped to {{ u.mapped_product.name }}{% elif u.status == 'ignored' %}Ignored{% else %}Open{% endif %}{% if u.decided_by %}<div class="text-muted">{{ u.decided_by }} · {{ u.decided_at|date:"Y-m-d" }}</div>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">{% include "core/_empty_state.html" with compact=True title="Nothing to review" text="Every reported product string is identified, or none has been reported yet." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "threat_exposure/intel/_pages.html" %}
+{% endblock %}

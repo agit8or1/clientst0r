@@ -1,0 +1,16 @@
+{# 118.20 likelihood x impact heatmap of the stored scenarios. heat = scenarios.heatmap(); markers carry the list number. #}
+<table class="te-sh">
+  <caption class="visually-hidden">Threat scenarios by estimated likelihood (rows) and business impact (columns). Insufficient-data scenarios are listed apart, not plotted.</caption>
+  <thead><tr><th scope="col"><span class="visually-hidden">Likelihood</span></th>{% for label in heat.impact_labels %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in heat.rows %}
+  <tr><th scope="row">{{ row.label }}</th>
+    {% for cell in row.cells %}<td class="te-b--{{ cell.zone_css }}"{% if cell.items %} aria-label="Likelihood {{ row.label }}, impact {{ cell.impact }} of 5: {% for s in cell.items %}{{ s.title }}{% if not forloop.last %}, {% endif %}{% endfor %}"{% endif %}>
+      {% for s in cell.items %}<a class="te-sh__m te-b--{{ s.band_info.css }}" href="{{ s.url }}" title="{{ s.n }}. {{ s.title }}: residual {{ s.residual }} ({{ s.band_info.label }})">{{ s.n }}</a>{% endfor %}
+    </td>{% endfor %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="te-sh__axis">Business impact (estimated rating) → · rows: likelihood (estimated rating)</p>
+<p class="te-sub mb-0">Ratings are estimates from the documented posture, not statistically validated incident probabilities. Cell tint = risk band of the cell; marker ring = the scenario's own band.</p>

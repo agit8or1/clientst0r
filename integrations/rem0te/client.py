@@ -32,6 +32,7 @@ from . import identity, protocol
 logger = logging.getLogger('integrations.rem0te')
 
 API = '/api/integration/v1'
+IDEMPOTENCY_HEADER = 'Idempotency-Key'  # contract revision 3 (P9)
 TIMEOUT = (5, 20)
 MAX_RESPONSE = 4 * 1024 * 1024
 _PRINTABLE = re.compile(r'[^\x20-\x7e]')
@@ -136,6 +137,13 @@ def request(connection, method, path, body=None, query=None, delegation=None, pr
     headers['Accept'] = 'application/json'
     if body is not None:
         headers['Content-Type'] = 'application/json'
+        key = body.get('idempotency_key') if isinstance(body, dict) else None
+        if method == 'POST' and isinstance(key, str) and key:
+            from .pairing import negotiated_revision
+            if negotiated_revision(connection) >= 3:
+                # Revision 3 (P9): the same key as a header; Rem0te refuses a
+                # different one. Older peers never see it (revision 2 unchanged).
+                headers[IDEMPOTENCY_HEADER] = key
     if delegation is not None:
         scope, technician_id, req_sha256 = delegation
         claims = protocol.delegation_claims(
