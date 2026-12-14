@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.4%** | 1086 complete, 23 substantial, 12 partial, 1 early, 53 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.0%** | 1116 of 1175 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **94.5%** | 1087 complete, 23 substantial, 12 partial, 1 early, 52 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.1%** | 1117 of 1175 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **77.5%** | 911 of 1175 features implemented, tested and without a known gap |
 
 1175 current features counted; 147 future and 3 withdrawn features are excluded (1325 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 380 | 83.8% | 86.1% | 63.4% |
+| Security | 380 | 84.1% | 86.3% | 63.4% |
 | Integrations | 118 | 79.0% | 82.2% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |

@@ -1258,3 +1258,5 @@ from .models_envelope import VaultCustomerKey, VaultDataKey  # noqa: E402,F401
 from .models_classification import VaultClassificationPolicy  # noqa: E402,F401
 # Approval decisions, access grants and checkouts (roadmap 151.12).
 from .models_approvals import VaultAccessGrant, VaultApprovalDecision, VaultCheckout  # noqa: E402,F401
+# Key rotation and re-encryption jobs (roadmap 151.10).
+from .models_rotation import VaultKeyRotationJob, VaultLegacyCiphertext  # noqa: E402,F401

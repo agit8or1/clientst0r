@@ -122,6 +122,8 @@ COMMAND_TASKS = {
     'ti_retention': ('threat_intel_retention', []),
     # 151.12: vault approval, grant and checkout expiry.
     'vault_grant_sweep': ('vault_grant_sweep', []),
+    # Roadmap 151.10: vault key rotation jobs an administrator started.
+    'vault_rotation_tick': ('vault_rotation_tick', []),
 }
 
 

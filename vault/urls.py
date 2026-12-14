@@ -5,6 +5,7 @@ from django.urls import path
 from . import views, extension_views
 from . import views_classification
 from . import views_access
+from . import views_keys
 
 app_name = 'vault'
 
@@ -74,4 +75,6 @@ urlpatterns = [
     path('classifications/', views_classification.classification_policy, name='classification_policy'),
     path('<int:pk>/classification/', views_classification.password_classification,
          name='password_classification'),
+    # Key rotation jobs (151.10)
+    path('security/keys/', views_keys.key_rotation, name='key_rotation'),
 ]

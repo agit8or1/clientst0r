@@ -1549,6 +1549,9 @@ class ScheduledTask(models.Model):
         ('ti_retention', 'Threat Intelligence: Retention'),
         # 151.12: expire vault approvals, access grants and checkouts.
         ('vault_grant_sweep', 'Vault Approval, Grant and Checkout Expiry'),
+        # Roadmap 151.10: advances vault key rotation / re-encryption jobs that an
+        # administrator started (vault.crypto.jobs). Does nothing when none is running.
+        ('vault_rotation_tick', 'Vault Key Rotation Jobs'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2487,6 +2490,15 @@ class ScheduledTask(models.Model):
             'description': 'Apply threat intelligence retention (fetch runs, news, superseded observations) (does nothing while the module, Threat intelligence or its switch is off)',
             'interval_minutes': 1440,
             'enabled': False,
+        },
+        {
+            # Roadmap 151.10: one bounded slice of work per running vault key
+            # rotation job. Jobs run only after an administrator started them.
+            'task_type': 'vault_rotation_tick',
+            'description': 'Advance vault key rotation and re-encryption jobs an administrator started '
+                           '(does nothing when no job is running)',
+            'interval_minutes': 1,
+            'enabled': True,
         },
     ]
 

@@ -275,6 +275,13 @@ def _check_vault_offboarding(u, ctx):
     return can_view_vault_security(u, None)
 
 
+def _check_vault_key_rotation(u, ctx):
+    """vault.views_keys.key_rotation: vault_security_view (or _admin)
+    install-wide (151.10)."""
+    from vault.policy_state import can_view_vault_security
+    return can_view_vault_security(u, None)
+
+
 def _check_access_rules(u, ctx):
     """vault.views._require_access_rules_perm: vault_manage_access_rules, and
     in the selected client when one is selected."""
@@ -934,6 +941,7 @@ SECTIONS = (
             gate=_view_check(_check_access_rules)),
         Tab(_('Vault Classifications'), 'vault:classification_policy', 'fa-layer-group',
             gate=_view_check(_check_vault_classifications), also=('vault:password_classification',)),
+        Tab(_('Vault Key Rotation'), 'vault:key_rotation', 'fa-rotate', gate=_view_check(_check_vault_key_rotation)),
     )),
     Section('vault_personal', 'vault', _('My Vault'), tabs=(
         Tab(_('My Vault'), 'vault:personal_vault_list', 'fa-sticky-note'),

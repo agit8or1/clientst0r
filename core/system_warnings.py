@@ -77,6 +77,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_break_glass())
     warnings.extend(_warnings_from_vault_keystore())
     warnings.extend(_warnings_from_vault_envelope())
+    warnings.extend(_warnings_from_vault_rotation_jobs())
     warnings.extend(_warnings_from_vault_api_read_scope())
 
     # Filter by min severity, then sort.
@@ -560,6 +561,15 @@ def _warnings_from_vault_envelope():
     (roadmap 151.6): possible ciphertext substitution in the database."""
     try:
         from vault.crypto.envelope import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_vault_rotation_jobs():
+    """Vault key rotation jobs that failed or stopped advancing (roadmap 151.10)."""
+    try:
+        from vault.crypto.jobs import system_warnings
         return system_warnings()
     except Exception:
         return []

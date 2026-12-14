@@ -296,6 +296,25 @@ Model `VaultKeyRotationJob`: `kind` (`root_rewrap`, `customer_kek`, `credential_
   a key automatically**; removing it from the file is a documented manual step after a backup.
 - Progress: the Vault Security dashboard (§12) and `vault_keys jobs` show processed/total, rate, ETA and failures.
 
+**Implementation notes (WP-05b, 2026-12-14).** (1) Migrations: vault `0027_rotation_jobs` and core
+`0152_vault_rotation_tick_task` (the programme's later pre-assignment supersedes 0025/0147). (2) Batches are split in
+two phases because production SQLite runs `transaction_mode=IMMEDIATE` (every `atomic()` takes the write lock at
+BEGIN): decrypting and re-encrypting happen before the transaction, the transaction only does the conditional
+UPDATEs (`WHERE` old value), the read-back verification through the model readers and the job progress row, so the
+lock is held for the database work only, not for the crypto work. A batch's preparation stops after 2 s and its write transaction after 0.5 s of applying (the remaining prepared items are prepared again in the next batch), so the longest lock hold stays near half a second whatever the batch size. (3) The
+claim is `claim_token` + `heartbeat_at` on the job row (conditional UPDATE, stale after 300 s); every batch commit
+re-checks it, and pausing clears it, so a runner that lost its claim commits nothing. (4) `customer_kek` creates the
+new KEK version when the job is started (the old versions become `decrypt_only` immediately, so new records use the
+new key), `credential_dek` re-encrypts an entry under DEK version n+1, `legacy_to_v3` (engine only; the 151.18 tooling
+creates these after its preflight) requires envelope writes on, skips host-proof entries, stores the original column
+values in `VaultLegacyCiphertext` (a value stored in clear before — plaintext `otpauth://`, unencrypted license key —
+is kept in its legacy encrypted form, never in clear) and supports dry runs (in-memory KEK, nothing written). (5) Every
+job that writes under the root key is refused unless the key store is ready and a verified recovery kit covers the
+current root keys. (6) `retire` also covers customer keys and record keys (`--customer-key`, `--data-key`); a root kid
+additionally needs a completed, verified `root_rewrap` job. (7) Web page: Vault -> Vault Key Rotation
+(`vault/views_keys.py`), install-wide `vault_security_view` to view, `vault_security_admin` + fresh identity
+confirmation to create/start/pause/resume; the request never runs a batch itself.
+
 ---
 
 ## 3. Host-proof vault (Phase 3)

@@ -6,7 +6,15 @@
     export-recovery-kit --out FILE|-      encrypted kit (Argon2id + AES-256-GCM)       alias: export-kit
     verify-recovery-kit FILE              decrypt in memory, compare with live keys   alias: verify-kit
     restore-kit FILE                      recreate the key file on a rebuilt host
-    rotate-root [--apply]                 add a new active root key (dry run unless --apply)
+    rotate-root [--apply]                 add a new active root key (dry run unless --apply); with --apply
+                                          also creates the (not yet started) job that re-wraps customer keys
+    rotate-customer --org ID|--user NAME [--apply]   new customer key version + re-wrap job (151.10)
+    rotate-credential UUID [--apply]      new record key for one entry + re-encryption job (151.10)
+    run-job ID [--max-seconds N]          start (or resume) a job and run it here, with progress
+    pause-job ID                          pause a running job at its next batch boundary
+    jobs [--json] [--all]                 list rotation jobs: progress, rate, failures (no values)
+    retire --kid rN | --customer-key ID | --data-key ID
+                                          mark a key retired once nothing references it (never deletes)
 
 Runs only from a console on the server. Output shows key ids, fingerprints and
 paths, never key material; the kit file (or stdout with --out -) is the one
@@ -22,6 +30,7 @@ import sys
 from pathlib import Path
 
 from django.db import transaction
+from django.db.models import Q
 from django.core.management.base import BaseCommand, CommandError
 
 from vault import keystore, recovery_kit
@@ -92,6 +101,35 @@ class Command(BaseCommand):
         p = sub.add_parser('rotate-root', help='Add a new active root key; old keys stay decrypt-only')
         p.add_argument('--apply', action='store_true', help='Write the change (default: dry run)')
 
+        # Rotation jobs (151.10, vault.crypto.jobs)
+        p = sub.add_parser('rotate-customer', help='Rotate one customer key (or one user\'s Personal vault key)')
+        g = p.add_mutually_exclusive_group(required=True)
+        g.add_argument('--org', type=int, help='Customer (organization) id')
+        g.add_argument('--user', help='User name (Personal vault)')
+        p.add_argument('--apply', action='store_true', help='Create the job (default: show the plan)')
+        p.add_argument('--batch-size', type=int, default=200)
+
+        p = sub.add_parser('rotate-credential', help='Rotate the record key of one entry')
+        p.add_argument('record_uuid')
+        p.add_argument('--apply', action='store_true', help='Create the job (default: show the plan)')
+
+        p = sub.add_parser('run-job', help='Start or resume a rotation job and run it in this console')
+        p.add_argument('job_id', type=int)
+        p.add_argument('--max-seconds', type=float, help='Stop after this long (resume later)')
+
+        p = sub.add_parser('pause-job', help='Pause a running rotation job')
+        p.add_argument('job_id', type=int)
+
+        p = sub.add_parser('jobs', help='List rotation jobs')
+        p.add_argument('--json', action='store_true')
+        p.add_argument('--all', action='store_true', help='Include finished jobs older than 30 days')
+
+        p = sub.add_parser('retire', help='Mark a key retired once nothing references it (never deletes)')
+        g = p.add_mutually_exclusive_group(required=True)
+        g.add_argument('--kid', help='Root key id, e.g. r1')
+        g.add_argument('--customer-key', type=int, help='Customer key row id (see jobs / status)')
+        g.add_argument('--data-key', type=int, help='Record key row id')
+
     # ------------------------------------------------------------------
     def handle(self, *args, **opts):
         try:
@@ -104,10 +142,13 @@ class Command(BaseCommand):
             'export-recovery-kit': self._export, 'export-kit': self._export,
             'verify-recovery-kit': self._verify, 'verify-kit': self._verify,
             'restore-kit': self._restore, 'rotate-root': self._rotate,
+            'rotate-customer': self._rotate_customer, 'rotate-credential': self._rotate_credential,
+            'run-job': self._run_job, 'pause-job': self._pause_job, 'jobs': self._jobs, 'retire': self._retire,
         }[op]
+        from vault.crypto.jobs import RotationError
         try:
             handler(opts)
-        except (keystore.KeystoreError, recovery_kit.KitError) as e:
+        except (keystore.KeystoreError, recovery_kit.KitError, RotationError) as e:
             raise CommandError(str(e))
 
     # ------------------------------------------------------------------
@@ -324,8 +365,16 @@ class Command(BaseCommand):
         for k in planned.keys:
             self.stdout.write(f'  {k["kid"]:<5} {k["status"]}' + ('  (new)' if k is new else ''))
         self.stdout.write('No key is removed: earlier root keys stay in the file as decrypt-only.')
-        self.stdout.write('Nothing in the database is encrypted under the root key yet, so nothing needs re-wrapping '
-                          'now; once envelope encryption is on, re-wrapping runs as a rotation job.')
+        from vault.crypto import jobs
+        from vault.models_envelope import VaultCustomerKey
+        n_keks = VaultCustomerKey.objects.count()
+        if n_keks:
+            self.stdout.write(f'{n_keks} customer key(s) are wrapped under the root key. With --apply a re-wrap job '
+                              f'is created (not started); start it with vault_keys run-job ID or from '
+                              f'Vault -> Key rotation.')
+        else:
+            self.stdout.write('Nothing in the database is encrypted under the root key yet, so nothing needs '
+                              're-wrapping.')
         if not opts['apply']:
             self.stdout.write(self.style.WARNING('Dry run: nothing written. Re-run with --apply to rotate.'))
             return
@@ -342,3 +391,159 @@ class Command(BaseCommand):
                                              f'(fingerprint {keystore.fingerprint(new["key"])}).'))
         self.stdout.write(self.style.WARNING('Your existing recovery kit does not hold the new key. Export and '
                                              'verify a new kit now.'))
+        if n_keks:
+            job = jobs.create_job('root_rewrap', label=_os_user())
+            self.stdout.write(self.style.WARNING(
+                f'Created re-wrap job #{job.pk} for {job.total} customer key(s); it is not started. A job writes '
+                f'under the new key only after a verified recovery kit covers it, so: export and verify the new '
+                f'kit, then run: manage.py vault_keys run-job {job.pk}'))
+
+    # ------------------------------------------------------------------
+    # rotation jobs (151.10)
+    def _show_plan(self, kind, **scope):
+        from vault.crypto import jobs
+        plan = jobs.plan(kind, **scope)
+        self.stdout.write(f'Plan: {plan["detail"]}.')
+        self.stdout.write('No key is removed: the old key stays decrypt-only until you retire it.')
+        return plan
+
+    def _created(self, job, apply):
+        self.stdout.write(self.style.SUCCESS(f'Created job #{job.pk} ({job.get_kind_display()}, {job.total} '
+                                             f'item(s)); it is not started.'))
+        self.stdout.write(f'Run it here:   manage.py vault_keys run-job {job.pk}')
+        self.stdout.write('Or start it on Vault -> Key rotation; the scheduler then advances it every minute.')
+
+    def _rotate_customer(self, opts):
+        from django.contrib.auth import get_user_model
+        from core.models import Organization
+        from vault.crypto import jobs
+        org = user = None
+        if opts.get('org') is not None:
+            org = Organization.objects.filter(pk=opts['org']).first()
+            if org is None:
+                raise CommandError(f'no customer with id {opts["org"]}')
+            self.stdout.write(f'Customer: {org.name} (id {org.pk})')
+        else:
+            user = get_user_model().objects.filter(username=opts['user']).first()
+            if user is None:
+                raise CommandError(f'no user named {opts["user"]}')
+            self.stdout.write(f'Personal vault of {user.username}')
+        self._show_plan('customer_kek', organization=org, owner_user=user)
+        if not opts['apply']:
+            self.stdout.write(self.style.WARNING('Dry run: nothing written. Re-run with --apply to create the job.'))
+            return
+        job = jobs.create_job('customer_kek', organization=org, owner_user=user, batch_size=opts['batch_size'],
+                              label=_os_user())
+        self._created(job, True)
+
+    def _rotate_credential(self, opts):
+        import uuid as _uuid
+        from vault.crypto import jobs
+        try:
+            rid = _uuid.UUID(opts['record_uuid'])
+        except ValueError:
+            raise CommandError('not a record id (UUID)')
+        self._show_plan('credential_dek', record_uuid=rid)
+        if not opts['apply']:
+            self.stdout.write(self.style.WARNING('Dry run: nothing written. Re-run with --apply to create the job.'))
+            return
+        job = jobs.create_job('credential_dek', record_uuid=rid, label=_os_user())
+        self._created(job, True)
+
+    def _get_job(self, job_id):
+        from vault.models_rotation import VaultKeyRotationJob
+        job = VaultKeyRotationJob.objects.filter(pk=job_id).first()
+        if job is None:
+            raise CommandError(f'no rotation job #{job_id}')
+        return job
+
+    def _job_line(self, job):
+        from vault.crypto import jobs
+        pr = jobs.progress(job)
+        rate = f', {pr["rate_per_s"]}/s' if pr['rate_per_s'] else ''
+        eta = f', about {pr["eta_seconds"]} s left' if pr['eta_seconds'] and job.status == 'running' else ''
+        return (f'#{job.pk:<5} {job.kind:<15} {job.status:<10} {job.processed}/{job.total} ({pr["percent"]}%)'
+                f'{rate}{eta}, {job.failed_count} failed, scope {job.scope_label}'
+                + (f', keys {job.old_kid or "-"} -> {job.new_kid or "-"}' if job.old_kid or job.new_kid else '')
+                + (' [dry run]' if job.dry_run else ''))
+
+    def _run_job(self, opts):
+        from vault.crypto import jobs
+        job = self._get_job(opts['job_id'])
+        if job.status in ('pending', 'paused', 'failed'):
+            job = jobs.start_job(job, label=_os_user())
+            self.stdout.write(f'Started job #{job.pk}.')
+        elif job.status not in ('running', 'verifying'):
+            raise CommandError(f'job #{job.pk} is {job.status}')
+        deadline = None
+        if opts.get('max_seconds'):
+            import time as _time
+            deadline = _time.monotonic() + opts['max_seconds']
+        import time as _time
+        while True:
+            left = None if deadline is None else max(0.0, deadline - _time.monotonic())
+            if left is not None and left <= 0:
+                break
+            ran = jobs.run_job(job.pk, max_seconds=min(left, 10.0) if left is not None else 10.0)
+            job = self._get_job(job.pk)
+            if ran is None:
+                raise CommandError(f'job #{job.pk} is being run by another process (scheduler or console); its '
+                                   f'progress shows in vault_keys jobs')
+            self.stdout.write(self._job_line(job))
+            if job.status not in ('running', 'verifying'):
+                break
+        for e in (job.error_summary or [])[:20]:
+            self.stdout.write(f'  failed: {e.get("ref")} ({e.get("error")})')
+        if job.status == 'complete':
+            self.stdout.write(self.style.SUCCESS(
+                f'Job #{job.pk} complete and verified ({job.processed} item(s); longest write lock '
+                f'{job.lock_ms_max} ms). The old key stays decrypt-only; retire it with vault_keys retire once '
+                f'a backup has been taken.' if not job.dry_run else f'Dry run complete: {job.detail}.'))
+        elif job.status == 'failed':
+            raise CommandError(f'job #{job.pk} failed: {job.detail}')
+
+    def _pause_job(self, opts):
+        from vault.crypto import jobs
+        job = jobs.pause_job(self._get_job(opts['job_id']), label=_os_user())
+        self.stdout.write(self.style.SUCCESS(f'Job #{job.pk} paused; resume with vault_keys run-job {job.pk}.'))
+
+    def _jobs(self, opts):
+        from datetime import timedelta
+        from django.utils import timezone
+        from vault.crypto import jobs
+        from vault.models_rotation import VaultKeyRotationJob
+        qs = VaultKeyRotationJob.objects.select_related('organization', 'owner_user').order_by('-pk')
+        if not opts.get('all'):
+            qs = qs.filter(Q(status__in=('pending', 'running', 'paused', 'verifying', 'failed'))
+                           | Q(created_at__gte=timezone.now() - timedelta(days=30)))
+        rows = list(qs[:200])
+        if opts.get('json'):
+            out = [{'id': j.pk, 'kind': j.kind, 'status': j.status, 'scope': j.scope_label, 'dry_run': j.dry_run,
+                    'total': j.total, 'processed': j.processed, 'failed': j.failed_count, 'conflicts': j.conflicts,
+                    'old_kid': j.old_kid, 'new_kid': j.new_kid, 'batches': j.batches, 'lock_ms_max': j.lock_ms_max,
+                    'lock_ms_total': j.lock_ms_total, 'work_ms_total': j.work_ms_total, 'detail': j.detail,
+                    'errors': j.error_summary, 'progress': jobs.progress(j),
+                    'started_by': j.started_by_label, 'verified_at': j.verified_at.isoformat() if j.verified_at
+                    else None} for j in rows]
+            self.stdout.write(json.dumps(out, indent=2, sort_keys=True))
+            return
+        if not rows:
+            self.stdout.write('No rotation jobs.')
+        for j in rows:
+            self.stdout.write(self._job_line(j))
+            if j.detail:
+                self.stdout.write(f'        {j.detail}')
+
+    def _retire(self, opts):
+        from vault.crypto import jobs
+        if opts.get('kid'):
+            jobs.retire_root_kid(opts['kid'], label=_os_user())
+            self.stdout.write(self.style.SUCCESS(
+                f'Root key {opts["kid"]} is retired in the database. It stays in the key file (decrypt-only); '
+                f'removing it from the file is a manual step after a verified backup and a new recovery kit.'))
+        elif opts.get('customer_key'):
+            jobs.retire_customer_key(opts['customer_key'], label=_os_user())
+            self.stdout.write(self.style.SUCCESS('Customer key retired (kept, never deleted).'))
+        else:
+            jobs.retire_data_key(opts['data_key'], label=_os_user())
+            self.stdout.write(self.style.SUCCESS('Record key retired (kept, never deleted).'))
