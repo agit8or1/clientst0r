@@ -18,16 +18,11 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 |---|---|---|---|---|
 | 0 | Review codex branch (07221b643), architecture, threat model | complete (design) | — | [CODEX_BRANCH_REVIEW.md](CODEX_BRANCH_REVIEW.md), [ARCHITECTURE.md](ARCHITECTURE.md), [THREAT_MODEL.md](THREAT_MODEL.md) |
 | 1 | Access path inventory, central policy and disclosure service, tenant isolation tests | inventory complete; WP-01 `decide()` built (dev/v-wp01); WP-02a web/My Vault/portal paths routed (dev/v-wp02a); WP-02c background/server-use/export paths, guard test and isolation matrix (dev/v-wp02c) | WP-01, WP-02a, WP-02b, WP-02c | [INVENTORY.md](INVENTORY.md): 33 confirmed gaps (4 high), 8 suspected |
-| 2 | Per-customer envelope encryption | planned | WP-04, WP-05a, WP-05b, WP-05c | |
-| 1 | Access path inventory, central policy and disclosure service, tenant isolation tests | inventory complete; implementation planned | WP-01, WP-02a, WP-02b, WP-02c | [INVENTORY.md](INVENTORY.md): 33 confirmed gaps (4 high), 8 suspected |
 | 2 | Per-customer envelope encryption | in progress | WP-04, WP-05a, WP-05b, WP-05c | WP-04 root key store + recovery kit implemented (dev/v-wp04, 151.3): [ROOT_KEY.md](ROOT_KEY.md); WP-05a envelope v3, record UUIDs, mixed-version reads (dev/v-wp05a, 151.6), writes off by default; WP-05b rotation/re-encryption jobs with progress, pause/resume, crash recovery (dev/v-wp05b, 151.10) |
 | 3 | Host-proof high security vault | planned | WP-12, WP-13 | priority; libsodium.js sumo 0.8.4 chosen |
 | 4 | Security classifications | WP-06 built (dev/v-wp06), partial | WP-06 | Critical not assignable until WP-02a/b reason prompts and WP-08 two-person approval |
 | 5 | Optional hardware security keys | WP-07 built (dev/v-wp07, 151.11), partial | WP-07 | off by default; attestation (packed x5c, fido-u2f) against admin-configured roots, rules, exemptions; physical-key, platform attestation and browser-ceremony tests pending (no keys here); FIDO MDS BLOB import not built |
-| 6 | Suspicious access detection | WP-03 state built (dev/v-wp03); WP-09 planned | WP-03, WP-09 | counters, incidents, suspensions, DoS-safe metrics (151.2) |
-| 5 | Optional hardware security keys | planned | WP-07 | physical-key tests pending (no keys here) |
 | 6 | Suspicious access detection | WP-03 state built (dev/v-wp03); WP-09 built (dev/v-wp09), partial | WP-03, WP-09 | rules in monitor mode by default; device step-up and extra monitors pending (151.13) |
-| 7 | Emergency vault lockdown | planned | WP-03, WP-10 | |
 | 7 | Emergency vault lockdown | WP-10 built (dev/v-wp10), partial | WP-03, WP-10 | [LOCKDOWN.md](LOCKDOWN.md); console-only recovery |
 | 8 | Encrypt sensitive metadata | planned | WP-15 | |
 | 9 | Sharing and approvals | WP-08 built (dev/v-wp08), partial | WP-08 | bound approvals, two-person approval, grants, checkout, access review, offboarding (151.12); host-proof sharing is WP-13 |
@@ -192,3 +187,22 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   disclosure transaction; before, a view that had decided earlier in the request (detail lookup) decided again on the
   pre-transaction generation, and the multi-process race test caught a reveal committed after the lockdown commit.
   Pending: MySQL; real SMTP delivery.
+
+- 2026-12-14 (coordinator): wave 3 merged on `dev/vault-int3`, then fast-forwarded to `dev/vault-hardening`:
+  WP-02c, WP-08, WP-16 (first, tested 722 OK), then WP-05b, WP-07, WP-09, WP-10. Merge migrations vault
+  `0031_merge_vault_wave3` (0027 rotation, 0028 approvals, 0029 detection, 0030 lockdown) and core
+  `0155_merge_vault_wave3` + `0156_vault_wave3_task_types`. Integration decisions: `FACTOR_AVAILABLE` keeps policy and
+  two-person approval (151.12) and hardware keys (151.11) on; break-glass records the 151.13 emergency-access incident
+  and keeps the 151.12 approval answer; `vault.lockdown.report_emergency_access()` now calls
+  `detection.emergency_access(kind='lockdown_recovery', reference='lockdown:<id>:<kind>')` (no user: console);
+  navigation: Security Incidents and Emergency Lockdown moved to the Password Vault tab row (Configure budget 6),
+  External audit copy reached from the Audit Log tab and page, Fail2ban from Firewall & GeoIP (settings rows budget
+  12 after Audit integrity and Security keys were added); rotation `TransactionTestCase`s use `serialized_rollback`.
+  Test infrastructure found while integrating (not product bugs): fasttest worker clones were copied from a WAL master
+  without its newest writes (content types) — ~250 bogus IntegrityErrors; the local runner now checkpoints before
+  cloning. Integration run (vault, audit, accounts keys/passkeys, AI exclusion, customer360, isolation, nav, roadmap,
+  scheduler, authz, tech_access): 1818 tests, all pass except
+  `audit.tests_vault_audit.RetentionTests.test_shorter_vault_policy_lets_the_clean_up_continue`, which fails
+  intermittently only in large mixed runs (passes alone and in `audit`/`audit vault` runs) — follow-up (WP-11 owner):
+  find the leaked state (likely a patched clock or keystore cache from another test). Pending as before: MySQL,
+  physical keys, browser ceremonies.

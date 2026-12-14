@@ -13,6 +13,10 @@
     </p>
     {% endif %}
     </div>
+    <div class="d-flex gap-2">
+    {% if request.user.is_superuser %}
+    <a href="{% url 'audit:external_copy' %}" class="btn btn-outline-secondary"><i class="fas fa-file-shield" aria-hidden="true"></i> External audit copy</a>
+    {% endif %}
     <div class="btn-group">
         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
             <i class="fas fa-download"></i> Export
@@ -21,6 +25,7 @@
             <li><a class="dropdown-item" href="#" data-action="exportTable" data-args='["csv"]'><i class="fas fa-file-csv"></i> Export as CSV</a></li>
             <li><a class="dropdown-item" href="#" data-action="exportTable" data-args='["json"]'><i class="fas fa-file-code"></i> Export as JSON</a></li>
         </ul>
+    </div>
     </div>
 </div>
 

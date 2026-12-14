@@ -1134,10 +1134,11 @@ SECTIONS = (
         Tab(_('Directory Services'), 'core:settings_directory', 'fa-address-book', gate=_superuser,
             keywords='ldap active directory ad azure entra directory groups roles group mappings',
             also=('accounts:ldap_group_mappings', 'accounts:ldap_group_mapping_delete')),
+        # External audit copy (superusers) opens from the Audit Log page; superusers always
+        # see this tab, and the settings row stays within its tab budget.
         Tab(_('Audit Log'), 'audit:audit_log_list', 'fa-clipboard-list', gate=_org_admin,
-            keywords='activity history who'),
-        Tab(_('External audit copy'), 'audit:external_copy', 'fa-file-shield', gate=_superuser,
-            keywords='audit syslog siem splunk tamper append-only log shipping'),
+            keywords='activity history who syslog siem splunk tamper append-only log shipping external copy',
+            also=('audit:external_copy',)),
         Tab(_('Audit integrity'), 'audit:integrity', 'fa-link',
             gate=_view_check(lambda u, ctx: _can_view_vault_security_everywhere(u)),
             keywords='audit tamper chain verify hash retention vault security'),
@@ -1170,9 +1171,10 @@ SECTIONS = (
             also=('rmm_permissions:approvals', 'rmm_permissions:technician', 'rmm_permissions:customer')),
         Tab(_('Vault Visibility'), 'core:vault_visibility', 'fa-eye-slash', gate=_superuser),
         Tab(_('Firewall & GeoIP'), 'core:firewall_settings', 'fa-shield-halved', gate=_superuser,
-            keywords='geo geoip geo-blocking geoblock country allowlist blocklist ip rules block', also=('core:firewall_ip_rules', 'core:firewall_country_rules',
-                                                     'core:firewall_logs')),
-        Tab(_('Fail2ban'), 'core:fail2ban_status', 'fa-ban', gate=_superuser),
+            keywords='geo geoip geo-blocking geoblock country allowlist blocklist ip rules block fail2ban bans jails',
+            # Fail2ban opens from the firewall page (tab budget of the settings row).
+            also=('core:firewall_ip_rules', 'core:firewall_country_rules', 'core:firewall_logs',
+                  'core:fail2ban_status')),
         Tab(_('API Access Control'), 'api_access:index', 'fa-network-wired', gate=_superuser,
             keywords='api ip allowlist denylist cidr ipv6 webhook network restriction trusted proxy x-forwarded-for',
             also=('api_access:rule_create', 'api_access:rule_edit', 'api_access:test',

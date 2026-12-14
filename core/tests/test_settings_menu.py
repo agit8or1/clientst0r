@@ -44,8 +44,8 @@ OLD_MENU_URL_NAMES = [
     'office:settings', 'core:mobile_apps_admin',
 ]
 # Old pages now reached through another menu entry that lights for them too
-# (Tab.also): Snyk configuration sits behind Vulnerability Scans.
-MENU_ENTRY_FOR = {'core:settings_snyk': 'core:snyk_scans'}
+# (Tab.also): Snyk configuration sits behind Vulnerability Scans, Fail2ban behind Firewall & GeoIP.
+MENU_ENTRY_FOR = {'core:settings_snyk': 'core:snyk_scans', 'core:fail2ban_status': 'core:firewall_settings'}
 # The one old settings entry that moved out: the client list is a work page.
 MOVED_OUT = {'accounts:organization_list': 'clients_all'}
 
