@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.2%** | 1086 complete, 20 substantial, 12 partial, 1 early, 56 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.7%** | 1113 of 1175 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **94.3%** | 1086 complete, 21 substantial, 12 partial, 1 early, 55 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.8%** | 1114 of 1175 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **77.5%** | 911 of 1175 features implemented, tested and without a known gap |
 
 1175 current features counted; 147 future and 3 withdrawn features are excluded (1325 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 380 | 83.2% | 85.3% | 63.4% |
+| Security | 380 | 83.4% | 85.5% | 63.4% |
 | Integrations | 118 | 79.0% | 82.2% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4715,7 +4715,7 @@ modified browser code or a compromised browser; this is documented, not hidden.
 - **151.9 Background, server-use and export paths; tenant isolation matrix** *(planned)* — scheduled breach scans, collectors, imports, admin and exports through the policy; a test that fails on any direct decryption outside the allowlist; synthetic multi-customer isolation tests across every channel.
 - **151.10 Key rotation and migration jobs** *(planned)* — root, customer and credential key rotation as resumable batch jobs with verification after every write, progress, heartbeat recovery and retirement only after verification; keys are never deleted automatically.
 - **151.11 Optional hardware security keys** *(planned)* — approved authenticators by AAGUID and verified attestation, administered in the UI; enforcement per user, role, customer, classification or credential; revocation, replacement and a recovery procedure that cannot touch host-proof data. Physical-key verification pending.
-- **151.12 Approvals, grants, checkout and offboarding** *(planned)* — approvals bound to credential, customer, user, channel and action and consumed atomically; two-person approval; time-limited grants and checkout; break-glass governed by policy; offboarding report and one-step revocation.
+- **151.12 Approvals, grants, checkout and offboarding** *(partial — built v3.17.NEXT: approvals bound to credential, requester, customer, channel and action and spent with one conditional update (20 concurrent consumers claim once), two-person approval with per-approver decisions, no self-approval for any role except the explicit single-administrator fallback (15-minute delay, reason, administrator email), configurable approval expiry, time-window approvals (one-time codes now spend an approval otherwise), time-limited grants, exclusive checkout with rotation on check-in, break-glass single use and refused for Critical by default and during lockdown with a critical incident, expiry sweep task, access review per customer and offboarding checklist with one-action revocation (approvals, grants, checkouts, extension tokens, rotation tasks); host-proof recipient revocation arrives with 151.19, MySQL locking not exercised)* — approvals bound to credential, customer, user, channel and action and consumed atomically; two-person approval; time-limited grants and checkout; break-glass governed by policy; offboarding report and one-step revocation.
 - **151.13 Suspicious access detection and incidents** *(planned)* — configurable rules (10 reveals in 5 minutes alerts, 25 in 15 minutes suspends, 5 customers in 5 minutes opens an incident, failed unlocks, after-hours critical access, new devices), monitor or enforce, per-actor counters without global locks, deduplicated notifications by email, in-app warning, push, webhook and optional ticket.
 - **151.14 Emergency vault lockdown and console recovery** *(planned)* — install, customer, user, credential, classification, API-only and extension-only scopes; revokes extension tokens, approvals and grants and ends unlock sessions; survives restarts; recovery from the server console with a separately held recovery code, never restoring revoked material; affected-credential review and rotation tasks.
 - **151.15 AI and integration boundary** *(planned)* — allowlisted serializers for every AI entry point, no decryption of vault entries to scrub prompts, no answers that reveal whether text matches a stored secret, separate handling of integration credentials.

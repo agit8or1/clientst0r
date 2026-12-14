@@ -9,7 +9,7 @@
 </nav>
 
 <h2 class="mb-3"><i class="fas fa-shield-halved me-2"></i>Vault Reveal Approvals</h2>
-<p class="text-muted small">Pending approval requests for credentials flagged "requires approval to reveal", plus recent decisions and break-glass events.</p>
+<p class="text-muted small">Pending approval requests for credentials that need approval to reveal, plus recent decisions and break-glass events. An approval is used only by its requester, for its credential and customer, on the channel and for the action shown. You cannot approve your own requests. <a href="{% url 'vault:access_overview' %}">Grants and checkouts</a></p>
 
 <h5 class="mt-4">Pending</h5>
 {% if pending %}
@@ -24,21 +24,47 @@
                     Requested by <strong>{{ r.requester.username }}</strong>
                     on {{ r.requested_at|date:'Y-m-d H:i' }}
                 </div>
+                <div class="small mt-1">
+                    <span class="badge text-bg-light border">{{ r.channel_label }}</span>
+                    <span class="badge text-bg-light border">{{ r.action_label }}</span>
+                    <span class="badge text-bg-light border">{{ r.get_grant_type_display }}</span>
+                    {% if r.approvals_required > 1 %}<span class="badge text-bg-warning">Two-person: {{ r.approvals_received }} of {{ r.approvals_required }} approvals</span>{% endif %}
+                    {% if r.ticket_id %}<span class="badge text-bg-light border">Ticket #{{ r.ticket_id }}</span>{% endif %}
+                </div>
             </div>
         </div>
-        <div class="mt-2 p-2 bg-light rounded small" style="white-space: pre-wrap;">{{ r.justification }}</div>
-        {% if not r.is_break_glass %}
+        <div class="mt-2 p-2 bg-body-tertiary rounded small" style="white-space: pre-wrap;">{{ r.justification }}</div>
+        {% if r.decisions.all %}
+        <ul class="small text-muted mb-0 mt-2 ps-3">
+            {% for d in r.decisions.all %}<li>{{ d.approver_username }} {{ d.get_decision_display|lower }}d {{ d.decided_at|date:'Y-m-d H:i' }}{% if d.self_approval %} (self, single-administrator mode){% endif %}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if r.is_own %}
+        <form method="post" action="{% url 'vault:reveal_request_cancel' r.pk %}" class="mt-3 d-flex flex-wrap gap-2 align-items-center">
+            {% csrf_token %}
+            <span class="small text-muted">Your own request.</span>
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Withdraw</button>
+        </form>
+        {% elif r.decided_by_me %}
+        <p class="small text-muted mt-2 mb-0">You decided this request; it is waiting for another approver.</p>
+        {% elif not r.is_break_glass %}
         <form method="post" action="{% url 'vault:reveal_request_decide' r.pk %}" class="mt-3">
             {% csrf_token %}
             <input type="hidden" name="next" value="list">
             <textarea name="notes" rows="2" class="form-control form-control-sm mb-2"
                       placeholder="Optional decision notes..."></textarea>
-            <button type="submit" name="decision" value="approve" class="btn btn-sm btn-success me-1">
-                <i class="fas fa-check me-1"></i>Approve (1 hour window)
-            </button>
-            <button type="submit" name="decision" value="deny" class="btn btn-sm btn-outline-danger">
-                <i class="fas fa-times me-1"></i>Deny
-            </button>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <label class="small text-muted" for="minutes-{{ r.pk }}">{% if r.grant_type == 'single_use' %}Usable for{% else %}Window{% endif %}</label>
+                <select name="minutes" id="minutes-{{ r.pk }}" class="form-select form-select-sm w-auto">
+                    {% for m in r.minute_choices %}<option value="{{ m }}"{% if m == 60 %} selected{% endif %}>{% if m < 60 %}{{ m }} minutes{% else %}{% widthratio m 60 1 %} hour{% if m > 60 %}s{% endif %}{% endif %}</option>{% endfor %}
+                </select>
+                <button type="submit" name="decision" value="approve" class="btn btn-sm btn-success">
+                    <i class="fas fa-check me-1"></i>Approve
+                </button>
+                <button type="submit" name="decision" value="deny" class="btn btn-sm btn-outline-danger">
+                    <i class="fas fa-times me-1"></i>Deny
+                </button>
+            </div>
         </form>
         {% endif %}
     </div>
@@ -54,7 +80,7 @@
 {% if decided %}
 <div class="card">
     <table class="table table-sm small mb-0">
-        <thead class="table-light">
+        <thead>
             <tr><th>Credential</th><th>Requester</th><th>Status</th><th>Decided</th><th>By</th><th>Notes</th></tr>
         </thead>
         <tbody>

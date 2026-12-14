@@ -259,6 +259,22 @@ def _check_vault_classifications(u, ctx):
     return can_view_vault_security(u, None) or (org is not None and can_view_vault_security(u, org))
 
 
+def _check_vault_access_review(u, ctx):
+    """vault.views_access.access_review: vault_security_view (or _admin) at
+    any customer (151.12)."""
+    from vault.policy_state import can_view_vault_security
+    if can_view_vault_security(u, None):
+        return True
+    org = _current_org(ctx)
+    return org is not None and can_view_vault_security(u, org)
+
+
+def _check_vault_offboarding(u, ctx):
+    """vault.views_access.offboarding_*: install-wide vault_security_view (151.12)."""
+    from vault.policy_state import can_view_vault_security
+    return can_view_vault_security(u, None)
+
+
 def _check_access_rules(u, ctx):
     """vault.views._require_access_rules_perm: vault_manage_access_rules, and
     in the selected client when one is selected."""
@@ -907,7 +923,13 @@ SECTIONS = (
         Tab(_('Passwords'), 'vault:password_list', 'fa-key'),
         # vault.views.vault_reveal_request_list: superuser or MSP staff.
         Tab(_('Reveal Requests'), 'vault:reveal_request_list', 'fa-eye', gate=_staff_user_or_superuser),
+        # 151.12: your requests, grants and checkouts (every vault user).
+        Tab(_('Vault Access'), 'vault:access_overview', 'fa-user-lock'),
     ), configure=(
+        Tab(_('Vault Access Review'), 'vault:access_review', 'fa-user-check',
+            gate=_view_check(_check_vault_access_review)),
+        Tab(_('Vault Offboarding'), 'vault:offboarding_index', 'fa-user-minus',
+            gate=_view_check(_check_vault_offboarding), also=('vault:offboarding_report',)),
         Tab(_('Vault Access Rules'), 'vault:access_rule_list', 'fa-shield-halved',
             gate=_view_check(_check_access_rules)),
         Tab(_('Vault Classifications'), 'vault:classification_policy', 'fa-layer-group',

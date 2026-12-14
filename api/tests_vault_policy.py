@@ -5,11 +5,13 @@ G-03 reveal throttle, G-04 organization move, G-05 audit before decrypt and per
 field, G-06 read-scoped API keys, G-12 metadata audit and no-store; plus the
 policy state (lockdown) and the portal-user rule on the API channel.
 """
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 
 from accounts.models import Membership, Role, RoleTemplate
 from api.models import APIKey
@@ -159,7 +161,10 @@ class AuditBeforeDecryptTests(_Base):
         Password.objects.filter(pk=pw.pk).update(requires_reveal_approval=True)
         other = User.objects.create_user('rvp-approver', password='pw')
         VaultRevealRequest.objects.create(password=pw, requester=self.user, status='approved',
-                                          justification='Synthetic maintenance window', decided_by=other)
+                                          justification='Synthetic maintenance window', decided_by=other,
+                                          # 151.12: bound to a channel and an end time
+                                          channel='api', action='any', decided_at=timezone.now(),
+                                          expires_at=timezone.now() + timedelta(hours=1))
         self.assertEqual(self.client.get(f'/api/passwords/{pw.pk}/?reveal=true').status_code, 200)
         second = self.client.get(f'/api/passwords/{pw.pk}/?reveal=true')
         self.assertEqual(second.status_code, 403)

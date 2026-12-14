@@ -158,7 +158,8 @@ class PortalRevealGateTests(TestCase):
         approver = User.objects.create_superuser('gate-approver', 'a@x.example.com', 'pw-approver-660!')
         VaultRevealRequest.objects.create(password=self.pwd, requester=self.user, status='approved',
                                           justification='test', decided_by=approver, decided_at=timezone.now(),
-                                          expires_at=timezone.now() + timedelta(hours=1))
+                                          expires_at=timezone.now() + timedelta(hours=1),
+                                          channel='portal')  # 151.12: approvals are bound to a channel
         self.assertEqual(self._reveal().status_code, 200)
         self.assertEqual(self._reveal().status_code, 403)  # single use
 

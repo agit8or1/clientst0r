@@ -99,9 +99,9 @@ class RevealViewRaceTests(_ApprovalBase):
         # one claims it.
         real_consume = consume_approval
 
-        def spent_meanwhile(password, user):
+        def spent_meanwhile(password, user, *args, **kwargs):  # 151.12: binding keywords
             VaultRevealRequest.objects.filter(password=password).update(revealed_at=timezone.now())
-            return real_consume(password, user)
+            return real_consume(password, user, *args, **kwargs)
 
         with patch('vault.permissions.consume_approval', side_effect=spent_meanwhile):
             r = c.post(f'/vault/{self.password.pk}/reveal/')

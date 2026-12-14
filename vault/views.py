@@ -497,47 +497,70 @@ def confirm_identity(request):
 # Phase 37 (v3.17.241) — Vault Approval & Break-Glass Workflow
 # ---------------------------------------------------------------------------
 
+def _approval_answer(request, password, payload, status=200):
+    """JSON for scripts and the mobile deep link; a message and a redirect to
+    the entry for the forms on its page (`next=detail`)."""
+    if request.POST.get('next') != 'detail':
+        return JsonResponse(payload, status=status)
+    if status == 200:
+        messages.success(request, payload.get('message') or 'Done.')
+    else:
+        messages.error(request, payload.get('error') or 'Refused.')
+    return redirect('vault:password_detail', pk=password.pk)
+
+
 @login_required
 @ratelimit(group='vault.request_reveal', key='user', rate='20/h', method='POST', block=False)
 def password_request_reveal(request, pk):
     """
-    Submit a `VaultRevealRequest` for a password whose
-    `requires_reveal_approval=True`. POST: justification (required).
-    Notifies superusers via email so they can approve.
+    Submit a `VaultRevealRequest` for a password that needs approval (the
+    legacy `requires_reveal_approval` flag or its classification policy).
+    POST: justification (required); 151.12 binding: `channel` (web, mobile,
+    extension, api, portal or any), `action` (reveal_password, ...,
+    edit_secret or any), `grant_type` (single_use, window, checkout),
+    `ticket_id`. Notifies superusers via email so they can approve.
 
     151.4: decided by vault.policy.decide(action='request_approval') — reach,
     the approval-required and justification preconditions, lockdown and
-    suspension — and rate limited (20/h per user).
+    suspension — and rate limited (20/h per user). 151.12: the request is
+    bound and its approver count comes from the policy (vault.approvals).
     """
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     password, _in_global_view = _lookup_password(request, pk)
     if getattr(request, 'limited', False):
-        return JsonResponse({'error': 'Too many reveal requests. Try again later.'}, status=429)
+        return _approval_answer(request, password, {'error': 'Too many reveal requests. Try again later.'}, 429)
 
     justification = (request.POST.get('justification') or '').strip()
     _access, decision = _decide_web(request, 'request_approval', password, reason=justification)
     if not decision.allowed:
+        if request.POST.get('next') == 'detail':
+            return _approval_answer(request, password, {'error': decision.reason}, decision.status)
         return _denial_json(decision, password)
-    from .models import VaultRevealRequest
+    from . import approvals
+    try:
+        ticket_id = int(request.POST.get('ticket_id') or 0) or None
+    except ValueError:
+        ticket_id = None
     # The audit entry is written first, in the same transaction as the
     # request (117.50): when it cannot be written nothing is requested.
     try:
-        with transaction.atomic():
-            require_audit('vault_reveal_requested', request=request,
-                          organization=password.organization, user=request.user,
-                          action='vault_reveal_requested',
-                          object_type='password', object_id=password.pk,
-                          object_repr=password.title,
-                          description=f'Reveal approval requested: {justification[:200]}')
-            req = VaultRevealRequest.objects.create(
-                password=password, requester=request.user,
-                justification=justification[:5000],
-            )
+        req, created = approvals.create_request(
+            request, password, justification=justification,
+            channel=(request.POST.get('channel') or 'web').strip(),
+            action=(request.POST.get('action') or 'reveal_password').strip(),
+            grant_type=(request.POST.get('grant_type') or 'single_use').strip(),
+            ticket_id=ticket_id, policy=decision.policy)
+    except approvals.ApprovalError as e:
+        return _approval_answer(request, password, {'error': e.message, 'code': e.code}, e.status)
     except AuditUnavailable:
         return unavailable_response(request)
-    _notify_admins_of_reveal_request(req)
-    return JsonResponse({'ok': True, 'request_id': req.pk, 'status': req.status})
+    if created:
+        _notify_admins_of_reveal_request(req)
+    return _approval_answer(request, password, {
+        'ok': True, 'request_id': req.pk, 'status': req.status, 'approvals_required': req.approvals_required,
+        'channel': req.channel, 'action': req.action, 'grant_type': req.grant_type,
+        'message': ('Approval requested.' if created else 'You already have a pending request for this.')})
 
 
 @login_required
@@ -552,42 +575,39 @@ def password_break_glass(request, pk):
 
     151.4: decided by vault.policy.decide(action='break_glass') — reach, the
     preconditions above, lockdown, suspension and the classification's
-    `break_glass_allowed` — and rate limited (10/h per user).
+    `break_glass_allowed` — and rate limited (10/h per user). 151.12: the
+    approval is single use, bound to the web channel and one action
+    (`action`, default reveal_password), and opens a critical incident.
     """
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     password, _in_global_view = _lookup_password(request, pk)
     if getattr(request, 'limited', False):
-        return JsonResponse({'error': 'Too many break-glass attempts. Try again later.'}, status=429)
+        return _approval_answer(request, password, {'error': 'Too many break-glass attempts. Try again later.'},
+                                429)
 
     justification = (request.POST.get('justification') or '').strip()
     _access, decision = _decide_web(request, 'break_glass', password, reason=justification)
     if not decision.allowed:
+        if request.POST.get('next') == 'detail':
+            return _approval_answer(request, password, {'error': decision.reason}, decision.status)
         return _denial_json(decision, password)
 
-    from .models import VaultRevealRequest
+    from . import approvals
     # Audit first, in one transaction with the self-approved request (117.50):
     # no audit entry, no break-glass approval.
     try:
-        with transaction.atomic():
-            require_audit('vault_break_glass', request=request,
-                          organization=password.organization, user=request.user,
-                          action='vault_break_glass',
-                          object_type='password', object_id=password.pk,
-                          object_repr=password.title,
-                          description=f'BREAK-GLASS reveal: {justification[:200]}')
-            req = VaultRevealRequest.objects.create(
-                password=password, requester=request.user,
-                justification=justification[:5000],
-                is_break_glass=True,
-            )
-            req.approve(user=request.user,
-                        notes='[BREAK-GLASS] self-approved emergency access')
+        req = approvals.break_glass(request, password, justification=justification,
+                                    action=(request.POST.get('action') or 'reveal_password').strip(),
+                                    policy=decision.policy)
+    except approvals.ApprovalError as e:
+        return _approval_answer(request, password, {'error': e.message, 'code': e.code}, e.status)
     except AuditUnavailable:
         return unavailable_response(request)
     _notify_admins_of_break_glass(req)
-    return JsonResponse({'ok': True, 'request_id': req.pk,
-                         'status': req.status, 'is_break_glass': True})
+    return _approval_answer(request, password, {
+        'ok': True, 'request_id': req.pk, 'status': req.status, 'is_break_glass': True,
+        'message': 'Break-glass approval recorded; administrators were notified. Reveal within the hour.'})
 
 
 def _can_decide_vault_reveal(user, request_obj, request_meta):
@@ -650,13 +670,24 @@ def vault_reveal_request_decide(request, pk):
         if not from_list:
             return JsonResponse(payload, status=status)
         if status == 200:
-            messages.success(request, f"Reveal request {payload['status']}.")
+            if payload['status'] == 'pending' and payload.get('approvals_required', 1) > 1:
+                messages.success(request, f"Approval recorded ({payload.get('approvals_received', 0)} of "
+                                          f"{payload['approvals_required']}); the request needs another approver.")
+            else:
+                messages.success(request, f"Reveal request {payload['status']}.")
         else:
             messages.error(request, payload['error'])
         return redirect('vault:reveal_request_list')
 
-    req = get_object_or_404(VaultRevealRequest, pk=pk)
+    req = get_object_or_404(VaultRevealRequest.objects.select_related('password'), pk=pk)
+    from . import approvals
+    policy = approvals.request_policy(req, request)
     allowed, reason = _can_decide_vault_reveal(request.user, req, request)
+    if not allowed and reason == 'self_approval_blocked' and policy.single_admin_fallback:
+        # 151.12: the documented single-administrator fallback; the approver
+        # rules still apply through decide() below, the delay and the
+        # justification in vault.approvals.decide_request.
+        allowed = True
     if not allowed:
         if reason == 'self_approval_blocked':
             return answer({'error': 'You cannot approve your own reveal request.'}, 403)
@@ -683,25 +714,24 @@ def vault_reveal_request_decide(request, pk):
     notes = (request.POST.get('notes') or '').strip()[:5000]
     if decision not in ('approve', 'deny'):
         return answer({'error': 'decision must be approve or deny'}, 400)
-    # The audit entry is written before the decision, in one transaction
-    # with it (117.50): no entry, no decision.
-    approve = decision == 'approve'
+    if decision == 'deny' and req.requester_id == request.user.pk:
+        return answer({'error': 'Withdraw your own request instead of denying it.'}, 400)
     try:
-        with transaction.atomic():
-            require_audit('vault_reveal_approved' if approve else 'vault_reveal_denied', request=request,
-                          organization=req.password.organization, user=request.user,
-                          action='vault_reveal_approved' if approve else 'vault_reveal_denied',
-                          object_type='vault.VaultRevealRequest', object_id=req.pk,
-                          object_repr=str(req),
-                          description=(f'Approved reveal request for {req.password.title}' if approve
-                                       else f'Denied reveal request for {req.password.title}'))
-            if approve:
-                req.approve(user=request.user, notes=notes)
-            else:
-                req.deny(user=request.user, notes=notes)
+        minutes = int(request.POST.get('minutes') or 0) or None
+    except ValueError:
+        minutes = None
+    # 151.12: vault.approvals records this approver's decision (two-person
+    # counting, no self-approval, the audit entry in the same transaction:
+    # no entry, no decision).
+    try:
+        req = approvals.decide_request(request, req, approve=(decision == 'approve'), notes=notes,
+                                       minutes=minutes)
+    except approvals.ApprovalError as e:
+        return answer({'error': e.message, 'code': e.code}, e.status)
     except AuditUnavailable:
         return unavailable_response(request)
-    return answer({'ok': True, 'status': req.status})
+    return answer({'ok': True, 'status': req.status, 'approvals_received': req.approvals_received,
+                   'approvals_required': req.approvals_required})
 
 
 @login_required
@@ -716,8 +746,17 @@ def vault_reveal_request_list(request):
     from accounts.permission_utils import filter_by_org_perm
     scoped = filter_by_org_perm(VaultRevealRequest.objects.all(), request.user,
                                 'vault_view', field='password__organization')
-    pending = (scoped.filter(status='pending')
-               .select_related('password', 'requester'))
+    pending = list(scoped.filter(status='pending')
+                   .select_related('password', 'requester')
+                   .prefetch_related('decisions'))
+    # 151.12: approver progress and expiry choices per request.
+    from . import approvals as _approvals
+    for r in pending:
+        r.decided_by_me = any(d.approver_id == request.user.pk for d in r.decisions.all())
+        r.is_own = r.requester_id == request.user.pk
+        r.minute_choices = _approvals.minute_choices(_approvals.request_policy(r, request))
+        r.channel_label = _approvals.CHANNEL_LABELS.get(r.channel, r.channel)
+        r.action_label = _approvals.ACTION_LABELS.get(r.action, r.action)
     decided = (scoped.exclude(status='pending')
                .select_related('password', 'requester', 'decided_by')
                .order_by('-decided_at')[:50])

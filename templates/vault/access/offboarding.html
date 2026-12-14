@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Vault offboarding: {{ target.username }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'vault:access_overview' %}">Vault access</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'vault:offboarding_index' %}">Offboarding</a></li>
+    <li class="breadcrumb-item active">{{ target.username }}</li>
+</ol></nav>
+<h1 class="h3">Vault offboarding checklist: {{ target.username }}{% if not target.is_active %} <span class="badge text-bg-secondary">inactive</span>{% endif %}</h1>
+<p class="small text-muted">Shared credentials this person disclosed (from the audit log), and the vault access they still hold. Revoking stops future retrieval only: anything already shown, copied or synced cannot be recalled, so rotate the credentials below at their source systems. Personal (My Vault) entries are not listed; this person owns {{ report.personal_entries }}.</p>
+
+<h2 class="h6 mt-3">Disclosed credentials ({{ report.accessed|length }})</h2>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm small mb-0">
+    <thead><tr><th>Credential</th><th>Customer</th><th>Disclosures</th><th>Last</th><th>Channels</th><th>Rotation</th></tr></thead>
+    <tbody>
+    {% for a in report.accessed %}
+    <tr><td><a href="{% url 'vault:password_detail' a.password.pk %}">{{ a.password.title }}</a></td><td>{{ a.password.organization.name }}</td><td>{{ a.count }}</td><td>{{ a.last|date:'Y-m-d H:i' }}</td><td>{{ a.channels|join:', '|default:'—' }}</td><td>{% if a.rotation_open %}<span class="badge text-bg-warning">open task</span>{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">No disclosures recorded.</td></tr>{% endfor %}
+    </tbody>
+</table></div></div>
+
+<h2 class="h6">Still held</h2>
+<ul class="small">
+    <li>{{ report.approvals|length }} pending or unused approval(s){% for r in report.approvals %}{% if forloop.first %}: {% endif %}{{ r.password.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</li>
+    <li>{{ report.grants|length }} active grant(s){% for g in report.grants %}{% if forloop.first %}: {% endif %}{{ g.password.title }} until {{ g.ends|date:'Y-m-d H:i' }}{% if not forloop.last %}, {% endif %}{% endfor %}</li>
+    <li>{{ report.checkouts|length }} open checkout(s){% for c in report.checkouts %}{% if forloop.first %}: {% endif %}{{ c.password.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</li>
+    <li>{{ report.extension_tokens }} active browser extension token(s)</li>
+</ul>
+
+{% if can_act %}
+<div class="card border-danger"><div class="card-body">
+    <h2 class="h6">Revoke vault access</h2>
+    <p class="small">One action cancels every approval, revokes every grant and extension token, closes open checkouts and opens a rotation task for each shared credential listed above (<a href="{% url 'accounts:rotation_queue' %}">rotation queue</a>). The account itself stays as it is; deactivate it with the technician offboarding under Users, which also does all of this.</p>
+    <form method="post">{% csrf_token %}
+        <label class="form-label small" for="ob-confirm">Type <strong>{{ target.username }}</strong> to confirm</label>
+        <input id="ob-confirm" name="confirm_text" class="form-control form-control-sm mb-2" autocomplete="off">
+        {% include "vault/classification/_confirm.html" with prefix="ob-" %}
+        <button class="btn btn-sm btn-danger mt-2">Revoke vault access</button>
+    </form>
+</div></div>
+{% endif %}
+{% endblock %}

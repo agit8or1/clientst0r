@@ -160,8 +160,8 @@ FRESH_AUTH_CHOICES = ((None, 'Not required'), (900, '15 minutes'), (300, '5 minu
 FACTOR_AVAILABLE = {
     'reason': False,
     'ticket': False,
-    'policy_approval': False,
-    'two_person_approval': False,
+    'policy_approval': True,       # 151.12: vault.approvals (request for any approval-required policy)
+    'two_person_approval': True,   # 151.12: VaultApprovalDecision counting
     'hardware_key': False,
 }
 FACTOR_LABELS = {
@@ -429,6 +429,37 @@ def _someone_with_mfa_can_reveal(credential, organization_id):
     return any(user_has_org_perm(u, organization_id, 'vault_view_password') for u in users.iterator())
 
 
+def _approver_ids(organization_id):
+    """Active users who may decide reveal requests for `organization_id`
+    (the approver rules of vault.policy._approver_allowed)."""
+    from django.contrib.auth import get_user_model
+    from accounts.models import Membership
+    from accounts.permission_utils import user_has_org_perm
+    ids = set(get_user_model().objects.filter(is_active=True, is_superuser=True).values_list('pk', flat=True))
+    ids.update(Membership.objects.filter(organization_id=organization_id, is_active=True, is_org_admin=True,
+                                         user__is_active=True).values_list('user_id', flat=True))
+    for u in get_user_model().objects.filter(is_active=True, is_superuser=False).exclude(pk__in=ids).iterator():
+        if (user_has_org_perm(u, organization_id, 'vault_view_password')
+                and user_has_org_perm(u, organization_id, 'vault_approve_reveal')):
+            ids.add(u.pk)
+    return ids
+
+
+def _enough_approvers(credential, organization_id, required) -> bool:
+    """Someone who can reveal the entry has `required` approvers other than themselves."""
+    if organization_id is None or (credential is not None and getattr(credential, 'is_personal', False)):
+        return False
+    from django.contrib.auth import get_user_model
+    from accounts.permission_utils import user_has_org_perm
+    approvers = _approver_ids(organization_id)
+    if len(approvers) < required:
+        return False
+    for u in get_user_model().objects.filter(is_active=True).iterator():
+        if user_has_org_perm(u, organization_id, 'vault_view_password') and len(approvers - {u.pk}) >= required:
+            return True
+    return False
+
+
 def needed_factors(policy) -> list:
     """Factors from FACTOR_AVAILABLE that `policy` needs, in a stable order."""
     needs = []
@@ -457,6 +488,12 @@ def lockout_problems(policy, credential=None, organization_id=None) -> list:
             and not FACTOR_AVAILABLE['policy_approval']):
         problems.append('It needs approval; turn on "Requires reveal approval" for this entry so approval '
                         'can be requested.')
+    if policy.approval_required and policy.approvers_required >= 2:
+        org_id = getattr(credential, 'organization_id', None) if credential is not None else organization_id
+        if not _enough_approvers(credential, org_id, policy.approvers_required):
+            problems.append(f'It needs approval from {policy.approvers_required} people other than the person '
+                            f'revealing, and this customer does not have that many approvers. Add approvers or '
+                            f'switch on single-administrator mode.')
     if policy.mfa_required:
         org_id = getattr(credential, 'organization_id', None) if credential is not None else organization_id
         if not _someone_with_mfa_can_reveal(credential, org_id):

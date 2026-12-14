@@ -24199,7 +24199,7 @@
     "vault/counters.py",
     "vault/policy_state.py",
     "vault/migrations/0019_security_state.py",
-    "accounts/migrations/0081_vault_security_permissions.py"
+    "accounts/migrations/0082_vault_security_permissions.py"
    ],
    "implementation_note": "partial v3.17.NEXT (WP-03): security state models, DB policy/session generations, worker-safe counters with DoS-safe suspendable metrics, dedupe by unique key, lockdown/suspension query functions on a generation-keyed snapshot (fail closed), vault_security_view/admin permissions (pending, off on every role). Counted early: no product code calls these yet (WP-01 decide(), WP-09 detection and WP-10 lockdown are the callers).",
    "phase": "151",
@@ -24438,16 +24438,39 @@
    "title": "Optional hardware security keys"
   },
   "151.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "vault/approvals.py",
+    "vault/models_approvals.py",
+    "vault/views_access.py",
+    "vault/migrations/0028_approvals.py",
+    "core/migrations/0154_vault_grant_sweep_task.py",
+    "vault/policy.py",
+    "vault/permissions.py",
+    "vault/disclosure.py",
+    "vault/templatetags/vault_approvals.py",
+    "vault/management/commands/vault_grant_sweep.py",
+    "templates/vault/access/overview.html",
+    "templates/vault/access/review.html",
+    "templates/vault/access/offboarding.html"
+   ],
+   "implementation_note": "substantial v3.17.NEXT — bound single-use claim (conditional UPDATE), two-person decisions, no self-approval (single-admin fallback only), window approvals, grants, exclusive checkout, break-glass policy + incident, sweep task, access review, offboarding checklist and revocation; legacy approvals bound conservatively at upgrade.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Host-proof recipient revocation and wrapped-key sharing arrive with 151.19; MySQL row locking of two-person decisions not exercised here.",
+   "reviewed": "2026-12-14 v3.17.899",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_approvals.py::BindingTests",
+    "vault/tests_approvals.py::TwoPersonApprovalTests",
+    "vault/tests_approvals.py::SelfApprovalTests",
+    "vault/tests_approvals.py::GrantAndCheckoutTests",
+    "vault/tests_approvals.py::BreakGlassTests",
+    "vault/tests_approvals.py::OffboardingAndReviewTests",
+    "vault/tests_approvals.py::LegacyBindingMigrationTests",
+    "vault/tests_approvals.py::ConcurrentConsumptionTests"
+   ],
+   "testing": "automated",
    "title": "Approvals, grants, checkout and offboarding"
   },
   "151.13": {

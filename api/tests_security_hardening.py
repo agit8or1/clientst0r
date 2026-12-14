@@ -118,10 +118,13 @@ class RestVaultRevealGateTests(TestCase):
         self.assertEqual(resp.status_code, 403)
         self.assertTrue(resp.json().get('requires_approval'))
 
+        from datetime import timedelta
         from django.utils import timezone
         VaultRevealRequest.objects.create(
             password=self.password, requester=self.owner, status='approved',
             decided_at=timezone.now(), justification='test',
+            # 151.12: bound to a channel and an end time
+            channel='api', expires_at=timezone.now() + timedelta(hours=1),
         )
         self.assertEqual(c.post(f'/api/passwords/{self.password.pk}/reveal/').status_code, 200)
         self.assertEqual(c.post(f'/api/passwords/{self.password.pk}/reveal/').status_code, 403)

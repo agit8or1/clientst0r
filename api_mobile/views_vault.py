@@ -336,7 +336,8 @@ def vault_detail_view(request, pk: int):
         secret_policy = decision.policy
         if secret_policy is not None and secret_policy.approval_required:
             from vault.permissions import _usable_approval
-            if _usable_approval(password, request.user) is None:
+            if _usable_approval(password, request.user, channel='mobile', action='edit_secret',
+                                policy=secret_policy) is None:
                 return _approval_refusal(request, password, 'edit_secret')
         try:
             password.set_password(secret)
@@ -359,7 +360,8 @@ def vault_detail_view(request, pk: int):
         with transaction.atomic():
             if rotated and secret_policy is not None and secret_policy.approval_required:
                 from vault.permissions import claim_approval
-                if not claim_approval(password, request.user, force=True):
+                if not claim_approval(password, request.user, force=True, channel='mobile', action='edit_secret',
+                                      policy=secret_policy):
                     transaction.set_rollback(True)
                     return _approval_refusal(request, password, 'edit_secret')
             password.save()

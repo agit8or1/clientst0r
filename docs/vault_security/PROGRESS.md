@@ -27,7 +27,7 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | 6 | Suspicious access detection | WP-03 state built (dev/v-wp03); WP-09 planned | WP-03, WP-09 | counters, incidents, suspensions, DoS-safe metrics (151.2) |
 | 7 | Emergency vault lockdown | planned | WP-03, WP-10 | |
 | 8 | Encrypt sensitive metadata | planned | WP-15 | |
-| 9 | Sharing and approvals | planned | WP-08 | |
+| 9 | Sharing and approvals | WP-08 built (dev/v-wp08), partial | WP-08 | bound approvals, two-person approval, grants, checkout, access review, offboarding (151.12); host-proof sharing is WP-13 |
 | 10 | Auditing and tamper detection | in progress | WP-11 | WP-11 built (dev/v-wp11, 151.8): root-file audit key, §10.2 fields, Integrity page, warnings, retention |
 | 11 | AI and integration security | planned | WP-16 | G-15 oracle is high severity: do early |
 | 12 | Vault Security dashboard | planned | WP-14 | |
@@ -92,3 +92,20 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   spec). Pending: extension master-password verification is still not required before reveal; mobile/extension
   clients and MySQL not exercised here.
 - 2026-12-13: WP-02a (151.4) on dev/v-wp02a: `vault/views.py` — one Global View lookup (`_lookup_password`) and `decide()` with channel `web` for detail (`view_metadata`; reach refusal stays 404), reveal (`reveal_password` / `reveal_license_key` / `reveal_secure_notes`, inline gate copy removed, `disclose(access=)`), TOTP (`totp_code`) and QR (`totp_seed`), create, edit (`edit_secret` when a secret field changes), delete, request reveal (`request_approval`, 20/h) and break-glass (`break_glass`, 10/h), approvals (`approve`, after the existing approver rules), breach check (`server_use`, `purpose='automated'`, plus the entry's approval requirement without spending it, durable audit before decrypt via `disclose`, 30/h; closes G-24); My Vault detail/edit/create/delete decided with the item and audited durably (no title or text in audit rows; decrypt after the row; closes G-30). `portal/views.py` list and reveal through `decide(channel='portal')` with `audit_denial` and `code` in refusals. Refusal page wording for lockdown / suspension / outage (`templates/vault/access_denied.html`). Deviations: breach check runs as `purpose='automated'` (not counted, no policy step-up/MFA; rule step-up and approval still apply) — the WP text asks for both "not counted" and approval; the portal org-admin sharing page is not routed (policy has no portal `share` action; WP-01 owns `vault/policy.py`); list pages keep `filter_by_org_perm` (no per-row decide). G-17 was already closed by 51.147 (`personal_scope`); `decide()` now also enforces it on every web path.
+- 2026-12-14: WP-08 (151.12) on dev/v-wp08: `vault/approvals.py` (bound requests, two-person decisions with a
+  write-first lock, single-use claim as one conditional UPDATE with the whole binding, grants, window approvals,
+  checkouts, sweep, revoke/offboarding/access review), `vault/models_approvals.py` (`VaultApprovalDecision`,
+  `VaultAccessGrant`, `VaultCheckout`), binding columns on `VaultRevealRequest`, vault 0028_approvals (legacy rows
+  bound to credential, requester, the credential's customer, channel/action `any`, `legacy_binding=True`; approved
+  rows without an end get decided_at + 60 min), core 0154 `vault_grant_sweep` task, `vault/views_access.py` + Access
+  card on the entry page, Vault Access / Access Review / Offboarding pages. `decide()`: request approval for
+  policy-required approval, `find_usable` for the approval step, checkout exclusivity (`checked_out`, 409),
+  single-admin self-approval only under the documented fallback (delay + reason + admin email). `disclose()` binds
+  the claim to its channel/action and spends an approval for TOTP codes (G-02; window approvals/grants are not spent).
+  `FACTOR_AVAILABLE` policy and two-person approval on; `lockout_problems` checks there are enough approvers.
+  Phase 111 offboarding also cancels approvals/grants/checkouts; rotation uses `accounts.CredentialRotationTask`
+  (WP-10's `VaultRotationTask` was not available; the coordinator can switch). Concurrency: 20 threads on a file
+  SQLite database (WAL, IMMEDIATE) claim one approval once. Deviations: migration numbers 0028/0154 (pre-assigned);
+  grants are standing pre-approvals and never add reach; approvals for the API/mobile/extension must be requested for
+  that channel (or `any`) — the request form offers it; existing test fixtures that create approvals directly now
+  name their binding. Pending: MySQL row locking on two-person decisions (`UPDATE` first, designed for it, not run).

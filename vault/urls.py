@@ -4,6 +4,7 @@ Vault URL configuration
 from django.urls import path
 from . import views, extension_views
 from . import views_classification
+from . import views_access
 
 app_name = 'vault'
 
@@ -38,6 +39,16 @@ urlpatterns = [
     path('<int:pk>/break-glass/', views.password_break_glass, name='password_break_glass'),
     path('reveal-requests/', views.vault_reveal_request_list, name='reveal_request_list'),
     path('reveal-requests/<int:pk>/decide/', views.vault_reveal_request_decide, name='reveal_request_decide'),
+    # Approvals, grants, checkouts, access review and offboarding (151.12).
+    path('reveal-requests/<int:pk>/cancel/', views_access.reveal_request_cancel, name='reveal_request_cancel'),
+    path('access/', views_access.access_overview, name='access_overview'),
+    path('<int:pk>/grants/new/', views_access.password_grant_create, name='password_grant_create'),
+    path('grants/<int:pk>/revoke/', views_access.grant_revoke, name='grant_revoke'),
+    path('<int:pk>/checkout/', views_access.password_checkout, name='password_checkout'),
+    path('checkouts/<int:pk>/check-in/', views_access.checkout_checkin, name='checkout_checkin'),
+    path('access/review/', views_access.access_review, name='access_review'),
+    path('access/offboarding/', views_access.offboarding_index, name='offboarding_index'),
+    path('access/offboarding/<int:user_id>/', views_access.offboarding_report, name='offboarding_report'),
     path('<int:pk>/test-breach/', views.password_test_breach, name='password_test_breach'),
     path('<int:pk>/otp/', views.generate_otp_api, name='generate_otp'),
     path('<int:pk>/qrcode/', views.password_qrcode, name='password_qrcode'),
