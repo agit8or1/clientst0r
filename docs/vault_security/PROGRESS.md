@@ -24,7 +24,7 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | 3 | Host-proof high security vault | planned | WP-12, WP-13 | priority; libsodium.js sumo 0.8.4 chosen |
 | 4 | Security classifications | WP-06 built (dev/v-wp06), partial | WP-06 | Critical not assignable until WP-02a/b reason prompts and WP-08 two-person approval |
 | 5 | Optional hardware security keys | planned | WP-07 | physical-key tests pending (no keys here) |
-| 6 | Suspicious access detection | WP-03 state built (dev/v-wp03); WP-09 planned | WP-03, WP-09 | counters, incidents, suspensions, DoS-safe metrics (151.2) |
+| 6 | Suspicious access detection | WP-03 state built (dev/v-wp03); WP-09 built (dev/v-wp09), partial | WP-03, WP-09 | rules in monitor mode by default; device step-up and extra monitors pending (151.13) |
 | 7 | Emergency vault lockdown | planned | WP-03, WP-10 | |
 | 8 | Encrypt sensitive metadata | planned | WP-15 | |
 | 9 | Sharing and approvals | planned | WP-08 | |
@@ -92,3 +92,42 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   spec). Pending: extension master-password verification is still not required before reveal; mobile/extension
   clients and MySQL not exercised here.
 - 2026-12-13: WP-02a (151.4) on dev/v-wp02a: `vault/views.py` — one Global View lookup (`_lookup_password`) and `decide()` with channel `web` for detail (`view_metadata`; reach refusal stays 404), reveal (`reveal_password` / `reveal_license_key` / `reveal_secure_notes`, inline gate copy removed, `disclose(access=)`), TOTP (`totp_code`) and QR (`totp_seed`), create, edit (`edit_secret` when a secret field changes), delete, request reveal (`request_approval`, 20/h) and break-glass (`break_glass`, 10/h), approvals (`approve`, after the existing approver rules), breach check (`server_use`, `purpose='automated'`, plus the entry's approval requirement without spending it, durable audit before decrypt via `disclose`, 30/h; closes G-24); My Vault detail/edit/create/delete decided with the item and audited durably (no title or text in audit rows; decrypt after the row; closes G-30). `portal/views.py` list and reveal through `decide(channel='portal')` with `audit_denial` and `code` in refusals. Refusal page wording for lockdown / suspension / outage (`templates/vault/access_denied.html`). Deviations: breach check runs as `purpose='automated'` (not counted, no policy step-up/MFA; rule step-up and approval still apply) — the WP text asks for both "not counted" and approval; the portal org-admin sharing page is not routed (policy has no portal `share` action; WP-01 owns `vault/policy.py`); list pages keep `filter_by_org_perm` (no per-row decide). G-17 was already closed by 51.147 (`personal_scope`); `decide()` now also enforces it on every web path.
+- 2026-12-14: WP-09 (151.13) on dev/v-wp09: `vault/detection.py` (rules, after-commit evaluation, dedupe by unique key
+  with continuation of the open incident, DoS-safe suspensions from the actor's own suspendable counters only),
+  `vault/notify.py` (push, e-mail for high/critical, customer-only webhooks, optional staff-only tickets; one bounded
+  background worker, synchronous with `VAULT_NOTIFY_ASYNC=False`), `vault/views_incidents.py` + templates
+  (incidents, detail with ack/note/resolve/reopen/lift, Detection settings with identity confirmation),
+  `vault/models_detection.py` (vault 0029_detection: `VaultDetectionRule` seeded in monitor mode,
+  `VaultDetectionSettings`, `VaultKnownDevice`), core 0153 (`vault_detection_prune` task). Hooks (additive):
+  `disclose()` counts inside its transaction (refuses with 503 when the counter cannot be written),
+  `audit_denial()` counts refusals against the attempting actor / source, `tech_access.protected.reauthenticate`
+  counts failed step-ups, break-glass opens an emergency incident; `policy_state.suspension_for_request` applies only
+  to disclosure actions (`SUSPENDED_ACTIONS`). Fix of the WP-06 finding: the "state written" mark now lives on the
+  connection (Django reuses one Atomic object per decorated function and across threads, so the block-identity
+  scope could serve a rolled-back snapshot); such reads are never cached and the per-request generation is not
+  memoised. Deviations: rule action is fixed per rule (not an editable column); `hp_unlock_failures` is
+  `unlock_failures` and also counts step-up failures (host-proof unlocks arrive with WP-12 via
+  `detection.record_unlock_failure`); unrecognised devices notify only (no step-up yet); lockdown webhook events are
+  left to WP-10, which can call `detection.emergency_access(kind='lockdown_recovery', ...)`. Pending: Customer 360
+  count, security_alerts mirror, digest, MySQL.
+- 2026-12-14 (continued after the first WP-09 session crashed before committing): finished the pending parts.
+  `vault/notify.py`: one-way `security_alerts` mirror of high/critical incidents while `security_alerts_enabled` is on
+  (one `SecurityIncident` per vault incident, found again by `asset_hint='vault-incident-<id>'`; customer-scoped under
+  the customer, install-wide under `VaultDetectionSettings.ticket_organization` or not mirrored; title, rule, severity
+  and link only — the summary is not copied because install-wide summaries can name other customers; resolved when
+  the vault incident is resolved, reopen is not mirrored); digest of repeat occurrences (`send_digest`, at most one per
+  15 minutes across workers via a compare-and-swap UPDATE on the new `VaultDetectionSettings.last_digest_at`, added to
+  the still-uncommitted vault 0029; push to each security admin with only the incidents they may act on, e-mail when
+  one is high/critical); repeats queue a check (spaced 30 s per process) and the `vault_detection_prune` task, now every
+  15 minutes, sends whatever is left. Customer 360: `vault.detection.customer_open_incidents` + a strip in the
+  Security section (`customer360/security_profile.py`, `_section_security.html`) for users holding
+  `vault_security_view` at that customer; the section also shows when only incidents exist. Deviation: the count sits
+  in the existing Security section instead of a new tab. Pending: device step-up, rapid-copy / privilege / policy /
+  key-change monitors, MySQL.
+  Also changed in this session: the "state written" mark (`vault/generation.py`) now records the open savepoint ids
+  and applies only while they match (a rolled-back savepoint drops it), so a test or request transaction that
+  changed state earlier no longer disables snapshot caching for the rest of the transaction (it broke
+  `tests_security_state` one-query test); an outer transaction that rolled back keeps the mark until the connection
+  is seen outside a transaction (never caching is the safe side). `SUSPENDED_ACTIONS` also holds `approve` and
+  `share` (a suspended account cannot let someone else disclose; WP-02a's `test_suspended_approver_cannot_approve`).
+  Tests: 273 across vault/customer360/core targeted modules pass (1 skip: service desk lookups not seeded).

@@ -78,6 +78,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_vault_keystore())
     warnings.extend(_warnings_from_vault_envelope())
     warnings.extend(_warnings_from_vault_api_read_scope())
+    warnings.extend(_warnings_from_vault_security())
 
     # Filter by min severity, then sort.
     filtered = [w for w in warnings if SEVERITY_RANK.get(w['severity'], 9) <= threshold]
@@ -570,6 +571,16 @@ def _warnings_from_vault_api_read_scope():
     secrets (roadmap 151.5)."""
     try:
         from vault.channel_access import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_vault_security():
+    """Open high / critical vault security incidents and active disclosure
+    suspensions (roadmap 151.13)."""
+    try:
+        from vault.detection import system_warnings
         return system_warnings()
     except Exception:
         return []

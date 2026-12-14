@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Security Incidents - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-user-shield"></i> Vault security incidents</h1>
+        <p class="ui-page-sub text-muted mb-0">Suspicious vault access found by the detection rules. Incidents never contain credential values.</p>
+    </div>
+    {% if can_view_detection %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:security_detection' %}"><i class="fas fa-sliders"></i> Detection rules</a>{% endif %}
+</div>
+
+{% if counts %}
+<div class="d-flex flex-wrap gap-2 mb-3 small">
+    <span class="ui-badge ui-badge--neutral">{{ counts.open }} open or acknowledged</span>
+    {% if counts.open_high %}<span class="ui-badge ui-badge--danger">{{ counts.open_high }} high or critical open</span>{% endif %}
+    {% if counts.suspensions %}<span class="ui-badge ui-badge--warn">{{ counts.suspensions }} active suspension{{ counts.suspensions|pluralize }}</span>{% endif %}
+</div>
+{% endif %}
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+    <div>
+        <label class="small text-muted d-block" for="f-status">Status</label>
+        <select id="f-status" name="status" class="form-select form-select-sm">
+            <option value="">All</option>
+            <option value="active" {% if status == 'active' %}selected{% endif %}>Open or acknowledged</option>
+            {% for v, l in status_choices %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="small text-muted d-block" for="f-severity">Severity</label>
+        <select id="f-severity" name="severity" class="form-select form-select-sm">
+            <option value="">All</option>
+            {% for v, l in severity_choices %}<option value="{{ v }}" {% if severity == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="small text-muted d-block" for="f-org">Scope</label>
+        <select id="f-org" name="org" class="form-select form-select-sm">
+            <option value="">All</option>
+            <option value="install" {% if org_filter == 'install' %}selected{% endif %}>Install-wide</option>
+            {% for o in orgs %}<option value="{{ o.pk }}" {% if org_filter == o.pk|stringformat:"s" %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <button class="btn btn-sm btn-secondary">Filter</button>
+</form>
+
+<div class="ui-table-wrap card mb-3">
+    <table class="table table-sm mb-0 align-middle">
+        <thead><tr>
+            <th scope="col">#</th><th scope="col">Severity</th><th scope="col">Rule</th><th scope="col">Actor</th>
+            <th scope="col">Scope</th><th scope="col">Last seen</th><th scope="col">Count</th><th scope="col">Status</th>
+        </tr></thead>
+        <tbody>
+        {% for row in rows %}{% with i=row.incident %}
+            <tr>
+                <td><a href="{% url 'vault:security_incident_detail' i.pk %}">{{ i.pk }}</a></td>
+                <td>{% include "vault/security/_severity.html" with sev=i.severity label=i.get_severity_display %}</td>
+                <td><a href="{% url 'vault:security_incident_detail' i.pk %}">{{ row.rule }}</a></td>
+                <td>{{ row.actor|default:"—" }}</td>
+                <td>{% if i.organization_id %}{{ i.organization.name }}{% else %}<span class="text-muted">Install-wide</span>{% endif %}</td>
+                <td class="text-nowrap">{{ i.last_seen|date:"Y-m-d H:i" }}</td>
+                <td>{{ i.occurrences }}</td>
+                <td>{{ i.get_status_display }}</td>
+            </tr>
+        {% endwith %}{% empty %}
+            <tr><td colspan="8" class="text-muted">No incidents match.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if page.has_other_pages %}
+<nav class="d-flex gap-2 small">
+    {% if page.has_previous %}<a href="?status={{ status }}&amp;severity={{ severity }}&amp;org={{ org_filter }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    <span class="text-muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?status={{ status }}&amp;severity={{ severity }}&amp;org={{ org_filter }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

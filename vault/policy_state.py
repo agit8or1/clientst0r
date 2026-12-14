@@ -34,7 +34,7 @@ covers 'extension'; 'mobile' covers 'mobile'.
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
 from typing import FrozenSet, Optional, Tuple
 
 from django.db import DEFAULT_DB_ALIAS
@@ -99,7 +99,6 @@ class _Snapshot:
     generation: int
     lockdowns: Tuple[LockdownInfo, ...]
     suspensions: Tuple[SuspensionInfo, ...]
-    scope: object = field(default=None, compare=False, repr=False)  # open transaction block, or None
 
 
 _lock = threading.Lock()
@@ -134,47 +133,36 @@ def _load(generation, alias) -> _Snapshot:
     return _Snapshot(generation, lockdowns, suspensions)
 
 
-def _scope_open(snap, alias) -> bool:
-    """A snapshot read after this transaction changed vault state is valid only while the
-    transaction block it was read in is still open (the object itself, not an equal one)."""
-    scope = getattr(snap, 'scope', None)
-    if scope is None:
-        return True
-    from django.db import connections
-    return any(block is scope for block in connections[alias].atomic_blocks)
-
-
 def snapshot(request=None, *, fresh=False, using=None) -> _Snapshot:
     """The active lockdowns and suspensions for the current generation.
 
     The generation is read first and the rows after it, so a snapshot is
     never filed under a newer generation than the rows it holds (a change
-    committed in between is caught by the next request's re-read)."""
+    committed in between is caught by the next request's re-read).
+
+    Inside a transaction that changed vault security state the rows (and the
+    generation) may never commit: if it rolls back, a later committed change
+    can reuse the same generation number. Such a read is returned to the
+    caller but never cached (151.13 fix: the earlier version tied it to the
+    transaction block object, which Django reuses across calls and threads)."""
+    from .generation import state_written_in_open_transaction
     alias = using or DEFAULT_DB_ALIAS
-    generation = current_generation(request, fresh=fresh, using=using)
-    cached = _snapshots.get(alias)
-    if cached is not None and cached.generation == generation and _scope_open(cached, alias):
-        return cached
+    uncommitted = state_written_in_open_transaction(alias)
+    generation = current_generation(request, fresh=fresh or uncommitted, using=using)
+    if not uncommitted:
+        cached = _snapshots.get(alias)
+        if cached is not None and cached.generation == generation:
+            return cached
     try:
         snap = _load(generation, alias)
     except Exception as exc:
         raise PolicyStateUnavailable(exc.__class__.__name__) from exc
-    def _store():
-        with _lock:
-            current = _snapshots.get(alias)
-            if current is None or current.generation <= generation:
-                _snapshots[alias] = snap
-
-    # A transaction that changed vault security state may read rows that never commit: if it
-    # rolls back, a later committed change can reuse the same generation number and this
-    # snapshot would be served as current. Such a snapshot is tied to the innermost open
-    # transaction block and dropped as soon as that block ends (committed or rolled back).
-    from django.db import connections
-
-    from .generation import state_written_in_open_transaction
-    if state_written_in_open_transaction(alias):
-        snap = replace(snap, scope=connections[alias].atomic_blocks[-1])
-    _store()
+    if uncommitted:
+        return snap
+    with _lock:
+        current = _snapshots.get(alias)
+        if current is None or current.generation <= generation:
+            _snapshots[alias] = snap
     return snap
 
 
@@ -278,9 +266,20 @@ def lockdowns_for_request(req):
                                 channel=getattr(req, 'channel', None), request=getattr(req, 'request', None))
 
 
+# 151.13: a detection suspension blocks disclosures, and the actions that let someone
+# else disclose (approving a reveal request, sharing); listing, metadata, sign-in,
+# approval requests and edits keep working (ARCHITECTURE section 6.3).
+SUSPENDED_ACTIONS = frozenset({
+    'reveal_password', 'reveal_license_key', 'reveal_secure_notes', 'totp_code', 'totp_seed', 'copy',
+    'export', 'bulk_sync', 'break_glass', 'server_use', 'hp_fetch', 'approve', 'share',
+})
+
+
 def suspension_for_request(req):
     user = getattr(req, 'user', None)
     if user is None:
+        return None
+    if getattr(req, 'action', None) not in SUSPENDED_ACTIONS:
         return None
     return active_suspension(user, channel=getattr(req, 'channel', None), request=getattr(req, 'request', None))
 

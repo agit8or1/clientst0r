@@ -1,0 +1,2 @@
+{# Severity badge for a vault security incident (151.13). #}
+<span class="ui-badge {% if sev == 'critical' or sev == 'high' %}ui-badge--danger{% elif sev == 'medium' %}ui-badge--warn{% else %}ui-badge--neutral{% endif %}">{{ label }}</span>

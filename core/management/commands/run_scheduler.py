@@ -120,6 +120,8 @@ COMMAND_TASKS = {
     'ti_alerts': ('threat_intel_alerts', []),
     'ti_briefings': ('threat_intel_briefings', []),
     'ti_retention': ('threat_intel_retention', []),
+    # 151.13: vault detection counter cleanup.
+    'vault_detection_prune': ('vault_detection_prune', []),
 }
 
 

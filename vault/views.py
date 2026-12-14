@@ -586,6 +586,9 @@ def password_break_glass(request, pk):
     except AuditUnavailable:
         return unavailable_response(request)
     _notify_admins_of_break_glass(req)
+    # 151.13: emergency access is always a security incident with an immediate notification.
+    from .detection import emergency_access
+    emergency_access(user=request.user, kind='break_glass', password=password, reference=f'reveal:{req.pk}')
     return JsonResponse({'ok': True, 'request_id': req.pk,
                          'status': req.status, 'is_break_glass': True})
 

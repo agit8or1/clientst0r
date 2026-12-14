@@ -61,6 +61,9 @@ SUPPORTED_EVENTS = frozenset({
     # label and the names of the changed fields; never field values.
     'customer360.record.created', 'customer360.record.updated', 'customer360.record.deleted',
     'customer360.record.restored',
+    # Vault security incidents (vault.notify, 151.13): customer-scoped incidents only,
+    # ids, rule and severity; install-wide incidents never reach customer webhooks.
+    'vault.incident.opened', 'vault.incident.resolved',
 })
 
 

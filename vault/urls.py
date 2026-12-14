@@ -4,6 +4,7 @@ Vault URL configuration
 from django.urls import path
 from . import views, extension_views
 from . import views_classification
+from . import views_incidents
 
 app_name = 'vault'
 
@@ -63,4 +64,9 @@ urlpatterns = [
     path('classifications/', views_classification.classification_policy, name='classification_policy'),
     path('<int:pk>/classification/', views_classification.password_classification,
          name='password_classification'),
+    # Suspicious access detection: incidents and rules (151.13)
+    path('security/incidents/', views_incidents.incident_list, name='security_incidents'),
+    path('security/incidents/<int:pk>/', views_incidents.incident_detail, name='security_incident_detail'),
+    path('security/incidents/<int:pk>/action/', views_incidents.incident_action, name='security_incident_action'),
+    path('security/detection/', views_incidents.detection_settings, name='security_detection'),
 ]

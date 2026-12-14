@@ -270,6 +270,7 @@ def disclose(request, password, *, description, channel, field='password',
             record_disclosure(request, password, action=action, description=description,
                               channel=channel, field=field, extra=extra, object_type=object_type,
                               access=access, decision=decision)
+            _count_for_detection(request, password, access, channel, field, action)
             if reveal is None:
                 return None
             try:
@@ -280,6 +281,19 @@ def disclose(request, password, *, description, channel, field='password',
                 raise DisclosureReadError(type(exc).__name__, exc) from None
     except ApprovalAlreadyUsed as exc:
         raise ApprovalAlreadyUsedError(exc.detail) from exc
+
+
+def _count_for_detection(request, password, access, channel, field, action):
+    """151.13: count the disclosure for suspicious-access detection in this
+    transaction (rules are evaluated after commit). A disclosure that cannot
+    be counted is not made: raises DisclosureAuditError (fail closed)."""
+    from .detection import record_disclosure as count_disclosure
+    try:
+        count_disclosure(request, password, access=access, channel=channel, field=field, action=action)
+    except Exception as exc:
+        degraded_logger.error('Credential disclosure refused: access counter could not be written '
+                              '(entry %s, channel %s, %s)', password.pk, channel, type(exc).__name__)
+        raise DisclosureAuditError(AUDIT_UNAVAILABLE_MESSAGE) from exc
 
 
 # --- step-up (fresh re-authentication) ---------------------------------------

@@ -556,6 +556,13 @@ def audit_denial(req: AccessRequest, decision: Decision):
     if decision.allowed:
         return None
     try:
+        # 151.13: counted for detection against whoever made the request
+        # (never the credential's owner); before the audit rate limit.
+        from .detection import record_denied
+        record_denied(req, decision)
+    except Exception:  # noqa: BLE001 - counting never turns a refusal into an error
+        logger.warning('Could not count a refused vault action')
+    try:
         from django.core.cache import cache
         user = req.user
         credential = req.credential
