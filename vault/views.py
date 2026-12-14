@@ -1011,7 +1011,10 @@ def _password_for_change(request, pk, permission):
 
 
 # The vault.policy action of each change permission (151.4).
-CHANGE_ACTIONS = {'vault_edit': 'edit', 'vault_delete': 'delete'}
+# 'vault_view': the classification page (151.7) loads an entry through this
+# helper to show and change its classification; seeing it is view_metadata
+# (changing it is checked again with vault_edit / vault_admin in that view).
+CHANGE_ACTIONS = {'vault_edit': 'edit', 'vault_delete': 'delete', 'vault_view': 'view_metadata'}
 # Form fields that set or clear a stored secret: a change to any of them is an
 # `edit_secret` (classification MFA applies), not a metadata `edit`.
 SECRET_FORM_FIELDS = frozenset({'plaintext_password', 'plaintext_otp_secret', 'generate_new_secret',

@@ -274,7 +274,11 @@ def _overrides_from_post(post):
 @sensitive_post_parameters('confirm_password', 'confirm_otp')
 @audited_change('vault_classification_change')
 def password_classification(request, pk):
-    password, org = _credential_for(request, pk, 'vault_view')
+    from .views import VaultChangeRefused, _change_refused
+    try:
+        password, org = _credential_for(request, pk, 'vault_view')
+    except VaultChangeRefused as refused:   # 151.4 decision: lockdown, suspension, policy unavailable
+        return _change_refused(request, refused)
     from .permissions import can_access_password
     can_edit = password.is_personal or can_access_password(request.user, password, 'vault_edit')
     may_lower = _may_lower(request.user, password)

@@ -321,6 +321,8 @@ class LockdownSuspensionWordingTests(_Fixtures):
         self.assertContains(detail, 'Vault locked down', status_code=423)
         self.assertEqual(self.c.post(reverse('vault:password_delete', args=[self.entry.pk])).status_code, 423)
         self.assertTrue(Password.objects.filter(pk=self.entry.pk).exists())
+        # The classification page (151.7) loads the entry through the same decision.
+        self.assertEqual(self.c.get(reverse('vault:password_classification', args=[self.entry.pk])).status_code, 423)
         bg = self.c.post(reverse('vault:password_break_glass', args=[self.gated.pk]),
                          {'justification': 'x' * 40})
         self.assertEqual(bg.status_code, 423)
