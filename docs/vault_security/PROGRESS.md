@@ -28,6 +28,7 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | 5 | Optional hardware security keys | planned | WP-07 | physical-key tests pending (no keys here) |
 | 6 | Suspicious access detection | WP-03 state built (dev/v-wp03); WP-09 built (dev/v-wp09), partial | WP-03, WP-09 | rules in monitor mode by default; device step-up and extra monitors pending (151.13) |
 | 7 | Emergency vault lockdown | planned | WP-03, WP-10 | |
+| 7 | Emergency vault lockdown | WP-10 built (dev/v-wp10), partial | WP-03, WP-10 | [LOCKDOWN.md](LOCKDOWN.md); console-only recovery |
 | 8 | Encrypt sensitive metadata | planned | WP-15 | |
 | 9 | Sharing and approvals | WP-08 built (dev/v-wp08), partial | WP-08 | bound approvals, two-person approval, grants, checkout, access review, offboarding (151.12); host-proof sharing is WP-13 |
 | 10 | Auditing and tamper detection | in progress | WP-11 | WP-11 built (dev/v-wp11, 151.8): root-file audit key, §10.2 fields, Integrity page, warnings, retention |
@@ -169,3 +170,25 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   is seen outside a transaction (never caching is the safe side). `SUSPENDED_ACTIONS` also holds `approve` and
   `share` (a suspended account cannot let someone else disclose; WP-02a's `test_suspended_approver_cannot_approve`).
   Tests: 273 across vault/customer360/core targeted modules pass (1 skip: service desk lookups not seeded).
+- 2026-12-14: WP-10 (151.14) on dev/v-wp10 (resumed after the first session crashed before committing; its design
+  kept): `vault/lockdown.py` (activate / recover / review list / rotation tasks / notify / session stamps),
+  `vault/models_lockdown.py` + vault 0030 (`VaultLockdownRecoveryCode` Argon2id hash, `VaultRotationTask`; depends on
+  0026_merge_vault_wave2), `vault/views_lockdown.py` + `templates/vault/security/` (Vault → Emergency Lockdown,
+  detail with review list and rotation tasks, recovery-code page shown once), `manage.py vault_lockdown`
+  (status, activate, recover, review, recovery-code), `user_logged_in` stamps the vault session generation
+  (`vault/apps.py`), `policy_state.lockdowns_for_request` refuses a session whose stamp was ended, nav tab, operator
+  doc [LOCKDOWN.md](LOCKDOWN.md). Deviations: migration 0030 (WORKPACKAGES says 0029, taken by WP-09); the recovery
+  code hash lives in its own single-row table, not a `VaultSecuritySettings` field (that model is unreleased, and the
+  release migration check refuses AddField on it); recovery is console-only for every scope (the optional UI recovery
+  of narrow scopes in ARCHITECTURE §7.4 is not built); `recover()` and the command refuse to run inside the web server
+  (`keystore.refuse_outside_console`); credential/classification/channel scopes end the sessions of users who
+  disclosed in scope in the 30-day window, not of every user. `/vault/hp/state/` (`views_lockdown.hostproof_state`)
+  is a stub answering locked/unlocked for install/user lockdowns and ended stamps; WP-12 owns the final endpoint
+  (URL name `vault:hostproof_state`; move or replace it at merge). For the coordinator: when WP-09 merges, wire
+  `vault.lockdown.report_emergency_access()` (a no-op hook called on commit after every recovery, tested) to
+  `detection.emergency_access(kind='lockdown_recovery', ...)`; WP-17 should generate the recovery code in the
+  wizard; WP-14 reads `VaultRotationTask` for the dashboard. Fix outside the package (additive, WP-01's file):
+  `vault/disclosure.py` `_decide_in_transaction` re-reads the request-memoized policy generation inside the
+  disclosure transaction; before, a view that had decided earlier in the request (detail lookup) decided again on the
+  pre-transaction generation, and the multi-process race test caught a reveal committed after the lockdown commit.
+  Pending: MySQL; real SMTP delivery.

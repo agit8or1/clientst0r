@@ -1262,3 +1262,5 @@ from .models_approvals import VaultAccessGrant, VaultApprovalDecision, VaultChec
 from .models_rotation import VaultKeyRotationJob, VaultLegacyCiphertext  # noqa: E402,F401
 # Suspicious access detection rules, settings and known devices (roadmap 151.13).
 from .models_detection import VaultDetectionRule, VaultDetectionSettings, VaultKnownDevice  # noqa: E402,F401
+# Emergency lockdown recovery code and rotation workflow (roadmap 151.14).
+from .models_lockdown import VaultLockdownRecoveryCode, VaultRotationTask  # noqa: E402,F401

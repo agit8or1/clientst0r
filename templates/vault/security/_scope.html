@@ -1,0 +1,1 @@
+{{ lockdown.get_scope_display }}{% if lockdown.scope == 'customer' %}: {{ lockdown.organization.name|default:lockdown.organization_id }}{% elif lockdown.scope == 'user' %}: {{ lockdown.target_user.username|default:lockdown.target_user_id }}{% elif lockdown.scope == 'classification' %}: {{ lockdown.classification }}{% endif %}

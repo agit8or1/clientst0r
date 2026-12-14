@@ -259,6 +259,16 @@ def _check_vault_classifications(u, ctx):
     return can_view_vault_security(u, None) or (org is not None and can_view_vault_security(u, org))
 
 
+def _check_vault_lockdown(u, ctx):
+    """vault.views_lockdown.lockdown_overview: vault_security_view (or _admin)
+    install-wide or at any customer (151.14)."""
+    from vault.policy_state import can_view_vault_security
+    if can_view_vault_security(u, None):
+        return True
+    org = _current_org(ctx)
+    return org is not None and can_view_vault_security(u, org)
+
+
 def _check_vault_access_review(u, ctx):
     """vault.views_access.access_review: vault_security_view (or _admin) at
     any customer (151.12)."""
@@ -280,6 +290,8 @@ def _check_vault_key_rotation(u, ctx):
     install-wide (151.10)."""
     from vault.policy_state import can_view_vault_security
     return can_view_vault_security(u, None)
+
+
 def _check_vault_incidents(u, ctx):
     """vault.views_incidents.incident_list: vault_security_view (or _admin)
     install-wide or at any customer (151.13)."""
@@ -950,6 +962,8 @@ SECTIONS = (
         Tab(_('Vault Security Incidents'), 'vault:security_incidents', 'fa-user-shield',
             gate=_view_check(_check_vault_incidents),
             also=('vault:security_incident_detail', 'vault:security_detection')),
+        Tab(_('Emergency Lockdown'), 'vault:lockdown_overview', 'fa-lock',
+            gate=_view_check(_check_vault_lockdown), also=('vault:lockdown_detail',)),
     )),
     Section('vault_personal', 'vault', _('My Vault'), tabs=(
         Tab(_('My Vault'), 'vault:personal_vault_list', 'fa-sticky-note'),

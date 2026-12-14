@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Lockdown Recovery Code - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head mb-3">
+    <h1 class="ui-page-title h3 mb-0"><i class="fas fa-key"></i> Lockdown recovery code</h1>
+    <p class="ui-page-sub text-muted mb-0">Shown once. Only a hash is stored; nobody can show it again.</p>
+</div>
+<div class="card mb-3">
+    <div class="card-body">
+        <p class="mb-2">Write this code down and keep it offline, away from this server. Recovering an emergency lockdown needs the server console <strong>and</strong> this code.</p>
+        <p class="h4 font-monospace text-break user-select-all mb-3" aria-label="Recovery code">{{ code }}</p>
+        <p class="small text-muted mb-0">Any earlier recovery code no longer works.</p>
+    </div>
+</div>
+<a class="btn btn-primary btn-sm" href="{% url 'vault:lockdown_overview' %}">I have stored the code</a>
+{% endblock %}

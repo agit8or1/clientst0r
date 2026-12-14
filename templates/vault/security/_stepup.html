@@ -1,0 +1,12 @@
+{# Identity confirmation for lockdown actions (151.14): within the last minute. #}
+<div class="row g-2 mt-1">
+    <div class="col-sm-6">
+        <label class="form-label small mb-1" for="{{ prefix }}confirm_password">Your password</label>
+        <input type="password" class="form-control form-control-sm" id="{{ prefix }}confirm_password" name="confirm_password" autocomplete="current-password">
+    </div>
+    <div class="col-sm-6">
+        <label class="form-label small mb-1" for="{{ prefix }}confirm_otp">Authenticator code (if enrolled)</label>
+        <input type="text" class="form-control form-control-sm" id="{{ prefix }}confirm_otp" name="confirm_otp" inputmode="numeric" autocomplete="one-time-code">
+    </div>
+    <div class="col-12"><small class="text-muted">Not needed if you confirmed your identity in the last {{ step_up_seconds }} seconds.</small></div>
+</div>

@@ -7,6 +7,7 @@ from . import views_classification
 from . import views_access
 from . import views_keys
 from . import views_incidents
+from . import views_lockdown
 
 app_name = 'vault'
 
@@ -83,4 +84,14 @@ urlpatterns = [
     path('security/incidents/<int:pk>/', views_incidents.incident_detail, name='security_incident_detail'),
     path('security/incidents/<int:pk>/action/', views_incidents.incident_action, name='security_incident_action'),
     path('security/detection/', views_incidents.detection_settings, name='security_detection'),
+
+    # Emergency lockdown (151.14). Recovery is console-only (manage.py vault_lockdown recover).
+    path('lockdown/', views_lockdown.lockdown_overview, name='lockdown_overview'),
+    path('lockdown/activate/', views_lockdown.lockdown_activate, name='lockdown_activate'),
+    path('lockdown/recovery-code/', views_lockdown.recovery_code, name='lockdown_recovery_code'),
+    path('lockdown/<int:pk>/', views_lockdown.lockdown_detail, name='lockdown_detail'),
+    path('lockdown/<int:pk>/review/', views_lockdown.lockdown_review_rebuild, name='lockdown_review_rebuild'),
+    path('lockdown/tasks/<int:pk>/', views_lockdown.rotation_task_update, name='rotation_task_update'),
+    # Host-proof unlock state (stub, 151.14; WP-12 / 151.16 owns the final endpoint).
+    path('hp/state/', views_lockdown.hostproof_state, name='hostproof_state'),
 ]

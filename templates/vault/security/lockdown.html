@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Emergency Lockdown - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head mb-3">
+    <h1 class="ui-page-title h3 mb-0"><i class="fas fa-lock"></i> Emergency vault lockdown</h1>
+    <p class="ui-page-sub text-muted mb-0">Stop vault access at once — on every worker and every channel — for the whole install, a customer, a user, selected credentials, a classification, the API, the browser extension or the mobile app.</p>
+</div>
+
+{% if active %}
+<div class="alert alert-danger" role="alert">
+    <strong>{{ active|length }} lockdown{{ active|length|pluralize }} active.</strong> Matching vault access is refused until recovered on the server console.
+</div>
+{% endif %}
+
+<div class="ui-table-wrap card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Active lockdowns</span></div>
+    {% if active %}
+    <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th scope="col">#</th><th scope="col">Scope</th><th scope="col">Activated</th><th scope="col">By</th><th scope="col">Reason</th></tr></thead>
+        <tbody>
+        {% for lockdown in active %}
+            <tr>
+                <td><a href="{% url 'vault:lockdown_detail' lockdown.pk %}">{{ lockdown.pk }}</a></td>
+                <td>{% include "vault/security/_scope.html" %}</td>
+                <td>{{ lockdown.activated_at|date:"Y-m-d H:i" }}</td>
+                <td>{{ lockdown.activated_by.username|default:"server console" }}</td>
+                <td class="text-break">{{ lockdown.reason|truncatechars:120 }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="card-body small text-muted mb-0">No lockdown is active.</p>
+    {% endif %}
+</div>
+
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">How recovery works</span></div>
+    <div class="card-body small">
+        <p class="mb-2">A lockdown is lifted <strong>only on the server console</strong>, with the lockdown recovery code. There is no button for it here and no other way to lift it:</p>
+        <pre class="mb-2"><code>python manage.py vault_lockdown status
+python manage.py vault_lockdown recover --id &lt;N&gt; --confirm-recovery</code></pre>
+        <p class="mb-2">The command asks for the recovery code without echoing it. Recovery never restores revoked extension tokens, cancelled or expired approvals, or ended sessions: the affected users sign in again and re-pair their browser extensions.</p>
+        <p class="mb-0">Activation revokes matching browser-extension tokens, cancels pending reveal requests, expires unused approvals, ends vault sessions in scope, opens a critical security incident, notifies security administrators and builds a review list of credentials disclosed in the 30 days before. API keys and mobile app sign-ins are kept (they serve other functions), but every vault action through them is refused. Anything already disclosed, copied, synced to clients or cached cannot be recalled — rotate those credentials at their source.</p>
+    </div>
+</div>
+
+{% if install_admin %}
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Recovery code</span></div>
+    <form method="post" action="{% url 'vault:lockdown_recovery_code' %}" class="card-body">
+        {% csrf_token %}
+        {% if code_configured %}
+        <p class="small mb-2">A recovery code is set ({{ code_row.get_set_via_display|lower }}, {{ code_row.set_at|date:"Y-m-d H:i" }}{% if code_row.set_by %}, by {{ code_row.set_by.username }}{% endif %}). Only its hash is stored.</p>
+        {% else %}
+        <p class="small mb-2"><span class="ui-badge ui-badge--warn">Not set</span> A lockdown cannot be activated until a recovery code exists. The code is shown once; keep it offline, away from this server.</p>
+        {% endif %}
+        {% if any_active %}
+        <p class="small text-muted mb-0">The recovery code cannot be changed here while a lockdown is active.</p>
+        {% else %}
+        {% if code_configured %}
+        <label class="form-label small mb-1" for="current_code">Current recovery code (needed to replace it; a lost code can be replaced on the server console)</label>
+        <input type="password" class="form-control form-control-sm mb-2" id="current_code" name="current_code" autocomplete="off">
+        {% endif %}
+        <label class="form-label small mb-1" for="rc-confirm_text">Type <code>{{ recovery_code_confirm }}</code></label>
+        <input type="text" class="form-control form-control-sm mb-2" id="rc-confirm_text" name="confirm_text" autocomplete="off">
+        {% include "vault/security/_stepup.html" with prefix="rc-" %}
+        <div class="ui-actions mt-3"><button type="submit" class="btn btn-outline-secondary btn-sm">{% if code_configured %}Replace{% else %}Generate{% endif %} recovery code</button></div>
+        {% endif %}
+    </form>
+</div>
+{% endif %}
+
+{% if can_activate %}
+<div class="card mb-3 border-danger">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Activate a lockdown</span></div>
+    {% if not code_configured %}
+    <p class="card-body small mb-0">Set the recovery code first{% if not install_admin %} (an install-wide vault security administrator sets it){% endif %}.</p>
+    {% else %}
+    <form method="post" action="{% url 'vault:lockdown_activate' %}" class="card-body">
+        {% csrf_token %}
+        <div class="row g-2">
+            <div class="col-sm-6">
+                <label class="form-label small mb-1" for="ld-scope">Scope</label>
+                <select class="form-select form-select-sm" id="ld-scope" name="scope" required>
+                    {% for key, label in scopes %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label small mb-1" for="ld-organization">Customer <span class="text-muted">(scope "One customer")</span></label>
+                <select class="form-select form-select-sm" id="ld-organization" name="organization">
+                    <option value="">—</option>
+                    {% for o in admin_orgs %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}
+                </select>
+            </div>
+            {% if install_admin %}
+            <div class="col-sm-6">
+                <label class="form-label small mb-1" for="ld-user">User <span class="text-muted">(scope "One user")</span></label>
+                <select class="form-select form-select-sm" id="ld-user" name="target_user">
+                    <option value="">—</option>
+                    {% for u in users %}<option value="{{ u.pk }}">{{ u.username }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label small mb-1" for="ld-classification">Classification <span class="text-muted">(scope "One classification")</span></label>
+                <select class="form-select form-select-sm" id="ld-classification" name="classification">
+                    <option value="">—</option>
+                    {% for key, label in classifications %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="col-12">
+                <label class="form-label small mb-1" for="ld-password_ids">Credential IDs <span class="text-muted">(scope "Selected credentials", comma-separated)</span></label>
+                <input type="text" class="form-control form-control-sm" id="ld-password_ids" name="password_ids" value="{{ prefill_credentials }}" inputmode="numeric" autocomplete="off">
+            </div>
+            <div class="col-12">
+                <label class="form-label small mb-1" for="ld-reason">Reason (at least 10 characters, no secrets)</label>
+                <textarea class="form-control form-control-sm" id="ld-reason" name="reason" rows="2" required minlength="10"></textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label small mb-1" for="ld-confirm_text">Type <code>LOCK</code> followed by the scope key, for example <code>LOCK install</code>, <code>LOCK customer</code>, <code>LOCK credentials</code></label>
+                <input type="text" class="form-control form-control-sm" id="ld-confirm_text" name="confirm_text" autocomplete="off" required>
+            </div>
+        </div>
+        {% include "vault/security/_stepup.html" with prefix="ld-" %}
+        <div class="ui-actions mt-3"><button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-lock"></i> Activate lockdown</button></div>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if past %}
+<div class="ui-table-wrap card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Recovered lockdowns</span></div>
+    <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th scope="col">#</th><th scope="col">Scope</th><th scope="col">Activated</th><th scope="col">Recovered</th></tr></thead>
+        <tbody>
+        {% for lockdown in past %}
+            <tr>
+                <td><a href="{% url 'vault:lockdown_detail' lockdown.pk %}">{{ lockdown.pk }}</a></td>
+                <td>{% include "vault/security/_scope.html" %}</td>
+                <td>{{ lockdown.activated_at|date:"Y-m-d H:i" }}</td>
+                <td>{{ lockdown.recovered_at|date:"Y-m-d H:i" }} ({{ lockdown.get_recovery_method_display|lower }})</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}
