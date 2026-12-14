@@ -1552,6 +1552,8 @@ class ScheduledTask(models.Model):
         # Roadmap 151.10: advances vault key rotation / re-encryption jobs that an
         # administrator started (vault.crypto.jobs). Does nothing when none is running.
         ('vault_rotation_tick', 'Vault Key Rotation Jobs'),
+        # 151.13: suspicious vault access detection counters older than a day.
+        ('vault_detection_prune', 'Vault Detection Counter Cleanup'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2500,6 +2502,13 @@ class ScheduledTask(models.Model):
             'interval_minutes': 1,
             'enabled': True,
         },
+        {
+            'task_type': 'vault_detection_prune',
+            'description': 'Delete vault access detection counters older than a day and send the digest of '
+                           'repeated incidents (incidents and suspensions are kept)',
+            'interval_minutes': 15,
+            'enabled': True,
+        },
     ]
 
 
@@ -3230,6 +3239,9 @@ class Webhook(models.Model):
         ('customer360.record.updated', 'Customer 360 Record Updated'),
         ('customer360.record.deleted', 'Customer 360 Record Deleted'),
         ('customer360.record.restored', 'Customer 360 Record Restored'),
+        # Vault security incidents of this customer (151.13): ids, rule and severity only.
+        ('vault.incident.opened', 'Vault Security Incident Opened'),
+        ('vault.incident.resolved', 'Vault Security Incident Resolved'),
 
         # System
         (EVENT_SYSTEM_UPDATE_AVAILABLE, 'System Update Available'),

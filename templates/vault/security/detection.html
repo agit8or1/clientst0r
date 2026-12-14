@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Detection Rules - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-sliders"></i> Vault detection rules</h1>
+        <p class="ui-page-sub text-muted mb-0">Thresholds for suspicious vault access. Monitor mode records and notifies; enforce mode also suspends or throttles disclosures.</p>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:security_incidents' %}">Incidents</a>
+</div>
+
+{% if not enforcing %}
+<div class="alert alert-info small" role="status">Every rule is in monitor mode: incidents are recorded and administrators notified, but nobody's disclosures are suspended. Switch a rule to enforce to suspend or throttle automatically.</div>
+{% endif %}
+
+<form method="post">
+{% csrf_token %}
+<div class="ui-table-wrap card mb-3">
+    <table class="table table-sm mb-0 align-middle">
+        <thead><tr>
+            <th scope="col">Rule</th><th scope="col">On</th><th scope="col">Threshold</th><th scope="col">Window (min)</th>
+            <th scope="col">Mode</th><th scope="col">Suspend (min)</th><th scope="col">Severity</th>
+        </tr></thead>
+        <tbody>
+        {% for r in rules %}
+            <tr>
+                <th scope="row" class="fw-normal"><span class="fw-semibold">{{ r.def.label }}</span><small class="text-muted d-block">{{ r.def.description }}</small></th>
+                <td><input class="form-check-input" type="checkbox" name="{{ r.key }}-enabled" aria-label="{{ r.def.label }} on" {% if r.config.enabled %}checked{% endif %} {% if not can_admin %}disabled{% endif %}></td>
+                {% if r.event %}
+                <td colspan="2" class="small text-muted">Each event</td>
+                {% else %}
+                <td><input class="form-control form-control-sm" type="number" min="1" name="{{ r.key }}-threshold" value="{{ r.config.threshold }}" aria-label="{{ r.def.label }} threshold ({{ r.def.unit }})" style="max-width:6rem" {% if not can_admin %}disabled{% endif %}></td>
+                <td><input class="form-control form-control-sm" type="number" min="1" name="{{ r.key }}-window" value="{{ r.window_minutes }}" aria-label="{{ r.def.label }} window in minutes" style="max-width:6rem" {% if not can_admin %}disabled{% endif %}></td>
+                {% endif %}
+                {% if r.def.enforceable %}
+                <td><select class="form-select form-select-sm" name="{{ r.key }}-mode" aria-label="{{ r.def.label }} mode" {% if not can_admin %}disabled{% endif %}>
+                    {% for v, l in mode_choices %}<option value="{{ v }}" {% if r.config.mode == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+                </select></td>
+                <td><input class="form-control form-control-sm" type="number" min="1" name="{{ r.key }}-suspend" value="{{ r.suspend_minutes }}" aria-label="{{ r.def.label }} suspension in minutes" style="max-width:6rem" {% if not can_admin %}disabled{% endif %}></td>
+                {% else %}
+                <td colspan="2" class="small text-muted">Notify only</td>
+                {% endif %}
+                <td><select class="form-select form-select-sm" name="{{ r.key }}-severity" aria-label="{{ r.def.label }} severity" {% if not can_admin %}disabled{% endif %}>
+                    {% for v, l in severity_choices %}<option value="{{ v }}" {% if r.config.severity == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+                </select></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+<p class="small text-muted">Only a user's own successful disclosures and own failed confirmations count toward their suspension; refused attempts by anyone else are counted against whoever made them. Server-side use (breach checks, sync, scheduled scans) is never counted.</p>
+
+<div class="row g-3">
+<div class="col-lg-6">
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Business hours (Critical after hours)</span></div>
+    <div class="card-body">
+        <label class="form-label small mb-1" for="bh-source">Hours come from</label>
+        <select class="form-select form-select-sm mb-2" id="bh-source" name="business_hours_source" {% if not can_admin %}disabled{% endif %}>
+            {% for v, l in hours_choices %}<option value="{{ v }}" {% if det.business_hours_source == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+        <div class="d-flex gap-2 mb-2">
+            <div><label class="form-label small mb-1" for="bh-start">Start</label><input class="form-control form-control-sm" type="time" id="bh-start" name="business_start" value="{{ det.business_start|time:'H:i' }}" {% if not can_admin %}disabled{% endif %}></div>
+            <div><label class="form-label small mb-1" for="bh-end">End</label><input class="form-control form-control-sm" type="time" id="bh-end" name="business_end" value="{{ det.business_end|time:'H:i' }}" {% if not can_admin %}disabled{% endif %}></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 small">
+            {% for i, name in weekdays %}<div class="form-check form-check-inline mb-0"><input class="form-check-input" type="checkbox" id="bh-d{{ i }}" name="business_days" value="{{ i }}" {% if i in det.business_days %}checked{% endif %} {% if not can_admin %}disabled{% endif %}><label class="form-check-label" for="bh-d{{ i }}">{{ name }}</label></div>{% endfor %}
+        </div>
+    </div>
+</div>
+</div>
+<div class="col-lg-6">
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Notifications</span></div>
+    <div class="card-body">
+        <p class="small text-muted mb-2">Security administrators get a web push for every new incident and the bell counts open ones. Messages never contain credential values.</p>
+        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="notify_email" name="notify_email" {% if sec.notify_email %}checked{% endif %} {% if not can_admin %}disabled{% endif %}><label class="form-check-label small" for="notify_email">E-mail security administrators about new high and critical incidents</label></div>
+        <label class="form-label small mb-1" for="ticket_queue">Open a staff-only ticket in queue</label>
+        <select class="form-select form-select-sm mb-2" id="ticket_queue" name="ticket_queue" {% if not can_admin %}disabled{% endif %}>
+            <option value="">No tickets</option>
+            {% for q in queues %}<option value="{{ q.pk }}" {% if sec.ticket_queue_id == q.pk %}selected{% endif %}>{{ q.name }}</option>{% endfor %}
+        </select>
+        <label class="form-label small mb-1" for="ticket_min_severity">for incidents of at least</label>
+        <select class="form-select form-select-sm mb-2" id="ticket_min_severity" name="ticket_min_severity" {% if not can_admin %}disabled{% endif %}>
+            {% for v, l in severity_choices %}<option value="{{ v }}" {% if sec.ticket_min_severity == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+        <label class="form-label small mb-1" for="ticket_organization">File install-wide incidents under</label>
+        <select class="form-select form-select-sm" id="ticket_organization" name="ticket_organization" {% if not can_admin %}disabled{% endif %}>
+            <option value="">No ticket for install-wide incidents</option>
+            {% for o in orgs %}<option value="{{ o.pk }}" {% if det.ticket_organization_id == o.pk %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
+        </select>
+    </div>
+</div>
+</div>
+</div>
+
+{% if can_admin %}
+<div class="card mb-3"><div class="card-body">
+    {% include "vault/classification/_confirm.html" with prefix="det-" %}
+    <div class="ui-actions mt-3"><button type="submit" class="btn btn-primary btn-sm">Save detection settings</button></div>
+</div></div>
+{% else %}
+<p class="small text-muted">Only an install-wide vault security administrator can change these settings.</p>
+{% endif %}
+</form>
+{% endblock %}

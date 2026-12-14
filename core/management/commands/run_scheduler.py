@@ -124,6 +124,8 @@ COMMAND_TASKS = {
     'vault_grant_sweep': ('vault_grant_sweep', []),
     # Roadmap 151.10: vault key rotation jobs an administrator started.
     'vault_rotation_tick': ('vault_rotation_tick', []),
+    # 151.13: vault detection counter cleanup.
+    'vault_detection_prune': ('vault_detection_prune', []),
 }
 
 

@@ -142,6 +142,11 @@ def _access_reviews(user, ctx):
     return bell_count(user, ctx)
 
 
+def _vault_incidents(user, ctx):
+    from vault.detection import bell_count
+    return bell_count(user, ctx)
+
+
 def _connected_apps(user, ctx):
     from connect.alerts import bell_count
     return bell_count(user, ctx)
@@ -166,6 +171,8 @@ SOURCES = (
      _break_glass),
     ('access_reviews', _('Overdue access reviews'), 'fa-user-check', 'accounts:access_review_list',
      _access_reviews),
+    ('vault_incidents', _('Open vault security incidents'), 'fa-user-shield', 'vault:security_incidents',
+     _vault_incidents),
 )
 
 

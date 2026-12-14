@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Incident {{ incident.pk }} - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-user-shield"></i> Incident #{{ incident.pk }}: {{ rule_label }}</h1>
+        <p class="ui-page-sub text-muted mb-0">{% include "vault/security/_severity.html" with sev=incident.severity label=incident.get_severity_display %} {{ incident.get_status_display }} · {% if incident.organization_id %}{{ incident.organization.name }}{% else %}Install-wide{% endif %}</p>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:security_incidents' %}">All incidents</a>
+</div>
+
+<div class="row g-3">
+<div class="col-lg-7">
+    <div class="card mb-3">
+        <div class="card-header py-2"><span class="ui-section-title mb-0">What happened</span></div>
+        <div class="card-body small">
+            <p class="mb-2">{{ incident.summary|default:"—" }}</p>
+            {% if rule %}<p class="text-muted mb-2">{{ rule.description }}</p>{% endif %}
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Actor</dt><dd class="col-sm-8">{{ actor|default:"—" }}</dd>
+                <dt class="col-sm-4">First seen</dt><dd class="col-sm-8">{{ incident.first_seen|date:"Y-m-d H:i" }}</dd>
+                <dt class="col-sm-4">Last seen</dt><dd class="col-sm-8">{{ incident.last_seen|date:"Y-m-d H:i" }} ({{ incident.occurrences }} time{{ incident.occurrences|pluralize }})</dd>
+                {% if incident.acknowledged_at %}<dt class="col-sm-4">Acknowledged</dt><dd class="col-sm-8">{{ incident.acknowledged_by.username|default:"—" }}, {{ incident.acknowledged_at|date:"Y-m-d H:i" }}</dd>{% endif %}
+                {% if incident.resolved_at %}<dt class="col-sm-4">Resolved</dt><dd class="col-sm-8">{{ incident.resolved_by.username|default:"—" }}, {{ incident.resolved_at|date:"Y-m-d H:i" }}<br>{{ incident.resolution|linebreaksbr }}</dd>{% endif %}
+                {% if incident.ticket_id and incident.ticket.ticket_number %}<dt class="col-sm-4">Ticket</dt><dd class="col-sm-8"><a href="{% url 'psa:ticket_detail' incident.ticket.ticket_number %}">{{ incident.ticket.ticket_number }}</a></dd>{% endif %}
+            </dl>
+        </div>
+    </div>
+
+    {% if suspensions %}
+    <div class="card mb-3">
+        <div class="card-header py-2"><span class="ui-section-title mb-0">Disclosure suspensions</span></div>
+        <ul class="list-group list-group-flush small">
+        {% for row in suspensions %}
+            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>{{ row.s.user.username }} · {{ row.s.reason }} ·
+                    {% if row.active %}<span class="ui-badge ui-badge--warn">Active{% if row.s.expires_at %} until {{ row.s.expires_at|date:"H:i" }}{% endif %}</span>
+                    {% elif row.s.lifted_at %}<span class="ui-badge ui-badge--neutral">Lifted {{ row.s.lifted_at|date:"Y-m-d H:i" }}</span>
+                    {% else %}<span class="ui-badge ui-badge--neutral">Expired</span>{% endif %}</span>
+                {% if row.active and can_act %}
+                <form method="post" action="{% url 'vault:security_incident_action' incident.pk %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="lift"><input type="hidden" name="suspension" value="{{ row.s.pk }}">
+                    <button class="btn btn-sm btn-outline-secondary">Lift suspension</button>
+                </form>
+                {% endif %}
+            </li>
+        {% endfor %}
+        </ul>
+        <div class="card-body py-2 small text-muted">A suspension stops the user's vault disclosures only; signing in and browsing the vault keep working.</div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="col-lg-5">
+    {% if can_act %}
+    <div class="card mb-3">
+        <div class="card-header py-2"><span class="ui-section-title mb-0">Act</span></div>
+        <div class="card-body d-flex flex-column gap-2">
+            {% if incident.status == 'open' %}
+            <form method="post" action="{% url 'vault:security_incident_action' incident.pk %}">{% csrf_token %}<input type="hidden" name="action" value="acknowledge"><button class="btn btn-sm btn-outline-primary">Acknowledge</button></form>
+            {% endif %}
+            {% if incident.status != 'resolved' %}
+            <form method="post" action="{% url 'vault:security_incident_action' incident.pk %}">
+                {% csrf_token %}<input type="hidden" name="action" value="resolve">
+                <label class="form-label small mb-1" for="resolution">Resolution</label>
+                <textarea class="form-control form-control-sm mb-2" id="resolution" name="resolution" rows="2" maxlength="{{ note_max }}" required></textarea>
+                <button class="btn btn-sm btn-primary">Resolve</button>
+            </form>
+            {% else %}
+            <form method="post" action="{% url 'vault:security_incident_action' incident.pk %}">{% csrf_token %}<input type="hidden" name="action" value="reopen"><button class="btn btn-sm btn-outline-secondary">Reopen</button></form>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header py-2"><span class="ui-section-title mb-0">Investigation notes</span></div>
+        <ul class="list-group list-group-flush small">
+        {% for note in notes %}
+            <li class="list-group-item"><div class="text-muted">{{ note.author.username|default:"—" }}, {{ note.created_at|date:"Y-m-d H:i" }}</div>{{ note.body|linebreaksbr }}</li>
+        {% empty %}
+            <li class="list-group-item text-muted">No notes yet.</li>
+        {% endfor %}
+        </ul>
+        {% if can_act %}
+        <form method="post" action="{% url 'vault:security_incident_action' incident.pk %}" class="card-body">
+            {% csrf_token %}<input type="hidden" name="action" value="note">
+            <label class="form-label small mb-1" for="note-body">Add a note (never paste a credential)</label>
+            <textarea class="form-control form-control-sm mb-2" id="note-body" name="body" rows="3" maxlength="{{ note_max }}" required></textarea>
+            <button class="btn btn-sm btn-outline-primary">Add note</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+</div>
+{% endblock %}

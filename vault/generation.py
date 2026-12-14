@@ -40,17 +40,60 @@ def _alias(using):
 # --- policy generation -------------------------------------------------------------
 
 def mark_state_written(using=None) -> None:
-    """Note that the open transaction(s) changed vault security state. A
-    snapshot read while any of them is open may hold rows that never commit,
-    so it is not cached (vault.policy_state.snapshot)."""
-    from django.db import connections
-    for block in connections[_alias(using)].atomic_blocks:
-        block._vault_state_written = True
+    """Note that the open transaction changed vault security state. A
+    snapshot or generation read while it is open may hold rows (or a
+    generation number) that never commit, so neither is cached
+    (vault.policy_state.snapshot, current_generation).
+
+    The mark lives on the connection, not on the transaction block objects:
+    Django reuses one Atomic object for every call of an @transaction.atomic
+    function (and across threads), so a mark or identity check on the block
+    could outlive the transaction it was made in (151.13 fix). Each mark
+    records the savepoint ids open when it was made (unique per connection,
+    never reused). It applies while the open savepoints are a prefix of the
+    marked ones or extend them (released savepoints merge into their parent,
+    so the mark stays); a different savepoint at a marked depth means the
+    marked one was rolled back. Marks are dropped after commit and whenever
+    the connection is seen outside a transaction. A mark made in an outer
+    transaction that rolled back stays until then: never caching is the
+    safe side."""
+    alias = _alias(using)
+    connection = connections[alias]
+    if not connection.in_atomic_block:
+        return  # autocommit: the write is committed already
+    marks = getattr(connection, '_vault_state_marks', None)
+    if marks is None:
+        marks = connection._vault_state_marks = []
+    marks.append(tuple(connection.savepoint_ids))
+    try:
+        transaction.on_commit(lambda: _clear_state_written(connection), using=alias)
+    except Exception:  # pragma: no cover - the mark stays (conservative)
+        pass
+
+
+def _clear_state_written(connection):
+    if not connection.in_atomic_block:
+        connection._vault_state_marks = []
+
+
+def _mark_applies(marked, current) -> bool:
+    n = min(len(marked), len(current))
+    return tuple(marked[:n]) == tuple(current[:n])
 
 
 def state_written_in_open_transaction(using=None) -> bool:
-    from django.db import connections
-    return any(getattr(b, '_vault_state_written', False) for b in connections[_alias(using)].atomic_blocks)
+    connection = connections[_alias(using)]
+    marks = getattr(connection, '_vault_state_marks', None)
+    if not marks:
+        return False
+    if not connection.in_atomic_block:
+        # The transaction ended (committed or rolled back) since the mark.
+        connection._vault_state_marks = []
+        return False
+    current = tuple(connection.savepoint_ids)
+    live = [m for m in marks if _mark_applies(m, current)]
+    connection._vault_state_marks = live
+    return bool(live)
 
 
 def bump_policy_generation(using=None) -> None:
@@ -113,7 +156,9 @@ def current_generation(request=None, *, fresh=False, using=None) -> int:
         if value is not _UNSET:
             return value
     value = read_policy_generation(using=using)
-    if request is not None:
+    if request is not None and not state_written_in_open_transaction(using):
+        # Not memoised while this transaction changed vault state: the value
+        # may roll back and be reused by a different committed change.
         try:
             request._vault_policy_generation = value
         except Exception:  # pragma: no cover - read-only request object

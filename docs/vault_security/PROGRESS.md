@@ -25,6 +25,8 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | 4 | Security classifications | WP-06 built (dev/v-wp06), partial | WP-06 | Critical not assignable until WP-02a/b reason prompts and WP-08 two-person approval |
 | 5 | Optional hardware security keys | WP-07 built (dev/v-wp07, 151.11), partial | WP-07 | off by default; attestation (packed x5c, fido-u2f) against admin-configured roots, rules, exemptions; physical-key, platform attestation and browser-ceremony tests pending (no keys here); FIDO MDS BLOB import not built |
 | 6 | Suspicious access detection | WP-03 state built (dev/v-wp03); WP-09 planned | WP-03, WP-09 | counters, incidents, suspensions, DoS-safe metrics (151.2) |
+| 5 | Optional hardware security keys | planned | WP-07 | physical-key tests pending (no keys here) |
+| 6 | Suspicious access detection | WP-03 state built (dev/v-wp03); WP-09 built (dev/v-wp09), partial | WP-03, WP-09 | rules in monitor mode by default; device step-up and extra monitors pending (151.13) |
 | 7 | Emergency vault lockdown | planned | WP-03, WP-10 | |
 | 8 | Encrypt sensitive metadata | planned | WP-15 | |
 | 9 | Sharing and approvals | WP-08 built (dev/v-wp08), partial | WP-08 | bound approvals, two-person approval, grants, checkout, access review, offboarding (151.12); host-proof sharing is WP-13 |
@@ -128,3 +130,42 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   Pending: MySQL run; real-size timing only via the opt-in `RotationBenchmark` (`VAULT_ROTATION_BENCH=N`); on existing
   installs there is nothing to rotate until 151.18 turns envelope writes on.
 - 2026-12-14: WP-07 (151.11) on `dev/v-wp07`: `accounts/webauthn_attestation.py` (packed x5c + fido-u2f verification with `cryptography`: signature, §8.2.1 leaf rules, AAGUID extension, chain to configured roots with validity, CA and path-length checks), `accounts/hardware_keys.py` (mode disabled/optional/enforced_by_rules, approved-hardware classification re-checked on use, rules per user/role/customer/classification/credential, locked-out preview and all-administrators refusal, revocation, manual approval by another administrator, lost-key exemptions approved by a second administrator), accounts 0083 (`HardwareKeySettings`, `ApprovedAuthenticator`, `HardwareKeyRequirement`, `HardwareKeyExemption`, PasskeyCredential fields). Deviations: the mode lives in `accounts.HardwareKeySettings` instead of `VaultSecuritySettings.hardware_keys` (no vault migration); `HardwareKeyRequirement.password_pk` is an integer, not a foreign key (accounts migrations never depend on vault ones); the FIDO Metadata Service BLOB upload is not built (roots are pasted PEM). Pending: real YubiKey/FIDO2 USB and NFC keys, platform-authenticator attestation, browser ceremony. Resumed after the 03:42 crash and finished 2026-12-14: tests `accounts.tests_hardware_keys` 41 OK; regression with `accounts.tests_passkeys`, `vault.tests_policy`, `vault.tests_classification`, `core.tests.test_nav_reachability`, `core.tests.test_dev_status` 209 run, 208 OK (the one `test_dev_status` reconcile failure was the committed 151.2 evidence pointing at 0081; this commit corrects it to 0082). Revoke-then-register is the replacement flow; there is no separate replace button.
+- 2026-12-14: WP-09 (151.13) on dev/v-wp09: `vault/detection.py` (rules, after-commit evaluation, dedupe by unique key
+  with continuation of the open incident, DoS-safe suspensions from the actor's own suspendable counters only),
+  `vault/notify.py` (push, e-mail for high/critical, customer-only webhooks, optional staff-only tickets; one bounded
+  background worker, synchronous with `VAULT_NOTIFY_ASYNC=False`), `vault/views_incidents.py` + templates
+  (incidents, detail with ack/note/resolve/reopen/lift, Detection settings with identity confirmation),
+  `vault/models_detection.py` (vault 0029_detection: `VaultDetectionRule` seeded in monitor mode,
+  `VaultDetectionSettings`, `VaultKnownDevice`), core 0153 (`vault_detection_prune` task). Hooks (additive):
+  `disclose()` counts inside its transaction (refuses with 503 when the counter cannot be written),
+  `audit_denial()` counts refusals against the attempting actor / source, `tech_access.protected.reauthenticate`
+  counts failed step-ups, break-glass opens an emergency incident; `policy_state.suspension_for_request` applies only
+  to disclosure actions (`SUSPENDED_ACTIONS`). Fix of the WP-06 finding: the "state written" mark now lives on the
+  connection (Django reuses one Atomic object per decorated function and across threads, so the block-identity
+  scope could serve a rolled-back snapshot); such reads are never cached and the per-request generation is not
+  memoised. Deviations: rule action is fixed per rule (not an editable column); `hp_unlock_failures` is
+  `unlock_failures` and also counts step-up failures (host-proof unlocks arrive with WP-12 via
+  `detection.record_unlock_failure`); unrecognised devices notify only (no step-up yet); lockdown webhook events are
+  left to WP-10, which can call `detection.emergency_access(kind='lockdown_recovery', ...)`. Pending: Customer 360
+  count, security_alerts mirror, digest, MySQL.
+- 2026-12-14 (continued after the first WP-09 session crashed before committing): finished the pending parts.
+  `vault/notify.py`: one-way `security_alerts` mirror of high/critical incidents while `security_alerts_enabled` is on
+  (one `SecurityIncident` per vault incident, found again by `asset_hint='vault-incident-<id>'`; customer-scoped under
+  the customer, install-wide under `VaultDetectionSettings.ticket_organization` or not mirrored; title, rule, severity
+  and link only — the summary is not copied because install-wide summaries can name other customers; resolved when
+  the vault incident is resolved, reopen is not mirrored); digest of repeat occurrences (`send_digest`, at most one per
+  15 minutes across workers via a compare-and-swap UPDATE on the new `VaultDetectionSettings.last_digest_at`, added to
+  the still-uncommitted vault 0029; push to each security admin with only the incidents they may act on, e-mail when
+  one is high/critical); repeats queue a check (spaced 30 s per process) and the `vault_detection_prune` task, now every
+  15 minutes, sends whatever is left. Customer 360: `vault.detection.customer_open_incidents` + a strip in the
+  Security section (`customer360/security_profile.py`, `_section_security.html`) for users holding
+  `vault_security_view` at that customer; the section also shows when only incidents exist. Deviation: the count sits
+  in the existing Security section instead of a new tab. Pending: device step-up, rapid-copy / privilege / policy /
+  key-change monitors, MySQL.
+  Also changed in this session: the "state written" mark (`vault/generation.py`) now records the open savepoint ids
+  and applies only while they match (a rolled-back savepoint drops it), so a test or request transaction that
+  changed state earlier no longer disables snapshot caching for the rest of the transaction (it broke
+  `tests_security_state` one-query test); an outer transaction that rolled back keeps the mark until the connection
+  is seen outside a transaction (never caching is the safe side). `SUSPENDED_ACTIONS` also holds `approve` and
+  `share` (a suspended account cannot let someone else disclose; WP-02a's `test_suspended_approver_cannot_approve`).
+  Tests: 273 across vault/customer360/core targeted modules pass (1 skip: service desk lookups not seeded).

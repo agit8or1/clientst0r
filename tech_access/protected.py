@@ -236,6 +236,13 @@ def reauthenticate(request, password, otp_token='') -> str:
         request.session[SESSION_KEY] = int(timezone.now().timestamp())
         request.session[SESSION_VIA] = 'password'
         _stamp_detail(request, 'password')
+    else:
+        # 151.13: the user's own failed confirmation feeds vault detection.
+        try:
+            from vault.detection import record_stepup_failure
+            record_stepup_failure(request.user)
+        except Exception:  # noqa: BLE001 - never changes the answer
+            pass
     return error
 
 

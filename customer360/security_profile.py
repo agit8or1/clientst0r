@@ -153,7 +153,28 @@ def visible(request, org):
         return False
     if secbak_access.can_edit_security(request, org):
         return True
-    return SecurityControl.objects.filter(organization=org).exists()
+    return SecurityControl.objects.filter(organization=org).exists() or bool(
+        (vault_incidents(request, org) or {}).get('count'))
+
+
+def vault_incidents(request, org):
+    """Open vault security incidents of this customer (151.13), for users
+    holding vault_security_view here; None otherwise. Memoized per request."""
+    memo = getattr(request, '_c360_vault_incidents', None)
+    if memo is None:
+        memo = {}
+        try:
+            request._c360_vault_incidents = memo
+        except Exception:  # noqa: BLE001
+            pass
+    key = getattr(org, 'pk', None)
+    if key not in memo:
+        try:
+            from vault.detection import customer_open_incidents
+            memo[key] = customer_open_incidents(request.user, org)
+        except Exception:  # noqa: BLE001 - the count never breaks the customer page
+            memo[key] = None
+    return memo[key]
 
 
 def section_context(request, org):
@@ -174,4 +195,5 @@ def section_context(request, org):
         'can_edit': secbak_access.can_edit_security(request, org),
         'return_to': reverse('accounts:organization_detail', args=[org.pk]) + '?tab=security',
         'now': now,
+        'vault_incidents': vault_incidents(request, org),
     }
