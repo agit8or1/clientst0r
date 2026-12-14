@@ -24,6 +24,7 @@
                     you confirm sign-in with the passkey instead of typing a code, and you can confirm sensitive
                     actions with your password and passkey. Passkeys work only on this site's address.
                 </p>
+                <p class="small mb-2"><a href="{% url 'accounts:security_keys_mine' %}"><i class="fas fa-key" aria-hidden="true"></i> Security keys</a>: hardware keys and their approval status.</p>
                 {% if not has_totp %}
                 <p class="text-muted small mb-0">Keep recovery codes (2FA Settings) or a second passkey in case you lose this one.</p>
                 {% endif %}

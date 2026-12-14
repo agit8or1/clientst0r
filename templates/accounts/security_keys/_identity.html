@@ -1,0 +1,18 @@
+<form method="post" class="row g-2 align-items-end">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="confirm">
+    <div class="col-12 col-sm-5">
+        <label class="form-label small" for="sk-password">Current password</label>
+        <input type="password" class="form-control form-control-sm" id="sk-password" name="password" autocomplete="current-password" required>
+    </div>
+    {% if has_totp %}
+    <div class="col-12 col-sm-4">
+        <label class="form-label small" for="sk-otp">Authenticator code</label>
+        <input type="text" class="form-control form-control-sm" id="sk-otp" name="otp" inputmode="numeric" autocomplete="one-time-code">
+    </div>
+    {% endif %}
+    <div class="col-12 col-sm-3 d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-sm btn-outline-primary">Confirm</button>
+        <a class="btn btn-sm btn-link px-0" href="{% url 'accounts:passkey_step_up' %}?next={{ request.path|urlencode }}">Use a passkey</a>
+    </div>
+</form>

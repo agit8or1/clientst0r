@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Security keys - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <h1 class="h4"><i class="fas fa-key" aria-hidden="true"></i> Security keys</h1>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'accounts:profile' %}">Profile</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'accounts:passkeys' %}">Passkeys</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Security keys</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row justify-content-center">
+<div class="col-lg-9">
+    <div class="card mb-3"><div class="card-body small">
+        <p class="mb-2">A security key is a separate device (USB, NFC) that holds a passkey. When you register one here,
+            the key is asked for its attestation certificate. The key counts as an <strong>approved hardware key</strong>
+            only when that certificate chains to a root certificate an administrator configured for the key's model, or
+            when an administrator approved this key individually; a synchronised passkey never counts.</p>
+        <p class="mb-0 text-body-secondary">Security keys are optional{% if enforcing %}; some vault entries require one{% endif %}.
+            Sign-in with your password, passkeys and authenticator codes works as before. Register a second key as a backup.</p>
+        {% if exemption %}<p class="mt-2 mb-0"><span class="badge text-bg-warning">Exemption active</span> until {{ exemption.until|date:"Y-m-d H:i" }}: your ordinary identity confirmation stands in for a security key.</p>{% endif %}
+    </div></div>
+
+    <div class="card mb-3">
+        <div class="card-header"><h2 class="h6 mb-0">Your passkeys and keys</h2></div>
+        <div class="card-body">
+            {% if rows %}
+            <ul class="list-group">
+            {% for row in rows %}{% with c=row.cred %}
+                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <strong>{{ c.name }}</strong>
+                        {% if c.revoked_at %}<span class="badge text-bg-secondary ms-1">Revoked {{ c.revoked_at|date:"Y-m-d" }}</span>
+                        {% elif row.approved and row.hardware_class == 'approved_attested' %}<span class="badge text-bg-success ms-1">Approved hardware key (attestation verified)</span>
+                        {% elif row.approved %}<span class="badge text-bg-info ms-1">Approved hardware key (approved by an administrator)</span>
+                        {% elif c.security_key %}<span class="badge text-bg-light border ms-1">Not approved</span>{% endif %}
+                        {% if c.clone_warning %}<span class="badge text-bg-danger ms-1">Blocked — possible copy</span>{% endif %}
+                        <div class="small text-body-secondary">
+                            Added {{ c.created_at|date:"Y-m-d" }}{% if c.attestation_format %} · attestation {{ c.attestation_format }}{% endif %}{% if c.backup_eligible %} · synchronised passkey{% endif %}{% if c.transports %} · {{ c.transports }}{% endif %}
+                            {% if c.revocation_reason %}<br>Reason: {{ c.revocation_reason }}{% endif %}
+                        </div>
+                    </div>
+                    {% if fresh_auth and not c.revoked_at %}
+                    <form method="post" action="{% url 'accounts:security_key_revoke' c.pk %}" class="d-flex gap-1" data-confirm="Revoke {{ c.name }}? It will no longer work anywhere.">
+                        {% csrf_token %}
+                        <label class="visually-hidden" for="revoke-reason-{{ c.pk }}">Reason</label>
+                        <input type="text" class="form-control form-control-sm" id="revoke-reason-{{ c.pk }}" name="reason" maxlength="255" placeholder="Reason (lost, replaced…)">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                    </form>
+                    {% endif %}
+                </li>
+            {% endwith %}{% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-body-secondary mb-0">You have no passkeys or security keys.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h2 class="h6 mb-0">Register a security key</h2></div>
+        <div class="card-body">
+            {% if not enrolment %}
+            <p class="text-body-secondary mb-0">Security keys are turned off for this installation. A vault security administrator can turn them on under Administration → Security → Security keys.</p>
+            {% elif not fresh_auth %}
+            <p class="small">Confirm it is you before registering or revoking a key.</p>
+            {% include "accounts/security_keys/_identity.html" %}
+            {% elif not room %}
+            <p class="text-body-secondary mb-0">You have the maximum number of passkeys and keys.</p>
+            {% else %}
+            <form data-passkey="register"
+                  data-options-url="{% url 'accounts:security_key_register_options' %}"
+                  data-finish-url="{% url 'accounts:security_key_register' %}">
+                {% csrf_token %}
+                <label for="sk-name" class="form-label">Name for this key</label>
+                <input type="text" class="form-control mb-2" id="sk-name" name="name" maxlength="64" placeholder="e.g. Blue USB key">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Register a security key</button>
+                <p class="small text-body-secondary mt-2 mb-0">Your browser may ask whether to share the key's make and model; allow it, or the key cannot be verified automatically. You will need the key's PIN.</p>
+                <div data-passkey-status role="status" hidden></div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/passkeys.js' %}"></script>
+{% endblock %}

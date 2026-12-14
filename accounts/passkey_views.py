@@ -262,10 +262,16 @@ def _payload_next(request):
 @login_required
 def passkey_step_up(request):
     _staff_only(request)
-    return render(request, 'accounts/passkey_step_up.html', {
+    hardware = request.GET.get('hardware') == '1'
+    context = {
         'next': _safe_next(request, ''),
         'has_passkey': passkeys.has_passkey(request.user),
-    })
+        'hardware': hardware,
+    }
+    if hardware:
+        from .hardware_keys import has_approved_key
+        context['has_hardware_key'] = has_approved_key(request.user)
+    return render(request, 'accounts/passkey_step_up.html', context)
 
 
 @login_required
@@ -274,7 +280,7 @@ def passkey_step_up_options(request):
     _staff_only(request)
     try:
         return JsonResponse({'ok': True, 'publicKey': passkeys.authentication_options(
-            request, passkeys.PURPOSE_STEP_UP)})
+            request, passkeys.PURPOSE_STEP_UP, hardware_only=request.GET.get('hardware') == '1')})
     except PasskeyError as exc:
         return JsonResponse({'ok': False, 'error': exc.message, 'code': exc.code}, status=400)
 
@@ -308,9 +314,13 @@ def passkey_step_up_finish(request):
     except PasskeyError as exc:
         return _step_up_failed(request, exc)
     passkeys.clear_failures(request)
-    mark_fresh_auth(request)
+    # 151.11: the stamp names the key and its hardware class, re-checked on use by the vault policy.
+    from .hardware_keys import current_class
+    hardware_class = current_class(cred)
+    mark_fresh_auth(request, via='passkey', credential_pk=cred.pk,
+                    hardware_class='' if hardware_class == 'unverified' else hardware_class)
     passkeys.audit(request, 'login', f'Confirmed identity with password and passkey "{cred.name}"',
-                   credential=cred, extra={'purpose': passkeys.PURPOSE_STEP_UP})
+                   credential=cred, extra={'purpose': passkeys.PURPOSE_STEP_UP, 'hardware_class': hardware_class})
     return JsonResponse({'ok': True, 'redirect': _payload_next(request)})
 
 

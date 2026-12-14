@@ -59,6 +59,7 @@ ALLOWED_UNLINKED = {
     'accounts:quick_add_menu': 'legacy quick-add launcher (require_admin); only its own quick forms link back to it. Not linked on purpose',
     'accounts:two_factor_setup': 'reached from accounts:profile',
     'accounts:passkeys': 'reached from accounts:two_factor_setup (Passkeys button, 111.1)',
+    'accounts:security_keys_mine': 'reached from accounts:passkeys (Security keys link) and the hardware-key step-up page (151.11)',
     'oidc_sso:account': 'reached from accounts:profile (Single sign-on button)',
     'assets:contact_list': 'reached from assets:contact_detail',
     'assets:equipment_model_list': 'reached from assets:equipment_model_detail',

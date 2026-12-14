@@ -401,9 +401,11 @@ def _hardware_satisfied(req, policy) -> bool:
     if req.request is None or not disclosure.step_up_satisfied(req.request):
         return False
     detail = fresh_auth_detail(req.request)
-    if detail.get('hardware_class') not in HARDWARE_CLASSES_APPROVED:
-        return False
     window = policy.fresh_auth_seconds if policy.fresh_auth_seconds is not None else FRESH_AUTH_SECONDS
+    if detail.get('hardware_class') not in HARDWARE_CLASSES_APPROVED:
+        # 151.11 lost-key recovery: an approved exemption lets the ordinary
+        # step-up stand in for the key until it ends.
+        return bool(policy_state.hardware_key_exempt(req.user) and _window_satisfied(req, window))
     if not _window_satisfied(req, window):
         return False
     return bool(policy_state.hardware_credential_approved(req.user, detail.get('credential_pk')))

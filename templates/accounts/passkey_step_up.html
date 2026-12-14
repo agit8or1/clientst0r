@@ -9,10 +9,16 @@
         <div class="card">
             <div class="card-header"><h1 class="h5 mb-0"><i class="fas fa-fingerprint" aria-hidden="true"></i> Confirm with a passkey</h1></div>
             <div class="card-body">
-                {% if has_passkey %}
+                {% if hardware and not has_hardware_key %}
+                <p class="mb-0">This vault entry needs an approved security key, and you have none. <a href="{% url 'accounts:security_keys_mine' %}">Register a security key</a>, then ask a vault security administrator to approve it if your key model is not verified automatically.</p>
+                {% elif has_passkey %}
+                {% if hardware %}
+                <p>This vault entry needs an approved security key. Enter your password and use the key (with its PIN). Only your approved security keys are offered.</p>
+                {% else %}
                 <p>Enter your password and use your passkey (with its PIN or biometric). Sensitive actions are then allowed for five minutes.</p>
+                {% endif %}
                 <form data-passkey="step-up"
-                      data-options-url="{% url 'accounts:passkey_step_up_options' %}"
+                      data-options-url="{% url 'accounts:passkey_step_up_options' %}{% if hardware %}?hardware=1{% endif %}"
                       data-finish-url="{% url 'accounts:passkey_step_up_finish' %}">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ next }}">
