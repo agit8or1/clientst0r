@@ -5,6 +5,17 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.901] - 2026-12-14
+
+Custom menu links: administrators add their own links (internal pages or external sites) to the left sidebar.
+
+### Added
+- **Custom menu links (113.37)** — Settings → General → Menu Links (superusers). Each link has a name, URL, Font Awesome icon, who sees it (everyone signed in, MSP staff only, or superusers only), open in a new tab, order and on/off. Enabled links appear in a **Links** group in the sidebar, drawn only when the user can see at least one. Links to pages on this site are also found by the Ctrl+K palette. Every add, change and delete is audit-logged. The customer portal never shows these links.
+- URLs are limited to `http://` / `https://` addresses or a path on this site starting with a single `/`; other schemes, `//`, backslashes, spaces, control characters and embedded credentials are refused, and the check runs again when the sidebar is drawn. New-tab links open with `rel="noopener noreferrer"`.
+
+### Fixed
+- Test reliability: the audit retention tests no longer fail now and then in large test runs (an audit failure count left by an earlier test wrote an extra summary row that stopped the clean-up early).
+
 ## [3.17.900] - 2026-12-14
 
 Suggested security checklist for every customer: an MSP-wide baseline (DNS filtering, inbound and outbound IP reputation blocking, MFA, EDR, patching and more) shown as a checklist on each customer's security profile.

@@ -27,6 +27,7 @@ from . import settings_home_views
 from . import setup_assistant_views
 from . import offhost_backup_views
 from . import showcase_views
+from . import menu_link_views
 
 app_name = 'core'
 
@@ -166,6 +167,11 @@ urlpatterns = [
 
     # Settings center: the Administration landing (core/navigation.py).
     path('settings/', settings_home_views.settings_home, name='settings_home'),
+    # Settings → General → Menu Links (roadmap 113.37).
+    path('settings/menu-links/', menu_link_views.menu_link_list, name='menu_link_list'),
+    path('settings/menu-links/add/', menu_link_views.menu_link_create, name='menu_link_create'),
+    path('settings/menu-links/<int:pk>/edit/', menu_link_views.menu_link_edit, name='menu_link_edit'),
+    path('settings/menu-links/<int:pk>/delete/', menu_link_views.menu_link_delete, name='menu_link_delete'),
     path('settings/readiness/run/', settings_home_views.readiness_run, name='readiness_run'),
 
     # Fail2ban (superuser only)

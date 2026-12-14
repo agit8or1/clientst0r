@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% comment %}Settings → General → Menu Links: add or edit one link (roadmap 113.37).{% endcomment %}
+{% block title %}{% if link %}Edit menu link{% else %}Add menu link{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 col-lg-8 col-xl-6">
+        <h1 class="h4 mb-3"><i class="fas fa-link" aria-hidden="true"></i> {% if link %}Edit menu link{% else %}Add menu link{% endif %}</h1>
+        <div class="card">
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+                    {% for field in form %}
+                    {% if field.name == 'open_in_new_tab' or field.name == 'enabled' %}
+                    <div class="form-check mb-3">
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="form-text" id="{{ field.id_for_label }}_help">{{ field.help_text }}</div>{% endif %}
+                        {% for e in field.errors %}<div class="text-danger small" role="alert">{{ e }}</div>{% endfor %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-check" aria-hidden="true"></i> Save</button>
+                        <a href="{% url 'core:menu_link_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

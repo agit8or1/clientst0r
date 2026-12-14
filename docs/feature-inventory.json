@@ -2924,6 +2924,32 @@
    "testing": "automated",
    "title": "README and product presentation standard"
   },
+  "113.37": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/models.py",
+    "core/migrations/0152_custom_menu_links.py",
+    "core/menu_links.py",
+    "core/menu_link_views.py",
+    "core/navigation.py",
+    "templates/core/_primary_nav_links.html",
+    "templates/core/menu_link_list.html"
+   ],
+   "implementation_note": "Shipped v3.17.901 — CustomMenuLink (name, URL, Font Awesome icon, visibility everyone / MSP staff / superusers, new tab, order, enabled); http(s) or single-slash site paths only; Settings → General → Menu Links (superusers, audit-logged create/change/delete); sidebar Links group only when a link is visible; site links in the Ctrl+K palette, external ones sidebar-only; never in the customer portal.",
+   "phase": "113",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-14 v3.17.901",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_menu_links.py::UrlValidationTests",
+    "core/tests/test_menu_links.py::ModelAndVisibilityTests",
+    "core/tests/test_menu_links.py::SidebarLinksTests",
+    "core/tests/test_menu_links.py::ManagePageTests"
+   ],
+   "testing": "automated",
+   "title": "Custom menu links"
+  },
   "113.4": {
    "implementation": "complete",
    "implementation_evidence": [

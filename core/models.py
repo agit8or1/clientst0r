@@ -3903,3 +3903,62 @@ class OfflineDevice(models.Model):
 
     def __str__(self):
         return f'{self.label} ({self.user}, {self.status})'
+
+
+class CustomMenuLink(models.Model):
+    """A link an administrator adds to the left sidebar (roadmap 113.37).
+
+    Install-global (one MSP per install): Settings → General → Menu Links.
+    The sidebar draws the enabled links the user may see in a "Links" group
+    (core.menu_links); the customer portal never shows them. The URL is an
+    absolute http(s) address or a path on this site starting with one "/"
+    (core.menu_links.validate_menu_url); the icon is a Font Awesome class.
+    Hiding a link is presentation: the target page keeps its own checks.
+    """
+    EVERYONE, STAFF, SUPERUSERS = 'everyone', 'staff', 'superusers'
+    VISIBILITY_CHOICES = [
+        (EVERYONE, 'Everyone signed in'),
+        (STAFF, 'MSP staff only'),
+        (SUPERUSERS, 'Superusers only'),
+    ]
+
+    name = models.CharField(max_length=60)
+    url = models.CharField(max_length=2000)
+    icon = models.CharField(max_length=60, default='fa-link')
+    visibility = models.CharField(max_length=12, choices=VISIBILITY_CHOICES, default=STAFF)
+    open_in_new_tab = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    enabled = models.BooleanField(default=True)
+    created_by = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['sort_order', 'name', 'pk']
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        from core.menu_links import validate_icon, validate_menu_url
+        from django.core.exceptions import ValidationError
+        errors = {}
+        for field, check in (('url', validate_menu_url), ('icon', validate_icon)):
+            try:
+                setattr(self, field, check(getattr(self, field)))
+            except ValidationError as exc:
+                errors[field] = exc.messages
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from core.menu_links import changed
+        changed()
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        from core.menu_links import changed
+        changed()
+        return result

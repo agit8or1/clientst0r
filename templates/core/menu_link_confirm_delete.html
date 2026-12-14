@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% comment %}Settings → General → Menu Links: confirm removing a link (roadmap 113.37).{% endcomment %}
+{% block title %}Delete menu link{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 col-lg-8 col-xl-6">
+        <h1 class="h4 mb-3"><i class="fas fa-trash" aria-hidden="true"></i> Delete menu link</h1>
+        <div class="card">
+            <div class="card-body">
+                <p>Remove <strong>{{ link.name }}</strong> (<code class="text-break">{{ link.url }}</code>) from the sidebar for everyone?
+                   The page it points to is not changed.</p>
+                <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-trash" aria-hidden="true"></i> Delete link</button>
+                    <a href="{% url 'core:menu_link_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

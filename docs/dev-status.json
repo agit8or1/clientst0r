@@ -353,9 +353,9 @@
       },
       {
         "development_pct": 98.5,
-        "features": 102,
+        "features": 103,
         "implementation": {
-          "complete": 100,
+          "complete": 101,
           "early": 0,
           "not_started": 1,
           "partial": 1,
@@ -364,11 +364,11 @@
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 76.5,
-        "ready": 78,
-        "tested": 100,
+        "readiness_pct": 76.7,
+        "ready": 79,
+        "tested": 101,
         "tested_share_of_implemented_pct": 99.0,
-        "testing_pct": 98.0
+        "testing_pct": 98.1
       }
     ],
     "method": {
@@ -381,9 +381,9 @@
     },
     "overall": {
       "development_pct": 94.7,
-      "features": 1176,
+      "features": 1177,
       "implementation": {
-        "complete": 1088,
+        "complete": 1089,
         "early": 1,
         "not_started": 49,
         "partial": 12,
@@ -391,16 +391,16 @@
       },
       "implemented_untested": 6,
       "readiness_pct": 77.6,
-      "ready": 912,
+      "ready": 913,
       "scope": {
-        "current": 1176,
+        "current": 1177,
         "future": 147,
         "withdrawn": 3
       },
-      "tested": 1121,
+      "tested": 1122,
       "tested_share_of_implemented_pct": 99.4,
       "testing_pct": 95.3,
-      "total": 1326
+      "total": 1327
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1648,7 +1648,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.892",
+      "last_activity_version": "3.17.901",
       "number": "113",
       "title": "One consistent interface, shared design system and standalone guarantees",
       "workstream": "I"
@@ -1732,7 +1732,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.900",
+  "reference_version": "3.17.901",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -1,7 +1,7 @@
 # Settings: General
 
 The pages under **Administration → General** (the *General* tab of the settings workspace): General Settings,
-Customer Portal, Service Desk, Service Intelligence, Billing, Custom Fields & Types, Tags, Holidays and Equipment Catalog. Open
+Customer Portal, Service Desk, Service Intelligence, Billing, Custom Fields & Types, Tags, Menu Links, Holidays and Equipment Catalog. Open
 **Administration** in the sidebar, then **General**; the second row of tabs lists the pages you may open. The
 numbers in each screenshot match the list under it. Every screenshot is a capture of the application against a
 demo database; the customers and people in it are invented.
@@ -17,6 +17,7 @@ Who may open each page is checked by the page itself, not only by the tab:
 | Billing | `/core/settings/billing/` | Superusers and staff who can approve invoices |
 | Custom Fields & Types | `/assets/custom-fields/` | Superusers, and MSP staff who may edit assets for every customer |
 | Tags | `/core/tags/` | Superusers |
+| Menu Links | `/core/settings/menu-links/` | Superusers |
 | Holidays | `/resourcing/holidays/` | Anyone holding the *Manage holidays* permission in at least one customer |
 | Equipment Catalog | `/assets/vendors/` | MSP staff; editing needs the same right as Custom Fields & Types |
 
@@ -266,6 +267,31 @@ every customer can change them. Every add, change and delete is written to the a
   can only be put on that customer's records. Switch customers to manage another set. Without a selected
   customer the page sends you to the customer list.
 - Passwords in the usage count are only those you are allowed to see.
+
+## Menu Links
+
+**Administration → General → Menu Links** (`/core/settings/menu-links/`). Links you add to the left sidebar: your own
+tools, a status page, a wiki, or a page of this site you open often. They appear in a **Links** group in the sidebar,
+under the work sections; when no link is visible to someone, the group is not drawn for them at all. Links are
+install-wide: every customer sees the same list.
+
+- **Add link** opens the form; each row has **Edit** and **Delete** (Delete asks for confirmation first).
+- **Name**: the text in the sidebar (up to 60 characters).
+- **URL**: an `https://` or `http://` address with a host name, or a page of this site that starts with a single `/`
+  (for example `/core/docs/`). Anything else is refused: other schemes such as `javascript:` or `data:`,
+  addresses starting with `//`, backslashes, spaces or control characters, and a user name or password in the
+  address.
+- **Icon**: one Font Awesome icon name, such as `fa-link` (the default), `fa-book` or `fa-chart-line`.
+- **Who sees it**: *Everyone signed in*, *MSP staff only* or *Superusers only*. Customer users who sign in to the
+  application only see links set to *Everyone signed in*; the customer portal never shows these links.
+- **Open in a new tab** (on by default): the link opens in a new tab without telling the target page where it came
+  from (`rel="noopener noreferrer"`).
+- **Order**: lower numbers come first. **Shown in the sidebar**: switch a link off without deleting it.
+- Links on this site are also offered by the command palette (**Ctrl+K**); external addresses are only in the
+  sidebar.
+- Every addition, change and deletion is written to the audit log (object type `core.CustomMenuLink`), with the
+  values before and after.
+- Hiding a link is not access control: the page it points to keeps its own sign-in and permission checks.
 
 ## Holidays
 

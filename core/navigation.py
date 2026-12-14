@@ -1101,6 +1101,10 @@ SECTIONS = (
             gate=_catalog_manager, keywords='asset types fields setup'),
         Tab(_('Tags'), 'core:tag_list', 'fa-tags', gate=_superuser,
             also=('core:tag_create', 'core:tag_edit', 'core:tag_delete')),
+        # 113.37: links added to the sidebar's Links group (core.menu_links).
+        Tab(_('Menu Links'), 'core:menu_link_list', 'fa-link', gate=_superuser,
+            keywords='menu links sidebar navigation custom url bookmarks shortcuts external',
+            also=('core:menu_link_create', 'core:menu_link_edit', 'core:menu_link_delete')),
         Tab(_('Holidays'), 'resourcing:holiday_list', 'fa-calendar-day',
             gate=_perm_any_org('resourcing_manage_holidays'), keywords='public holidays calendar'),
         Tab(_('Equipment Catalog'), 'assets:vendor_list', 'fa-database', gate=_msp_staff,
@@ -2210,7 +2214,7 @@ def _account_menu(ctx, workspace, nav_section, view_name=''):
 def _empty_primary():
     return {'groups': [], 'settings': None, 'active_group': '', 'breadcrumbs': [],
             'workspace': {'categories': [], 'current': None}, 'topbar': [], 'account': [],
-            'shortcuts': [], 'pin_edit': '', 'extra': [], 'destinations': []}
+            'shortcuts': [], 'pin_edit': '', 'extra': [], 'destinations': [], 'links': []}
 
 
 def primary_nav(ctx):
@@ -2218,7 +2222,9 @@ def primary_nav(ctx):
 
     Returns ``{'groups', 'settings', 'active_group', 'breadcrumbs',
     'workspace', 'topbar', 'account', 'shortcuts', 'pin_edit', 'extra',
-    'destinations'}``. Each group is ``{key, label, icon, shortcut, href,
+    'destinations', 'links'}``. ``links`` are the custom menu links this user
+    may see (core.menu_links, Settings → General → Menu Links; 113.37), drawn
+    as the sidebar's Links group only when there is at least one. Each group is ``{key, label, icon, shortcut, href,
     active, entries}``; only groups with at least one visible entry are
     returned, and ``settings`` (the Administration group, whose ``href`` is
     the settings center) is None when the user may open none of it.
@@ -2283,6 +2289,13 @@ def primary_nav(ctx):
                                      if current_section else '', view_name)
     state['shortcuts'] = _shortcuts(state['groups'] + ([state['settings']] if state['settings'] else []))
 
+    try:
+        from core.menu_links import visible_links
+        state['links'] = visible_links(ctx)
+    except Exception:  # pragma: no cover - custom links never take the sidebar down
+        import logging
+        logging.getLogger(__name__).exception('custom menu links failed')
+        state['links'] = []
     state['destinations'] = _destinations(state, ctx)
     drawn = _drawn_hrefs(state)
     state['extra'] = [d for d in state['destinations'] if d['href'] not in drawn]
@@ -2324,6 +2337,7 @@ def _drawn_hrefs(state):
             drawn.update(c['href'] for c in e['children'])
     if state['settings']:
         drawn.add(state['settings']['href'])
+    drawn.update(link['href'] for link in state.get('links') or ())
     return drawn
 
 
@@ -2427,6 +2441,11 @@ def _destinations(state, ctx):
         for cat in state['workspace']['categories']:
             for t in cat['tabs']:
                 add(t, settings_label, cat['label'], 'settings')
+    # Custom menu links (113.37) on this site; an external address is left to
+    # the sidebar, which opens it with rel="noopener noreferrer".
+    for link in state.get('links') or ():
+        if not link['external']:
+            add(link, _('Links'), _('Links'), 'link')
     for key in _ACCOUNT_SECTIONS:
         section = SECTIONS_BY_KEY[key]
         for t in resolve_tabs(section, ctx):
@@ -2439,7 +2458,7 @@ def _destinations(state, ctx):
 def destinations_for(ctx, pnav=None):
     """Every destination the user may open, as a flat list of
     ``{label, href, icon, group, section, keywords, kind}`` dicts (one per
-    URL; ``kind`` is entry / tab / configure / settings / account).
+    URL; ``kind`` is entry / tab / configure / settings / account / link).
 
     `ctx` is a template context, or request_context(request) from a view.
     The gates are the sidebar's: feature flags, MSP staff, superuser, role
