@@ -578,6 +578,9 @@ class ViewTests(_Base, TestCase):
 class ConcurrentRunnerTests(_RootKeyMixin, TransactionTestCase):
     """Two runners in separate threads (separate database connections, file
     SQLite) on the same job: every item is processed exactly once."""
+    # The flush after this test would otherwise empty migration-seeded rows
+    # (content types, detection rules) for tests that run later in the worker.
+    serialized_rollback = True
 
     def test_two_runners_never_process_the_same_batch(self):
         f = ks.load(use_cache=False)
@@ -621,6 +624,7 @@ class ConcurrentRunnerTests(_RootKeyMixin, TransactionTestCase):
 class RotationBenchmark(_RootKeyMixin, TransactionTestCase):
     """Timing on the file SQLite test database with real commits:
     VAULT_ROTATION_BENCH=5000 fasttest vault.tests_rotation.RotationBenchmark"""
+    serialized_rollback = True
     writes_on = False
 
     def test_time_rotation(self):

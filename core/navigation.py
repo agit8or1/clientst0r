@@ -949,6 +949,12 @@ SECTIONS = (
         Tab(_('Reveal Requests'), 'vault:reveal_request_list', 'fa-eye', gate=_staff_user_or_superuser),
         # 151.12: your requests, grants and checkouts (every vault user).
         Tab(_('Vault Access'), 'vault:access_overview', 'fa-user-lock'),
+        # 151.13 / 151.14: operational security pages (vault security viewers only).
+        Tab(_('Vault Security Incidents'), 'vault:security_incidents', 'fa-user-shield',
+            gate=_view_check(_check_vault_incidents),
+            also=('vault:security_incident_detail', 'vault:security_detection')),
+        Tab(_('Emergency Lockdown'), 'vault:lockdown_overview', 'fa-lock',
+            gate=_view_check(_check_vault_lockdown), also=('vault:lockdown_detail',)),
     ), configure=(
         Tab(_('Vault Access Review'), 'vault:access_review', 'fa-user-check',
             gate=_view_check(_check_vault_access_review)),
@@ -959,11 +965,6 @@ SECTIONS = (
         Tab(_('Vault Classifications'), 'vault:classification_policy', 'fa-layer-group',
             gate=_view_check(_check_vault_classifications), also=('vault:password_classification',)),
         Tab(_('Vault Key Rotation'), 'vault:key_rotation', 'fa-rotate', gate=_view_check(_check_vault_key_rotation)),
-        Tab(_('Vault Security Incidents'), 'vault:security_incidents', 'fa-user-shield',
-            gate=_view_check(_check_vault_incidents),
-            also=('vault:security_incident_detail', 'vault:security_detection')),
-        Tab(_('Emergency Lockdown'), 'vault:lockdown_overview', 'fa-lock',
-            gate=_view_check(_check_vault_lockdown), also=('vault:lockdown_detail',)),
     )),
     Section('vault_personal', 'vault', _('My Vault'), tabs=(
         Tab(_('My Vault'), 'vault:personal_vault_list', 'fa-sticky-note'),
