@@ -282,8 +282,17 @@ def run(request, org, kind, location=None, question=''):
         policy, profile = policy_call.prepare_for_org(org, request.user)
     except policy_call.PolicyRefused as e:
         raise Refused(str(e))
-    data = facts(request, org, kind, location, share_ticket_text=bool(getattr(policy, 'share_ticket_text', False)))
-    system, user_text = build_prompt(kind, data, question)
+    from vault.ai_boundary import VaultBoundaryViolation, check_outbound, no_vault_decrypt
+    try:
+        # Vault boundary (151.15): facts are gathered with vault decryption
+        # refused and the prompt is checked before it leaves.
+        with no_vault_decrypt('customer360_ai'):
+            data = facts(request, org, kind, location,
+                         share_ticket_text=bool(getattr(policy, 'share_ticket_text', False)))
+            system, user_text = build_prompt(kind, data, question)
+        check_outbound(system, user_text, where='customer360_ai')
+    except VaultBoundaryViolation as e:
+        raise Refused(e.message)
     try:
         text, _ti, _to = policy_call.complete_for_org(org, policy, profile, system, user_text)
     except (policy_call.PolicyRefused, policy_call.ProviderFailed) as e:

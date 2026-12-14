@@ -245,6 +245,11 @@ def decrypt_v2(
         EncryptionError: If decryption fails or AAD doesn't match
         ValueError: If encrypted is None or invalid
     """
+    # Vault record contexts never decrypt inside an AI / diagnostic boundary
+    # (151.15, vault.ai_boundary); integration credentials are unaffected.
+    if context in (KEY_CONTEXT_PASSWORD, KEY_CONTEXT_TOTP) or record_type == 'personal_vault':
+        from .ai_boundary import assert_decrypt_allowed
+        assert_decrypt_allowed(record_type or 'vault')
     import logging
     logger = logging.getLogger('vault')
 

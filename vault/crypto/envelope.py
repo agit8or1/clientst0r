@@ -152,6 +152,9 @@ def open_field(record, purpose: str, value, *, legacy):
     """Open a stored value. v3 values open by prefix on any record; on a v3
     record a legacy value raises EncryptionDowngradeError; on a legacy record
     ``legacy(value)`` runs unchanged."""
+    # Never inside an AI / diagnostic boundary (151.15, vault.ai_boundary).
+    from vault.ai_boundary import assert_decrypt_allowed
+    assert_decrypt_allowed(purpose)
     if value is None:
         raise ValueError('Cannot decrypt None value - encrypted must be a string')
     if value == '':

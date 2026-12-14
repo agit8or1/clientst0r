@@ -21,11 +21,17 @@ text itself and reveals nothing about stored values.
 
 `org_secrets` is kept for callers that still import it; it returns an
 empty list and touches no vault row.
+
+Every function here runs inside `vault.ai_boundary.no_vault_decrypt`
+(151.15): a vault record decrypt reached from the scrub path raises instead
+of running, so matching stored values can never come back unnoticed.
 """
 from __future__ import annotations
 
 import re
 from typing import Dict, Iterable, List, Optional, Tuple
+
+from vault.ai_boundary import vault_free
 
 REPLACEMENT = '[REDACTED]'
 
@@ -44,12 +50,14 @@ _CREDENTIAL_PATTERNS: List[Tuple[re.Pattern, str]] = [
 ]
 
 
+@vault_free('ai_scrub')
 def org_secrets(organization) -> List[str]:
     """Withdrawn (51.145): always empty. Vault entries are never decrypted
     to scrub AI text."""
     return []
 
 
+@vault_free('ai_scrub')
 def scrub_patterns(text, counts: Optional[Dict[str, int]] = None):
     """`text` with credential-shaped substrings replaced. Independent of
     any stored value."""
@@ -62,12 +70,14 @@ def scrub_patterns(text, counts: Optional[Dict[str, int]] = None):
     return text
 
 
+@vault_free('ai_scrub')
 def scrub(text, secrets: Iterable[str] = (), counts: Optional[Dict[str, int]] = None) -> str:
     """Pattern redaction of `text`. `secrets` is ignored (kept for the old
     signature); stored vault values are never matched."""
     return scrub_patterns(text, counts)
 
 
+@vault_free('ai_scrub')
 def scrub_for_org(organization, *texts: str, counts: Optional[Dict[str, int]] = None):
     """Pattern-scrub several strings bound for a model. Returns a tuple. The
     customer is not used to look anything up."""

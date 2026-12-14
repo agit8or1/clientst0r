@@ -24199,7 +24199,7 @@
     "vault/counters.py",
     "vault/policy_state.py",
     "vault/migrations/0019_security_state.py",
-    "accounts/migrations/0081_vault_security_permissions.py"
+    "accounts/migrations/0082_vault_security_permissions.py"
    ],
    "implementation_note": "partial v3.17.NEXT (WP-03): security state models, DB policy/session generations, worker-safe counters with DoS-safe suspendable metrics, dedupe by unique key, lockdown/suspension query functions on a generation-keyed snapshot (fail closed), vault_security_view/admin permissions (pending, off on every role). Counted early: no product code calls these yet (WP-01 decide(), WP-09 detection and WP-10 lockdown are the callers).",
    "phase": "151",
@@ -24477,16 +24477,44 @@
    "title": "Emergency vault lockdown and console recovery"
   },
   "151.15": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "vault/ai_boundary.py",
+    "vault/crypto/envelope.py",
+    "vault/encryption_v2.py",
+    "vault/secret_fields.py",
+    "psa_ai/services/gateway.py",
+    "psa_ai/services/secret_scrub.py",
+    "psa_ai/services/evidence.py",
+    "psa_ai/services/troubleshoot.py",
+    "psa_ai/services/context_builder.py",
+    "docs/services/ai_guard.py",
+    "customer360/intelligence.py",
+    "locations/services/ai_floor_plan_generator.py",
+    "core/views.py"
+   ],
+   "implementation_note": "partial v3.17.NEXT (WP-16) — vault.ai_boundary: no_vault_decrypt/vault_free scope (open_field, decrypt_v2 password/TOTP/personal contexts and vault enc2$ columns raise inside it) around prompt builders, the AI scrub and provider calls; check_outbound refuses vault model instances, storage keys and vault ciphertext (cs0r3$, enc2$, Fernet) in prompts, evidence, troubleshoot observations, queued AnalysisJob evidence at execution and bug-report payloads; never reads stored values. Builders were already allowlist-based (51.145). Integration/service credential least privilege is 151.21.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Integration and service credentials are not yet separated with least privilege (151.21); legacy v2 password ciphertext is plain base64 and is caught only by field name or object type, not by a marker; no embeddings or vector store exist to cover; not run on MySQL.",
+   "reviewed": "2026-12-14 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_vault_exclusion.py::BoundaryUnitTests",
+    "psa_ai/tests_vault_exclusion.py::ScrubPathTests",
+    "psa_ai/tests_vault_exclusion.py::ChokepointTests",
+    "psa_ai/tests_vault_exclusion.py::PolicyStackGeneratorTests",
+    "psa_ai/tests_vault_exclusion.py::AnalyzeTicketTests",
+    "psa_ai/tests_vault_exclusion.py::TroubleshootTests",
+    "psa_ai/tests_vault_exclusion.py::ResolutionTests",
+    "psa_ai/tests_vault_exclusion.py::CustomerIntelligenceTests",
+    "psa_ai/tests_vault_exclusion.py::ThreatExposureDraftingTests",
+    "psa_ai/tests_vault_exclusion.py::AdvisorNarrativeTests",
+    "psa_ai/tests_vault_exclusion.py::DocumentationAITests",
+    "psa_ai/tests_vault_exclusion.py::FloorPlanTests",
+    "psa_ai/tests_vault_exclusion.py::SupportPayloadTests"
+   ],
+   "testing": "automated",
    "title": "AI and integration boundary"
   },
   "151.16": {

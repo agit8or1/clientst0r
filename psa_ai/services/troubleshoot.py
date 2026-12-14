@@ -423,7 +423,7 @@ def _runbooks(org, text, mask, user=None) -> List[dict]:
     return out
 
 
-def build_observations(user, *, ticket=None, device=None, policy=None) -> dict:
+def _build_observations_unchecked(user, *, ticket=None, device=None, policy=None) -> dict:
     """The observation set for this technician, filtered by the sharing
     rules. Deterministic for the same rows, so its digest is stable."""
     from integrations.models import RMMAlert
@@ -710,6 +710,7 @@ def execute(run):
     status, result, error, t_in, t_out = 'failed', {}, '', 0, 0
     obs = session.observations
     try:
+        # call_provider checks the prompt at the vault boundary (151.15).
         text, t_in, t_out = gateway.call_provider(profile, _system_prompt(), wrap_user_content(prompt_text(obs)))
         result = troubleshoot_result.parse(text, *ids(obs))
         status = 'succeeded'
@@ -934,3 +935,13 @@ def request_action(user, session, ref, key, description='', request=None):
         TroubleshootActionLink.objects.create(session=session, action_ref=ref, action_key=action['key'],
                                               rmm_request=req, requested_by=user)
     return req, repeat
+
+
+def build_observations(user, *, ticket=None, device=None, policy=None) -> dict:
+    """Vault boundary (151.15): built with vault decryption refused and
+    checked before it is shown, queued or sent; see `_build_observations_unchecked`."""
+    from vault.ai_boundary import check_outbound, no_vault_decrypt
+    with no_vault_decrypt('ai_troubleshoot'):
+        result = _build_observations_unchecked(user, ticket=ticket, device=device, policy=policy)
+    check_outbound(result, where='ai_troubleshoot')
+    return result

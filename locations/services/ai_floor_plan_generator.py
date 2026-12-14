@@ -191,9 +191,14 @@ Conference rooms near reception, private offices along perimeter, open space in 
             if self.provider is None:
                 raise ValueError('No LLM provider is configured')
 
-            result = self.provider.generate(
-                self.SYSTEM_PROMPT, prompt, max_tokens=4096,
-            )
+            # Vault boundary (151.15): this provider is not wrapped by the
+            # documentation AI guard, so the prompt is checked here.
+            from vault.ai_boundary import check_outbound, no_vault_decrypt
+            check_outbound(self.SYSTEM_PROMPT, prompt, where='floor_plan_ai')
+            with no_vault_decrypt('floor_plan_ai'):
+                result = self.provider.generate(
+                    self.SYSTEM_PROMPT, prompt, max_tokens=4096,
+                )
             if not result.get('success'):
                 raise ValueError(result.get('error') or 'LLM returned no content')
 

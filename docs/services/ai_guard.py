@@ -98,9 +98,18 @@ class GuardedProvider:
         why = policy_refusal(self.organization, self.provider_name)
         if why:
             return {'success': False, 'error': why}
+        from vault.ai_boundary import VaultBoundaryViolation, check_outbound, no_vault_decrypt
+        try:
+            check_outbound(system_prompt, user_prompt, where='docs_ai')
+        except VaultBoundaryViolation as e:
+            return {'success': False, 'error': e.message}
         if contains_credential(user_prompt) or contains_credential(system_prompt):
             logger.info('Documentation AI request refused: credential in outbound text (customer %s)',
                         getattr(self.organization, 'pk', None))
             return {'success': False, 'error': CREDENTIAL_REFUSAL}
-        return self._provider.generate(system_prompt=(system_prompt or '') + UNTRUSTED_RULE,
-                                       user_prompt=user_prompt, **kwargs)
+        try:
+            with no_vault_decrypt('docs_ai'):
+                return self._provider.generate(system_prompt=(system_prompt or '') + UNTRUSTED_RULE,
+                                               user_prompt=user_prompt, **kwargs)
+        except VaultBoundaryViolation as e:
+            return {'success': False, 'error': e.message}

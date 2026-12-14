@@ -1644,6 +1644,20 @@ def report_bug(request):
         'organization': request.current_organization.name if hasattr(request, 'current_organization') and request.current_organization else None
     }
 
+    # Support payload boundary (151.15): the report leaves the install (a
+    # pre-filled GitHub issue URL), so credential-shaped text is redacted and
+    # vault data (ciphertext, vault fields) refuses the report. Nothing is
+    # looked up in the vault.
+    from psa_ai.services.secret_scrub import scrub_patterns
+    from vault.ai_boundary import VaultBoundaryViolation, check_outbound
+    title = scrub_patterns(title)
+    description = scrub_patterns(description)
+    steps_to_reproduce = scrub_patterns(steps_to_reproduce)
+    try:
+        check_outbound(title, description, steps_to_reproduce, where='bug_report')
+    except VaultBoundaryViolation as e:
+        return JsonResponse({'success': False, 'message': e.message}, status=400)
+
     # Format issue body
     issue_body = format_bug_report_body(
         description=description,
