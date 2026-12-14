@@ -34,9 +34,68 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from .access_rules import evaluate as _evaluate_vault_access
 from django.conf import settings
 from core.client_ip import get_client_ip
+from .policy import (CODE_APPROVAL_REQUIRED, CODE_REVEAL_DENIED, CODE_SELF_APPROVAL, AccessRequest,
+                     audit_denial, decide)
 
 # Initialize logger for this module
 logger = logging.getLogger('vault')
+
+
+# --- 151.4: one access decision for every web vault path -------------------------
+# Every view below resolves the entry the same way (Global View or the selected
+# customer) and asks vault.policy.decide() — with channel 'web' and the entry's
+# own customer — whether the action is allowed. Refusals are audited through
+# vault.policy.audit_denial (rate-limited, never with a secret or typed reason).
+
+def _lookup_password(request, pk):
+    """(entry, in_global_view). In Global View (superusers and MSP staff with no
+    customer selected) the entry is looked up among those the user may see in any
+    customer; otherwise in the selected customer. Other users' personal entries are
+    never found (51.147). Which customer's permissions apply is decide()'s rule:
+    always the entry's own, never the selected one."""
+    org = get_request_organization(request)
+    is_staff = getattr(request, 'is_staff_user', False)
+    if not org and (request.user.is_superuser or is_staff):
+        return get_object_or_404(visible_passwords(request.user), pk=pk), True
+    return get_org_object_or_404(personal_scope(request.user), org, pk=pk), False
+
+
+def _web_access(request, action, credential=None, **kwargs):
+    return AccessRequest(user=request.user, request=request, channel='web', action=action,
+                         credential=credential, **kwargs)
+
+
+def _decide_web(request, action, credential=None, **kwargs):
+    """(AccessRequest, Decision) for `action` on `credential` through the web
+    channel; a refusal is audited."""
+    access = _web_access(request, action, credential, **kwargs)
+    decision = decide(access)
+    if not decision.allowed:
+        audit_denial(access, decision)
+    return access, decision
+
+
+def _denial_json(denial, password=None, **extra):
+    """JSON answer for a refused vault action (a Decision or a RevealDenied):
+    the shared body (`error`, stable `code`, legacy flags) and the decision's
+    status (403, 423 lockdown, 429 suspended, 503 policy unavailable)."""
+    if not isinstance(denial, RevealDenied):
+        denial = RevealDenied.from_decision(denial)
+    body = denial_body(denial, password)
+    body.update(extra)
+    return JsonResponse(body, status=denial.status)
+
+
+def _denial_page(request, decision, password=None, status=None):
+    """HTML answer for a refused vault page."""
+    return render(request, 'vault/access_denied.html', {
+        'password': password,
+        'reason': decision.reason,
+        'refusal_code': decision.code,
+        'access_ip': decision.context.get('ip'),
+        'access_country': decision.context.get('country'),
+        'matched_rule_id': decision.context.get('matched_rule_id'),
+    }, status=status or decision.status)
 
 
 @login_required
@@ -187,21 +246,17 @@ def password_detail(request, pk):
     Supports global view mode for superusers/staff users.
     Rate limited to 200 requests per hour per user.
     """
-    org = get_request_organization(request)
-
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
-
-    if in_global_view:
-        # Global view: access password from any organization
-        password = get_object_or_404(visible_passwords(request.user), pk=pk)
-    else:
-        # Organization view: filter by current org
-        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
+    password, in_global_view = _lookup_password(request, pk)
     if not password.is_personal and not can_view_row(request.user, password, 'vault_view'):
         # A personal entry reaches here only for its owner (personal_scope, 51.147).
         raise Http404   # same rule as the list (117.4)
+    # 151.4: the central decision (identity, lockdown, reach in the entry's own
+    # customer, suspension). A reach refusal stays a 404, like the list.
+    _access, view_decision = _decide_web(request, 'view_metadata', password)
+    if not view_decision.allowed:
+        if view_decision.status == 403:
+            raise Http404
+        return _denial_page(request, view_decision, password)
 
     # v3.17.163: VaultAccessRule gate -- GeoIP / IP / time-of-day check.
     decision = _evaluate_vault_access(password, request.user, request)
@@ -264,6 +319,12 @@ REVEAL_FIELDS = {
     'license_key': "License key of '{title}' revealed",
     'secure_notes': "Secure notes of '{title}' revealed",
 }
+# The vault.policy action each `?field=` is (151.4).
+REVEAL_ACTIONS = {
+    'password': 'reveal_password',
+    'license_key': 'reveal_license_key',
+    'secure_notes': 'reveal_secure_notes',
+}
 
 
 @login_required
@@ -306,53 +367,21 @@ def password_reveal(request, pk):
             'error': 'Rate limit exceeded. You can only reveal 30 passwords per hour.'
         }, status=429)
 
-    org = get_request_organization(request)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    password, _in_global_view = _lookup_password(request, pk)
 
-    if in_global_view:
-        password = get_object_or_404(visible_passwords(request.user), pk=pk)
-    else:
-        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
+    if request.method != 'POST':
+        if not can_access_password(request.user, password):
+            return JsonResponse({'error': 'Password reveal permission required'}, status=403)
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
 
-    if not can_access_password(request.user, password):
-        return JsonResponse({'error': 'Password reveal permission required'}, status=403)
-
-    if request.method == 'POST':
-        # Phase 37 (v3.17.241): per-credential approval gate. If
-        # `requires_reveal_approval=True`, the user needs a currently-
-        # valid (approved, not expired, not yet used) VaultRevealRequest.
-        # The break-glass flow creates an auto-approved request itself,
-        # so it ends up satisfying this gate.
-        if password.requires_reveal_approval:
-            from .models import VaultRevealRequest
-            approval = (VaultRevealRequest.objects
-                        .filter(password=password, requester=request.user,
-                                status='approved', revealed_at__isnull=True)
-                        .order_by('-decided_at').first())
-            if approval is None or not approval.is_currently_valid:
-                AuditLog.objects.create(
-                    organization=password.organization,
-                    user=request.user, username=request.user.username,
-                    action='reveal_blocked_no_approval',
-                    object_type='password', object_id=password.pk,
-                    object_repr=password.title,
-                    description='Password reveal blocked — no valid approval on file',
-                    ip_address=get_client_ip(request),
-                    success=False,
-                )
-                return JsonResponse({
-                    'error': 'This credential requires approval before reveal. Request approval or use break-glass.',
-                    'code': 'approval_required',
-                    'requires_approval': True,
-                }, status=403)
-        # v3.17.163: VaultAccessRule gate -- GeoIP / IP / time-of-day check.
-        try:
-            decision = _evaluate_vault_access(password, request.user, request)
-        except Exception:
-            # A policy outage must never release a protected credential.
-            logger.exception('Vault access policy failed for entry %s', pk)
-            return JsonResponse({'error': 'Vault access policy is temporarily unavailable'}, status=503)
+    # 151.4: vault.policy.decide() replaces the inline copy of the gates
+    # (Phase 37 approval, v3.17.163 VaultAccessRule, 117.20 step-up) and adds
+    # lockdown, suspension and classification policy. The answers clients
+    # branch on are unchanged.
+    access, decision = _decide_web(request, REVEAL_ACTIONS[reveal_field], password)
+    rule_evaluated = 'rule_reason' in decision.context
+    rule_denied = (not decision.allowed and decision.code == CODE_REVEAL_DENIED and rule_evaluated)
+    if rule_evaluated:
         AuditLog.log(
             user=request.user,
             action='read',
@@ -361,59 +390,77 @@ def password_reveal(request, pk):
             object_id=password.pk,
             object_repr=password.title,
             description=(
-                ('ALLOWED' if decision['allowed'] else 'DENIED')
-                + ' password_reveal - ' + decision['reason']
+                ('DENIED' if rule_denied else 'ALLOWED')
+                + ' password_reveal - ' + decision.context.get('rule_reason', '')
             ),
             ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
             extra_data={
-                'matched_rule_id': decision.get('matched_rule_id'),
-                'access_ip': decision.get('ip'),
-                'access_country': decision.get('country'),
+                'matched_rule_id': decision.context.get('matched_rule_id'),
+                'access_ip': decision.context.get('ip'),
+                'access_country': decision.context.get('country'),
             },
-            success=decision['allowed'],
+            success=not rule_denied,
         )
-        if not decision['allowed']:
+    if not decision.allowed:
+        if decision.code == CODE_APPROVAL_REQUIRED:
+            AuditLog.objects.create(
+                organization=password.organization,
+                user=request.user, username=request.user.username,
+                action='reveal_blocked_no_approval',
+                object_type='password', object_id=password.pk,
+                object_repr=password.title,
+                description='Password reveal blocked — no valid approval on file',
+                ip_address=get_client_ip(request),
+                success=False,
+            )
             return JsonResponse({
-                'error': decision['reason'],
+                'error': 'This credential requires approval before reveal. Request approval or use break-glass.',
+                'code': 'approval_required',
+                'requires_approval': True,
+            }, status=403)
+        if rule_denied:
+            return JsonResponse({
+                'error': decision.reason,
                 'code': 'reveal_denied',
                 'access_denied': True,
-                'matched_rule_id': decision.get('matched_rule_id'),
+                'matched_rule_id': decision.context.get('matched_rule_id'),
             }, status=403)
-        try:
-            check_step_up(request, decision)
-        except RevealDenied as denial:
-            return JsonResponse(denial_body(denial, password), status=403)
+        return _denial_json(decision, password)
 
-        if reveal_field == 'license_key' and not password.license_key:
-            return JsonResponse({'error': 'This entry has no license key'}, status=404)
-        if reveal_field == 'secure_notes' and not password.has_secure_notes:
-            return JsonResponse({'error': 'This entry has no secure notes'}, status=404)
+    if reveal_field == 'license_key' and not password.license_key:
+        return JsonResponse({'error': 'This entry has no license key'}, status=404)
+    if reveal_field == 'secure_notes' and not password.has_secure_notes:
+        return JsonResponse({'error': 'This entry has no secure notes'}, status=404)
 
-        def _read():
-            if reveal_field == 'license_key':
-                return password.license_key
-            if reveal_field == 'secure_notes':
-                return password.get_secure_notes()
-            return password.get_password()
+    def _read():
+        if reveal_field == 'license_key':
+            return password.license_key
+        if reveal_field == 'secure_notes':
+            return password.get_secure_notes()
+        return password.get_password()
 
-        # Audit row filed under the entry's customer (not the selected one,
-        # which is None in global view) and the single-use approval spent,
-        # in one transaction, BEFORE the secret is decrypted (117.50). No
-        # audit row, nothing decrypted and no secret; a decrypt failure
-        # rolls the row and the approval use back.
-        try:
-            plaintext = disclose(request, password, channel='web', field=reveal_field,
-                                 description=REVEAL_FIELDS[reveal_field].format(title=password.title),
-                                 reveal=_read)
-        except DisclosureReadError as e:
-            logger.error("Error revealing password %s: %s", pk, e.cause)
-            return JsonResponse({'error': 'Failed to decrypt password'}, status=500)
-        except DisclosureAuditError as e:
-            return JsonResponse({'error': str(e)}, status=e.status)
-        return JsonResponse({reveal_field: plaintext})
+    # Audit row filed under the entry's customer (not the selected one,
+    # which is None in global view) and the single-use approval spent,
+    # in one transaction, BEFORE the secret is decrypted (117.50); decide()
+    # runs again inside that transaction (151.1). No audit row, nothing
+    # decrypted and no secret; a decrypt failure rolls the row and the
+    # approval use back.
+    try:
+        plaintext = disclose(request, password, channel='web', field=reveal_field,
+                             description=REVEAL_FIELDS[reveal_field].format(title=password.title),
+                             reveal=_read, access=access)
+    except DisclosureReadError as e:
+        logger.error("Error revealing password %s: %s", pk, e.cause)
+        return JsonResponse({'error': 'Failed to decrypt password'}, status=500)
+    except DisclosureAuditError as e:
+        return JsonResponse({'error': str(e)}, status=e.status)
+    except RevealDenied as denial:  # decide() refused inside the transaction
+        if denial.decision is not None:
+            audit_denial(access, denial.decision)
+        return _denial_json(denial, password)
+    return JsonResponse({reveal_field: plaintext})
 
-    return JsonResponse({'error': 'Method not allowed'}, status=405)
 
 
 @login_required
@@ -450,33 +497,27 @@ def confirm_identity(request):
 # ---------------------------------------------------------------------------
 
 @login_required
+@ratelimit(group='vault.request_reveal', key='user', rate='20/h', method='POST', block=False)
 def password_request_reveal(request, pk):
     """
     Submit a `VaultRevealRequest` for a password whose
     `requires_reveal_approval=True`. POST: justification (required).
     Notifies superusers via email so they can approve.
+
+    151.4: decided by vault.policy.decide(action='request_approval') — reach,
+    the approval-required and justification preconditions, lockdown and
+    suspension — and rate limited (20/h per user).
     """
-    from django.views.decorators.http import require_http_methods
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
-    org = get_request_organization(request)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
-    if in_global_view:
-        password = get_object_or_404(visible_passwords(request.user), pk=pk)
-    else:
-        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
-
-    if not can_access_password(request.user, password):
-        return JsonResponse({'error': 'Password reveal permission required'}, status=403)
-
-    if not password.requires_reveal_approval:
-        return JsonResponse({'error': 'This password does not require approval'},
-                            status=400)
+    password, _in_global_view = _lookup_password(request, pk)
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': 'Too many reveal requests. Try again later.'}, status=429)
 
     justification = (request.POST.get('justification') or '').strip()
-    if not justification:
-        return JsonResponse({'error': 'Justification is required'}, status=400)
+    _access, decision = _decide_web(request, 'request_approval', password, reason=justification)
+    if not decision.allowed:
+        return _denial_json(decision, password)
     from .models import VaultRevealRequest
     # The audit entry is written first, in the same transaction as the
     # request (117.50): when it cannot be written nothing is requested.
@@ -499,6 +540,7 @@ def password_request_reveal(request, pk):
 
 
 @login_required
+@ratelimit(group='vault.break_glass', key='user', rate='10/h', method='POST', block=False)
 def password_break_glass(request, pk):
     """
     Emergency reveal — bypasses the approval queue. Creates a
@@ -506,28 +548,21 @@ def password_break_glass(request, pk):
     approves it (with the requester themselves as the approver). Logs
     HARD + emails admins. The justification is mandatory and ≥30 chars
     so the requester has to actually explain themselves.
+
+    151.4: decided by vault.policy.decide(action='break_glass') — reach, the
+    preconditions above, lockdown, suspension and the classification's
+    `break_glass_allowed` — and rate limited (10/h per user).
     """
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
-    org = get_request_organization(request)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
-    if in_global_view:
-        password = get_object_or_404(visible_passwords(request.user), pk=pk)
-    else:
-        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
+    password, _in_global_view = _lookup_password(request, pk)
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': 'Too many break-glass attempts. Try again later.'}, status=429)
 
-    if not can_access_password(request.user, password):
-        return JsonResponse({'error': 'Password reveal permission required'}, status=403)
-
-    if not password.requires_reveal_approval:
-        return JsonResponse({'error': 'This password does not require approval'},
-                            status=400)
     justification = (request.POST.get('justification') or '').strip()
-    if len(justification) < 30:
-        return JsonResponse({
-            'error': 'Break-glass requires a justification of at least 30 characters.',
-        }, status=400)
+    _access, decision = _decide_web(request, 'break_glass', password, reason=justification)
+    if not decision.allowed:
+        return _denial_json(decision, password)
 
     from .models import VaultRevealRequest
     # Audit first, in one transaction with the self-approved request (117.50):
@@ -628,6 +663,19 @@ def vault_reveal_request_decide(request, pk):
             {'error': 'Only staff, superuser, or a client-org admin can decide reveal requests.'},
             403,
         )
+    # 151.4: the same approver rules again through vault.policy.decide(), which
+    # adds identity, lockdown and suspension (a suspended or locked-down
+    # approver cannot release a credential).
+    _access, policy_decision = _decide_web(request, 'approve', req.password, requester_id=req.requester_id)
+    if not policy_decision.allowed:
+        if policy_decision.code == CODE_SELF_APPROVAL:
+            return answer({'error': 'You cannot approve your own reveal request.'}, 403)
+        if policy_decision.status == 403:
+            return answer(
+                {'error': 'Only staff, superuser, or a client-org admin can decide reveal requests.'},
+                403,
+            )
+        return answer({'error': policy_decision.reason, 'code': policy_decision.code}, policy_decision.status)
     if req.status != 'pending':
         return answer({'error': f'Request already {req.status}'}, 400)
     decision = request.POST.get('decision') or ''
@@ -730,95 +778,121 @@ def _notify_admins_of_break_glass(req):
 
 
 @login_required
+@ratelimit(group='vault.breach_check', key='user', rate='30/h', method='POST', block=False)
 @audited_change('vault_breach_check')
+@sensitive_variables('plaintext')
 def password_test_breach(request, pk):
     """
     AJAX endpoint to test password against breach database.
     Creates a breach check record and returns the results.
+
+    151.4 (INVENTORY G-24): the server decrypts the password to send a
+    5-character SHA-1 prefix to the breach database, so the check is a
+    server-side use of the secret: vault.policy.decide(action='server_use',
+    purpose='automated') decides it (reach, lockdown, suspension, the
+    classification's server-use allowance, access rules and their step-up),
+    the entry's approval requirement applies (an approval-gated entry is not
+    checked without a usable approval; the approval is not spent, nothing is
+    shown), the use is audited durably before the decrypt (vault.disclosure)
+    and not counted as a human disclosure, and it is rate limited (30/h).
     """
-    org = get_request_organization(request)
-    _is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    if not org and (request.user.is_superuser or _is_staff):
-        password = get_object_or_404(visible_passwords(request.user), pk=pk)
-    else:
-        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
+    password, _in_global_view = _lookup_password(request, pk)
 
-    if not can_access_password(request.user, password):
-        return JsonResponse({'error': 'Password reveal permission required'}, status=403)
+    if request.method != 'POST':
+        if not can_access_password(request.user, password):
+            return JsonResponse({'error': 'Password reveal permission required'}, status=403)
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
 
-    if request.method == 'POST':
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': 'Too many breach checks. Try again later.'}, status=429)
+
+    access, decision = _decide_web(request, 'server_use', password, purpose='automated')
+    if not decision.allowed:
+        return _denial_json(decision, password)
+    if decision.policy is not None and decision.policy.approval_required:
+        from .policy import _approval_satisfied
+        approval_access = _web_access(request, 'reveal_password', password)
+        if not _approval_satisfied(approval_access, decision.policy):
+            from .policy import APPROVAL_MESSAGE, OUTCOME_APPROVAL, Decision
+            refusal = Decision(outcome=OUTCOME_APPROVAL, code=CODE_APPROVAL_REQUIRED, reason=APPROVAL_MESSAGE,
+                               requirements=('approval',), policy=decision.policy, status=403)
+            audit_denial(access, refusal)
+            return _denial_json(refusal, password)
+
+    try:
+        # Check if this is an OTP type (no password to check)
+        if password.password_type == 'otp':
+            return JsonResponse({'error': 'Cannot check OTP entries for breaches'}, status=400)
+
+        # Check if password is set
+        if not password.encrypted_password:
+            return JsonResponse({'error': 'No password set for this entry'}, status=400)
+
+        # The server-side use is recorded durably first and the password
+        # decrypted after it (117.50 / 151.4); decide() runs again in the
+        # same transaction. No audit row, no decryption.
         try:
-            # Check if this is an OTP type (no password to check)
-            if password.password_type == 'otp':
-                return JsonResponse({'error': 'Cannot check OTP entries for breaches'}, status=400)
+            plaintext = disclose(
+                request, password, action='check', consume=False, channel='web', field='password',
+                description=f"Password '{password.title}' decrypted on the server for a breach check",
+                extra={'purpose': 'breach_check', 'server_use': True, 'counted': False},
+                reveal=password.get_password, access=access)
+        except DisclosureReadError as decrypt_error:
+            logger.error("Decryption failed for password %s: %s", password.id, decrypt_error.cause)
+            return JsonResponse({'error': 'Failed to decrypt password. The encryption key may have changed.'}, status=500)
+        except DisclosureAuditError as audit_error:
+            return JsonResponse({'error': str(audit_error)}, status=audit_error.status)
+        except RevealDenied as denial:
+            if denial.decision is not None:
+                audit_denial(access, denial.decision)
+            return _denial_json(denial, password)
 
-            # Check if password is set
-            if not password.encrypted_password:
-                return JsonResponse({'error': 'No password set for this entry'}, status=400)
+        # Validate password is not empty
+        if not plaintext or not plaintext.strip():
+            return JsonResponse({'error': 'Password is empty'}, status=400)
 
-            # Get the plaintext password
-            try:
-                plaintext = password.get_password()
-            except Exception as decrypt_error:
-                import logging
-                logger = logging.getLogger('vault')
-                logger.error(f"Decryption failed for password {password.id}: {decrypt_error}")
-                return JsonResponse({'error': 'Failed to decrypt password. The encryption key may have changed.'}, status=500)
+        # Check against breach database
+        checker = PasswordBreachChecker()
+        is_breached, count = checker.check_password(plaintext)
 
-            # Validate password is not empty
-            if not plaintext or not plaintext.strip():
-                return JsonResponse({'error': 'Password is empty'}, status=400)
+        # Create breach check record
+        breach_check = PasswordBreachCheck.objects.create(
+            password=password,
+            is_breached=is_breached,
+            breach_count=count
+        )
 
-            # Check against breach database
-            checker = PasswordBreachChecker()
-            is_breached, count = checker.check_password(plaintext)
+        # Durable, with the check record (51.93).
+        require_audit(
+            'vault_breach_check', request=request,
+            organization=password.organization,
+            user=request.user,
+            action='check',
+            object_type='password',
+            object_id=password.id,
+            object_repr=password.title,
+            description=f"Password '{password.title}' checked for breaches - {'BREACHED' if is_breached else 'Safe'}",
+            extra_data={'channel': 'web'},
+        )
 
-            # Create breach check record
-            breach_check = PasswordBreachCheck.objects.create(
-                password=password,
-                is_breached=is_breached,
-                breach_count=count
-            )
-
-            # Durable, with the check record (51.93).
-            require_audit(
-                'vault_breach_check', request=request,
-                organization=password.organization,
-                user=request.user,
-                action='check',
-                object_type='password',
-                object_id=password.id,
-                object_repr=password.title,
-                description=f"Password '{password.title}' checked for breaches - {'BREACHED' if is_breached else 'Safe'}",
-                extra_data={'channel': 'web'},
-            )
-
-            return JsonResponse({
-                'is_breached': is_breached,
-                'breach_count': count,
-                'checked_at': breach_check.checked_at.strftime('%b %d, %Y %I:%M %p')
-            })
-        except AuditUnavailable:
-            raise  # 51.93: answered with the 117.10 503 by audited_change; check rolled back
-        except (requests.RequestException, requests.Timeout) as e:
-            # Network/API errors
-            import logging
-            logger = logging.getLogger('vault')
-            logger.error(f"Network error testing password {password.id} for breaches: {e}")
-            return JsonResponse({'error': 'Failed to connect to breach database'}, status=503)
-        except (ValueError, KeyError) as e:
-            # Data parsing errors
-            import logging
-            logger = logging.getLogger('vault')
-            logger.error(f"Data error testing password {password.id} for breaches: {e}")
-            return JsonResponse({'error': 'Failed to parse breach data'}, status=500)
-        except Exception as e:
-            import logging
-            logger = logging.getLogger('vault')
-            logger.error(f"Unexpected error testing password {password.id} for breaches: {e}")
-            return JsonResponse({'error': 'An unexpected error occurred'}, status=500)
-
-    return JsonResponse({'error': 'Method not allowed'}, status=405)
+        return JsonResponse({
+            'is_breached': is_breached,
+            'breach_count': count,
+            'checked_at': breach_check.checked_at.strftime('%b %d, %Y %I:%M %p')
+        })
+    except AuditUnavailable:
+        raise  # 51.93: answered with the 117.10 503 by audited_change; check rolled back
+    except (requests.RequestException, requests.Timeout) as e:
+        # Network/API errors
+        logger.error(f"Network error testing password {password.id} for breaches: {e}")
+        return JsonResponse({'error': 'Failed to connect to breach database'}, status=503)
+    except (ValueError, KeyError) as e:
+        # Data parsing errors
+        logger.error(f"Data error testing password {password.id} for breaches: {e}")
+        return JsonResponse({'error': 'Failed to parse breach data'}, status=500)
+    except Exception as e:
+        logger.error(f"Unexpected error testing password {password.id} for breaches: {e}")
+        return JsonResponse({'error': 'An unexpected error occurred'}, status=500)
 
 
 @login_required
@@ -837,6 +911,14 @@ def password_create(request):
     if org is not None and not _vault_full_reach(request.user) and not user_has_org_perm(
             request.user, org, 'vault_create'):
         raise PermissionDenied("Your role does not include 'vault_create' for this customer.")
+    if org is not None:
+        # 151.4: vault.policy.decide(action='create') — the same permission plus
+        # identity, lockdown and suspension.
+        _access, create_decision = _decide_web(request, 'create', organization_id=org.pk)
+        if not create_decision.allowed:
+            if create_decision.status == 403:
+                raise PermissionDenied("Your role does not include 'vault_create' for this customer.")
+            return _denial_page(request, create_decision)
 
     if request.method == 'POST':
         form = PasswordForm(request.POST, organization=org)
@@ -918,7 +1000,39 @@ def _password_for_change(request, pk, permission):
     if not _vault_full_reach(request.user) and not can_access_password(
             request.user, password, permission):
         raise PermissionDenied
+    # 151.4: vault.policy.decide() for the change (identity, lockdown, reach in
+    # the entry's own customer, suspension). Superusers hold every customer
+    # permission there too (user_has_org_perm), so nothing changes for them.
+    _access, decision = _decide_web(request, CHANGE_ACTIONS[permission], password)
+    if not decision.allowed:
+        raise VaultChangeRefused(decision, password)
     return password, org
+
+
+# The vault.policy action of each change permission (151.4).
+CHANGE_ACTIONS = {'vault_edit': 'edit', 'vault_delete': 'delete'}
+# Form fields that set or clear a stored secret: a change to any of them is an
+# `edit_secret` (classification MFA applies), not a metadata `edit`.
+SECRET_FORM_FIELDS = frozenset({'plaintext_password', 'plaintext_otp_secret', 'generate_new_secret',
+                                'plaintext_secure_notes', 'clear_secure_notes', 'license_key'})
+
+
+class VaultChangeRefused(Exception):
+    """vault.policy.decide() refused an edit or delete (151.4)."""
+
+    def __init__(self, decision, password=None):
+        super().__init__(decision.reason)
+        self.decision = decision
+        self.password = password
+
+
+def _change_refused(request, refused):
+    """Answer a VaultChangeRefused: 403 PermissionDenied for a reach refusal
+    (as before), the vault refusal page otherwise (lockdown 423, suspension
+    429, policy unavailable 503, MFA required 403)."""
+    if refused.decision.code in ('permission_denied', CODE_REVEAL_DENIED):
+        raise PermissionDenied
+    return _denial_page(request, refused.decision, refused.password)
 
 
 def _vault_full_reach(user):
@@ -945,10 +1059,19 @@ def password_edit(request, pk):
     """
     Edit password entry.
     """
-    password, org = _password_for_change(request, pk, 'vault_edit')
+    try:
+        password, org = _password_for_change(request, pk, 'vault_edit')
+    except VaultChangeRefused as refused:
+        return _change_refused(request, refused)
 
     if request.method == 'POST':
         form = PasswordForm(request.POST, instance=password, organization=org)
+        if SECRET_FORM_FIELDS.intersection(form.changed_data):
+            # 151.4: changing a stored secret is `edit_secret`, decided on the
+            # entry as stored (before validation copies the posted values in).
+            _access, secret_decision = _decide_web(request, 'edit_secret', password)
+            if not secret_decision.allowed:
+                return _change_refused(request, VaultChangeRefused(secret_decision, password))
         if form.is_valid():
             try:
                 password = form.save(commit=False)
@@ -1031,7 +1154,10 @@ def password_delete(request, pk):
     """
     Delete password entry.
     """
-    password, org = _password_for_change(request, pk, 'vault_delete')
+    try:
+        password, org = _password_for_change(request, pk, 'vault_delete')
+    except VaultChangeRefused as refused:
+        return _change_refused(request, refused)
 
     if request.method == 'POST':
         title = password.title
@@ -1147,20 +1273,19 @@ def generate_otp_api(request, pk):
     Works with any password that has a TOTP secret configured.
     Rate limited to 100 requests per hour per user.
     """
-    org = get_request_organization(request)
-    _is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    if not org and (request.user.is_superuser or _is_staff):
-        password = get_object_or_404(visible_passwords(request.user), pk=pk)
-    else:
-        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
+    password, _in_global_view = _lookup_password(request, pk)
 
     # The same gate as every other plaintext channel (REST /otp/, the
     # extension's /totp/): per-entry permission, the reveal-approval
     # requirement, and VaultAccessRule. Before this the web TOTP code and QR
-    # (the seed itself) skipped the approval requirement.
+    # (the seed itself) skipped the approval requirement. 151.4: decided by
+    # vault.policy.decide(action='totp_code'), re-checked inside disclose().
+    access = _web_access(request, 'totp_code', password)
     try:
-        gate_reveal(request, password)
+        gate_reveal(request, password, channel='web', action='totp_code')
     except RevealDenied as denial:
+        if denial.decision is not None:
+            audit_denial(access, denial.decision)
         body = denial_body(denial, password)
         body['requires_approval'] = denial.requires_approval
         return JsonResponse(body, status=denial.status)
@@ -1175,7 +1300,7 @@ def generate_otp_api(request, pk):
         try:
             otp_data = disclose(request, password, action='read', consume=False, channel='web',
                                 field='totp_code', description=f"TOTP code generated for '{password.title}'",
-                                reveal=lambda: _otp_or_raise(password))
+                                reveal=lambda: _otp_or_raise(password), access=access)
         except DisclosureReadError as e:
             if isinstance(e.original, OtpUnavailable):
                 return JsonResponse({'error': e.original.message}, status=400)
@@ -1183,6 +1308,12 @@ def generate_otp_api(request, pk):
             return JsonResponse({'error': 'Failed to generate OTP code'}, status=500)
         except DisclosureAuditError as e:
             return JsonResponse({'error': str(e)}, status=503)
+        except RevealDenied as denial:  # decide() refused inside the transaction
+            if denial.decision is not None:
+                audit_denial(access, denial.decision)
+            body = denial_body(denial, password)
+            body['requires_approval'] = denial.requires_approval
+            return JsonResponse(body, status=denial.status)
         return JsonResponse({
             'otp': otp_data['code'],
             'time_remaining': otp_data['time_remaining'],
@@ -1210,20 +1341,19 @@ def password_qrcode(request, pk):
     from io import BytesIO
     import pyotp
 
-    org = get_request_organization(request)
-    _is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    if not org and (request.user.is_superuser or _is_staff):
-        password = get_object_or_404(visible_passwords(request.user), pk=pk)
-    else:
-        password = get_org_object_or_404(personal_scope(request.user), org, pk=pk)
+    password, _in_global_view = _lookup_password(request, pk)
 
     # The same gate as every other plaintext channel (REST /otp/, the
     # extension's /totp/): per-entry permission, the reveal-approval
     # requirement, and VaultAccessRule. Before this the web TOTP code and QR
-    # (the seed itself) skipped the approval requirement.
+    # (the seed itself) skipped the approval requirement. 151.4: decided by
+    # vault.policy.decide(action='totp_seed'), re-checked inside disclose().
+    access = _web_access(request, 'totp_seed', password)
     try:
-        gate_reveal(request, password)
+        gate_reveal(request, password, channel='web', action='totp_seed')
     except RevealDenied as denial:
+        if denial.decision is not None:
+            audit_denial(access, denial.decision)
         body = denial_body(denial, password)
         body['requires_approval'] = denial.requires_approval
         return JsonResponse(body, status=denial.status)
@@ -1257,12 +1387,17 @@ def password_qrcode(request, pk):
         # seed is decrypted (117.20, 117.50).
         try:
             png = disclose(request, password, action='reveal', channel='web', field='totp_seed',
-                           description=f"TOTP QR code viewed for '{password.title}'", reveal=_qr_png)
+                           description=f"TOTP QR code viewed for '{password.title}'", reveal=_qr_png,
+                           access=access)
         except DisclosureReadError as e:
             logger.error("Error generating QR code for password %s: %s", pk, e.cause)
             return HttpResponse("Failed to generate QR code - invalid TOTP secret", status=500)
         except DisclosureAuditError as e:
             return HttpResponse(str(e), status=e.status, content_type='text/plain')
+        except RevealDenied as denial:  # decide() refused inside the transaction
+            if denial.decision is not None:
+                audit_denial(access, denial.decision)
+            return _denial_json(denial, password, requires_approval=denial.requires_approval)
 
         return HttpResponse(png, content_type='image/png')
     except (ValueError, AttributeError) as e:
@@ -1291,86 +1426,175 @@ def personal_vault_list(request):
     })
 
 
+# 151.4 (INVENTORY G-30): every personal vault view goes through
+# vault.policy.decide() with the item itself (owner only on every channel,
+# lockdown, suspension), reads of the decrypted content are audited durably
+# before the decrypt, and changes are audited with the change. Audit rows
+# never carry the note's title or content (object_repr is the item number).
+
+def _personal_item(request, pk):
+    from .models import PersonalVault
+    return get_object_or_404(PersonalVault, pk=pk, user=request.user)
+
+
+def _personal_repr(item):
+    return f'Personal vault item #{item.pk}' if item.pk else 'Personal vault item'
+
+
+def _personal_refused(request, decision):
+    if decision.status == 403 and decision.code in ('permission_denied', CODE_REVEAL_DENIED):
+        raise Http404
+    return _denial_page(request, decision)
+
+
+def _personal_audit(request, item, action, description, **extra):
+    require_audit(f'personal_vault_{action}', request=request, organization=None, user=request.user,
+                  action=action, object_type='personal_vault', object_id=item.pk,
+                  object_repr=_personal_repr(item), description=description,
+                  extra_data={'channel': 'web', **extra})
+
+
+@sensitive_variables('content')
+def _personal_disclose(request, item, access):
+    """Decide again, write the durable audit row, then decrypt — in one
+    transaction (the vault.disclosure order). Raises VaultChangeRefused,
+    AuditUnavailable or DisclosureReadError; nothing is decrypted unless the
+    row was written."""
+    from .disclosure import _claim_single_use_stamp, _decide_in_transaction, _needs_single_use
+    with transaction.atomic():
+        decision = _decide_in_transaction(access)
+        if not decision.allowed:
+            raise VaultChangeRefused(decision)
+        if _needs_single_use(access, decision) and not _claim_single_use_stamp(request):
+            from .disclosure import step_up_denial_message
+            from .policy import CODE_STEP_UP_REQUIRED, OUTCOME_STEP_UP, Decision
+            raise VaultChangeRefused(Decision(outcome=OUTCOME_STEP_UP, code=CODE_STEP_UP_REQUIRED,
+                                              reason=step_up_denial_message(request),
+                                              requirements=('fresh_auth',), policy=decision.policy,
+                                              status=403))
+        _personal_audit(request, item, 'reveal', 'Personal vault item content shown', field='personal_content')
+        try:
+            return item.get_content()
+        except Exception as exc:
+            logger.error('Personal vault item %s could not be read (%s); rolled back', item.pk,
+                         type(exc).__name__)
+            raise DisclosureReadError(type(exc).__name__, exc) from None
+
+
+def _personal_content_or_answer(request, item):
+    """(content, None) or (None, response)."""
+    access, decision = _decide_web(request, 'reveal_secure_notes', item)
+    if not decision.allowed:
+        return None, _personal_refused(request, decision)
+    try:
+        return _personal_disclose(request, item, access), None
+    except VaultChangeRefused as refused:
+        audit_denial(access, refused.decision)
+        return None, _personal_refused(request, refused.decision)
+    except AuditUnavailable:
+        return None, unavailable_response(request)
+    except DisclosureReadError:
+        from django.http import HttpResponse
+        return None, HttpResponse('This note could not be decrypted.', status=500, content_type='text/plain')
+
+
 @login_required
 @no_store_view
 def personal_vault_detail(request, pk):
     """View personal vault item."""
-    from .models import PersonalVault
-    
-    item = get_object_or_404(PersonalVault, pk=pk, user=request.user)
-    
+    item = _personal_item(request, pk)
+    content, answer = _personal_content_or_answer(request, item)
+    if answer is not None:
+        return answer
     return render(request, 'vault/personal_vault_detail.html', {
         'item': item,
-        'content': item.get_content(),
+        'content': content,
     })
 
 
 @login_required
+@audited_change('personal_vault_create')
 def personal_vault_create(request):
     """Create new personal vault item."""
     from .models import PersonalVault
-    
+
     if request.method == 'POST':
         title = request.POST.get('title')
         content = request.POST.get('content')
         category = request.POST.get('category', '')
         is_favorite = request.POST.get('is_favorite') == 'on'
-        
+
         if title and content:
             item = PersonalVault(user=request.user, title=title, category=category, is_favorite=is_favorite)
+            _access, decision = _decide_web(request, 'create', item)
+            if not decision.allowed:
+                return _personal_refused(request, decision)
             item.set_content(content)
-            item.save()
+            with transaction.atomic():
+                item.save()
+                _personal_audit(request, item, 'create', 'Personal vault item created')
             messages.success(request, f"Note '{title}' created successfully.")
             return redirect('vault:personal_vault_detail', pk=item.pk)
         else:
             messages.error(request, "Title and content are required.")
-    
+
     return render(request, 'vault/personal_vault_form.html', {
         'action': 'Create',
     })
 
 
 @login_required
+@audited_change('personal_vault_update')
 @no_store_view
 def personal_vault_edit(request, pk):
     """Edit personal vault item."""
-    from .models import PersonalVault
-    
-    item = get_object_or_404(PersonalVault, pk=pk, user=request.user)
-    
+    item = _personal_item(request, pk)
+
     if request.method == 'POST':
+        content = request.POST.get('content')
+        _access, decision = _decide_web(request, 'edit_secret' if content else 'edit', item)
+        if not decision.allowed:
+            return _personal_refused(request, decision)
         item.title = request.POST.get('title')
         item.category = request.POST.get('category', '')
         item.is_favorite = request.POST.get('is_favorite') == 'on'
-        
-        content = request.POST.get('content')
         if content:
             item.set_content(content)
-        
-        item.save()
+        with transaction.atomic():
+            item.save()
+            _personal_audit(request, item, 'update', 'Personal vault item updated',
+                            content_changed=bool(content))
         messages.success(request, f"Note '{item.title}' updated successfully.")
         return redirect('vault:personal_vault_detail', pk=item.pk)
-    
+
+    # The form shows the decrypted content: the same decision and audit as the detail page.
+    content, answer = _personal_content_or_answer(request, item)
+    if answer is not None:
+        return answer
     return render(request, 'vault/personal_vault_form.html', {
         'action': 'Edit',
         'item': item,
-        'content': item.get_content(),
+        'content': content,
     })
 
 
 @login_required
+@audited_change('personal_vault_delete')
 def personal_vault_delete(request, pk):
     """Delete personal vault item."""
-    from .models import PersonalVault
-    
-    item = get_object_or_404(PersonalVault, pk=pk, user=request.user)
-    
+    item = _personal_item(request, pk)
+    _access, decision = _decide_web(request, 'delete', item)
+    if not decision.allowed:
+        return _personal_refused(request, decision)
+
     if request.method == 'POST':
         title = item.title
-        item.delete()
+        with transaction.atomic():
+            _personal_audit(request, item, 'delete', 'Personal vault item deleted')
+            item.delete()
         messages.success(request, f"Note '{title}' deleted.")
         return redirect('vault:personal_vault_list')
-    
+
     return render(request, 'vault/personal_vault_confirm_delete.html', {
         'item': item,
     })

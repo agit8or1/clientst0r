@@ -8,13 +8,18 @@
         <div class="card border-danger">
             <div class="card-header bg-danger text-white">
                 <h4 class="mb-0">
-                    <i class="fas fa-shield-halved"></i> Access blocked by access rule
+                    <i class="fas fa-shield-halved"></i>
+                    {% if refusal_code == 'lockdown_active' %}Vault locked down{% elif refusal_code == 'vault_suspended' %}Vault access suspended{% elif refusal_code == 'policy_unavailable' %}Vault temporarily unavailable{% elif refusal_code and refusal_code != 'reveal_denied' %}Access refused{% else %}Access blocked by access rule{% endif %}
                 </h4>
             </div>
             <div class="card-body">
                 <p class="lead">
+                    {% if refusal_code and refusal_code != 'reveal_denied' %}
+                    {{ reason }}
+                    {% else %}
                     You don't currently have permission to view
                     <strong>{{ password.title }}</strong> from this location / time.
+                    {% endif %}
                 </p>
                 <dl class="row">
                     <dt class="col-sm-3">Reason</dt>
