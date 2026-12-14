@@ -4,6 +4,7 @@ Vault URL configuration
 from django.urls import path
 from . import views, extension_views
 from . import views_classification
+from . import views_lockdown
 
 app_name = 'vault'
 
@@ -63,4 +64,14 @@ urlpatterns = [
     path('classifications/', views_classification.classification_policy, name='classification_policy'),
     path('<int:pk>/classification/', views_classification.password_classification,
          name='password_classification'),
+
+    # Emergency lockdown (151.14). Recovery is console-only (manage.py vault_lockdown recover).
+    path('lockdown/', views_lockdown.lockdown_overview, name='lockdown_overview'),
+    path('lockdown/activate/', views_lockdown.lockdown_activate, name='lockdown_activate'),
+    path('lockdown/recovery-code/', views_lockdown.recovery_code, name='lockdown_recovery_code'),
+    path('lockdown/<int:pk>/', views_lockdown.lockdown_detail, name='lockdown_detail'),
+    path('lockdown/<int:pk>/review/', views_lockdown.lockdown_review_rebuild, name='lockdown_review_rebuild'),
+    path('lockdown/tasks/<int:pk>/', views_lockdown.rotation_task_update, name='rotation_task_update'),
+    # Host-proof unlock state (stub, 151.14; WP-12 / 151.16 owns the final endpoint).
+    path('hp/state/', views_lockdown.hostproof_state, name='hostproof_state'),
 ]

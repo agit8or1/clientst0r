@@ -274,8 +274,9 @@ def lockdowns_for_request(req):
     org = getattr(password, 'organization_id', None) if password is not None else None
     if org is None and getattr(req, 'credential', None) is None:
         org = getattr(req, 'organization_id', None)
-    return active_lockdowns_for(user=getattr(req, 'user', None), organization=org, password=password,
-                                channel=getattr(req, 'channel', None), request=getattr(req, 'request', None))
+    found = active_lockdowns_for(user=getattr(req, 'user', None), organization=org, password=password,
+                                 channel=getattr(req, 'channel', None), request=getattr(req, 'request', None))
+    return found or session_lockdown_for_request(req)
 
 
 def suspension_for_request(req):
@@ -293,3 +294,21 @@ def hardware_key_required_for(req) -> bool:
 def hardware_credential_approved(user, credential_pk) -> bool:
     # No approved-authenticator registry yet (WP-07): nothing qualifies (fail closed).
     return False
+
+
+# --- vault session stamps (151.14, WP-10) -------------------------------------------
+
+SESSION_ENDED = LockdownInfo(id=0, scope='session_ended', organization_id=None, target_user_id=None,
+                             classification='', password_ids=frozenset(), activation_generation=0,
+                             activated_at=None)
+
+
+def session_lockdown_for_request(req):
+    """A browser session whose vault session stamp was ended by a lockdown or
+    its recovery (vault.lockdown) is refused like a lockdown until the user
+    signs in again. Bearer channels and system jobs carry no session stamp."""
+    request = getattr(req, 'request', None)
+    if request is None:
+        return ()
+    from .lockdown import session_stamp_ok
+    return () if session_stamp_ok(request, getattr(req, 'user', None)) else (SESSION_ENDED,)

@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.2%** | 1086 complete, 20 substantial, 12 partial, 1 early, 56 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.7%** | 1113 of 1175 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **94.3%** | 1086 complete, 21 substantial, 12 partial, 1 early, 55 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.8%** | 1114 of 1175 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **77.5%** | 911 of 1175 features implemented, tested and without a known gap |
 
 1175 current features counted; 147 future and 3 withdrawn features are excluded (1325 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 380 | 83.2% | 85.3% | 63.4% |
+| Security | 380 | 83.4% | 85.5% | 63.4% |
 | Integrations | 118 | 79.0% | 82.2% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4717,7 +4717,7 @@ modified browser code or a compromised browser; this is documented, not hidden.
 - **151.11 Optional hardware security keys** *(planned)* — approved authenticators by AAGUID and verified attestation, administered in the UI; enforcement per user, role, customer, classification or credential; revocation, replacement and a recovery procedure that cannot touch host-proof data. Physical-key verification pending.
 - **151.12 Approvals, grants, checkout and offboarding** *(planned)* — approvals bound to credential, customer, user, channel and action and consumed atomically; two-person approval; time-limited grants and checkout; break-glass governed by policy; offboarding report and one-step revocation.
 - **151.13 Suspicious access detection and incidents** *(planned)* — configurable rules (10 reveals in 5 minutes alerts, 25 in 15 minutes suspends, 5 customers in 5 minutes opens an incident, failed unlocks, after-hours critical access, new devices), monitor or enforce, per-actor counters without global locks, deduplicated notifications by email, in-app warning, push, webhook and optional ticket.
-- **151.14 Emergency vault lockdown and console recovery** *(planned)* — install, customer, user, credential, classification, API-only and extension-only scopes; revokes extension tokens, approvals and grants and ends unlock sessions; survives restarts; recovery from the server console with a separately held recovery code, never restoring revoked material; affected-credential review and rotation tasks.
+- **151.14 Emergency vault lockdown and console recovery** *(partial — built v3.17.NEXT: `vault/lockdown.py`, Vault → Emergency Lockdown page and `manage.py vault_lockdown` (status, activate, recover, review, recovery-code); all eight scopes refused by `decide()` on every channel from the next request on every worker and after restarts; activation needs `vault_security_admin` for everything in scope, identity confirmed within 60 s, typed `LOCK <scope>` and an existing recovery code, and in one transaction revokes extension tokens, cancels pending and expires unused approvals, ends vault session stamps (stamped on every sign-in), opens a critical incident and writes a durable audit row; recovery only on the server console with the recovery code (Argon2id hash only, vault 0030), restores nothing and signs affected users out; review list of credentials disclosed in the 30 days before with rotation tasks; tested with a second worker process on a file SQLite database. Gaps: optional UI recovery of narrow scopes by a second admin not built (console only); `/vault/hp/state/` is a stub until 151.16; rotation/migration jobs are paused only through `decide()` refusing `server_use`; detection hook for 151.13 not wired; MySQL not run)* — install, customer, user, credential, classification, API-only and extension-only scopes; revokes extension tokens, approvals and grants and ends unlock sessions; survives restarts; recovery from the server console with a separately held recovery code, never restoring revoked material; affected-credential review and rotation tasks.
 - **151.15 AI and integration boundary** *(planned)* — allowlisted serializers for every AI entry point, no decryption of vault entries to scrub prompts, no answers that reveal whether text matches a stored secret, separate handling of integration credentials.
 - **151.16 Host-proof vault core** *(planned)* — browser-side keys protected by a separate vault passphrase (Argon2id), credentials encrypted in the browser with locally hosted, pinned and checksummed libraries under a strict content security policy; the server stores only ciphertext and wrapped keys.
 - **151.17 Sensitive metadata encryption and safe search** *(planned)* — password notes encrypted by default, configurable protection for usernames and connection details with exact-match blind indexes, legacy plaintext TOTP migration, and a report of remaining unencrypted fields without values.

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Lockdown {{ lockdown.pk }} - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-lock"></i> Lockdown {{ lockdown.pk }}
+            {% if lockdown.recovered_at %}<span class="ui-badge ui-badge--neutral">Recovered</span>{% else %}<span class="ui-badge ui-badge--danger">Active</span>{% endif %}</h1>
+        <p class="ui-page-sub text-muted mb-0">{% include "vault/security/_scope.html" %}</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'vault:lockdown_overview' %}">All lockdowns</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body small">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Activated</dt><dd class="col-sm-9">{{ lockdown.activated_at|date:"Y-m-d H:i:s" }} by {{ lockdown.activated_by.username|default:"server console" }}</dd>
+            <dt class="col-sm-3">Reason</dt><dd class="col-sm-9 text-break">{{ lockdown.reason }}</dd>
+            {% if lockdown.recovered_at %}<dt class="col-sm-3">Recovered</dt><dd class="col-sm-9">{{ lockdown.recovered_at|date:"Y-m-d H:i:s" }} ({{ lockdown.get_recovery_method_display|lower }})</dd>
+            {% else %}<dt class="col-sm-3">Recovery</dt><dd class="col-sm-9">Server console only: <code>python manage.py vault_lockdown recover --id {{ lockdown.pk }} --confirm-recovery</code> with the recovery code.</dd>{% endif %}
+            {% if lockdown.incident_id %}<dt class="col-sm-3">Incident</dt><dd class="col-sm-9">#{{ lockdown.incident_id }} (critical)</dd>{% endif %}
+            {% if targets %}<dt class="col-sm-3">Credentials</dt><dd class="col-sm-9">{% for pk, title in targets %}{{ title }} (#{{ pk }}){% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+        </dl>
+    </div>
+</div>
+
+<div class="ui-table-wrap card mb-3">
+    <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="ui-section-title mb-0">Review list and rotation</span>
+        {% if can_admin %}
+        <form method="post" action="{% url 'vault:lockdown_review_rebuild' lockdown.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">Refresh review list</button></form>
+        {% endif %}
+    </div>
+    <p class="card-body small text-muted mb-0 pb-2">Credentials in scope disclosed from {{ since|date:"Y-m-d H:i" }} to {{ until|date:"Y-m-d H:i" }}. Rotate each at its source system, save the new secret in the vault, then record it here. Anything already disclosed, copied or cached cannot be recalled.</p>
+    {% if rows %}
+    <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th scope="col">Credential</th><th scope="col">Disclosures</th><th scope="col">Who</th><th scope="col">Status</th>{% if can_admin %}<th scope="col">Update</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for row in rows %}
+            <tr id="task-{{ row.task.pk }}">
+                <td>{{ row.title }} <span class="ui-meta">#{{ row.task.password_id }}</span></td>
+                <td>{{ row.task.disclosure_count }}{% if row.task.last_disclosed_at %}<small class="text-muted d-block">last {{ row.task.last_disclosed_at|date:"Y-m-d H:i" }}</small>{% endif %}</td>
+                <td class="small">{% for u in row.users %}{{ u.username|default:u.user_id }} ({{ u.count }}){% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+                <td>{{ row.task.get_status_display }}{% if row.task.completed_by %}<small class="text-muted d-block">{{ row.task.completed_by.username }}, {{ row.task.completed_at|date:"Y-m-d H:i" }}</small>{% endif %}{% if row.task.assigned_to %}<small class="text-muted d-block">assigned: {{ row.task.assigned_to.username }}</small>{% endif %}{% if row.task.notes %}<small class="text-muted d-block text-break">{{ row.task.notes|truncatechars:160 }}</small>{% endif %}</td>
+                {% if can_admin %}
+                <td>
+                    <form method="post" action="{% url 'vault:rotation_task_update' row.task.pk %}" class="d-flex flex-wrap gap-1">
+                        {% csrf_token %}
+                        <label class="visually-hidden" for="st-{{ row.task.pk }}">Status</label>
+                        <select class="form-select form-select-sm w-auto" id="st-{{ row.task.pk }}" name="status">
+                            {% for key, label in status_choices %}<option value="{{ key }}" {% if row.task.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                        </select>
+                        <label class="visually-hidden" for="as-{{ row.task.pk }}">Assigned to</label>
+                        <select class="form-select form-select-sm w-auto" id="as-{{ row.task.pk }}" name="assigned_to">
+                            <option value="">Assigned: unchanged</option>
+                            {% for u in assignees %}<option value="{{ u.pk }}">{{ u.username }}</option>{% endfor %}
+                        </select>
+                        <label class="visually-hidden" for="nt-{{ row.task.pk }}">Notes</label>
+                        <input class="form-control form-control-sm" id="nt-{{ row.task.pk }}" name="notes" placeholder="Notes (no secrets)" autocomplete="off">
+                        <button class="btn btn-primary btn-sm" type="submit">Save</button>
+                    </form>
+                </td>
+                {% endif %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="card-body small mb-0">No credential in scope was disclosed in this window, or the review list has not been built yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

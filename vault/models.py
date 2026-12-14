@@ -1214,3 +1214,5 @@ from .models_keystore import VaultCryptoState, VaultRecoveryVerification, VaultR
 from .models_envelope import VaultCustomerKey, VaultDataKey  # noqa: E402,F401
 # Security classification policy rows (roadmap 151.7).
 from .models_classification import VaultClassificationPolicy  # noqa: E402,F401
+# Emergency lockdown recovery code and rotation workflow (roadmap 151.14).
+from .models_lockdown import VaultLockdownRecoveryCode, VaultRotationTask  # noqa: E402,F401

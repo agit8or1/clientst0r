@@ -259,6 +259,16 @@ def _check_vault_classifications(u, ctx):
     return can_view_vault_security(u, None) or (org is not None and can_view_vault_security(u, org))
 
 
+def _check_vault_lockdown(u, ctx):
+    """vault.views_lockdown.lockdown_overview: vault_security_view (or _admin)
+    install-wide or at any customer (151.14)."""
+    from vault.policy_state import can_view_vault_security
+    if can_view_vault_security(u, None):
+        return True
+    org = _current_org(ctx)
+    return org is not None and can_view_vault_security(u, org)
+
+
 def _check_access_rules(u, ctx):
     """vault.views._require_access_rules_perm: vault_manage_access_rules, and
     in the selected client when one is selected."""
@@ -912,6 +922,8 @@ SECTIONS = (
             gate=_view_check(_check_access_rules)),
         Tab(_('Vault Classifications'), 'vault:classification_policy', 'fa-layer-group',
             gate=_view_check(_check_vault_classifications), also=('vault:password_classification',)),
+        Tab(_('Emergency Lockdown'), 'vault:lockdown_overview', 'fa-lock',
+            gate=_view_check(_check_vault_lockdown), also=('vault:lockdown_detail',)),
     )),
     Section('vault_personal', 'vault', _('My Vault'), tabs=(
         Tab(_('My Vault'), 'vault:personal_vault_list', 'fa-sticky-note'),

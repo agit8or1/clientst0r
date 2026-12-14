@@ -158,6 +158,18 @@ def _decide_in_transaction(access):
     between, ARCHITECTURE §1.2 / §7.3)."""
     from . import policy_state
     from .policy import decide
+    request = getattr(access, 'request', None)
+    if request is not None:
+        # 151.14: decide() reads the generation memoized on the request, which an
+        # earlier decision in the same view (detail lookup) read before this
+        # transaction began. Re-read it now, inside the transaction (BEGIN
+        # IMMEDIATE on SQLite), so a lockdown committed in between is seen; the
+        # per-request session-stamp verdict is dropped for the same reason.
+        policy_state.policy_generation(request, fresh=True)
+        try:
+            del request._vault_session_stamp_ok
+        except AttributeError:
+            pass
     before = policy_state.policy_generation()
     decision = decide(access)
     if policy_state.policy_generation() != before:

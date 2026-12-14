@@ -24464,16 +24464,34 @@
    "title": "Suspicious access detection and incidents"
   },
   "151.14": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "vault/lockdown.py",
+    "vault/models_lockdown.py",
+    "vault/views_lockdown.py",
+    "vault/management/commands/vault_lockdown.py",
+    "vault/migrations/0030_lockdown_recovery.py",
+    "vault/policy_state.py",
+    "vault/apps.py",
+    "templates/vault/security/lockdown.html",
+    "templates/vault/security/lockdown_detail.html",
+    "docs/vault_security/LOCKDOWN.md"
+   ],
+   "implementation_note": "substantial v3.17.NEXT — scoped activation (install, customer, user, credentials, classification, api, extension, mobile) with step-up, typed confirmation and vault_security_admin for the whole scope; same-transaction side effects (extension tokens, approvals, vault session generations, critical incident, durable audit); session stamps on every login path; console-only recovery with an Argon2id-hashed recovery code that restores nothing and signs affected users out; review list and VaultRotationTask workflow; e-mail to security admins; host-proof state endpoint stub.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Optional UI recovery of narrow scopes (ARCHITECTURE §7.4) not built; /vault/hp/state/ is a stub until 151.16; WP-09 detection hook (lockdown_recovery) not wired; recovery code not yet part of the setup wizard (151.22); MySQL not run.",
+   "reviewed": "2026-12-14 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_lockdown.py::ScopeMatrixTests",
+    "vault/tests_lockdown.py::EndpointTests",
+    "vault/tests_lockdown.py::ActivationUiTests",
+    "vault/tests_lockdown.py::SideEffectTests",
+    "vault/tests_lockdown.py::ConsoleRecoveryTests",
+    "vault/tests_lockdown.py::MultiProcessLockdownTests"
+   ],
+   "testing": "automated",
    "title": "Emergency vault lockdown and console recovery"
   },
   "151.15": {
