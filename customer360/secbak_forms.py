@@ -9,8 +9,8 @@ from django import forms
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import (BackupPlan, DisasterRecoveryPlan, RecoveryObjective, SecurityAssessment, SecurityControl,
-                     SecurityException)
+from .models import (BackupPlan, DisasterRecoveryPlan, RecoveryObjective, SecurityAssessment,
+                     SecurityBaselineSuggestion, SecurityControl, SecurityException)
 
 _T = {'class': 'form-control'}
 _S = {'class': 'form-select'}
@@ -311,3 +311,19 @@ class RestoreTestForm(forms.Form):
         if value and value > timezone.localdate():
             raise forms.ValidationError('The test date cannot be in the future.')
         return value
+
+
+# -- 116.42 ---------------------------------------------------------------------------
+
+class SecurityBaselineForm(forms.ModelForm):
+    """One area of the MSP-wide suggested security checklist (install-wide)."""
+    class Meta:
+        model = SecurityBaselineSuggestion
+        fields = ['suggested', 'level', 'guidance']
+        labels = {'suggested': 'Suggest this control for every customer', 'level': 'Suggested level',
+                  'guidance': 'Guidance'}
+        widgets = {'suggested': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+                   'level': forms.Select(attrs=_S), 'guidance': forms.TextInput(attrs=_T)}
+
+    def clean_guidance(self):
+        return (self.cleaned_data.get('guidance') or '').strip()

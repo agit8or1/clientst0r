@@ -277,9 +277,9 @@
       },
       {
         "development_pct": 99.9,
-        "features": 183,
+        "features": 184,
         "implementation": {
-          "complete": 182,
+          "complete": 183,
           "early": 0,
           "not_started": 0,
           "partial": 0,
@@ -288,9 +288,9 @@
         "implemented_untested": 0,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 87.4,
-        "ready": 160,
-        "tested": 183,
+        "readiness_pct": 87.5,
+        "ready": 161,
+        "tested": 184,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
       },
@@ -381,26 +381,26 @@
     },
     "overall": {
       "development_pct": 94.7,
-      "features": 1175,
+      "features": 1176,
       "implementation": {
-        "complete": 1087,
+        "complete": 1088,
         "early": 1,
         "not_started": 49,
         "partial": 12,
         "substantial": 26
       },
       "implemented_untested": 6,
-      "readiness_pct": 77.5,
-      "ready": 911,
+      "readiness_pct": 77.6,
+      "ready": 912,
       "scope": {
-        "current": 1175,
+        "current": 1176,
         "future": 147,
         "withdrawn": 3
       },
-      "tested": 1120,
+      "tested": 1121,
       "tested_share_of_implemented_pct": 99.4,
       "testing_pct": 95.3,
-      "total": 1325
+      "total": 1326
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1681,7 +1681,7 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.892",
+      "last_activity_version": "3.17.900",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
@@ -1732,7 +1732,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.899",
+  "reference_version": "3.17.900",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

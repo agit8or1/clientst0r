@@ -45,6 +45,7 @@ EXCLUDED = {
     'recordverification', 'domainobservation', 'domainfinding', 'hostnameobservation', 'policyinstructionack',
     'restoretestdetail', 'technologycategory', 'recordchange', 'deletedrecord', 'pendingchange', 'importbatch',
     'customergovernance', 'portalsubmission', 'customsection', 'profiletemplate',
+    'securitybaselinesuggestion',  # install-wide (116.42), audited in AuditLog
 }
 # Fields whose changes alone are bookkeeping, not documentation.
 IGNORED_FIELDS = {'created_at', 'updated_at', 'created_by', 'updated_by'}

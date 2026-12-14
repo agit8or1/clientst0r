@@ -39,7 +39,7 @@ class SecurityTableFitsTests(_Base):
         self.assertNotIn('visually-hidden">Actions', thead)
         self.assertNotIn('text-nowrap', table)
         rows = table.count('<th scope="row"')
-        self.assertEqual(rows, 23)
+        self.assertEqual(rows, 30)  # 23 areas + seven network / backup areas (116.42)
         # Every row has six cells (one row header and five state cells) and one Edit and one Verify.
         self.assertEqual(table.count('<td '), rows * 5)
         self.assertEqual(table.count('data-c360-security-edit'), rows)

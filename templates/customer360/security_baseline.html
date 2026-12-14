@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% comment %}116.42 MSP-wide suggested security checklist (customer360.security_baseline_views.baseline_list).{% endcomment %}
+{% block title %}Suggested security checklist{% endblock %}
+{% block content %}
+{% page_header title="Suggested security checklist" icon="fas fa-list-check" %}
+{% ph_subtitle %}The MSP's baseline for every customer: {{ suggested_count }} of {{ baseline|length }} control areas suggested. Each customer's Security tab shows these items with their state; "Apply suggestions" there records them as MSP-standard requirements where the customer's requirement is still unknown.{% end_ph_subtitle %}
+{% endpage_header %}
+
+{% if not can_edit %}<p class="small text-body-secondary">Changing the suggestions needs the <em>Manage customer settings</em> permission.</p>{% endif %}
+<div class="card mb-3">
+  <div class="ui-table-wrap">
+    <table class="table table-sm align-top mb-0" data-security-baseline>
+      <caption class="visually-hidden">Suggested security checklist by control area</caption>
+      <thead><tr>
+        <th scope="col">Control area</th><th scope="col">Suggested</th><th scope="col">Level</th>
+        <th scope="col">Guidance</th><th scope="col">Source</th>
+        {% if can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
+      </tr></thead>
+      <tbody>{% for s in baseline %}
+      <tr data-area="{{ s.area }}" data-suggested="{{ s.suggested|yesno:'1,0' }}">
+        <th scope="row" class="small fw-normal">{{ s.label }}<span class="d-block text-body-secondary">{{ s.help }}</span></th>
+        <td class="small">{% if s.suggested %}<span class="ui-badge ui-badge--done">Suggested</span>{% else %}<span class="ui-badge ui-badge--neutral">Not suggested</span>{% endif %}</td>
+        <td class="small">{% if s.suggested %}<span class="ui-badge ui-badge--{% if s.level == 'required' %}info{% else %}neutral{% endif %}">{{ s.level_label }}</span>{% else %}—{% endif %}</td>
+        <td class="small">{{ s.guidance|default:"—" }}</td>
+        <td class="small">{% if s.differs_from_default %}Changed{% if s.row.updated_by %} by {{ s.row.updated_by.get_full_name|default:s.row.updated_by.username }}{% endif %}, {{ s.row.updated_at|date:"Y-m-d" }}{% elif s.customized %}Saved, same as default{% else %}Shipped default{% endif %}</td>
+        {% if can_edit %}<td class="text-end text-nowrap"><span class="ui-actions">
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:security_baseline_edit' s.area %}" aria-label="Edit the suggestion for {{ s.label }}">Edit</a>
+          {% if s.customized %}<form method="post" action="{% url 'customer360:security_baseline_reset' s.area %}" class="d-inline" data-confirm="Put the suggestion for {{ s.label }} back to the shipped default?">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Reset<span class="visually-hidden"> {{ s.label }} to the shipped default</span></button></form>{% endif %}
+        </span></td>{% endif %}
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

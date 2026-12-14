@@ -110,7 +110,11 @@ class GuideViewTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r['Content-Type'], 'image/png')
         self.assertIn('sandbox', r['Content-Security-Policy'])
-        r.close()
+        # Release the file directly: response.close() sends request_finished, which closes
+        # the test's database connection and breaks every later test in the class.
+        for closer in list(getattr(r, '_resource_closers', ())):
+            closer()
+        r._resource_closers.clear()
         for bad in ('../config/settings.py', 'images/../../manage.py', 'images/guides/nope.png'):
             self.assertEqual(self.client.get(reverse('core:guide_asset', args=[bad])).status_code, 404, bad)
 

@@ -174,8 +174,11 @@ class WebPushDeliveryTests(TestCase):
         with mock.patch('requests.post', return_value=mock.Mock(status_code=201)) as post, \
                 mock.patch('psa.webpush.threading.Thread') as thread:
             thread.side_effect = lambda target, args, **kw: mock.Mock(start=lambda: target(*args))
-            with self.captureOnCommitCallbacks(execute=True):
-                with mock.patch('django.db.connection.close'):
+            # The patch must outlive the on-commit callbacks: they run (inline, through the mocked
+            # thread) when captureOnCommitCallbacks exits, and the real close() would close the
+            # test's database connection.
+            with mock.patch('django.db.connection.close'):
+                with self.captureOnCommitCallbacks(execute=True):
                     self.assertEqual(webpush.notify_user(self.user, 'Hi', url='/x/'), 1)
             self.assertEqual(post.call_count, 1)
         FieldModePreference.objects.create(user=self.user, push_assignments=False)

@@ -185,10 +185,12 @@ def section_context(request, org):
     today = timezone.localdate()
     exceptions = list(SecurityException.objects.filter(organization=org)
                       .select_related('approver_contact').order_by('revoked_at', '-expires_on')[:50])
+    from .security_baseline import checklist
     return {
         'organization': org,
         'rows': rows,
         'counts': summary(rows),
+        'checklist': checklist(rows),  # 116.42
         'exceptions': [{'exc': e, 'status': e.status(today)} for e in exceptions],
         'assessments': list(SecurityAssessment.objects.filter(organization=org)
                             .select_related('document')[:20]),

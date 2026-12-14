@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% comment %}116.42 Edit one area of the suggested security checklist (customer360.security_baseline_views.baseline_edit).{% endcomment %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ cancel_url }}">Suggested security checklist</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+    </ol>
+</nav>
+<div class="row">
+    <div class="col-lg-9 col-xl-8">
+        <h1 class="h3 mb-2">{{ title }}</h1>
+        <p class="text-body-secondary">{{ intro }}</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <fieldset class="card mb-3">
+                <legend class="card-header h6 mb-0">Suggestion for every customer</legend>
+                <div class="card-body">
+                    {% for field in form %}{% include "customer360/_vendor_field.html" %}{% endfor %}
+                </div>
+            </fieldset>
+            <p class="small text-body-secondary">A suggestion never changes a customer by itself. "Apply suggestions" on a customer's Security tab records it as an MSP-standard requirement only where that customer's requirement is still unknown.{% if suggestion.default.0 %} Shipped default: {% if suggestion.default.1 == 'required' %}required{% else %}recommended{% endif %}.{% else %} Shipped default: not suggested.{% endif %}</p>
+            <div class="d-flex gap-2 mb-4">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

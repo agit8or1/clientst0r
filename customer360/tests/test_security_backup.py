@@ -76,7 +76,7 @@ class FiveStatesTests(_Base):
     def test_nothing_recorded_is_unknown_and_not_compliant(self):
         self.assertEqual(posture_for(None, [])[0], 'unknown')
         rows = profile_rows(self.org, with_observations=False)
-        self.assertEqual(len(rows), 23)
+        self.assertEqual(len(rows), 30)  # 23 areas + seven network / backup areas (116.42)
         self.assertTrue(all(r.posture == 'unknown' and not r.is_compliant for r in rows))
         self.assertFalse(SecurityControl.objects.filter(organization=self.org).exists())  # nothing stored
 

@@ -49,8 +49,28 @@ SECURITY_AREAS = [
     ('dlp', 'Data loss prevention', 'Rules that stop sensitive data leaving the organization.'),
     ('email_security', 'E-mail security', 'Filtering, impersonation protection, SPF / DKIM / DMARC enforcement.'),
     ('dns_web_filtering', 'DNS / web filtering', 'DNS or web content filtering.'),
+    # 116.42 network protection areas
+    ('dns_security', 'Protective DNS / DNS security',
+     'Known-malicious domains blocked at the resolver; devices may only use the approved resolvers '
+     '(outbound DNS and DNS-over-HTTPS to other resolvers blocked).'),
+    ('ip_reputation_inbound', 'IP reputation blocking (inbound)',
+     'Inbound connections from known-malicious, botnet, scanner and anonymizer addresses dropped at the '
+     'firewall or edge, from block lists that update automatically.'),
+    ('ip_reputation_outbound', 'IP reputation blocking (outbound)',
+     'Outbound connections to known command-and-control, malware and other malicious addresses blocked and '
+     'logged at the firewall or proxy.'),
+    ('geoip_blocking', 'Geo-IP blocking',
+     'Inbound traffic, and sign-ins where supported, from countries the customer has no business with blocked.'),
+    ('admin_exposure', 'Admin interface exposure',
+     'Management interfaces (firewall, VPN, RDP, SSH, hypervisor, NAS, printers, cameras) not reachable from '
+     'the internet; administration only over a VPN or remote access tool with MFA.'),
+    ('network_segmentation', 'Network segmentation',
+     'Guest, IoT and camera networks kept apart from business devices and servers.'),
     ('vulnerability_mgmt', 'Vulnerability management', 'Scanning and remediation of vulnerabilities.'),
     ('patch_mgmt', 'Patch management', 'Operating system and third-party patching.'),
+    ('backup_protection', 'Backup protection',
+     'Off-site and immutable or offline backup copies, separate backup credentials and regular restore tests '
+     '(plans and restore tests are in the Backup & DR tab).'),
     ('awareness_training', 'Security awareness training', 'Staff training and phishing simulation.'),
     ('siem_logging', 'SIEM / logging', 'Log collection, retention and review.'),
     ('incident_response', 'Incident response', 'Incident response plan, contacts and exercises.'),
@@ -271,3 +291,103 @@ class SecurityAssessment(BaseModel):
 
     def __str__(self):
         return f'{self.get_kind_display()} {self.assessed_on:%Y-%m-%d}'
+
+
+# -- 116.42 suggested security checklist ---------------------------------------------------
+
+LEVEL_REQUIRED = 'required'
+LEVEL_RECOMMENDED = 'recommended'
+BASELINE_LEVEL_CHOICES = [(LEVEL_REQUIRED, 'Required'), (LEVEL_RECOMMENDED, 'Recommended')]
+
+# The MSP baseline shipped with the product: {area: (suggested, level, guidance)}. An area without a
+# SecurityBaselineSuggestion row follows this; saving the area on the baseline page stores a row.
+DEFAULT_BASELINE = {
+    'mfa': (True, LEVEL_REQUIRED,
+            'MFA on every user account, e-mail, remote access and admin portal; phishing-resistant MFA for '
+            'administrators.'),
+    'edr_av': (True, LEVEL_REQUIRED,
+               'Centrally managed EDR on every workstation and server, with tamper protection on.'),
+    'patch_mgmt': (True, LEVEL_REQUIRED,
+                   'Operating system patches within 14 days (critical within 72 hours), third-party applications '
+                   'patched, unsupported systems replaced.'),
+    'backup_protection': (True, LEVEL_REQUIRED,
+                          'Daily backups of servers and cloud data with an off-site immutable or offline copy and '
+                          'separate credentials; a restore tested at least every quarter.'),
+    'email_security': (True, LEVEL_REQUIRED,
+                       'Inbound filtering with attachment and link scanning; SPF, DKIM and DMARC at quarantine or '
+                       'reject.'),
+    'dns_web_filtering': (True, LEVEL_REQUIRED,
+                          'DNS or web filtering on every office network and on roaming devices; malware, phishing '
+                          'and newly registered domain categories blocked.'),
+    'dns_security': (True, LEVEL_RECOMMENDED,
+                     'Outbound DNS only to the approved protective resolvers; other resolvers and DNS-over-HTTPS '
+                     'bypass blocked at the firewall.'),
+    'ip_reputation_inbound': (True, LEVEL_REQUIRED,
+                              'Firewall drops inbound traffic from threat-intelligence block lists (known '
+                              'attackers, botnets, scanners, Tor exit nodes); the lists update automatically.'),
+    'ip_reputation_outbound': (True, LEVEL_REQUIRED,
+                               'Firewall blocks and logs outbound traffic to known command-and-control and malware '
+                               'addresses; the lists update automatically.'),
+    'geoip_blocking': (True, LEVEL_RECOMMENDED,
+                       'Inbound traffic and sign-ins from countries the customer has no business with blocked; '
+                       'exceptions documented.'),
+    'firewall': (True, LEVEL_REQUIRED,
+                 'Managed perimeter firewall, default-deny inbound, current firmware and documented rules; host '
+                 'firewall on every endpoint.'),
+    'admin_exposure': (True, LEVEL_REQUIRED,
+                       'No firewall, VPN, RDP, SSH, NAS or hypervisor admin interface open to the internet; admin '
+                       'access only over a VPN or remote access tool with MFA.'),
+    'encryption': (True, LEVEL_REQUIRED,
+                   'Full-disk encryption on every laptop and workstation with the recovery keys escrowed.'),
+    'local_admin': (True, LEVEL_REQUIRED,
+                    'Users work without local administrator rights; admin rights only on named admin accounts.'),
+    'remote_access': (True, LEVEL_RECOMMENDED,
+                      'Remote access only through approved tools or a VPN with MFA; third-party access '
+                      'time-limited and logged.'),
+    'awareness_training': (True, LEVEL_RECOMMENDED,
+                           'Security awareness training for every staff member each year and regular phishing '
+                           'simulations.'),
+    'password_manager': (True, LEVEL_RECOMMENDED,
+                         'A business password manager for every staff member; shared passwords kept there.'),
+    'vulnerability_mgmt': (True, LEVEL_RECOMMENDED,
+                           'Monthly internal and external vulnerability scans; critical findings fixed within 14 '
+                           'days.'),
+    'conditional_access': (True, LEVEL_RECOMMENDED,
+                           'Sign-ins limited by device compliance and location; legacy authentication blocked.'),
+    'siem_logging': (True, LEVEL_RECOMMENDED,
+                     'Firewall, identity and endpoint logs kept at least 90 days and reviewed for alerts.'),
+    'incident_response': (True, LEVEL_RECOMMENDED,
+                          'A written incident response plan with contacts and escalation, reviewed every year.'),
+    'network_segmentation': (True, LEVEL_RECOMMENDED,
+                             'Guest, IoT and camera networks on their own segments, without access to business '
+                             'devices and servers.'),
+}
+
+
+class SecurityBaselineSuggestion(models.Model):
+    """The MSP's suggestion for one control area, install-wide (one MSP per
+    install). Without a row the area follows DEFAULT_BASELINE. A suggestion is
+    never a customer requirement by itself: "Apply suggestions" on a customer's
+    Security tab records it as an MSP-standard requirement only where that
+    customer's requirement is still unknown."""
+    area = models.CharField(max_length=30, choices=AREA_CHOICES, unique=True)
+    suggested = models.BooleanField(default=False, help_text='Part of the suggested checklist for every customer.')
+    level = models.CharField(max_length=20, choices=BASELINE_LEVEL_CHOICES, default=LEVEL_RECOMMENDED)
+    guidance = models.CharField(max_length=255, blank=True,
+                                help_text='What the MSP suggests, in one or two sentences. Becomes the required '
+                                          'level of a control the suggestion is applied to.')
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+', editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'customer360_security_baseline'
+        ordering = ['area']
+
+    def __str__(self):
+        return AREA_LABELS.get(self.area, self.area)
+
+    @property
+    def area_label(self):
+        return AREA_LABELS.get(self.area, self.area)

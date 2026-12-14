@@ -52,6 +52,7 @@ ALLOWED_UNLINKED = {
     'psa:workflow_charge_approvals': 'reached from psa:workflow_rule_list (Charges awaiting approval button) and the billing queue (91.4)',
     'customer360:vendor_catalog': 'reached from every vendor catalog entry (assets vendor detail, "Customers using this vendor") and each customer\'s Vendors section (116.5)',
     'customer360:profile_templates': 'reached from each customer\'s Profile template page (Manage templates) and the Custom tab of the customer page (116.23)',
+    'customer360:security_baseline': 'reached from each customer\'s Security tab (Suggested security checklist, MSP baseline button) (116.42)',
     'customer360:standards_defaults': 'reached from each customer\'s technology standards page (Install defaults button) and the Customer 360 Technology Standards section (116.6)',
     'connect:network': 'reached from connect:index (Network button) when Agit8or Connect is enabled',
     'connect:reauth': 'password confirmation step; reached only by redirect from a protected Connect action',

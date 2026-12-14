@@ -5,6 +5,21 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.900] - 2026-12-14
+
+Suggested security checklist for every customer: an MSP-wide baseline (DNS filtering, inbound and outbound IP reputation blocking, MFA, EDR, patching and more) shown as a checklist on each customer's security profile.
+
+### Added
+- **Suggested security checklist (116.42).** Customer 360 → Security now shows a suggested checklist with each item's state taken from the customer's control data (verified, approved exception, configured but not verified, gap, not started, not required, not applicable) and a progress count. **Apply suggestions** (confirmation, audited, needs `assets_edit`) fills in requirements only where the requirement is still unknown, with source "MSP standard" and the guidance text; it never overwrites a requirement someone set and never marks anything configured or verified. Areas protected by the customer's change rules are reported, not changed.
+- **MSP security baseline page** (`/customers/360/security-baseline/`, linked from the Security tab). Install-wide suggestions per control area: suggested or not, required or recommended, and guidance. Works out of the box with shipped defaults; editing needs `org_manage_settings`, and edits and resets are audited.
+- **Seven new security control areas:** protective DNS, IP reputation blocking (inbound), IP reputation blocking (outbound), geo-IP blocking, management interface exposure, network segmentation, and backup protection (linked to the Backup & DR tab). Existing areas are unchanged.
+
+### Changed
+- Requirements added by **Apply suggestions** count in the existing "Required security controls" health signal, so a customer's health score shows the new gaps after applying.
+
+### Fixed
+- Test suite reliability: the guide asset test and the web-push delivery test no longer close the test database connection mid-class, and the app switcher link test no longer fails when a random page token happens to contain its probe string.
+
 ## [3.17.899] - 2026-12-14
 
 Faster, safer updates: a maintenance page instead of errors while the database migrates, an optional rehearsal that shows the expected downtime before you apply, and a release check that keeps migrations quick.

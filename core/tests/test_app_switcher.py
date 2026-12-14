@@ -200,12 +200,13 @@ class AppSwitcherTests(TestCase):
 
     # -- link safety --
     def test_link_is_origin_only_no_query_or_userinfo(self):
-        self._conn(base_url='https://peer.example/connect?token=abc&next=https://evil.example/#frag')
+        self._conn(base_url='https://peer.example/connect?token=QzSecretTok9&next=https://evil.example/#frag')
         html = self._get(self.tech, PROBE + '?next=https://evil.example/&target=https://evil.example/')
         self.assertIn('href="https://peer.example/"', html)
         self.assertNotIn('evil.example', html)
         self.assertNotIn('token=', html)
-        self.assertNotIn('abc', html)
+        # A distinctive value: random CSRF tokens and nonces in the page can contain short strings like 'abc'.
+        self.assertNotIn('QzSecretTok9', html)
 
     def test_non_https_or_userinfo_base_url_hidden(self):
         self._conn(base_url='http://peer.example/')
