@@ -22,7 +22,7 @@ from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from accounts.models import Membership, Role
-from audit import chain, retention
+from audit import chain, health, retention
 from audit.models import AuditChainState, AuditLog, AuditRetentionPolicy
 from audit.vault_fields import vault_audit_fields
 from core.models import Organization
@@ -197,6 +197,11 @@ class TamperDetectionTests(_KeyFileMixin, TestCase):
 
 class RetentionTests(TestCase):
     def setUp(self):
+        # A failure count left in this process by an earlier test would make
+        # the next AuditLog.save write a failure summary row (timestamp now)
+        # between the aged rows and stop the clean-up early.
+        health.reset_for_tests()
+        self.addCleanup(health.reset_for_tests)
         self.tmp = tempfile.mkdtemp(prefix='cs0r-wp11-archive-')
         self.addCleanup(shutil.rmtree, self.tmp, True)
         p = mock.patch('audit.chain.archive_dir', return_value=Path(self.tmp))
