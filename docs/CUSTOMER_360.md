@@ -600,8 +600,9 @@ quote is sent or the requisition submitted; saving is never blocked.
 
 ## Security
 
-The **Security** tab keeps five things apart for each of 23 control areas (EDR / antivirus, MFA, conditional access,
-patch management, e-mail security, cyber insurance and regulatory requirements and the others): the required
+The **Security** tab keeps five things apart for each of 30 control areas (EDR / antivirus, MFA, conditional access,
+patch management, e-mail security, DNS filtering, IP reputation blocking, cyber insurance and regulatory requirements
+and the others): the required
 policy and where it comes from, what is documented as configured, what integrations observe, verified compliance,
 and the reading derived from them.
 
@@ -626,6 +627,47 @@ and the reading derived from them.
   observed-only and expired controls never do.
 - **Approved exceptions** need a reason and an expiry date and can be revoked; **Assessment history** keeps internal
   reviews, third-party assessments, penetration tests, insurance questionnaires and audits.
+
+### Suggested security checklist
+
+The MSP keeps one suggested security baseline for every customer at **Suggested security checklist**
+(`/customers/360/security-baseline/`, the *MSP baseline* button on any customer's Security tab). For each control area
+it says whether the area is suggested, at which level (required or recommended) and a line of guidance. It works out
+of the box: the shipped defaults suggest MFA, EDR, patching, backup protection, e-mail security, DNS filtering and IP
+reputation blocking (inbound and outbound), the perimeter firewall, admin interface exposure, encryption and local
+admin rights as required, and protective DNS, geo-IP blocking, remote access, awareness training, password manager,
+vulnerability scanning, conditional access, logging, incident response and network segmentation as recommended.
+MSP staff can read the baseline; changing an area or resetting it to the shipped default needs *Manage customer
+settings* (or a superuser) and is written to the audit log.
+
+The network protection areas added with the checklist:
+
+| Area | What it covers |
+| --- | --- |
+| Protective DNS / DNS security | Malicious domains blocked at the resolver; only the approved resolvers allowed (no DNS-over-HTTPS bypass). Content categories stay under *DNS / web filtering*. |
+| IP reputation blocking (inbound) | Inbound connections from known-malicious, botnet, scanner and anonymizer addresses dropped at the edge. |
+| IP reputation blocking (outbound) | Outbound connections to known command-and-control and malware addresses blocked and logged. |
+| Geo-IP blocking | Traffic and sign-ins from countries the customer has no business with blocked. |
+| Admin interface exposure | No firewall, VPN, RDP, SSH, hypervisor, NAS, printer or camera admin interface reachable from the internet. |
+| Network segmentation | Guest, IoT and camera networks kept apart from business devices and servers. |
+| Backup protection | Off-site and immutable or offline copies, separate credentials, restore tests (details in Backup & DR). |
+
+On each customer's **Security** tab the *Suggested security checklist* lists the suggested items with the customer's
+own requirement and a state read from the controls below it — nothing is stored for the checklist itself:
+
+- **Verified** (verified compliant and current) and **Approved exception** count as done.
+- **Configured, not verified** covers configured, partly configured, partly compliant and expired verifications.
+- **Gap**: not configured, verified not compliant, or an observed gap.
+- **Not started / unknown**: nothing recorded yet, or a requirement without a configuration.
+- **Not required for this customer** and **Not applicable** are set aside and not counted.
+
+**Apply suggestions** (with a confirmation; needs *Edit assets* and the Security tab's read permissions) records each
+suggested item as a requirement from the *MSP standard* — at the suggested level, with the guidance as the required
+level when that is empty — only where the customer's requirement is still unknown. A requirement the customer or
+anyone else recorded is never overwritten, and nothing is marked configured or verified. The action is audited with
+the areas it created, updated and left alone. Where the customer's change rules protect the security section from
+your role, those areas are not changed and the page says so. Requirements recorded this way take part in the
+*Required security controls* health signal like any other.
 
 ## Backup & DR
 
@@ -767,6 +809,8 @@ financial reports* (`reports_view_financial`), *Manage the sales pipeline* (`crm
 | Change profile, contact roles, locations, infrastructure, vendors, cloud, applications, phone systems, support policy, roadmap, customer standards | *Edit assets* at the customer |
 | See / change domains, host names and hosting services, Check now, Check DNS, Accept, link monitors | *View monitors* / *Edit monitors* |
 | See / change the security profile | *View assets* and *View security alerts* / plus *Edit assets* |
+| Apply the suggested security checklist to a customer | Same as changing the security profile |
+| See / change the suggested security checklist (MSP baseline) | MSP staff / *Manage customer settings* or a superuser |
 | See / change backup and DR | *View backup monitoring* / *Manage backup connections* |
 | See / change physical security systems | *View assets* / *Edit assets* (vault entries: the vault's own rule) |
 | See / change budget lines | *View financial reports* / plus *Edit assets* |

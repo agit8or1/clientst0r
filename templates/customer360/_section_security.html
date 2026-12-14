@@ -3,6 +3,7 @@ Customer 360 Security section (116.17). `ws` comes from customer360.security_pro
 Five states per control, shown apart: required policy, documented / configured, observed (integration data,
 read-only), verified compliance, and the reading derived from them. Only "Verified compliant" means compliant.
 {% endcomment %}
+{% if ws.checklist %}{% include "customer360/_security_checklist.html" with cl=ws.checklist %}{% endif %}
 <section class="card cw-panel" id="c360-security" aria-labelledby="c360-security-h">
     <div class="card-header cw-panel__head d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h2 class="h6 mb-0" id="c360-security-h"><i class="fas fa-shield-halved" aria-hidden="true"></i> Security and compliance profile</h2>

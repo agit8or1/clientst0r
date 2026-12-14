@@ -315,6 +315,10 @@ def related_for(org) -> dict:
                 ('Compliance frameworks: ' + ', '.join(names), reverse('compliance:org_dashboard', args=[org.pk])))
     except Exception:  # noqa: BLE001
         pass
+    # 116.42: backup protection is documented in the Backup & DR tab.
+    out.setdefault('backup_protection', []).append(
+        ('Backup plans and restore tests: Backup & DR tab',
+         reverse('accounts:organization_detail', args=[org.pk]) + '?tab=backup'))
     try:
         from .models import CustomerVendorAccount
         ins = list(CustomerVendorAccount.objects.filter(organization=org, archived=False,

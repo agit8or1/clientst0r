@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.7%** | 1084 complete, 17 substantial, 10 partial, 0 early, 40 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.0%** | 1105 of 1151 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **79.1%** | 911 of 1151 features implemented, tested and without a known gap |
+| **Development completion** | **95.7%** | 1085 complete, 17 substantial, 10 partial, 0 early, 40 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.0%** | 1106 of 1152 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **79.2%** | 912 of 1152 features implemented, tested and without a known gap |
 
-1151 current features counted; 147 future and 3 withdrawn features are excluded (1301 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1152 current features counted; 147 future and 3 withdrawn features are excluded (1302 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 116 | 99.8% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 183 | 99.9% | 100.0% | 87.4% |
+| Documentation | 184 | 99.9% | 100.0% | 87.5% |
 | Security | 356 | 87.3% | 88.8% | 67.7% |
 | Integrations | 118 | 79.0% | 82.2% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
@@ -4525,6 +4525,17 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
   renewal dates)* — found while building 116.40: domains and customer vendor accounts were not registered with the
   verification metadata (116.1), so the ticket card could show them only as documented with their last edit date, or
   as discovered; register them, with the Verify action and frequency, and show their verification on the ticket card.
+- **116.42 Suggested security checklist** *(shipped v3.17.900 — seven new control areas (protective DNS /
+  DNS security, IP reputation blocking inbound and outbound, geo-IP blocking, admin interface exposure, network
+  segmentation, backup protection; existing keys unchanged); an install-wide MSP baseline at
+  `/customers/360/security-baseline/` (suggested or not, required or recommended, short guidance per area; shipped
+  defaults work without setup; changes and resets need *Manage customer settings* and are audited); on each
+  customer's Security tab the suggested items with their state read from the controls (verified, approved exception,
+  configured, gap, not started / unknown, set aside) and a done count; "Apply suggestions" (confirmation, audited,
+  *Edit assets* plus the Security tab's read flags) records MSP-standard requirements only where the requirement is
+  still unknown, never overwrites a recorded requirement and never marks anything configured or verified)* — requested
+  2026-12-14: "For clients, have a suggested checklist for security. Dns filtering, ip reputation blocking inbound
+  and outbound, etc". Extends 116.17 (shipped v3.17.848).
 
 </details>
 

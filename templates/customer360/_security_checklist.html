@@ -1,0 +1,33 @@
+{% comment %}
+116.42 Suggested security checklist on the customer's Security tab. `cl` comes from
+customer360.security_baseline.checklist: the MSP's suggested items with the state read from the controls below.
+Nothing here is stored; "Apply suggestions" records unknown requirements as MSP standard (confirmation, audited).
+{% endcomment %}
+<section class="card cw-panel mb-3" id="c360-security-checklist" aria-labelledby="c360-seccl-h">
+    <div class="card-header cw-panel__head d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-seccl-h"><i class="fas fa-list-check" aria-hidden="true"></i> Suggested security checklist</h2>
+        <span class="small d-flex flex-wrap align-items-center gap-2" data-c360-checklist-progress>
+            <span class="ui-badge ui-badge--{% if cl.applicable and cl.done == cl.applicable %}done{% else %}neutral{% endif %}">{{ cl.done }} of {{ cl.applicable }} done</span>
+            {% if cl.counts.configured %}<span class="ui-badge ui-badge--open">{{ cl.counts.configured }} configured, not verified</span>{% endif %}
+            {% if cl.counts.gap %}<span class="ui-badge ui-badge--danger">{{ cl.counts.gap }} gap{{ cl.counts.gap|pluralize }}</span>{% endif %}
+            {% if cl.counts.not_started %}<span class="ui-badge ui-badge--neutral">{{ cl.counts.not_started }} not started</span>{% endif %}
+            {% if cl.set_aside %}<span class="ui-badge ui-badge--neutral">{{ cl.set_aside }} set aside</span>{% endif %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:security_baseline' %}">MSP baseline</a>
+            {% if ws.can_edit and cl.to_apply %}<form method="post" action="{% url 'customer360:security_checklist_apply' organization.pk %}" class="d-inline" data-confirm="Record {{ cl.to_apply }} suggested requirement{{ cl.to_apply|pluralize }} as MSP standard for {{ organization.name }}? Requirements already set are left alone, and nothing is marked configured or verified.">{% csrf_token %}<button type="submit" class="btn btn-sm btn-primary">Apply suggestions ({{ cl.to_apply }})</button></form>{% endif %}
+        </span>
+    </div>
+    <div class="cw-strip small">Done means verified compliant or covered by an approved exception. Items the customer recorded as not required or not applicable are set aside and not counted. The state comes from the controls below.</div>
+    {% if cl.items %}
+    <div class="ui-table-wrap"><table class="table table-sm align-top mb-0">
+        <caption class="visually-hidden">Suggested security checklist for {{ organization.name }}</caption>
+        <thead><tr><th scope="col">Control</th><th scope="col">Suggested</th><th scope="col">This customer's requirement</th><th scope="col">State</th></tr></thead>
+        <tbody>{% for it in cl.items %}{% with c=it.control s=it.suggestion %}
+        <tr data-checklist-area="{{ s.area }}" data-checklist-state="{{ it.state }}">
+            <th scope="row" class="small fw-normal">{{ s.label }}{% if s.guidance %}<span class="d-block text-body-secondary">{{ s.guidance }}</span>{% endif %}</th>
+            <td class="small"><span class="ui-badge ui-badge--{% if s.level == 'required' %}info{% else %}neutral{% endif %}">{{ s.level_label }}</span></td>
+            <td class="small">{% if it.requirement_known %}{{ c.get_requirement_display }}{% if c.requirement_source %}<span class="d-block text-body-secondary">{{ c.get_requirement_source_display }}</span>{% endif %}{% if it.differs %}<span class="d-block text-body-secondary">Differs from the suggestion</span>{% endif %}{% else %}<span class="ui-badge ui-badge--neutral">Unknown</span>{% endif %}</td>
+            <td class="small"><span class="ui-badge ui-badge--{{ it.state_tone }}">{{ it.state_label }}</span>{% if it.state == 'gap' or it.state == 'configured' %}<span class="d-block text-body-secondary">{{ it.row.posture_label }}</span>{% endif %}</td>
+        </tr>{% endwith %}{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="card-body"><p class="text-body-secondary mb-0">The MSP baseline suggests no controls.</p></div>{% endif %}
+</section>

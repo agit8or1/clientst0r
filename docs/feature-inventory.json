@@ -4879,6 +4879,32 @@
    "testing": "automated",
    "title": "Domains and vendor accounts as verifiable records"
   },
+  "116.42": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/models/security.py",
+    "customer360/security_baseline.py",
+    "customer360/security_baseline_views.py",
+    "customer360/migrations/0020_security_checklist.py",
+    "templates/customer360/_security_checklist.html",
+    "templates/customer360/security_baseline.html"
+   ],
+   "implementation_note": "Shipped v3.17.900. SECURITY_AREAS gains dns_security, ip_reputation_inbound, ip_reputation_outbound, geoip_blocking, admin_exposure, network_segmentation and backup_protection (30 areas, existing keys kept). SecurityBaselineSuggestion (install-wide, one row per area once changed) over DEFAULT_BASELINE (22 suggested areas, 13 required); baseline page read by MSP staff, edit/reset with org_manage_settings, AuditLog security_baseline. Security tab checklist derives each suggested item's state from profile_rows (verified, exception, configured, gap, not started, not required, not applicable) with a done/applicable count; Apply suggestions (POST, data-confirm, secbak_access rule, AuditLog security_checklist) fills requirement + requirement_source=msp_standard (+ required_level when blank) only where the requirement is unknown; customer change rules (116.29) that protect the security section are respected (refused areas reported).",
+   "phase": "116",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-14 116.42 build",
+   "scope": "current",
+   "test_evidence": [
+    "customer360/tests/test_security_checklist.py::CatalogAndDefaultsTests",
+    "customer360/tests/test_security_checklist.py::ChecklistStateTests",
+    "customer360/tests/test_security_checklist.py::ApplyTests",
+    "customer360/tests/test_security_checklist.py::AccessTests",
+    "customer360/tests/test_security_checklist.py::RenderTests"
+   ],
+   "testing": "automated",
+   "title": "Suggested security checklist"
+  },
   "116.5": {
    "implementation": "complete",
    "implementation_evidence": [
