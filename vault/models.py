@@ -979,6 +979,32 @@ class VaultRevealRequest(models.Model):
                   'this approval. Single-use (cleared on use).',
     )
 
+    # 151.12 (ARCHITECTURE §9): what the approval is bound to. claim_approval
+    # spends it only for this credential, requester, customer, channel and
+    # action; `any` is a channel or action the requester asked for on a
+    # policy without single-use authorisation (and the binding of approvals
+    # that existed before 151.12, see `legacy_binding`).
+    GRANT_SINGLE_USE, GRANT_WINDOW, GRANT_CHECKOUT = 'single_use', 'window', 'checkout'
+    GRANT_TYPE_CHOICES = [
+        (GRANT_SINGLE_USE, 'One disclosure'),
+        (GRANT_WINDOW, 'Time window'),
+        (GRANT_CHECKOUT, 'Checkout'),
+    ]
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name='+')
+    channel = models.CharField(max_length=16, default='web')
+    action = models.CharField(max_length=32, default='reveal_password')
+    ticket = models.ForeignKey('psa.Ticket', on_delete=models.SET_NULL, null=True, blank=True,
+                               db_constraint=False, related_name='+')
+    grant_type = models.CharField(max_length=16, choices=GRANT_TYPE_CHOICES, default=GRANT_SINGLE_USE)
+    window_ends = models.DateTimeField(null=True, blank=True)
+    approvals_required = models.PositiveSmallIntegerField(default=1)
+    approvals_received = models.PositiveSmallIntegerField(default=0)
+    consumed_channel = models.CharField(max_length=16, blank=True)
+    legacy_binding = models.BooleanField(
+        default=False, help_text='Existed before 151.12; bound at upgrade to its credential, requester, '
+                                 'customer, any channel and any reveal action of that credential.')
+
     class Meta:
         db_table = 'vault_reveal_requests'
         ordering = ['-requested_at']
@@ -999,9 +1025,25 @@ class VaultRevealRequest(models.Model):
             return False
         if self.revealed_at is not None:
             return False  # single-use
-        if self.expires_at and self.expires_at <= timezone.now():
+        # 151.12: an approval without an end is never usable.
+        if self.expires_at is None or self.expires_at <= timezone.now():
             return False
         return True
+
+    @property
+    def approver_count(self) -> int:
+        return int(self.approvals_received or 0)
+
+    def save(self, *args, **kwargs):
+        # 151.12: the customer binding is always the credential's own customer
+        # at the time of the request; an approval does not follow a moved entry.
+        if self.organization_id is None and self.password_id is not None:
+            self.organization_id = (Password.objects.filter(pk=self.password_id)
+                                    .values_list('organization_id', flat=True).first())
+            update_fields = kwargs.get('update_fields')
+            if update_fields is not None:
+                kwargs['update_fields'] = list(update_fields) + ['organization']
+        super().save(*args, **kwargs)
 
     def approve(self, *, user, notes='', window_minutes=60):
         from datetime import timedelta as _td
@@ -1214,3 +1256,5 @@ from .models_keystore import VaultCryptoState, VaultRecoveryVerification, VaultR
 from .models_envelope import VaultCustomerKey, VaultDataKey  # noqa: E402,F401
 # Security classification policy rows (roadmap 151.7).
 from .models_classification import VaultClassificationPolicy  # noqa: E402,F401
+# Approval decisions, access grants and checkouts (roadmap 151.12).
+from .models_approvals import VaultAccessGrant, VaultApprovalDecision, VaultCheckout  # noqa: E402,F401

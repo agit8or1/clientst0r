@@ -173,7 +173,8 @@ class QRSeedUsesApprovalTests(_VaultBase):
         self.password.save()
         VaultRevealRequest.objects.create(
             password=self.password, requester=self.user, justification='set up a new phone today',
-            status='approved', decided_at=timezone.now(), expires_at=timezone.now() + timedelta(hours=1))
+            status='approved', decided_at=timezone.now(), expires_at=timezone.now() + timedelta(hours=1),
+            action='totp_seed')  # 151.12: approvals are bound to an action
         c = self._login()
         first = c.get(f'/vault/{self.password.pk}/qrcode/')
         self.assertEqual(first.status_code, 200)

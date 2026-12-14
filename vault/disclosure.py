@@ -253,13 +253,21 @@ def disclose(request, password, *, description, channel, field='password',
                     raise _disclosure_denied(decision)
             # The approval is claimed first with one conditional UPDATE, so a
             # concurrent reveal that lost the race writes no audit row (117.72).
-            if consume:
-                if (decision is not None and decision.policy is not None and decision.policy.approval_required
+            # 151.12: the claim is bound to this channel and action; a TOTP code
+            # spends an approval too (G-02) unless a checkout, grant or
+            # time-window approval covers it (those are never spent).
+            bound_action = getattr(access, 'action', None) or _FIELD_ACTIONS.get(field, 'reveal_password')
+            bound_channel = getattr(access, 'channel', None) or channel
+            if consume or bound_action == 'totp_code':
+                policy = decision.policy if decision is not None else None
+                if (policy is not None and policy.approval_required
                         and not getattr(password, 'requires_reveal_approval', False)):
                     # Approval required by classification policy, not the legacy flag.
-                    permissions.consume_approval(password, request.user, force=True)
+                    permissions.consume_approval(password, request.user, force=True, channel=bound_channel,
+                                                 action=bound_action, policy=policy)
                 else:
-                    permissions.consume_approval(password, request.user)
+                    permissions.consume_approval(password, request.user, channel=bound_channel,
+                                                 action=bound_action, policy=policy)
             if decision is not None and _needs_single_use(access, decision):
                 if not _claim_single_use_stamp(request):
                     from .policy import CODE_STEP_UP_REQUIRED, OUTCOME_STEP_UP, Decision

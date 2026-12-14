@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Vault offboarding{% endblock %}
+{% block content %}
+<div class="ui-page-head mb-3">
+    <h1 class="ui-page-title h3 mb-0"><i class="fas fa-user-minus"></i> Vault offboarding</h1>
+    <p class="ui-page-sub text-muted mb-0">Choose a person to see the shared credentials they disclosed and the vault access they still hold.</p>
+</div>
+<form method="get" class="d-flex gap-2 mb-3" role="search">
+    <label for="ob-q" class="visually-hidden">User name</label>
+    <input id="ob-q" name="q" value="{{ q }}" class="form-control form-control-sm w-auto" placeholder="User name">
+    <button class="btn btn-sm btn-secondary">Search</button>
+</form>
+<div class="list-group">
+    {% for u in users %}<a class="list-group-item list-group-item-action small" href="{% url 'vault:offboarding_report' u.pk %}">{{ u.username }}{% if not u.is_active %} <span class="badge text-bg-secondary">inactive</span>{% endif %}</a>
+    {% empty %}<div class="list-group-item small text-muted">No users found.</div>{% endfor %}
+</div>
+{% endblock %}

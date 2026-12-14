@@ -1547,6 +1547,8 @@ class ScheduledTask(models.Model):
         ('ti_alerts', 'Threat Intelligence: Alert Rules'),
         ('ti_briefings', 'Threat Intelligence: Watchlist Briefings'),
         ('ti_retention', 'Threat Intelligence: Retention'),
+        # 151.12: expire vault approvals, access grants and checkouts.
+        ('vault_grant_sweep', 'Vault Approval, Grant and Checkout Expiry'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2254,6 +2256,15 @@ class ScheduledTask(models.Model):
             'description': 'Copy security, RMM, Rem0te, backup and website-monitor alerts into the shared event '
                            'layer; apply event retention and the storage quota',
             'interval_minutes': 1,
+            'enabled': True,
+        },
+        {
+            # 151.12: expiry is enforced on every use anyway; the sweep records it
+            # (status, revoke reason, check-in, rotation task for overdue checkouts).
+            'task_type': 'vault_grant_sweep',
+            'description': 'Expire vault reveal approvals, time-limited access grants and overdue checkouts, '
+                           'and queue rotation for checkouts that asked for it',
+            'interval_minutes': 5,
             'enabled': True,
         },
         {

@@ -5,6 +5,8 @@ not 202), G-12 metadata audit and no-store, G-13 secret overwrite of an
 approval-gated entry, G-14 asset links need vault_edit, S-06 inactive
 customers, plus lockdown on the mobile channel.
 """
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
@@ -129,7 +131,9 @@ class SecretOverwriteTests(_Base):
     def test_allowed_with_approval_which_is_spent(self):
         approval = VaultRevealRequest.objects.create(
             password=self.entry, requester=self.user, justification='Synthetic rotation window',
-            status='approved', decided_at=timezone.now())
+            status='approved', decided_at=timezone.now(),
+            # 151.12: bound to a channel, an action and an end time
+            channel='mobile', action='edit_secret', expires_at=timezone.now() + timedelta(hours=1))
         resp = self._patch(f'/api/mobile/v1/vault/{self.entry.pk}/', self._token(), {'password': NEW_SECRET})
         self.assertEqual(resp.status_code, 200, resp.content)
         self.entry.refresh_from_db()

@@ -171,7 +171,8 @@ class SecureNotesTests(TestCase):
         self.assertNotIn('1111-2222', resp.content.decode())
         approval = VaultRevealRequest.objects.create(
             password=self.full, requester=self.owner, status='approved', decided_at=timezone.now(),
-            expires_at=timezone.now() + timedelta(hours=1), justification='test')
+            expires_at=timezone.now() + timedelta(hours=1), justification='test',
+            action='reveal_secure_notes')  # 151.12: approvals are bound to an action
         resp = self._reveal(self.full)
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()['secure_notes'], SECRET_NOTE)

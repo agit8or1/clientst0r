@@ -135,6 +135,12 @@ def offboard(actor, target, *, new_owner=None, reason='', request=None):
             user=target, revoked_at__isnull=True).update(revoked_at=now)
         summary['mobile_sessions_revoked'] = mobile + MobileAuthToken.objects.filter(
             user=target, revoked_at__isnull=True).update(revoked_at=now)
+        # 151.12: vault approvals, access grants and checkouts end with the account.
+        from vault.approvals import revoke_for_user
+        vault_summary = revoke_for_user(target, actor=actor, request=request, reason='offboarded')
+        summary['vault_approvals_cancelled'] = vault_summary['approvals_cancelled']
+        summary['vault_grants_revoked'] = vault_summary['grants_revoked']
+        summary['vault_checkouts_closed'] = vault_summary['checkouts_closed']
         # 3. access
         orgs = []
         for m in target.memberships.filter(is_active=True).select_related('organization'):

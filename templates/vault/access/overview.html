@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Vault access{% endblock %}
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-key"></i> Vault access</h1>
+        <p class="ui-page-sub text-muted mb-0">Your reveal requests, time-limited grants and checkouts, and the ones you manage.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:reveal_request_list' %}">Reveal approvals</a>
+        {% if can_review %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:access_review' %}">Access review</a>{% endif %}
+        {% if can_offboard %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:offboarding_index' %}">Offboarding</a>{% endif %}
+    </div>
+</div>
+<p class="small text-muted">An approval is used only by the person who asked, for that credential in its customer, on the channel and for the action it names. Grants and checkouts never widen who may reach a credential. Ending access stops future retrieval; a secret already shown cannot be recalled, so rotate it when that matters.</p>
+
+<h2 class="h6 mt-4">My requests</h2>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm small mb-0">
+    <thead><tr><th>Credential</th><th>Bound to</th><th>Status</th><th>Approvals</th><th>Usable until</th><th></th></tr></thead>
+    <tbody>
+    {% for r in mine.requests %}
+    <tr>
+        <td><a href="{% url 'vault:password_detail' r.password_id %}">{{ r.password.title }}</a>{% if r.is_break_glass %} <span class="badge text-bg-danger">Break-glass</span>{% endif %}</td>
+        <td>{{ r.channel }} · {{ r.action }} · {{ r.get_grant_type_display }}</td>
+        <td>{{ r.get_status_display }}{% if r.status == 'approved' and r.revealed_at %} (used){% endif %}</td>
+        <td>{{ r.approvals_received }} / {{ r.approvals_required }}</td>
+        <td>{% if r.status == 'approved' %}{{ r.expires_at|date:'Y-m-d H:i' }}{% else %}—{% endif %}</td>
+        <td>{% if r.status == 'pending' or r.status == 'approved' and not r.revealed_at %}
+            <form method="post" action="{% url 'vault:reveal_request_cancel' r.pk %}">{% csrf_token %}<button class="btn btn-sm btn-link p-0">Withdraw</button></form>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">No requests.</td></tr>{% endfor %}
+    </tbody>
+</table></div></div>
+
+<h2 class="h6">My grants and checkouts</h2>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm small mb-0">
+    <thead><tr><th>Credential</th><th>Kind</th><th>Channels</th><th>Ends</th><th></th></tr></thead>
+    <tbody>
+    {% for g in mine.grants %}
+    <tr><td><a href="{% url 'vault:password_detail' g.password_id %}">{{ g.password.title }}</a></td><td>Grant from {{ g.granted_by.username|default:'—' }}</td><td>{{ g.channels|join:', ' }}</td><td>{{ g.ends|date:'Y-m-d H:i' }}</td><td></td></tr>
+    {% endfor %}
+    {% for c in mine.checkouts %}
+    <tr><td><a href="{% url 'vault:password_detail' c.password_id %}">{{ c.password.title }}</a></td><td>Checkout{% if c.rotate_on_checkin %} (rotate on check-in){% endif %}</td><td>{{ c.channels|join:', ' }}</td><td>{{ c.due_at|date:'Y-m-d H:i' }}</td>
+        <td><form method="post" action="{% url 'vault:checkout_checkin' c.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Check in</button></form></td></tr>
+    {% endfor %}
+    {% if not mine.grants and not mine.checkouts %}<tr><td colspan="5" class="text-muted">None.</td></tr>{% endif %}
+    </tbody>
+</table></div></div>
+
+{% if grants or checkouts %}
+<h2 class="h6">Grants and checkouts you manage</h2>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm small mb-0">
+    <thead><tr><th>Credential</th><th>Customer</th><th>Person</th><th>Kind</th><th>Ends</th><th></th></tr></thead>
+    <tbody>
+    {% for g in grants %}
+    <tr><td><a href="{% url 'vault:password_detail' g.password_id %}">{{ g.password.title }}</a></td><td>{{ g.organization.name }}</td><td>{{ g.user.username }}</td><td>Grant ({{ g.channels|join:', ' }})</td><td>{{ g.ends|date:'Y-m-d H:i' }}</td>
+        <td><form method="post" action="{% url 'vault:grant_revoke' g.pk %}" data-confirm="Revoke this grant?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Revoke</button></form></td></tr>
+    {% endfor %}
+    {% for c in checkouts %}
+    <tr><td><a href="{% url 'vault:password_detail' c.password_id %}">{{ c.password.title }}</a></td><td>{{ c.organization.name }}</td><td>{{ c.user.username }}</td><td>Checkout</td><td>{{ c.due_at|date:'Y-m-d H:i' }}</td>
+        <td><form method="post" action="{% url 'vault:checkout_checkin' c.pk %}" data-confirm="Check this credential in?">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Check in</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+</table></div></div>
+{% endif %}
+{% endblock %}

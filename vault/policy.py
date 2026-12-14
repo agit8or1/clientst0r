@@ -49,6 +49,7 @@ ACTIONS = (
     'totp_code', 'totp_seed', 'copy', 'create', 'edit', 'edit_secret', 'move', 'delete', 'export',
     'bulk_sync', 'share', 'unshare', 'request_approval', 'approve', 'break_glass', 'server_use',
     'hp_fetch', 'hp_write',
+    'checkout',  # 151.12: hold a credential exclusively for a while (vault.approvals.check_out)
 )
 
 ACTION_PERMS = {
@@ -75,6 +76,7 @@ ACTION_PERMS = {
     'server_use': 'vault_view_password',
     'hp_fetch': 'vault_view_password',
     'hp_write': 'vault_edit',
+    'checkout': 'vault_view_password',
 }
 
 # Actions that put plaintext (or a live code) in front of someone.
@@ -108,6 +110,7 @@ CODE_CHANNEL_NOT_ALLOWED = 'channel_not_allowed'
 CODE_SELF_APPROVAL = 'self_approval_blocked'
 CODE_APPROVAL_NOT_REQUIRED = 'approval_not_required'
 CODE_BREAK_GLASS_NOT_ALLOWED = 'break_glass_not_allowed'
+CODE_CHECKED_OUT = 'checked_out'  # 151.12: another user holds the credential
 
 POLICY_UNAVAILABLE_MESSAGE = 'Vault access policy is temporarily unavailable'
 REVEAL_PERMISSION_MESSAGE = 'Password reveal permission required'
@@ -127,6 +130,7 @@ APPROVAL_NOT_REQUIRED_MESSAGE = 'This password does not require approval'
 JUSTIFICATION_MESSAGE = 'Justification is required'
 BREAK_GLASS_JUSTIFICATION_MESSAGE = 'Break-glass requires a justification of at least 30 characters.'
 BREAK_GLASS_NOT_ALLOWED_MESSAGE = 'Break-glass is not allowed for this credential.'
+CHECKED_OUT_MESSAGE = 'This credential is checked out by someone else until they check it in.'
 
 REASON_MIN_LENGTH = 10
 BREAK_GLASS_MIN_LENGTH = 30
@@ -234,7 +238,7 @@ def _reach_denial(req, policy):
     if req.channel == 'portal':
         return _deny(CODE_REVEAL_DENIED if req.action in SECRET_ACTIONS else CODE_PERMISSION_DENIED,
                      PORTAL_DENIED_MESSAGE, policy=policy)
-    if req.action in SECRET_ACTIONS or req.action in ('request_approval', 'break_glass', 'copy'):
+    if req.action in SECRET_ACTIONS or req.action in ('request_approval', 'break_glass', 'copy', 'checkout'):
         return _deny(CODE_REVEAL_DENIED, REVEAL_PERMISSION_MESSAGE, policy=policy)
     return _deny(CODE_PERMISSION_DENIED, PERMISSION_MESSAGE, policy=policy)
 
@@ -252,14 +256,22 @@ def _identity_ok(req: AccessRequest) -> bool:
     return True
 
 
-def _approver_allowed(req: AccessRequest):
-    """(allowed, code) — the approver rules of vault.views._can_decide_vault_reveal."""
+def _approver_allowed(req: AccessRequest, policy=None):
+    """(allowed, code) — the approver rules of vault.views._can_decide_vault_reveal.
+
+    Self-approval is refused for every role (superusers included). 151.12: the
+    one exception is the documented single-administrator fallback
+    (`policy.single_admin_fallback`, only when single-admin mode is switched
+    on); the requester then still needs approver rights here, and
+    vault.approvals.decide_request enforces the delay and the justification."""
     from accounts.permission_utils import user_has_org_perm
     user, org_id = req.user, _credential_org(req)
+    self_fallback = (user.pk == req.requester_id and policy is not None
+                     and bool(getattr(policy, 'single_admin_fallback', False)))
     if user.is_superuser:
-        return (user.pk != req.requester_id), CODE_SELF_APPROVAL
+        return (user.pk != req.requester_id or self_fallback), CODE_SELF_APPROVAL
     is_staff = bool(getattr(req.request, 'is_staff_user', False)) if req.request is not None else False
-    if user.pk == req.requester_id:
+    if user.pk == req.requester_id and not self_fallback:
         return False, CODE_SELF_APPROVAL
     if is_staff:
         ok = (user_has_org_perm(user, org_id, 'vault_view_password')
@@ -334,7 +346,10 @@ def _precondition_denial(req, policy):
     """The request-approval and break-glass preconditions of vault.views."""
     if req.action not in ('request_approval', 'break_glass'):
         return None
-    if not getattr(req.credential, 'requires_reveal_approval', False):
+    # 151.12: approval required by the classification policy can be requested
+    # too (before, only the legacy per-entry flag).
+    if not (getattr(req.credential, 'requires_reveal_approval', False)
+            or getattr(policy, 'approval_required', False)):
         return _deny(CODE_APPROVAL_NOT_REQUIRED, APPROVAL_NOT_REQUIRED_MESSAGE, 400, policy=policy)
     reason = (req.reason or '').strip()
     if req.action == 'request_approval' and not reason:
@@ -346,15 +361,12 @@ def _precondition_denial(req, policy):
 
 
 def _approval_satisfied(req, policy) -> bool:
-    from . import permissions
-    approval = permissions._usable_approval(req.credential, req.user)
-    if approval is None:
-        return False
-    if policy.approvers_required >= 2:
-        # Two-person approval arrives with WP-08 (approver count on the
-        # request). Until then a single approval cannot meet it: fail closed.
-        return int(getattr(approval, 'approver_count', 1) or 1) >= policy.approvers_required
-    return True
+    """151.12: a checkout, grant or approval bound to this credential, user,
+    customer, channel and action, approved by at least `approvers_required`
+    distinct people other than the requester (vault.approvals.find_usable)."""
+    from . import approvals
+    return approvals.find_usable(req.credential, req.user, channel=req.channel, action=req.action,
+                                 policy=policy) is not None
 
 
 def _mfa_satisfied(req) -> bool:
@@ -456,7 +468,7 @@ def _decide(req: AccessRequest) -> Decision:
     if not _reach(req):
         return _reach_denial(req, policy)
     if req.action == 'approve':
-        ok, code = _approver_allowed(req)
+        ok, code = _approver_allowed(req, policy)
         if not ok:
             message = SELF_APPROVAL_MESSAGE if code == CODE_SELF_APPROVAL else APPROVER_MESSAGE
             return _deny(code, message, policy=policy)
@@ -477,6 +489,14 @@ def _decide(req: AccessRequest) -> Decision:
 
     secret = req.action in SECRET_ACTIONS
     credential_bound = req.credential is not None
+
+    # 5b. checkout (151.12): while someone else holds the credential, nobody else discloses it.
+    if credential_bound and (req.action in APPROVAL_ACTIONS or req.action == 'checkout'):
+        from . import approvals
+        holder = approvals.checked_out_by_other(req.credential, req.user)
+        if holder is not None:
+            return _deny(CODE_CHECKED_OUT, CHECKED_OUT_MESSAGE, 409, policy=policy,
+                         context={'checkout_id': holder.pk})
 
     # 6. approval (before rules and step-up, as gate_reveal always did)
     if (credential_bound and req.action in APPROVAL_ACTIONS and policy.approval_required

@@ -289,7 +289,8 @@ class LockoutTests(_Base):
         self.member('wp06-lock', self.a, self.full)
         self.assertTrue(vc.assignable('sensitive', self.entry))       # nobody with a second factor
         critical = vc.assignable('critical', self.entry)
-        self.assertTrue(any('two-person approval' in p for p in critical))
+        # 151.12: two-person approval exists; it needs enough approvers in the customer.
+        self.assertTrue(any('approval from 2 people' in p for p in critical))
         self.assertTrue(any('access reason' in p for p in critical))
         user = self.member('wp06-lock-mfa', self.a, self.full)
         _otp_device(user)

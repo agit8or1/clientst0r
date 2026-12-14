@@ -143,15 +143,14 @@ def denial_body(denial, password=None, message_key='error'):
     return body
 
 
-def _usable_approval(password, user):
-    from .models import VaultRevealRequest
-    approval = (VaultRevealRequest.objects
-                .filter(password=password, requester=user,
-                        status='approved', revealed_at__isnull=True)
-                .order_by('-decided_at').first())
-    if approval is None or not approval.is_currently_valid:
-        return None
-    return approval
+def _usable_approval(password, user, *, channel='web', action='reveal_password', policy=None):
+    """The approval (or grant / checkout) that would satisfy `password`'s
+    approval requirement for `user` on `channel` / `action` (151.12 binding),
+    without spending it; None when there is none."""
+    from . import approvals
+    if policy is None:
+        policy = approvals.policy_for(password)
+    return approvals.find_usable(password, user, channel=channel, action=action, policy=policy)
 
 
 def gate_reveal(request, password, *, channel=None, action='reveal_password', reason='', ticket_id=None):
@@ -203,7 +202,7 @@ class ApprovalAlreadyUsed(RevealDenied):
                          requires_approval=True)
 
 
-def claim_approval(password, user, force=False):
+def claim_approval(password, user, force=False, *, channel='web', action='reveal_password', policy=None):
     """Spend one single-use approval for `user` on `password`, atomically.
 
     The approval is claimed with one conditional UPDATE (still approved,
@@ -211,33 +210,28 @@ def claim_approval(password, user, force=False):
     spend the same approval: the second one updates no row. Returns True
     when an approval was claimed or none is required. `force` claims one even
     without the legacy flag (approval required by classification policy).
+
+    151.12: the UPDATE carries the binding — credential, requester, the
+    credential's current customer, `channel` (or `any`) and `action` (or
+    `any`) and enough approvers for `policy` — so an approval is never spent
+    on another credential, customer, user, channel or action. An active
+    checkout, access grant or time-window approval satisfies the requirement
+    without being spent (vault.approvals.claim).
     """
     if not password.requires_reveal_approval and not force:
         return True
-    from django.db.models import Q
-    from django.utils import timezone
-    from .models import VaultRevealRequest
-    now = timezone.now()
-    usable = (VaultRevealRequest.objects
-              .filter(password=password, requester=user, status='approved',
-                      revealed_at__isnull=True)
-              .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now)))
-    for pk in usable.order_by('-decided_at').values_list('pk', flat=True):
-        claimed = (VaultRevealRequest.objects
-                   .filter(pk=pk, status='approved', revealed_at__isnull=True)
-                   .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
-                   .update(revealed_at=now))
-        if claimed == 1:
-            return True
-    return False
+    from . import approvals
+    if policy is None:
+        policy = approvals.policy_for(password)
+    return approvals.claim(password, user, channel=channel, action=action, policy=policy) is not None
 
 
-def consume_approval(password, user, force=False):
+def consume_approval(password, user, force=False, *, channel='web', action='reveal_password', policy=None):
     """Spend the single-use approval for a reveal that is about to be returned.
 
     Raises ApprovalAlreadyUsed when the entry needs an approval and none is
     left to claim (a concurrent reveal spent it): the caller must not return
     the secret. Run it in the same transaction as the reveal's audit row.
     """
-    if not claim_approval(password, user, force=force):
+    if not claim_approval(password, user, force=force, channel=channel, action=action, policy=policy):
         raise ApprovalAlreadyUsed()

@@ -120,6 +120,8 @@ COMMAND_TASKS = {
     'ti_alerts': ('threat_intel_alerts', []),
     'ti_briefings': ('threat_intel_briefings', []),
     'ti_retention': ('threat_intel_retention', []),
+    # 151.12: vault approval, grant and checkout expiry.
+    'vault_grant_sweep': ('vault_grant_sweep', []),
 }
 
 

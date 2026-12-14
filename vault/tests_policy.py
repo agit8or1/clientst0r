@@ -336,8 +336,9 @@ class HookTests(_PolicyBase):
                          policy.CODE_CHANNEL_NOT_ALLOWED)
         critical = Password.objects.get(pk=self.entry.pk)
         critical.classification = 'critical'
+        # 151.12: Critical needs approval, so break-glass is decided by its policy (off for Critical).
         self.assertEqual(self.decide(self.revealer, 'break_glass', critical, reason='z' * 40).code,
-                         policy.CODE_APPROVAL_NOT_REQUIRED)
+                         policy.CODE_BREAK_GLASS_NOT_ALLOWED)
         hw = Password.objects.get(pk=self.entry.pk)
         hw.policy_overrides = {'hardware_key_required': True}
         self.assertEqual(self.decide(self.revealer, 'reveal_password', hw).code, policy.CODE_HARDWARE_KEY_REQUIRED)

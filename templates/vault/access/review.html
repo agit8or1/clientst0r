@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Vault access review{% endblock %}
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-user-check"></i> Vault access review</h1>
+        <p class="ui-page-sub text-muted mb-0">Who can reveal credentials {% if org %}of {{ org.name }}{% else %}per customer{% endif %}, when they last did, and what they hold.</p>
+    </div>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <label for="rv-org" class="small text-muted mb-0">Customer</label>
+        <select id="rv-org" name="org" class="form-select form-select-sm" data-autosubmit>
+            <option value="">Choose…</option>
+            {% for o in orgs %}<option value="{{ o.pk }}" {% if org and o.pk == org.pk %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
+        </select>
+        <noscript><button class="btn btn-sm btn-secondary">Show</button></noscript>
+    </form>
+</div>
+{% if review %}
+<p class="small mb-2">Credentials by classification:
+    {% for key, label, n in review.counts %}<span class="badge text-bg-light border">{{ label }} {{ n }}</span> {% endfor %}
+</p>
+<p class="small text-muted">"Can satisfy" shows the standing factors a person has today (Sensitive and above need a second factor; Critical also needs approval from two other people for each disclosure). Revoking here cancels the person's approvals, grants and checkouts at this customer; their customer role stays until you change it under the customer's members{% if can_act %} — it needs your password confirmation{% endif %}.</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm small mb-0 align-middle">
+    <thead><tr><th>Person</th><th>Can satisfy</th><th>Last disclosure</th><th>Holds</th><th>Last confirmed</th>{% if can_act %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for p in review.people %}
+    <tr>
+        <td>{{ p.user.username }}{% if p.user.is_superuser %} <span class="badge text-bg-secondary">superuser</span>{% endif %}</td>
+        <td>Standard{% if p.mfa %}, Sensitive, Privileged, Critical (with approvals){% else %} <span class="text-muted">(no second factor)</span>{% endif %}</td>
+        <td>{{ p.last_disclosure|date:'Y-m-d H:i'|default:'never' }}</td>
+        <td>{{ p.approvals }} approval(s), {{ p.grants }} grant(s), {{ p.checkouts }} checkout(s)</td>
+        <td>{{ p.last_confirmed|date:'Y-m-d'|default:'—' }}</td>
+        {% if can_act %}<td>
+            <details><summary class="small">Confirm or revoke</summary>
+            <form method="post" class="mt-2">{% csrf_token %}
+                <input type="hidden" name="org" value="{{ org.pk }}"><input type="hidden" name="user_id" value="{{ p.user.pk }}">
+                {% include "vault/classification/_confirm.html" with prefix=p.user.pk|stringformat:"s" %}
+                <div class="d-flex gap-2 mt-2">
+                    <button name="action" value="confirm" class="btn btn-sm btn-outline-success">Confirm access</button>
+                    <button name="action" value="revoke" class="btn btn-sm btn-outline-danger">Revoke approvals, grants, checkouts</button>
+                </div>
+            </form></details>
+        </td>{% endif %}
+    </tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">Nobody can reveal credentials of this customer.</td></tr>{% endfor %}
+    </tbody>
+</table></div></div>
+{% else %}
+<p class="text-muted">Choose a customer.</p>
+{% endif %}
+{% endblock %}
