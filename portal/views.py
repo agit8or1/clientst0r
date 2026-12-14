@@ -984,8 +984,23 @@ def vault_list(request):
         is_personal=False,
         client_visible=True,
     ).exclude(client_access_mode='none')
-    # Filter to actually-visible: cheap way is iterate with the helper.
-    visible = [p for p in qs.order_by('title')[:1000] if p.visible_to_portal_user(request.user)]
+    # 151.4: each entry through vault.policy.decide(channel='portal',
+    # action='list') — the entry's own sharing rule (visible_to_portal_user),
+    # plus identity, lockdown and suspension. A lockdown or suspension hides the
+    # list and says why.
+    from vault.policy import AccessRequest, decide
+    visible = []
+    refusal = None
+    for p in qs.order_by('title')[:1000]:
+        decision = decide(AccessRequest(user=request.user, request=request, channel='portal', action='list',
+                                        credential=p))
+        if decision.allowed:
+            visible.append(p)
+        elif decision.status != 403 and refusal is None:
+            refusal = decision
+    if refusal is not None:
+        visible = []
+        messages.warning(request, refusal.reason)
     return render(request, 'portal/vault_list.html', {
         'passwords': visible,
         'organization': m.organization,
@@ -1012,9 +1027,14 @@ def vault_reveal(request, pk):
                             is_personal=False, client_visible=True)
     if getattr(request, 'limited', False):
         return JsonResponse({'error': 'Too many reveals. Try again later.'}, status=429)
+    from vault.policy import AccessRequest, audit_denial
+    access = AccessRequest(user=request.user, request=request, channel='portal', action='reveal_password',
+                           credential=pwd)
     try:
         gate_portal_reveal(request, pwd)
     except RevealDenied as denied:
+        if denied.decision is not None:
+            audit_denial(access, denied.decision)
         try:
             AuditLog.log(
                 user=request.user, action='reveal_blocked', organization=pwd.organization,
@@ -1025,7 +1045,7 @@ def vault_reveal(request, pk):
             )
         except Exception:
             logger.exception('Portal reveal: could not record blocked reveal of %s', pwd.pk)
-        return JsonResponse({'error': denied.detail}, status=denied.status)
+        return JsonResponse({'error': denied.detail, 'code': denied.code}, status=denied.status)
     # The single-use approval is claimed with one conditional UPDATE in the
     # same transaction as the audit row (117.72), through the shared durable
     # audit, and the secret is decrypted only after the row is written
@@ -1035,7 +1055,11 @@ def vault_reveal(request, pk):
     try:
         plaintext = disclose(request, pwd, channel='portal', field='password', object_type='vault.Password',
                              description=f'Portal reveal of {pwd.title} by {request.user.email}',
-                             reveal=pwd.get_password)
+                             reveal=pwd.get_password, access=access)
+    except RevealDenied as denied:  # 151.4: decide() refused inside the disclosure transaction
+        if denied.decision is not None:
+            audit_denial(access, denied.decision)
+        return JsonResponse({'error': denied.detail, 'code': denied.code}, status=denied.status)
     except DisclosureReadError as exc:
         logger.error('Portal reveal: could not decrypt password %s (%s)', pwd.pk, exc.cause)
         return JsonResponse({'error': 'Could not decrypt this credential.'}, status=500)

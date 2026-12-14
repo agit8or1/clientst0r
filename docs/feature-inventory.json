@@ -24082,16 +24082,27 @@
    "title": "Root key store and encrypted recovery kit"
   },
   "151.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "vault/views.py",
+    "portal/views.py",
+    "templates/vault/access_denied.html"
+   ],
+   "implementation_note": "substantial v3.17.NEXT — every web entry view, the breach check, approvals, break-glass, My Vault and the portal list/reveal go through vault.policy.decide() (and disclose(access=) for plaintext). Not yet: portal org-admin sharing page (no portal 'share' action in the policy), list pages still filter with filter_by_org_perm.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness_gap": "Portal org-admin sharing page not routed through decide(); lists not per-row decided; lockdown/suspension management UI arrives with 151.13/151.14.",
    "reviewed": "2026-12-13 v3.17.895",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_paths_web.py::WebRefusalMatrixTests",
+    "vault/tests_paths_web.py::GlobalViewTests",
+    "vault/tests_paths_web.py::BreachCheckTests",
+    "vault/tests_paths_web.py::LockdownSuspensionWordingTests",
+    "vault/tests_paths_web.py::PersonalVaultPathTests",
+    "portal/tests_vault_policy.py::PortalVaultPolicyTests"
+   ],
+   "testing": "automated",
    "title": "Web, personal vault and portal paths through the policy"
   },
   "151.5": {
