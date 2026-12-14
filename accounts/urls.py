@@ -10,6 +10,7 @@ from . import oauth_views
 from . import ldap_mapping_views
 from . import identity_views
 from . import passkey_views
+from . import views_security_keys
 
 app_name = 'accounts'
 
@@ -62,6 +63,15 @@ urlpatterns = [
          name='passkey_step_up_options'),
     path('profile/passkeys/step-up/finish/', passkey_views.passkey_step_up_finish,
          name='passkey_step_up_finish'),
+    # Security keys (151.11)
+    path('profile/security-keys/', views_security_keys.security_keys_mine, name='security_keys_mine'),
+    path('profile/security-keys/register/options/', views_security_keys.security_key_register_options,
+         name='security_key_register_options'),
+    path('profile/security-keys/register/', views_security_keys.security_key_register,
+         name='security_key_register'),
+    path('profile/security-keys/<int:pk>/revoke/', views_security_keys.security_key_revoke,
+         name='security_key_revoke'),
+    path('security-keys/', views_security_keys.security_keys_admin, name='security_keys_admin'),
     path('passkey/verify/', passkey_views.passkey_verify, name='passkey_verify'),
     path('passkey/verify/options/', passkey_views.passkey_verify_options, name='passkey_verify_options'),
     path('passkey/verify/finish/', passkey_views.passkey_verify_finish, name='passkey_verify_finish'),

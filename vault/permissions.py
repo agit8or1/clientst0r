@@ -140,6 +140,13 @@ def denial_body(denial, password=None, message_key='error'):
         body['step_up_required'] = True
         if password is not None:
             body['web_path'] = web_path_for(password)
+    if denial.code == CODE_HARDWARE_KEY_REQUIRED:
+        # 151.11: confirm with an approved security key on the passkey step-up page.
+        from django.urls import reverse
+        body['hardware_key_required'] = True
+        body['step_up_url'] = reverse('accounts:passkey_step_up') + '?hardware=1'
+        if password is not None:
+            body['web_path'] = web_path_for(password)
     return body
 
 

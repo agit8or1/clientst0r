@@ -24464,16 +24464,36 @@
    "title": "Key rotation and migration jobs"
   },
   "151.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "accounts/webauthn_attestation.py",
+    "accounts/hardware_keys.py",
+    "accounts/views_security_keys.py",
+    "accounts/migrations/0083_hardware_keys.py",
+    "templates/accounts/security_keys/admin.html",
+    "templates/accounts/security_keys/mine.html",
+    "accounts/passkeys.py",
+    "accounts/passkey_views.py",
+    "vault/policy.py",
+    "vault/policy_state.py",
+    "vault/classification.py"
+   ],
+   "implementation_note": "substantial v3.17.NEXT — HardwareKeySettings mode (default disabled), ApprovedAuthenticator (AAGUID + PEM roots), HardwareKeyRequirement (user/role/customer/classification/credential), HardwareKeyExemption (two administrators, <=24 h), PasskeyCredential attestation/hardware/revocation fields; packed x5c and fido-u2f attestation verified with cryptography; security-key enrolment, step-up stamping and decide() hardware factor re-checked on use; lockout preview and all-administrators refusal; admin and user pages. FIDO MDS BLOB import not built (roots are pasted PEM).",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Physical YubiKey/FIDO2 USB and NFC enrolment, platform-authenticator attestation and the browser ceremony are untested (no keys in this environment); FIDO Metadata Service BLOB import not built; tpm/android-key/apple attestation formats recorded but not verified.",
+   "reviewed": "2026-12-14 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_hardware_keys.py::AttestationVerifierTests",
+    "accounts/tests_hardware_keys.py::ClassificationTests",
+    "accounts/tests_hardware_keys.py::EnforcementTests",
+    "accounts/tests_hardware_keys.py::LockoutPreviewTests",
+    "accounts/tests_hardware_keys.py::SecurityKeyPageTests",
+    "accounts/tests_hardware_keys.py::SecurityKeyAdminPageTests",
+    "accounts/tests_hardware_keys.py::StandaloneDefaultsTests"
+   ],
+   "testing": "automated",
    "title": "Optional hardware security keys"
   },
   "151.12": {

@@ -286,10 +286,20 @@ def suspension_for_request(req):
 
 
 def hardware_key_required_for(req) -> bool:
-    # HardwareKeyRequirement rules arrive with WP-07; until then only the policy's own flag applies.
-    return False
+    """A HardwareKeyRequirement rule covers this access and the install
+    mode is `enforced_by_rules` (151.11, accounts.hardware_keys)."""
+    from accounts.hardware_keys import required_for_request
+    return required_for_request(req)
 
 
 def hardware_credential_approved(user, credential_pk) -> bool:
-    # No approved-authenticator registry yet (WP-07): nothing qualifies (fail closed).
-    return False
+    """The step-up's passkey still belongs to `user` and is still an approved
+    hardware key (re-checked on every use: revocation applies at once)."""
+    from accounts.hardware_keys import credential_approved_for
+    return credential_approved_for(user, credential_pk)
+
+
+def hardware_key_exempt(user) -> bool:
+    """An approved, unexpired HardwareKeyExemption (lost-key recovery)."""
+    from accounts.hardware_keys import exempt
+    return exempt(user)

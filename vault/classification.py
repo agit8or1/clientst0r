@@ -162,7 +162,7 @@ FACTOR_AVAILABLE = {
     'ticket': False,
     'policy_approval': True,       # 151.12: vault.approvals (request for any approval-required policy)
     'two_person_approval': True,   # 151.12: VaultApprovalDecision counting
-    'hardware_key': False,
+    'hardware_key': True,          # 151.11 (WP-07): accounts.hardware_keys
 }
 FACTOR_LABELS = {
     'reason': 'an access reason prompt on the reveal paths',
@@ -460,6 +460,24 @@ def _enough_approvers(credential, organization_id, required) -> bool:
     return False
 
 
+def _hardware_key_problem(organization_id):
+    """151.11: a hardware-key requirement needs the feature on and somebody
+    who can reveal here with an approved key enrolled."""
+    from accounts import hardware_keys
+    if not hardware_keys.enrolment_available():
+        return 'It needs a hardware security key, and security keys are turned off for this installation.'
+    from django.contrib.auth import get_user_model
+    from accounts.permission_utils import user_has_org_perm
+    from accounts.models import PasskeyCredential
+    holders = (PasskeyCredential.objects.filter(revoked_at__isnull=True, confirmed=True)
+               .exclude(hardware_class=PasskeyCredential.HARDWARE_UNVERIFIED).values_list('user_id', flat=True))
+    for user in get_user_model().objects.filter(is_active=True, pk__in=holders).iterator():
+        if hardware_keys.has_approved_key(user) and (
+                organization_id is None or user_has_org_perm(user, organization_id, 'vault_view_password')):
+            return ''
+    return 'It needs a hardware security key, and no active user who can reveal this entry has an approved one.'
+
+
 def needed_factors(policy) -> list:
     """Factors from FACTOR_AVAILABLE that `policy` needs, in a stable order."""
     needs = []
@@ -494,6 +512,11 @@ def lockout_problems(policy, credential=None, organization_id=None) -> list:
             problems.append(f'It needs approval from {policy.approvers_required} people other than the person '
                             f'revealing, and this customer does not have that many approvers. Add approvers or '
                             f'switch on single-administrator mode.')
+    if policy.hardware_key_required:
+        org_id = getattr(credential, 'organization_id', None) if credential is not None else organization_id
+        problem = _hardware_key_problem(org_id)
+        if problem:
+            problems.append(problem)
     if policy.mfa_required:
         org_id = getattr(credential, 'organization_id', None) if credential is not None else organization_id
         if not _someone_with_mfa_can_reveal(credential, org_id):

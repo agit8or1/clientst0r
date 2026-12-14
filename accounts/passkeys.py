@@ -45,7 +45,7 @@ TIMEOUT_MS = 120000
 PURPOSE_REGISTER = 'register'
 PURPOSE_SIGN_IN = 'sign_in'
 PURPOSE_STEP_UP = 'step_up'
-PURPOSES = (PURPOSE_REGISTER, PURPOSE_SIGN_IN, PURPOSE_STEP_UP)
+PURPOSES = (PURPOSE_REGISTER, PURPOSE_SIGN_IN, PURPOSE_STEP_UP)  # + PURPOSE_SECURITY_KEY (151.11)
 
 
 class PasskeyError(Exception):
@@ -222,13 +222,86 @@ def register(request, body):
         backup_state=result.backup_state)
 
 
+# --- security keys (151.11, WP-07) ------------------------------------------------------
+
+PURPOSE_SECURITY_KEY = 'security_key'
+MAX_TRANSPORTS = ('usb', 'nfc', 'ble', 'internal', 'hybrid', 'smart-card')
+
+
+def security_key_registration_options(request):
+    """Like registration_options, but asks a roaming authenticator for its
+    attestation with user verification required (ARCHITECTURE §5.2)."""
+    rp_id, _ = relying_party(request)
+    user = request.user
+    challenge = _issue_challenge(request, PURPOSE_SECURITY_KEY)
+    return {
+        'challenge': b64url_encode(challenge),
+        'rp': {'id': rp_id, 'name': 'Clientst0r'},
+        'user': {'id': b64url_encode(user_handle(user)), 'name': user.username[:64],
+                 'displayName': (user.get_full_name() or user.username)[:64]},
+        'pubKeyCredParams': [{'type': 'public-key', 'alg': webauthn.ALG_ES256},
+                             {'type': 'public-key', 'alg': webauthn.ALG_RS256}],
+        'timeout': TIMEOUT_MS,
+        'attestation': 'direct',
+        'authenticatorSelection': {'authenticatorAttachment': 'cross-platform', 'residentKey': 'discouraged',
+                                   'requireResidentKey': False, 'userVerification': 'required'},
+        'excludeCredentials': [{'type': 'public-key', 'id': c.credential_id}
+                               for c in user_passkeys(user)],
+    }
+
+
+def register_security_key(request, body):
+    """Verify a security-key registration (attestation checked against the
+    approved authenticators) and store it, classified. Returns the
+    credential and the attestation result (for the message shown)."""
+    from . import hardware_keys, webauthn_attestation
+    from .models import PasskeyCredential
+    data = _payload(body)
+    challenge = _consume_challenge(request, PURPOSE_SECURITY_KEY)
+    if user_passkeys(request.user).count() >= MAX_PASSKEYS:
+        raise PasskeyError('too_many', f'You can register at most {MAX_PASSKEYS} passkeys and security keys.')
+    rp_id, origin = relying_party(request)
+    response = data.get('response') if isinstance(data.get('response'), dict) else {}
+    try:
+        raw_id = b64url_decode(data.get('rawId'), 'rawId')
+        reg = webauthn_attestation.verify_security_key_registration(
+            client_data_json=b64url_decode(response.get('clientDataJSON'), 'clientDataJSON'),
+            attestation_object=b64url_decode(response.get('attestationObject'), 'attestationObject'),
+            challenge=challenge, rp_id=rp_id, origins=[origin], trust_roots_for=hardware_keys.trust_roots_for)
+    except WebAuthnError as exc:
+        raise PasskeyError(exc.code)
+    result = reg.credential
+    if raw_id != result.credential_id:
+        raise PasskeyError('id_mismatch')
+    digest = credential_hash(result.credential_id)
+    if PasskeyCredential.objects.filter(credential_hash=digest).exists():
+        raise PasskeyError('duplicate', 'This key is already registered.')
+    transports = response.get('transports')
+    transports = ','.join(t for t in transports if t in MAX_TRANSPORTS)[:100] if isinstance(transports, list) else ''
+    hardware_class, verified, root = hardware_keys.class_at_registration(reg)
+    cred = PasskeyCredential.objects.create(
+        user=request.user, name=_clean_name(data.get('name') or 'Security key'), confirmed=True,
+        credential_id=b64url_encode(result.credential_id), credential_hash=digest,
+        public_key=result.public_key, alg=result.alg, sign_count=result.sign_count,
+        aaguid=reg.aaguid, attestation_format=result.fmt, backup_eligible=result.backup_eligible,
+        backup_state=result.backup_state, security_key=True, attestation_verified=verified,
+        attestation_chain_fingerprint=root, transports=transports, hardware_class=hardware_class)
+    return cred, reg.attestation
+
+
 # --- authentication ----------------------------------------------------------------
 
-def authentication_options(request, purpose):
+def authentication_options(request, purpose, hardware_only=False):
     if purpose not in (PURPOSE_SIGN_IN, PURPOSE_STEP_UP):
         raise PasskeyError('bad_request')
     rp_id, _ = relying_party(request)
     creds = [c for c in user_passkeys(request.user) if not c.clone_warning]
+    if hardware_only:
+        # 151.11: a vault requirement for an approved hardware key; only those are offered.
+        from .hardware_keys import is_approved_hardware
+        creds = [c for c in creds if is_approved_hardware(c)]
+        if not creds:
+            raise PasskeyError('no_hardware_key', 'You have no approved security key.')
     if not creds:
         raise PasskeyError('no_passkey', 'You have no usable passkey.')
     challenge = _issue_challenge(request, purpose)

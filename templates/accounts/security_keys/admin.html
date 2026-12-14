@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Security keys - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="row">
+<div class="col-12 col-xl-10">
+<h1 class="h4 mb-2"><i class="fas fa-key" aria-hidden="true"></i> Security keys</h1>
+<p class="text-body-secondary small">
+    Optional hardware security keys for vault access. Sign-in, passkeys and authenticator codes are not affected.
+    A key is an <strong>approved hardware key</strong> when it is not a synchronised passkey and either its attestation
+    certificate chains to a root certificate listed below for its model (AAGUID), or its model allows it and another
+    administrator approved the individual key after checking it. What is checked: the attestation signature, the
+    certificate chain to the roots you list, the AAGUID in the certificate, and the key's backup flags. Nothing else
+    about the device is verified.
+</p>
+
+{% if can_admin and not fresh_auth %}
+<div class="card mb-3"><div class="card-body">
+    <p class="small mb-2">Confirm your identity to change these settings.</p>
+    {% include "accounts/security_keys/_identity.html" %}
+</div></div>
+{% endif %}
+
+<div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Mode</h2></div>
+    <div class="card-body">
+        <p class="small mb-2">Current: <strong id="hk-mode">{{ settings_row.get_mode_display }}</strong>{% if settings_row.updated_by %} · changed by {{ settings_row.updated_by.get_username }} {{ settings_row.updated_at|date:"Y-m-d H:i" }}{% endif %}</p>
+        {% if can_admin and fresh_auth %}
+        <form method="post" class="row g-2 align-items-end">
+            {% csrf_token %}<input type="hidden" name="action" value="mode">
+            <div class="col-12 col-md-8">
+                <label class="form-label small" for="hk-mode-select">Mode</label>
+                <select class="form-select form-select-sm" id="hk-mode-select" name="mode">
+                    {% for value, label in mode_choices %}<option value="{{ value }}"{% if value == settings_row.mode %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-4"><button type="submit" class="btn btn-sm btn-primary">Save mode</button></div>
+        </form>
+        <p class="small text-body-secondary mt-2 mb-0">Switching to "Enforced by rules" first lists the users who would lose access to the covered secrets and is refused when it would lock out every administrator.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Approved authenticators</h2></div>
+    <div class="card-body">
+        {% if authenticators %}
+        <div class="table-responsive"><table class="table table-sm align-middle">
+            <thead><tr><th>Name</th><th>AAGUID</th><th>Attestation</th><th>Status</th>{% if can_admin and fresh_auth %}<th></th>{% endif %}</tr></thead>
+            <tbody>
+            {% for a in authenticators %}
+            <tr>
+                <td>{{ a.name }}{% if a.notes %}<div class="small text-body-secondary">{{ a.notes|truncatechars:120 }}</div>{% endif %}</td>
+                <td><code class="small">{{ a.aaguid }}</code></td>
+                <td class="small">{% if a.attestation_required %}required{% else %}optional (keys approved individually){% endif %}</td>
+                <td>{% if a.enabled %}<span class="badge text-bg-success">Enabled</span>{% else %}<span class="badge text-bg-secondary">Disabled</span>{% endif %}</td>
+                {% if can_admin and fresh_auth %}
+                <td><form method="post" data-confirm="Remove {{ a.name }}? Keys of this model stop being approved.">{% csrf_token %}
+                    <input type="hidden" name="action" value="authenticator_delete"><input type="hidden" name="pk" value="{{ a.pk }}">
+                    <button class="btn btn-sm btn-outline-danger">Remove</button></form></td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% else %}
+        <p class="small text-body-secondary">None yet: no key is approved by attestation until you add its model.</p>
+        {% endif %}
+        {% if can_admin and fresh_auth %}
+        <details class="mt-2"><summary class="small">Add an authenticator model</summary>
+        <form method="post" class="row g-2 mt-1">
+            {% csrf_token %}<input type="hidden" name="action" value="authenticator">
+            <div class="col-12 col-md-6"><label class="form-label small" for="hk-name">Name</label>
+                <input class="form-control form-control-sm" id="hk-name" name="name" maxlength="100" required></div>
+            <div class="col-12 col-md-6"><label class="form-label small" for="hk-aaguid">AAGUID</label>
+                <input class="form-control form-control-sm" id="hk-aaguid" name="aaguid" maxlength="36" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+                <div class="form-text">Older U2F-only keys have no AAGUID: use 00000000-0000-0000-0000-000000000000.</div></div>
+            <div class="col-12"><label class="form-label small" for="hk-roots">Attestation root certificate(s), PEM</label>
+                <textarea class="form-control form-control-sm font-monospace" id="hk-roots" name="trust_roots_pem" rows="5" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+                <div class="form-text">The vendor's published attestation root. No network request is made.</div></div>
+            <div class="col-12"><label class="form-label small" for="hk-notes">Notes</label>
+                <input class="form-control form-control-sm" id="hk-notes" name="notes" maxlength="2000"></div>
+            <div class="col-12 d-flex flex-wrap gap-3">
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="hk-attreq" name="attestation_required" checked>
+                    <label class="form-check-label small" for="hk-attreq">Attestation required</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="hk-enabled" name="enabled" checked>
+                    <label class="form-check-label small" for="hk-enabled">Enabled</label></div>
+            </div>
+            <div class="col-12"><button class="btn btn-sm btn-primary">Add</button></div>
+        </form></details>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Rules</h2></div>
+    <div class="card-body">
+        <p class="small text-body-secondary">A rule makes revealing vault secrets need an identity confirmation made with an approved security key (password plus key with its PIN). Rules apply only in "Enforced by rules" mode; API, mobile and extension access cannot satisfy them.</p>
+        {% if rules %}
+        <ul class="list-group mb-2">
+            {% for r in rules %}
+            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div><strong>{{ r.label }}</strong>{% if r.rule.note %} <span class="small text-body-secondary">— {{ r.rule.note }}</span>{% endif %}
+                    <div class="small text-body-secondary">Added {{ r.rule.created_at|date:"Y-m-d" }}{% if r.rule.created_by %} by {{ r.rule.created_by.get_username }}{% endif %}</div></div>
+                {% if can_admin and fresh_auth %}
+                <form method="post" data-confirm="Remove this rule?">{% csrf_token %}
+                    <input type="hidden" name="action" value="rule_delete"><input type="hidden" name="pk" value="{{ r.rule.pk }}">
+                    <button class="btn btn-sm btn-outline-danger">Remove</button></form>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="small text-body-secondary">No rules.</p>{% endif %}
+        {% if can_admin and fresh_auth %}
+        <details><summary class="small">Add a rule</summary>
+        <form method="post" class="row g-2 mt-1">
+            {% csrf_token %}<input type="hidden" name="action" value="rule">
+            <div class="col-12 col-md-4"><label class="form-label small" for="hk-scope">Applies to</label>
+                <select class="form-select form-select-sm" id="hk-scope" name="scope">{% for v, l in scope_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+            <div class="col-12 col-md-8"><label class="form-label small" for="hk-user">User (for a user rule)</label>
+                <select class="form-select form-select-sm" id="hk-user" name="user"><option value="">—</option>{% for u in users %}<option value="{{ u.pk }}">{{ u.get_username }}</option>{% endfor %}</select></div>
+            <div class="col-12 col-md-4"><label class="form-label small" for="hk-role">Role (for a role rule)</label>
+                <select class="form-select form-select-sm" id="hk-role" name="role_template"><option value="">—</option>{% for r in roles %}<option value="{{ r.pk }}">{{ r.name }}</option>{% endfor %}</select></div>
+            <div class="col-12 col-md-4"><label class="form-label small" for="hk-org">Customer (for a customer rule)</label>
+                <select class="form-select form-select-sm" id="hk-org" name="organization"><option value="">—</option>{% for o in organizations %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}</select></div>
+            <div class="col-12 col-md-4"><label class="form-label small" for="hk-class">Classification</label>
+                <select class="form-select form-select-sm" id="hk-class" name="classification"><option value="">—</option>{% for v, l in classifications %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+            <div class="col-12 col-md-4"><label class="form-label small" for="hk-pw">Vault entry id (for a credential rule)</label>
+                <input class="form-control form-control-sm" id="hk-pw" name="password_pk" inputmode="numeric"></div>
+            <div class="col-12 col-md-8"><label class="form-label small" for="hk-note">Note</label>
+                <input class="form-control form-control-sm" id="hk-note" name="note" maxlength="255"></div>
+            <div class="col-12"><button class="btn btn-sm btn-primary">Review who is affected</button></div>
+        </form></details>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Enrolled keys</h2></div>
+    <div class="card-body">
+        <p class="small text-body-secondary">Passkeys that are not synchronised. Synchronised passkeys are never hardware keys and are not listed.</p>
+        {% if rows %}
+        <div class="table-responsive"><table class="table table-sm align-middle">
+            <thead><tr><th>User</th><th>Key</th><th>Status</th>{% if can_admin and fresh_auth %}<th></th>{% endif %}</tr></thead>
+            <tbody>
+            {% for row in rows %}{% with c=row.cred %}
+            <tr>
+                <td>{{ c.user.get_username }}</td>
+                <td>{{ c.name }}<div class="small text-body-secondary"><code>{{ c.aaguid|default:"no AAGUID" }}</code> · {{ c.attestation_format|default:"—" }}{% if c.security_key %} · security-key enrolment{% endif %}</div></td>
+                <td class="small">
+                    {% if c.revoked_at %}<span class="badge text-bg-secondary">Revoked</span> {{ c.revocation_reason }}
+                    {% elif row.approved and row.hardware_class == 'approved_attested' %}<span class="badge text-bg-success">Approved (attestation verified)</span>
+                    {% elif row.approved %}<span class="badge text-bg-info">Approved by {{ c.approved_by.get_username }} (attestation not verified)</span>
+                    {% else %}<span class="badge text-bg-light border">Not approved</span>{% endif %}
+                    {% if c.clone_warning %}<span class="badge text-bg-danger">Possible copy</span>{% endif %}
+                </td>
+                {% if can_admin and fresh_auth %}
+                <td>{% if not c.revoked_at %}<div class="d-flex flex-wrap gap-1">
+                    {% if not row.approved and c.user_id != request.user.pk %}
+                    <form method="post" data-confirm="Approve {{ c.name }} of {{ c.user.get_username }}? Only after checking the physical key in person.">{% csrf_token %}
+                        <input type="hidden" name="action" value="approve_key"><input type="hidden" name="pk" value="{{ c.pk }}">
+                        <button class="btn btn-sm btn-outline-primary">Approve</button></form>
+                    {% endif %}
+                    <form method="post" class="d-flex gap-1" data-confirm="Revoke {{ c.name }} of {{ c.user.get_username }}?">{% csrf_token %}
+                        <input type="hidden" name="action" value="revoke_key"><input type="hidden" name="pk" value="{{ c.pk }}">
+                        <label class="visually-hidden" for="rv-{{ c.pk }}">Reason</label>
+                        <input class="form-control form-control-sm" id="rv-{{ c.pk }}" name="reason" maxlength="255" placeholder="Reason" required>
+                        <button class="btn btn-sm btn-outline-danger">Revoke</button></form>
+                </div>{% endif %}</td>
+                {% endif %}
+            </tr>
+            {% endwith %}{% endfor %}
+            </tbody>
+        </table></div>
+        {% else %}<p class="small text-body-secondary mb-0">No keys enrolled.</p>{% endif %}
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Lost-key exemptions</h2></div>
+    <div class="card-body">
+        <p class="small text-body-secondary">For a user who lost every key: for up to {{ max_hours }} hours their ordinary identity confirmation stands in for a security key. One administrator requests it, a different administrator approves it (with single-administrator mode on, the requester can activate it after one hour). It changes nothing else.</p>
+        {% if exemptions %}
+        <ul class="list-group mb-2">
+            {% for e in exemptions %}
+            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div><strong>{{ e.ex.user.get_username }}</strong> · {{ e.ex.hours }} h · {{ e.ex.reason }}
+                    <div class="small text-body-secondary">Requested by {{ e.ex.requested_by.get_username }} {{ e.ex.requested_at|date:"Y-m-d H:i" }}
+                    {% if e.ex.ended_at %} · ended {{ e.ex.ended_at|date:"Y-m-d H:i" }}{% elif e.active %} · <span class="badge text-bg-warning">active until {{ e.ex.until|date:"Y-m-d H:i" }}</span>{% elif e.ex.approved_at %} · expired{% else %} · waiting for approval{% endif %}</div></div>
+                {% if can_admin and fresh_auth and not e.ex.ended_at %}
+                <div class="d-flex gap-1">
+                    {% if not e.ex.approved_at %}
+                    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="exemption_approve"><input type="hidden" name="pk" value="{{ e.ex.pk }}">
+                        <button class="btn btn-sm btn-outline-primary">Approve</button></form>
+                    {% endif %}
+                    {% if e.active or not e.ex.approved_at %}
+                    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="exemption_end"><input type="hidden" name="pk" value="{{ e.ex.pk }}">
+                        <button class="btn btn-sm btn-outline-secondary">End</button></form>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if can_admin and fresh_auth %}
+        <details><summary class="small">Request an exemption</summary>
+        <form method="post" class="row g-2 mt-1">
+            {% csrf_token %}<input type="hidden" name="action" value="exemption">
+            <div class="col-12 col-md-5"><label class="form-label small" for="ex-user">User</label>
+                <select class="form-select form-select-sm" id="ex-user" name="user" required>{% for u in users %}<option value="{{ u.pk }}">{{ u.get_username }}</option>{% endfor %}</select></div>
+            <div class="col-12 col-md-2"><label class="form-label small" for="ex-hours">Hours</label>
+                <input class="form-control form-control-sm" id="ex-hours" name="hours" type="number" min="1" max="{{ max_hours }}" value="4" required></div>
+            <div class="col-12 col-md-5"><label class="form-label small" for="ex-reason">Reason</label>
+                <input class="form-control form-control-sm" id="ex-reason" name="reason" minlength="10" maxlength="500" required></div>
+            <div class="col-12"><button class="btn btn-sm btn-primary">Request</button></div>
+        </form></details>
+        {% endif %}
+    </div>
+</div>
+</div>
+</div>
+{% endblock %}

@@ -90,6 +90,7 @@
       }};
       if (mode === 'register') {
         body.response.attestationObject = bufToB64url(r.attestationObject);
+        if (typeof r.getTransports === 'function') { body.response.transports = r.getTransports(); }
       } else {
         body.response.authenticatorData = bufToB64url(r.authenticatorData);
         body.response.signature = bufToB64url(r.signature);

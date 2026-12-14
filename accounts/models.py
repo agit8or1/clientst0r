@@ -3037,6 +3037,31 @@ class PasskeyCredential(_OTPDevice):
     last_challenge_hash = models.CharField(max_length=64, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
+    # Hardware security keys (151.11, WP-07, ARCHITECTURE §5.2). Registered
+    # through "Register a security key" (attestation requested), classified
+    # by accounts.hardware_keys; ordinary passkeys keep the defaults.
+    security_key = models.BooleanField(
+        default=False, help_text='Registered with the security-key enrolment (attestation requested).')
+    attestation_verified = models.BooleanField(
+        default=False, help_text='The attestation chained to an approved authenticator\'s trust root.')
+    attestation_chain_fingerprint = models.CharField(
+        max_length=64, blank=True, default='', help_text='SHA-256 of the trust root the attestation chained to.')
+    transports = models.CharField(max_length=100, blank=True, default='',
+                                  help_text='Transports the browser reported (usb, nfc, ble, internal), informational.')
+    HARDWARE_UNVERIFIED = 'unverified'
+    HARDWARE_ATTESTED = 'approved_attested'
+    HARDWARE_MANUAL = 'approved_manual'
+    HARDWARE_CLASS_CHOICES = [
+        (HARDWARE_UNVERIFIED, 'Not an approved hardware key'),
+        (HARDWARE_ATTESTED, 'Approved hardware key (attestation verified)'),
+        (HARDWARE_MANUAL, 'Approved hardware key (approved by an administrator, attestation not verified)'),
+    ]
+    hardware_class = models.CharField(max_length=20, choices=HARDWARE_CLASS_CHOICES, default=HARDWARE_UNVERIFIED)
+    approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    approved_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    revocation_reason = models.CharField(max_length=255, blank=True, default='')
 
     class Meta(_OTPDevice.Meta):
         verbose_name = 'Passkey'
@@ -3053,3 +3078,127 @@ class PasskeyCredential(_OTPDevice):
 
     def throttle_increment(self, commit=True):
         pass
+
+
+# --- hardware security keys (151.11, WP-07, ARCHITECTURE §5) -------------------------------
+
+
+class HardwareKeySettings(models.Model):
+    """Install-wide hardware security key mode (one row, pk=1). Default
+    `disabled`: nothing changes for sign-in, passkeys or TOTP."""
+    MODE_DISABLED = 'disabled'
+    MODE_OPTIONAL = 'optional'
+    MODE_ENFORCED = 'enforced_by_rules'
+    MODE_CHOICES = [
+        (MODE_DISABLED, 'Disabled'),
+        (MODE_OPTIONAL, 'Optional: users may register security keys; nothing is required'),
+        (MODE_ENFORCED, 'Enforced by rules: the rules below require an approved key for vault secrets'),
+    ]
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1)
+    mode = models.CharField(max_length=20, choices=MODE_CHOICES, default=MODE_DISABLED)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        db_table = 'accounts_hardware_key_settings'
+        verbose_name = 'Hardware key settings'
+        verbose_name_plural = 'Hardware key settings'
+
+    def __str__(self):
+        return f'Hardware keys: {self.mode}'
+
+    @classmethod
+    def get_solo(cls):
+        from django.db import IntegrityError, transaction
+        row = cls.objects.filter(pk=1).first()
+        if row is not None:
+            return row
+        try:
+            with transaction.atomic():
+                return cls.objects.create(pk=1)
+        except IntegrityError:
+            return cls.objects.get(pk=1)
+
+
+class ApprovedAuthenticator(models.Model):
+    """An authenticator model (AAGUID) an administrator approved, with the
+    vendor's attestation root certificates. fido-u2f keys have no AAGUID and
+    are matched by the all-zero AAGUID entry."""
+    aaguid = models.CharField(max_length=36, unique=True)
+    name = models.CharField(max_length=100)
+    attestation_required = models.BooleanField(
+        default=True, help_text='Only keys whose attestation chains to the roots below qualify. When off, an '
+                                'administrator may approve individual keys of this model after checking them '
+                                'in person.')
+    trust_roots_pem = models.TextField(blank=True, default='',
+                                       help_text='PEM attestation root certificate(s) published by the vendor.')
+    notes = models.TextField(blank=True, default='')
+    enabled = models.BooleanField(default=True)
+    added_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    added_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_approved_authenticator'
+        ordering = ['name']
+
+    def __str__(self):
+        return f'{self.name} ({self.aaguid})'
+
+
+class HardwareKeyRequirement(models.Model):
+    """A rule requiring an approved hardware key to see vault secrets. Applies
+    only while HardwareKeySettings.mode is `enforced_by_rules`."""
+    SCOPE_USER = 'user'
+    SCOPE_ROLE = 'role'
+    SCOPE_CUSTOMER = 'customer'
+    SCOPE_CLASSIFICATION = 'classification'
+    SCOPE_CREDENTIAL = 'credential'
+    SCOPE_CHOICES = [
+        (SCOPE_USER, 'User'), (SCOPE_ROLE, 'Role'), (SCOPE_CUSTOMER, 'Customer'),
+        (SCOPE_CLASSIFICATION, 'Credential classification'), (SCOPE_CREDENTIAL, 'Credential'),
+    ]
+    scope = models.CharField(max_length=20, choices=SCOPE_CHOICES)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='+')
+    role_template = models.ForeignKey('RoleTemplate', on_delete=models.CASCADE, null=True, blank=True,
+                                      related_name='+')
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name='+')
+    classification = models.CharField(max_length=16, blank=True, default='')
+    # The vault entry's id (no foreign key: accounts migrations never depend on vault ones).
+    password_pk = models.PositiveIntegerField(null=True, blank=True, db_index=True)
+    note = models.CharField(max_length=255, blank=True, default='')
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_hardware_key_requirement'
+        ordering = ['scope', 'created_at']
+
+    def __str__(self):
+        return f'Hardware key required ({self.scope})'
+
+
+class HardwareKeyExemption(models.Model):
+    """Lost-key recovery: for at most 24 hours the user's ordinary step-up
+    satisfies a hardware-key requirement. Requested by one vault security
+    administrator, active only once a different administrator approves it
+    (or, in single-administrator mode, after a waiting period). Never touches
+    host-proof key material."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
+    reason = models.CharField(max_length=500)
+    hours = models.PositiveSmallIntegerField(default=4)
+    requested_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='+')
+    requested_at = models.DateTimeField(auto_now_add=True)
+    approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    approved_at = models.DateTimeField(null=True, blank=True)
+    until = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    ended_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        db_table = 'accounts_hardware_key_exemption'
+        ordering = ['-requested_at']
+
+    def __str__(self):
+        return f'Hardware key exemption for user {self.user_id}'
