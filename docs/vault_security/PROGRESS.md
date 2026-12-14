@@ -203,6 +203,8 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   cloning. Integration run (vault, audit, accounts keys/passkeys, AI exclusion, customer360, isolation, nav, roadmap,
   scheduler, authz, tech_access): 1818 tests, all pass except
   `audit.tests_vault_audit.RetentionTests.test_shorter_vault_policy_lets_the_clean_up_continue`, which fails
-  intermittently only in large mixed runs (passes alone and in `audit`/`audit vault` runs) — follow-up (WP-11 owner):
-  find the leaked state (likely a patched clock or keystore cache from another test). Pending as before: MySQL,
-  physical keys, browser ceremonies.
+  intermittently only in large mixed runs (passes alone and in `audit`/`audit vault` runs). Fixed 2026-12-14: an
+  `audit.health` failure count left by the durable-audit tests made the next save write a failure summary row
+  (stamped now) between the aged rows; the retention tests reset it and the durable-audit tests clean up
+  (reproduced, then 206 audit/durable/legacy-key tests OK). Main v3.17.900 merged in; 1570 tests OK (vault, audit,
+  customer360, nav, settings menu, security, roadmap). Pending as before: MySQL, physical keys, browser ceremonies.
