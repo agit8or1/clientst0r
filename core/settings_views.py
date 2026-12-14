@@ -2940,7 +2940,13 @@ def export_data(request):
             # Personal (My Vault) entries belong to their owner, not the
             # install: never part of an administrator export (51.147).
             passwords = _scoped(Password).filter(is_personal=False)
-            export_data['passwords'] = [_serialize_password(pwd, export_format) for pwd in passwords]
+            # 151.9: each entry goes through the vault policy as an export
+            # (lockdown, the classification's export allowance, MFA);
+            # refused entries are left out and listed by id and reason.
+            exportable, refused_export = _exportable_passwords(request, passwords)
+            export_data['passwords'] = [_serialize_password(pwd, export_format) for pwd in exportable]
+            if refused_export:
+                export_data['passwords_refused'] = refused_export
 
         # Format the export based on target system
         if export_format == 'hudu':
@@ -3047,6 +3053,23 @@ def _serialize_document(doc, format_type):
         'created_at': doc.created_at,
         'updated_at': doc.updated_at,
     }
+
+
+def _exportable_passwords(request, passwords):
+    """(entries the vault policy lets `request.user` export, {code: [ids]}
+    of the refused ones). Each refusal is audited (rate-limited)."""
+    from vault.policy import AccessRequest, audit_denial, decide
+    allowed, refused = [], {}
+    for pwd in passwords:
+        access = AccessRequest(user=request.user, request=request, channel='export', action='export',
+                               credential=pwd)
+        decision = decide(access)
+        if decision.allowed:
+            allowed.append(pwd)
+            continue
+        refused.setdefault(decision.code, []).append(pwd.pk)
+        audit_denial(access, decision)
+    return allowed, refused
 
 
 def _serialize_password(pwd, format_type):

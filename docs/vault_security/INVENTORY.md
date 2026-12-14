@@ -309,3 +309,22 @@ SystemSetting through superuser settings screens. Open question S-01.
 - Fresh authentication: `tech_access/protected.py` `FRESH_AUTH_SECONDS = 300`, session keys
   `tech_access_reauth_at`/`_via`; `mark_fresh_auth` from password+OTP or password+passkey (UV required).
 - Login 2FA: django-two-factor-auth 1.16 / django-otp 1.8.1; passkeys log in as an OTP device.
+
+## 151.9 (WP-02c) coverage of background, server-use and export paths (2026-12-14)
+
+| Path | Status |
+|---|---|
+| `check_password_breaches` (scheduler `password_breach_scan`) | routed: `vault.server_use.ServerUse` (lockdown, classification `server_use_allowed`, host-proof), one durable `vault_server_use` audit row per run before the first decrypt (failure stops the job, scheduler records it), refusals listed by code and id in the row and the output, ids instead of titles on stdout; the existing results summary row is kept and now carries the organization for a single-customer run (closes the breach-scan part of G-31) |
+| `netconfig/collector.py` (scheduled, `collect now`, mobile capture) | routed: `server_disclose()` per collection with the job audit row; refusals (lockdown, server use not allowed, host-proof, lockdown or suspension of the person who pressed "collect now") recorded on the target (`last_error`), in the existing collection audit row and as `vault_access_denied` (G-22). Access rules stay human-request only (no request on a job). |
+| `vault/views.py` `password_test_breach` | already routed by 151.4 (`server_use`, `disclose(access=)`); unchanged |
+| `core/settings_views.py` `export_data` | routed: `decide(channel='export', action='export')` per entry; refused entries left out and listed (`passwords_refused`), denials audited (G-29; personal entries already excluded since 51.147) |
+| Django admin `PasswordAdmin` | hardened (G-19): secrets, ciphertext, license key and `custom_fields` excluded, others' personal entries hidden, customer / classification / approval gate / personal fields read-only, no add or delete |
+| Attachments on vault entries (`core/media_views.py`, `files/views.py`) | partial (G-20): download needs reveal reach (`vault_view_password`, personal owner) and no lockdown; upload needs `decide(action='edit')`. **Remaining:** download is not audited per file, approvals and access rules (need a request) are not applied, files are not encrypted at rest |
+| Mobile push on approval (`api_mobile/signals.py`) | title removed from the payload (G-31) |
+| Vault password expiry emails | already owner-only for personal entries (51.147); no change |
+| `core/tag_views.py` tag counts | **remaining** (G-31, superuser-only counts per customer; metadata) |
+| `vault/bitwarden_import.py`, `imports/*` | write paths only (no decrypt); plaintext notes/custom fields are WP-15 (G-16, G-26) |
+| `core/upgrade/snapshot.py`, `scripts/upgrade_rehearsal/*`, `vault_reencrypt_bitwarden_imports`, `fix_corrupted_totp` | operator/maintenance paths on the server; on the guard allowlist with reasons (`vault/tests_no_direct_decrypt.py`) |
+| `core/management/commands/backup.py`, `core/offhost_backup/*`, diagnostics | no decryption of vault secrets; backups carry ciphertext (WP-04/WP-18 own key-file exclusion); diagnostics bundle test is WP-16 |
+| `psa_ai/services/secret_scrub.py` | `org_secrets` already withdrawn (51.145): no decryption (G-25 remainder is WP-16) |
+| `disclose()` | old-signature shim removed: `access=` is required, `None` raises before anything is audited or decrypted |

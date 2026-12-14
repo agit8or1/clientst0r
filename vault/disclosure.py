@@ -215,16 +215,16 @@ def _classified_access(request, password, channel, field):
 
 def disclose(request, password, *, description, channel, field='password',
              action='reveal', consume=True, extra=None, reveal=None, object_type='password',
-             access=None):
+             access):
     """Audit the disclosure and spend the single-use approval, atomically,
     then (with `reveal`) read the secret.
 
     `access` (151.1) is the vault.policy.AccessRequest for this disclosure.
-    With it, decide() runs first inside the transaction (re-run if the policy
-    generation changes meanwhile); a refusal raises DisclosureDenied (a
-    RevealDenied) before anything is audited, claimed or decrypted. Under an
-    "each disclosure" policy the step-up's single-use stamp is claimed too.
-    Without it the pre-151.1 behaviour is unchanged (shim, removed in WP-02c).
+    It is required (151.9 removed the pre-151.1 shim): decide() runs first
+    inside the transaction (re-run if the policy generation changes
+    meanwhile); a refusal raises DisclosureDenied (a RevealDenied) before
+    anything is audited, claimed or decrypted. Under an "each disclosure"
+    policy the step-up's single-use stamp is claimed too.
 
     Raises DisclosureAuditError (nothing consumed) when the audit row cannot
     be written, and ApprovalAlreadyUsedError (status 403) when the entry
@@ -239,8 +239,8 @@ def disclose(request, password, *, description, channel, field='password',
     """
     from . import permissions
     from .permissions import ApprovalAlreadyUsed
-    if access is None:
-        access = _classified_access(request, password, channel, field)
+    if access is None:  # fail closed: no decision, no disclosure (151.9)
+        raise ValueError('disclose(): an AccessRequest (access=) is required')
     if access is not None and (access.credential is None or access.credential.pk != password.pk
                                or type(access.credential) is not type(password)):
         raise ValueError('disclose(): access.credential must be the entry being disclosed')

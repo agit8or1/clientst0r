@@ -7,16 +7,44 @@ from .models import Password, PasswordRelation
 
 @admin.register(Password)
 class PasswordAdmin(admin.ModelAdmin):
+    """151.9 (INVENTORY G-19): the Django admin is not a vault channel. It
+    never shows a secret or its ciphertext (password, secure notes, TOTP seed
+    including legacy plaintext otpauth:// seeds, license key) or the free-form
+    custom fields (imports put card and identity data there), never lists
+    another user's personal entry, and cannot change who may see an entry,
+    its customer, classification or approval gate, or delete entries: those
+    go through the vault pages, where vault.policy decides and every change
+    is audited."""
     list_display = ['title', 'username', 'organization', 'created_by', 'created_at']
     list_filter = ['organization', 'created_at']
     search_fields = ['title', 'username', 'url']
-    readonly_fields = ['created_at', 'updated_at', 'encrypted_password']
-    raw_id_fields = ['organization', 'created_by', 'last_modified_by']
+    exclude = ['encrypted_password', 'encrypted_notes', 'otp_secret', 'license_key', 'custom_fields']
+    readonly_fields = ['created_at', 'updated_at', 'organization', 'is_personal', 'personal_owner',
+                       'requires_reveal_approval', 'classification', 'usage', 'protection',
+                       'policy_overrides', 'record_uuid', 'crypto_version']
+    raw_id_fields = ['created_by', 'last_modified_by']
     filter_horizontal = ['tags']
+
+    def get_queryset(self, request):
+        from django.db.models import Q
+        qs = super().get_queryset(request)
+        # Personal (My Vault) entries: their owner only, here as everywhere.
+        return qs.filter(Q(is_personal=False) | Q(personal_owner=request.user))
 
     def get_readonly_fields(self, request, obj=None):
         # Never show decrypted password in admin
         return self.readonly_fields
+
+    def has_add_permission(self, request):
+        return False  # secrets are set through the vault pages (encryption, policy, audit)
+
+    def has_delete_permission(self, request, obj=None):
+        return False  # deletion is audited and decided in the vault pages
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop('delete_selected', None)
+        return actions
 
 
 @admin.register(PasswordRelation)

@@ -570,7 +570,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
         def read():
             values = {'password': password.get_password()}
             if has_license:
-                values['license_key'] = password.license_key
+                values['license_key'] = password.get_license_key()  # envelope-v3 aware (151.6)
             if otp:
                 values['otp_code'] = password.generate_otp()
             return values
