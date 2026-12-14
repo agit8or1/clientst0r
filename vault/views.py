@@ -429,14 +429,14 @@ def password_reveal(request, pk):
             }, status=403)
         return _denial_json(decision, password)
 
-    if reveal_field == 'license_key' and not password.license_key:
+    if reveal_field == 'license_key' and not password.license_key:  # presence only; decrypted in _read
         return JsonResponse({'error': 'This entry has no license key'}, status=404)
     if reveal_field == 'secure_notes' and not password.has_secure_notes:
         return JsonResponse({'error': 'This entry has no secure notes'}, status=404)
 
     def _read():
         if reveal_field == 'license_key':
-            return password.license_key
+            return password.get_license_key()  # envelope-v3 aware (151.6)
         if reveal_field == 'secure_notes':
             return password.get_secure_notes()
         return password.get_password()

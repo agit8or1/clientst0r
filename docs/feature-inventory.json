@@ -24199,7 +24199,7 @@
     "vault/counters.py",
     "vault/policy_state.py",
     "vault/migrations/0019_security_state.py",
-    "accounts/migrations/0081_vault_security_permissions.py"
+    "accounts/migrations/0082_vault_security_permissions.py"
    ],
    "implementation_note": "partial v3.17.NEXT (WP-03): security state models, DB policy/session generations, worker-safe counters with DoS-safe suspendable metrics, dedupe by unique key, lockdown/suspension query functions on a generation-keyed snapshot (fail closed), vault_security_view/admin permissions (pending, off on every role). Counted early: no product code calls these yet (WP-01 decide(), WP-09 detection and WP-10 lockdown are the callers).",
    "phase": "151",
@@ -24399,16 +24399,36 @@
    "title": "Audit chain key, vault audit fields, integrity page and retention"
   },
   "151.9": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "vault/server_use.py",
+    "vault/management/commands/check_password_breaches.py",
+    "netconfig/collector.py",
+    "core/settings_views.py",
+    "vault/admin.py",
+    "core/media_views.py",
+    "files/views.py",
+    "vault/disclosure.py"
+   ],
+   "implementation_note": "substantial v3.17.NEXT — breach scan and netconfig collector through vault.server_use (one durable audit row per job, lockdown/classification/host-proof refusals audited and visible); export decided per entry; admin hardened (G-19); attachments need reveal reach (G-20 partial); disclose() requires access=; guard test; isolation matrix. Not yet: per-file attachment audit/approval, tag counts (G-31 remainder).",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Attachment downloads not audited per file and not approval/access-rule gated; files unencrypted at rest; tag counts unscoped (superuser only).",
+   "reviewed": "2026-12-14 v3.17.899",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_server_use.py::BreachScanServerUseTests",
+    "vault/tests_server_use.py::NetconfigServerUseTests",
+    "vault/tests_server_use.py::ExportPolicyTests",
+    "vault/tests_server_use.py::AdminExposureTests",
+    "vault/tests_server_use.py::AttachmentTests",
+    "vault/tests_server_use.py::DiscloseRequiresAccessTests",
+    "vault/tests_server_use.py::LicenseKeyV3ChannelTests",
+    "vault/tests_no_direct_decrypt.py::NoDirectDecryptTests",
+    "core/tests/test_vault_tenant_isolation.py::CrossCustomerMatrixTests",
+    "core/tests/test_vault_tenant_isolation.py::RevocationTakesEffectNextRequestTests"
+   ],
+   "testing": "automated",
    "title": "Background, server-use and export paths; tenant isolation matrix"
   },
   "151.10": {

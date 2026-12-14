@@ -87,6 +87,22 @@ def _entity_exists(entity_type, entity_id, org):
     return qs.exists()
 
 
+def _vault_entry_editable(request, entity_id, org):
+    """151.9 (INVENTORY G-20): a file on a vault entry is part of the entry:
+    vault.policy decides `edit` (customer permission, personal owner only,
+    lockdown, suspension). The refusal is audited."""
+    from vault.models import Password
+    from vault.policy import AccessRequest, audit_denial, decide
+    entry = Password.objects.filter(pk=entity_id, organization_id=org.pk).first()
+    if entry is None:
+        return False
+    access = AccessRequest(user=request.user, request=request, channel='web', action='edit', credential=entry)
+    decision = decide(access)
+    if not decision.allowed:
+        audit_denial(access, decision)
+    return decision.allowed
+
+
 def _deny(message):
     return JsonResponse({'error': message}, status=403)
 
@@ -135,6 +151,8 @@ def upload_attachment(request):
 
     if not _entity_exists(entity_type, entity_id, org):
         raise Http404("Not found")
+    if entity_type == 'password' and not _vault_entry_editable(request, entity_id, org):
+        return _deny("Attaching a file to a vault entry needs permission to edit that entry.")
 
     # Check image limit (max 20 images per entity for assets and racks)
     if entity_type in ['asset', 'rack']:

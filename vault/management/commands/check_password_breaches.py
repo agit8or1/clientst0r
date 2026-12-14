@@ -50,12 +50,33 @@ class Command(BaseCommand):
         breached = 0
         errors = 0
 
-        self.stdout.write(f"Checking {passwords.count()} passwords...")
+        # 151.9: every read goes through the vault policy as unattended
+        # server use. Locked-down, host-proof and classification-refused
+        # entries are skipped and listed (codes and ids) in the job's single
+        # audit row, written before the first password is decrypted; no row,
+        # nothing decrypted (the scheduled task then records the failure).
+        from django.core.management.base import CommandError
+        from vault.server_use import ServerUse, ServerUseAuditError, ServerUseRefused
+        use = ServerUse('breach_scan', description='Password breach scan (k-anonymity, only a hash prefix '
+                                                   'leaves the server)')
+        allowed = use.screen(passwords.select_related('organization'))
+        self.stdout.write(f"Checking {len(allowed)} passwords...")
+        for code, ids in sorted(use.refused.items()):
+            self.stdout.write(self.style.WARNING(
+                f"Skipped {len(ids)} entries refused by the vault policy ({code}): "
+                f"ids {', '.join(str(i) for i in ids[:50])}{' ...' if len(ids) > 50 else ''}"))
+        try:
+            use.begin()
+        except ServerUseAuditError as exc:
+            raise CommandError(str(exc)) from exc
 
-        for password in passwords:
+        for password in allowed:
             try:
-                plaintext = password.get_password()
+                if not password.encrypted_password:
+                    continue
+                plaintext = use.read(password, password.get_password)
                 is_breached, count = checker.check_password(plaintext)
+                plaintext = None
 
                 # Create breach check record
                 PasswordBreachCheck.objects.create(
@@ -65,11 +86,12 @@ class Command(BaseCommand):
                 )
 
                 checked += 1
+                # Entry ids, not titles (G-31): this output lands in logs.
                 if is_breached:
                     breached += 1
                     self.stdout.write(
                         self.style.WARNING(
-                            f"⚠️  BREACHED: {password.title} "
+                            f"⚠️  BREACHED: vault entry {password.id} "
                             f"(found {count:,} times in breaches)"
                         )
                     )
@@ -77,15 +99,18 @@ class Command(BaseCommand):
                     if verbosity >= 2:
                         self.stdout.write(
                             self.style.SUCCESS(
-                                f"✓ Safe: {password.title}"
+                                f"✓ Safe: vault entry {password.id}"
                             )
                         )
 
+            except ServerUseRefused as refused:
+                self.stdout.write(self.style.WARNING(
+                    f"Skipped vault entry {password.id}: refused by the vault policy ({refused.code})"))
             except Exception as e:
                 errors += 1
                 self.stdout.write(
                     self.style.ERROR(
-                        f"❌ Error checking password {password.id} ({password.title}): {e}"
+                        f"❌ Error checking vault entry {password.id}: {type(e).__name__}"
                     )
                 )
 
@@ -114,6 +139,10 @@ class Command(BaseCommand):
                     f"❌ Errors: {errors} passwords could not be checked"
                 )
             )
+        if use.refused_count:
+            self.stdout.write(self.style.WARNING(
+                f"Skipped: {use.refused_count} entries refused by the vault policy "
+                f"(see the vault_server_use audit entry)"))
         self.stdout.write("="*60)
 
         # Log to audit trail
@@ -122,10 +151,12 @@ class Command(BaseCommand):
                 action='scan',
                 object_type='password',
                 description=f"Password breach scan: {checked} checked, {breached} breached, {errors} errors",
+                organization=use._organization(),
                 extra_data={
                     'checked': checked,
                     'breached': breached,
-                    'errors': errors
+                    'errors': errors,
+                    'refused': use.summary()['refused'],
                 }
             )
         except Exception as e:

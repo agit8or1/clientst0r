@@ -29,6 +29,12 @@ class _ApprovalBase(_VaultBase):
         req.session = self.client.session
         return req
 
+    def _access(self, req):
+        # 151.9: disclose() requires the AccessRequest (the pre-151.1 shim is gone).
+        from vault.policy import AccessRequest
+        return AccessRequest(user=self.user, request=req, channel='web', action='reveal_password',
+                             credential=self.password)
+
 
 class ApprovalClaimTests(_ApprovalBase):
     def test_second_claim_of_one_approval_fails(self):
@@ -73,10 +79,18 @@ class InterleavedDisclosureTests(_ApprovalBase):
         with patch('vault.disclosure.step_up_satisfied', return_value=True):
             gate_reveal(first, self.password)
             gate_reveal(second, self.password)  # both see the unused approval
+        from vault.policy import decide
+        # Both decisions were made while the approval was unused (the race
+        # window): disclose() re-deciding inside its transaction is pinned to
+        # that answer so the conditional claim is what has to stop the second.
+        allowed = decide(self._access(first))
+        self.assertTrue(allowed.allowed)
         before = AuditLog.objects.filter(action='reveal').count()
-        disclose(first, self.password, description='first', channel='web')
-        with self.assertRaises(ApprovalAlreadyUsedError) as ctx:
-            disclose(second, self.password, description='second', channel='web')
+        with patch('vault.disclosure._decide_in_transaction', return_value=allowed):
+            disclose(first, self.password, description='first', channel='web', access=self._access(first))
+            with self.assertRaises(ApprovalAlreadyUsedError) as ctx:
+                disclose(second, self.password, description='second', channel='web',
+                         access=self._access(second))
         self.assertIsInstance(ctx.exception, DisclosureAuditError)  # every caller already refuses
         self.assertEqual(ctx.exception.status, 403)
         self.assertEqual(AuditLog.objects.filter(action='reveal').count(), before + 1)
@@ -85,7 +99,8 @@ class InterleavedDisclosureTests(_ApprovalBase):
         approval = self._approve()
         with patch('vault.disclosure._write_audit', side_effect=RuntimeError('audit db down')):
             with self.assertRaises(DisclosureAuditError):
-                disclose(self._request(), self.password, description='x', channel='web')
+                req = self._request()
+                disclose(req, self.password, description='x', channel='web', access=self._access(req))
         approval.refresh_from_db()
         self.assertIsNone(approval.revealed_at)
 

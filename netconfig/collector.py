@@ -37,8 +37,28 @@ def collect_target(target, *, user=None, timeout=30):
     # Decrypting here rather than inside the transport keeps the decision about
     # whether a credential may be used unattended in one place —
     # `blocking_reason` above — instead of spread across the SSH code.
+    # 151.9: the read goes through the vault policy as unattended server use
+    # (lockdown, the classification's server-use allowance, host-proof, and a
+    # lockdown or suspension of the person who pressed "collect now"), with
+    # a durable audit row written before the password is decrypted. A
+    # refusal is recorded on the target (visible on the device page) and in
+    # the audit log; nothing is decrypted.
+    from vault.server_use import ServerUseAuditError, ServerUseRefused, server_disclose
     try:
-        secret = target.credential.get_password()
+        secret = server_disclose(
+            target.credential, target.credential.get_password, job='netconfig_collect', actor=user,
+            description=f'Network configuration collection from target {target.pk}',
+            extra={'target_id': target.pk, 'asset_id': target.asset_id})
+    except ServerUseRefused as refused:
+        message = f'Vault policy refused the linked credential: {refused}'
+        _record_failure(target, message)
+        return {'ok': False, 'created': False, 'changed': False,
+                'message': message, 'backup': None}
+    except ServerUseAuditError as exc:
+        message = str(exc)
+        _record_failure(target, message)
+        return {'ok': False, 'created': False, 'changed': False,
+                'message': message, 'backup': None}
     except Exception as exc:
         message = public_error(exc, 'Could not read the vault credential', log=logger)
         _record_failure(target, message)

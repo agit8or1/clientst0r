@@ -226,14 +226,12 @@ def _register_vault_signals():
         try:
             if not instance.requester_id:
                 return
-            try:
-                pw_title = instance.password.title if instance.password_id else 'a credential'
-            except Exception:
-                pw_title = 'a credential'
+            # 151.9 (INVENTORY G-31): no vault title in a push payload, which
+            # passes through the push provider; the app opens the entry by id.
             _dispatch_push(
                 instance.requester,
                 title='Vault reveal approved',
-                body=f'You can now reveal {pw_title[:80]}',
+                body='Your vault reveal request was approved.',
                 data={
                     'kind': 'vault_reveal_approved',
                     'password_id': instance.password_id,

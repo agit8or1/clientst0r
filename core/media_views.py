@@ -207,11 +207,33 @@ def _rack_child(user, obj):
     return _rack(user, obj.rack)
 
 
+def _vault_attachment_allowed(user, att):
+    """151.9 (INVENTORY G-20): a file on a vault entry is treated like the
+    entry's secret: the entry must exist in the attachment's customer, the
+    user must hold reveal permission there (personal entries: their owner
+    only) and no vault lockdown may cover it. Fails closed."""
+    try:
+        from vault.models import Password
+        from vault import policy_state
+        from vault.policy import AccessRequest, reach_allowed
+        entry = Password.objects.filter(pk=att.entity_id, organization_id=att.organization_id).first()
+        if entry is None:
+            return False
+        access = AccessRequest(user=user, request=None, channel='web', action='reveal_password',
+                               credential=entry)
+        if not reach_allowed(access):
+            return False
+        return not policy_state.active_lockdowns_for(user=user, password=entry, channel='web')
+    except Exception:  # noqa: BLE001 - cannot verify: refuse
+        return False
+
+
 def _files_attachment(user, att):
     if not _has_perm_for_org(user, att.organization_id, 'files_view'):
         return False
     if att.entity_type == 'password':
-        return _has_perm_for_org(user, att.organization_id, 'vault_view')
+        return (_has_perm_for_org(user, att.organization_id, 'vault_view')
+                and _vault_attachment_allowed(user, att))
     if att.entity_type == 'threat_finding':
         # 118.17 finding evidence: the finding's own rule (Threat & Exposure
         # details at the customer; the module switch is part of it).
