@@ -24199,7 +24199,7 @@
     "vault/counters.py",
     "vault/policy_state.py",
     "vault/migrations/0019_security_state.py",
-    "accounts/migrations/0081_vault_security_permissions.py"
+    "accounts/migrations/0082_vault_security_permissions.py"
    ],
    "implementation_note": "partial v3.17.NEXT (WP-03): security state models, DB policy/session generations, worker-safe counters with DoS-safe suspendable metrics, dedupe by unique key, lockdown/suspension query functions on a generation-keyed snapshot (fail closed), vault_security_view/admin permissions (pending, off on every role). Counted early: no product code calls these yet (WP-01 decide(), WP-09 detection and WP-10 lockdown are the callers).",
    "phase": "151",
@@ -24323,7 +24323,7 @@
     "vault/encryption_v2.py",
     "vault/migrations/0021_envelope_v3.py"
    ],
-   "implementation_note": "Format v3 (cs0r3$ + base64url(0x03|dek_version|nonce|AES-256-GCM)), field keys HKDF-SHA256(DEK, cs0r-field-v1|purpose), AAD cs0r3|scope|record_uuid|purpose|dek_version; customer KEK wrapped under the root key, record DEK under the KEK (AAD binds scope, versions, kid); record_uuid assigned in __init__ and immutable; crypto_version 2/3 per record; v3 writes only for new records while VaultCryptoState.envelope_writes is on (off by default, enable requires ready keys + verified kit, disable refused while v3 records exist); legacy readers unchanged for v2 records; legacy value in a v3 record raises EncryptionDowngradeError with audit row and system warning; Password.reencrypt_for_organization for moves. Remaining: license-key reveal call sites (vault/views.py, api) still read the attribute and must use get_license_key() (WP-02a/02b); existing records are converted by 151.10.",
+   "implementation_note": "Format v3 (cs0r3$ + base64url(0x03|dek_version|nonce|AES-256-GCM)), field keys HKDF-SHA256(DEK, cs0r-field-v1|purpose), AAD cs0r3|scope|record_uuid|purpose|dek_version; customer KEK wrapped under the root key, record DEK under the KEK (AAD binds scope, versions, kid); record_uuid assigned in __init__ and immutable; crypto_version 2/3 per record; v3 writes only for new records while VaultCryptoState.envelope_writes is on (off by default, enable requires ready keys + verified kit, disable refused while v3 records exist); legacy readers unchanged for v2 records; legacy value in a v3 record raises EncryptionDowngradeError with audit row and system warning; Password.reencrypt_for_organization for moves. Remaining: license-key reveal call sites (vault/views.py, api) still read the attribute and must use get_license_key() (WP-02a/02b); existing records are converted by legacy_to_v3 jobs (151.10 engine) once the 151.18 tooling starts them.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Envelope writes are off until the migration tooling (151.18) switches them on; license-key reveal paths not yet on get_license_key(); no record conversion until 151.10; not run on MySQL.",
@@ -24412,16 +24412,35 @@
    "title": "Background, server-use and export paths; tenant isolation matrix"
   },
   "151.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/crypto/jobs.py",
+    "vault/models_rotation.py",
+    "vault/migrations/0027_rotation_jobs.py",
+    "vault/views_keys.py",
+    "templates/vault/security/keys.html",
+    "vault/management/commands/vault_keys.py",
+    "vault/management/commands/vault_rotation_tick.py",
+    "core/migrations/0152_vault_rotation_tick_task.py"
+   ],
+   "implementation_note": "Job kinds root_rewrap, customer_kek, credential_dek, legacy_to_v3 (engine; started by the 151.18 tooling); two-phase batches (crypto outside the IMMEDIATE write transaction, conditional UPDATE + read-back decrypt per item in a savepoint), claim_token/heartbeat claim (stale 300 s) re-checked on every commit, crash resume from the committed cursor, verification pass before complete; progress/rate/ETA/lock timings on VaultKeyRotationJob; jobs refused unless key store ready and a verified kit covers current root keys; CLI subcommands, scheduler tick (only administrator-started jobs), web page with vault_security_admin + step-up; retire for root/customer/record keys only when unreferenced, never deletes.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Envelope writes stay off until the 151.18 migration tooling (preflight, backup verification) switches them on, so on existing installs there is nothing to rotate yet; not run on MySQL.",
+   "reviewed": "2026-12-14 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_rotation.py::RootRewrapTests",
+    "vault/tests_rotation.py::CustomerKekTests",
+    "vault/tests_rotation.py::CredentialDekTests",
+    "vault/tests_rotation.py::LegacyToV3Tests",
+    "vault/tests_rotation.py::CrashAndClaimTests",
+    "vault/tests_rotation.py::CommandTests",
+    "vault/tests_rotation.py::ViewTests",
+    "vault/tests_rotation.py::ConcurrentRunnerTests",
+    "vault/tests_rotation.py::SchedulerRegistryTests"
+   ],
+   "testing": "automated",
    "title": "Key rotation and migration jobs"
   },
   "151.11": {

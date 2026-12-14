@@ -34,9 +34,34 @@ migration tooling after a verified recovery kit and a dry run.
 | `vault_keys export-recovery-kit --out FILE` (alias `export-kit`) | Prompts twice for a passphrase (16+ characters, strength checked) and writes an encrypted kit (0600, never overwrites). `--out -` writes it to standard output. `--passphrase-file F` for scripted use. |
 | `vault_keys verify-recovery-kit FILE` (alias `verify-kit`) | Decrypts the kit in memory, compares every key fingerprint with the live file (or, on a rebuilt host, with the database) and records a `VaultRecoveryVerification`. |
 | `vault_keys restore-kit FILE [--path P]` | Recreates the key file from a kit on a rebuilt host. Never overwrites; refuses a kit whose keys do not match the fingerprints the database recorded, or (without `--allow-other-install`) a kit from another installation. |
-| `vault_keys rotate-root [--apply]` | Dry run by default: shows the plan. With `--apply`, adds a new active root key and keeps every earlier key in the file as decrypt-only (no key is ever removed). Export and verify a new kit afterwards. Re-wrapping data under the new key arrives with the rotation jobs (151.10). |
+| `vault_keys rotate-root [--apply]` | Dry run by default: shows the plan. With `--apply`, adds a new active root key and keeps every earlier key in the file as decrypt-only (no key is ever removed). Export and verify a new kit afterwards. When customer keys exist, `--apply` also creates a root re-wrap job (not started; it starts only once a verified kit covers the new key). |
+| `vault_keys rotate-customer --org ID\|--user NAME [--apply]` | Plan, or with `--apply` a job that adds a new customer key version (the old one becomes decrypt-only) and re-wraps that customer's record keys under it (151.10). |
+| `vault_keys rotate-credential UUID [--apply]` | Plan, or with `--apply` a job that gives one entry a new record key and re-encrypts every field of it. |
+| `vault_keys run-job ID [--max-seconds N]` | Starts (or resumes, or retries the failed items of) a job and runs it in the console, printing progress. |
+| `vault_keys pause-job ID` / `vault_keys jobs [--json] [--all]` | Pause at the next batch boundary; list jobs with progress, rate, failures (record ids and error classes only) and the longest write lock. |
+| `vault_keys retire --kid rN \| --customer-key ID \| --data-key ID` | Marks a key retired in the database once nothing references it (a root key additionally needs a completed, verified re-wrap job). Never deletes a key; a retired root key stays in the file until you remove it by hand after a verified backup and a new kit. |
 
 Every action writes an audit log entry with key ids and fingerprints only.
+
+## Rotation jobs (151.10)
+
+Rotation runs as resumable jobs (`vault/crypto/jobs.py`, model `VaultKeyRotationJob`). A job is created by the
+console commands above or on **Vault -> Vault Key Rotation** (install-wide `vault_security_admin` plus a confirmed
+identity for every change) and runs only after an administrator starts it: in the console (`run-job`) or, once
+started on the page, through the scheduler task **Vault Key Rotation Jobs** (`vault_rotation_tick`, every minute,
+50 s budget). Nothing starts a job on upgrade.
+
+- Each batch (default 200 items) is prepared outside any transaction (decrypt / unwrap with the old key, encrypt /
+  wrap with the new one, checked in memory), then applied in one short write transaction (at most about 0.5 s;
+  the rest of the batch follows in the next one): conditional update per
+  item (a value changed meanwhile is retried later), read back and decrypt through the normal readers, compare;
+  a mismatch rolls back that item only and records its id and error class.
+- A runner claims the job with a token and heartbeat; every batch commit re-checks the claim, so two runners never
+  commit the same batch. A runner that dies leaves no partial batch; after 5 minutes without a heartbeat the next
+  runner resumes at the committed cursor.
+- When a pass ends the job verifies that nothing references the old key any more; only then is it `complete` and
+  `verified`. Failed items keep their previous encryption and stay readable; resuming a failed job retries them.
+- Root, customer and record keys are never deleted. Old versions stay decrypt-only until `retire`.
 
 ## Recovery kit format
 

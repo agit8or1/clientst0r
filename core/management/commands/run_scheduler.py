@@ -120,6 +120,8 @@ COMMAND_TASKS = {
     'ti_alerts': ('threat_intel_alerts', []),
     'ti_briefings': ('threat_intel_briefings', []),
     'ti_retention': ('threat_intel_retention', []),
+    # Roadmap 151.10: vault key rotation jobs an administrator started.
+    'vault_rotation_tick': ('vault_rotation_tick', []),
 }
 
 

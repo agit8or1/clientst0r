@@ -1214,3 +1214,5 @@ from .models_keystore import VaultCryptoState, VaultRecoveryVerification, VaultR
 from .models_envelope import VaultCustomerKey, VaultDataKey  # noqa: E402,F401
 # Security classification policy rows (roadmap 151.7).
 from .models_classification import VaultClassificationPolicy  # noqa: E402,F401
+# Key rotation and re-encryption jobs (roadmap 151.10).
+from .models_rotation import VaultKeyRotationJob, VaultLegacyCiphertext  # noqa: E402,F401

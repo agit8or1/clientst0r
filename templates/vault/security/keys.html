@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Key Rotation - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-rotate"></i> Vault key rotation</h1>
+        <p class="ui-page-sub text-muted mb-0">Rotate the keys that protect envelope-encrypted vault entries, with progress, pause and resume. Key ids and states only; no key material is shown.</p>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:key_rotation' %}"><i class="fas fa-arrows-rotate"></i> Refresh</a>
+</div>
+
+{% if store.mode == 'legacy' %}
+<div class="alert alert-info" role="status">No vault root key file is set up on this server, so vault entries use the legacy encryption only and there is no envelope key to rotate. Set up the root key from the server console (<code>manage.py vault_keys init</code>); see the vault root key documentation.</div>
+{% elif problems %}
+<div class="alert alert-warning" role="alert">
+    <strong>Jobs cannot start right now.</strong> Every job that writes under the root key is refused until these are fixed:
+    <ul class="mb-0">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if scheduler_state == 'disabled' or scheduler_state == 'missing' %}
+<div class="alert alert-warning" role="alert">The scheduler task <strong>Vault Key Rotation Jobs</strong> is {{ scheduler_state }}, so started jobs do not advance on their own. Enable it under Settings &rarr; Scheduler, or run a job from the console with <code>manage.py vault_keys run-job ID</code>.</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header py-2"><span class="ui-section-title mb-0">Root keys</span></div>
+            <div class="card-body">
+                <p class="small mb-2">Key file: {% if store.mode == 'ready' %}<span class="ui-badge ui-badge--done">ready</span>{% elif store.mode == 'legacy' %}<span class="ui-badge ui-badge--neutral">not set up</span>{% else %}<span class="ui-badge ui-badge--danger">error</span>{% endif %}
+                {% if store.active_kid %} &middot; active key <strong>{{ store.active_kid }}</strong>{% endif %}
+                &middot; recovery kit {% if store.kit_current %}<span class="ui-badge ui-badge--done">covers current keys</span>{% elif store.kit_verified_at %}<span class="ui-badge ui-badge--warn">outdated</span>{% else %}<span class="ui-badge ui-badge--warn">never verified</span>{% endif %}</p>
+                {% if refs %}
+                <div class="ui-table-wrap">
+                <table class="table table-sm mb-0 align-middle">
+                    <thead><tr><th scope="col">Key id</th><th scope="col">State</th><th scope="col">In file</th><th scope="col">Recorded</th></tr></thead>
+                    <tbody>
+                    {% for r in refs %}
+                        <tr><td>{{ r.kid }}</td><td>{{ r.get_status_display }}</td><td>{% if r.kid in store.present_kids %}Yes{% else %}<span class="ui-badge ui-badge--danger">missing</span>{% endif %}</td><td>{{ r.created_at|date:"Y-m-d" }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+                {% endif %}
+                <p class="small text-muted mt-2 mb-0">A new root key is added only from the server console: <code>manage.py vault_keys rotate-root --apply</code>, then export and verify a new recovery kit. Earlier keys stay in the file, decrypt-only.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header py-2"><span class="ui-section-title mb-0">Customer keys</span></div>
+            <div class="card-body">
+                <p class="small mb-2">Active {{ kek_counts.active }} &middot; decrypt-only {{ kek_counts.decrypt_only }} &middot; retired {{ kek_counts.retired }}</p>
+                {% if behind %}
+                <p class="small mb-0"><span class="ui-badge ui-badge--warn">{{ behind }}</span> customer key{{ behind|pluralize }} not yet wrapped under the active root key {{ store.active_kid }}. Re-wrap them with a root key job below.</p>
+                {% else %}
+                <p class="small text-muted mb-0">Every customer key is wrapped under the active root key.</p>
+                {% endif %}
+                <p class="small text-muted mt-2 mb-0">Keys are never deleted. A key is retired from the console (<code>manage.py vault_keys retire</code>) only after a verified job shows nothing uses it.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Jobs</span></div>
+    {% if rows %}
+    <div class="ui-table-wrap">
+    <table class="table table-sm mb-0 align-middle">
+        <thead>
+            <tr><th scope="col">Job</th><th scope="col">Scope</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col" class="d-none d-md-table-cell">Details</th>{% if can_admin %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr>
+        </thead>
+        <tbody>
+        {% for row in rows %}{% with job=row.job %}
+            <tr>
+                <td>#{{ job.pk }} {{ job.get_kind_display }}{% if job.dry_run %} <span class="ui-badge ui-badge--neutral">dry run</span>{% endif %}<small class="text-muted d-block">{% if job.old_kid or job.new_kid %}{{ job.old_kid|default:"-" }} &rarr; {{ job.new_kid|default:"-" }}{% endif %}</small></td>
+                <td>{{ job.scope_label }}</td>
+                <td>{% if job.status == 'complete' %}<span class="ui-badge ui-badge--done">{{ job.get_status_display }}</span>{% elif job.status == 'failed' %}<span class="ui-badge ui-badge--danger">{{ job.get_status_display }}</span>{% elif job.status == 'running' or job.status == 'verifying' %}<span class="ui-badge ui-badge--info">{{ job.get_status_display }}</span>{% else %}<span class="ui-badge ui-badge--neutral">{{ job.get_status_display }}</span>{% endif %}
+                    {% if job.verified_at %}<small class="text-muted d-block">verified {{ job.verified_at|date:"Y-m-d H:i" }}</small>{% endif %}</td>
+                <td style="min-width: 9rem;">
+                    <div class="progress" role="progressbar" aria-label="Job {{ job.pk }} progress" aria-valuenow="{{ row.progress.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ row.progress.percent }}%"></div></div>
+                    <small class="text-muted">{{ job.processed }} / {{ job.total }}{% if job.failed_count %} &middot; <span class="text-danger">{{ job.failed_count }} failed</span>{% endif %}{% if row.progress.rate_per_s %} &middot; {{ row.progress.rate_per_s }}/s{% endif %}{% if row.progress.eta_seconds and job.status == 'running' %} &middot; ~{{ row.progress.eta_seconds }} s left{% endif %}</small>
+                </td>
+                <td class="d-none d-md-table-cell small">
+                    {% if job.detail %}{{ job.detail }}<br>{% endif %}
+                    <span class="text-muted">{{ job.batches }} batch{{ job.batches|pluralize:"es" }}, longest write lock {{ job.lock_ms_max }} ms{% if job.started_by_label %}, started by {{ job.started_by_label }}{% endif %}</span>
+                    {% if row.errors %}
+                    <details class="mt-1"><summary>Failed items</summary>
+                        <ul class="mb-0">{% for e in row.errors %}<li><code>{{ e.ref }}</code> {{ e.error }}</li>{% endfor %}{% if row.more_errors %}<li>and {{ row.more_errors }} more (manage.py vault_keys jobs --json)</li>{% endif %}</ul>
+                        <span class="text-muted">Failed items keep their previous encryption and stay readable.</span>
+                    </details>
+                    {% endif %}
+                </td>
+                {% if can_admin %}
+                <td class="text-end">
+                    {% if job.status == 'pending' or job.status == 'paused' or job.status == 'failed' or job.status == 'running' or job.status == 'verifying' %}
+                    <details class="d-inline-block text-start">
+                        <summary class="btn btn-sm btn-outline-secondary">{% if job.status == 'pending' %}Start{% elif job.status == 'running' or job.status == 'verifying' %}Pause{% elif job.status == 'failed' %}Retry failed{% else %}Resume{% endif %}</summary>
+                        <form method="post" class="mt-2" style="min-width: 16rem;">
+                            {% csrf_token %}
+                            <input type="hidden" name="job" value="{{ job.pk }}">
+                            <input type="hidden" name="action" value="{% if job.status == 'pending' %}start{% elif job.status == 'running' or job.status == 'verifying' %}pause{% else %}resume{% endif %}">
+                            {% with jp=job.pk|stringformat:"s" %}{% include "vault/classification/_confirm.html" with prefix="job-"|add:jp|add:"-" %}{% endwith %}
+                            <button type="submit" class="btn btn-sm btn-primary mt-2">Confirm</button>
+                        </form>
+                    </details>
+                    {% endif %}
+                </td>
+                {% endif %}
+            </tr>
+        {% endwith %}{% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="card-body"><p class="text-muted small mb-0">No rotation jobs yet.</p></div>
+    {% endif %}
+</div>
+
+{% if can_admin %}
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">New job</span></div>
+    <form method="post" class="card-body">
+        {% csrf_token %}
+        <fieldset class="mb-2">
+            <legend class="form-label small mb-1">What to rotate</legend>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="action" id="act-root" value="create_root" {% if behind %}checked{% endif %}>
+                <label class="form-check-label" for="act-root">Re-wrap every customer key under the active root key{% if behind %} ({{ behind }} waiting){% endif %}</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="action" id="act-cust" value="create_customer" {% if not behind %}checked{% endif %} {% if not customers %}disabled{% endif %}>
+                <label class="form-check-label" for="act-cust">New key for one customer (re-wraps that customer's entry keys)</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="action" id="act-cred" value="create_credential">
+                <label class="form-check-label" for="act-cred">New key for one entry (re-encrypts its fields)</label>
+            </div>
+        </fieldset>
+        <div class="row g-2">
+            <div class="col-sm-6">
+                <label class="form-label small mb-1" for="rot-org">Customer</label>
+                <select class="form-select form-select-sm" id="rot-org" name="org">
+                    <option value="">-</option>
+                    {% for o in customers %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}
+                </select>
+                {% if not customers %}<small class="text-muted">No customer has an envelope key yet.</small>{% endif %}
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label small mb-1" for="rot-uuid">Entry record id</label>
+                <input type="text" class="form-control form-control-sm" id="rot-uuid" name="record_uuid" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+            </div>
+        </div>
+        <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" id="start_now" name="start_now" checked>
+            <label class="form-check-label" for="start_now">Start it now</label>
+        </div>
+        {% include "vault/classification/_confirm.html" with prefix="new-" %}
+        <p class="small text-muted mt-2 mb-0">Jobs run in short batches so the site stays responsive; every rewritten value is decrypted and compared before it is committed. A paused or interrupted job resumes where it stopped. Nothing is deleted.</p>
+        <div class="ui-actions mt-3"><button type="submit" class="btn btn-primary btn-sm">Create job</button></div>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

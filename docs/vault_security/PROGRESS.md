@@ -20,7 +20,7 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | 1 | Access path inventory, central policy and disclosure service, tenant isolation tests | inventory complete; WP-01 `decide()` built (dev/v-wp01); WP-02a web/My Vault/portal paths routed (dev/v-wp02a) | WP-01, WP-02a, WP-02b, WP-02c | [INVENTORY.md](INVENTORY.md): 33 confirmed gaps (4 high), 8 suspected |
 | 2 | Per-customer envelope encryption | planned | WP-04, WP-05a, WP-05b, WP-05c | |
 | 1 | Access path inventory, central policy and disclosure service, tenant isolation tests | inventory complete; implementation planned | WP-01, WP-02a, WP-02b, WP-02c | [INVENTORY.md](INVENTORY.md): 33 confirmed gaps (4 high), 8 suspected |
-| 2 | Per-customer envelope encryption | in progress | WP-04, WP-05a, WP-05b, WP-05c | WP-04 root key store + recovery kit implemented (dev/v-wp04, 151.3): [ROOT_KEY.md](ROOT_KEY.md); WP-05a envelope v3, record UUIDs, mixed-version reads (dev/v-wp05a, 151.6), writes off by default |
+| 2 | Per-customer envelope encryption | in progress | WP-04, WP-05a, WP-05b, WP-05c | WP-04 root key store + recovery kit implemented (dev/v-wp04, 151.3): [ROOT_KEY.md](ROOT_KEY.md); WP-05a envelope v3, record UUIDs, mixed-version reads (dev/v-wp05a, 151.6), writes off by default; WP-05b rotation/re-encryption jobs with progress, pause/resume, crash recovery (dev/v-wp05b, 151.10) |
 | 3 | Host-proof high security vault | planned | WP-12, WP-13 | priority; libsodium.js sumo 0.8.4 chosen |
 | 4 | Security classifications | WP-06 built (dev/v-wp06), partial | WP-06 | Critical not assignable until WP-02a/b reason prompts and WP-08 two-person approval |
 | 5 | Optional hardware security keys | planned | WP-07 | physical-key tests pending (no keys here) |
@@ -32,7 +32,7 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | 11 | AI and integration security | planned | WP-16 | G-15 oracle is high severity: do early |
 | 12 | Vault Security dashboard | planned | WP-14 | |
 | 13 | Security setup wizard | planned | WP-17 | |
-| 14 | Backup, recovery and migration | planned | WP-18 (+ WP-04, WP-05b) | |
+| 14 | Backup, recovery and migration | planned | WP-18 (+ WP-04, WP-05b) | WP-05b job engine incl. `legacy_to_v3` (dry run, originals kept in `VaultLegacyCiphertext`) built; preflight/backup verification/finalize/rollback are WP-18 |
 | 15 | Automated security testing | planned | every package + WP-19 | runs alongside every phase |
 | 16 | Documentation and release | planned | WP-20 | capability comparison stays in docs/vault_security/ |
 
@@ -92,3 +92,18 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   spec). Pending: extension master-password verification is still not required before reveal; mobile/extension
   clients and MySQL not exercised here.
 - 2026-12-13: WP-02a (151.4) on dev/v-wp02a: `vault/views.py` — one Global View lookup (`_lookup_password`) and `decide()` with channel `web` for detail (`view_metadata`; reach refusal stays 404), reveal (`reveal_password` / `reveal_license_key` / `reveal_secure_notes`, inline gate copy removed, `disclose(access=)`), TOTP (`totp_code`) and QR (`totp_seed`), create, edit (`edit_secret` when a secret field changes), delete, request reveal (`request_approval`, 20/h) and break-glass (`break_glass`, 10/h), approvals (`approve`, after the existing approver rules), breach check (`server_use`, `purpose='automated'`, plus the entry's approval requirement without spending it, durable audit before decrypt via `disclose`, 30/h; closes G-24); My Vault detail/edit/create/delete decided with the item and audited durably (no title or text in audit rows; decrypt after the row; closes G-30). `portal/views.py` list and reveal through `decide(channel='portal')` with `audit_denial` and `code` in refusals. Refusal page wording for lockdown / suspension / outage (`templates/vault/access_denied.html`). Deviations: breach check runs as `purpose='automated'` (not counted, no policy step-up/MFA; rule step-up and approval still apply) — the WP text asks for both "not counted" and approval; the portal org-admin sharing page is not routed (policy has no portal `share` action; WP-01 owns `vault/policy.py`); list pages keep `filter_by_org_perm` (no per-row decide). G-17 was already closed by 51.147 (`personal_scope`); `decide()` now also enforces it on every web path.
+- 2026-12-14: WP-05b (151.10) on dev/v-wp05b (resumed after the first session crashed before committing; its work
+  kept unchanged): `vault/crypto/jobs.py` job engine (`root_rewrap`, `customer_kek`, `credential_dek`, `legacy_to_v3`
+  with dry run and originals kept encrypted in `VaultLegacyCiphertext`), `vault/models_rotation.py`
+  (`VaultKeyRotationJob` with progress, rate/ETA, failures as record id + error class, lock timings), two-phase
+  batches (crypto outside the IMMEDIATE write transaction; conditional UPDATE + read-back decrypt per item; 0.5 s
+  write budget per transaction), claim token + heartbeat (stale 300 s) re-checked on every commit, crash resume,
+  verification pass before `complete`; `vault_keys rotate-customer|rotate-credential|run-job|pause-job|jobs|retire`
+  and `rotate-root --apply` creating an unstarted re-wrap job; scheduler task `vault_rotation_tick` (runs only
+  administrator-started jobs); Vault → Vault Key Rotation page (install-wide `vault_security_view`, changes need
+  `vault_security_admin` + identity confirmation); system warnings for failed/stalled jobs. Deviations: migration
+  numbers vault 0027 / core 0152 (programme pre-assignment) instead of 0025 / 0147; `retire` also covers customer and
+  record keys; jobs that write under the root key are refused unless a verified recovery kit covers the current root
+  keys; `legacy_to_v3` jobs are created by the engine API only (151.18 tooling starts them after its preflight).
+  Pending: MySQL run; real-size timing only via the opt-in `RotationBenchmark` (`VAULT_ROTATION_BENCH=N`); on existing
+  installs there is nothing to rotate until 151.18 turns envelope writes on.
