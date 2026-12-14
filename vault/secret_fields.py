@@ -303,6 +303,12 @@ class EncryptedTextField(_AADMixin, models.TextField):
     def from_db_value(self, value, expression, connection):
         if value is None or value == '':
             return value
+        model = getattr(self, 'model', None)
+        if model is not None and model._meta.app_label == 'vault':
+            # Vault columns (license keys) never decrypt inside an AI /
+            # diagnostic boundary (151.15, vault.ai_boundary).
+            from .ai_boundary import assert_decrypt_allowed
+            assert_decrypt_allowed(self.aad)
         if is_sealed(value):
             try:
                 return unseal(value, self.aad)

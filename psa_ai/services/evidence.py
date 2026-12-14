@@ -104,7 +104,7 @@ def _asset_items(ticket, counts) -> Tuple[List[dict], dict]:
     return items, {'linked': True, 'asset_id': asset.pk, 'device_ids': devices}
 
 
-def build_evidence(ticket) -> dict:
+def _build_evidence_unchecked(ticket) -> dict:
     """The evidence document for `ticket`. Deterministic for a given ticket
     revision, so a preview and the submit it leads to digest the same."""
     counts: Dict[str, int] = {}
@@ -175,3 +175,13 @@ def prompt_text(evidence: dict) -> str:
     if not evidence.get('asset', {}).get('linked'):
         lines.append('No device is linked to this ticket. Work from the ticket alone.')
     return '\n'.join(lines)
+
+
+def build_evidence(ticket) -> dict:
+    """Vault boundary (151.15): built with vault decryption refused and
+    checked before it is shown, queued or sent; see `_build_evidence_unchecked`."""
+    from vault.ai_boundary import check_outbound, no_vault_decrypt
+    with no_vault_decrypt('ai_evidence'):
+        result = _build_evidence_unchecked(ticket)
+    check_outbound(result, where='ai_evidence')
+    return result

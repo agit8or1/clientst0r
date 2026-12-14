@@ -30,7 +30,7 @@ def _policy_masker(ticket, policy):
     return sharing_rules(policy), _Masker(sharing_rules(policy), names, hosts)
 
 
-def build_ticket_context(ticket, policy=None) -> Dict[str, Any]:
+def _build_ticket_context_unchecked(ticket, policy=None) -> Dict[str, Any]:
     """
     `ticket` is a psa.Ticket OR integrations.PSATicket instance. Returns
     a dict ready for prompt templating + a separate, sanitised+wrapped
@@ -155,3 +155,13 @@ def build_ticket_context(ticket, policy=None) -> Dict[str, Any]:
         # Prompt-text is the wrapped, sanitized payload the model sees.
         'prompt_text': wrap_user_content(raw_text),
     }
+
+
+def build_ticket_context(ticket, policy=None) -> Dict[str, Any]:
+    """Vault boundary (151.15): built with vault decryption refused and
+    checked before any prompt uses it; see `_build_ticket_context_unchecked`."""
+    from vault.ai_boundary import check_outbound, no_vault_decrypt
+    with no_vault_decrypt('ai_ticket_context'):
+        result = _build_ticket_context_unchecked(ticket, policy)
+    check_outbound(result, where='ai_ticket_context')
+    return result

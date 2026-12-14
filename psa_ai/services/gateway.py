@@ -268,7 +268,19 @@ def _post(session, url, **kw):
 
 
 def call_provider(profile, system, user_text):
-    """(text, input tokens, output tokens)."""
+    """(text, input tokens, output tokens). The prompt is checked at the
+    vault boundary first (151.15) and the call runs with vault decryption
+    refused; a violation is a GatewayRefusal like any other refusal."""
+    from vault.ai_boundary import VaultBoundaryViolation, check_outbound, no_vault_decrypt
+    try:
+        check_outbound(system, user_text, where='ai_gateway')
+        with no_vault_decrypt('ai_gateway'):
+            return _call_provider(profile, system, user_text)
+    except VaultBoundaryViolation as e:
+        raise GatewayRefusal('vault_boundary', e.message, 403)
+
+
+def _call_provider(profile, system, user_text):
     base, policy = destination(profile)
     session = _session(policy)
     if profile.provider == 'anthropic':
@@ -312,6 +324,13 @@ def execute(run):
         prompt_version=prompt_version(ANALYSIS_PROMPT if job.protocol != job.PROTOCOL_REM0TE
                                       else REM0TE_PROMPT))
     try:
+        # Queued payload boundary (151.15): the stored evidence is checked
+        # again when the worker picks it up, before any peer or provider sees it.
+        from vault.ai_boundary import VaultBoundaryViolation, check_outbound
+        try:
+            check_outbound(job.evidence, where='ai_job')
+        except VaultBoundaryViolation as e:
+            raise GatewayRefusal('vault_boundary', e.message, 403)
         if job.protocol == job.PROTOCOL_REM0TE:
             from integrations.rem0te.jobs import execute_run
             result, t_in, t_out = execute_run(run)
