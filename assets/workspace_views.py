@@ -33,13 +33,23 @@ from .models import Asset
 
 
 def _asset(request, pk):
+    """117.4: the asset list's answer. Global view only with every-customer
+    reach (core.tenancy.is_cross_tenant_user), as on the asset list, and in
+    both views only an asset the user's grants reach (filter_by_org_perm
+    assets_view). Before, any MSP staff member - a client-scoped technician
+    included - opened any customer's asset here in global view."""
+    from accounts.permission_utils import filter_by_org_perm
+    from core.tenancy import is_cross_tenant_user
     org = get_request_organization(request)
-    is_staff = getattr(request, 'is_staff_user', False)
-    if not org and (request.user.is_superuser or is_staff):
-        return get_object_or_404(Asset.objects.select_related('organization'), pk=pk)
-    if not org:
+    if org:
+        asset = get_org_object_or_404(Asset, org, pk=pk)
+    elif is_cross_tenant_user(request):
+        asset = get_object_or_404(Asset.objects.select_related('organization'), pk=pk)
+    else:
         raise Http404()
-    return get_org_object_or_404(Asset, org, pk=pk)
+    if not filter_by_org_perm(Asset.objects.filter(pk=asset.pk), request.user, 'assets_view').exists():
+        raise Http404()
+    return asset
 
 
 def _ticket_context(request, asset):

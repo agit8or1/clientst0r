@@ -444,6 +444,27 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/monitoring/api/rack-devices/<int:pk>/ports/",
+   "view": "monitoring.api_views.rack_device_ports_list",
+   "check": "_visible_device: get_object_or_404 over monitoring.access.visible_rows(RackDevice, field='rack__organization') - the rack list's rule (selected customer, or global view with monitoring_view at the rack's customer); the linked asset's ports only with can_view_row(assets_view) (monitoring/api_views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.4 review (code read)"
+  },
+  {
+   "route": "/monitoring/api/racks/<int:pk>/devices/",
+   "view": "monitoring.api_views.rack_devices_list",
+   "check": "_visible_rack: get_object_or_404 over monitoring.access.visible_rows(Rack) - the rack list's rule (selected customer, or global view with monitoring_view at the rack's customer) (monitoring/api_views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.4 review (code read)"
+  },
+  {
+   "route": "/monitoring/api/racks/<int:pk>/resources/",
+   "view": "monitoring.api_views.rack_resources_list",
+   "check": "_visible_rack: get_object_or_404 over monitoring.access.visible_rows(Rack) - the rack list's rule (monitoring/api_views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.4 review (code read)"
+  },
+  {
    "route": "/office/api/onlyoffice/callback/<uuid:session_id>/",
    "view": "office.providers.onlyoffice.views.callback",
    "check": "cb.handle checks the JWT with instance.shared_secret (header or body token), the unsigned body must match the signed one, and the key must equal session oo_key (office/providers/onlyoffice/callback.py:82-130)",

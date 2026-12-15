@@ -79,7 +79,9 @@ def clients_eligible_for_native_psa(user):
     PSAConnection (the hard product rule).
 
     Visibility:
-      * superuser / staff_user → every active org
+      * superuser              → every active org
+      * staff_user             → the customers they may select (client scope
+                                 plus access groups, 117.4)
       * org user               → only orgs they're a member of
     """
     try:
@@ -102,6 +104,15 @@ def clients_eligible_for_native_psa(user):
                 user.memberships.filter(is_active=True).values_list('organization_id', flat=True)
             )
         qs = qs.filter(id__in=member_org_ids)
+    elif not user.is_superuser:
+        # 117.4: MSP staff pick among the customers they may select (client
+        # scope plus access groups; accounts.permission_utils.
+        # navigable_org_ids), never every customer; what they may do there is
+        # checked per customer by the caller (tickets_create, ...).
+        from accounts.permission_utils import navigable_org_ids
+        reach = navigable_org_ids(user)
+        if reach is not None:
+            qs = qs.filter(id__in=reach)
     # Exclude orgs with an active external PSA — that's the hard opt-out.
     # A platform-owned connection has no organization (NULL must not reach a
     # NOT IN list); it manages the customers its companies are mapped to.

@@ -5585,7 +5585,7 @@
    "title": "C02: Staff without an explicit grant see no customer records (deny by default)"
   },
   "117.4": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "accounts/scope.py",
     "core/tenancy.py",
@@ -5598,13 +5598,21 @@
     "accounts/middleware.py",
     "integrations/views.py",
     "core/media_views.py",
-    "psa/views.py"
+    "psa/views.py",
+    "monitoring/views.py",
+    "monitoring/api_views.py",
+    "monitoring/access.py",
+    "reports/access.py",
+    "reports/views.py",
+    "reports/generators.py",
+    "assets/workspace_views.py",
+    "psa/feature_flags.py"
    ],
-   "implementation_note": "Core helpers agree between object and list checks and revocations apply to the next check; web asset, documentation and vault list/detail/edit pages apply the grant's record scope (filter_by_org_perm / can_view_row). Views that return every row for any MSP staff member outside the per-grant helpers, and other web pages without record scope, are not yet all migrated. 2026-12-15: web contact list / detail apply the grant (Global View included) and the asset warranty check refuses records outside the record scope. 2026-12-15 (v3.17.906): diagram list/detail/edit/save/delete apply the docs_view record scope (docs.permissions.diagrams_in_reach / can_view_row); stored document files, diagram exports and ticket attachments use can_view_row; location images, expense receipts and customer logos no longer open for any staff member; psa/views.py selected-customer filters return nothing without a customer unless is_cross_tenant_user.",
+   "implementation_note": "Core helpers agree between object and list checks and revocations apply to the next check; web asset, documentation and vault list/detail/edit pages apply the grant's record scope (filter_by_org_perm / can_view_row). Views that return every row for any MSP staff member outside the per-grant helpers, and other web pages without record scope, are not yet all migrated. 2026-12-15: web contact list / detail apply the grant (Global View included) and the asset warranty check refuses records outside the record scope. 2026-12-15 (v3.17.906): diagram list/detail/edit/save/delete apply the docs_view record scope (docs.permissions.diagrams_in_reach / can_view_row); stored document files, diagram exports and ticket attachments use can_view_row; location images, expense receipts and customer logos no longer open for any staff member; psa/views.py selected-customer filters return nothing without a customer unless is_cross_tenant_user. 2026-12-15 (v3.17.NEXT): PSA change/problem/release lists and filing choices, canned replies, new-ticket customer/asset pickers, ticket list client filter and catalog customer copies use per-grant / client-scope helpers; MSP-wide report rows follow reports.access.report_scope_ids (client scope); device workspace global view needs every-customer reach + assets_view; monitoring record pages and rack JSON use monitoring.access.visible_rows, rack devices accept only the rack customer's assets. Install-wide by design: MSP-wide request types, global canned replies, superuser SLA recompute.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Remaining is_msp_staff \"every row\" branches outside core.tenancy / orgs_with_perm (mostly psa/views.py) and web pages without record scope (monitoring and others) still need migrating; navigation links may lag a time-based expiry by up to 30 s.",
-   "reviewed": "2026-12-15 v3.17.906",
+   "readiness_gap": "Customer-name pickers that list every customer to MSP staff (UniFi site map, process create picker, posted-form customer guard) and the service catalog change queue still need the same reach; navigation links may lag a time-based expiry by up to 30 s.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_authz_explicit_grants.py::RevocationTests",
@@ -5612,7 +5620,12 @@
     "accounts/tests_authz_explicit_grants.py::WebRecordScopeTests",
     "accounts/tests_authz_explicit_grants.py::ContactRecordScopeTests",
     "accounts/tests_authz_117_49.py::DiagramRecordScopeTests",
-    "accounts/tests_authz_117_49.py::MediaRuleScopeTests"
+    "accounts/tests_authz_117_49.py::MediaRuleScopeTests",
+    "accounts/tests_authz_117_4_rows.py::MonitoringRecordPageTests",
+    "accounts/tests_authz_117_4_rows.py::ItilListScopeTests",
+    "accounts/tests_authz_117_4_rows.py::PsaPickerScopeTests",
+    "accounts/tests_authz_117_4_rows.py::ReportClientScopeTests",
+    "accounts/tests_authz_117_4_rows.py::DeviceWorkspaceScopeTests"
    ],
    "testing": "automated",
    "title": "Record checks match list checks; revoked and expired access ends immediately"

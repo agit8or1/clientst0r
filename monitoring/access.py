@@ -105,3 +105,33 @@ def monitoring_perm(flags=None, owner=None, json=False):
 
 # The helper is not monitoring-specific; assets/ uses it under this name.
 org_flag_required = monitoring_perm
+
+
+def global_rows(request, qs, field='organization'):
+    """Global view (no client selected): the rows of every client this user
+    holds monitoring_view in, within their reach — the rule every other
+    cross-client list applies (accounts.permission_utils.filter_by_org_perm,
+    core.tenancy.accessible_org_ids). Before v3.17.681 global view returned
+    every client's rows to anyone allowed into /monitoring/."""
+    from accounts.permission_utils import filter_by_org_perm
+    from core.tenancy import accessible_org_ids
+    qs = filter_by_org_perm(qs, request.user, 'monitoring_view', field=field)
+    reach = accessible_org_ids(request)
+    if reach is not None:
+        qs = qs.filter(**{f'{field}_id__in': reach})
+    return qs
+
+
+def visible_rows(request, qs, field='organization'):
+    """117.4: the rows a monitoring list shows this request, for detail and
+    JSON read pages to look records up in, so a record page gives its list's
+    answer: with a customer selected, that customer's rows (the section gate
+    has checked monitoring_view there); in global view, `global_rows` for
+    superusers and MSP staff; nothing for anyone else (fail closed)."""
+    org = get_request_organization(request)
+    if org is not None:
+        return qs.filter(**{field: org})
+    user = request.user
+    if user.is_superuser or getattr(request, 'is_staff_user', False):
+        return global_rows(request, qs, field)
+    return qs.none()

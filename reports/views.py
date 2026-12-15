@@ -14,7 +14,8 @@ from django.db.models import Count, Q
 from django.utils import timezone
 from datetime import date, timedelta
 from accounts.permission_utils import user_has_perm, require_perm
-from .access import require_msp_wide_perm, has_msp_wide_perm, viewer_client_scope
+from .access import (require_msp_wide_perm, has_msp_wide_perm, report_scope_ids, scope_report_qs,
+                     viewer_client_scope)
 from .models import (
     Dashboard, DashboardWidget, ReportTemplate, GeneratedReport,
     ScheduledReport, AnalyticsEvent, Wallboard, WallboardWidget,
@@ -989,13 +990,12 @@ def psa_report_run(request, report_type):
     # Tenant scope
     from core.models import Organization
     client_id = request.GET.get('client') or ''
-    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        clients = Organization.objects.filter(is_active=True).order_by('name')
-    else:
-        ids = []
-        if hasattr(request.user, 'memberships'):
-            ids = list(request.user.memberships.filter(is_active=True).values_list('organization_id', flat=True))
-        clients = Organization.objects.filter(id__in=ids, is_active=True).order_by('name')
+    # 117.4: the viewer's customers (client scope for MSP staff), for the
+    # picker and, with no client picked, for the report's rows.
+    scope_ids = report_scope_ids(request)
+    clients = Organization.objects.filter(is_active=True).order_by('name')
+    if scope_ids is not None:
+        clients = clients.filter(id__in=scope_ids)
 
     org = None
     if client_id:
@@ -1005,7 +1005,7 @@ def psa_report_run(request, report_type):
             return redirect('reports:psa_reports_list')
 
     parameters = {'days': request.GET.get('days', 30)}
-    generator = cls(organization=org, parameters=parameters)
+    generator = cls(organization=org, parameters=parameters, scope_ids=scope_ids)
     data = generator.generate()
 
     definition = next((d for d in PSA_REPORT_DEFINITIONS if d['type'] == report_type), None)
@@ -2933,16 +2933,8 @@ def agreement_reconciliation_detail(request, pk):
     from decimal import Decimal as D
 
     qs = Contract.objects.select_related('client_org', 'organization')
-    if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
-        ids = []
-        if hasattr(request.user, 'memberships'):
-            ids = list(request.user.memberships.filter(is_active=True)
-                                  .values_list('organization_id', flat=True))
-        qs = qs.filter(client_org_id__in=ids)
-    else:
-        scope = viewer_client_scope(request.user)
-        if scope is not None:
-            qs = qs.filter(client_org_id__in=scope)
+    # The agreement list's rule (client scope for MSP staff, memberships otherwise).
+    qs = scope_report_qs(request, qs, 'client_org')
     contract = get_object_or_404(qs, pk=pk)
 
     # Phase 101.4: the prepaid-hour ledger decides (approved postings, in
@@ -3040,12 +3032,7 @@ def accounting_reconciliation(request):
     from django.db.models import Count, F, Q
 
     qs = Invoice.objects.select_related('client_org', 'organization')
-    if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
-        ids = []
-        if hasattr(request.user, 'memberships'):
-            ids = list(request.user.memberships.filter(is_active=True)
-                                  .values_list('organization_id', flat=True))
-        qs = qs.filter(client_org_id__in=ids)
+    qs = scope_report_qs(request, qs, 'client_org')  # 117.4: client scope for MSP staff
 
     pushed_unpaid = qs.filter(
         pushed_to_accounting_at__isnull=False,
@@ -3180,12 +3167,7 @@ def ar_aging_report(request):
           .filter(~Q(status='paid') & ~Q(status='void')
                   & Q(amount_paid__lt=F('total'))))
 
-    if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
-        ids = []
-        if hasattr(request.user, 'memberships'):
-            ids = list(request.user.memberships.filter(is_active=True)
-                                  .values_list('organization_id', flat=True))
-        qs = qs.filter(client_org_id__in=ids)
+    qs = scope_report_qs(request, qs, 'client_org')  # 117.4: client scope for MSP staff
 
     today = _date.today()
     # client_pk → {bucket -> total, total: total, oldest_days: int, name: str}
@@ -3309,17 +3291,10 @@ def bank_reconciliation_report(request):
     from collections import defaultdict
     from decimal import Decimal as _D
 
-    is_staff = (request.user.is_superuser
-                or getattr(request, 'is_staff_user', False))
     qs = (Payment.objects.select_related('invoice', 'invoice__client_org',
                                           'invoice__organization')
           .order_by('-paid_on'))
-    if not is_staff:
-        ids = []
-        if hasattr(request.user, 'memberships'):
-            ids = list(request.user.memberships.filter(is_active=True)
-                                  .values_list('organization_id', flat=True))
-        qs = qs.filter(invoice__client_org_id__in=ids)
+    qs = scope_report_qs(request, qs, 'invoice__client_org')  # 117.4: client scope for MSP staff
 
     # Three buckets:
     #   1. Untagged payments — need a batch assigned
@@ -3397,7 +3372,8 @@ def bank_reconciliation_mark(request):
         _msgs.error(request, 'Pick a batch + action (reconcile / reopen).')
         return redirect('reports:bank_reconciliation_report')
 
-    qs = Payment.objects.filter(bank_deposit_batch=batch)
+    # 117.4: only payments of customers in the viewer's client scope.
+    qs = scope_report_qs(request, Payment.objects.filter(bank_deposit_batch=batch), 'invoice__client_org')
     if action == 'reconcile':
         n = qs.update(bank_reconciled_at=_tz.now())
         _msgs.success(request, f'Reconciled {n} payment(s) in batch "{batch}".')
@@ -3547,14 +3523,7 @@ def billing_reconciliation_report(request):
     qs = (Invoice.objects.select_related('client_org')
           .filter(invoice_date__gte=cutoff, status__in=ISSUED_STATUSES))
 
-    is_staff = (request.user.is_superuser
-                or getattr(request, 'is_staff_user', False))
-    if not is_staff:
-        ids = []
-        if hasattr(request.user, 'memberships'):
-            ids = list(request.user.memberships.filter(is_active=True)
-                                  .values_list('organization_id', flat=True))
-        qs = qs.filter(client_org_id__in=ids)
+    qs = scope_report_qs(request, qs, 'client_org')  # 117.4: client scope for MSP staff
 
     # Per-client roll-up
     rows_by_client = defaultdict(lambda: {
@@ -3641,10 +3610,10 @@ def mrr_forecast_report(request):
         raise Http404('MRR forecast is staff-only')
 
     # Normalize each contract's recurring revenue to monthly $$.
-    contracts = (Contract.objects
-                 .filter(status='active')
-                 .exclude(billing_frequency='none')
-                 .select_related('client_org'))
+    contracts = scope_report_qs(request, Contract.objects  # 117.4: client scope
+                                .filter(status='active')
+                                .exclude(billing_frequency='none')
+                                .select_related('client_org'), 'client_org')
 
     monthly_by_contract = []
     from .queries import monthly_amount
@@ -3843,12 +3812,7 @@ def ticket_aging_report(request):
     qs = Ticket.objects.filter(status__is_terminal=False).select_related(
         'organization', 'priority', 'status', 'queue', 'assigned_to',
     )
-    if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
-        ids = []
-        if hasattr(request.user, 'memberships'):
-            ids = list(request.user.memberships.filter(is_active=True)
-                                  .values_list('organization_id', flat=True))
-        qs = qs.filter(organization_id__in=ids)
+    qs = scope_report_qs(request, qs, 'organization')  # 117.4: client scope for MSP staff
 
     now = _tz.now()
     buckets = [
@@ -3938,6 +3902,7 @@ def procurement_summary(request):
           .filter(created_at__date__gte=cutoff)
           .exclude(status__in=['draft', 'cancelled', 'void'])
           .select_related('vendor'))
+    qs = scope_report_qs(request, qs, 'client_org', owner_field='organization')  # 117.4
 
     # Per-vendor aggregates
     by_vendor = (qs.values('vendor_name')
@@ -4034,6 +3999,7 @@ def vendor_cost_history(request):
           .filter(po__created_at__date__gte=cutoff)
           .exclude(po__status__in=['draft', 'cancelled', 'void'])
           .select_related('po'))
+    qs = scope_report_qs(request, qs, 'po__client_org', owner_field='po__organization')  # 117.4
 
     vendor_filter = (request.GET.get('vendor') or '').strip()
     if vendor_filter:
@@ -4233,6 +4199,7 @@ def procurement_forecasting(request):
     qs = (PurchaseOrder.objects
           .filter(created_at__date__gte=cutoff)
           .exclude(status__in=['draft', 'cancelled', 'void']))
+    qs = scope_report_qs(request, qs, 'client_org', owner_field='organization')  # 117.4
 
     # vendor → {YYYY-MM: spend}
     monthly_by_vendor = defaultdict(lambda: defaultdict(float))
@@ -4344,6 +4311,9 @@ def hardware_margin_report(request):
             .filter(invoice_date__gte=cutoff,
                     source_quote__isnull=False)
             .exclude(status='void'))
+    # 117.4: the viewer's customers only, on both sides of the match.
+    pos = scope_report_qs(request, pos, 'client_org', owner_field='organization')
+    invs = scope_report_qs(request, invs, 'client_org')
 
     # Group totals by source_quote
     po_total_by_quote = defaultdict(lambda: _D('0'))
@@ -4450,12 +4420,7 @@ def sla_forecast_report(request):
           .select_related('organization', 'priority', 'status', 'queue',
                           'assigned_to'))
 
-    if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
-        ids = []
-        if hasattr(request.user, 'memberships'):
-            ids = list(request.user.memberships.filter(is_active=True)
-                                  .values_list('organization_id', flat=True))
-        qs = qs.filter(organization_id__in=ids)
+    qs = scope_report_qs(request, qs, 'organization')  # 117.4: client scope for MSP staff
 
     now = _tz.now()
     rows = []
@@ -4566,14 +4531,15 @@ def quote_conversion_report(request):
     days = max(1, min(days, 365))
     cutoff = _tz.now() - _td(days=days)
 
-    qs = (Quote.objects.filter(created_at__gte=cutoff)
-          .select_related('client_org', 'created_by'))
+    qs = scope_report_qs(request, Quote.objects.filter(created_at__gte=cutoff)  # 117.4
+                         .select_related('client_org', 'created_by'), 'client_org')
 
     # Quotes converted = those with at least one Invoice that points back
     # via Invoice.source_quote.
     converted_quote_ids = set(Invoice.objects
                               .filter(source_quote__created_at__gte=cutoff,
-                                      source_quote__isnull=False)
+                                      source_quote__isnull=False,
+                                      source_quote__in=qs)
                               .values_list('source_quote_id', flat=True))
     invoiced_total_by_quote = defaultdict(_D)
     for inv in (Invoice.objects.filter(source_quote_id__in=converted_quote_ids)
@@ -4691,11 +4657,6 @@ def kpi_dashboard(request):
 
     is_staff = (request.user.is_superuser
                 or getattr(request, 'is_staff_user', False))
-    org_ids = []
-    if not is_staff:
-        if hasattr(request.user, 'memberships'):
-            org_ids = list(request.user.memberships.filter(is_active=True)
-                                       .values_list('organization_id', flat=True))
 
     now = _tz.now()
     week_ago = now - _td(days=7)
@@ -4703,8 +4664,7 @@ def kpi_dashboard(request):
 
     # Open tickets (non-terminal)
     open_qs = Ticket.objects.filter(status__is_terminal=False)
-    if not is_staff:
-        open_qs = open_qs.filter(organization_id__in=org_ids)
+    open_qs = scope_report_qs(request, open_qs, 'organization')  # 117.4: client scope for MSP staff
     open_count = open_qs.count()
 
     # Mean open ticket age in hours
@@ -4721,16 +4681,14 @@ def kpi_dashboard(request):
     # Closed in the last 7 days (tickets that hit a terminal status)
     weekly_closed_qs = Ticket.objects.filter(
         status__is_terminal=True, resolved_at__gte=week_ago)
-    if not is_staff:
-        weekly_closed_qs = weekly_closed_qs.filter(organization_id__in=org_ids)
+    weekly_closed_qs = scope_report_qs(request, weekly_closed_qs, 'organization')  # 117.4: client scope for MSP staff
     weekly_closed_count = weekly_closed_qs.count()
 
     # SLA breach count last 30 days (resolution breach flag set on tickets
     # touched in the window)
     breach_qs = Ticket.objects.filter(
         sla_breached_resolution=True, updated_at__gte=month_ago)
-    if not is_staff:
-        breach_qs = breach_qs.filter(organization_id__in=org_ids)
+    breach_qs = scope_report_qs(request, breach_qs, 'organization')  # 117.4: client scope for MSP staff
     sla_breach_count = breach_qs.count()
 
     # MRR / ARR — staff only
@@ -4742,8 +4700,8 @@ def kpi_dashboard(request):
     show_money = is_staff and has_msp_wide_perm(
         request.user, 'reports_view_financial', legacy='staff')
     if show_money:
-        contracts = (Contract.objects.filter(status='active')
-                     .exclude(billing_frequency='none'))
+        contracts = scope_report_qs(request, Contract.objects.filter(status='active')
+                                    .exclude(billing_frequency='none'), 'client_org')  # 117.4
         for c in contracts:
             amount = c.effective_recurring_amount
             if amount <= 0:
@@ -4842,15 +4800,9 @@ def operational_metrics_report(request):
     now = _tz.now()
     cutoff = now - _td(days=days)
 
-    is_staff = (request.user.is_superuser
-                or getattr(request, 'is_staff_user', False))
-    org_filter = Q()
-    if not is_staff:
-        ids = []
-        if hasattr(request.user, 'memberships'):
-            ids = list(request.user.memberships.filter(is_active=True)
-                                  .values_list('organization_id', flat=True))
-        org_filter = Q(organization_id__in=ids)
+    # 117.4: the viewer's customers (client scope for MSP staff).
+    _scope_ids = report_scope_ids(request)
+    org_filter = Q() if _scope_ids is None else Q(organization_id__in=_scope_ids)
 
     # Mean time to first response
     fr_qs = Ticket.objects.filter(org_filter, first_response_at__isnull=False,
@@ -5111,12 +5063,14 @@ def trends_report(request):
     resolved_by_month = defaultdict(int)
     cutoff = months[0]
     cutoff_dt = cutoff
-    for ct in Ticket.objects.filter(created_at__date__gte=cutoff_dt).values_list(
+    # 117.4: the viewer's customers only (client scope for MSP staff).
+    scoped_tickets = scope_report_qs(request, Ticket.objects.all(), 'organization')
+    for ct in scoped_tickets.filter(created_at__date__gte=cutoff_dt).values_list(
             'created_at', flat=True):
         if ct:
             key = timezone.localtime(ct).strftime('%Y-%m')
             opened_by_month[key] += 1
-    for rt in Ticket.objects.filter(resolved_at__date__gte=cutoff_dt).values_list(
+    for rt in scoped_tickets.filter(resolved_at__date__gte=cutoff_dt).values_list(
             'resolved_at', flat=True):
         if rt:
             key = timezone.localtime(rt).strftime('%Y-%m')
@@ -5124,9 +5078,9 @@ def trends_report(request):
 
     # MRR added per month — sum of new active contracts' monthly equiv
     mrr_added_by_month = defaultdict(lambda: _D('0'))
-    contracts = (Contract.objects.filter(status='active',
-                                          start_date__gte=cutoff_dt)
-                 .exclude(billing_frequency='none'))
+    contracts = scope_report_qs(request, Contract.objects.filter(status='active',
+                                                                 start_date__gte=cutoff_dt)
+                                .exclude(billing_frequency='none'), 'client_org')
     for c in contracts:
         amount = c.effective_recurring_amount
         if amount <= 0:
@@ -5153,7 +5107,7 @@ def trends_report(request):
         })
 
     # Capacity section — per-assigned-tech open count vs BillableTarget
-    open_assignments = (Ticket.objects.filter(
+    open_assignments = (scoped_tickets.filter(
                             status__is_terminal=False,
                             assigned_to__isnull=False)
                         .values('assigned_to', 'assigned_to__username')

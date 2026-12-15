@@ -9,18 +9,41 @@ from django.db import transaction
 from django.db.models import Q
 from django.contrib.auth.decorators import login_required
 from core.middleware import get_request_organization
-from core.tenancy import get_org_object_or_404
 from .models import Rack, RackDevice, RackResource, RackConnection
-from .access import monitoring_perm, owner
+from .access import monitoring_perm, owner, visible_rows
 
 logger = logging.getLogger('monitoring')
 
 
 def _api_get_rack(pk, org):
-    """get_object_or_404 for Rack, skipping org filter in global view."""
+    """get_object_or_404 for Rack, skipping org filter in global view. Write
+    endpoints only: their monitoring_perm(..., owner(...)) decorator has
+    checked the flag at the rack's own customer."""
     if org:
         return get_object_or_404(Rack, pk=pk, organization=org)
     return get_object_or_404(Rack, pk=pk)
+
+
+def _visible_rack(request, pk):
+    """117.4: a rack the rack list shows this request (monitoring_view at its
+    customer in global view; the selected customer's otherwise), else 404."""
+    return get_object_or_404(visible_rows(request, Rack.objects.all()), pk=pk)
+
+
+def _visible_device(request, pk):
+    """117.4: a rack device on a rack the rack list shows this request."""
+    return get_object_or_404(
+        visible_rows(request, RackDevice.objects.select_related('rack'), field='rack__organization'), pk=pk)
+
+
+def _rack_asset_or_404(request, organization_id, asset_id):
+    """The asset to place in a rack of customer `organization_id`: always one
+    of that customer's assets the user may view (assets_view, the rack page's
+    picker), never another customer's, global view included (117.4)."""
+    from accounts.permission_utils import filter_by_org_perm
+    return get_object_or_404(
+        filter_by_org_perm(Asset.objects.filter(organization_id=organization_id), request.user, 'assets_view'),
+        pk=asset_id)
 from assets.models import Asset
 import json
 
@@ -78,14 +101,12 @@ def _device_payload(device):
 
 @login_required
 @require_http_methods(["GET"])
-@monitoring_perm(None, json=True)
 def rack_devices_list(request, pk):
     """
     GET /api/racks/<id>/devices/
     Return JSON list of all devices in rack.
     """
-    org = get_request_organization(request)
-    rack = _api_get_rack(pk, org)
+    rack = _visible_rack(request, pk)
 
     devices = rack.rack_devices.select_related(
         'asset__hardware__hardware_model__manufacturer', 'asset__equipment_model__vendor',
@@ -226,7 +247,7 @@ def rack_device_detail(request, pk):
             if 'asset_id' in data:
                 asset_id = data['asset_id']
                 if asset_id:
-                    asset = get_org_object_or_404(Asset, org, pk=asset_id) if org else get_object_or_404(Asset, pk=asset_id)
+                    asset = _rack_asset_or_404(request, device.rack.organization_id, asset_id)
                     device.asset = asset
                 else:
                     device.asset = None
@@ -290,8 +311,8 @@ def create_rack_device(request, pk):
         if not asset_id:
             return JsonResponse({'success': False, 'error': 'asset_id is required'}, status=400)
 
-        # Get asset — skip org filter in global view mode
-        asset = get_org_object_or_404(Asset, org, pk=asset_id) if org else get_object_or_404(Asset, pk=asset_id)
+        # The rack's own customer's asset, in global view too (117.4).
+        asset = _rack_asset_or_404(request, rack.organization_id, asset_id)
 
         if asset.rack_units:
             units = asset.rack_units
@@ -639,22 +660,21 @@ def patch_panel_port_update(request, pk, port_num):
 
 @login_required
 @require_http_methods(["GET"])
-@monitoring_perm(None, json=True)
 def rack_device_ports_list(request, pk):
     """
     GET /api/rack-devices/<id>/ports/
     Return JSON list of all ports for the linked asset.
     """
-    org = get_request_organization(request)
-    device = get_object_or_404(RackDevice, pk=pk)
-    if org and device.rack.organization != org:
-        from django.http import Http404
-        raise Http404
+    device = _visible_device(request, pk)
 
     if not device.asset:
         return JsonResponse({'success': False, 'error': 'This device has no linked asset'}, status=404)
 
     asset = device.asset
+    # The ports are the asset's record: the asset page's answer (117.4).
+    from accounts.permission_utils import can_view_row
+    if not can_view_row(request.user, asset, 'assets_view'):
+        return JsonResponse({'success': False, 'error': 'This device has no linked asset'}, status=404)
 
     # Initialize ports if asset has port_count but no ports configured yet
     if not asset.ports and asset.port_count:
@@ -736,15 +756,13 @@ def rack_device_port_update(request, pk, port_num):
 
 @login_required
 @require_http_methods(["GET"])
-@monitoring_perm(None, json=True)
 def rack_resources_list(request, pk):
     """
     GET /api/racks/<id>/resources/
     Return JSON list of all rack resources (patch panels, switches, etc.) with positions.
     """
     from hardware.rack_art import placement_art
-    org = get_request_organization(request)
-    rack = _api_get_rack(pk, org)
+    rack = _visible_rack(request, pk)
 
     resources = rack.resources.filter(rack_position__isnull=False).select_related(
         'asset__hardware__hardware_model__manufacturer', 'asset__equipment_model__vendor')
@@ -919,14 +937,12 @@ def update_resource_board_position(request, pk):
 
 
 @login_required
-@monitoring_perm(None, json=True)
 def rack_connections_list(request, pk):
     """
     GET /api/racks/<id>/connections/
     Return JSON list of all connections in a rack.
     """
-    org = get_request_organization(request)
-    rack = _api_get_rack(pk, org)
+    rack = _visible_rack(request, pk)
     
     # Get all connections where either from_device or to_device is in this rack
     connections = RackConnection.objects.filter(
@@ -954,14 +970,12 @@ def rack_connections_list(request, pk):
 
 
 @login_required
-@monitoring_perm(None, json=True)
 def device_connections_list(request, pk):
     """
     GET /api/rack-devices/<id>/connections/
     Return JSON list of all connections for a specific device.
     """
-    org = get_request_organization(request)
-    device = get_object_or_404(RackDevice, pk=pk) if not org else get_object_or_404(RackDevice, pk=pk, rack__organization=org)
+    device = _visible_device(request, pk)
     
     # Get all connections where this device is either from or to
     connections = RackConnection.objects.filter(

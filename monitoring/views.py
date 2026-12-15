@@ -10,28 +10,16 @@ from django.db.models import Q
 from core.middleware import get_request_organization
 from core.decorators import require_write, require_organization_context
 from .models import WebsiteMonitor, Expiration, Rack, RackDevice, RackConnection, Subnet, IPAddress
-from .access import monitoring_perm, owner
+from .access import global_rows, monitoring_perm, owner, visible_rows
 from .forms import (
     WebsiteMonitorForm, ExpirationForm, RackForm, RackDeviceForm,
     SubnetForm, IPAddressForm
 )
 from assets.models import Asset
-from core.tenancy import is_cross_tenant_user
 
 
-def _global_rows(request, qs, field='organization'):
-    """Global view (no client selected): the rows of every client this user
-    holds monitoring_view in, within their reach — the rule every other
-    cross-client list applies (accounts.permission_utils.filter_by_org_perm,
-    core.tenancy.accessible_org_ids). Before v3.17.681 global view returned
-    every client's rows to anyone allowed into /monitoring/."""
-    from accounts.permission_utils import filter_by_org_perm
-    from core.tenancy import accessible_org_ids
-    qs = filter_by_org_perm(qs, request.user, 'monitoring_view', field=field)
-    reach = accessible_org_ids(request)
-    if reach is not None:
-        qs = qs.filter(**{f'{field}_id__in': reach})
-    return qs
+# 117.4: list and record pages share one rule (monitoring.access).
+_global_rows = global_rows
 
 
 def _org_get_or_404(model, org, **kwargs):
@@ -50,14 +38,11 @@ def website_monitor_list(request):
     """List all website monitors in current organization or all monitors in global view."""
     org = get_request_organization(request)
 
-    in_global_view = not org and is_cross_tenant_user(request)
+    in_global_view = not org and (request.user.is_superuser or getattr(request, 'is_staff_user', False))
 
-    if in_global_view:
-        # Global view: show all monitors across all organizations
-        monitors = _global_rows(request, WebsiteMonitor.objects.all()).select_related('organization')
-    else:
-        # Organization view: show only monitors for current org
-        monitors = WebsiteMonitor.objects.filter(organization=org).select_related('organization')
+    # Selected customer's monitors; in global view every customer's this user
+    # holds monitoring_view in (117.4: the detail page uses the same rule).
+    monitors = visible_rows(request, WebsiteMonitor.objects.all()).select_related('organization')
 
     # Filter by status
     status_filter = request.GET.get('status')
@@ -108,25 +93,20 @@ def website_monitor_create(request):
 
 
 @login_required
-@monitoring_perm(None)
 def website_monitor_detail(request, pk):
     """
     View website monitor details.
-    Supports global view mode for superusers/staff users.
-    Redirects to list (with message) if monitor not found in current org context.
+    Redirects to list (with message) if the monitor is not one the lists
+    show this request (117.4: monitoring.access.global_rows / visible_rows).
     """
     org = get_request_organization(request)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    is_privileged = request.user.is_superuser or is_staff
-
-    # Privileged users can open a monitor of any customer they hold
-    # monitoring_view at (same scope as the global list); others are scoped
-    # to the current customer.
-    if is_privileged:
-        monitor = (_global_rows(request, WebsiteMonitor.objects.all())
-                   .select_related('organization').filter(pk=pk).first())
-    else:
-        monitor = WebsiteMonitor.objects.select_related('organization').filter(pk=pk, organization=org).first()
+    is_privileged = request.user.is_superuser or getattr(request, 'is_staff_user', False)
+    # MSP staff open a monitor of any customer the global list shows them
+    # (monitoring_view there, within their reach), whichever customer is
+    # selected; everyone else the selected customer's (visible_rows).
+    rows = (global_rows(request, WebsiteMonitor.objects.all()) if is_privileged
+            else visible_rows(request, WebsiteMonitor.objects.all()))
+    monitor = rows.select_related('organization').filter(pk=pk).first()
     if monitor is None:
         messages.warning(request, 'That monitor is not available to you here.')
         return redirect('monitoring:website_monitor_list')
@@ -250,13 +230,8 @@ def website_monitor_check(request, pk):
 @login_required
 def expiration_list(request):
     """List all expirations."""
-    org = get_request_organization(request)
-    # MSP staff (User Type Staff); 117.44: not the Django admin-site flag.
-    is_staff = getattr(request, 'is_staff_user', False)
-    if not org and (request.user.is_superuser or is_staff):
-        expirations = _global_rows(request, Expiration.objects.all()).select_related('organization').order_by('expires_at')
-    else:
-        expirations = Expiration.objects.filter(organization=org).order_by('expires_at')
+    expirations = visible_rows(request, Expiration.objects.all()).select_related(
+        'organization').order_by('expires_at')
 
     return render(request, 'monitoring/expiration_list.html', {
         'expirations': expirations,
@@ -343,12 +318,7 @@ def expiration_delete(request, pk):
 def rack_list(request):
     """List all racks."""
     org = get_request_organization(request)
-    # MSP staff (User Type Staff); 117.44: not the Django admin-site flag.
-    is_staff = getattr(request, 'is_staff_user', False)
-    if not org and (request.user.is_superuser or is_staff):
-        racks = _global_rows(request, Rack.objects.all()).select_related('organization')
-    else:
-        racks = Rack.objects.filter(organization=org)
+    racks = visible_rows(request, Rack.objects.all()).select_related('organization')
 
     return render(request, 'monitoring/rack_list.html', {
         'racks': racks,
@@ -386,11 +356,12 @@ def rack_create(request):
 
 
 @login_required
-@monitoring_perm(None)
 def rack_detail(request, pk):
     """View rack details with visual layout."""
-    org = get_request_organization(request)
-    rack = _org_get_or_404(Rack, org, pk=pk)
+    # 117.4: the rack list's rule (monitoring_view at the rack's customer in
+    # global view, never any customer's rack).
+    rack = get_object_or_404(visible_rows(request, Rack.objects.all()), pk=pk)
+    org = rack.organization
 
     # Get devices ordered by position
     devices = rack.rack_devices.select_related('asset', 'equipment_model').order_by('start_unit')
@@ -601,13 +572,7 @@ def rack_device_delete(request, pk):
 @login_required
 def subnet_list(request):
     """List all subnets."""
-    org = get_request_organization(request)
-    # MSP staff (User Type Staff); 117.44: not the Django admin-site flag.
-    is_staff = getattr(request, 'is_staff_user', False)
-    if not org and (request.user.is_superuser or is_staff):
-        subnets = _global_rows(request, Subnet.objects.all()).select_related('organization', 'vlan')
-    else:
-        subnets = Subnet.objects.filter(organization=org).select_related('vlan')
+    subnets = visible_rows(request, Subnet.objects.all()).select_related('organization', 'vlan')
 
     return render(request, 'monitoring/subnet_list.html', {
         'subnets': subnets,
@@ -644,11 +609,9 @@ def subnet_create(request):
 
 
 @login_required
-@monitoring_perm(None)
 def subnet_detail(request, pk):
     """View subnet details with IP addresses."""
-    org = get_request_organization(request)
-    subnet = _org_get_or_404(Subnet, org, pk=pk)
+    subnet = get_object_or_404(visible_rows(request, Subnet.objects.all()), pk=pk)  # 117.4
 
     # Get IP addresses
     ip_addresses = subnet.ip_addresses.all().order_by('ip_address')
@@ -807,18 +770,9 @@ def ip_address_delete(request, pk):
 @login_required
 def network_closet_list(request):
     """List all network closets and data closets."""
-    org = get_request_organization(request)
-    # MSP staff (User Type Staff); 117.44: not the Django admin-site flag.
-    is_staff = getattr(request, 'is_staff_user', False)
-    if not org and (request.user.is_superuser or is_staff):
-        closets = _global_rows(request, Rack.objects.filter(
-            rack_type__in=['network_closet', 'data_closet']
-        )).select_related('organization')
-    else:
-        closets = Rack.objects.filter(
-            organization=org,
-            rack_type__in=['network_closet', 'data_closet']
-        )
+    closets = visible_rows(request, Rack.objects.filter(
+        rack_type__in=['network_closet', 'data_closet']
+    )).select_related('organization')
 
     # Search
     query = request.GET.get('q')
@@ -873,16 +827,12 @@ def network_closet_create(request):
 
 
 @login_required
-@monitoring_perm(None)
 def network_closet_detail(request, pk):
     """View network closet details."""
     import re
-    org = get_request_organization(request)
-    _closet_kwargs = {'pk': pk, 'rack_type__in': ['network_closet', 'data_closet']}
-    if org:
-        _closet_kwargs['organization'] = org
-    closet = get_object_or_404(Rack, **_closet_kwargs
-    )
+    # 117.4: the closet list's rule.
+    closet = get_object_or_404(
+        visible_rows(request, Rack.objects.filter(rack_type__in=['network_closet', 'data_closet'])), pk=pk)
 
     # Get devices in this closet — rack devices only (no board_position)
     devices = RackDevice.objects.filter(rack=closet, board_position_x__isnull=True).order_by('start_unit')
@@ -1036,19 +986,12 @@ def wan_monitor_list(request):
 
     org = get_request_organization(request)
 
-    in_global_view = not org and is_cross_tenant_user(request)
+    in_global_view = not org and (request.user.is_superuser or getattr(request, 'is_staff_user', False))
 
-    if in_global_view:
-        # Global view: show all monitored WANs across all organizations
-        wans = _global_rows(request, WAN.objects.filter(monitoring_enabled=True)).select_related(
-            'organization', 'location'
-        ).order_by('organization__name', 'location__name', 'name')
-    else:
-        # Organization view: show only monitored WANs for current org
-        wans = WAN.objects.filter(
-            organization=org,
-            monitoring_enabled=True
-        ).select_related('location').order_by('location__name', 'name')
+    # 117.4: the same rule as every monitoring list (monitoring.access.visible_rows).
+    wans = visible_rows(request, WAN.objects.filter(monitoring_enabled=True)).select_related(
+        'organization', 'location'
+    ).order_by('organization__name', 'location__name', 'name')
 
     # Filter by status
     status_filter = request.GET.get('status')
