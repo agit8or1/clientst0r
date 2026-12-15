@@ -931,7 +931,6 @@ def ai_review_import(request):
                 and may_see_full_source(request.user, document)
                 and can_edit(request.user, document)):
             return JsonResponse({'success': False, 'error': 'Document not found.'}, status=404)
-        was_live = document.is_live
 
         generator = AIDocumentationGenerator(organization=get_request_organization(request))
         result = generator.review_imported_document(
