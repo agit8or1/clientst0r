@@ -393,13 +393,19 @@ def service_detail(request, org_id, pk):
     sensitive = access.has_perm(request.user, org, SENSITIVE)
     why = (svc.detail or {}).get('score') or {}
     crit = service_criticality(svc)
+    from . import acceptance
+    from .models import RiskException
+    decisions = list(RiskException.objects.filter(organization=org).filter(acceptance.q_for_service(svc))
+                     .distinct().order_by('-created_at')[:10])
     return render(request, 'threat_exposure/exposure/detail.html', dict(
         _perms(request, org), org=org, svc=svc, sensitive=sensitive, why=why, groups=_safeguard_rows(svc),
         crit_label=dict(vocab.CRITICALITY_CHOICES).get(crit, 'Not rated'),
         band=_band(svc.risk_score), band_label=band_label(svc.risk_score),
         band_tone=BAND_TONE.get(_band(svc.risk_score), 'neutral'),
         classes=[dict(vocab.DATA_CLASSIFICATIONS).get(k, k) for k in svc.data_classifications or []],
-        state_labels=STATE_LABELS))
+        state_labels=STATE_LABELS, decisions=decisions,
+        can_request_decision=acceptance.enabled() and acceptance.can_request(request.user, org),
+        hosts=prefill.host_protection_rows(svc), ladder=vocab.PROTECTION_STATES))
 
 
 @access.require_org_perm(EDIT)

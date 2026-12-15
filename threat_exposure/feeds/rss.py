@@ -437,7 +437,9 @@ def connectors():
     from ..sources.builtin import BUILTIN_SOURCES
     from .taxii import TaxiiConnector
     out = [NewsRssConnector(s['key'], s['label']) for s in BUILTIN_SOURCES if s['owner'] == '119.8']
-    out.append(NewsRssConnector('news_rss', 'News RSS / Atom feed'))
+    custom = NewsRssConnector('news_rss', 'News RSS / Atom feed')
+    custom.custom_ok = True   # 119.8: offered by the "Add a source" form (119.6)
+    out.append(custom)
     out.append(TaxiiConnector())
     return out
 

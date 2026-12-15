@@ -35,7 +35,7 @@ affected products with structured version ranges (vulnerable matches only;
 the non-vulnerable platform of an AND configuration is kept as a
 prerequisite), references, published / last modified, and vulnStatus
 "Rejected" as status rejected. CISA KEV dates that NVD republishes are kept
-as KEV signals. CWE ids are not stored yet (no field in the advisory store).
+as KEV signals. CWE ids (weaknesses) are kept as the advisory's `cwe_ids` signal.
 """
 from __future__ import annotations
 
@@ -49,6 +49,7 @@ from django.utils import timezone
 from core import safe_http
 
 from ..sources.connector import FeedConnector, Page
+from .advisory_parse import cwe_list
 from .base import FeedRecord
 from .kev import _cve
 
@@ -177,6 +178,10 @@ def normalize_cve(item):
         'references': [r.get('url') for r in cve.get('references') or () if isinstance(r, dict) and r.get('url')],
         'affected': [] if rejected else _affected(cve.get('configurations')),
     }
+    cwes = cwe_list(d.get('value') for w in (cve.get('weaknesses') or ())[:50] if isinstance(w, dict)
+                    for d in (w.get('description') or ())[:50] if isinstance(d, dict))
+    if cwes:
+        payload['cwe_ids'] = cwes
     if cve.get('cisaExploitAdd'):
         payload.update({'kev_listed': True, 'kev_date_added': cve.get('cisaExploitAdd'),
                         'kev_due_date': cve.get('cisaActionDue') or None, 'exploited': True})

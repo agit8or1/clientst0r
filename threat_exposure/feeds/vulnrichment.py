@@ -15,12 +15,13 @@ instead of two) and keeps only the CISA ADP container:
 Each becomes a `threat_signal`: it enriches a CVE that another source
 describes and never creates a threat by itself, except when it states a
 KEV listing (the store's rule). Records without a CISA ADP container are
-skipped, not counted as failures. "Automatable" and "Technical Impact" are
-parsed into the record (`ssvc`) but the advisory store has no field for them
-yet, so they are not kept.
+skipped, not counted as failures. SSVC "Automatable" (yes / no) and
+"Technical Impact" (partial / total) and the ADP's CWE ids are kept as the
+advisory's signals and merged onto the threat (119.6).
 """
 from __future__ import annotations
 
+from .advisory_parse import cve5_cwes
 from .base import FeedRecord
 from .cvelist import CveListConnector, _cvss, _text, record_path
 from .kev import _cve
@@ -56,6 +57,14 @@ def normalize_adp(item):
                         payload['ssvc'][_text(k, 40)] = _text(v, 40).lower()
         elif other.get('type') == 'kev' and content.get('dateAdded'):
             payload.update({'kev_listed': True, 'kev_date_added': content.get('dateAdded'), 'exploited': True})
+    ssvc = {k.lower(): v for k, v in payload['ssvc'].items()}
+    if ssvc.get('automatable') in ('yes', 'no'):
+        payload['ssvc_automatable'] = ssvc['automatable']
+    if ssvc.get('technical impact') in ('partial', 'total'):
+        payload['ssvc_technical_impact'] = ssvc['technical impact']
+    cwes = cve5_cwes(adp)
+    if cwes:
+        payload['cwe_ids'] = cwes
     exploitation = EXPLOITATION.get(payload['ssvc'].get('Exploitation', ''))
     if exploitation:
         payload['exploitation_status'] = exploitation

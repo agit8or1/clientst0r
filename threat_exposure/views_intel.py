@@ -21,7 +21,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import access, audit, intel
+from . import access, audit, intel, vocab
 from .forms_intel import AdvisoryForm, ImportForm, MatchStatusForm
 from .models import Advisory, AdvisoryMatch, ControlAssessment
 from .models.intel import INTEL_STATUS_CHOICES
@@ -53,11 +53,55 @@ def _protections(rows):
     return {r['external_service_id']: r['n'] for r in qs}
 
 
+def _endpoint_protection(rows):
+    """{match pk: ["Product (kind): highest rungs", ...]}: the endpoint protection
+    states (118.8) of the asset or RMM device a match was found on, shown as
+    existing protections. Read-only, two queries; stale sources are labelled."""
+    from integrations.models import RMMSoftware
+    from .models import EndpointProtectionState
+    keys = {}
+    for m in rows:
+        if m.asset_id:
+            keys[m.pk] = [f'asset:{m.asset_id}']
+    sw_ids = {m.rmm_software_id for m in rows if m.rmm_software_id and not m.asset_id}
+    if sw_ids:
+        dev = dict(RMMSoftware.objects.filter(pk__in=sw_ids).values_list('pk', 'device_id'))
+        linked = {}
+        from integrations.models import RMMDevice
+        for d in RMMDevice.objects.filter(pk__in=set(dev.values())).values('pk', 'linked_asset_id'):
+            linked[d['pk']] = d['linked_asset_id']
+        for m in rows:
+            if m.rmm_software_id in dev and m.pk not in keys:
+                d = dev[m.rmm_software_id]
+                keys[m.pk] = [f'rmm:{d}'] + ([f'asset:{linked[d]}'] if linked.get(d) else [])
+    if not keys:
+        return {}
+    orgs = {m.organization_id for m in rows}
+    by_key = {}
+    labels = dict(vocab.PROTECTION_STATES)
+    for r in EndpointProtectionState.objects.filter(organization_id__in=orgs,
+                                                    endpoint_key__in={k for ks in keys.values() for k in ks}):
+        steps = [k for k in vocab.PROTECTION_STATE_KEYS if k in (r.protection_states or [])]
+        text = f'{r.product} ({r.get_product_kind_display()}): ' + (
+            ', '.join(labels[k] for k in steps[-3:]) if steps else 'no step recorded')
+        if r.source_connected is False:
+            text += ' (source stale)'
+        by_key.setdefault((r.organization_id, r.endpoint_key), []).append(text)
+    out = {}
+    for m in rows:
+        texts = [t for k in keys.get(m.pk, []) for t in by_key.get((m.organization_id, k), [])]
+        if texts:
+            out[m.pk] = list(dict.fromkeys(texts))
+    return out
+
+
 def _decorate(rows):
     prot = _protections(rows)
+    endpoint = _endpoint_protection(rows)
     for m in rows:
         m.tone = intel.STATUS_TONE.get(m.status, 'neutral')
         m.protections = prot.get(m.external_service_id) if m.external_service_id else None
+        m.endpoint_protection = endpoint.get(m.pk) or []
     return rows
 
 

@@ -295,42 +295,42 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 92.0,
+        "development_pct": 92.8,
         "features": 380,
         "implementation": {
-          "complete": 325,
+          "complete": 330,
           "early": 2,
-          "not_started": 18,
-          "partial": 8,
-          "substantial": 27
+          "not_started": 15,
+          "partial": 10,
+          "substantial": 23
         },
-        "implemented_untested": 2,
+        "implemented_untested": 3,
         "key": "security",
         "label": "Security",
         "readiness_pct": 65.5,
         "ready": 249,
-        "tested": 359,
-        "tested_share_of_implemented_pct": 99.4,
-        "testing_pct": 94.5
+        "tested": 361,
+        "tested_share_of_implemented_pct": 99.1,
+        "testing_pct": 95.0
       },
       {
-        "development_pct": 90.0,
+        "development_pct": 91.7,
         "features": 118,
         "implementation": {
-          "complete": 98,
+          "complete": 99,
           "early": 0,
-          "not_started": 9,
-          "partial": 0,
+          "not_started": 6,
+          "partial": 2,
           "substantial": 11
         },
-        "implemented_untested": 0,
+        "implemented_untested": 1,
         "key": "integrations",
         "label": "Integrations",
         "readiness_pct": 58.5,
         "ready": 69,
-        "tested": 109,
-        "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 92.4
+        "tested": 111,
+        "tested_share_of_implemented_pct": 99.0,
+        "testing_pct": 94.1
       },
       {
         "development_pct": 100.0,
@@ -380,16 +380,16 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 97.4,
+      "development_pct": 97.7,
       "features": 1177,
       "implementation": {
-        "complete": 1121,
+        "complete": 1126,
         "early": 2,
-        "not_started": 18,
-        "partial": 8,
-        "substantial": 28
+        "not_started": 15,
+        "partial": 10,
+        "substantial": 24
       },
-      "implemented_untested": 6,
+      "implemented_untested": 7,
       "readiness_pct": 78.3,
       "ready": 922,
       "scope": {
@@ -397,9 +397,9 @@
         "future": 147,
         "withdrawn": 3
       },
-      "tested": 1152,
-      "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 97.9,
+      "tested": 1154,
+      "tested_share_of_implemented_pct": 99.4,
+      "testing_pct": 98.0,
       "total": 1327
     },
     "source": "docs/feature-inventory.json"

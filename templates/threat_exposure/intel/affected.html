@@ -29,7 +29,7 @@
         <td><a href="{% url 'threat_exposure:intel_customer' m.organization_id %}">{{ m.organization.name }}</a></td>
         <td>{% if m.external_service_id %}{{ m.external_service.get_exposure_display }}{% else %}Internal asset{% endif %}</td>
         <td>{{ m.inventory_label }}<div class="text-muted">version {{ m.detected_version|default:"not recorded" }}</div></td>
-        <td>{% if m.protections is not None %}{{ m.protections }} safeguard{{ m.protections|pluralize }} recorded{% else %}—{% endif %}</td>
+        <td>{% if m.protections is not None %}{{ m.protections }} safeguard{{ m.protections|pluralize }} recorded{% endif %}{% for e in m.endpoint_protection %}<div>{{ e }}</div>{% endfor %}{% if m.protections is None and not m.endpoint_protection %}—{% endif %}</td>
         <td>{% include "threat_exposure/intel/_status.html" %}</td>
         <td>{% if m.finding.responsible_technician_id %}{{ m.finding.responsible_technician.get_username }}{% elif m.external_service.responsible_technician_id %}{{ m.external_service.responsible_technician.get_username }}{% else %}—{% endif %}</td>
         <td>{{ m.finding.target_date|date:"Y-m-d"|default:"—" }}</td>

@@ -20,19 +20,20 @@
     <h3 class="h6">Recommended implementation order</h3>
     <div class="table-responsive"><table class="te-scen mb-3">
       <caption class="visually-hidden">Chosen remediations in the recommended order: critical conditions first, then risk reduction per hour of effort</caption>
-      <thead><tr><th scope="col">#</th><th scope="col">Remediation</th><th scope="col">Category</th><th scope="col" class="te-num" title="Projected reduction when done alone">Alone</th><th scope="col" class="te-num">Labour</th><th scope="col" class="te-num" title="Projected points per hour of labour">Per hour</th>{% if show_costs %}<th scope="col" class="te-num">One-time</th><th scope="col" class="te-num">Monthly</th>{% endif %}<th scope="col">Priority</th></tr></thead>
+      <thead><tr><th scope="col">#</th><th scope="col">Remediation</th><th scope="col">Category</th><th scope="col" class="te-num" title="Projected reduction when done alone">Alone</th><th scope="col" class="te-num">Labour</th><th scope="col" class="te-num" title="Projected points per hour of labour">Per hour</th>{% if show_costs %}<th scope="col" class="te-num">One-time</th><th scope="col" class="te-num">Monthly</th>{% endif %}<th scope="col">Priority</th>{% if p.steps %}<th scope="col" class="te-num" title="Projected risk once this step and every step before it are done">Risk after step</th>{% endif %}</tr></thead>
       <tbody>{% for r in p.ordered %}<tr>
         <td class="te-num">{% if r.matched %}{{ forloop.counter }}{% endif %}</td>
-        <td>{{ r.label }}{% if r.scope_name %} <span class="te-sub">· {{ r.scope_name }}</span>{% endif %}{% if not r.matched %}<span class="te-sub d-block">Tracked only: the engine has no input to change for it, so it projects no change.</span>{% endif %}</td>
+        <td>{{ r.label }}{% if r.scope_name %} <span class="te-sub">· {{ r.scope_name }}</span>{% endif %}{% if not r.matched %}<span class="te-sub d-block">Tracked only: the engine has no input to change for it, so it projects no change.</span>{% endif %}{% if r.depends_on_labels %}<span class="te-sub d-block">Waits for: {{ r.depends_on_labels|join:"; " }}</span>{% endif %}{% if r.missing_labels %}<span class="te-sub d-block">Waits for remediations outside this plan: {{ r.missing_labels|join:"; " }}</span>{% endif %}{% if r.in_cycle %}<span class="te-badge te-b--high">Dependency cycle</span>{% endif %}</td>
         <td>{{ r.category_label }}</td>
         <td class="te-num">{% if r.solo_reduction is not None %}−{{ r.solo_reduction|floatformat:1 }}{% else %}—{% endif %}</td>
         <td class="te-num">{% if r.labor_hours is not None %}{{ r.labor_hours }} h{% else %}—{% endif %}</td>
         <td class="te-num">{% if r.reduction_per_hour is not None %}{{ r.reduction_per_hour|floatformat:2 }}{% else %}—{% endif %}</td>
         {% if show_costs %}<td class="te-num">{{ r.one_time_cost|default_if_none:"—" }}</td><td class="te-num">{{ r.monthly_cost|default_if_none:"—" }}</td>{% endif %}
         <td>{% if r.resolves_override %}<span class="te-badge te-b--critical">Critical condition</span>{% elif r.severity %}{{ r.severity|capfirst }}{% else %}—{% endif %}</td>
+        {% if p.steps %}<td class="te-num">{% if r.step %}{{ r.step.score }}{% else %}—{% endif %}</td>{% endif %}
       </tr>{% endfor %}</tbody>
     </table></div>
-    <p class="te-sub">Dependencies between remediations are not recorded; check them before scheduling.</p>
+    <p class="te-sub">{% if p.has_dependencies %}The order keeps every remediation after the ones it waits for.{% else %}No dependencies recorded: on a saved plan, record which remediation waits for which and the order follows them.{% endif %}{% if p.dependency_cycles %} Some remediations wait for each other in a cycle and cannot be ordered: remove one of those dependencies.{% endif %}</p>
 
     <div class="row g-3">
       <div class="col-lg-6">

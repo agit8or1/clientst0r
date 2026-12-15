@@ -56,13 +56,20 @@ def _filtered(request, qs, today):
         qs = qs.filter(finding__isnull=True, control_assessment__isnull=False)
     elif src == 'manual':
         qs = qs.filter(finding__isnull=True, control_assessment__isnull=True)
+    service = None
+    if (g.get('service') or '').isdigit():
+        from .models import ExternalService
+        service = ExternalService.objects.filter(organization_id=request.threat_org.pk,
+                                                 pk=int(g['service'])).first()
+        if service is not None:
+            qs = qs.filter(acceptance.q_for_service(service)).distinct()
     q = (g.get('q') or '').strip()
     if q:
         qs = qs.filter(Q(identified_risk__icontains=q) | Q(justification__icontains=q)
                        | Q(business_owner__icontains=q) | Q(transferred_to__icontains=q))
     sort = g.get('sort') if g.get('sort') in SORTS else 'expires'
     qs = qs.order_by(*SORTS[sort][1])
-    return qs, {'group': group, 'ack': ack, 'source': src, 'q': q, 'sort': sort}
+    return qs, {'group': group, 'ack': ack, 'source': src, 'q': q, 'sort': sort, 'service': service}
 
 
 @access.require_org_perm(VIEW_PERM)
@@ -127,6 +134,11 @@ def request_new(request, org_id):
             initial = {'identified_risk': f'{control.control.title} ({control.scope_key})'}
         if request.GET.get('decision') in acceptance.REQUESTABLE_KEYS:
             initial['requested_decision'] = request.GET['decision']
+        if (request.GET.get('service') or '').isdigit():
+            from .models import ExternalService
+            svc = ExternalService.objects.filter(organization=org, pk=int(request.GET['service'])).first()
+            if svc is not None:
+                initial['external_service'] = svc.pk
         form = DecisionRequestForm(initial=initial, organization=org, show_costs=show_costs)
     return render(request, 'threat_exposure/acceptance/form.html', {
         'org': org, 'area': 'acceptance', 'form': form, 'finding': finding, 'control': control})

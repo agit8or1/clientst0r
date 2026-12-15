@@ -59,8 +59,15 @@ def _decorate_projection(p, cands_by_id, show_costs):
                  severity=c.get('severity', ''), finding_id=c.get('finding_id'))
         if not show_costs:
             r['one_time_cost'] = r['monthly_cost'] = None
+    labels = {i: r.get('label') or i for i, r in rows.items()}
+    steps = {st['id']: st for st in p.get('steps') or []}
+    for r in rows.values():
+        r['depends_on_labels'] = [labels.get(d, d) for d in r.get('depends_on') or []]
+        r['missing_labels'] = [(cands_by_id.get(d) or {}).get('label') or d for d in r.get('missing_prerequisites') or []]
+        r['step'] = steps.get(r['id'])
     p['ordered'] = [rows[i] for i in p.get('order') or [] if i in rows] + \
         [r for i, r in rows.items() if i not in set(p.get('order') or [])]
+    p['has_dependencies'] = any(r.get('depends_on') or r.get('missing_prerequisites') for r in rows.values())
     if not show_costs:
         p['totals'] = dict(p['totals'], one_time_cost=None, monthly_cost=None, annual_cost=None)
     for s in p.get('scenarios') or []:
@@ -124,7 +131,11 @@ def plan_detail(request, org_id, pk):
     by_id = {it['id']: it for it in plan.items}
     projection = _decorate_projection(plan.projection, by_id, perms['show_costs'])
     from . import remediation
+    labels = {it['id']: it.get('label') or it['id'] for it in plan.items}
+    dependencies = [(i, labels.get(i, i), d, labels.get(d, d)) for i, ds in planner.plan_dependencies(plan).items()
+                    for d in ds]
     ctx = {'org': org, 'plan': plan, 'projection': projection, 'back_url': _workspace(org, 'roadmap'),
+           'dependencies': dependencies, 'plan_items': list(labels.items()),
            'planner_url': overview._url('threat_exposure:planner', org),
            'can_convert': {k: perms['can_save'] and remediation.can_create(request.user, org, k)
                            for k in ('ticket', 'project', 'quote')},
@@ -164,4 +175,27 @@ def plan_status(request, org_id, pk):
         raise Http404('Unknown status.')
     planner.set_status(request.user, plan, status, request=request)
     messages.success(request, f'Plan {"archived" if status == "archived" else "restored"}.')
+    return redirect('threat_exposure:plan_detail', org_id=org.pk, pk=plan.pk)
+
+
+@require_POST
+@access.require_org_perm(planner.SAVE_PERM)
+def plan_dependency(request, org_id, pk):
+    """Record or remove a dependency between two remediations of a saved plan."""
+    _gate(request)
+    org = request.threat_org
+    plan = access.get_object_or_404(RemediationPlan.objects.filter(organization=org), request.user,
+                                    planner.SAVE_PERM, pk=pk)
+    add = request.POST.get('op') != 'remove'
+    try:
+        changed = planner.set_dependency(request.user, plan, request.POST.get('item') or '',
+                                         request.POST.get('prerequisite') or '', add=add, request=request)
+    except planner.DependencyError as exc:
+        messages.error(request, str(exc))
+    else:
+        if changed:
+            messages.success(request, 'Dependency recorded; the order and projection follow it.' if add
+                             else 'Dependency removed.')
+        else:
+            messages.info(request, 'Nothing changed.')
     return redirect('threat_exposure:plan_detail', org_id=org.pk, pk=plan.pk)

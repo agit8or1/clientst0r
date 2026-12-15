@@ -18,6 +18,7 @@
       <div class="card-header"><h2 class="h6 mb-0" id="d-h">Decision record</h2></div>
       <dl class="card-body row small mb-0">
         <dt class="col-sm-4">Source</dt><dd class="col-sm-8">{% if e.finding_id %}<a href="{% url 'threat_exposure:finding_detail' org.pk e.finding_id %}">Finding: {{ e.finding.title }}</a> <span class="text-muted">({{ finding_status }})</span>{% elif e.control_assessment_id %}Control: {{ e.control_assessment.control.title }} ({{ e.control_assessment.scope_key }}){% else %}Recorded by hand{% endif %}</dd>
+        {% if e.external_service_id %}<dt class="col-sm-4">External service</dt><dd class="col-sm-8"><a href="{% url 'threat_exposure:service_detail' org.pk e.external_service_id %}">{{ e.external_service.name }}</a></dd>{% endif %}
         <dt class="col-sm-4">Decision requested</dt><dd class="col-sm-8">{{ e.get_requested_decision_display|default:"—" }}</dd>
         {% if e.decision == 'transferred' or e.requested_decision == 'transferred' %}<dt class="col-sm-4">Transferred to</dt><dd class="col-sm-8">{{ e.transferred_to|default:"—" }}</dd>{% endif %}
         <dt class="col-sm-4">Justification</dt><dd class="col-sm-8">{{ e.justification|default:"—"|linebreaksbr }}</dd>

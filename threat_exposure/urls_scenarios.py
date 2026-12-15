@@ -14,4 +14,5 @@ urlpatterns = [
     path('<int:org_id>/planner/plans/<int:pk>/', p.plan_detail, name='plan_detail'),
     path('<int:org_id>/planner/plans/<int:pk>/convert/', p.plan_convert, name='plan_convert'),
     path('<int:org_id>/planner/plans/<int:pk>/status/', p.plan_status, name='plan_status'),
+    path('<int:org_id>/planner/plans/<int:pk>/dependencies/', p.plan_dependency, name='plan_dependency'),
 ]

@@ -29,6 +29,8 @@
           <dt class="col-sm-4">Ransomware</dt><dd class="col-sm-8">{{ t.get_kev_ransomware_display|default:"Not stated" }}</dd>
           <dt class="col-sm-4">CVSS</dt><dd class="col-sm-8">{{ t.cvss_score|default:"—" }} {{ t.cvss_version }} <span class="ti-meta">{{ t.cvss_vector }}</span></dd>
           <dt class="col-sm-4">EPSS</dt><dd class="col-sm-8">{% if t.epss_probability is not None %}{% widthratio t.epss_probability 1 100 %}% probability{% if t.epss_date %} ({{ t.epss_date|date:"Y-m-d" }}){% endif %}{% else %}—{% endif %}</dd>
+          {% if t.ssvc_automatable or t.ssvc_technical_impact %}<dt class="col-sm-4">SSVC</dt><dd class="col-sm-8">Automatable: {{ t.get_ssvc_automatable_display|default:"not stated" }} · technical impact: {{ t.get_ssvc_technical_impact_display|default:"not stated" }}</dd>{% endif %}
+          {% if t.cwe_ids %}<dt class="col-sm-4">Weakness (CWE)</dt><dd class="col-sm-8">{{ t.cwe_ids|join:", " }}</dd>{% endif %}
           <dt class="col-sm-4">Fix available</dt><dd class="col-sm-8">{% if t.patch_available is None %}Not known{% elif t.patch_available %}Yes{% else %}No{% endif %}</dd>
           {% if t.aliases %}<dt class="col-sm-4">Also known as</dt><dd class="col-sm-8">{{ t.aliases|join:", "|truncatechars:300 }}</dd>{% endif %}
           {% if t.industries %}<dt class="col-sm-4">Industries</dt><dd class="col-sm-8">{{ t.industries|join:", " }}</dd>{% endif %}
@@ -130,5 +132,6 @@
   {% if not advisories and not linked %}<tr><td colspan="5" class="text-muted">No source advisory.</td></tr>{% endif %}</tbody>
 </table></div></div>
 {% endif %}
+{% if nvd_notice %}<p class="small text-muted mt-3">{{ nvd_notice }}</p>{% endif %}
 </div>
 {% endblock %}

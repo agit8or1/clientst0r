@@ -121,6 +121,33 @@ def cves_in(*values):
     return out[:200]
 
 
+CWE_ID_RE = re.compile(r'^CWE-\d{1,5}$', re.I)
+MAX_CWES = 20
+
+
+def cwe_list(values, limit=MAX_CWES):
+    """Valid CWE ids ("CWE-79") from untrusted strings, deduplicated, in
+    order; placeholders such as NVD-CWE-noinfo / NVD-CWE-Other are dropped."""
+    out = []
+    for v in values or ():
+        t = str(v or '').strip().upper()
+        if CWE_ID_RE.match(t) and t not in out:
+            out.append(t)
+            if len(out) >= limit:
+                break
+    return out
+
+
+def cve5_cwes(container):
+    """CWE ids of a CVE JSON 5 container (cna or adp): problemTypes[].descriptions[].cweId."""
+    vals = []
+    for pt in as_list(as_dict(container).get('problemTypes'), 50):
+        for d in as_list(as_dict(pt).get('descriptions'), 50):
+            d = as_dict(d)
+            vals.append(d.get('cweId') or (d.get('description') if d.get('type') == 'CWE' else ''))
+    return cwe_list(vals)
+
+
 def http_urls(values, limit=50):
     out = []
     for v in values:

@@ -31,6 +31,31 @@ class PlanItem:
     labor_hours: Optional[float] = None
     one_time_cost: Optional[float] = None
     monthly_cost: Optional[float] = None
+    depends_on: tuple = ()          # item ids this remediation waits for (recorded by a technician)
+
+
+def dependency_order(ids, deps):
+    """Order `ids` so every item comes after the items it waits for, keeping
+    the given order (the priority) wherever the dependencies allow.
+
+    `deps` maps an item id to the ids it waits for; ids outside `ids` are
+    ignored here (they are reported as missing prerequisites by plan()).
+    Returns (order, cyclic): items caught in a dependency cycle cannot be
+    ordered and are appended in priority order, listed in `cyclic`."""
+    ids = list(dict.fromkeys(ids))
+    present = set(ids)
+    pos = {i: n for n, i in enumerate(ids)}
+    waits = {i: {d for d in (deps.get(i) or ()) if d in present and d != i} for i in ids}
+    order, done = [], set()
+    while True:
+        ready = [i for i in ids if i not in done and waits[i] <= done]
+        if not ready:
+            break
+        nxt = min(ready, key=pos.__getitem__)
+        order.append(nxt)
+        done.add(nxt)
+    cyclic = [i for i in ids if i not in done]
+    return order + cyclic, cyclic
 
 
 def apply_items(inputs: AssessmentInputs, items):
@@ -97,7 +122,9 @@ def plan(inputs: AssessmentInputs, items, model: ScoringModel = DEFAULT_MODEL, *
 
     current / projected (engine score estimate, band, insufficient), reduction, direction, per-category and
     per-scenario changes, remaining critical overrides and critical findings, per-item solo reduction and effort,
-    the recommended order (critical conditions first, then risk reduction per hour of effort) and cost totals.
+    the recommended order (critical conditions first, then risk reduction per hour of effort, never before a
+    remediation an item waits for), the projected risk after each step of that order, dependencies (cycles and
+    prerequisites outside the plan reported) and cost totals.
     """
     items = list(items)
     base = replace(inputs, adjustment=None)
@@ -144,7 +171,28 @@ def plan(inputs: AssessmentInputs, items, model: ScoringModel = DEFAULT_MODEL, *
     def order_key(r):
         return (not r['resolves_override'], r['reduction_per_hour'] is None, -(r['reduction_per_hour'] or 0),
                 -(r['solo_reduction'] or 0), r['label'], r['id'])
-    order = [r['id'] for r in sorted((r for r in rows if r['matched']), key=order_key)]
+    priority = [r['id'] for r in sorted((r for r in rows if r['matched']), key=order_key)]
+    # Dependencies (recorded by a technician): an item never comes before what it waits for. A prerequisite
+    # that is not part of the plan is reported, never silently assumed done.
+    in_plan = {it.item_id for it in items}
+    deps = {it.item_id: tuple(d for d in (it.depends_on or ()) if d != it.item_id) for it in items}
+    order, cyclic = dependency_order(priority, deps)
+    missing = {i: [d for d in ds if d not in in_plan] for i, ds in deps.items()}
+    for r in rows:
+        r['depends_on'] = [d for d in deps.get(r['id'], ()) if d in in_plan]
+        r['missing_prerequisites'] = missing.get(r['id']) or []
+        r['in_cycle'] = r['id'] in cyclic
+    # The projected risk after each step of the order: one engine run per step (bounded like the solo runs).
+    steps = []
+    if len(order) <= max_solo:
+        by_id = {it.item_id: it for it in items}
+        done = []
+        for iid in order:
+            done.append(by_id[iid])
+            step_inputs, _a, _u = apply_items(base, done)
+            res = compute(step_inputs, model, explain=False)
+            steps.append({'id': iid, 'score': _score(res), 'band': res.technical_band,
+                          'exact': round(res.residual_exact, 2)})
     monthly = _sum(r['monthly_cost'] for r in rows)
     return {
         'direction': 'higher score = higher risk',
@@ -162,6 +210,8 @@ def plan(inputs: AssessmentInputs, items, model: ScoringModel = DEFAULT_MODEL, *
                                  'remediation': o.remediation} for o in projected.overrides],
         'remaining_critical_findings': list(_critical_findings(projected)),
         'items': rows, 'order': order, 'applied': list(applied), 'unmatched': list(unmatched),
+        'dependencies': {i: list(d) for i, d in deps.items() if d}, 'dependency_cycles': list(cyclic),
+        'steps': steps,
         'totals': {'labor_hours': _sum(r['labor_hours'] for r in rows),
                    'one_time_cost': _sum(r['one_time_cost'] for r in rows), 'monthly_cost': monthly,
                    'annual_cost': round(monthly * 12, 2) if monthly is not None else None,
@@ -170,4 +220,4 @@ def plan(inputs: AssessmentInputs, items, model: ScoringModel = DEFAULT_MODEL, *
     }
 
 
-__all__ = ['PlanItem', 'apply_items', 'plan', 'MAX_SOLO_PROJECTIONS']
+__all__ = ['PlanItem', 'apply_items', 'dependency_order', 'plan', 'MAX_SOLO_PROJECTIONS']

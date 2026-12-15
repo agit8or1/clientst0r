@@ -233,6 +233,7 @@ class TaxiiConnector(FeedConnector):
     key = 'taxii'
     label = 'TAXII 2.1 collection'
     kinds = ('taxii', 'custom')
+    custom_ok = True   # 119.8: offered by the "Add a source" form (119.6)
     supplies = ('advisory',)
     default_interval_minutes = 60
     max_pages = MAX_PAGES

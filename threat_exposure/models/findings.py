@@ -156,6 +156,10 @@ class RiskException(CustomerScoped):
     # approver (threat_accept_risk) must be someone else.
     control_assessment = models.ForeignKey('threat_exposure.ControlAssessment', on_delete=models.SET_NULL,
                                            null=True, blank=True, related_name='risk_requests')
+    # 118.5: the external service the decision is about (filled from the finding or control when it has
+    # one, or chosen by hand), so a service page lists its decisions directly.
+    external_service = models.ForeignKey('threat_exposure.ExternalService', on_delete=models.SET_NULL, null=True,
+                                         blank=True, related_name='risk_exceptions')
     requested_decision = models.CharField(max_length=20, choices=vocab.DECISION_STATUSES, blank=True)
     justification = models.TextField(blank=True)
     business_owner = models.CharField(max_length=200, blank=True,
@@ -234,7 +238,8 @@ class RiskException(CustomerScoped):
             raise ValidationError(errors)
         self.check_same_customer(finding=self.finding, legacy_security_exception=self.legacy_security_exception,
                                  customer_representative=self.customer_representative,
-                                 control_assessment=self.control_assessment)
+                                 control_assessment=self.control_assessment,
+                                 external_service=self.external_service)
 
     def delete(self, *args, **kwargs):
         raise ValidationError('Risk exceptions are kept as history: revoke instead of deleting.')

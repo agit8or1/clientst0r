@@ -35,6 +35,7 @@ from core import safe_http
 
 from .. import http
 from ..sources.connector import FeedConnector, Page
+from .advisory_parse import cve5_cwes
 from .base import FeedRecord
 from .kev import _cve
 
@@ -157,6 +158,9 @@ def normalize_record(doc):
         'references': [r.get('url') for r in cna.get('references') or () if isinstance(r, dict) and r.get('url')],
         'affected': [] if rejected else _affected(cna),
     }
+    cwes = cve5_cwes(cna)
+    if cwes:
+        payload['cwe_ids'] = cwes
     return FeedRecord('advisory', cve_id, payload, RECORD_URL + cve_id)
 
 

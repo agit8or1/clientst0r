@@ -15,6 +15,21 @@ def _for_area(area, proposals):
     return [p for p in proposals if cats.get(p.control_key) in area.categories]
 
 
+def _refresh_service_hosts(org, user, request=None):
+    """118.5: carry the refreshed host protection ladders onto the external
+    services those hosts run (the service's "Endpoint protection on the host"
+    safeguard; never over a person's answer)."""
+    from .. import prefill
+    from ..models import ExternalService
+    written = []
+    for svc in ExternalService.objects.filter(organization=org, is_archived=False,
+                                              assets__isnull=False).distinct().prefetch_related('assets'):
+        if prefill.host_protection_answer(svc) is None:
+            continue
+        written += [k for k in prefill.prefill_service(svc, user, request) if k == prefill.HOST_PROTECTION_KEY]
+    return written
+
+
 def run(area_slug, org, user, request=None, now=None):
     """Returns a summary dict for the message shown after a refresh."""
     area = capture.get_area(area_slug)
@@ -25,7 +40,8 @@ def run(area_slug, org, user, request=None, now=None):
         adapter = prefill_identity.ADAPTER
     elif area.slug == 'endpoint':
         refreshed = prefill_endpoint.refresh_states(org, user, now, request=request)
-        extra = refreshed[2]
+        extra = dict(refreshed[2])
+        extra['services'] = len(_refresh_service_hosts(org, user, request))
         props, _s = prefill_endpoint.proposals(org, now, refreshed=refreshed)
         adapter = prefill_endpoint.ADAPTER
     elif area.slug == 'email':

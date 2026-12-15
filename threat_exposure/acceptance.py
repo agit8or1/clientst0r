@@ -154,7 +154,8 @@ def request(user, org, data, *, finding=None, control_assessment=None, http_requ
     justification, compensating_controls, expires_on (required),
     next_review_on, business_owner, customer_representative(_name),
     transferred_to, identified_risk, business_impact, recommended_remediation,
-    estimated_cost, affected_assets, supporting_documents, correspondence."""
+    estimated_cost, affected_assets, supporting_documents, correspondence,
+    external_service (else taken from the finding or control)."""
     from .models import RiskException
     if not enabled():
         raise AcceptanceUnavailable('Risk acceptance is turned off in the module settings.')
@@ -197,8 +198,16 @@ def request(user, org, data, *, finding=None, control_assessment=None, http_requ
     if not title:
         raise ValidationError('Describe the identified risk.')
     rep = data.get('customer_representative')
+    service = data.get('external_service')
+    if service is None:
+        service = ((finding.external_service if finding is not None and finding.external_service_id else None)
+                   or (control_assessment.external_service if control_assessment is not None
+                       and control_assessment.external_service_id else None))
+    if service is not None and service.organization_id != org.pk:
+        raise ValidationError('This service belongs to another customer.')
     exc = RiskException(
-        organization=org, finding=finding, control_assessment=control_assessment, identified_risk=title,
+        organization=org, finding=finding, control_assessment=control_assessment, external_service=service,
+        identified_risk=title,
         requested_decision=decision, decision='pending_approval', justification=justification,
         business_impact=_clean_text(data.get('business_impact')) or (finding.business_impact if finding else ''),
         recommended_remediation=(_clean_text(data.get('recommended_remediation'))
@@ -230,6 +239,7 @@ def request(user, org, data, *, finding=None, control_assessment=None, http_requ
                      f'{expires_on}: {title}', event='threat_exception_requested', request=http_request,
                      extra={'finding_id': finding.pk if finding else None,
                             'control_assessment_id': control_assessment.pk if control_assessment else None,
+                            'external_service_id': service.pk if service else None,
                             'requested_decision': decision, 'expires_on': str(expires_on)})
     return exc
 
@@ -779,3 +789,11 @@ def register_counts(qs, today=None):
 
 def finding_status_label(status):
     return dict(vocab.FINDING_STATUSES).get(status, status)
+
+
+def q_for_service(svc):
+    """118.5: the decisions about one external service: recorded on it, or on one of its findings or
+    safeguards."""
+    from django.db.models import Q
+    return (Q(external_service=svc) | Q(finding__external_service=svc)
+            | Q(control_assessment__external_service=svc))

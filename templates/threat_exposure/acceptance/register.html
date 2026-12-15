@@ -21,6 +21,7 @@
 </div>
 
 <form method="get" class="card card-body mb-3 small" aria-label="Filter the decisions">
+  {% if filters.service %}<input type="hidden" name="service" value="{{ filters.service.pk }}"><p class="mb-2">Decisions about the external service <a href="{% url 'threat_exposure:service_detail' org.pk filters.service.pk %}">{{ filters.service.name }}</a> · <a href="{% url 'threat_exposure:acceptance_register' org.pk %}">all decisions</a></p>{% endif %}
   <div class="row g-2 align-items-end">
     <div class="col-12 col-md-3"><label class="form-label mb-0" for="a-q">Search</label><input class="form-control form-control-sm" id="a-q" name="q" value="{{ filters.q }}"></div>
     <div class="col-6 col-md-2"><label class="form-label mb-0" for="a-group">Decision</label><select class="form-select form-select-sm" id="a-group" name="group">{% for k, l in groups %}<option value="{{ k }}"{% if filters.group == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
