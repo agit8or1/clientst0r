@@ -99,6 +99,11 @@ class Command(BaseCommand):
             # Create backup metadata
             self._create_metadata(temp_dir, timestamp)
 
+            # Integrity manifest (SHA-256 of every file + HMAC under a key
+            # derived from APP_MASTER_KEY): restore refuses a changed archive.
+            from core.backup_integrity import write as write_manifest
+            write_manifest(temp_dir)
+
             # Create tarball
             self.stdout.write('Creating backup archive...')
             if options['compress']:

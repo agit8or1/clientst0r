@@ -60,9 +60,15 @@ class _Base(_RootKeyMixin):
                                                  fingerprints=f.fingerprints(), by_label='test')
 
     # --- fixtures -------------------------------------------------------
-    def make_backup(self):
+    def make_backup(self, restore_tested=True):
         p = self.backups / 'clientst0r_backup_20261215_010000.tar.gz.enc'
         p.write_bytes(b'not a real backup, but a real file')
+        if restore_tested:
+            # The preflight needs a passing restore test of this file. The real
+            # restore test (a real backup restored into a temporary database) is
+            # exercised in vault.tests_restore_test; here only its record.
+            VaultMigrationRun.objects.create(stage='restore_test', ok=True, by_label='test',
+                                             backup={'kind': 'file', 'name': p.name, 'sha256': mt._sha256(p)})
         return p
 
     def legacy_data(self, n=3):
@@ -204,6 +210,10 @@ class RefusalTests(_Base, TestCase):
         old = self.make_backup()
         os.utime(old, (1_000_000_000, 1_000_000_000))
         self.assertFalse(mt.preflight(label='test').ok)
+        self.make_backup(restore_tested=False).write_bytes(b'another backup, never restore-tested')
+        run = mt.preflight(label='test')
+        self.assertFalse(run.ok)
+        self.assertTrue(any('restore test' in p for p in run.report['problems']))
         self.make_backup()
         VaultRecoveryVerification.objects.all().delete()
         run = mt.preflight(label='test')
@@ -274,7 +284,7 @@ class MigrationTests(_Base, TestCase):
         ver = mt.verify(label='test')
         self.assertTrue(ver.ok)
         self.assertTrue(ver.report['complete'])
-        self.assertEqual(mt.next_step()[0], 'done')
+        self.assertEqual(mt.next_step()[0], 'finalize')
         # new writes now use the root key too
         t = AuditShipTarget.objects.create(name='after', kind='https', url='https://a.example/', token='after-token')
         self.assertTrue(self.raw_ship(t).startswith('enc3$'))
@@ -622,7 +632,7 @@ class ViewTests(_Base, TestCase):
         self.make_backup()
         c = self.login(self.admin)
         c.post(self.url, {'action': 'preflight'})
-        self.assertFalse(VaultMigrationRun.objects.exists())   # identity not confirmed
+        self.assertFalse(VaultMigrationRun.objects.filter(stage='preflight').exists())   # identity not confirmed
         c.post(self.url, {'action': 'preflight', 'confirm_password': 'mig-admin-pw'})
         self.assertTrue(VaultMigrationRun.objects.get(stage='preflight').ok)
         c.post(self.url, {'action': 'dry_run'})

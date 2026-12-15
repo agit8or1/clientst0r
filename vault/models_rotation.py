@@ -149,6 +149,8 @@ MIGRATION_STAGES = [
     ('verify', 'Verification'),
     ('rollback', 'Rollback'),
     ('writes', 'Write switch'),
+    ('restore_test', 'Backup restore test'),
+    ('finalize', 'Finalize'),
 ]
 
 

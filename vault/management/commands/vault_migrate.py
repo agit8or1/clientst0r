@@ -1,6 +1,13 @@
 """manage.py vault_migrate — move vault entries and integration secrets onto the vault root key
 (roadmap 151.18 / 151.21, docs/vault_security/ARCHITECTURE.md §14, vault/migration_tools.py).
 
+    restore-test --backup FILE [--kit KIT] [--backup-key-file F] [--live-key]
+                                            restore the backup into a temporary database + temporary key directory
+                                            and read every vault value back (the preflight needs a passing one);
+                                            --kit opens the root key from the recovery kit (passphrase prompted or
+                                            VAULT_KIT_PASSPHRASE), otherwise a copy of this server's key file is used
+    finalize --yes | unfinalize --yes       after a passing complete verification: refuse legacy-format values on
+                                            read (reversible; nothing is deleted)
     status [--json]                         counts, write switches, latest runs, jobs, next step
     preflight [--backup FILE]               root key + recovery kit + fresh backup + readability; records the result
     dry-run [--run-seconds N]               dry-run jobs for every customer / column (nothing written); with
@@ -67,6 +74,14 @@ class Command(BaseCommand):
             if name == 'cancel':
                 p.add_argument('--yes', action='store_true', help='Confirm (required)')
         sub.add_parser('verify', help='Read every converted value back')
+        p = sub.add_parser('restore-test', help='Restore a backup into a temporary database and read every vault '
+                                                'value back with the restored keys')
+        p.add_argument('--backup', required=True, help='manage.py backup archive or off-host archive')
+        p.add_argument('--kit', help='Recovery kit file: the root key comes from it (the disaster path)')
+        p.add_argument('--backup-key-file', help='File holding the off-host backup key (csbk1_...)')
+        for name in ('finalize', 'unfinalize'):
+            p = sub.add_parser(name)
+            p.add_argument('--yes', action='store_true', help='Confirm (required)')
 
     def handle(self, *args, **opts):
         self.label = f'console:{_os_user()}'
@@ -133,6 +148,54 @@ class Command(BaseCommand):
             self.stdout.write(f'  unreadable entry {item["ref"]}: {item["error"]}')
         for item in (un.get('fields') or [])[:50]:
             self.stdout.write(f'  unreadable secret {item["ref"]}: {item["error"]}')
+
+    def _restore_test(self, opts):
+        from vault import restore_check as rt
+        passphrase = None
+        if opts.get('kit'):
+            passphrase = os.environ.get('VAULT_KIT_PASSPHRASE') or getpass.getpass('Recovery kit passphrase: ')
+        key_text = None
+        if opts.get('backup_key_file'):
+            try:
+                with open(opts['backup_key_file'], encoding='utf-8') as fh:
+                    key_text = fh.read().strip()
+            except OSError:
+                raise CommandError('the backup key file cannot be read') from None
+        try:
+            ok, report, desc, run = rt.restore_test(opts['backup'], kit_path=opts.get('kit'), passphrase=passphrase,
+                                                    backup_key_text=key_text, label=self.label)
+        except rt.RestoreTestError as e:
+            raise CommandError(f'restore test refused: {e}') from None
+        self.stdout.write(f'Backup: {desc["name"]} {desc["size"]} bytes sha256 {desc["sha256"]}')
+        if report.get('integrity'):
+            self.stdout.write(f'Integrity: {report["integrity"]}')
+        self.stdout.write(f'Root key from: {report.get("key_source") or "-"}')
+        check = report.get('check') or {}
+        if check:
+            r, f, k = check['records'], check['fields'], check['customer_keys']
+            self.stdout.write(f'Vault entries read back: {r["checked"]} ({r["legacy"]} legacy, {r["v3"]} envelope), '
+                              f'{r["failed_count"]} failed; customer keys: {k["checked"]}, {k["failed_count"]} '
+                              f'failed; integration secrets: {f["checked"]} ({f["enc2"]} enc2$, {f["enc3"]} enc3$), '
+                              f'{f["failed_count"]} failed; migrations applied to the copy: '
+                              f'{check.get("migrations_applied", 0)}')
+            for item in (r['failed'] + k['failed'] + f['failed'])[:50]:
+                self.stdout.write(f'  {item["ref"]}: {item["error"]}')
+        for p in report.get('problems', []):
+            self.stdout.write(self.style.ERROR(f'  ! {p}'))
+        if not ok:
+            raise CommandError(f'restore test #{run.pk} failed')
+        self.stdout.write(self.style.SUCCESS(f'Restore test #{run.pk} passed; the temporary copy was removed.'))
+
+    def _finalize(self, opts):
+        self._need_yes(opts, 'finalizing (legacy reads off)')
+        run = mt.finalize(label=self.label)
+        self.stdout.write(self.style.SUCCESS(f'Finalized (#{run.pk}): {run.detail}. Reverse with: '
+                                             f'manage.py vault_migrate unfinalize --yes'))
+
+    def _unfinalize(self, opts):
+        self._need_yes(opts, 'reversing the finalize step (legacy reads on)')
+        run = mt.unfinalize(label=self.label)
+        self.stdout.write(self.style.SUCCESS(f'Finalize reversed (#{run.pk}): {run.detail}.'))
 
     def _preflight(self, opts):
         run = mt.preflight(backup_path=opts.get('backup'), label=self.label)

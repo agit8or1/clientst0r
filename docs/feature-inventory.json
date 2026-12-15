@@ -24772,13 +24772,14 @@
     "accounts/passkey_views.py",
     "vault/policy.py",
     "vault/policy_state.py",
-    "vault/classification.py"
+    "vault/classification.py",
+    "docs/vault_security/RECOVERY.md"
    ],
-   "implementation_note": "substantial v3.17.902 — HardwareKeySettings mode (default disabled), ApprovedAuthenticator (AAGUID + PEM roots), HardwareKeyRequirement (user/role/customer/classification/credential), HardwareKeyExemption (two administrators, <=24 h), PasskeyCredential attestation/hardware/revocation fields; packed x5c and fido-u2f attestation verified with cryptography; security-key enrolment, step-up stamping and decide() hardware factor re-checked on use; lockout preview and all-administrators refusal; admin and user pages. FIDO MDS BLOB import not built (roots are pasted PEM).",
+   "implementation_note": "substantial v3.17.902 — HardwareKeySettings mode (default disabled), ApprovedAuthenticator (AAGUID + PEM roots), HardwareKeyRequirement (user/role/customer/classification/credential), HardwareKeyExemption (two administrators, <=24 h), PasskeyCredential attestation/hardware/revocation fields; packed x5c and fido-u2f attestation verified with cryptography; security-key enrolment, step-up stamping and decide() hardware factor re-checked on use; lockout preview and all-administrators refusal; admin and user pages. FIDO MDS BLOB import not built (roots are pasted PEM). Audit 2026-12-15 (v3.17.906): view-level ceremony tests with a software authenticator (enrolment; step-up with wrong origin / RP ID / cross-origin / expired challenge / replayed assertion / counter regression / revoked key refused; ordinary passkey never satisfies a hardware rule; lost-key exemption); lost-key procedure in RECOVERY.md.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Physical YubiKey/FIDO2 USB and NFC enrolment, platform-authenticator attestation and the browser ceremony are untested (no keys in this environment); FIDO Metadata Service BLOB import not built; tpm/android-key/apple attestation formats recorded but not verified.",
-   "reviewed": "2026-12-14 v3.17.902",
+   "reviewed": "2026-12-15 v3.17.906",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_hardware_keys.py::AttestationVerifierTests",
@@ -24787,7 +24788,9 @@
     "accounts/tests_hardware_keys.py::LockoutPreviewTests",
     "accounts/tests_hardware_keys.py::SecurityKeyPageTests",
     "accounts/tests_hardware_keys.py::SecurityKeyAdminPageTests",
-    "accounts/tests_hardware_keys.py::StandaloneDefaultsTests"
+    "accounts/tests_hardware_keys.py::StandaloneDefaultsTests",
+    "accounts/tests_webauthn_ceremony.py::SecurityKeyEnrolmentCeremonyTests",
+    "accounts/tests_webauthn_ceremony.py::HardwareStepUpCeremonyTests"
    ],
    "testing": "automated",
    "title": "Optional hardware security keys"
@@ -24809,11 +24812,11 @@
     "templates/vault/access/review.html",
     "templates/vault/access/offboarding.html"
    ],
-   "implementation_note": "substantial v3.17.902 — bound single-use claim (conditional UPDATE), two-person decisions, no self-approval (single-admin fallback only), window approvals, grants, exclusive checkout, break-glass policy + incident, sweep task, access review, offboarding checklist and revocation; legacy approvals bound conservatively at upgrade.",
+   "implementation_note": "substantial v3.17.902 — bound single-use claim (conditional UPDATE), two-person decisions, no self-approval (single-admin fallback only), window approvals, grants, exclusive checkout, break-glass policy + incident, sweep task, access review, offboarding checklist and revocation; legacy approvals bound conservatively at upgrade. Audit 2026-12-15 (v3.17.906): approver rules enforced inside decide_request and create_grant too (approve permission at the customer, no self-approval, an approver with the requester's e-mail address counts as the requester).",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Host-proof recipient revocation and wrapped-key sharing arrive with 151.19; MySQL row locking of two-person decisions not exercised here.",
-   "reviewed": "2026-12-14 v3.17.899",
+   "readiness_gap": "Host-proof recipient revocation and wrapped-key sharing arrive with 151.19; MySQL row locking of two-person decisions not exercised here. A requester's second account with a different e-mail address cannot be detected (documented).",
+   "reviewed": "2026-12-15 v3.17.906",
    "scope": "current",
    "test_evidence": [
     "vault/tests_approvals.py::BindingTests",
@@ -24823,7 +24826,10 @@
     "vault/tests_approvals.py::BreakGlassTests",
     "vault/tests_approvals.py::OffboardingAndReviewTests",
     "vault/tests_approvals.py::LegacyBindingMigrationTests",
-    "vault/tests_approvals.py::ConcurrentConsumptionTests"
+    "vault/tests_approvals.py::ConcurrentConsumptionTests",
+    "vault/tests_approvals_independence.py::ApproverIndependenceTests",
+    "vault/tests_approvals_independence.py::ImmediateRevocationTests",
+    "vault/tests_approvals_independence.py::BreakGlassLimitTests"
    ],
    "testing": "automated",
    "title": "Approvals, grants, checkout and offboarding"
@@ -24974,13 +24980,24 @@
     "templates/vault/security/migration.html",
     "vault/models_rotation.py",
     "vault/migrations/0032_migration_tooling.py",
-    "vault/crypto/jobs.py"
+    "vault/crypto/jobs.py",
+    "vault/restore_check.py",
+    "vault/management/commands/vault_restore_check.py",
+    "config/settings_restore_check.py",
+    "core/backup_integrity.py",
+    "core/management/commands/backup.py",
+    "core/management/commands/restore.py",
+    "vault/migrations/0033_s3_restore_test_finalize.py",
+    "vault/crypto/keys.py",
+    "vault/crypto/envelope.py",
+    "vault/secret_fields.py",
+    "docs/vault_security/RECOVERY.md"
    ],
-   "implementation_note": "Administrator-started steps (vault_migrate + Vault -> Vault Migration with vault_security_admin, step-up and typed confirmation, every step audited and recorded as VaultMigrationRun): preflight (key store ready/recorded, verified kit covering current keys, backup file or off-host backup from the last 24 h referenced by name/size/time/SHA-256, format counts, unreadable values by ref + error class), mandatory dry run through dry-run jobs (writes nothing), the switch for v3 writes of new entries and integration secrets (refused before a passing preflight and dry run), legacy_to_v3 / fields_to_v3 jobs with batches, read-back verification, pause/resume/cancel, conflict retry; verify; rollback restoring kept legacy copies of unchanged entries and listing the rest (they stay readable), enc3 -> enc2 for integration secrets. Nothing migrates on upgrade or on its own.",
+   "implementation_note": "Administrator-started steps (vault_migrate + Vault -> Vault Migration with vault_security_admin, step-up and typed confirmation, every step audited and recorded as VaultMigrationRun): preflight (key store ready/recorded, verified kit covering current keys, backup file or off-host backup from the last 24 h referenced by name/size/time/SHA-256, format counts, unreadable values by ref + error class), mandatory dry run through dry-run jobs (writes nothing), the switch for v3 writes of new entries and integration secrets (refused before a passing preflight and dry run), legacy_to_v3 / fields_to_v3 jobs with batches, read-back verification, pause/resume/cancel, conflict retry; verify; rollback restoring kept legacy copies of unchanged entries and listing the rest (they stay readable), enc3 -> enc2 for integration secrets. Nothing migrates on upgrade or on its own. v3.17.906 (audit 2026-12-15 §9): backup restore test (archive authenticated, database restored into a temporary directory, root key from the recovery kit or a key-file copy in a temporary key directory, every customer key and every legacy / v3 / enc2$ / enc3$ value read back in a separate process; recorded, audited, required by the preflight); backup integrity manifest checked by restore; finalize / unfinalize (legacy reads off after a complete verification, reversible, typed confirmation + step-up, audited; rollback refused while finalized).",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "The backup is referenced, not restored into a temporary database to test it; the finalize step that turns off legacy reads is not built; not run on MySQL.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "MySQL/MariaDB dumps are not restored by the restore test (needs a scratch database server); purge of the kept legacy copies after finalize not built; not run on MySQL.",
+   "reviewed": "2026-12-15 v3.17.906",
    "scope": "current",
    "test_evidence": [
     "vault/tests_migration_tools.py::NothingWithoutStartTests",
@@ -24989,7 +25006,13 @@
     "vault/tests_migration_tools.py::RollbackTests",
     "vault/tests_migration_tools.py::ConcurrencyTests",
     "vault/tests_migration_tools.py::CommandTests",
-    "vault/tests_migration_tools.py::ViewTests"
+    "vault/tests_migration_tools.py::ViewTests",
+    "vault/tests_backup_recovery.py::RestoreIntoCleanDatabaseTests",
+    "vault/tests_backup_recovery.py::RecoveryAfterMigrationAndRotationTests",
+    "vault/tests_backup_recovery.py::BackupTamperTests",
+    "vault/tests_backup_recovery.py::ManifestUnitTests",
+    "vault/tests_backup_recovery.py::FinalizeTests",
+    "vault/tests_backup_recovery.py::RestoreCheckGuardTests"
    ],
    "testing": "automated",
    "title": "Migration tooling"

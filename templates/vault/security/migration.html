@@ -25,7 +25,10 @@
 <div class="alert alert-warning" role="alert">The scheduler task <strong>Vault Key Rotation Jobs</strong> is {{ scheduler_state }}, so started dry runs and migrations do not advance on their own. Enable it, or run them from the console with <code>manage.py vault_migrate run-jobs</code>.</div>
 {% endif %}
 
-<div class="alert alert-secondary small" role="status"><strong>Next step:</strong> {{ st.next_step_detail }}.</div>
+<div class="alert alert-secondary small" role="status"><strong>Next step:</strong> {{ st.next_step_detail }}.
+    {% if st.finalize_problems and not st.legacy_reads_off %}<ul class="mb-0">{% for p in st.finalize_problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+</div>
+<p class="small text-muted">Before the preflight, test the backup: <code>manage.py vault_migrate restore-test --backup FILE --kit KIT</code> restores it into a temporary database with the root key opened from the recovery kit and reads every vault value back (console only; see the recovery guide).</p>
 
 <div class="row g-3 mb-3">
     <div class="col-md-6">
@@ -65,7 +68,7 @@
         <tbody>
         {% for stage, run in runs.items %}
             <tr>
-                <td>{% if stage == 'preflight' %}1. Preflight{% elif stage == 'dry_run' %}2. Dry run{% elif stage == 'run' %}3. Migration{% elif stage == 'verify' %}4. Verification{% elif stage == 'rollback' %}Rollback{% else %}Write switch{% endif %}</td>
+                <td>{% if stage == 'restore_test' %}0. Backup restore test{% elif stage == 'finalize' %}5. Finalize{% elif stage == 'preflight' %}1. Preflight{% elif stage == 'dry_run' %}2. Dry run{% elif stage == 'run' %}3. Migration{% elif stage == 'verify' %}4. Verification{% elif stage == 'rollback' %}Rollback{% else %}Write switch{% endif %}</td>
                 <td>{% if run %}#{{ run.pk }} {{ run.at|date:"Y-m-d H:i" }}{% if run.by_label %} by {{ run.by_label }}{% endif %}{% else %}<span class="text-muted">never</span>{% endif %}</td>
                 <td class="small">{% if run %}{% if run.ok is None %}<span class="ui-badge ui-badge--info">running</span>{% elif run.ok %}<span class="ui-badge ui-badge--done">passed</span>{% else %}<span class="ui-badge ui-badge--danger">failed</span>{% endif %} {{ run.detail }}
                     {% if run.report.problems %}<ul class="mb-0">{% for p in run.report.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
@@ -117,6 +120,8 @@
             <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-resume" value="resume"><label class="form-check-label" for="mig-resume">Resume paused jobs (or retry failed items)</label></div>
             <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-cancel" value="cancel"><label class="form-check-label" for="mig-cancel">Cancel unfinished jobs (converted items stay converted; type CANCEL)</label></div>
             <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-verify" value="verify" {% if st.next_step == 'verify' %}checked{% endif %}><label class="form-check-label" for="mig-verify">Verify: read every converted value back</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-fin" value="finalize" {% if st.next_step == 'finalize' %}checked{% endif %}><label class="form-check-label" for="mig-fin">Finalize: refuse legacy-format values from now on, after a passing complete verification (reversible; type FINALIZE)</label></div>
+            {% if st.legacy_reads_off %}<div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-unfin" value="unfinalize"><label class="form-check-label" for="mig-unfin">Reverse the finalize step: read legacy-format values again (type UNFINALIZE)</label></div>{% endif %}
             <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-rbd" value="rollback_dry_run"><label class="form-check-label" for="mig-rbd">Rollback report: what a rollback would restore, nothing changed</label></div>
             <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-rb" value="rollback"><label class="form-check-label" for="mig-rb">Roll back to the master key where nothing changed since (type ROLLBACK)</label></div>
         </fieldset>

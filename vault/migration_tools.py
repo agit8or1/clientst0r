@@ -26,8 +26,14 @@ Steps
                   or created since are listed and stay on v3 (still readable, nothing is lost); ``enc3$`` values are
                   re-sealed to ``enc2$`` with read-back.
 
-Not here yet (roadmap 151.18 remainder): restoring the backup into a temporary database to test it, and the
-``finalize`` step that would disable legacy reads install-wide.
+0. ``restore test`` (``vault.restore_check``, console: ``manage.py vault_migrate restore-test``): the backup is
+                  authenticated, restored into a temporary database with a temporary key directory (root key from the
+                  recovery kit or a copy of the key file) and every vault value is read back in a separate process.
+                  The preflight requires a passing restore test of the backup it relies on (last 24 hours).
+6. ``finalize``   after a passing, complete verification: legacy-format vault entries and ``enc2$`` values in the
+                  migrated columns are refused on read (``VaultCryptoState.legacy_reads_off``), so a restored old row
+                  or a substituted legacy ciphertext no longer opens. Reversible (``unfinalize``) while the kept legacy
+                  copies exist; nothing is deleted. Rollback is refused while finalized.
 
 Status functions for the Vault Security dashboard and setup wizard (151.20 / 151.22) -- read-only, no values:
     ``status()``            everything below in one dict (cheap enough for a page view)
@@ -349,9 +355,13 @@ def preflight(*, backup_path=None, user=None, label='', request=None):
         backup = backup_reference(backup_path)
     except MigrationRefused as e:
         problems.append(str(e))
+    tested = restore_test_for(backup) if backup else None
+    if backup and tested is None:
+        problems.append('no passing backup restore test of this backup in the last 24 hours (run: manage.py '
+                        'vault_migrate restore-test --backup FILE)')
     report = {'key_store': {'mode': st.get('mode'), 'active_kid': st.get('active_kid'),
                             'kit_current': bool(st.get('kit_current'))},
-              'counts': counts()}
+              'counts': counts(), 'restore_test_id': getattr(tested, 'pk', None)}
     if st.get('mode') == 'ready' and st.get('active_kid'):
         scan = scan_unreadable()
         report['unreadable'] = scan
@@ -676,6 +686,9 @@ def rollback(*, records=True, fields=True, dry_run=False, user=None, label='', r
     Password, PersonalVault = _models()[:2]
     v3 = _v3()
     who = _who(user, label)
+    if finalized():
+        _refuse('rollback', ['the migration is finalized (legacy reads are off); unfinalize it first'],
+                user=user, request=request, label=label)
     unfinished = [j for j in active_migration_jobs(dry_run=False)
                   if (j.kind == 'legacy_to_v3' and records) or (j.kind == 'fields_to_v3' and fields)]
     if unfinished:
@@ -764,6 +777,121 @@ def _rollback_check_only(model, pk):
 
 
 # ---------------------------------------------------------------------------
+# 0. backup restore test (vault.restore_check runs it; recorded here)
+# ---------------------------------------------------------------------------
+
+RESTORE_TEST_MAX_AGE = timedelta(hours=24)
+
+
+def record_restore_test(*, ok, backup, report, user=None, label='', request=None):
+    check = report.get('check') or {}
+    rec, fl, ck = check.get('records') or {}, check.get('fields') or {}, check.get('customer_keys') or {}
+    detail = (f'{"passed" if ok else "failed"}: {rec.get("checked", 0)} entr(ies), {fl.get("checked", 0)} '
+              f'secret(s), {ck.get("checked", 0)} customer key(s) read back from {backup.get("name", "")} '
+              f'(keys: {report.get("key_source") or "none"})')
+    if not ok and report.get('problems'):
+        detail = 'failed: ' + '; '.join(report['problems'])
+    with transaction.atomic():
+        run = _new_run('restore_test', user=user, label=label, ok=ok, backup=backup, report=report,
+                       finished_at=timezone.now(), detail=detail[:300])
+        _audit('vault_migration_restore_test', f'Vault backup restore test #{run.pk}: {detail}',
+               {'run_id': run.pk, 'ok': ok, 'backup': {k: backup.get(k) for k in ('name', 'size', 'made_at',
+                                                                                  'sha256')},
+                'key_source': report.get('key_source'), 'problems': report.get('problems', []),
+                'by': _who(user, label)}, user=user, request=request, success=ok)
+    return run
+
+
+def restore_test_for(backup, *, now=None):
+    """The passing restore test (last 24 hours) of the backup ``backup_reference``
+    returned: the same file (SHA-256) for a file backup; for an off-host backup,
+    a restore test of a downloaded archive made after that backup."""
+    now = now or timezone.now()
+    Run = _models()[4]
+    qs = Run.objects.filter(stage='restore_test', ok=True, at__gte=now - RESTORE_TEST_MAX_AGE).order_by('-at')
+    for run in qs[:50]:
+        b = run.backup or {}
+        if backup.get('kind') == 'file' and b.get('sha256') and b.get('sha256') == backup.get('sha256'):
+            return run
+        if backup.get('kind') == 'offhost' and b.get('made_at') and b['made_at'] >= backup.get('made_at', ''):
+            return run
+    return None
+
+
+# ---------------------------------------------------------------------------
+# 6. finalize (legacy reads off) and its reversal
+# ---------------------------------------------------------------------------
+
+FINALIZE_VERIFY_MAX_AGE = timedelta(hours=24)
+
+
+def finalized() -> bool:
+    from vault.models_keystore import VaultCryptoState
+    return bool(VaultCryptoState.objects.filter(pk=1).values_list('legacy_reads_off', flat=True).first())
+
+
+def finalize_problems():
+    """Reasons finalize is refused now (empty = allowed)."""
+    from vault.models_keystore import VaultCryptoState
+    from vault.crypto import jobs
+    problems, _st = jobs.key_store_problems()
+    state = VaultCryptoState.objects.filter(pk=1).first()
+    if state is None or not state.envelope_writes or not state.field_writes:
+        problems.append('new writes do not use the root key yet (run the migration first)')
+    if active_migration_jobs():
+        problems.append('migration jobs are unfinished')
+    c = counts()
+    if c['records']['legacy'] or c['fields']['enc2'] or c['fields']['enc3_old_kid'] or c['fields']['other']:
+        problems.append('values in a legacy format remain (run the migration and the verification)')
+    ver = latest_run('verify')
+    if ver is None or not ver.ok or not (ver.report or {}).get('complete'):
+        problems.append('no passing, complete verification (run the verification)')
+    elif timezone.now() - ver.at > FINALIZE_VERIFY_MAX_AGE:
+        problems.append('the last verification is older than 24 hours; run it again')
+    return list(dict.fromkeys(problems))
+
+
+def _set_legacy_reads_off(value, *, stage, user, label, request):
+    from vault.models_keystore import VaultCryptoState
+    from vault.crypto import keys
+    with transaction.atomic():
+        state = VaultCryptoState.load()
+        changed = state.legacy_reads_off != value
+        state.legacy_reads_off = value
+        state.save(update_fields=['legacy_reads_off', 'updated_at'])
+        detail = ('legacy reads switched off: legacy-format entries and enc2$ secrets in migrated columns are '
+                  'refused' if value else 'legacy reads switched back on')
+        run = _new_run(stage, user=user, label=label, ok=True, finished_at=timezone.now(),
+                       report={'legacy_reads_off': value, 'changed': changed,
+                               'legacy_copies_kept': _models()[3].objects.count()},
+                       detail=detail[:300])
+        _audit('vault_migration_finalize' if value else 'vault_migration_unfinalize',
+               f'Vault migration {"finalized" if value else "finalize reversed"} (#{run.pk}): {detail}',
+               {'run_id': run.pk, 'legacy_reads_off': value, 'by': _who(user, label)}, user=user, request=request)
+    keys.clear_legacy_reads_cache()
+    return run
+
+
+def finalize(*, user=None, label='', request=None):
+    """Switch legacy reads off install-wide after a passing, complete verification.
+    Administrator-started only (console ``--yes`` or the page with identity
+    confirmation and the typed word FINALIZE); audited. Deletes nothing: the kept
+    legacy copies stay, so ``unfinalize`` and then ``rollback`` remain possible.
+    Takes effect on every worker within keys.LEGACY_READS_CACHE_SECONDS."""
+    problems = finalize_problems()
+    if problems:
+        _refuse('finalize', problems, user=user, request=request, label=label)
+    return _set_legacy_reads_off(True, stage='finalize', user=user, label=label, request=request)
+
+
+def unfinalize(*, user=None, label='', request=None):
+    """Reverse finalize: legacy-format values are read again (audited)."""
+    if not finalized():
+        raise MigrationRefused('the migration is not finalized')
+    return _set_legacy_reads_off(False, stage='finalize', user=user, label=label, request=request)
+
+
+# ---------------------------------------------------------------------------
 # status for the dashboard and setup wizard
 # ---------------------------------------------------------------------------
 
@@ -778,7 +906,10 @@ def next_step():
         ver = latest_run('verify')
         if ver is None or not ver.ok or not (ver.report or {}).get('complete'):
             return 'verify', 'everything is converted; run the verification'
-        return 'done', 'every entry and integration secret uses the root key'
+        if not finalized():
+            return 'finalize', ('every entry and integration secret uses the root key; finalize to refuse '
+                                'legacy-format values from now on (reversible)')
+        return 'done', 'every entry and integration secret uses the root key; legacy reads are off'
     pre = latest_run('preflight')
     if pre is None or not pre.ok or timezone.now() - pre.at > PREFLIGHT_MAX_AGE:
         return 'preflight', 'run the preflight (root key, recovery kit, fresh backup, readability)'
@@ -796,14 +927,16 @@ def status():
     from vault.models_keystore import VaultCryptoState
     problems, st = jobs.key_store_problems()
     state = VaultCryptoState.objects.filter(pk=1).first()
-    runs = {stage: refresh_run(latest_run(stage)) for stage in ('preflight', 'dry_run', 'run', 'verify',
-                                                                'rollback', 'writes')}
+    runs = {stage: refresh_run(latest_run(stage)) for stage in ('restore_test', 'preflight', 'dry_run', 'run',
+                                                                'verify', 'finalize', 'rollback', 'writes')}
     step, why = next_step()
     return {
         'key_store': {'mode': st.get('mode'), 'active_kid': st.get('active_kid'),
                       'kit_current': bool(st.get('kit_current')), 'problems': problems},
         'envelope_writes': bool(state and state.envelope_writes),
         'field_writes': bool(state and state.field_writes),
+        'legacy_reads_off': bool(state and state.legacy_reads_off),
+        'finalize_problems': finalize_problems() if step in ('finalize', 'done') else [],
         'counts': counts(),
         'runs': runs,
         'active_jobs': active_migration_jobs(),

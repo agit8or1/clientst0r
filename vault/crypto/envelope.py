@@ -168,6 +168,12 @@ def open_field(record, purpose: str, value, *, legacy):
         report_downgrade(record, purpose)
         raise EncryptionDowngradeError(
             'Refused: a legacy-format value in a record that uses envelope encryption v3')
+    if keys.legacy_reads_refused():
+        # 151.18 finalize: every entry was converted and verified; a legacy
+        # value now is a restored old row or a substituted ciphertext.
+        report_downgrade(record, purpose)
+        raise EncryptionDowngradeError(
+            'Refused: legacy-format vault values are switched off (the vault migration was finalized)')
     return legacy(value)
 
 

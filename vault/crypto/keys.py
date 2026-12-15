@@ -127,6 +127,8 @@ def _active_root():
 def clear_caches():
     with _LOCK:
         _KEK_CACHE.clear()
+        _LEGACY_READS['value'] = None
+        _LEGACY_READS['until'] = 0.0
 
 
 def unwrap_customer_key(row) -> bytes:
@@ -273,6 +275,58 @@ def envelope_writes_enabled() -> bool:
     """One cheap query; database errors propagate (fail closed, never guess)."""
     from vault.models_keystore import VaultCryptoState
     return bool(VaultCryptoState.objects.filter(pk=1).values_list('envelope_writes', flat=True).first())
+
+
+LEGACY_READS_CACHE_SECONDS = 30
+_LEGACY_READS = {'value': None, 'until': 0.0}
+
+
+def clear_legacy_reads_cache():
+    with _LOCK:
+        _LEGACY_READS['value'] = None
+        _LEGACY_READS['until'] = 0.0
+
+
+def legacy_reads_refused() -> bool:
+    """151.18 finalize: are legacy-format vault entries and enc2$ integration
+    secrets refused on read (``VaultCryptoState.legacy_reads_off``)?
+
+    Asked only when a legacy-format value is about to be decrypted. Cached per
+    process for LEGACY_READS_CACHE_SECONDS, so a finalize or its reversal reaches
+    every worker within that time (the process that made the change clears its
+    cache at once). A database without the column yet (in the middle of
+    ``migrate``) cannot be finalized; any other database error propagates (fail
+    closed: the read is refused rather than guessed)."""
+    from django.db import OperationalError, ProgrammingError, connection
+    if not keystore.is_configured():
+        # Finalize needs a ready root key file: without one nothing can be
+        # finalized (and no query is spent on every legacy read).
+        return False
+    now = time.monotonic()
+    with _LOCK:
+        if _LEGACY_READS['value'] is not None and _LEGACY_READS['until'] > now:
+            return _LEGACY_READS['value']
+    from vault.models_keystore import VaultCryptoState
+
+    def _q():
+        return bool(VaultCryptoState.objects.filter(pk=1).values_list('legacy_reads_off', flat=True).first())
+
+    try:
+        if connection.in_atomic_block:
+            with transaction.atomic():   # savepoint: a missing column must not poison the caller's transaction
+                value = _q()
+        else:
+            value = _q()
+    except (OperationalError, ProgrammingError) as e:
+        msg = str(e).lower()
+        if 'no such table' in msg or 'no such column' in msg or "doesn't exist" in msg \
+                or 'unknown column' in msg or 'does not exist' in msg:
+            return False
+        raise
+    with _LOCK:
+        _LEGACY_READS['value'] = value
+        _LEGACY_READS['until'] = now + LEGACY_READS_CACHE_SECONDS
+    return value
 
 
 def v3_record_count() -> int:
