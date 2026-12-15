@@ -22,7 +22,7 @@ from django.db import transaction
 from django.db.models.deletion import Collector
 from django.utils import timezone
 
-from imports.models import ImportMapping, PlanChange, SourceMapping, resolve_target_model
+from imports.models import ImportMapping, SourceMapping, resolve_target_model
 from .targets import MODEL_TO_KIND, RELATIONSHIP_TYPES, SPECS, _field, current
 
 logger = logging.getLogger('imports')

@@ -159,7 +159,10 @@ install_ref() {   # fresh install of a ref, the way install.sh does the Python s
     reset_mysql
     # A release with a hash lock installs from it (as its installer does); older ones from requirements.txt.
     if [ -f "$APP/requirements-lock.txt" ]; then
-        "$APP/venv/bin/pip" install -q --require-hashes -r "$APP/requirements-lock.txt" > "$LOGS/pip-$ref.log" 2>&1 \
+        # Build dependencies hash-checked too when the release has their lock (117.16).
+        bc=""
+        [ -f "$APP/requirements-build-lock.txt" ] && bc="$APP/requirements-build-lock.txt"
+        PIP_BUILD_CONSTRAINT="$bc" "$APP/venv/bin/pip" install -q --require-hashes -r "$APP/requirements-lock.txt" > "$LOGS/pip-$ref.log" 2>&1 \
             || die "pip install for $ref (see $LOGS/pip-$ref.log)"
     else
         "$APP/venv/bin/pip" install -q -r "$APP/requirements.txt" > "$LOGS/pip-$ref.log" 2>&1 \

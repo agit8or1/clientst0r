@@ -1,0 +1,8 @@
+/* Moved from templates/docs/template_form.html (roadmap 117.74: no inline <style> blocks). */
+    #markdown-editor-container {
+        display: none;
+    }
+    .tox-tinymce {
+        border: 1px solid #dee2e6 !important;
+        border-radius: 0.375rem;
+    }

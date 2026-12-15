@@ -631,7 +631,6 @@ def _record(connection, started, *, error=None, retrieved=0, committed=0, reject
     failed read opens or extends a coverage gap of the feed; a read that
     reached Rem0te's last_sequence with nothing new is a verified quiet
     window (the request and the answer are signed by both sides)."""
-    import time as _t
     from psa_ai.models import Rem0teAlertTicket
     from events import source_health as sh
     from events.source_health_store import record_collection

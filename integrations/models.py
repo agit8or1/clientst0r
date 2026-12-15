@@ -1,7 +1,6 @@
 """
 Integrations models - PSA connections and synced data
 """
-import json
 import uuid
 from django.db import models
 from django.utils import timezone

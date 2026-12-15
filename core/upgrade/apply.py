@@ -29,7 +29,7 @@ from django.conf import settings
 
 from . import journal, preflight, snapshot
 from .revision import RevisionError, Target, check_remote_unchanged, extract_to_private_file, \
-    fetch, head_sha, is_git_install, verify_release_tag, version_at
+    fetch, head_sha, is_git_install, verify_preview_commit, verify_release_tag, version_at
 
 logger = logging.getLogger('core')
 
@@ -275,7 +275,12 @@ def _run(target, say, result, *, user, resume, deps_check, allow_preview, env_ex
             say(f"{'Release' if target.kind == 'release' else 'Testing build'} tag signature "
                 f'verified: {msg}')
         else:
-            say('Preview build: unsigned commit on main, pinned by sha (not a release)')
+            # 117.56: refused here when signed preview builds are required.
+            signed, sig_msg = verify_preview_commit(target)
+            if signed:
+                say(f'Preview build: commit signature verified ({sig_msg}); pinned by sha (not a release)')
+            else:
+                say(f'Preview build: unsigned commit on main ({sig_msg}), pinned by sha (not a release)')
         target_version = version_at(target.sha)
     except RevisionError as e:
         journal.finish('aborted', error=str(e))

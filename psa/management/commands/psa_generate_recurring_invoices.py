@@ -42,7 +42,6 @@ from datetime import date
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction, models
-from django.utils import timezone
 
 from psa.models import Contract
 
@@ -356,7 +355,6 @@ class Command(BaseCommand):
         Failures are logged but don't fail the cron — review the
         accounting reconciliation report for stragglers.
         """
-        from integrations.models import AccountingConnection
         from integrations.providers.accounting import get_accounting_provider
         # Pinned connection wins, else first sync-enabled on the org
         conn = invoice.target_connection

@@ -11,15 +11,13 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from decimal import Decimal
 from pathlib import Path
 
-from django.utils import timezone
 
 from .context_builder import build_ticket_context
 from .guardrails import (
-    ALLOWED_ACTION_TYPES, action_type_is_allowed,
+    action_type_is_allowed,
     output_passes_filter, quota_exceeded, record_usage,
     subject_is_blocked, user_rate_exceeded,
 )
@@ -65,8 +63,6 @@ def _gather_choice_lists(ticket):
     invent identifiers. We list the slugs / codes / usernames it MAY pick
     from. Anything else gets dropped at parse time."""
     from psa.models import TicketStatus, TicketPriority
-    from django.contrib.auth import get_user_model
-    User = get_user_model()
     org = ticket.organization
 
     status_slugs = list(TicketStatus.objects.values_list('slug', flat=True))

@@ -2,8 +2,6 @@
 Draw.io XML Builder - Programmatically generate floor plan diagrams
 """
 import xml.etree.ElementTree as ET
-from typing import List, Dict, Tuple, Optional
-import math
 
 
 class DrawioFloorPlanBuilder:

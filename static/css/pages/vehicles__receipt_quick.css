@@ -1,0 +1,3 @@
+/* Moved from templates/vehicles/receipt_quick.html (roadmap 117.74: no inline <style> blocks). */
+.vehicle-pick-card { transition: transform .15s, box-shadow .15s; }
+.vehicle-pick-card:hover, .vehicle-pick-card:focus { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,.15) !important; }

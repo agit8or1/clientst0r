@@ -4,14 +4,12 @@ Creates: org, admin user, sample asset, doc, password, and integration connectio
 """
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
-from django_otp.plugins.otp_totp.models import TOTPDevice
 from core.models import Organization, Tag
 from accounts.models import Membership, Role
 from assets.models import Asset, Contact
 from vault.models import Password
 from docs.models import Document
 from integrations.models import PSAConnection
-import os
 
 
 class Command(BaseCommand):

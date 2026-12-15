@@ -249,7 +249,7 @@ class AIAbuseControlMiddleware:
 
     def _get_hours_until_reset(self):
         """Calculate hours until daily limit resets."""
-        from datetime import datetime, time, timedelta
+        from datetime import datetime, timedelta
         now = datetime.now()
         tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
         delta = tomorrow - now

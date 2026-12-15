@@ -309,6 +309,11 @@ jobs:
           set -e
           python scripts/ci/scan_gate.py ruff --report ruff-security.json --scanner-exit "$code" \
             --summary "$GITHUB_STEP_SUMMARY"
+      - name: Unused imports and variables in production code (blocking, roadmap 51.128)
+        if: always()
+        run: |
+          /tmp/scanner/bin/ruff check --isolated --select F401,F841 --no-cache \
+            --extend-exclude '**/tests/**,**/tests.py,**/tests_*.py,**/test_*.py,**/migrations/**,static/**,**/vendor/**,.oss-scanner/**,mobile/**' .
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

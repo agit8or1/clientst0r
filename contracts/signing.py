@@ -269,7 +269,6 @@ def clean_signature_image(data_uri: str) -> str:
 
 def sign(request, inv, post, now=None):
     """Record one signature from the signing page's POST."""
-    from . import services
     now = now or timezone.now()
     printed = (post.get('printed_name') or '').strip()[:200]
     title = (post.get('title') or '').strip()[:200]

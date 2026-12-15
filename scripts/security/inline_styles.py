@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Inline styles still in the templates (roadmap 117.74).
+
+The Content Security Policy keeps 'unsafe-inline' in style-src until no web page needs inline styles. This lists
+what is left, so the remaining work is visible and can only shrink (core/tests/test_inline_styles.py holds the
+ceilings):
+
+    python3 scripts/security/inline_styles.py            # summary + every <style> block left
+    python3 scripts/security/inline_styles.py --attrs    # also style="" attributes per template
+
+Page-specific CSS that used to sit in a <style> block lives in static/css/pages/<template path>.css and is
+linked from the template. The blocks left contain template code, belong to pages rendered outside the normal
+app shell (the offline, maintenance, lockout and blocked-address pages, printable and exported documents,
+public displays, sign-in and signing pages) or are style partials included into other pages; see
+docs/security/CSP_INLINE_STYLES.md.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+STYLE = re.compile(r'<style\b[^>]*>(.*?)</style>', re.S | re.I)
+ATTR = re.compile(r'\sstyle\s*=\s*["\']')
+
+
+def template_dirs(root: Path = ROOT):
+    yield root / 'templates'
+    for d in sorted(root.iterdir()):
+        if d.is_dir() and (d / 'templates').is_dir() and d.name not in ('venv', 'node_modules', 'static_collected'):
+            yield d / 'templates'
+
+
+def scan(root: Path = ROOT):
+    """{'blocks': [(path, lines, dynamic)], 'attrs': {path: count}}"""
+    blocks, attrs = [], {}
+    for base in template_dirs(root):
+        for p in sorted(base.rglob('*.html')):
+            text = p.read_text(encoding='utf-8', errors='ignore')
+            rel = str(p.relative_to(root))
+            for m in STYLE.finditer(text):
+                body = m.group(1)
+                blocks.append((rel, len(body.strip().splitlines()), '{{' in body or '{%' in body))
+            n = len(ATTR.findall(text))
+            if n:
+                attrs[rel] = n
+    return {'blocks': blocks, 'attrs': attrs}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('--attrs', action='store_true', help='list style="" attributes per template')
+    args = ap.parse_args(argv)
+    res = scan()
+    print(f"<style> blocks: {len(res['blocks'])} in {len({b[0] for b in res['blocks']})} templates; "
+          f"style attributes: {sum(res['attrs'].values())} in {len(res['attrs'])} templates")
+    for path, lines, dynamic in res['blocks']:
+        print(f"  {path} ({lines} lines{', template code' if dynamic else ''})")
+    if args.attrs:
+        for path, n in sorted(res['attrs'].items(), key=lambda kv: -kv[1]):
+            print(f'  {n:4d}  {path}')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

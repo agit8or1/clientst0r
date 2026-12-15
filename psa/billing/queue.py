@@ -596,7 +596,7 @@ def draft_from_queue(client, *, actor, msp_org=None, ticket_ids=(), include_char
         try:
             inv, n = billed.bundle_charges(client, actor=actor, msp_org=msp_org)
         except billed.DoubleBilling:
-            inv, n = None, 0
+            inv, _n = None, 0
             notes.append('The account charges were being invoiced at the same time; nothing was added.')
         if inv is not None:
             invoices.append(inv)

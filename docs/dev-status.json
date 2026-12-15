@@ -295,23 +295,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 84.7,
+        "development_pct": 86.0,
         "features": 380,
         "implementation": {
-          "complete": 299,
-          "early": 1,
-          "not_started": 47,
+          "complete": 303,
+          "early": 2,
+          "not_started": 41,
           "partial": 9,
-          "substantial": 24
+          "substantial": 25
         },
         "implemented_untested": 2,
         "key": "security",
         "label": "Security",
         "readiness_pct": 63.4,
         "ready": 241,
-        "tested": 331,
+        "tested": 336,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 87.1
+        "testing_pct": 88.4
       },
       {
         "development_pct": 79.0,
@@ -380,14 +380,14 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 94.7,
+      "development_pct": 95.1,
       "features": 1177,
       "implementation": {
-        "complete": 1089,
-        "early": 1,
-        "not_started": 49,
+        "complete": 1093,
+        "early": 2,
+        "not_started": 43,
         "partial": 12,
-        "substantial": 26
+        "substantial": 27
       },
       "implemented_untested": 6,
       "readiness_pct": 77.6,
@@ -397,9 +397,9 @@
         "future": 147,
         "withdrawn": 3
       },
-      "tested": 1122,
-      "tested_share_of_implemented_pct": 99.4,
-      "testing_pct": 95.3,
+      "tested": 1127,
+      "tested_share_of_implemented_pct": 99.5,
+      "testing_pct": 95.8,
       "total": 1327
     },
     "source": "docs/feature-inventory.json"
@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.899",
+      "last_activity_version": "3.17.901",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"

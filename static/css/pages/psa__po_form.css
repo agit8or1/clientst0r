@@ -1,0 +1,3 @@
+/* Moved from templates/psa/po_form.html (roadmap 117.74: no inline <style> blocks). */
+.po-form .form-label { margin-bottom: .15rem; font-size: .8rem; color: var(--bs-secondary-color); }
+.po-form .table { font-size: .85rem; }

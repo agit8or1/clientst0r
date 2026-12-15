@@ -10,8 +10,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
-from django.forms import inlineformset_factory
-from django.db.models import Q, Count
+from django.db.models import Q
 
 from core.middleware import get_request_organization
 
@@ -187,7 +186,6 @@ def process_generate_diagram(request, slug):
     from django.http import JsonResponse
     from .models import Process
     from docs.models import Diagram
-    import xml.etree.ElementTree as ET
 
     org = get_request_organization(request)
     process = get_object_or_404(Process, slug=slug, organization=org)
@@ -237,7 +235,6 @@ def process_generate_diagram(request, slug):
 
 def _generate_flowchart_xml_from_process(process):
     """Generate draw.io XML for a flowchart based on process/workflow steps."""
-    from .models import ProcessStage
 
     stages = process.stages.all().order_by('order')
 
@@ -1373,7 +1370,6 @@ def execution_access_verification(request, pk):
     from django.http import Http404
     from psa.visibility import is_msp_staff
     from . import access_verification
-    from .models import AccessRemovalCheck
     if not is_msp_staff(request.user):
         raise Http404()
     org = get_request_organization(request)

@@ -3,7 +3,6 @@ Accounts views
 """
 import logging
 import re
-import datetime
 from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -2245,7 +2244,6 @@ def organization_merge(request):
                     )
 
                     # Delete source organization
-                    source_org_name = source_org.name
                     source_org.delete()
 
                 # Log target organization update

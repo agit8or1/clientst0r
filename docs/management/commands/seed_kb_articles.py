@@ -6,8 +6,6 @@ Creates 1000+ comprehensive IT knowledge base articles across multiple categorie
 from django.core.management.base import BaseCommand
 from django.utils.text import slugify
 from docs.models import Document, DocumentCategory
-from core.models import Tag
-import random
 
 
 class Command(BaseCommand):

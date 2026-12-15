@@ -782,7 +782,6 @@ def generate_report(template, output_format='pdf', organization=None, parameters
     email attachment delivery; rich PDF rendering can come later via
     reportlab/weasyprint when those libs are required.
     """
-    import csv
     import io
     import json as _json
 

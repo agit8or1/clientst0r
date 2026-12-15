@@ -13,3 +13,17 @@ ExecStart=/home/administrator/venv/bin/python manage.py run_scheduler
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=clientst0r-scheduler
+
+# Sandboxing (roadmap 117.57, docs/SYSTEMD_SANDBOXING.md). Deliberately
+# limited: this service calls `sudo -n clientst0r-root-helper` (reload,
+# apt upgrades, nginx and unit changes, fail2ban, the vault and office
+# setup), and every sandbox setting also applies to what sudo starts.
+# NoNewPrivileges would make sudo fail outright; ProtectSystem, ProtectHome,
+# PrivateDevices and the kernel protections would make the helper's writes to
+# /etc, /usr and /boot (apt upgrades, sudoers, systemd units, nginx) fail.
+# What is safe for the helper too: a private /tmp (nothing is handed to
+# another service through /tmp), no realtime scheduling and no personality
+# changes.
+PrivateTmp=true
+RestrictRealtime=true
+LockPersonality=true

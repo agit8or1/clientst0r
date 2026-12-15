@@ -348,7 +348,7 @@ def dispatch_upcoming_view(request):
     `Ticket` rows (caller's accessible tickets with a
     `resolution_due_at`) due that day. `days` is clamped to [1, 14].
     """
-    from datetime import date, timedelta, datetime, time as dtime
+    from datetime import timedelta, datetime, time as dtime
 
     try:
         n = int(request.query_params.get('days', 7))
@@ -439,7 +439,7 @@ def task_comment_view(request, pk: int):
 
     Body: `{body}`. Adds a `TaskComment` from the caller.
     """
-    from scheduling.models import ScheduledTask, TaskAssignment, TaskComment
+    from scheduling.models import TaskAssignment, TaskComment
 
     # Caller must have an assignment on this task
     has_assignment = TaskAssignment.objects.filter(

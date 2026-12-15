@@ -231,6 +231,36 @@ def verify_release_tag(target: Target) -> str:
     return msg
 
 
+def check_commit_signature(sha, signers) -> tuple[bool, str]:
+    """(ok, message): the local commit `sha` carries an SSH signature from a
+    key in `signers` (roadmap 117.56, preview builds). Nothing is fetched."""
+    if not signers:
+        return False, 'no trusted release signers file'
+    if not SHA_RE.match(sha or ''):
+        return False, 'not a full commit sha'
+    r = git('-c', 'gpg.format=ssh', '-c', f'gpg.ssh.allowedSignersFile={signers}',
+            'verify-commit', sha, timeout=60)
+    if r.returncode != 0:
+        return False, ((r.stderr or '').strip().splitlines()[-1:] or ['no signature'])[0]
+    return True, (r.stderr or '').strip().splitlines()[0] if r.stderr else 'signature ok'
+
+
+def verify_preview_commit(target: Target) -> tuple[bool, str]:
+    """Check the reviewed preview commit's signature (roadmap 117.56).
+
+    Returns (signed, message). An unsigned or untrusted commit is refused
+    when settings.UPDATE_PREVIEW_REQUIRE_SIGNATURE is on; otherwise it is
+    reported and installed as before (commits on main are not signed yet,
+    so requiring it is the owner's decision: docs/UPGRADE_AND_RECOVERY.md,
+    "Signed preview builds")."""
+    with _Signers() as signers:
+        ok, msg = check_commit_signature(target.sha, signers)
+    if not ok and getattr(settings, 'UPDATE_PREVIEW_REQUIRE_SIGNATURE', False):
+        raise RevisionError(f'preview commit {target.sha[:12]} is not signed by a trusted release key and '
+                            f'signed preview builds are required; refusing to install it ({msg})')
+    return ok, msg
+
+
 def local_tag_signatures(tags: dict) -> dict:
     """{tag: (ok, message)} for tags that exist locally *as the same tag
     object origin has* ({tag: remote tag-object sha}). Tags missing locally,

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Help Search — {{ q }}{% endblock %}
 
@@ -82,8 +83,5 @@
 {% endblock %}
 
 {% block extra_css %}
-<style>
-mark { background: #f0b42966; color: inherit; border-radius: 2px; padding: 0 2px; }
-.list-group-item:hover { background: rgba(255,255,255,.05); }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/core__help__search_results.css' %}">
 {% endblock %}

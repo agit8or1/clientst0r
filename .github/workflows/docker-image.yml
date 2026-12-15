@@ -17,11 +17,15 @@ on:
       - 'docker-entrypoint.sh'
       - 'requirements.txt'
       - 'requirements-lock.txt'
+      - 'requirements-build.txt'
+      - 'requirements-build-lock.txt'
+      - 'scripts/locked_pip_requirement.py'
       - 'scripts/check_requirements_lock.py'
       - 'scripts/verify_requirements.py'
       - 'scripts/ci/pip_audit_summary.py'
       - 'scripts/ci/scan_gate.py'
       - 'scripts/ci/fetch_tool.sh'
+      - 'scripts/verify_image_signature.sh'
       - 'scripts/ci/scanner-requirements.txt'
       - '.github/security-exceptions.toml'
       - 'config/**'
@@ -72,7 +76,7 @@ jobs:
     permissions:
       contents: write     # attach the dependency report and SBOM to the tag's GitHub release
       packages: write
-      id-token: write     # build provenance attestation
+      id-token: write     # build provenance attestation and keyless image signing (cosign)
       attestations: write
     steps:
       - name: Checkout
@@ -163,6 +167,37 @@ jobs:
           # off by default. Add it back here if you start shipping
           # to ARM hosts (e.g. Raspberry Pi MSPs):
           #   platforms: linux/amd64,linux/arm64
+
+      # ---- Signature (roadmap 117.56) --------------------------------------
+      # Sigstore keyless signing: no signing key to keep or rotate. The
+      # certificate is issued for this workflow's OIDC token (id-token: write)
+      # and names this workflow file and the ref it ran on; the signature is
+      # recorded in the public transparency log. The signature is then
+      # verified exactly the way an administrator verifies it
+      # (scripts/verify_image_signature.sh, docs/docker.md "Verifying the image").
+      - name: Install cosign (pinned, checksum-verified)
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p /tmp/bin
+          scripts/ci/fetch_tool.sh cosign /tmp/bin
+
+      - name: Sign the published image by digest
+        if: github.event_name != 'pull_request'
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
+        run: /tmp/bin/cosign sign --yes "$IMAGE"
+
+      - name: Verify the signature (blocking)
+        if: github.event_name != 'pull_request'
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
+          IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/docker-image.yml@${{ github.ref }}
+        run: |
+          /tmp/bin/cosign verify --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$IMAGE" > /dev/null
+          if [ "$GITHUB_REF" = refs/heads/main ] || [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            PATH="/tmp/bin:$PATH" scripts/verify_image_signature.sh "$IMAGE"
+          fi
 
       # ---- What is really installed in this image (v3.17.888) -------------
       # A green audit of requirements.txt shows what CI *would* resolve; this

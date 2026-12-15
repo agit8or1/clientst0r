@@ -21,7 +21,7 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
-from core.mailer import brand_name, default_from_email, get_smtp_connection, site_url
+from core.mailer import brand_name, default_from_email, get_smtp_connection
 
 logger = logging.getLogger('security_alerts')
 

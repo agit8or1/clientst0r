@@ -1,90 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% load tz i18n integration_health %}
 
 {% block title %}Integrations{% endblock %}
 
 {% block extra_css %}
-<style>
-    /* Condensed integration tile grid — 6 cols desktop, 3 tablet, 2 phone. */
-    .integration-tile-grid {
-        display: grid;
-        gap: 0.75rem;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    @media (min-width: 576px) {
-        .integration-tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    }
-    @media (min-width: 992px) {
-        .integration-tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
-    @media (min-width: 1400px) {
-        .integration-tile-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    }
-    .integration-tile {
-        border: 1px solid var(--bs-border-color, #dee2e6);
-        border-radius: 0.5rem;
-        padding: 0.65rem 0.75rem;
-        background: var(--bs-body-bg, #fff);
-        display: flex;
-        flex-direction: column;
-        gap: 0.4rem;
-        min-height: 130px;
-        transition: box-shadow .15s ease;
-    }
-    .integration-tile:hover { box-shadow: 0 0.25rem 0.6rem rgba(0,0,0,0.08); }
-    .integration-tile .tile-head {
-        display: flex; align-items: center; gap: 0.4rem;
-        font-size: 0.78rem; color: var(--bs-secondary-color, #6c757d);
-        text-transform: uppercase; letter-spacing: 0.02em;
-    }
-    .integration-tile .tile-name {
-        font-weight: 600;
-        font-size: 0.95rem;
-        line-height: 1.15;
-        word-break: break-word;
-    }
-    .integration-tile .tile-provider {
-        font-size: 0.78rem; color: var(--bs-secondary-color, #6c757d);
-        word-break: break-word;
-    }
-    .integration-tile .tile-foot {
-        margin-top: auto;
-        display: flex; align-items: center; justify-content: space-between;
-        gap: 0.4rem;
-        font-size: 0.72rem;
-    }
-    /* Status pill — designed to dominate the tile so a 100-integration page
-       can be scanned at a glance. */
-    .status-pill {
-        display: inline-flex; align-items: center; gap: 0.35rem;
-        padding: 0.2rem 0.55rem; border-radius: 999px;
-        font-weight: 600; font-size: 0.78rem;
-        line-height: 1; white-space: nowrap;
-    }
-    .status-pill .dot {
-        width: 0.55rem; height: 0.55rem; border-radius: 50%;
-        background: currentColor;
-        box-shadow: 0 0 0 2px rgba(255,255,255,0.35);
-    }
-    .status-pill.status-off     { background:#e9ecef; color:#495057; }
-    .status-pill.status-working { background:#d1e7dd; color:#0f5132; }
-    .status-pill.status-broken  { background:#f8d7da; color:#842029; }
-    .status-pill.status-unknown { background:#fff3cd; color:#664d03; }
-    .status-pill.status-partial { background:#ffe5d0; color:#8a3d00; }
-
-    /* Dark-mode tweaks (bs-data-theme). */
-    [data-bs-theme="dark"] .integration-tile {
-        background: rgba(255,255,255,0.03);
-        border-color: rgba(255,255,255,0.12);
-    }
-    [data-bs-theme="dark"] .status-pill.status-off     { background:#343a40; color:#dee2e6; }
-    [data-bs-theme="dark"] .status-pill.status-working { background:#0f5132; color:#d1e7dd; }
-    [data-bs-theme="dark"] .status-pill.status-broken  { background:#842029; color:#f8d7da; }
-    [data-bs-theme="dark"] .status-pill.status-unknown { background:#664d03; color:#fff3cd; }
-    [data-bs-theme="dark"] .status-pill.status-partial { background:#8a3d00; color:#ffe5d0; }
-
-    .summary-chips .badge { font-weight: 500; }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/integrations__integration_list.css' %}">
 {% endblock %}
 
 {% block content %}

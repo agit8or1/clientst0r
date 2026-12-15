@@ -4,11 +4,9 @@ Audit views - View audit logs
 from core import csv_safe
 from django.shortcuts import render, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse
 from django.utils import timezone
-from django.db.models import Count, Q
-from datetime import datetime, timedelta
-import csv
+from datetime import datetime
 import json
 from core.middleware import get_request_organization
 from core.decorators import require_admin

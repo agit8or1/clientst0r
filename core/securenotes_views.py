@@ -9,7 +9,6 @@ from django.contrib import messages
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import User
 from django.utils import timezone
-from django.db.models import Q
 from django.http import Http404
 from django.views.decorators.http import require_POST
 from .client_ip import get_client_ip

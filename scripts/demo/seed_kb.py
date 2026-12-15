@@ -16,7 +16,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from core.models import Organization, Tag
-from docs.models import Document, DocumentCategory
+from docs.models import Document
 from psa.models import Ticket
 
 User = get_user_model()

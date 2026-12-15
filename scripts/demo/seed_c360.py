@@ -565,7 +565,7 @@ say('physical security')
 
 # -- host names and hosting services (116.37) -----------------------------------------------
 
-from customer360.models import CustomerHostname, HostingService, HostnameObservation  # noqa: E402
+from customer360.models import CustomerHostname, HostingService  # noqa: E402
 
 webhost = vendor_account('Brightpath Hosting', 'web_host', services_provided='Managed WordPress for the website',
                          account_number='BPH-40117', support_phone='888-555-0164')

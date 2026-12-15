@@ -11,7 +11,7 @@ the error (message, path, traceback) is shown. Django has already logged it.
 
 With DEBUG on, Django shows its technical pages before these handlers run.
 """
-from django.http import HttpResponse, HttpResponseNotFound, HttpResponseServerError
+from django.http import HttpResponseNotFound, HttpResponseServerError
 from django.template import loader
 from django.views.decorators.csrf import requires_csrf_token
 

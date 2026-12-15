@@ -11,7 +11,6 @@ from docs.models import Diagram
 from PIL import Image, ImageDraw, ImageFont
 from io import BytesIO
 from django.core.files.base import ContentFile
-import textwrap
 
 
 class Command(BaseCommand):
@@ -85,11 +84,11 @@ class Command(BaseCommand):
         try:
             title_font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 32)
             text_font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 20)
-            small_font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 16)
+            ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 16)
         except Exception:
             title_font = ImageFont.load_default()
             text_font = ImageFont.load_default()
-            small_font = ImageFont.load_default()
+            ImageFont.load_default()
 
         # Draw based on diagram type
         diagram_type = diagram.diagram_type

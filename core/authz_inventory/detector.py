@@ -24,7 +24,6 @@ import functools
 import inspect
 import json
 import re
-import textwrap
 from pathlib import Path
 
 from . import registry
@@ -704,7 +703,6 @@ def endpoint_record(ep, allow):
 
 
 def build_inventory():
-    from django.conf import settings
     allow = load_allowlist()['entries']
     endpoints = build_endpoints()
     records = [endpoint_record(ep, allow) for ep in endpoints]

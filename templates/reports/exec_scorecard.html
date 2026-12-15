@@ -2,26 +2,7 @@
 {% load static %}
 {% block title %}Executive Scorecard{% endblock %}
 {% block extra_css %}
-<style>
-.es-kpi-card { border: 1px solid var(--border-color, var(--bs-border-color)); border-radius: .75rem; padding: 1rem 1.25rem;
-               background: var(--card-bg, var(--bs-body-bg)); color: var(--text-primary, var(--bs-body-color)); height: 100%; }
-.es-kpi-icon { font-size: 1.4rem; color: var(--text-secondary, var(--bs-secondary-color)); }
-.es-kpi-value { font-size: 2.2rem; font-weight: 700; line-height: 1.1; color: var(--text-primary, var(--bs-body-color)); }
-.es-kpi-label { font-size: .85rem; color: var(--text-secondary, var(--bs-secondary-color)); text-transform: uppercase; letter-spacing: .03em; }
-.es-trend-up { color: var(--success-ink, #146c43); font-weight: 600; }
-.es-trend-down { color: var(--danger-ink, #b02a37); font-weight: 600; }
-.es-trend-flat { color: var(--text-secondary, var(--bs-secondary-color)); font-weight: 500; }
-.es-section-h { font-size: 1.05rem; font-weight: 600; margin-bottom: .5rem; }
-/* Charts fill a fixed-height box; without one a responsive chart grows on every resize. */
-.es-chart { position: relative; height: 220px; }
-.es-chart--pie { height: 260px; }
-@media print {
-  .es-noprint, nav, .navbar, .footer, header, .breadcrumb { display: none !important; }
-  body { background: white !important; }
-  .container-fluid { padding: 0 !important; }
-  .es-kpi-card { box-shadow: none !important; border: 1px solid #ddd !important; }
-}
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/reports__exec_scorecard.css' %}">
 {% endblock %}
 {% block content %}
 <div class="container-fluid py-4">

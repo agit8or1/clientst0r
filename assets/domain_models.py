@@ -3,7 +3,6 @@ Domain and SSL tracking models
 """
 from django.db import models
 from django.utils import timezone
-from datetime import timedelta
 from core.models import Organization, BaseModel
 from core.utils import OrganizationManager
 

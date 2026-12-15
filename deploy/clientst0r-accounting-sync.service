@@ -12,3 +12,30 @@ EnvironmentFile=/home/administrator/.env
 ExecStart=/home/administrator/venv/bin/python manage.py accounting_sync
 StandardOutput=journal
 StandardError=journal
+
+# Sandboxing (roadmap 117.57, docs/SYSTEMD_SANDBOXING.md). This job never
+# calls sudo or the root helper, so it gets the full set: no privilege gain,
+# its own /tmp and /dev, the OS (/usr, /boot, /etc) read-only, kernel
+# settings, modules, logs and cgroups untouchable. The install directory
+# (SQLite database, logs, media) stays writable: ProtectHome is left off
+# because the reference install lives in the app user's home. The vault root
+# key (/etc/clientst0r/vault) is only read here; an administrator writes it
+# from a shell with the vault key command, never a service.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectHostname=true
+ProtectClock=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+AmbientCapabilities=

@@ -34,7 +34,7 @@ from django.db.models import F, Q
 from integrations.models import AccountingConnection
 from integrations.providers.accounting import get_accounting_provider
 from integrations.providers.accounting.base import log_accounting_call
-from psa.models import Invoice, Payment
+from psa.models import Payment
 
 
 class Command(BaseCommand):

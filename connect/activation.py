@@ -61,7 +61,7 @@ from __future__ import annotations
 import ipaddress
 import logging
 from datetime import timedelta
-from typing import Iterable, List, Optional
+from typing import List
 
 from django.core.exceptions import ValidationError
 from django.db import transaction

@@ -46,9 +46,6 @@ from selenium import webdriver  # noqa: E402
 from selenium.webdriver.chrome.options import Options  # noqa: E402
 from selenium.webdriver.chrome.service import Service  # noqa: E402
 from selenium.webdriver.common.by import By  # noqa: E402
-from selenium.webdriver.common.keys import Keys  # noqa: E402
-from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
-from selenium.webdriver.support import expected_conditions as EC  # noqa: E402
 
 BUNDLE_URL = 'http://localhost:8765'
 API_URL = 'http://localhost:8000/api/mobile/v1'

@@ -22,7 +22,7 @@ board preferences.
 import calendar
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from django.db.models import Count, Q
 from django.utils import timezone

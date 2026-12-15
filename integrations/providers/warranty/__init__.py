@@ -3,7 +3,7 @@
 Callers use `integrations.warranty_lookup`, which picks the connection
 (`WarrantyConnection`, the single credential store) and the adapter here.
 """
-from .base import BaseWarrantyProvider, WarrantyProviderError
+from .base import BaseWarrantyProvider as BaseWarrantyProvider, WarrantyProviderError as WarrantyProviderError
 from .dell import DellWarrantyProvider
 from .hp import HPWarrantyProvider
 from .hpe import HPEWarrantyProvider

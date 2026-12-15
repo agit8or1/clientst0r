@@ -20,7 +20,7 @@ from . import policy as P
 from . import rollback
 from .forms import ImportForm, LimitsForm, ModeForm, RuleForm, TestAddressForm, TrustedProxyForm
 from .groups import ENDPOINT_GROUPS, INTEGRATIONS
-from .models import ApiAccessDecision, ApiAccessRule, ApiAccessSettings, TrustedProxy, normalize_network
+from .models import ApiAccessDecision, ApiAccessRule, ApiAccessSettings, TrustedProxy
 from .preview import (build_policy_for_rule, explain_client_address, impact, proxy_change_effect, row_for,
                       rule_rows, settings_row)
 from .enforce import client_ip_text

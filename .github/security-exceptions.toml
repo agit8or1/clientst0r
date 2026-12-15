@@ -153,15 +153,6 @@ owner = "security maintainers"
 expires = 2027-06-10
 
 [[finding]]
-tool = "trivy"
-rule = "DS-0002"
-path = ".oss-scanner/Dockerfile"
-count = 1
-reason = "Throwaway offline analysis image for automated code review, never published or deployed; the production Dockerfile runs as a non-root user."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
 tool = "bandit"
 rule = "B608"
 path = "accounts/migrations/0036_encrypt_otp_secrets.py"
@@ -716,6 +707,24 @@ expires = 2027-06-10
 [[finding]]
 tool = "codeql"
 rule = "js/xss-through-dom"
+path = "static/js/dashboard.js"
+count = 2
+reason = "Leaflet's stylesheet and script URLs come from the page's own data attributes, rendered by the template from {% static %}; since 51.118 both are used only when they resolve to this origin."
+owner = "security maintainers"
+expires = 2027-06-15
+
+[[finding]]
+tool = "codeql"
+rule = "js/xss-through-dom"
+path = "templates/threat_exposure/network/scope.html"
+count = 1
+reason = "The scope switcher navigates to a server-rendered option value only when it is a same-origin path (leading single slash, checked again with URL().origin); no markup is written."
+owner = "security maintainers"
+expires = 2027-06-15
+
+[[finding]]
+tool = "codeql"
+rule = "js/xss-through-dom"
 path = "static/js/dispatch_board.js"
 count = 1
 reason = "Visit link built from a server URL template and restricted to same-site paths that start with a single slash."
@@ -789,10 +798,10 @@ expires = 2027-06-10
 tool = "codeql"
 rule = "py/stack-trace-exposure"
 path = "api_mobile/views_tickets.py"
-count = 3
-reason = "User-facing ChargeError / PermissionDenied messages, no traceback."
+count = 6
+reason = "User-facing ChargeError / PermissionDenied messages, no traceback. The other three (ticket detail and acknowledgement payloads) are CodeQL's cross-module flow from exception messages stored in model fields elsewhere (upgrade journal, backups, sync status); the payloads hold ticket fields only. Revalidated with a local CodeQL 2.27.7 run, 51.118."
 owner = "security maintainers"
-expires = 2027-06-10
+expires = 2027-06-15
 
 [[finding]]
 tool = "codeql"
@@ -816,10 +825,10 @@ expires = 2027-06-10
 tool = "codeql"
 rule = "py/stack-trace-exposure"
 path = "service_intelligence/api_mobile_views.py"
-count = 3
-reason = "User-facing WorkflowRuleError rule messages."
+count = 7
+reason = "User-facing WorkflowRuleError rule messages (3). The checklist payloads (4) are CodeQL's cross-module flow from exception messages stored in model fields elsewhere; they hold checklist fields only. Revalidated with a local CodeQL 2.27.7 run, 51.118."
 owner = "security maintainers"
-expires = 2027-06-10
+expires = 2027-06-15
 
 [[finding]]
 tool = "codeql"
@@ -1128,15 +1137,6 @@ rule = "py/weak-sensitive-data-hashing"
 path = "vault/breach_checker.py"
 count = 1
 reason = "The breached-password range API defines SHA-1 for its k-anonymity lookup; only a five-character prefix of the digest leaves the server and the digest is never stored or used for verification (usedforsecurity=False)."
-owner = "security maintainers"
-expires = 2027-06-11
-
-[[finding]]
-tool = "codeql"
-rule = "py/clear-text-logging-sensitive-data"
-path = "psa_ai/services/secret_scrub.py"
-count = 1
-reason = "Logs only how many vault-secret occurrences were removed and the customer's primary key; no secret text or length is logged."
 owner = "security maintainers"
 expires = 2027-06-11
 

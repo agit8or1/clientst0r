@@ -600,7 +600,6 @@ def find_similar_tickets(ticket, *, window_days=90, limit=5):
     can swap in something fancier.
     """
     from datetime import timedelta
-    from django.db.models import Q
     from django.utils import timezone as _tz
     from psa.models import Ticket
 

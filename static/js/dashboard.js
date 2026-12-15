@@ -431,9 +431,17 @@
     function loadLeaflet() {
         if (window.L) return Promise.resolve(window.L);
         if (leafletLoading) return leafletLoading;
+        // Only same-origin URLs from the page's own data attributes (the
+        // template renders {% static %} paths there).
+        function sameOrigin(u) {
+            try { return !!u && new URL(u, window.location.href).origin === window.location.origin; }
+            catch (e) { return false; }
+        }
+        var jsUrl = root.getAttribute('data-leaflet-js');
+        if (!sameOrigin(jsUrl)) return Promise.reject(new Error('Leaflet URL is not same-origin'));
         leafletLoading = new Promise(function (resolve, reject) {
             var css = root.getAttribute('data-leaflet-css');
-            if (css && !document.querySelector('link[data-leaflet]')) {
+            if (sameOrigin(css) && !document.querySelector('link[data-leaflet]')) {
                 var link = document.createElement('link');
                 link.rel = 'stylesheet';
                 link.href = css;
@@ -441,7 +449,7 @@
                 document.head.appendChild(link);
             }
             var script = document.createElement('script');
-            script.src = root.getAttribute('data-leaflet-js');
+            script.src = jsUrl;
             script.async = true;
             script.onload = function () {
                 if (window.L) resolve(window.L); else reject(new Error('Leaflet did not load'));

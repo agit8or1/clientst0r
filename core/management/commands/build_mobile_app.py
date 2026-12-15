@@ -400,7 +400,6 @@ class Command(BaseCommand):
 
     def _run_command_with_logging(self, cmd, cwd=None, timeout=None, env=None):
         """Run command and stream output to log file in real-time"""
-        import select
         self._log(f'\n> {" ".join(cmd)}\n')
 
         # Set up environment with necessary paths

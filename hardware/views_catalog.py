@@ -20,7 +20,7 @@ from .access import can_manage_catalog, catalog_admin, catalog_view
 from .catalog_import import ensure_revision_snapshot
 from .layout import auto_layout, get_layout, save_layout, unplaced_components, validate_faces
 from .models import (
-    CatalogImportJob, CatalogImportRecord, CatalogSource, ComponentTemplate, HardwareModel, LayoutTemplate,
+    CatalogImportJob, CatalogSource, ComponentTemplate, HardwareModel, LayoutTemplate,
     Manufacturer, ModelRequest, PortMappingTemplate,
 )
 from .renderer import cached_face_svg

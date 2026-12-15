@@ -833,71 +833,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<style>
-/* Vehicle detail tabs — primary-colour bar */
-#vehicle-detail-tabs {
-    background: var(--primary-color, #0d6efd);
-    border-radius: 6px 6px 0 0;
-    padding: 6px 6px 0;
-    border-bottom: none;
-    gap: 2px;
-}
-#vehicle-detail-tabs .nav-link,
-#vehicle-detail-tabs .nav-link:link,
-#vehicle-detail-tabs .nav-link:visited {
-    color: rgba(255,255,255,0.9) !important;
-    font-weight: 600;
-    background: rgba(255,255,255,0.15);
-    border: none;
-    border-radius: 4px 4px 0 0;
-    padding: 0.45rem 0.9rem;
-}
-#vehicle-detail-tabs .nav-link:hover,
-#vehicle-detail-tabs .nav-link:focus {
-    color: #fff !important;
-    background: rgba(255,255,255,0.28) !important;
-    border: none;
-}
-#vehicle-detail-tabs .nav-link.active {
-    color: var(--primary-color, #0d6efd) !important;
-    font-weight: 700;
-    background: #fff !important;
-    border: none;
-}
-
-.damage-diagram-svg [data-area].damaged {
-    filter: brightness(1.5) drop-shadow(0 0 8px var(--damage-color, #dc3545));
-    stroke: var(--damage-color, #dc3545) !important;
-    stroke-width: 4 !important;
-    animation: pulse-damage 2s infinite;
-}
-
-@keyframes pulse-damage {
-    0%, 100% { filter: brightness(1.5) drop-shadow(0 0 8px var(--damage-color, #dc3545)); }
-    50%       { filter: brightness(1.8) drop-shadow(0 0 14px var(--damage-color, #dc3545)); }
-}
-
-.damage-marker {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    border: 3px solid white;
-    border-radius: 50%;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-    animation: pulse-marker 2s infinite;
-}
-@keyframes pulse-marker {
-    0%, 100% { transform: scale(1); }
-    50%       { transform: scale(1.2); }
-}
-.damage-marker:hover { transform: scale(1.3); }
-
-/* Damage severity legend */
-.severity-legend { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:8px; }
-.severity-legend-item { display:flex; align-items:center; gap:5px; font-size:0.8rem; }
-.severity-dot { width:12px; height:12px; border-radius:50%; display:inline-block; }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/vehicles__vehicle_detail-1.css' %}">
 
 {{ damage_photos|json_script:"damage-photos-data" }}
 <script nonce="{{ csp_nonce }}">
@@ -1091,15 +1027,7 @@ function deleteVehiclePhoto(photoId) {
 }
 </script>
 
-<style>
-.highlight-flash {
-    animation: flash-highlight 2s;
-}
-@keyframes flash-highlight {
-    0%, 100% { background-color: transparent; }
-    50% { background-color: rgba(255, 193, 7, 0.3); }
-}
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/vehicles__vehicle_detail-2.css' %}">
 
 <script nonce="{{ csp_nonce }}">
 // Stock level bars

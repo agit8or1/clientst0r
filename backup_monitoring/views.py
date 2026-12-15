@@ -11,7 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from accounts.permission_utils import require_perm_any_org, user_has_org_perm, user_has_perm_any_org
+from accounts.permission_utils import require_perm_any_org, user_has_perm_any_org
 
 from . import ingest as ingest_mod
 from .access import MANAGE, VIEW, allowed_orgs, can_act_on, has_global_reach, visible

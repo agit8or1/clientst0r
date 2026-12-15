@@ -35,10 +35,9 @@ filter to django.request / django.server / gunicorn.access.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import tempfile
-from datetime import datetime, timezone as dt_timezone
+from datetime import timezone as dt_timezone
 from urllib.parse import urlsplit
 
 from django.http import FileResponse, HttpResponse, JsonResponse
@@ -327,7 +326,7 @@ def _lock_response(result, ok_status=200):
 def _holder_gone(target, session):
     """True when the lock's holder session (and its whole co-editing group)
     is no longer live — e.g. the editor crashed without UNLOCK."""
-    from ...models import EditSession, WopiLock
+    from ...models import WopiLock
     row = WopiLock.objects.filter(target_kind=target.kind, target_pk=target.pk).select_related(
         'session').first()
     if row is None or not row.lock_id:

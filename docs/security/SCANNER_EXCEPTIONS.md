@@ -142,12 +142,6 @@ Totals: 151 code findings and 2 dependency advisories in the register, 8 in-code
 | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `vault/migrations/0015_hash_extension_tokens_encrypt_license.py` | 1 | Identifiers only: table, column and primary-key names come from Django model metadata and pass through the backend's quote_name; every value is a bound parameter (%s). Raw SQL so the stored column is read and written without the field's transparent encryption. | security maintainers | 2027-06-11 |
 | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `vault/secret_fields.py` | 11 | Identifiers only: table, column and primary-key names come from Django model metadata and pass through the backend's quote_name; every value is a bound parameter (%s). Raw SQL so the stored column is read and written without the field's transparent encryption. | security maintainers | 2027-06-11 |
 
-## Trivy (register)
-
-| Rule | Location | Count | Reason | Owner | Expires |
-|---|---|---|---|---|---|
-| DS-0002 | `.oss-scanner/Dockerfile` | 1 | Throwaway offline analysis image for automated code review, never published or deployed; the production Dockerfile runs as a non-root user. | security maintainers | 2027-06-10 |
-
 ## CodeQL (register)
 
 | Rule | Location | Count | Reason | Owner | Expires |
@@ -155,7 +149,7 @@ Totals: 151 code findings and 2 dependency advisories in the register, 8 in-code
 | py/ldap-injection | `accounts/ldap_backend.py` | 1 | The search base is a group DN from Directory Services settings or a superuser's group mapping, checked with ldap.dn.is_dn (valid_dn) before use; the user DN in the filter is escaped with ldap.filter.escape_filter_chars. | security maintainers | 2027-06-10 |
 | py/full-ssrf | `agit8or_connect/adapters/safe_http.py` | 1 | https only; validate_url with the connection's network policy runs before the request (loopback, link-local and metadata addresses always refused), redirects are not followed, and the session trusts only the connection's own TLS context. | security maintainers | 2027-06-10 |
 | py/weak-sensitive-data-hashing | `api/models.py` | 1 | API keys are 256-bit random tokens, not passwords; HMAC-SHA256 with the server secret (API_KEY_SECRET) is the lookup digest, a slow password hash would add nothing against a random key. | security maintainers | 2027-06-10 |
-| py/stack-trace-exposure | `api_mobile/views_tickets.py` | 3 | User-facing ChargeError / PermissionDenied messages, no traceback. | security maintainers | 2027-06-10 |
+| py/stack-trace-exposure | `api_mobile/views_tickets.py` | 6 | User-facing ChargeError / PermissionDenied messages, no traceback. The other three (ticket detail and acknowledgement payloads) are CodeQL's cross-module flow from exception messages stored in model fields elsewhere (upgrade journal, backups, sync status); the payloads hold ticket fields only. Revalidated with a local CodeQL 2.27.7 run, 51.118. | security maintainers | 2027-06-15 |
 | py/weak-sensitive-data-hashing | `contracts/models.py` | 1 | Integrity digest, not password storage: SHA-256 fingerprints contract content, snapshots and PDFs for tamper evidence; the flagged inputs are demo-data documents whose text mentions passwords. | security maintainers | 2027-06-11 |
 | py/clear-text-logging-sensitive-data | `core/fail2ban_views.py` | 1 | Logs the root helper installer's output; bootstrap_with_password replaces the sudo password in that output with [redacted] before it is returned. | security maintainers | 2027-06-10 |
 | py/path-injection | `core/guides.py` | 2 | Resolved path is checked for containment in fixed asset folders plus a suffix allow-list before any filesystem access. | security maintainers | 2027-06-10 |
@@ -184,18 +178,19 @@ Totals: 151 code findings and 2 dependency advisories in the register, 8 in-code
 | py/clear-text-logging-sensitive-data | `psa/management/commands/psa_generate_recurring_invoices.py` | 2 | Logs a contract primary key and billing period only. | security maintainers | 2027-06-10 |
 | py/regex-injection | `psa/subject_pattern.py` | 1 | The subject pattern is an administrator setting by design; check_pattern refuses patterns over 200 characters, back-references and repeated groups that contain a repetition, and only the first 998 characters of a subject are searched. | security maintainers | 2027-06-10 |
 | py/full-ssrf | `psa/webpush.py` | 1 | Endpoint must pass allowed_endpoint(): https, port 443, no userinfo, push-service host-suffix allow-list. | security maintainers | 2027-06-10 |
-| py/clear-text-logging-sensitive-data | `psa_ai/services/secret_scrub.py` | 1 | Logs only how many vault-secret occurrences were removed and the customer's primary key; no secret text or length is logged. | security maintainers | 2027-06-11 |
 | py/cookie-injection | `reports/displays.py` | 1 | Cookie value is the display credential just validated by resolve() or a freshly generated token. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `scripts/demo/seed_demo.py` | 2 | Demo seeding output; no secrets. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `scripts/demo/seed_portal.py` | 1 | Demo seeding output (agreement title). | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `scripts/oidc/live_check.py` | 1 | Operator-run check script printing step results against a test identity provider. | security maintainers | 2027-06-10 |
-| py/stack-trace-exposure | `service_intelligence/api_mobile_views.py` | 3 | User-facing WorkflowRuleError rule messages. | security maintainers | 2027-06-10 |
+| py/stack-trace-exposure | `service_intelligence/api_mobile_views.py` | 7 | User-facing WorkflowRuleError rule messages (3). The checklist payloads (4) are CodeQL's cross-module flow from exception messages stored in model fields elsewhere; they hold checklist fields only. Revalidated with a local CodeQL 2.27.7 run, 51.118. | security maintainers | 2027-06-15 |
 | py/stack-trace-exposure | `service_intelligence/field_views.py` | 2 | User-facing PermissionDenied / WorkflowRuleError messages. | security maintainers | 2027-06-10 |
 | js/xss-through-dom | `static/js/app_nav.js` | 2 | Navigation to server-rendered addresses: data-search-url and data-href are written by the navigation template from reversed URLs (the query is passed through encodeURIComponent); no user text reaches them. | security maintainers | 2027-06-11 |
+| js/xss-through-dom | `static/js/dashboard.js` | 2 | Leaflet's stylesheet and script URLs come from the page's own data attributes, rendered by the template from {% static %}; since 51.118 both are used only when they resolve to this origin. | security maintainers | 2027-06-15 |
 | js/xss-through-dom | `static/js/dispatch_board.js` | 1 | Visit link built from a server URL template and restricted to same-site paths that start with a single slash. | security maintainers | 2027-06-10 |
 | js/xss-through-dom | `static/js/office-onlyoffice-probe.js` | 1 | Superuser-only reachability probe: the script address is the editor instance's configured browser address plus a fixed path, rendered by the server as JSON; the page's Content-Security-Policy allows scripts only from that instance's origin. | security maintainers | 2027-06-11 |
 | js/xss-through-dom | `static/js/ticket_timer_inline.js` | 1 | form.action comes from a server-rendered data-*-url attribute, not from user text. | security maintainers | 2027-06-10 |
 | js/xss-through-dom | `templates/office/_new_inline.html` | 1 | The form action is copied from the selected option's data-action attribute, which the template fills with a reversed office:new_document URL for a fixed format list. | security maintainers | 2027-06-11 |
+| js/xss-through-dom | `templates/threat_exposure/network/scope.html` | 1 | The scope switcher navigates to a server-rendered option value only when it is a same-origin path (leading single slash, checked again with URL().origin); no markup is written. | security maintainers | 2027-06-15 |
 | py/weak-sensitive-data-hashing | `vault/breach_checker.py` | 1 | The breached-password range API defines SHA-1 for its k-anonymity lookup; only a five-character prefix of the digest leaves the server and the digest is never stored or used for verification (usedforsecurity=False). | security maintainers | 2027-06-11 |
 
 ## In-code suppressions

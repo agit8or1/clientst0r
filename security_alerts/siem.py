@@ -266,7 +266,6 @@ def verify_signature(secret: str, body: bytes, signature_header: str) -> bool:
 
 def ingest_payload(endpoint, alerts: list[dict]) -> int:
     """Persist normalized alert dicts onto the endpoint. Returns count of new rows."""
-    from .models import SecurityAlert
     from .adapters.base import _maybe_auto_ticket
 
     imported = 0

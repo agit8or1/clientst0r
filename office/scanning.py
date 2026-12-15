@@ -17,7 +17,6 @@ hook that raises is treated as a refusal (fail closed) and logged.
 """
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
 
 from django.conf import settings

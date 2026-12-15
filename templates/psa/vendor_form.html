@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if vendor %}Edit{% else %}New{% endif %} Vendor — Service Desk{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">
@@ -124,7 +125,5 @@
     </div>
 </form>
 
-<style>
-.vendor-form .form-label { margin-bottom: .15rem; font-size: .8rem; color: var(--bs-secondary-color); }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/psa__vendor_form.css' %}">
 {% endblock %}

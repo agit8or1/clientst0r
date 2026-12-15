@@ -1,0 +1,15 @@
+/* Moved from templates/core/settings_ai.html (roadmap 117.74: no inline <style> blocks). */
+.restart-overlay {
+    position: fixed; inset: 0; z-index: var(--cs-z-backdrop);
+    background: var(--cs-color-bg-backdrop);
+    display: flex; align-items: center; justify-content: center;
+}
+.restart-overlay[hidden] { display: none; }
+.restart-modal {
+    background: var(--cs-color-bg-surface); color: var(--cs-color-text-primary);
+    padding: var(--cs-space-6); border-radius: var(--cs-radius-lg);
+    box-shadow: var(--cs-shadow-3); text-align: center; max-width: calc(100vw - 2rem);
+}
+.restart-spinner { width: 3rem; height: 3rem; }
+.restart-title { color: var(--cs-color-accent-text); }
+.restart-note { color: var(--cs-color-text-secondary); }

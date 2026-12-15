@@ -1,0 +1,16 @@
+/* Moved from templates/reports/wallboard.html (roadmap 117.74: no inline <style> blocks). */
+body { background: linear-gradient(135deg, #0a0e1a, #1a1f2e) !important; color: #e6edf3; }
+.wb-tile { padding: 2rem; border-radius: 1rem; min-height: 200px; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; }
+.wb-tile .wb-value { font-size: 6rem; font-weight: 800; line-height: 1; }
+.wb-tile .wb-label { font-size: 1.4rem; opacity: 0.85; margin-top: 0.5rem; }
+.wb-tile .wb-icon { font-size: 2.5rem; opacity: 0.5; align-self: flex-end; position: absolute; right: 1.25rem; top: 1.25rem; }
+.wb-bg-success { background: linear-gradient(135deg, #1a7c3a, #0d5523); color: white; }
+.wb-bg-warning { background: linear-gradient(135deg, #c97f00, #8b5a00); color: white; }
+.wb-bg-danger { background: linear-gradient(135deg, #b32a3a, #7a1925); color: white; animation: pulse 2s infinite; }
+.wb-bg-info { background: linear-gradient(135deg, #1d6caa, #134d80); color: white; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.5); } 50% { box-shadow: 0 0 30px 10px rgba(220, 53, 69, 0.2); } }
+.wb-marquee { overflow: hidden; white-space: nowrap; }
+.wb-marquee-inner { display: inline-block; padding-left: 100%; animation: scroll 60s linear infinite; }
+@keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+.wb-shift { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.wb-tech-pill { background: rgba(34, 197, 94, 0.18); border: 1px solid rgba(34, 197, 94, 0.4); color: #6ee7b7; padding: 0.4rem 0.8rem; border-radius: 999px; }

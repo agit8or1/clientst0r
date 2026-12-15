@@ -1,0 +1,624 @@
+/* Moved from templates/monitoring/rack_detail.html (roadmap 117.74: no inline <style> blocks). */
+#rack-visual { position: relative; }
+.rack-main-area { min-width: 0; }
+.rack-visual-container {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.rack-main-area {
+    flex: 1;
+}
+
+.rack-container {
+    overflow: auto;
+    transform-origin: top left;
+    transition: transform 0.3s ease;
+}
+
+.rack-toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 8px;
+    background: var(--bs-light);
+    border-radius: 6px;
+    flex-wrap: wrap;
+}
+
+.rack-visual {
+    border: 2px solid #495057;
+    background: #212529;
+    padding: 8px;
+    border-radius: 6px;
+    max-width: 350px;
+    min-width: 300px;
+    transition: transform 0.3s ease;
+}
+
+.rack-unit {
+    height: 22px;
+    border: 1px solid #495057;
+    background: #343a40;
+    margin-bottom: 1px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    font-size: 0.7rem;
+    color: #e9ecef;
+    position: relative;
+}
+
+.rack-unit-number {
+    width: 24px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 0.65rem;
+    color: #f8f9fa;
+    flex-shrink: 0;
+}
+
+.rack-device {
+    color: white;
+    cursor: grab;
+    user-select: none;
+}
+
+.rack-device:active {
+    cursor: grabbing;
+}
+
+.rack-unit.drag-over {
+    background: #0d6efd !important;
+    border-color: #0d6efd !important;
+    box-shadow: 0 0 10px rgba(13, 110, 253, 0.5);
+}
+
+[draggable="true"] {
+    cursor: grab;
+}
+
+[draggable="true"]:active {
+    cursor: grabbing;
+}
+
+.rack-device:hover {
+    opacity: 0.9;
+    box-shadow: 0 0 12px rgba(255,255,255,0.5);
+    transform: scale(1.02);
+    transition: all 0.2s;
+}
+
+.rack-device .device-edit-icon {
+    cursor: pointer !important;
+}
+
+.rack-device.draggable .device-name {
+    cursor: grab;
+}
+
+.rack-device.draggable .device-name:active {
+    cursor: grabbing;
+}
+
+.device-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.65rem;
+}
+
+.device-resize-handle {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: rgba(255,255,255,0.2);
+    cursor: ns-resize;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.rack-device:hover .device-resize-handle {
+    opacity: 1;
+}
+
+.device-edit-icon {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 0.7rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+    cursor: pointer;
+    z-index: 10;
+    color: rgba(255,255,255,0.8);
+}
+
+.device-edit-icon:hover {
+    color: white;
+}
+
+.rack-device:hover .device-edit-icon {
+    opacity: 1;
+}
+
+.device-continuation {
+    cursor: default;
+    border-top: none;
+}
+
+.rack-unit-empty {
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.rack-unit-empty:hover {
+    background: #495057;
+    border-color: #6c757d;
+}
+
+.rack-unit-empty .empty-indicator {
+    opacity: 0.3;
+    font-size: 0.6rem;
+    margin-left: auto;
+}
+
+.assets-sidebar {
+    width: 250px;
+    background: var(--bs-light);
+    border-radius: 6px;
+    padding: 12px;
+    max-height: 600px;
+    overflow-y: auto;
+    flex-shrink: 0;
+}
+
+.assets-sidebar h6 {
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.asset-item {
+    padding: 8px;
+    margin-bottom: 6px;
+    background: white;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 4px;
+    cursor: move;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+    user-select: none;
+}
+
+.asset-item:hover {
+    background: var(--bs-primary-bg-subtle);
+    border-color: var(--bs-primary);
+    transform: translateX(4px);
+}
+
+.asset-item .fas.fa-grip-vertical {
+    color: var(--bs-secondary);
+}
+
+.asset-item .asset-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.asset-item .asset-units {
+    font-size: 0.75rem;
+}
+
+/* Sortable ghost/drag styles */
+.sortable-ghost {
+    opacity: 0.4;
+}
+
+.sortable-drag {
+    opacity: 0.8;
+}
+
+/* Dark theme support */
+[data-bs-theme="dark"] .rack-visual {
+    background: #0d1117;
+}
+
+[data-bs-theme="dark"] .rack-unit {
+    background: #1a1d23;
+    border-color: #30363d;
+}
+
+[data-bs-theme="dark"] .rack-toolbar {
+    background: #161b22;
+}
+
+[data-bs-theme="dark"] .assets-sidebar {
+    background: #0d1117;
+}
+
+[data-bs-theme="dark"] .asset-item {
+    background: #161b22;
+    border-color: #30363d;
+}
+
+[data-bs-theme="dark"] .asset-item:hover {
+    background: #1f2937;
+}
+
+/* Board Layout Styles */
+.board-layout-container {
+    position: relative;
+    background: #f8f9fa;
+    border: 2px solid #495057;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.board-canvas {
+    width: 100%;
+    height: 600px;
+    position: relative;
+    cursor: crosshair;
+}
+
+.board-grid-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    background-image:
+        repeating-linear-gradient(0deg, transparent, transparent 49px, rgba(0,0,0,0.1) 49px, rgba(0,0,0,0.1) 50px),
+        repeating-linear-gradient(90deg, transparent, transparent 49px, rgba(0,0,0,0.1) 49px, rgba(0,0,0,0.1) 50px);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.board-grid-overlay.active {
+    opacity: 1;
+}
+
+.board-device {
+    position: absolute;
+    border: 2px solid #495057;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: move;
+    user-select: none;
+    background: #6c757d;
+    color: white;
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-align: center;
+    padding: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    transition: box-shadow 0.2s;
+}
+
+.board-device:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    z-index: 10;
+}
+
+.board-device-edit-btn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 20;
+    background: rgba(0,0,0,0.55);
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    opacity: 0;
+    transition: opacity .15s;
+    cursor: pointer;
+    padding: 0;
+}
+.board-device:hover .board-device-edit-btn {
+    opacity: 1;
+}
+
+
+.board-device.dragging {
+    opacity: 0.7;
+    cursor: grabbing;
+}
+
+.board-device-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.board-resize-handle {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 12px;
+    height: 12px;
+    background: rgba(255,255,255,0.3);
+    cursor: nwse-resize;
+    border-top-left-radius: 4px;
+}
+
+.layout-toggle-buttons {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+}
+
+[data-bs-theme="dark"] .board-layout-container {
+    background: #0d1117;
+}
+
+[data-bs-theme="dark"] .board-grid-overlay {
+    background-image:
+        repeating-linear-gradient(0deg, transparent, transparent 49px, rgba(255,255,255,0.1) 49px, rgba(255,255,255,0.1) 50px),
+        repeating-linear-gradient(90deg, transparent, transparent 49px, rgba(255,255,255,0.1) 49px, rgba(255,255,255,0.1) 50px);
+}
+
+/* Device Visual Indicators */
+.device-visual {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 4px;
+    font-size: 0.6rem;
+}
+
+.device-image {
+    max-width: 40px;
+    height: auto;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.1);
+    padding: 1px;
+}
+
+.led-row {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+}
+
+.led {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 2px currentColor;
+}
+
+.led-green {
+    background: #28a745;
+    box-shadow: 0 0 4px #28a745;
+}
+
+.led-amber {
+    background: #ffc107;
+    box-shadow: 0 0 4px #ffc107;
+}
+
+.led-blue {
+    background: #17a2b8;
+    box-shadow: 0 0 4px #17a2b8;
+}
+
+.led-red {
+    background: #dc3545;
+    box-shadow: 0 0 4px #dc3545;
+}
+
+.drive-bays, .port-indicators, .port-grid, .outlet-indicators {
+    font-size: 0.55rem;
+    line-height: 1;
+    letter-spacing: 1px;
+    opacity: 0.8;
+    white-space: nowrap;
+}
+
+.server-visual {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.switch-visual, .patch-panel-visual {
+    flex-direction: row;
+}
+
+.power-visual {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.storage-visual {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* Board device enhanced styling */
+.board-device.has-image {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.board-device-content {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    background: rgba(0,0,0,0.2);
+}
+
+.board-device-image {
+    width: 100%;
+    height: 70%;
+    object-fit: contain;
+    margin-bottom: 4px;
+}
+
+.board-device-ports {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 6px);
+    gap: 2px;
+    margin-top: auto;
+    font-size: 0.5rem;
+}
+
+.board-port-indicator {
+    width: 6px;
+    height: 6px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 50%;
+}
+
+.board-port-indicator.active {
+    background: #28a745;
+    box-shadow: 0 0 3px #28a745;
+}
+
+/* Wiring Diagram SVG */
+.wiring-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.wiring-svg line.cable {
+    pointer-events: stroke;
+    cursor: pointer;
+    stroke-width: 3;
+    opacity: 0.7;
+    transition: opacity 0.2s, stroke-width 0.2s;
+}
+
+.wiring-svg line.cable:hover {
+    opacity: 1;
+    stroke-width: 5;
+    filter: drop-shadow(0 0 3px currentColor);
+}
+
+.wiring-overlay-toggle {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 10;
+}
+
+/* ── Print styles ─────────────────────────────────────── */
+@media print {
+    nav, .breadcrumb, .btn, .btn-group,
+    ul.nav.nav-tabs, .tab-pane:not(.show.active),
+    .sidebar-panel, #available-assets-panel,
+    .toast-container, .modal { display: none !important; }
+
+    .tab-content > .tab-pane.show.active { display: block !important; }
+
+    .rack-visual-container { max-width: none; }
+
+    body { font-size: 11pt; }
+    h2 { font-size: 16pt; margin-bottom: 6pt; }
+    .card { border: 1px solid #ccc !important; break-inside: avoid; }
+    .card-header { background: #f8f9fa !important; color: #000 !important; }
+
+    /* Info above, the elevation (chassis + names) across the full page width */
+    .col-lg-3, .col-lg-9 { width: 100% !important; float: none; }
+}
+
+/* No-backdrop modals: keep content scrollable, prevent body shift */
+#deviceDetailModal.show,
+#deviceEditModal.show {
+    background: rgba(0,0,0,0) !important;
+}
+#deviceDetailModal .modal-content,
+#deviceEditModal .modal-content {
+    box-shadow: 0 8px 40px rgba(0,0,0,0.45);
+}
+
+/* Port grid faceplate */
+.rack-port-panel { }
+.rack-port-faceplate {
+    background: #1a1f2e;
+    border: 2px solid #374151;
+    border-radius: 6px;
+    padding: 12px 14px 10px;
+}
+.rack-port-brand {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+.rack-port-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.rack-port-square {
+    width: 30px;
+    height: 24px;
+    border-radius: 3px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    color: rgba(255,255,255,0.85);
+    font-weight: 700;
+    transition: border-color .15s, transform .1s;
+    user-select: none;
+}
+.rack-port-square:hover {
+    border-color: #60a5fa;
+    transform: scale(1.1);
+    z-index: 1;
+}
+.rack-port-square.selected {
+    border-color: #f8fafc !important;
+    box-shadow: 0 0 0 2px rgba(248,250,252,.35);
+    transform: scale(1.15);
+    z-index: 2;
+}
+.rack-port-legend {
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+.rack-port-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.rack-port-legend-item span {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}

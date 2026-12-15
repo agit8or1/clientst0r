@@ -15,17 +15,16 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db import models
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from core.tenancy import get_scoped_object_or_404, scope_to_request
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.permission_utils import require_perm, require_perm_any_org, user_has_perm
+from accounts.permission_utils import require_perm_any_org, user_has_perm
 from .forms import (
     BillableTargetForm, HolidayForm, LeaveRequestForm, TechCostRateForm,
     UserCertificationForm, UserSkillForm, WorkingHoursForm,

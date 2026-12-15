@@ -105,27 +105,5 @@
     {% endif %}
 </div>
 
-<style>
-    .log-viewer {
-        scrollbar-width: thin;
-        scrollbar-color: #555 #1e1e1e;
-    }
-
-    .log-viewer::-webkit-scrollbar {
-        width: 10px;
-    }
-
-    .log-viewer::-webkit-scrollbar-track {
-        background: #1e1e1e;
-    }
-
-    .log-viewer::-webkit-scrollbar-thumb {
-        background: #555;
-        border-radius: 5px;
-    }
-
-    .log-viewer::-webkit-scrollbar-thumb:hover {
-        background: #777;
-    }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/imports__import_log.css' %}">
 {% endblock %}

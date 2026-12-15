@@ -33,7 +33,7 @@ from rest_framework.exceptions import PermissionDenied
 from core.middleware import get_request_organization
 from core.models import Organization
 from core.utils import descendant_org_ids
-from .models import APIKey, APIKeyScope
+from .models import APIKeyScope
 
 
 def _is_staff_user(user) -> bool:

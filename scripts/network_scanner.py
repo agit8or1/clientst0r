@@ -17,7 +17,6 @@ import json
 import argparse
 import sys
 import subprocess
-import re
 from datetime import datetime
 from pathlib import Path
 

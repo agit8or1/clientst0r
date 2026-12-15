@@ -5,11 +5,11 @@ Handles synchronization of data from PSA and RMM systems to local database.
 import logging
 import hashlib
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 from django.utils import timezone
 from django.db import transaction
 from .models import (
-    PSAConnection, PSACompany, PSAContact, PSATicket,
+    PSACompany, PSAContact, PSATicket,
     RMMConnection, RMMDevice, RMMAlert, RMMSoftware,
     ExternalObjectMap
 )
@@ -415,7 +415,6 @@ class PSASync:
         never filed under some organization by default."""
         if not self.platform_owned:
             return self.organization
-        from core.models import Organization
         from .org_import import find_existing_organization_by_psa_id
         external_id = str(company_data.get('external_id', ''))
         existing = (PSACompany.objects.filter(connection=self.connection, external_id=external_id)
@@ -762,7 +761,6 @@ class RMMSync:
                     self.stats['alerts']['errors'] += 1
 
         except Exception as e:
-            import requests as _requests
             if hasattr(e, 'response') and getattr(e.response, 'status_code', None) == 405:
                 logger.warning(f"Alerts endpoint returned 405 for {self.connection} — this TRMM version may not support the /alerts/ endpoint. Skipping alert sync.")
             else:

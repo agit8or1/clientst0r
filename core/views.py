@@ -56,7 +56,6 @@ def roadmap(request):
     "Hide shipped phases" toggle in the page UI so users can focus on
     what's left.
     """
-    import os
     import re as _re
     from pathlib import Path
     from django.conf import settings
@@ -178,7 +177,6 @@ def roadmap_status_json(request):
     from pathlib import Path
     from django.conf import settings
     from django.http import JsonResponse
-    from django.views.decorators.cache import cache_page
 
     base = getattr(settings, 'BASE_DIR', Path(__file__).resolve().parent.parent)
     path = Path(base) / 'docs' / 'ROADMAP.md'
@@ -1897,11 +1895,9 @@ def download_mobile_app(request, app_type):
     import os
     import json
     import subprocess
-    import threading
     import time
     from django.conf import settings
     from django.http import FileResponse, Http404, HttpResponse
-    from django.shortcuts import redirect, render
 
     # CSP nonce for the inline <script> blocks in the hand-built pages below.
     _nonce = getattr(request, '_csp_nonce', None)
@@ -2785,7 +2781,7 @@ def download_browser_extension(request):
     import os
     import zipfile
     import io
-    from django.http import FileResponse, HttpResponse
+    from django.http import FileResponse
 
     ext_dir = os.path.join(settings.BASE_DIR, 'clientst0r-extension')
 

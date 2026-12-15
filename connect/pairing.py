@@ -23,7 +23,7 @@ import hashlib
 import json
 import logging
 from datetime import timedelta
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Iterable, List, Sequence, Tuple
 
 from django.core.exceptions import ValidationError
 from django.db import transaction

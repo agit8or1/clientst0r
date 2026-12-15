@@ -3,6 +3,7 @@
 #   requirements-lock.txt           from requirements.txt            (the core set)
 #   requirements-graphql-lock.txt   from requirements-graphql.txt    (optional GraphQL API, roadmap 117.82)
 #   requirements-optional-lock.txt  from requirements-optional.txt   (optional LDAP / AD, roadmap 117.82)
+#   requirements-build-lock.txt     from requirements-build.txt      (build dependencies of source builds, 117.16)
 #
 #     bash scripts/lock_requirements.sh            # needs pip-tools 7.x on PATH or in $LOCK_PIP_COMPILE
 #
@@ -51,4 +52,11 @@ for line in open(sys.argv[2]):
 PY
     keep_header "$lock" "$tmp/only.txt"
 done
+# Build dependencies (roadmap 117.16): what pip installs into the isolated build environment of a source build
+# (mysqlclient, python-ldap, maxminddb on 3.13). Every --require-hashes install passes this file as
+# PIP_BUILD_CONSTRAINT; constrained by the core lock so a shared package (setuptools, packaging) is the same version.
+# When a new source build needs another build dependency, add it to requirements-build.txt.
+compile "$tmp/build.txt" requirements-build.txt -c requirements-lock.txt
+sed -i 's|^\(\s*#\s*\)-c .*requirements-lock\.txt$|\1-c requirements-lock.txt|' "$tmp/build.txt"
+keep_header requirements-build-lock.txt "$tmp/build.txt"
 python3 scripts/check_requirements_lock.py

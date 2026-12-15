@@ -4,7 +4,6 @@ Export equipment catalog as Django fixtures for new installations.
 from django.core.management.base import BaseCommand
 from django.core import serializers
 from assets.models import EquipmentVendor, EquipmentCategory, EquipmentModel
-import json
 
 
 class Command(BaseCommand):

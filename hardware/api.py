@@ -8,7 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from api.views import OrganizationScopedViewSet
 
-from .models import Cable, CableTermination, DevicePort, HardwareDevice, HardwareModel
+from .models import Cable, DevicePort, HardwareDevice, HardwareModel
 
 
 class HardwareModelSerializer(serializers.ModelSerializer):

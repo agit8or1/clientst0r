@@ -7,8 +7,7 @@ Usage:
 """
 
 from django.core.management.base import BaseCommand
-from docs.models import Document, DocumentCategory
-from core.models import Organization
+from docs.models import Document
 from django.contrib.auth.models import User
 
 

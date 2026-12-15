@@ -135,55 +135,7 @@ accounts:switch_organization, which re-checks access and records the recent.
         {% endif %}
     </div>
     <script src="{% static 'js/client-switcher.js' %}" defer></script>
-    <style>
-        /* Client switcher menu. Colours come from the theme variables so
-           every theme (light, dark, dracula, monokai, ...) styles it. */
-        .client-switcher-menu {
-            width: 20rem;
-            max-width: calc(100vw - 2rem);
-            padding: .25rem 0;
-            overflow-x: hidden;
-        }
-        .client-switcher-menu .dropdown-item {
-            min-height: 2.75rem;            /* comfortable touch target */
-            padding-top: .5rem;
-            padding-bottom: .5rem;
-            min-width: 0;
-            white-space: nowrap;
-        }
-        .client-switcher-menu .dropdown-item > .text-truncate,
-        .client-switcher-menu .min-w-0 { min-width: 0; }
-        .client-switcher-label {
-            font-size: .7rem;
-            font-weight: 600;
-            letter-spacing: .05em;
-            text-transform: uppercase;
-            color: var(--text-secondary, #6c757d);
-        }
-        .client-switcher-current { color: var(--text-primary, inherit); }
-        .client-switcher-search .form-control {
-            padding-left: 2rem;
-            font-size: 1rem;                /* 16px: no zoom-on-focus on iOS */
-            background-color: var(--surface, #fff);
-            color: var(--text-primary, #212529);
-            border-color: var(--border-color, #dee2e6);
-        }
-        .client-switcher-search .form-control::placeholder { color: var(--text-secondary, #6c757d); opacity: 1; }
-        .client-switcher-search-icon {
-            position: absolute; left: .7rem; top: 50%; transform: translateY(-50%);
-            font-size: .8rem; color: var(--text-secondary, #6c757d); pointer-events: none;
-        }
-        .client-switcher-status:empty { display: none; }
-        .client-switcher-scroll { max-height: min(50vh, 22rem); overflow-y: auto; overscroll-behavior: contain; }
-        .client-switcher-menu .dropdown-item:focus-visible {
-            outline: 2px solid var(--primary-color, #0d6efd);
-            outline-offset: -2px;
-        }
-        /* In the collapsed (drawer) navbar the menu spans the drawer width. */
-        @media (max-width: 1399.98px) {
-            .client-switcher-menu { width: 100%; max-width: 100%; }
-        }
-    </style>
+    <link rel="stylesheet" href="{% static 'css/pages/core___client_switcher.css' %}">
 </li>
 {% endwith %}
 {% endif %}

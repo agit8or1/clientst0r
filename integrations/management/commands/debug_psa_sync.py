@@ -5,7 +5,6 @@ Shows what company data is being returned by the PSA provider.
 from django.core.management.base import BaseCommand
 from integrations.models import PSAConnection
 from integrations.providers import get_provider
-import json
 
 
 class Command(BaseCommand):

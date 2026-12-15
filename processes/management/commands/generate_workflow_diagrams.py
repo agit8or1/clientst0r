@@ -8,9 +8,8 @@ Usage:
 """
 
 from django.core.management.base import BaseCommand
-from processes.models import Process, ProcessStage
+from processes.models import Process
 from docs.models import Diagram
-import xml.etree.ElementTree as ET
 
 
 class Command(BaseCommand):

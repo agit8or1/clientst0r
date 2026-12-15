@@ -5,7 +5,6 @@ import time
 from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.urls import reverse
-from django.conf import settings
 from django.utils import translation
 from django_otp import user_has_device
 from core.client_ip import get_client_ip

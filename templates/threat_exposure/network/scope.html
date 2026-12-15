@@ -74,7 +74,12 @@
 {% block extra_js %}
 <script nonce="{{ csp_nonce }}">
 document.querySelectorAll('[data-te-scope-nav]').forEach(function (el) {
-  el.addEventListener('change', function () { if (/^\/(?![\/\\])/.test(el.value)) { window.location.href = el.value; } });
+  el.addEventListener('change', function () {
+    // Same-origin paths only (the options are server-rendered URLs of this app).
+    if (!/^\/(?![\/\\])/.test(el.value)) { return; }
+    var u = new URL(el.value, window.location.origin);
+    if (u.origin === window.location.origin) { window.location.assign(u.pathname + u.search + u.hash); }
+  });
 });
 </script>
 {% endblock %}

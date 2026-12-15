@@ -114,7 +114,6 @@ def _int(v, default=None):
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
 def communication_report(request):
-    from django.contrib.auth import get_user_model
     from core.models import Organization
     from . import communication_reporting as cr
     if not cr.can_view(request.user):

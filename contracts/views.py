@@ -16,12 +16,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import forms, jobs, notify, services, signing
+from . import forms, notify, services, signing
 from . import permissions as perms
 from .content import MERGE_FIELDS, ContentError, LINE_KINDS, SECTION_TYPES, normalize_sections
 from .models import (BILLING_FREQUENCIES, KINDS, SIGNING_ORDERS, TERM_TYPES, ContractAttachment, ContractClause,
-                     ContractDocument, ContractEvent, ContractInvitation, ContractNotification, ContractSettings,
-                     ContractSigner, ContractTemplate, ContractTemplateVersion, ContractVersion)
+                     ContractDocument, ContractInvitation, ContractNotification, ContractSettings,
+                     ContractTemplate, ContractTemplateVersion, ContractVersion)
 from .pdf import build_pdf, final_filename, issued_filename
 from .sanitize import clean_html, plain_text
 from .services import ContractError

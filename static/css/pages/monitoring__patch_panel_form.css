@@ -1,0 +1,20 @@
+/* Moved from templates/monitoring/patch_panel_form.html (roadmap 117.74: no inline <style> blocks). */
+    .port-editor-row {
+        display: grid;
+        grid-template-columns: 60px 1fr 1fr 150px 150px 40px;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 10px;
+        padding: 10px;
+        background: white;
+        border-radius: 4px;
+        border: 1px solid #dee2e6;
+    }
+    .port-editor-container {
+        max-height: 500px;
+        overflow-y: auto;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        padding: 15px;
+        background: #f8f9fa;
+    }

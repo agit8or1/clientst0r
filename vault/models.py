@@ -14,8 +14,7 @@ from .encryption_v2 import (
     encrypt_password, decrypt_password,
     encrypt_totp_secret, decrypt_totp_secret,
     encrypt_v2, decrypt_v2,
-    KEY_CONTEXT_GENERIC, KEY_CONTEXT_PASSWORD,
-    EncryptionError
+    KEY_CONTEXT_GENERIC, KEY_CONTEXT_PASSWORD
 )
 from .models_envelope import EnvelopeRecordMixin
 

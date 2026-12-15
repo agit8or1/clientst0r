@@ -113,7 +113,7 @@ class ITFlowProvider(BaseProvider):
         # Try to parse JSON
         try:
             return response.json()
-        except json.JSONDecodeError as e:
+        except json.JSONDecodeError:
             # The URL carries the API key as a query parameter and the body may
             # carry customer data: log neither, only what identifies the call.
             content_preview = response.text[:500] if response.text else "(empty)"

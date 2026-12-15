@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% load humanize %}
 {% block title %}CRM — Pipeline{% endblock %}
 {% block content %}
@@ -51,69 +52,7 @@
 
 <div class="dispatch-toast" id="kanban-toast" role="status"></div>
 
-<style>
-.kanban-board {
-    display: flex; gap: .6rem; overflow-x: auto;
-    padding-bottom: .5rem;
-    align-items: flex-start;
-}
-.kanban-col {
-    flex: 1 1 0; min-width: 200px;
-    border: 1px solid var(--bs-border-color);
-    border-radius: 6px;
-    background: var(--bs-tertiary-bg);
-    display: flex; flex-direction: column;
-}
-.kanban-col-header {
-    padding: .5rem .6rem;
-    border-bottom: 1px solid var(--bs-border-color);
-    font-size: .85rem;
-}
-.kanban-col-body {
-    padding: .4rem;
-    min-height: 120px;
-    flex: 1 1 auto;
-    transition: background 120ms;
-}
-.kanban-col-body.drop-target {
-    background: rgba(13, 110, 253, .12);
-    outline: 2px dashed var(--bs-primary);
-    outline-offset: -3px;
-}
-.kanban-col-footer {
-    padding: .35rem .6rem;
-    border-top: 1px solid var(--bs-border-color);
-    font-size: .75rem;
-}
-.kanban-card {
-    background: var(--bs-body-bg);
-    border: 1px solid var(--bs-border-color);
-    border-radius: 4px;
-    padding: .5rem .55rem;
-    margin-bottom: .4rem;
-    cursor: grab;
-    user-select: none;
-    transition: box-shadow 120ms;
-}
-.kanban-card:hover { box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-.kanban-card:active { cursor: grabbing; }
-.kanban-card.dragging { opacity: .4; }
-.kanban-card-title { font-size: .85rem; font-weight: 500; }
-.kanban-card-title a { text-decoration: none; }
-.kanban-card-meta { font-size: .75rem; margin-top: .15rem; }
-.kanban-empty { text-align: center; padding: .75rem 0; font-size: .8rem; }
-
-.dispatch-toast {
-    position: fixed; bottom: 24px; right: 24px;
-    padding: .6rem 1rem; border-radius: 6px;
-    background: var(--bs-success); color: #fff;
-    font-size: .85rem; z-index: 1080;
-    transform: translateY(120%); transition: transform 200ms;
-    box-shadow: 0 4px 12px rgba(0,0,0,.2);
-}
-.dispatch-toast.show { transform: translateY(0); }
-.dispatch-toast.error { background: var(--bs-danger); }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/crm__pipeline_kanban.css' %}">
 
 <script nonce="{{ csp_nonce }}">
 (function() {

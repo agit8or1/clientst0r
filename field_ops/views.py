@@ -5,13 +5,11 @@ field_ops web views — Phase 8.3 Timeclock dashboard + payroll export
 from __future__ import annotations
 
 from core import csv_safe
-import csv
-from datetime import date, datetime, timedelta
+from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
 from audit.guard import audited_export
 from django.contrib import messages
-from django.db.models import Sum
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from core.safe_redirect import safe_redirect

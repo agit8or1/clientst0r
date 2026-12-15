@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from .models import (
     ServiceVehicle, VehicleInventoryItem, VehicleDamageReport,
     VehicleMaintenanceRecord, VehicleFuelLog, VehicleAssignment,
-    VehicleServiceSchedule, VehicleServiceAlert, VehicleServiceProvider,
+    VehicleServiceSchedule, VehicleServiceProvider,
     ShopInventoryItem, VehicleReceipt
 )
 

@@ -308,7 +308,7 @@ def notify_findings(settings, log=None):
     """E-mail open, not-yet-sent findings (except expiry, which the expiry path
     sends), grouped by customer. Returns {'due', 'notified', 'skipped'}."""
     from core.mailer import (brand_name, default_from_email, get_smtp_connection,
-                             notification_recipients, send_to_recipients, site_url)
+                             send_to_recipients, site_url)
     from customer360.models import DomainFinding
 
     def say(msg):

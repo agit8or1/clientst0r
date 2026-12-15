@@ -36,7 +36,7 @@ from . import PROTOCOL_ID, discovery, keys, pairing, rotation, tokens, webhooks
 from . import quick_connect as qc
 from .canonical import sha256_hex
 from .errors import (ConnectError, CONNECTION_INACTIVE, CONNECTION_REVOKED, CONNECTION_SUSPENDED, EXTENSION_NOT_NEGOTIATED, IDENTITY_MISMATCH, INVALID_CLIENT,
-                     INVALID_PAIRING_CODE, INVALID_REQUEST, INVALID_SCOPE, PAIRING_LOCKED,
+                     INVALID_PAIRING_CODE, INVALID_REQUEST, PAIRING_LOCKED,
                      SOURCE_NOT_AUTHORISED)
 from .http import Response
 from .replay import MemoryReplayStore

@@ -1,39 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% load office_tags m365docs_tags %}
 
 {% block title %}{{ document.title }}{% endblock %}
 
 {% block extra_css %}
-<style>
-/* Internal-only blocks inside a customer-visible article (docs/kb_visibility.py):
-   shown to staff, removed from everything a customer receives. */
-.kb-internal { border-left: 4px solid var(--bs-warning, #f0ad4e); background: rgba(240, 173, 78, .08);
-    padding: .5rem .75rem; margin: .75rem 0; border-radius: .25rem; }
-.kb-internal::before { content: "Internal only — not shown to customers"; display: block;
-    font-size: .75rem; font-weight: 600; text-transform: uppercase; opacity: .75; margin-bottom: .25rem; }
-/* Issue #144 — printing this page straight from the browser drops the app
-   chrome and every decorative fill, so the document itself is what lands on
-   paper. The standalone HTML export carries the same rules. */
-@media print {
-    @page { margin: 16mm; }
-    body { background: #fff !important; color: #000 !important; }
-    *, *::before, *::after {
-        background-image: none !important;
-        box-shadow: none !important;
-        text-shadow: none !important;
-    }
-    .navbar, .sidebar, #sidebar, footer, .doc-actions, .breadcrumb,
-    .alert-dismissible .btn-close, .no-print { display: none !important; }
-    .card { border: 0 !important; }
-    .card-body { padding: 0 !important; }
-    main, .main-content, .container, .container-fluid {
-        margin: 0 !important; padding: 0 !important; max-width: none !important;
-    }
-    a { color: #000 !important; text-decoration: underline; }
-    pre, blockquote, table, img, figure { page-break-inside: avoid; }
-    h1, h2, h3, h4 { page-break-after: avoid; }
-}
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/docs__document_detail.css' %}">
 {% endblock %}
 
 {% block content %}

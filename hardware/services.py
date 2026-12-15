@@ -16,8 +16,8 @@ from django.db.models import Q
 
 from . import connectors as C
 from .models import (
-    Cable, CableTermination, ComponentTemplate, DeviceInventoryItem, DevicePort, HardwareChange,
-    HardwareDevice, HardwareModel, InstalledModule, LinkAggregationGroup, LogicalInterface, ModuleBay,
+    Cable, CableTermination, DeviceInventoryItem, DevicePort, HardwareChange,
+    HardwareDevice, HardwareModel, InstalledModule, LogicalInterface, ModuleBay,
     PortMapping, PortVLAN, WirelessRadio,
 )
 

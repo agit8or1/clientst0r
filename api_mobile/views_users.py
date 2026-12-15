@@ -10,8 +10,6 @@ Without `tickets_assign`, the caller can only "self-claim" a ticket
 """
 from __future__ import annotations
 
-from django.contrib.auth.models import User
-from django.db.models import Q
 from .authentication import MobileTokenAuthentication
 from rest_framework.decorators import (
     api_view, authentication_classes, permission_classes,

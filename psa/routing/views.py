@@ -28,7 +28,7 @@ from .models import (
     RoutingSettings,
 )
 from .permissions import (
-    PERM_MANAGE, PERM_OVERRIDE, PERM_TEST, can_manage, can_override, can_test,
+    PERM_MANAGE, PERM_OVERRIDE, PERM_TEST, can_override, can_test,
     require_routing_org, require_routing_perm,
 )
 

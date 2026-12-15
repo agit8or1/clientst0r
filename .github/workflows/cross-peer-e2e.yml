@@ -204,6 +204,10 @@ jobs:
         run: |
           python -m venv venv
           venv/bin/python scripts/check_requirements_lock.py
+          # Build dependencies of source builds hash-checked too (117.16; needs the lock's pip).
+          venv/bin/python scripts/locked_pip_requirement.py requirements-lock.txt > /tmp/pip-only.txt
+          venv/bin/pip install --quiet --require-hashes --no-deps -r /tmp/pip-only.txt
+          export PIP_BUILD_CONSTRAINT="$PWD/requirements-build-lock.txt"
           venv/bin/pip install --quiet --require-hashes -r requirements-lock.txt
 
       - name: Cross-peer run

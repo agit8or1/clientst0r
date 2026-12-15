@@ -1,13 +1,12 @@
 """
 Quick add views for organization admins to rapidly create assets.
 """
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from core.middleware import get_request_organization
 from core.decorators import require_admin
 from .forms import QuickPCForm, QuickServerForm
-from .models import Asset
 
 
 @login_required

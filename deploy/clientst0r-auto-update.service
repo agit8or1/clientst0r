@@ -14,11 +14,15 @@ StandardError=append:/var/log/clientst0r/auto-update.log
 # Environment
 Environment="PATH=/home/administrator/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-# Security
+# Sandboxing (roadmap 117.57, docs/SYSTEMD_SANDBOXING.md).
+# No NoNewPrivileges here: this unit's job is to call sudo (the root helper's
+# reload) and crontab, and that flag makes both fail. Every sandbox setting
+# also applies to what sudo starts, so the filesystem and kernel protections
+# stay off too (the helper writes /etc, /usr and systemd units). The root
+# helper's own checks are what limit what it can do as root.
 PrivateTmp=true
-# No NoNewPrivileges here: this unit's job is to call sudo (gunicorn reload)
-# and crontab, and that flag makes both fail. The sudoers rules in
-# /etc/sudoers.d/ are what limit what it can do as root.
+RestrictRealtime=true
+LockPersonality=true
 
 [Install]
 WantedBy=multi-user.target

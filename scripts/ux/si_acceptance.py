@@ -128,7 +128,7 @@ def flow_panel(pg, errors, tag):
     errors.clear()
     pg.goto(BASE + reverse('psa:ticket_detail', args=[ticket.ticket_number]), wait_until='networkidle')
     problem = open_si_panel(pg)
-    body = '' if problem else pg.locator('[data-si-panel-body]').inner_text()
+    '' if problem else pg.locator('[data-si-panel-body]').inner_text()
     sections = [h.strip() for h in pg.locator('[data-si-panel-body] h3, [data-si-panel-body] h4, '
                                               '[data-si-panel-body] .si-section-title').all_inner_texts()]
     # The non-AI Service Intelligence sections (AI sections are off in the demo).

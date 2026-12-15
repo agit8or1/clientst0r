@@ -32,7 +32,6 @@ from rest_framework.parsers import JSONParser, MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .scoping import accessible_org_ids
 
 
 def _save_attachment(user, file_obj, *, entity_type: str, entity_id: int):

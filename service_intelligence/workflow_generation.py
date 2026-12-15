@@ -63,7 +63,6 @@ def _items(user, ticket):
     from accounts.permission_utils import has_perm_for_org
     from psa.sla import find_similar_tickets
     from psa_ai.permissions import has_capability
-    from .models import ChecklistTemplate
     from .resolution import AI_NOTE_SOURCE
     items = [('ticket subject', ticket.subject), ('ticket description', ticket.description or ''),
              ('classification', f'type {ticket.ticket_type}; queue {ticket.queue}; priority {ticket.priority}')]

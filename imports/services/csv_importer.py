@@ -1,8 +1,6 @@
 """
 CSV import service - imports rows from a CSV file using field_mappings.
 """
-import csv
-import io
 import logging
 
 logger = logging.getLogger('imports')

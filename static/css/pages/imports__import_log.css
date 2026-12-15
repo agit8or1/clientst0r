@@ -1,0 +1,22 @@
+/* Moved from templates/imports/import_log.html (roadmap 117.74: no inline <style> blocks). */
+    .log-viewer {
+        scrollbar-width: thin;
+        scrollbar-color: #555 #1e1e1e;
+    }
+
+    .log-viewer::-webkit-scrollbar {
+        width: 10px;
+    }
+
+    .log-viewer::-webkit-scrollbar-track {
+        background: #1e1e1e;
+    }
+
+    .log-viewer::-webkit-scrollbar-thumb {
+        background: #555;
+        border-radius: 5px;
+    }
+
+    .log-viewer::-webkit-scrollbar-thumb:hover {
+        background: #777;
+    }

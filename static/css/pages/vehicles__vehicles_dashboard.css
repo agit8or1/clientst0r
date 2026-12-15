@@ -1,0 +1,55 @@
+/* Moved from templates/vehicles/vehicles_dashboard.html (roadmap 117.74: no inline <style> blocks). */
+.stat-card {
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+}
+
+.vehicle-card {
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid #dee2e6;
+}
+
+.vehicle-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    border-color: #0d6efd;
+}
+
+.badge.bg-active {
+    background-color: #28a745 !important;
+}
+
+.badge.bg-inactive {
+    background-color: #6c757d !important;
+}
+
+.badge.bg-maintenance {
+    background-color: #ffc107 !important;
+}
+
+.badge.bg-excellent-subtle {
+    background-color: #d1e7dd;
+    color: #0f5132;
+}
+
+.badge.bg-good-subtle {
+    background-color: #cfe2ff;
+    color: #084298;
+}
+
+.badge.bg-fair-subtle {
+    background-color: #fff3cd;
+    color: #664d03;
+}
+
+.badge.bg-poor-subtle,
+.badge.bg-needs_repair-subtle {
+    background-color: #f8d7da;
+    color: #842029;
+}

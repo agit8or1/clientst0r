@@ -175,7 +175,6 @@ def main():
 
 def steps(report, ctx, creds, facts):
     import jwt
-    import requests
     from django.core.management import call_command
     from django.test import Client
     from django.urls import reverse

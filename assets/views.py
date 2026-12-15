@@ -891,12 +891,6 @@ def asset_ai_doc(request, pk):
     Django debug HTML was reaching the frontend's JSON.parse).
     """
     from django.http import JsonResponse
-    from django.utils.text import slugify
-    from django.utils import timezone
-    from docs.models import Document
-    from docs.services.ai_documentation_generator import AIDocumentationGenerator
-    from docs.services.llm_providers import is_llm_configured
-    import json
     import logging as _logging
     _ai_log = _logging.getLogger('assets')
 

@@ -28,7 +28,7 @@ from .managed import host_setup
 from .managed import ipc, jobs
 from .managed import probe as managed_probe
 from .managed.provision import ProvisionError, managed_instance, status_engine
-from .models import EditSession, ManagedOfficeOperation, ManagedOfficeService, QuarantinedSave
+from .models import ManagedOfficeOperation, ManagedOfficeService, QuarantinedSave
 from .views_admin import superuser_required
 
 WEEKDAYS = list(enumerate(('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',

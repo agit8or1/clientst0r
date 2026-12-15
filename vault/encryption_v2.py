@@ -13,11 +13,10 @@ Master key loaded from APP_MASTER_KEY environment variable (base64-encoded 32 by
 import base64
 import os
 import struct
-from typing import Optional, Tuple
+from typing import Optional
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from django.conf import settings
 
 
 class EncryptionError(Exception):

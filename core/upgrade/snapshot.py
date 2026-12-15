@@ -993,8 +993,13 @@ def _restore_code(manifest, out):
     else:
         req = Path(settings.BASE_DIR) / 'requirements.txt'
         args = ['-r', str(req)]
+    env = dict(os.environ)
+    env.pop('PIP_BUILD_CONSTRAINT', None)
+    build_lock = Path(settings.BASE_DIR) / 'requirements-build-lock.txt'
+    if lock.is_file() and build_lock.is_file():
+        env['PIP_BUILD_CONSTRAINT'] = str(build_lock)   # build dependencies hash-checked too (117.16)
     r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *args],
-                       capture_output=True, text=True, timeout=1800)
+                       capture_output=True, text=True, timeout=1800, env=env)
     if r.returncode != 0:
         _out(out, '[WARN] pip install of the old requirements failed; run it by hand: '
                   f'{sys.executable} -m pip install {" ".join(args)}\n{r.stderr[-500:]}')

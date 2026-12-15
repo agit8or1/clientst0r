@@ -115,3 +115,70 @@ class ToolErrorNotCachedTests(SimpleTestCase):
                            return_value={'v1.0.0': (False, 'No principal matched.')}):
             discovery.signature_states([self._entry()], cache)
         self.assertEqual(cache['signatures'][f"{'b' * 40}:d1"], [False, 'No principal matched.'])
+
+
+@skipUnless(GIT and SSH_KEYGEN, 'git and ssh-keygen are needed')
+class PreviewCommitSignatureTests(SimpleTestCase):
+    """117.56: preview builds (commits on main) are checked with `git verify-commit` against the trusted
+    signers; unsigned ones are refused only when UPDATE_PREVIEW_REQUIRE_SIGNATURE is on."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        keys = {}
+        for name in ('trusted', 'other'):
+            k = self.tmp / name
+            subprocess.run([SSH_KEYGEN, '-q', '-t', 'ed25519', '-N', '', '-C', name, '-f', str(k)], check=True)
+            keys[name] = k
+        pub = (self.tmp / 'trusted.pub').read_text().split()
+        self.signers = self.tmp / 'allowed_signers'
+        self.signers.write_text(f'release@test.example {pub[0]} {pub[1]}\n')
+        self.repo = self.tmp / 'repo'
+        self.repo.mkdir()
+        base = ['-C', str(self.repo), '-c', 'user.name=t', '-c', 'user.email=release@test.example']
+
+        def commit(msg, key=None):
+            extra = ['-c', 'gpg.format=ssh', '-c', f'user.signingkey={key}'] if key else []
+            sign = ['-S'] if key else []
+            subprocess.run([GIT, *base, *extra, 'commit', '-q', '--allow-empty', *sign, '-m', msg],
+                           check=True, capture_output=True)
+            return subprocess.run([GIT, '-C', str(self.repo), 'rev-parse', 'HEAD'], check=True,
+                                  capture_output=True, text=True).stdout.strip()
+
+        subprocess.run([GIT, *base, 'init', '-q'], check=True, capture_output=True)
+        self.unsigned = commit('unsigned')
+        self.signed = commit('signed', keys['trusted'])
+        self.foreign = commit('signed by an untrusted key', keys['other'])
+
+    def check(self, sha):
+        with override_settings(BASE_DIR=self.repo):
+            return revision.check_commit_signature(sha, str(self.signers))
+
+    def test_signed_by_a_trusted_key(self):
+        ok, msg = self.check(self.signed)
+        self.assertTrue(ok, msg)
+
+    def test_unsigned_and_untrusted_commits_fail(self):
+        self.assertFalse(self.check(self.unsigned)[0])
+        self.assertFalse(self.check(self.foreign)[0])
+
+    def test_no_signers_or_bad_sha(self):
+        self.assertEqual(revision.check_commit_signature(self.signed, None)[0], False)
+        self.assertEqual(revision.check_commit_signature('HEAD', str(self.signers))[0], False)
+
+    def target(self, sha):
+        return revision.Target('preview', 'main', sha)
+
+    def test_unsigned_preview_installs_by_default_and_says_so(self):
+        with override_settings(BASE_DIR=self.repo, RELEASE_SIGNERS_FILE=str(self.signers),
+                               UPDATE_PREVIEW_REQUIRE_SIGNATURE=False):
+            self.assertFalse(revision.verify_preview_commit(self.target(self.unsigned))[0])
+            self.assertTrue(revision.verify_preview_commit(self.target(self.signed))[0])
+
+    def test_required_signature_refuses_unsigned_preview(self):
+        with override_settings(BASE_DIR=self.repo, RELEASE_SIGNERS_FILE=str(self.signers),
+                               UPDATE_PREVIEW_REQUIRE_SIGNATURE=True):
+            for sha in (self.unsigned, self.foreign):
+                with self.assertRaises(revision.RevisionError):
+                    revision.verify_preview_commit(self.target(sha))
+            self.assertTrue(revision.verify_preview_commit(self.target(self.signed))[0])

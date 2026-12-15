@@ -15,9 +15,8 @@ from collections import defaultdict
 from django.db.models import Q
 from django.urls import reverse
 
-from . import connectors as C
 from .layout import U_MM, get_layout
-from .models import Cable, CableTermination, DevicePort, HardwareDevice, PortMapping, PortVLAN
+from .models import CableTermination, DevicePort, HardwareDevice, PortMapping, PortVLAN
 from .payloads import vlan_color
 from .rack_art import resolve
 from .renderer import _f, esc, finish_defs, finish_for, render_face_body, shared_defs
@@ -286,7 +285,6 @@ def rack_svg(rack, face='front', for_export=False, title_prefix=''):
     W = 482.6 + 2 * RAIL
     top = 16.0
     H = units * U_MM + 2 * top
-    finish_cache = {}
     defs = [shared_defs()]
     body = [f'<rect x="0" y="0" width="{_f(W)}" height="{_f(H)}" rx="3" fill="#2b2f34"/>',
             f'<rect x="{_f(RAIL - 6)}" y="{_f(top - 4)}" width="{_f(482.6 + 12)}" height="{_f(units * U_MM + 8)}" '

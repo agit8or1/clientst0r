@@ -449,7 +449,6 @@ def break_glass(http_request, password, *, justification, action='reveal_passwor
     policy = policy if policy is not None else policy_for(password, http_request)
     if action not in REQUEST_ACTIONS or action == 'edit_secret':
         raise ApprovalError('Unknown action.')
-    now = timezone.now()
     with transaction.atomic():
         _audit('vault_break_glass', request=http_request, user=user, organization=password.organization,
                action='vault_break_glass', object_type='password', object_id=password.pk,

@@ -190,6 +190,10 @@ echo -e "${YELLOW}Step 3: Installing Dependencies${NC}"
 echo "-----------------------------------"
 
 info "Installing/updating Python packages (hash-locked, requirements-lock.txt)..."
+# Build dependencies of source builds (mysqlclient, python-ldap) hash-checked too (roadmap 117.16, pip >= 25.3).
+if [ -f requirements-build-lock.txt ]; then
+    export PIP_BUILD_CONSTRAINT="$PWD/requirements-build-lock.txt"
+fi
 python scripts/check_requirements_lock.py --lock requirements-lock.txt --requirements requirements.txt \
     || error_exit "requirements-lock.txt is missing or does not match requirements.txt; nothing was installed"
 pip install --require-hashes -r requirements-lock.txt \

@@ -16,10 +16,8 @@ Mirrors the structure of `reply_generator.py`:
 """
 from __future__ import annotations
 
-from core.ai_models import sampling_kwargs
 
 import logging
-import os
 from decimal import Decimal
 from pathlib import Path
 

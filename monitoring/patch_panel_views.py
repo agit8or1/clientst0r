@@ -81,7 +81,7 @@ def patch_panel_create(request):
             24: 1,
             48: 2,
         }
-        rack_units = rack_units_map.get(port_count, 1)
+        rack_units_map.get(port_count, 1)
 
         rack = get_object_or_404(Rack, pk=rack_id, organization=org)
 

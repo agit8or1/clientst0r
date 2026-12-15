@@ -766,7 +766,7 @@ class VehicleServiceSchedule(BaseModel):
     def is_due(self):
         """True if service should be alerted now (within warning threshold)."""
         from django.utils import timezone
-        today = timezone.localdate()
+        timezone.localdate()
         if self.miles_until_due is not None and self.miles_until_due <= self.warning_miles:
             return True
         if self.days_until_due is not None and self.days_until_due <= self.warning_days:

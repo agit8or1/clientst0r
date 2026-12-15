@@ -1,0 +1,18 @@
+/* Moved from templates/core/security_dashboard.html (roadmap 117.74: no inline <style> blocks). */
+.scan-tile { transition: border-color .3s, background .3s; }
+.scan-tile .tile-icon { transition: color .3s; font-size: 1.6rem; }
+.scan-tile.state-running { border-color: #0d6efd !important; background: rgba(13,110,253,.04); }
+.scan-tile.state-done    { border-color: #198754 !important; background: rgba(25,135,84,.04); }
+.scan-tile.state-error   { border-color: #dc3545 !important; background: rgba(220,53,69,.04); }
+.scan-tile.state-skipped { border-color: #dee2e6 !important; }
+.vuln-stat { border-left: 4px solid transparent; padding: .75rem 1rem; border-radius: .375rem; }
+.vuln-stat.critical { border-color: #dc3545; background: rgba(220,53,69,.06); }
+.vuln-stat.high     { border-color: #fd7e14; background: rgba(253,126,20,.06); }
+.vuln-stat.medium   { border-color: #ffc107; background: rgba(255,193,7,.06); }
+.vuln-stat.low      { border-color: #0dcaf0; background: rgba(13,202,240,.06); }
+.vuln-stat.total    { border-color: #6c757d; background: rgba(108,117,125,.06); }
+.scan-log { font-family: monospace; font-size: .78rem; background: #0d1117; color: #c9d1d9;
+            border-radius: .375rem; padding: .75rem; max-height: 160px; overflow-y: auto; }
+.scan-log .log-done  { color: #56d364; }
+.scan-log .log-error { color: #f85149; }
+.scan-log .log-info  { color: #79c0ff; }

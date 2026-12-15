@@ -1967,7 +1967,6 @@ class Project(models.Model):
 
         Always a draft. Nothing here decides to send a client a bill.
         """
-        from decimal import Decimal
 
         from django.utils import timezone as tz
 
@@ -2844,7 +2843,6 @@ class Contract(models.Model):
 
         Roadmap 70.4: with `bill_bundle_items` on, the bundled services billed
         every period are added (`bundle_period_total`)."""
-        from decimal import Decimal as _D
         amount = self.base_recurring_amount
         if self.bill_bundle_items and self.pk:
             amount += self.bundle_period_total()
@@ -3001,7 +2999,6 @@ class Contract(models.Model):
 
     @staticmethod
     def _advance_billing(date_in, frequency: str):
-        from datetime import timedelta as _td
         from dateutil.relativedelta import relativedelta as _rd
         if frequency == 'monthly':
             return date_in + _rd(months=1)
@@ -9175,7 +9172,7 @@ class ProjectTemplate(models.Model):
         if it has one, otherwise today. A template cannot carry real dates
         because it is used in March and again in November.
         """
-        from datetime import date, timedelta
+        from datetime import date
 
         anchor = start_date or project.start_date or date.today()
         # Start one past the highest existing order so appended tasks sort

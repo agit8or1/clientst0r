@@ -22,12 +22,11 @@ from . import connectors as C
 from . import services as S
 from .access import can, can_manage_catalog, current_org, org_filter_ids, org_get, org_view
 from .device_art import device_face_svg, device_faces
-from .layout import get_layout
 from .models import (
     Cable, CableTermination, DevicePort, HardwareChange, HardwareDevice, HardwareModel, InstalledModule, LayoutTemplate,
     LinkAggregationGroup, ModelRequest, ModuleBay, PortMapping,
 )
-from .payloads import device_ports_json, device_summary, port_json, port_queryset, vlan_color, vlan_json
+from .payloads import device_ports_json, device_summary, port_json, vlan_color, vlan_json
 
 
 # A ValueError here is int()/Decimal() on a request field; its text is Python's.
@@ -512,7 +511,6 @@ def vlan_list(request, org):
         P = request.POST
         try:
             if P.get('action') == 'group':
-                from locations.models import Location
                 site = _site_choices(org).filter(pk=P.get('site')).first() if P.get('site') else None
                 VLANGroup.objects.create(organization=org, name=P['name'].strip()[:100], site=site,
                                          description=P.get('description', ''))

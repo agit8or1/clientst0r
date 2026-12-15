@@ -19,11 +19,10 @@ from django_ratelimit.decorators import ratelimit
 
 from accounts.permission_utils import filter_by_org_perm
 from audit.models import AuditLog
-from core.middleware import get_request_organization
 from core.client_ip import get_client_ip
 from .extension_auth import extension_auth_required
 from .models import Password, WebExtensionAuthToken
-from .permissions import RevealDenied, consume_approval, denial_body, gate_reveal
+from .permissions import RevealDenied, denial_body, gate_reveal
 from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store
 
 

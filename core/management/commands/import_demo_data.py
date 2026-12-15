@@ -9,11 +9,8 @@ This command imports a complete demo company with:
 - Global KB articles
 - Processes with execution history
 """
-import json
-import os
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
-from django.utils import timezone
 from django.utils.text import slugify
 from django.db import transaction
 
@@ -21,7 +18,7 @@ from core.models import Organization
 from docs.models import Document, DocumentCategory, Diagram
 from assets.models import Asset
 from vault.models import Password
-from processes.models import Process, ProcessExecution
+from processes.models import Process
 
 
 class Command(BaseCommand):

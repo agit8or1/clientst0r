@@ -38,7 +38,7 @@ never resolves customer B's prices or rates.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Optional
 

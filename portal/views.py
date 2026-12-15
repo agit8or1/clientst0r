@@ -15,7 +15,6 @@ from __future__ import annotations
 import logging
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse
@@ -30,8 +29,7 @@ from audit.models import AuditLog
 from psa import ticket_secure as _secure
 from psa.feature_flags import is_psa_enabled, is_psa_enabled_for_client
 from psa.models import (
-    ClientPSASettings, Queue, Ticket, TicketAttachment,
-    TicketComment, TicketPriority, TicketStatus, TicketType,
+    Queue, Ticket, TicketComment, TicketPriority, TicketStatus, TicketType,
 )
 from core.client_ip import get_client_ip
 
@@ -365,7 +363,6 @@ def secure_reply(request, ticket_number):
     """Phase 12: the customer sends a secure (encrypted, never e-mailed)
     reply on their ticket."""
     from psa.models import TicketSecureReply
-    m = request.portal_membership
     ticket = get_object_or_404(
         portal_tickets(request),
         ticket_number=ticket_number,
@@ -400,7 +397,6 @@ def ticket_escalate(request, ticket_number):
     """
     if not _portal_feature_enabled('psa_portal_escalation_enabled'):
         raise Http404('Customer escalation is not enabled')
-    m = request.portal_membership
     ticket = get_object_or_404(
         portal_tickets(request),
         ticket_number=ticket_number,
@@ -437,7 +433,6 @@ def ticket_vote(request, ticket_number):
     if not _portal_feature_enabled('psa_portal_voting_enabled'):
         raise Http404('Ticket voting is not enabled')
     from psa.models import TicketVote
-    m = request.portal_membership
     ticket = get_object_or_404(
         portal_tickets(request),
         ticket_number=ticket_number,
@@ -459,7 +454,6 @@ def ticket_vote(request, ticket_number):
 @portal_psa_required
 @require_http_methods(['POST'])
 def post_reply(request, ticket_number):
-    m = request.portal_membership
     ticket = get_object_or_404(
         portal_tickets(request),
         ticket_number=ticket_number,
@@ -600,7 +594,6 @@ def ticket_create(request):
 # Customer-facing quote signing — opaque token URL, no portal login required
 # ---------------------------------------------------------------------------
 
-import json as _json_qs
 
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
@@ -793,7 +786,6 @@ def quote_seen(request, token):
     from django.http import HttpResponse
     from core.public_throttle import limited
     from psa import doc_views
-    from psa.models import Quote
     if limited(request, 'portal.quote_seen', '30/m', token, '60/h'):
         return HttpResponse(status=204)
     if doc_views.ignore_reason(request):
@@ -1021,7 +1013,7 @@ def vault_reveal(request, pk):
     before the secret leaves: if it can't be recorded, nothing is revealed.
     """
     from vault.models import Password
-    from vault.permissions import RevealDenied, consume_approval, gate_portal_reveal
+    from vault.permissions import RevealDenied, gate_portal_reveal
     m = request.portal_membership
     pwd = get_object_or_404(Password, pk=pk, organization=m.organization,
                             is_personal=False, client_visible=True)

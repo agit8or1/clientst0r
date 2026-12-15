@@ -10,7 +10,7 @@ import time
 
 import infra
 from browser import UI, follow, messages
-from run import (ALIAS, LABEL, MOVED_SIM, ROGUE_SIM, SCOPES, Abort, brief, check, conn_row, now_iso, q,
+from run import (ALIAS, LABEL, MOVED_SIM, ROGUE_SIM, SCOPES, brief, check, conn_row, now_iso, q,
                  uuid_text)
 
 DISCOVERY = '/.well-known/agit8or-connect'
@@ -40,7 +40,7 @@ def _stop(h, prefix):
 # --- 1. feature flags, sign-in, default deny ------------------------------------------------
 
 def flags_and_sign_in(h):
-    r, A, B = h.report, h.insts['a'], h.insts['b']
+    r, _A, _B = h.report, h.insts['a'], h.insts['b']
     with r.step('F01', 'Connect off by default: discovery and the admin pages answer 404 on both installations',
                 critical=True) as st:
         h.start_all(enabled=False)
@@ -115,7 +115,7 @@ def installation_rules(h):
                        'change, private address flagged; widening -> second administrator)', critical=True) as st:
         for side, other in (('a', 'b'), ('b', 'a')):
             inst, br = h.insts[side], h.b[(side, 'admin1')]
-            resp = br.post(UI + 'network/', {'op': 'propose_rule', 'network': h.insts[other].sim_ip,
+            br.post(UI + 'network/', {'op': 'propose_rule', 'network': h.insts[other].sim_ip,
                                              'action': 'allow', 'private': 'on',
                                              'description': f'Interop {other.upper()}'})
             ch = q(inst, 'SELECT id, status, widening FROM connect_changes ORDER BY id DESC LIMIT 1')
@@ -499,7 +499,7 @@ def security_failures(h):
     with r.step('X01', 'Security failure: B now presents a certificate from another CA -> A Security Blocked at '
                        'once with evidence, and NO automatic reconnect') as st:
         B.restart(cert=h.pki['b-other-ca'], ca=h.pki['other_ca'])
-        out = h.monitor('a')
+        h.monitor('a')
         row = _a_row(h)
         st.detail['after_check'] = brief(row)
         st.detail['evidence'] = row.get('security_block_detail')
@@ -578,7 +578,7 @@ def _call(h, side):
 
 
 def lifecycle_controls(h):
-    r, A, B = h.report, h.insts['a'], h.insts['b']
+    r, _A, B = h.report, h.insts['a'], h.insts['b']
     a1, b1 = h.b[('a', 'admin1')], h.b[('b', 'admin1')]
     with r.step('C01', 'Kill switch on B: Connect API calls to B answer 503 kill_switch (an availability failure '
                        'for A, never a security block) and B\'s connection is suspended; released and resumed -> '

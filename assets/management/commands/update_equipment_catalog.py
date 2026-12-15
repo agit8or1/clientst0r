@@ -17,7 +17,6 @@ import json
 import logging
 from django.core.management.base import BaseCommand
 from django.utils.text import slugify
-from django.utils import timezone
 from django.conf import settings
 from assets.models import Vendor, EquipmentModel
 from audit.models import AuditLog
@@ -271,7 +270,7 @@ class Command(BaseCommand):
         else:
             # Create new equipment
             if not self.dry_run:
-                equipment = EquipmentModel.objects.create(
+                EquipmentModel.objects.create(
                     vendor=vendor,
                     model_name=model_name,
                     model_number=equipment_data.get('model_number', ''),

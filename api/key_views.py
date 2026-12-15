@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from core.middleware import get_request_organization
 from .models import APIKey, APIKeyScope
 from accounts.models import Role
-from accounts.permission_utils import has_perm_for_org, user_has_org_perm
+from accounts.permission_utils import user_has_org_perm
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone

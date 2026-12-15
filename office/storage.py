@@ -46,7 +46,6 @@ user-supplied name is only ever kept as ``original_name`` after
 from __future__ import annotations
 
 import hashlib
-import logging
 import os
 import re
 import tempfile
@@ -449,7 +448,7 @@ def save_or_quarantine(target, data, *, user, source, expected_base_revision=Non
                           original_name=original_name)
         except QUARANTINABLE as e:
             error = e
-        except Exception as e:
+        except Exception:
             logger.exception('Office revision storage failed')
             error = StorageError('The file could not be stored.')
         else:

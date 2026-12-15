@@ -8,18 +8,16 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST, require_http_methods
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
-from django.http import Http404, JsonResponse, HttpResponse, HttpResponseBadRequest
+from django.http import Http404, JsonResponse, HttpResponse
 from django.db import IntegrityError
 from core.middleware import get_request_organization
-from core.decorators import require_admin, require_write
 from django.core.exceptions import PermissionDenied
-from .models import PSAConnection, PSACompany, PSAContact, PSATicket, RMMConnection, RMMDevice, RMMAlert, RMMSoftware, UnifiConnection, M365Connection, OmadaConnection, GrandstreamConnection, DistributorConnection, DistributorWebhookEvent, AccountingConnection
+from .models import PSAConnection, PSACompany, PSAContact, PSATicket, RMMConnection, RMMDevice, RMMAlert, RMMSoftware, UnifiConnection, M365Connection, OmadaConnection, GrandstreamConnection, DistributorConnection, AccountingConnection
 from .forms import PSAConnectionForm, RMMConnectionForm, UnifiConnectionForm, M365ConnectionForm, OmadaConnectionForm, GrandstreamConnectionForm
 from .status import connection_status
 from .sync import PSASync
 from .providers import get_provider
 from .providers.rmm import get_rmm_provider
-from .providers.distributors import get_distributor_provider
 from vault.encryption import EncryptionError
 from django.conf import settings
 from core.safe_redirect import redirect_to_current_path
@@ -441,7 +439,6 @@ def _psa_create(request, spec):
 @integration_access('read')
 def integration_detail(request, pk):
     """View connection details."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, PSAConnection, pk, 'read')
 
     companies = PSACompany.objects.filter(connection=connection)[:10]
@@ -505,7 +502,6 @@ def integration_edit(request, pk):
 @audited_change('integration_settings_change')
 def integration_delete(request, pk):
     """Delete PSA connection."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, PSAConnection, pk, 'admin')
 
     if request.method == 'POST':
@@ -523,7 +519,6 @@ def integration_delete(request, pk):
 @integration_access('admin')
 def integration_test(request, pk):
     """Test PSA connection with diagnostic information (AJAX)."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, PSAConnection, pk, 'admin')
 
     if request.method == 'POST':
@@ -597,7 +592,6 @@ def integration_test(request, pk):
 @integration_access('admin')
 def integration_sync(request, pk):
     """Trigger manual sync (AJAX)."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, PSAConnection, pk, 'admin')
 
     if request.method == 'POST':
@@ -824,7 +818,6 @@ def _rmm_create(request, spec):
 @integration_access('read')
 def rmm_detail(request, pk):
     """View RMM connection details."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, RMMConnection, pk, 'read')
 
     # A connection (above all a platform one) syncs devices of many
@@ -872,7 +865,6 @@ def rmm_pairing_check(request, pk):
     """Ask the RMM for its ticket-rmm-v1 capabilities now (signed GET
     /capabilities). An RMM that doesn't implement the contract simply fails
     the check; the connection page says why."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, RMMConnection, pk, 'admin')
     from integrations.ticket_rmm import settings as pairing_settings, status as pairing_status
     from psa_ai.services.processor import refresh_capabilities
@@ -904,7 +896,6 @@ def rmm_rem0te_identity(request, pk):
     its Ed25519 keys, or set its peer id, audience and public address.
     Superusers only, because it affects every organization's pairing.
     Private keys are encrypted at rest and never shown."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, RMMConnection, pk, 'admin')
     if connection.provider_type != 'rem0te':
         raise Http404
@@ -1339,7 +1330,6 @@ def rmm_review(request, pk):
     from psa.visibility import is_msp_staff
     if not is_msp_staff(request.user):
         raise PermissionDenied
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, RMMConnection, pk, 'read')
     from assets.models import Asset
     from core.models import Organization
@@ -1369,7 +1359,6 @@ def rmm_device_decide(request, pk):
     from . import rmm_association as ra
     if not _can_decide(request):
         raise PermissionDenied
-    org = get_request_organization(request)
     device = get_object_or_404(RMMDevice.objects.select_related('connection', 'organization'), pk=pk)
     # A device already placed with a customer is decided only by technicians
     # who may see that customer's devices (integrations.rmm_visibility).
@@ -1576,7 +1565,6 @@ def global_rmm_device_map_data(request):
     if not (request.user.is_superuser or is_staff):
         return JsonResponse({'error': 'Permission denied'}, status=403)
 
-    from core.models import Organization
 
     # Get all devices with coordinates across all organizations
     # Every customer this technician may see, and only those: until this
@@ -1634,7 +1622,6 @@ def global_rmm_device_map_data(request):
 @require_POST
 def rmm_trigger_sync(request, pk):
     """Manually trigger RMM sync for a connection."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, RMMConnection, pk, 'write')
 
     try:
@@ -1664,7 +1651,6 @@ def rmm_import_clients(request, pk):
     Import RMM clients as organizations.
     Fetches all unique clients from the RMM system and creates corresponding organizations.
     """
-    from core.models import Organization
     from django.db import transaction
 
     org = get_request_organization(request)
@@ -1796,10 +1782,8 @@ def psa_organization_mapping(request, pk):
     """
     from core.models import Organization
     from integrations.models import ExternalObjectMap
-    from django.db.models import Q
 
     from .psa_assignment import assign_company, mapping_targets
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, PSAConnection, pk, 'admin')
     # Never another customer's organization for a customer's own connection.
     targets = mapping_targets(connection)
@@ -1934,9 +1918,6 @@ def rmm_organization_mapping(request, pk):
     Note: RMM uses name-based matching instead of ExternalObjectMap.
     """
     from core.models import Organization
-    from django.db.models import Q
-
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, RMMConnection, pk, 'admin')
 
     if request.method == 'POST':
@@ -2193,7 +2174,6 @@ def unifi_edit(request, pk):
 @audited_change('integration_settings_change')
 def unifi_delete(request, pk):
     """Delete UniFi connection."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, UnifiConnection, pk, 'admin')
 
     if request.method == 'POST':
@@ -2992,7 +2972,6 @@ def omada_create(request):
 @integration_access('read')
 def omada_detail(request, pk):
     """View Omada connection details and cached data."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, OmadaConnection, pk, 'read')
     data = connection.cached_data or {}
 
@@ -3042,7 +3021,6 @@ def omada_edit(request, pk):
 @audited_change('integration_settings_change')
 def omada_delete(request, pk):
     """Delete Omada connection."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, OmadaConnection, pk, 'admin')
 
     if request.method == 'POST':
@@ -3060,7 +3038,6 @@ def omada_delete(request, pk):
 def omada_test(request, pk):
     """Test Omada connection."""
     from integrations.providers.omada import OmadaProvider
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, OmadaConnection, pk, 'write')
     creds = connection.get_credentials()
     provider = OmadaProvider(
@@ -3083,10 +3060,7 @@ def omada_test(request, pk):
 @require_POST
 def omada_sync(request, pk):
     """Sync Omada data and optionally import assets."""
-    from django.utils import timezone
     from integrations.providers.omada import OmadaProvider
-
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, OmadaConnection, pk, 'write')
     creds = connection.get_credentials()
     provider = OmadaProvider(
@@ -3111,7 +3085,6 @@ def omada_sync(request, pk):
 @integration_access('admin')
 def omada_import_assets(request, pk):
     """Import Omada devices into the asset registry."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, OmadaConnection, pk, 'admin')
     data = connection.cached_data or {}
 
@@ -3175,7 +3148,6 @@ def grandstream_create(request):
 @integration_access('read')
 def grandstream_detail(request, pk):
     """View Grandstream connection details and cached data."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, GrandstreamConnection, pk, 'read')
     data = connection.cached_data or {}
 
@@ -3225,7 +3197,6 @@ def grandstream_edit(request, pk):
 @audited_change('integration_settings_change')
 def grandstream_delete(request, pk):
     """Delete Grandstream connection."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, GrandstreamConnection, pk, 'admin')
 
     if request.method == 'POST':
@@ -3243,7 +3214,6 @@ def grandstream_delete(request, pk):
 def grandstream_test(request, pk):
     """Test Grandstream connection."""
     from integrations.providers.grandstream import GrandstreamProvider
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, GrandstreamConnection, pk, 'write')
     creds = connection.get_credentials()
     provider = GrandstreamProvider(
@@ -3265,10 +3235,7 @@ def grandstream_test(request, pk):
 @require_POST
 def grandstream_sync(request, pk):
     """Sync Grandstream data and optionally import assets."""
-    from django.utils import timezone
     from integrations.providers.grandstream import GrandstreamProvider
-
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, GrandstreamConnection, pk, 'write')
     creds = connection.get_credentials()
     provider = GrandstreamProvider(
@@ -3292,7 +3259,6 @@ def grandstream_sync(request, pk):
 @integration_access('admin')
 def grandstream_import_assets(request, pk):
     """Import Grandstream devices into the asset registry."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, GrandstreamConnection, pk, 'admin')
     data = connection.cached_data or {}
 
@@ -3356,7 +3322,6 @@ def m365_create(request):
 @integration_access('read')
 def m365_detail(request, pk):
     """View M365 connection details and cached data."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, M365Connection, pk, 'read')
     data = connection.cached_data or {}
     raw_mailbox = data.get('mailbox_usage', [])
@@ -3408,7 +3373,6 @@ def m365_edit(request, pk):
 @audited_change('integration_settings_change')
 def m365_delete(request, pk):
     """Delete M365 connection."""
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, M365Connection, pk, 'admin')
 
     if request.method == 'POST':
@@ -3426,7 +3390,6 @@ def m365_delete(request, pk):
 def m365_test(request, pk):
     """Test M365 connection."""
     from integrations.providers.m365 import M365Provider
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, M365Connection, pk, 'write')
     creds = connection.get_credentials()
     provider = M365Provider(connection.tenant_id, creds.get('client_id', ''), creds.get('client_secret', ''))
@@ -3449,8 +3412,6 @@ def m365_sync(request, pk):
     from django.utils.text import slugify
     from docs.models import Document
     import html as html_lib
-
-    org = get_request_organization(request)
     connection = get_connection_or_404(request, M365Connection, pk, 'write')
     creds = connection.get_credentials()
 

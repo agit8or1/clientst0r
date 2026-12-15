@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% load asset_tags page_header %}
 
 {% block title %}Assets{% endblock %}
 
 {% block content %}
-<style>.asset-stock-img{display:inline-block;background-color:currentColor;opacity:.75;-webkit-mask:var(--stock) center/contain no-repeat;mask:var(--stock) center/contain no-repeat}</style>
+<link rel="stylesheet" href="{% static 'css/pages/assets__asset_list.css' %}">
 {% page_header title="Assets" icon="fas fa-box" %}
     <a href="{% url 'assets:asset_create' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Add Asset</a>
 {% endpage_header %}

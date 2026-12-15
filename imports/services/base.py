@@ -3,7 +3,6 @@ Base import service for IT Glue and Hudu migrations
 """
 import requests
 import logging
-from django.utils import timezone
 from django.db import transaction
 from imports.org_matcher import OrganizationMatcher
 from imports.models import OrganizationMapping

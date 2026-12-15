@@ -1,0 +1,3 @@
+/* Moved from templates/core/help/search_results.html (roadmap 117.74: no inline <style> blocks). */
+mark { background: #f0b42966; color: inherit; border-radius: 2px; padding: 0 2px; }
+.list-group-item:hover { background: rgba(255,255,255,.05); }

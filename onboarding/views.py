@@ -5,7 +5,7 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import access, engine, registry
+from . import access, engine
 from .models import OnboardingSession as S
 from .registry import StepError
 

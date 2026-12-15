@@ -4,7 +4,7 @@ raise renewal / expiration alerts, retry stuck finalization, and apply the
 access-log retention."""
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta
+from datetime import timedelta
 
 from django.db.models import Q
 from django.utils import timezone

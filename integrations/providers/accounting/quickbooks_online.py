@@ -14,9 +14,7 @@ Docs:
 """
 from __future__ import annotations
 
-import json
 import logging
-import time
 from typing import Any, Dict, Optional
 from urllib.parse import quote, urlencode
 
@@ -808,7 +806,6 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
         invoice it credits (when that invoice is in QBO and still has a
         balance). The application is a zero-amount Payment linking both, the
         way QBO records a credit applied to an invoice."""
-        from django.utils import timezone
         if memo.accounting_external_id:
             return {'success': True, 'skipped': True, 'external_id': memo.accounting_external_id,
                     'note': 'already pushed'}

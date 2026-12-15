@@ -6,18 +6,18 @@
 <text class="tx" x="24" y="38" font-size="18" font-weight="600">Development status</text>
 <text class="mu" x="816" y="38" font-size="12" text-anchor="end">current release scope · v3.17.902</text>
 <text class="tx" x="24" y="74" font-size="14">Development completion</text>
-<text class="tx" x="816" y="74" font-size="16" font-weight="700" text-anchor="end">94.7%</text>
+<text class="tx" x="816" y="74" font-size="16" font-weight="700" text-anchor="end">95.1%</text>
 <rect class="track" x="224" y="63" width="512" height="14" rx="3"/>
-<rect class="c-completed" x="224" y="63" width="485" height="14" rx="3"><title>Development completion: 94.7%</title></rect>
+<rect class="c-completed" x="224" y="63" width="487" height="14" rx="3"><title>Development completion: 95.1%</title></rect>
 <text class="tx" x="24" y="104" font-size="14">Testing &amp; validation</text>
-<text class="tx" x="816" y="104" font-size="16" font-weight="700" text-anchor="end">95.3%</text>
+<text class="tx" x="816" y="104" font-size="16" font-weight="700" text-anchor="end">95.8%</text>
 <rect class="track" x="224" y="93" width="512" height="14" rx="3"/>
-<rect class="c-in-progress" x="224" y="93" width="488" height="14" rx="3"><title>Testing &amp; validation: 95.3%</title></rect>
+<rect class="c-in-progress" x="224" y="93" width="490" height="14" rx="3"><title>Testing &amp; validation: 95.8%</title></rect>
 <text class="tx" x="24" y="134" font-size="14">Production readiness</text>
 <text class="tx" x="816" y="134" font-size="16" font-weight="700" text-anchor="end">77.6%</text>
 <rect class="track" x="224" y="123" width="512" height="14" rx="3"/>
 <rect class="c-operational" x="224" y="123" width="397" height="14" rx="3"><title>Production readiness: 77.6%</title></rect>
-<text class="mu" x="24" y="160" font-size="12">1177 current features: 1089 complete, 26 substantial, 12 partial, 1 early, 49 not started (credit 100/75/50/25/0)</text>
+<text class="mu" x="24" y="160" font-size="12">1177 current features: 1093 complete, 27 substantial, 12 partial, 2 early, 43 not started (credit 100/75/50/25/0)</text>
 <text class="mu" x="24" y="178" font-size="12">6 implemented features awaiting tests · 147 future and 3 withdrawn features not counted</text>
 <text class="tx" x="24" y="214" font-size="14" font-weight="600">Phase status</text>
 <text class="mu" x="816" y="214" font-size="12" text-anchor="end">56 of 117 phases complete per their records (47.9%)</text>
@@ -69,8 +69,8 @@
 <text class="tx" x="816" y="463" font-size="13" text-anchor="end">99.9% · 100.0% · 87.5% (184)</text>
 <text class="tx" x="24" y="489" font-size="13">Security</text>
 <rect class="track" x="144" y="478" width="442" height="12" rx="3"/>
-<rect class="c-completed" x="144" y="478" width="374" height="12" rx="3"><title>Security development: 84.7%</title></rect>
-<text class="tx" x="816" y="489" font-size="13" text-anchor="end">84.7% · 87.1% · 63.4% (380)</text>
+<rect class="c-completed" x="144" y="478" width="380" height="12" rx="3"><title>Security development: 86.0%</title></rect>
+<text class="tx" x="816" y="489" font-size="13" text-anchor="end">86.0% · 88.4% · 63.4% (380)</text>
 <text class="tx" x="24" y="515" font-size="13">Integrations</text>
 <rect class="track" x="144" y="504" width="442" height="12" rx="3"/>
 <rect class="c-completed" x="144" y="504" width="349" height="12" rx="3"><title>Integrations development: 79.0%</title></rect>

@@ -1,19 +1,9 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Topology — {{ location.name }}{% endblock %}
 
 {% block extra_css %}
-<style>
-    /* Phase 33.3 (v3.17.558). A force-directed layout in ~60 lines of vanilla
-       JS rather than pulling in a graph library: the CDN allowlist does not
-       cover one, and a site's topology is tens of nodes, not thousands. */
-    #topo { width: 100%; height: 640px; border: 1px solid var(--bs-border-color);
-            border-radius: 8px; background: var(--bs-body-bg); }
-    #topo .edge { stroke: #8b97ad; stroke-width: 1.5; }
-    #topo .edge.stale { stroke-dasharray: 4 3; opacity: 0.5; }
-    #topo .node circle { fill: #3b82f6; stroke: #fff; stroke-width: 1.5; cursor: grab; }
-    #topo .node.unresolved circle { fill: #94a3b8; stroke-dasharray: 3 2; }
-    #topo .node text { font-size: 11px; fill: var(--bs-body-color); pointer-events: none; }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/network_discovery__topology.css' %}">
 {% endblock %}
 
 {% block content %}

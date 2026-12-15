@@ -97,7 +97,7 @@ class HolidayForm(forms.ModelForm):
             return
 
         from core.models import Organization
-        from core.tenancy import accessible_org_ids, is_cross_tenant_user
+        from core.tenancy import is_cross_tenant_user
 
         allowed = holiday_manageable_org_ids(request)
         field = self.fields.get('organization')
@@ -118,7 +118,7 @@ class HolidayForm(forms.ModelForm):
         if request is None:
             return org
 
-        from core.tenancy import accessible_org_ids, is_cross_tenant_user
+        from core.tenancy import is_cross_tenant_user
         if is_cross_tenant_user(request):
             return org
         allowed = holiday_manageable_org_ids(request)

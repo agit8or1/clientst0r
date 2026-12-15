@@ -1,0 +1,29 @@
+/* Moved from templates/psa/dispatch_heatmap.html (roadmap 117.74: no inline <style> blocks). */
+.heatmap-table {
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+.heatmap-table th,
+.heatmap-table td {
+    padding: 0.35rem 0.5rem;
+    text-align: center;
+    min-width: 3rem;
+    border: 1px solid #dee2e6;
+}
+.heatmap-table th.tech-col {
+    text-align: left;
+    min-width: 10rem;
+    background: var(--bs-light);
+    font-weight: 600;
+}
+.heatmap-cell.today {
+    box-shadow: inset 0 0 0 2px var(--bs-primary);
+}
+.heatmap-cell.past {
+    color: #6c757d;
+}
+.heatmap-cell.intensity-0 { background: transparent; }
+.heatmap-cell.intensity-1 { background: #e3f2fd; }
+.heatmap-cell.intensity-2 { background: #90caf9; }
+.heatmap-cell.intensity-3 { background: #42a5f5; color: white; }
+.heatmap-cell.intensity-4 { background: #1976d2; color: white; font-weight: 600; }

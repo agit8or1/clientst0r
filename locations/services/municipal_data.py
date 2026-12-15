@@ -12,7 +12,6 @@ import requests
 from django.core.cache import cache
 import logging
 from typing import Optional, Dict
-import re
 
 logger = logging.getLogger('locations')
 

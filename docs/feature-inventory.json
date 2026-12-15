@@ -5216,7 +5216,7 @@
    "title": "Full-tree vulnerability, secret and dependency scans with an SBOM"
   },
   "117.15": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "config/secret_checks.py",
     "config/settings.py",
@@ -5224,13 +5224,17 @@
     "update.sh",
     "core/update_progress.py",
     "core/management/commands/setup_package_scanner_sudo.py",
-    "core/management/commands/build_mobile_app.py"
+    "core/management/commands/build_mobile_app.py",
+    "deploy/clientst0r-gunicorn.service",
+    "core/upgrade/revision.py",
+    ".github/workflows/docker-image.yml",
+    "requirements-build-lock.txt"
    ],
-   "implementation_note": "Production refuses placeholder (.env.example), short, low-entropy or reused SECRET_KEY / API_KEY_SECRET and a placeholder APP_MASTER_KEY; the update scripts load the new settings before migrating and roll back with the reason. Privileged temporary files (sudoers draft, Node.js setup script, update progress) moved from fixed /tmp names to private files. Reviewed: release and pre-release tags are SSH-signature verified before install; off-host backups use AES-256-GCM streaming with HKDF; pre-upgrade snapshots are 0700/0600; .env written 0600 by install.sh; superuser package upgrades limited to installed packages and newer versions. Not done: signed images / preview-channel verification (117.56), systemd sandboxing of the web service (117.57).",
+   "implementation_note": "Production refuses placeholder (.env.example), short, low-entropy or reused SECRET_KEY / API_KEY_SECRET and a placeholder APP_MASTER_KEY; the update scripts load the new settings before migrating and roll back with the reason. Privileged temporary files (sudoers draft, Node.js setup script, update progress) moved from fixed /tmp names to private files. Reviewed: release and pre-release tags are SSH-signature verified before install; off-host backups use AES-256-GCM streaming with HKDF; pre-upgrade snapshots are 0700/0600; .env written 0600 by install.sh; superuser package upgrades limited to installed packages and newer versions. Not done: signed images / preview-channel verification (117.56), systemd sandboxing of the web service (117.57). v3.17.NEXT: published images signed and verified (117.56), preview commits signature-checked with an opt-in requirement, systemd sandboxing of the shipped units (117.57), build dependencies of source builds hash-checked (117.16).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "117.56 and 117.57 planned; the rollback on a refused configuration has not been rehearsed on a real install.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "The rollback on a refused configuration has not been rehearsed on a real install; signed preview builds cannot be required by default until commits on main are signed (owner decision, 117.56); the sandboxed units are not verified on a running install.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_production_secrets.py::ProductionSecretTests",
@@ -5238,28 +5242,35 @@
     "core/tests/test_private_tempfiles.py::PackageScannerSudoersTempFileTests",
     "core/tests/test_private_tempfiles.py::MobileBuildNodeSetupTests",
     "core/tests/test_update_progress.py::ProgressLocationTests",
-    "core/tests/test_snyk_remediation_limits.py::PipUpgradeRefusalTests"
+    "core/tests/test_snyk_remediation_limits.py::PipUpgradeRefusalTests",
+    "core/tests/test_systemd_sandboxing.py::SystemdSandboxTests",
+    "core/tests/test_upgrade_git_path.py::PreviewCommitSignatureTests"
    ],
    "testing": "automated",
    "title": "Deployment, update, backup and release-artifact security; production fails safe without required secrets"
   },
   "117.16": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     ".github/workflows/",
     ".github/dependabot.yml",
     "Dockerfile",
     "scripts/ci/fetch_tool.sh",
-    "scripts/ci/scanner-requirements.txt"
+    "scripts/ci/scanner-requirements.txt",
+    "requirements-build.txt",
+    "requirements-build-lock.txt",
+    "scripts/locked_pip_requirement.py",
+    "scripts/check_requirements_lock.py"
    ],
-   "implementation_note": "Every workflow has a read-only top-level permissions block and grants write per job (docker-image, security, stale, reopen-on-comment changed); every action is pinned to a full SHA (test-enforced); actionlint runs in CI; the base image is pinned by digest with Dependabot docker updates; scanners install from a hash-locked requirements file or a release binary checked against a pinned SHA-256. Application installs are hash-locked (117.55) and so are the optional LDAP and GraphQL sets (117.82); build dependencies pip fetches for source builds (python-ldap's setuptools) are not hash-checked yet.",
+   "implementation_note": "Every workflow has a read-only top-level permissions block and grants write per job (docker-image, security, stale, reopen-on-comment changed); every action is pinned to a full SHA (test-enforced); actionlint runs in CI; the base image is pinned by digest with Dependabot docker updates; scanners install from a hash-locked requirements file or a release binary checked against a pinned SHA-256. Application installs are hash-locked (117.55) and so are the optional LDAP and GraphQL sets (117.82); build dependencies of source builds (mysqlclient, python-ldap, maxminddb on 3.13) are hash-checked since v3.17.NEXT: requirements-build-lock.txt is passed as PIP_BUILD_CONSTRAINT by every --require-hashes install after pip is brought to the lock's pinned version; checked by hand that pip 26.3.1 refuses an unpinned or wrong-hash build dependency (Python 3.12 and 3.13).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Build dependencies of source builds (python-ldap) are not hash-checked; workflow permission changes take effect only after a push.",
-   "reviewed": "2026-12-11 v3.17.892",
+   "readiness_gap": "Workflow and Dockerfile changes take effect only after a push (not run in CI from here).",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "core/tests/test_dependency_lock.py::BuildDependencyLockTests"
    ],
    "testing": "automated",
    "title": "GitHub Actions permissions, action pinning and dependency provenance"
@@ -5900,29 +5911,54 @@
    "title": "Hash-locked application dependency installs (constraints file with hashes for install, update and the image)"
   },
   "117.56": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    ".github/workflows/docker-image.yml",
+    "scripts/ci/fetch_tool.sh",
+    "scripts/verify_image_signature.sh",
+    "core/upgrade/revision.py",
+    "core/upgrade/apply.py",
+    "config/settings.py",
+    "docs/docker.md",
+    "docs/UPGRADE_AND_RECOVERY.md"
+   ],
+   "implementation_note": "Keyless Sigstore signing of every published image by digest in docker-image.yml (cosign v3.1.6 fetched with a pinned SHA-256), verified in the same job against this workflow identity; scripts/verify_image_signature.sh for administrators (identity limited to docker-image.yml on main or v* tags, prints the digest to pin). Preview builds: git verify-commit against the trusted release signers, logged on every Apply; CLIENTST0R_PREVIEW_REQUIRE_SIGNATURE=true refuses unsigned ones. Owner decision (2026-12-15): commits on main are unsigned, so requiring signed preview builds by default waits until every commit on main is signed with a key in deploy/root-helper/allowed_signers.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "Signing runs only after a push to main or a tag (not exercised from here); signed preview builds are opt-in until main is signed (owner decision); images published before this are unsigned.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "core/tests/test_upgrade_git_path.py::PreviewCommitSignatureTests"
+   ],
+   "testing": "automated",
    "title": "Signed container images and signature verification for preview-channel updates"
   },
   "117.57": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "deploy/clientst0r-gunicorn.service",
+    "deploy/clientst0r-scheduler.service",
+    "deploy/clientst0r-auto-update.service",
+    "deploy/clientst0r-monitor.service",
+    "deploy/clientst0r-psa-sync.service",
+    "deploy/clientst0r-rmm-sync.service",
+    "deploy/clientst0r-accounting-sync.service",
+    "deploy/clientst0r-breach-scan.service",
+    "install.sh",
+    "docs/SYSTEMD_SANDBOXING.md"
+   ],
+   "implementation_note": "Two tiers: jobs that never call sudo get the full sandbox (NoNewPrivileges, PrivateTmp/Devices, ProtectSystem=full, kernel/cgroup/clock/hostname protection, RestrictSUIDSGID/Realtime/Namespaces, LockPersonality, native syscalls, address families, empty capability set); gunicorn, scheduler and auto-update call the root helper through sudo, so they get only PrivateTmp, RestrictRealtime and LockPersonality (other settings bind the helper too). install.sh writes the same gunicorn sandbox. Units pass systemd-analyze verify. Existing installs adopt the units by hand (an update warns about drift only).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "Not run on a live install from here (no systemctl on this machine by policy); the web service keeps a limited sandbox while privileged actions go through sudo from inside it.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_systemd_sandboxing.py::SystemdSandboxTests"
+   ],
+   "testing": "automated",
    "title": "systemd sandboxing for the web and worker services (private /tmp, read-only system, no new privileges where possible)"
   },
   "117.58": {
@@ -6099,17 +6135,21 @@
     "templates/base.html",
     "static/css/ui.css",
     ".env.example",
-    "core/views.py"
+    "core/views.py",
+    "static/css/pages/",
+    "scripts/security/inline_styles.py",
+    "docs/security/CSP_INLINE_STYLES.md"
    ],
-   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes).",
+   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes). v3.17.NEXT: 72 of 105 <style> blocks moved to static/css/pages/ (linked at the same place); 33 blocks and 961 style attributes left, listed by scripts/security/inline_styles.py and docs/security/CSP_INLINE_STYLES.md, with ceilings in core/tests/test_inline_styles.py.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "style-src still allows 'unsafe-inline'.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "style-src still allows 'unsafe-inline' (33 <style> blocks, 961 style attributes); the moved pages have not had a browser sweep.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_followup_117.py::CspPolicyTests",
-    "core/tests/test_web_followup_117.py::RoadmapPageImageTests"
+    "core/tests/test_web_followup_117.py::RoadmapPageImageTests",
+    "core/tests/test_inline_styles.py::InlineStyleRatchetTests"
    ],
    "testing": "automated",
    "title": "Content Security Policy without inline styles, with a narrowed image source list and report-to"
@@ -14278,29 +14318,45 @@
    "title": "Fixes from the scanner triage"
   },
   "51.118": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found by 51.116 (2026-12-13).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/security-exceptions.toml",
+    "docs/security/SCANNER_EXCEPTIONS.md",
+    "threat_exposure/intel/correlation.py",
+    "vault/views_access.py",
+    "vault/extension_auth.py",
+    "static/js/dashboard.js",
+    "templates/threat_exposure/network/scope.html"
+   ],
+   "implementation_note": "Local CodeQL 2.27.7 run (python-code-scanning and javascript-code-scanning suites, workflow path filters) on 10f2d8b11: register entries compared with local results and open alerts (gh api); 1 stale entry removed, 2 counts raised with reasons, 2 JS entries added after same-origin hardening; ReDoS, log and redirect findings fixed in code. Medium stack-trace-exposure and test-code results left unregistered (non-blocking).",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 code review",
+   "readiness_gap": "The GitHub alerts close only after the next CodeQL analysis on main; medium-severity stack-trace-exposure results (about 30) are neither fixed nor registered.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "threat_exposure/tests/test_constraint_parsing.py::ConstraintParsingTests"
+   ],
+   "testing": "automated",
    "title": "CodeQL register entries and open code-scanning alerts revalidated with a local CodeQL run"
   },
   "51.119": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found by 51.116 (2026-12-13).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".oss-scanner/Dockerfile",
+    ".github/security-exceptions.toml"
+   ],
+   "implementation_note": "The analysis image copies the checkout as user reviewer (uid 10001) and runs every later step as that user; dependencies stay root-installed in the system site-packages. DS-0002 register entry removed.",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 code review",
+   "readiness_gap": "The image was not built here (no Docker access); the next CI image scan or analysis build confirms.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
    "title": "Offline analysis image runs as a non-root user"
   },
   "51.140": {
@@ -14327,13 +14383,16 @@
    "title": "Dependency maintenance, December 2026: GitHub Actions and the hash lock"
   },
   "51.141": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Dependabot #227 not adopted: no Python 3.13 interpreter or Docker access to verify (2026-12-12). maxminddb 2.6.2 has no cp313 wheel.",
+   "implementation": "early",
+   "implementation_evidence": [
+    "Dockerfile",
+    "requirements-build-lock.txt"
+   ],
+   "implementation_note": "Partial (2026-12-15): runtime stage uninstalls the base image pip (its vendored urllib3/msgpack blocked Trivy on PR #227's 3.13 build); build/core/optional locks install on CPython 3.13.18 (maxminddb from source). FROM is still python:3.12. Local 3.13 run: 32 failures/errors vs 3 pre-existing on 3.12 — environment (graphene not installed) plus a 3.13 inspect.getsource tokenize error in core/tests/nav_landing_routes.py and unexplained content-type FK errors.",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 code review",
+   "readiness_gap": "Container still on 3.12: rerun the PR #227 image scan, fix 3.13-only test failures, switch FROM and compile the lock for 3.13.",
+   "reviewed": "2026-12-15 code review + local 3.13 test run",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -25603,16 +25662,22 @@
    "title": "Hot-path functions split into smaller units"
   },
   "51.128": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Backlog counted with ruff 0.17.7 over production code.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    ".github/workflows/security.yml",
+    "config/settings.py",
+    "integrations/providers/rmm_base.py"
+   ],
+   "implementation_note": "v3.17.NEXT: F401 (459) and F841 (87) cleared from production code with ruff 0.17.7 and blocked in CI; re-exports kept as explicit aliases or reasoned noqa; makemigrations clean; authorization inventory unchanged except one AI-caller record that listed an unused import as a scoping helper. C901, PERF and UP suggestions remain (app by app, to avoid conflicts with open branches).",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 audit",
+   "readiness_gap": "C901, PERF and UP suggestions remain.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
    "title": "Remaining lint backlog in production code"
   },
   "51.150": {

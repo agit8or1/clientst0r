@@ -916,7 +916,6 @@ Both fixes ensure:
 
         created = 0
         skipped = 0
-        failed = 0
 
         for tag, release_info in releases.items():
             self.stdout.write(f'\nCreating release {tag}...')

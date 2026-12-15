@@ -2,11 +2,7 @@
 {% load static %}
 {% block title %}New ticket{% endblock %}
 {% block extra_css %}
-<style>
-    .request-type-card { transition: border-color .15s, box-shadow .15s; }
-    .request-type-card:hover, .request-type-card:focus { border-color: var(--bs-primary); box-shadow: 0 0 0 .2rem rgba(13,110,253,.15); }
-    .request-type-icon { width: 2.5rem; height: 2.5rem; border-radius: .5rem; background: rgba(13,110,253,.08); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/portal__request_catalog.css' %}">
 {% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">
