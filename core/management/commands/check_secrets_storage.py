@@ -6,7 +6,8 @@ Checks
      secret must be an EncryptedTextField / SealedTextField, a known hashed or
      per-row-v2 column, or be listed in ACCEPTED_PLAINTEXT_FIELDS with a
      reason. Works on an empty database, so it is usable in CI.
-  2. Data: no non-empty value in an encrypted column lacks the enc2$ envelope,
+  2. Data: no non-empty value in an encrypted column lacks an envelope (enc2$,
+     or enc3$ under a root key the vault root key file holds, 151.21),
      no hashed column holds something that is not a hash, and no per-row v2
      column holds v1 ciphertext or plaintext.
 
@@ -41,6 +42,10 @@ class Command(BaseCommand):
         if not opts['schema_only']:
             self._data_check(strict=opts['strict'])
 
+        formats = getattr(self, 'formats', None)
+        if formats and formats['enc3']:
+            self.stdout.write(f'Integration secrets: {formats["enc2"]} value(s) under APP_MASTER_KEY (enc2$), '
+                              f'{formats["enc3"]} under the root-derived key (enc3$).')
         for line in self.accepted:
             self.stdout.write(self.style.WARNING(f'ACCEPTED  {line}'))
         for line in self.problems:
@@ -91,12 +96,27 @@ class Command(BaseCommand):
             return cur.fetchall()
 
     def _data_check(self, strict):
+        from vault import secret_fields_v3 as v3
+        present = self._present_root_kids()
+        self.formats = {'enc2': 0, 'enc3': 0}
         for model, field in sf.iter_envelope_fields():
-            bad = [pk for pk, v in self._values(model, field.column)
-                   if v not in ('', None) and not sf.is_sealed(v)]
+            rows = self._values(model, field.column)
+            bad = [pk for pk, v in rows if v not in ('', None) and not sf.is_sealed(v)]
             if bad:
                 self.problems.append(f'{field.aad}: {len(bad)} row(s) not encrypted '
                                      f'(pk {", ".join(map(str, bad[:10]))})')
+            enc3 = [(pk, v3.kid_of(v)) for pk, v in rows if sf.is_sealed_v3(v)]
+            self.formats['enc3'] += len(enc3)
+            self.formats['enc2'] += sum(1 for _pk, v in rows if sf.is_sealed_v2(v))
+            if enc3 and field.aad in v3.EXCLUDED_AADS:
+                self.problems.append(f'{field.aad}: {len(enc3)} row(s) use the root-derived format, which this '
+                                     f'column must not use (pk {", ".join(str(pk) for pk, _k in enc3[:10])})')
+            # 151.21: an enc3$ value is readable only with the root key it names.
+            orphan = [pk for pk, kid in enc3 if kid is None or kid not in present]
+            if orphan:
+                self.problems.append(f'{field.aad}: {len(orphan)} row(s) sealed under a root key the vault root '
+                                     f'key file does not hold (pk {", ".join(map(str, orphan[:10]))}); restore the '
+                                     f'key file (vault_keys restore-kit)')
 
         for model, field in sf.iter_hex_envelope_fields():
             bad = [pk for pk, v in self._values(model, field.column)
@@ -156,6 +176,15 @@ class Command(BaseCommand):
                 continue
             line = f'{app_label}.{model_name}.{field_name}: {n} row(s) — {reason}'
             (self.problems if strict else self.accepted).append(line)
+
+    @staticmethod
+    def _present_root_kids():
+        """Root key ids in the vault root key file (ids only; none when there is no file)."""
+        from vault import keystore
+        try:
+            return set(keystore.load().kids())
+        except Exception:
+            return set()
 
     @staticmethod
     def _model(app_label, model_name):

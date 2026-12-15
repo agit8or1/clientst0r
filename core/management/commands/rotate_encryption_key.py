@@ -22,7 +22,9 @@ key(s), encrypted with the target key and decrypted again with only the target
 key before anything is written; any failure rolls the whole run back and the
 command exits non-zero. --dry-run does the full round trip and rolls back.
 
-Not covered: hashed tokens (keyed by API_KEY_SECRET, not the master key) and
+Not covered: integration secrets already on the root-derived key (``enc3$``,
+151.21; they do not depend on APP_MASTER_KEY and are never rewritten here),
+envelope v3 vault records (``cs0r3$``), hashed tokens (keyed by API_KEY_SECRET, not the master key) and
 backup archives already on disk (restore still reads them while the old key is
 listed in APP_MASTER_KEY_PREVIOUS).
 """
@@ -91,6 +93,7 @@ class Command(BaseCommand):
 
         self.counts = {}
         self.failures = []
+        self.root_derived = 0
         with transaction.atomic():
             self._rotate_envelope_columns(target, decrypt_keys)
             self._rotate_hex_envelope_columns(target, decrypt_keys)
@@ -101,7 +104,11 @@ class Command(BaseCommand):
                 transaction.set_rollback(True)
 
         for label, (done, skipped) in sorted(self.counts.items()):
-            self.stdout.write(f'  {label}: {done} re-encrypted, {skipped} empty')
+            self.stdout.write(f'  {label}: {done} re-encrypted, {skipped} empty or not under APP_MASTER_KEY')
+        if self.root_derived:
+            self.stdout.write(f'  {self.root_derived} integration secret value(s) use the root-derived key (enc3$) '
+                              f'and are not affected by APP_MASTER_KEY; rotate the root key with vault_keys and '
+                              f're-seal them with vault_migrate.')
         total = sum(d for d, _ in self.counts.values())
         if self.failures:
             for label, pk, err in self.failures[:50]:
@@ -142,6 +149,13 @@ class Command(BaseCommand):
             for pk, value in self._rows(model, field.column):
                 if value in (None, ''):
                     skipped += 1
+                    continue
+                if sf.is_sealed_v3(value):
+                    # enc3$ (151.21): sealed under a key derived from the vault root
+                    # key file, not APP_MASTER_KEY; re-sealed by vault_migrate
+                    # (fields_to_v3 jobs). Never rewritten to enc2$ here.
+                    skipped += 1
+                    self.root_derived += 1
                     continue
                 aad = field.row_aad(pk)  # column AAD, or "<aad>#<pk>" for bind_row fields
                 try:

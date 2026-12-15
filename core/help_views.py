@@ -88,6 +88,10 @@ HELP_INDEX = [
     {'section': 'Password Vault', 'url_name': 'core:help_vault',
      'anchor': 'import-export', 'heading': 'Import & Export',
      'text': 'import export CSV LastPass 1Password backup migrate'},
+    {'section': 'Password Vault', 'url_name': 'core:help_vault',
+     'anchor': 'vault-security', 'heading': 'Vault Security (administrators)',
+     'text': 'vault security dashboard setup guide root key recovery kit classification detection incident '
+             'lockdown hardware security key audit chain rotation'},
 
     # Monitoring
     {'section': 'Website & WAN Monitoring', 'url_name': 'core:help_monitoring',
@@ -1395,6 +1399,7 @@ def help_vault(request):
         {'anchor': 'totp', 'heading': 'TOTP / Two-Factor Auth'},
         {'anchor': 'sharing', 'heading': 'Sharing & Collaboration'},
         {'anchor': 'import-export', 'heading': 'Import & Export'},
+        {'anchor': 'vault-security', 'heading': 'Vault Security (administrators)'},
     ]
     content = """
     <h4>Password Vault</h4>
@@ -1549,6 +1554,18 @@ def help_vault(request):
         <li><strong>Bitwarden Import:</strong> Import a Bitwarden JSON export (Settings)</li>
         <li><strong>Backups:</strong> Vault entries are included, still encrypted, in the install's backups</li>
     </ul>
+
+    <h5 class="mt-4" id="vault-security"><i class="fas fa-shield-halved"></i> Vault Security (administrators)</h5>
+    <p>Optional controls, all off until an administrator turns them on; an upgrade changes nothing. They need the
+    Vault security view / admin role permissions (superusers hold both).</p>
+    <ul>
+        <li><strong>Vault Security dashboard:</strong> Password Vault &rarr; Vault Security shows, as counts and states only, the encryption mode and recovery kit, entries by encryption format, classifications, pending approvals, incidents and detection modes, lockdowns, hardware keys, multi-factor coverage, the audit chain and key rotation jobs</li>
+        <li><strong>Setup guide:</strong> from the dashboard, the controls in a safe order (recovery first) compared with a Standard, Enhanced or Maximum Security profile; it links to each page and changes nothing itself</li>
+        <li><strong>Root key and recovery kit:</strong> an optional key file outside the database, managed only on the server console (<code>manage.py vault_keys</code>); keep its verified offline recovery kit</li>
+        <li><strong>Classifications, approvals and detection:</strong> Standard to Critical policies, two-person approval, grants and checkouts, and suspicious-access rules in monitor or enforce mode</li>
+        <li><strong>Emergency lockdown:</strong> refuses vault access on every channel by scope; lifted only on the server console with the recovery code</li>
+    </ul>
+    <p>The administrator guide with the lockdown, recovery-kit and key-rotation runbooks is <code>docs/VAULT_SECURITY.md</code>.</p>
     """
     return render(request, 'core/help/section.html', {
         'title': 'Password Vault',

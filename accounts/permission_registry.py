@@ -236,14 +236,15 @@ PERMISSIONS: List[Permission] = [
     _p('vault_extension_use', 'vault', 'reveal', X, False, 'Use the browser extension (autofill / TOTP / reveal)'),
     _p('vault_extension_offline_cache', 'vault', 'export', X, False,
        'Let the browser extension bulk-sync the visible vault for offline use'),
-    # Vault security (roadmap 151.2, accounts 0081). Pending until the incident,
-    # lockdown and dashboard pages that check them land (151.13, 151.14, 151.20).
+    # Vault security (roadmap 151.2, accounts 0081): checked by the incident,
+    # lockdown, classification, key rotation, audit integrity, security key and
+    # Vault Security dashboard pages (151.7-151.14, 151.20).
     _p('vault_security_view', 'vault', 'audit', X, False,
        'See vault security incidents, lockdowns and the Vault Security dashboard (at the customer, or for '
-       'every customer)', PENDING, staff_only=True),
+       'every customer)', staff_only=True),
     _p('vault_security_admin', 'vault', 'settings', C, False,
        'Act on vault security: incidents, suspensions, lockdowns and vault security settings',
-       PENDING, staff_only=True),
+       staff_only=True),
 
     # --- monitoring / security alerts -------------------------------------------
     _p('monitoring_view', 'monitoring', 'view', S, True, 'View monitors'),

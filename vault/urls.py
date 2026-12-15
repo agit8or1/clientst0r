@@ -6,8 +6,11 @@ from . import views, extension_views
 from . import views_classification
 from . import views_access
 from . import views_keys
+from . import views_migration
 from . import views_incidents
 from . import views_lockdown
+from . import views_dashboard
+from . import views_setup
 
 app_name = 'vault'
 
@@ -78,7 +81,10 @@ urlpatterns = [
     path('<int:pk>/classification/', views_classification.password_classification,
          name='password_classification'),
     # Key rotation jobs (151.10)
+    path('security/', views_dashboard.security_dashboard, name='security_dashboard'),
+    path('security/setup/', views_setup.security_setup, name='security_setup'),
     path('security/keys/', views_keys.key_rotation, name='key_rotation'),
+    path('security/migration/', views_migration.migration, name='migration'),  # 151.18
     # Suspicious access detection: incidents and rules (151.13)
     path('security/incidents/', views_incidents.incident_list, name='security_incidents'),
     path('security/incidents/<int:pk>/', views_incidents.incident_detail, name='security_incident_detail'),

@@ -24422,7 +24422,7 @@
    "title": "Health alerts"
   },
   "151.1": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "vault/policy.py",
     "vault/classification.py",
@@ -24431,11 +24431,11 @@
     "vault/disclosure.py",
     "tech_access/protected.py"
    ],
-   "implementation_note": "partial v3.17.902 — decide() with the full check order, classification defaults and resolution, policy_state adapters (inert until 151.2), gate_reveal / gate_portal_reveal / can_access_password and disclose(access=) on it. The web reveal view, mobile, REST update and other paths still carry their own checks until 151.4/151.5/151.9.",
+   "implementation_note": "complete v3.17.902, reclassified 2026-12-15 from the code — decide() with the full check order, every check backed by live state (lockdown/suspension 151.2, classifications 151.7, hardware keys 151.11, approvals with decision counting 151.12), gate_reveal / gate_portal_reveal / can_access_password and disclose(access=) on it. Routing the remaining web/background paths is counted in 151.4 and 151.9.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Most access paths are not routed through decide() yet (151.4, 151.5, 151.9); lockdown/suspension state arrives with 151.2.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Remaining access paths are routed by 151.4 and 151.9 (counted there); MySQL not exercised (151.23).",
+   "reviewed": "2026-12-15 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "vault/tests_policy.py::DecisionMatrixTests",
@@ -24447,20 +24447,24 @@
    "title": "Central policy and disclosure service"
   },
   "151.2": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
     "vault/models_security.py",
     "vault/generation.py",
     "vault/counters.py",
     "vault/policy_state.py",
     "vault/migrations/0019_security_state.py",
-    "accounts/migrations/0082_vault_security_permissions.py"
+    "accounts/migrations/0082_vault_security_permissions.py",
+    "vault/detection.py",
+    "vault/lockdown.py",
+    "vault/policy.py",
+    "accounts/permission_registry.py"
    ],
-   "implementation_note": "partial v3.17.902 (WP-03): security state models, DB policy/session generations, worker-safe counters with DoS-safe suspendable metrics, dedupe by unique key, lockdown/suspension query functions on a generation-keyed snapshot (fail closed), vault_security_view/admin permissions (pending, off on every role). Counted early: no product code calls these yet (WP-01 decide(), WP-09 detection and WP-10 lockdown are the callers).",
+   "implementation_note": "complete v3.17.902 (WP-03), reclassified 2026-12-15 from the code: the state models, DB generations, counters and policy_state queries now have product callers (vault/policy.py decide(), vault/detection.py, vault/lockdown.py) and vault_security_view/admin are checked by the incident, lockdown, classification, key rotation, audit integrity, security key and dashboard pages (permission registry marks them enforced v3.17.NEXT). vault_export remains an unimplemented permission until an export exists.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "No product caller until 151.1 / 151.13 / 151.14; MySQL concurrency not run here.",
-   "reviewed": "2026-12-13 v3.17.902",
+   "readiness_gap": "MySQL concurrency not run here (151.23).",
+   "reviewed": "2026-12-15 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "vault/tests_security_state.py::FileDatabaseConcurrencyTests",
@@ -24609,8 +24613,8 @@
    "implementation_note": "partial v3.17.902 — classification fields and policy rows, §4.2 defaults with Critical floors, global/customer/credential resolution (mandatory fields, stricter-only overrides), generation-keyed row cache, single-administrator fallback, lockout check, policy and per-entry pages with step-up for lowering; enforced (MFA, fresh auth, channel limits) through decide() and disclose(). Critical is not assignable until reason prompts and two-person approval exist; notification/export/hardware/host-proof fields are resolved for later packages.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Critical cannot be assigned yet (needs 151.4/151.5 reason prompts and 151.12 two-person approval); bearer channels refuse MFA-classified entries until tokens record MFA (151.5); notifications/export/hardware/host-proof fields enforced by 151.11–151.16; review wizard 151.22.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Critical cannot be assigned yet: reason and ticket prompts on the reveal paths (151.4/151.5) are missing (two-person approval 151.12 and hardware keys 151.11 are available, audit 2026-12-15); bearer channels refuse MFA-classified entries until tokens record MFA (151.5); notification/export/host-proof fields enforced by 151.13-151.16; review wizard 151.22 partial.",
+   "reviewed": "2026-12-15 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "vault/tests_classification.py::DefaultTableTests",
@@ -24925,16 +24929,32 @@
    "title": "Sensitive metadata encryption and safe search"
   },
   "151.18": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "vault/migration_tools.py",
+    "vault/management/commands/vault_migrate.py",
+    "vault/views_migration.py",
+    "templates/vault/security/migration.html",
+    "vault/models_rotation.py",
+    "vault/migrations/0032_migration_tooling.py",
+    "vault/crypto/jobs.py"
+   ],
+   "implementation_note": "Administrator-started steps (vault_migrate + Vault -> Vault Migration with vault_security_admin, step-up and typed confirmation, every step audited and recorded as VaultMigrationRun): preflight (key store ready/recorded, verified kit covering current keys, backup file or off-host backup from the last 24 h referenced by name/size/time/SHA-256, format counts, unreadable values by ref + error class), mandatory dry run through dry-run jobs (writes nothing), the switch for v3 writes of new entries and integration secrets (refused before a passing preflight and dry run), legacy_to_v3 / fields_to_v3 jobs with batches, read-back verification, pause/resume/cancel, conflict retry; verify; rollback restoring kept legacy copies of unchanged entries and listing the rest (they stay readable), enc3 -> enc2 for integration secrets. Nothing migrates on upgrade or on its own.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "The backup is referenced, not restored into a temporary database to test it; the finalize step that turns off legacy reads is not built; not run on MySQL.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_migration_tools.py::NothingWithoutStartTests",
+    "vault/tests_migration_tools.py::RefusalTests",
+    "vault/tests_migration_tools.py::MigrationTests",
+    "vault/tests_migration_tools.py::RollbackTests",
+    "vault/tests_migration_tools.py::ConcurrencyTests",
+    "vault/tests_migration_tools.py::CommandTests",
+    "vault/tests_migration_tools.py::ViewTests"
+   ],
+   "testing": "automated",
    "title": "Migration tooling"
   },
   "151.19": {
@@ -24951,42 +24971,74 @@
    "title": "Host-proof sharing, rotation and recovery"
   },
   "151.20": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "vault/views_dashboard.py",
+    "vault/security_summary.py",
+    "templates/vault/security/dashboard.html",
+    "vault/urls.py",
+    "core/navigation.py"
+   ],
+   "implementation_note": "partial v3.17.NEXT — read-only Vault Security page with counts and states only: key store mode, recovery kit, envelope writes, encryption-format mix, classifications, approvals/grants/checkouts, incidents, detection rule modes, lockdowns, recovery code, MFA coverage, hardware keys, audit chain, rotation jobs; unknown sections shown as unknown; customer-scoped viewers limited to their customers; aggregate queries only. The 0-100 score with deductions, password health metrics, filters and drill-down are not built.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Score with deductions, password health (weak/reused/expired/stale), filters, drill-down and the Customer 360 / Administration / customer report links remain; light/dark and phone-width screenshots (151.23) not taken.",
+   "reviewed": "2026-12-15 v3.17.902",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_dashboard.py::PermissionTests",
+    "vault/tests_dashboard.py::CountTests",
+    "vault/tests_dashboard.py::RootKeyModeTests",
+    "vault/tests_dashboard.py::NoSecretsTests",
+    "vault/tests_dashboard.py::QueryBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Vault Security dashboard"
   },
   "151.21": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/secret_fields_v3.py",
+    "vault/secret_fields.py",
+    "vault/crypto/jobs.py",
+    "vault/migration_tools.py",
+    "core/management/commands/check_secrets_storage.py",
+    "core/management/commands/rotate_encryption_key.py",
+    "vault/migrations/0032_migration_tooling.py"
+   ],
+   "implementation_note": "Every secret_fields column reads enc3$<kid>$ values (AES-256-GCM under HKDF-SHA256 of the root key, AAD binds column and row) next to enc2$; writes use enc3$ only while VaultCryptoState.field_writes is on (off by default, switched by the 151.18 tooling after preflight + dry run, off only by its rollback); missing root key fails closed; existing values move only through administrator-started fields_to_v3 jobs (UUID-keyed tables included; also re-seal after a root key rotation); check_secrets_storage requires enc3$ under a root key the file holds and reports counts; rotate_encryption_key never rewrites enc3$. The vault license key column keeps enc2$ around its envelope-v3 value.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Not run on MySQL; depends on the 151.18 tooling, whose backup restore test and finalize step are pending.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_migration_tools.py::SecretFieldsV3Tests",
+    "vault/tests_migration_tools.py::ConcurrencyTests",
+    "vault/tests_migration_tools.py::ConcurrentFieldRunnerTests",
+    "vault/tests_migration_tools.py::MigrationTests"
+   ],
+   "testing": "automated",
    "title": "Integration credentials on root-derived keys"
   },
   "151.22": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "vault/views_setup.py",
+    "templates/vault/security/setup.html",
+    "vault/security_summary.py",
+    "vault/urls.py"
+   ],
+   "implementation_note": "partial v3.17.NEXT — read-only guided setup: twelve ordered steps with state from the database, links to the existing pages and console commands, Standard/Enhanced/Maximum/custom comparison with compatibility warnings; GET only, no key operation, no saved setting. Applying a profile, custom-mode saving, the recorded recovery-verification gate (needs 151.16/151.18) and the security validation run are not built.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Profiles do not apply settings; host-proof and envelope-write steps wait for 151.16/151.18 and their recovery-verification gate; no validation run step.",
+   "reviewed": "2026-12-15 v3.17.902",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_setup.py::SetupGuideTests"
+   ],
+   "testing": "automated",
    "title": "Security setup wizard"
   },
   "151.23": {
@@ -25003,13 +25055,21 @@
    "title": "Integration, concurrency, multi-worker and browser tests"
   },
   "151.24": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "docs/VAULT_SECURITY.md",
+    "docs/PASSWORD_VAULT.md",
+    "docs/UPGRADE_AND_RECOVERY.md",
+    "docs/README.md",
+    "core/help_views.py",
+    "docs/vault_security/ROOT_KEY.md",
+    "docs/vault_security/LOCKDOWN.md"
+   ],
+   "implementation_note": "partial v3.17.NEXT — administrator guide for the shipped controls (permissions, dashboard, setup guide, classifications, approvals, detection, lockdown, hardware keys, audit chain, rotation, AI boundary), lockdown / recovery-kit / key-rotation runbooks, upgrade notes and limitations; linked from the vault guide, docs index and upgrade guide; in-app Help section and search entry. Host-proof, metadata and migration docs depend on 151.16-151.19.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Docs for 151.16-151.19, test results (151.23), README/SECURITY.md/extension API updates and the in-app Docs registration with an annotated figure remain.",
+   "reviewed": "2026-12-15 v3.17.902",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Security Setup Guide - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-list-check"></i> Vault security setup guide</h1>
+        <p class="ui-page-sub text-muted mb-0">The optional vault security controls in a safe order: recovery first, then who may reveal what, then the automatic controls. This guide changes nothing itself; each step links to the page or console command that does, with its own confirmation, identity check and audit.</p>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:security_dashboard' %}"><i class="fas fa-shield-halved"></i> Dashboard</a>
+</div>
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-2">
+    <div>
+        <label class="small text-muted d-block" for="f-profile">Compare with a profile</label>
+        <select id="f-profile" name="profile" class="form-select form-select-sm">
+            {% for key, p in profiles.items %}<option value="{{ key }}" {% if key == profile %}selected{% endif %}>{{ p.0 }}</option>{% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-sm btn-outline-primary">Show</button>
+</form>
+<p class="small text-muted mb-3">
+    {% for key, p in profiles.items %}{% if key == profile %}<strong>{{ p.0 }}:</strong> {{ p.1 }}{% endif %}{% endfor %}
+    {{ done }} of {{ steps|length }} steps done{% if profile != 'custom' %}; {{ gaps }} step{{ gaps|pluralize }} differ{{ gaps|pluralize:"s," }} from {{ profile_label }}{% endif %}.
+    {% if not can_admin %}You can view this guide; the linked pages need the Vault security admin permission to change anything.{% endif %}
+</p>
+
+<ol class="list-unstyled mb-0">
+{% for st in steps %}
+    <li class="card mb-2" data-step="{{ st.key }}">
+        <div class="card-body py-2 small">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <span class="fw-semibold">{{ forloop.counter }}. {{ st.title }}</span>
+                <span>
+                    {% if st.status == 'done' %}<span class="ui-badge ui-badge--done">done</span>
+                    {% elif st.status == 'todo' %}<span class="ui-badge ui-badge--warn">to do</span>
+                    {% elif st.status == 'optional' %}<span class="ui-badge ui-badge--neutral">optional</span>
+                    {% elif st.status == 'unavailable' %}<span class="ui-badge ui-badge--neutral">not available yet</span>
+                    {% else %}<span class="ui-badge ui-badge--warn">unknown</span>{% endif %}
+                    {% if st.gap %}<span class="ui-badge ui-badge--info">differs from {{ profile_label }}</span>{% endif %}
+                </span>
+            </div>
+            <p class="mb-1">{{ st.detail }}</p>
+            <p class="text-muted mb-1">{{ st.why }}</p>
+            {% if profile != 'custom' %}{% for key, rec in st.recommend.items %}{% if key == profile %}<p class="mb-1">Recommended for {{ profile_label }}: <strong>{{ rec }}</strong></p>{% endif %}{% endfor %}{% endif %}
+            {% if st.warning %}<div class="alert alert-warning py-1 px-2 mb-1" role="note"><strong>Compatibility:</strong> {{ st.warning }}</div>{% endif %}
+            {% if st.links or st.commands %}
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                {% for label, url in st.links %}<a class="btn btn-sm btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
+                {% for c in st.commands %}<code>{{ c }}</code>{% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </li>
+{% endfor %}
+</ol>
+<p class="small text-muted mt-2 mb-0">Console commands run on the server as the application user; the web interface never creates, shows or downloads key material. See docs/VAULT_SECURITY.md for the runbooks.</p>
+{% endblock %}

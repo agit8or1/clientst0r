@@ -10,6 +10,9 @@ Kinds
 ``legacy_to_v3``    re-encrypt one customer's (or user's) legacy-format entries with envelope v3, keeping
                     the original ciphertext in ``VaultLegacyCiphertext``. The migration tooling (151.18)
                     creates these after its preflight; nothing here starts one on its own.
+``fields_to_v3``    re-seal one ``secret_fields`` column (integration and service credentials, 151.21) from
+                    ``enc2$`` (APP_MASTER_KEY) -- or ``enc3$`` under an older root key -- to ``enc3$`` under
+                    the active root key (``vault.secret_fields_v3``). Created by the migration tooling only.
 
 How a batch runs (SQLite with several workers, ``transaction_mode=IMMEDIATE``)
 ------------------------------------------------------------------------------
@@ -109,7 +112,7 @@ def _audit(job, event, description, *, user=None, request=None, success=True, ex
     from audit.vault_fields import require_security_audit
     data = {'event': event, 'job_id': job.pk, 'kind': job.kind, 'status': job.status,
             'organization_id': job.organization_id, 'owner_user_id': job.owner_user_id,
-            'record_uuid': str(job.record_uuid) if job.record_uuid else None,
+            'record_uuid': str(job.record_uuid) if job.record_uuid else None, 'target': job.target or None,
             'old_kid': job.old_kid, 'new_kid': job.new_kid, 'processed': job.processed, 'total': job.total,
             'failed': job.failed_count}
     data.update(extra or {})
@@ -647,7 +650,134 @@ class _LegacyToV3(_Handler):
         apply_reseal(p, job)
 
 
-HANDLERS = {h.kind: h for h in (_RootRewrap(), _CustomerKek(), _CredentialDek(), _LegacyToV3())}
+class _FieldsToV3(_Handler):
+    """One ``secret_fields`` column (``job.target`` = 'app.Model.field'). Items are
+    ``(pk, raw value)`` read with raw SQL (the field converters would decrypt);
+    the cursor is ``job.cursor_key`` because some of these tables have UUID keys."""
+    kind = 'fields_to_v3'
+    key_cursor = True
+
+    def _resolve(self, job):
+        from vault import secret_fields_v3 as v3
+        found = v3.resolve_field(job.target)
+        if found is None:
+            raise RotationError('unknown integration secret column')
+        return found
+
+    def _where(self, job, field):
+        from vault import secret_fields_v3 as v3
+        qn = connection.ops.quote_name
+        col = qn(field.column)
+        sql = f'{col} IS NOT NULL AND {col} <> %s'
+        params = ['']
+        if job.new_kid:
+            sql += f' AND {col} NOT LIKE %s'
+            params.append(f'{v3.PREFIX}{job.new_kid}$%')
+        return sql, params
+
+    def _pk_param(self, model, key):
+        pkf = model._meta.pk
+        return pkf.get_db_prep_value(pkf.to_python(key), connection)
+
+    def items(self, job, after, limit):
+        model, field = self._resolve(job)
+        qn = connection.ops.quote_name
+        pkcol = qn(model._meta.pk.column)
+        where, params = self._where(job, field)
+        if job.cursor_key:
+            where += f' AND {pkcol} > %s'
+            params.append(self._pk_param(model, job.cursor_key))
+        with connection.cursor() as cur:
+            cur.execute(f'SELECT {pkcol}, {qn(field.column)} FROM {qn(model._meta.db_table)} WHERE {where} '
+                        f'ORDER BY {pkcol} LIMIT %s', params + [int(limit)])
+            rows = cur.fetchall()
+        pkf = model._meta.pk
+        return [_FieldItem(pkf.to_python(pk), pk, v) for pk, v in rows]
+
+    def remaining(self, job):
+        if not job.target:
+            return 0
+        model, field = self._resolve(job)
+        if not job.new_kid:
+            from vault import secret_fields_v3 as v3
+            try:
+                job = type(job)(target=job.target, new_kid=v3.active_kid())
+            except Exception:
+                pass
+        where, params = self._where(job, field)
+        qn = connection.ops.quote_name
+        with connection.cursor() as cur:
+            cur.execute(f'SELECT COUNT(*) FROM {qn(model._meta.db_table)} WHERE {where}', params)
+            return cur.fetchone()[0]
+
+    def ref(self, item):
+        return str(item.pk)
+
+    def start(self, job):
+        from vault import secret_fields_v3 as v3
+        self._resolve(job)
+        _require_key_store()
+        try:
+            job.new_kid = v3.active_kid()
+        except v3.SecretFieldError as e:
+            raise RotationError(str(e)) from None
+        if not job.dry_run and not v3.writes_enabled():
+            raise RotationError('root-derived integration secret writes are off; the migration tooling switches '
+                                'them on after its preflight, so values saved meanwhile are not left behind')
+
+    @staticmethod
+    def _plaintext(field, pk, raw):
+        from vault import secret_fields as sf
+        aad = field.row_aad(pk)
+        if sf.is_sealed(raw):
+            return aad, sf.unseal(raw, aad)
+        # Pre-envelope value: decoded exactly as the field reads it today.
+        return aad, sf.decode_legacy(raw, field.legacy)
+
+    def prepare(self, job, items, ctx):
+        from vault import secret_fields_v3 as v3
+        model, field = self._resolve(job)
+        kid = job.new_kid or v3.active_kid()
+        out = []
+        for i, item in enumerate(items):
+            _fault('prepare', job, i)
+            try:
+                aad, plaintext = self._plaintext(field, item.pk, item.raw)
+                if not isinstance(plaintext, str):
+                    raise LegacyValueUnreadable('the value could not be read')
+                new = v3.seal(plaintext, aad, kid=kid)
+                if v3.unseal(new, aad) != plaintext:
+                    raise RewrapVerifyError('the re-sealed value did not open in memory')
+                out.append((item.pk, self.ref(item), (item.db_pk, item.raw, new, aad, plaintext, kid)))
+            except Exception as e:
+                out.append((item.pk, self.ref(item), e))
+        return out
+
+    def apply(self, job, prepared, ctx):
+        from vault import secret_fields_v3 as v3
+        model, field = self._resolve(job)
+        pk, (db_pk, old, new, aad, plaintext, kid) = prepared
+        qn = connection.ops.quote_name
+        table, col, pkcol = qn(model._meta.db_table), qn(field.column), qn(model._meta.pk.column)
+        with connection.cursor() as cur:
+            cur.execute(f'UPDATE {table} SET {col} = %s WHERE {pkcol} = %s AND {col} = %s', [new, db_pk, old])
+            if cur.rowcount != 1:
+                raise _Conflict()
+            cur.execute(f'SELECT {col} FROM {table} WHERE {pkcol} = %s', [db_pk])
+            row = cur.fetchone()
+        stored = row[0] if row else None
+        if v3.kid_of(stored) != kid or v3.unseal(stored, aad) != plaintext:
+            raise RewrapVerifyError('the re-sealed value read back differently')
+
+
+@dataclass
+class _FieldItem:
+    pk: object        # python value (cursor, refs)
+    db_pk: object     # as stored (raw SQL parameters)
+    raw: str
+
+
+HANDLERS = {h.kind: h for h in (_RootRewrap(), _CustomerKek(), _CredentialDek(), _LegacyToV3(), _FieldsToV3())}
 
 
 def _fault(stage, job, index):
@@ -659,16 +789,21 @@ def _fault(stage, job, index):
 # creating, starting, pausing
 # ---------------------------------------------------------------------------
 
-def _active_same(kind, *, organization_id=None, owner_user_id=None, record_uuid=None):
+def _active_same(kind, *, organization_id=None, owner_user_id=None, record_uuid=None, target=''):
     from vault.models_rotation import ACTIVE_STATUSES
     return _job_model().objects.filter(kind=kind, status__in=ACTIVE_STATUSES, organization_id=organization_id,
-                                       owner_user_id=owner_user_id, record_uuid=record_uuid).first()
+                                       owner_user_id=owner_user_id, record_uuid=record_uuid,
+                                       target=target or '').first()
 
 
-def plan(kind, *, organization=None, owner_user=None, record_uuid=None):
+def plan(kind, *, organization=None, owner_user=None, record_uuid=None, target=''):
     """What a job of this kind would touch now: {'items': n, 'detail': str}. Reads only."""
     Job = _job_model()
-    job = Job(kind=kind, organization=organization, owner_user=owner_user, record_uuid=record_uuid)
+    job = Job(kind=kind, organization=organization, owner_user=owner_user, record_uuid=record_uuid,
+              target=target or '')
+    if kind == 'fields_to_v3':
+        n = HANDLERS[kind].remaining(job)
+        return {'items': n, 'detail': f'{n} value(s) in {target} to re-seal under the active root key'}
     if kind == 'root_rewrap':
         st = keystore.status()
         job.new_kid = st.get('active_kid') or ''
@@ -687,12 +822,12 @@ def plan(kind, *, organization=None, owner_user=None, record_uuid=None):
 
 
 def create_job(kind, *, organization=None, owner_user=None, record_uuid=None, dry_run=False,
-               batch_size=DEFAULT_BATCH, user=None, label='', request=None):
+               batch_size=DEFAULT_BATCH, user=None, label='', request=None, target=''):
     """A pending job (nothing runs until ``start_job``). Refused while another
     job of the same kind and scope is unfinished."""
     if kind not in HANDLERS:
         raise RotationError('unknown job kind')
-    if dry_run and kind != 'legacy_to_v3':
+    if dry_run and kind not in ('legacy_to_v3', 'fields_to_v3'):
         raise RotationError('dry runs exist for migration jobs; rotation commands show their plan instead')
     if organization is not None and owner_user is not None:
         raise RotationError('a job has one scope')
@@ -702,19 +837,29 @@ def create_job(kind, *, organization=None, owner_user=None, record_uuid=None, dr
         raise RotationError('choose the entry (record id) to rotate')
     if kind == 'root_rewrap' and (organization is not None or owner_user is not None):
         raise RotationError('root key re-wrapping is install-wide')
+    if kind == 'fields_to_v3':
+        from vault import secret_fields_v3 as v3
+        if organization is not None or owner_user is not None or record_uuid:
+            raise RotationError('integration secret jobs are install-wide, one column each')
+        if not target or v3.resolve_field(target) is None:
+            raise RotationError('choose the integration secret column (app.Model.field)')
+    elif target:
+        raise RotationError('only integration secret jobs take a column')
     batch_size = max(1, min(int(batch_size or DEFAULT_BATCH), MAX_BATCH))
     Job = _job_model()
     with transaction.atomic():
         other = _active_same(kind, organization_id=getattr(organization, 'pk', None),
-                             owner_user_id=getattr(owner_user, 'pk', None), record_uuid=record_uuid)
+                             owner_user_id=getattr(owner_user, 'pk', None), record_uuid=record_uuid,
+                             target=target)
         if other is not None:
             raise RotationError(f'job #{other.pk} of this kind for this scope is not finished yet')
         job = Job.objects.create(kind=kind, organization=organization, owner_user=owner_user,
-                                 record_uuid=record_uuid, dry_run=dry_run, batch_size=batch_size,
+                                 record_uuid=record_uuid, target=target or '', dry_run=dry_run,
+                                 batch_size=batch_size,
                                  created_by=user if getattr(user, 'pk', None) else None,
                                  created_by_label=(label or getattr(user, 'username', '') or '')[:150],
                                  total=plan(kind, organization=organization, owner_user=owner_user,
-                                            record_uuid=record_uuid)['items'])
+                                            record_uuid=record_uuid, target=target)['items'])
         _audit(job, 'vault_rotation_job_create', f'Created vault key job #{job.pk}: {job.get_kind_display()}',
                user=user, request=request)
     return job
@@ -734,7 +879,7 @@ def start_job(job, *, user=None, label='', request=None):
             n = Job.objects.filter(pk=job.pk, status='pending').update(
                 status='running', started_at=timezone.now(), started_by=user if getattr(user, 'pk', None) else None,
                 started_by_label=who, new_kid=job.new_kid, old_kid=job.old_kid, new_key_ref=job.new_key_ref,
-                total=handler.remaining(job), processed=0, cursor=0, detail='')
+                total=handler.remaining(job), processed=0, cursor=0, cursor_key='', detail='')
             if n != 1:
                 raise RotationError('the job changed meanwhile; reload and try again')
             job.refresh_from_db()
@@ -742,13 +887,13 @@ def start_job(job, *, user=None, label='', request=None):
                    user=user, request=request, extra={'by': who})
         return job
     if job.status in ('paused', 'failed'):
-        if job.kind != 'legacy_to_v3' or not job.dry_run:
+        if not job.dry_run:
             _require_key_store()
         retry = job.status == 'failed'
         with transaction.atomic():
             upd = {'status': 'running', 'claim_token': '', 'finished_at': None, 'detail': ''}
             if retry:
-                upd.update(cursor=0, failed_count=0, error_summary=[], passes=1)
+                upd.update(cursor=0, cursor_key='', failed_count=0, error_summary=[], passes=1)
             n = Job.objects.filter(pk=job.pk, status=job.status).update(**upd)
             if n != 1:
                 raise RotationError('the job changed meanwhile; reload and try again')
@@ -773,6 +918,22 @@ def pause_job(job, *, user=None, label='', request=None):
             raise RotationError('only a running job can be paused')
         job = Job.objects.get(pk=job.pk)
         _audit(job, 'vault_rotation_job_pause', f'Paused vault key job #{job.pk}', user=user, request=request,
+               extra={'by': (label or getattr(user, 'username', '') or '')[:150]})
+    return job
+
+
+def cancel_job(job, *, user=None, label='', request=None):
+    """pending/running/paused/verifying/failed -> cancelled. The claim is dropped
+    first, so a runner's next commit is refused; whatever was already converted
+    stays converted and readable (the migration tooling's rollback undoes it)."""
+    Job = _job_model()
+    with transaction.atomic():
+        n = Job.objects.filter(pk=job.pk, status__in=('pending', 'running', 'paused', 'verifying', 'failed')).update(
+            status='cancelled', claim_token='', finished_at=timezone.now(), detail='cancelled by an administrator')
+        if n != 1:
+            raise RotationError('only an unfinished job can be cancelled')
+        job = Job.objects.get(pk=job.pk)
+        _audit(job, 'vault_rotation_job_cancel', f'Cancelled vault key job #{job.pk}', user=user, request=request,
                extra={'by': (label or getattr(user, 'username', '') or '')[:150]})
     return job
 
@@ -853,12 +1014,21 @@ def run_batch(job, token):
                 conflicts.append(pk)
             except Exception as e:
                 failures.append((pk, ref, _err(e)))
-        last_pk = prepared[handled - 1][0]
-        cursor = last_pk if not conflicts else min(conflicts) - 1
-        kept = [(ref, err) for pk, ref, err in failures if pk <= cursor]
+        if getattr(handler, 'key_cursor', False):
+            # Any key type: stop just before the first conflict (it is retried next batch).
+            order = [pk for pk, _ref, _p in prepared[:handled]]
+            stop = order.index(conflicts[0]) if conflicts else len(order)
+            kept_pks = set(order[:stop])
+            kept = [(ref, err) for pk, ref, err in failures if pk in kept_pks]
+            cursor_upd = {'cursor_key': str(order[stop - 1])[:64]} if stop else {}
+        else:
+            last_pk = prepared[handled - 1][0]
+            cursor = last_pk if not conflicts else min(conflicts) - 1
+            kept = [(ref, err) for pk, ref, err in failures if pk <= cursor]
+            cursor_upd = {'cursor': cursor}
         upd = {'processed': F('processed') + ok, 'failed_count': F('failed_count') + len(kept),
-               'conflicts': F('conflicts') + len(conflicts), 'cursor': cursor, 'batches': F('batches') + 1,
-               'heartbeat_at': timezone.now(),
+               'conflicts': F('conflicts') + len(conflicts), 'batches': F('batches') + 1,
+               'heartbeat_at': timezone.now(), **cursor_upd,
                'error_summary': _merge_errors(Job.objects.filter(pk=job.pk).values_list(
                    'error_summary', flat=True).first(), kept)}
         if ctx.get('new_kid'):
@@ -901,7 +1071,7 @@ def _finish_pass(job, token, *, user=None):
                              f'resume to retry them'}
             event = 'vault_rotation_job_failed'
         elif job.passes < MAX_PASSES:
-            upd = {'status': 'running', 'cursor': 0, 'passes': job.passes + 1,
+            upd = {'status': 'running', 'cursor': 0, 'cursor_key': '', 'passes': job.passes + 1,
                    'total': job.processed + remaining, 'detail': f'{remaining} item(s) appeared or were changed '
                                                                  f'meanwhile; another pass follows'}
             event = None

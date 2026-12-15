@@ -520,12 +520,13 @@ class VaultSecurityPermissionTests(TestCase):
     def setUp(self):
         self.org = Organization.objects.create(name='WP03 perms', slug='wp03-perms')
 
-    def test_registered_pending_staff_only(self):
+    def test_registered_enforced_staff_only(self):
+        # Enforced since the vault security pages check them (151.7-151.14, 151.20).
         from accounts import permission_registry as registry
         for key in self.KEYS:
             p = registry.get(key)
             self.assertIsNotNone(p, key)
-            self.assertEqual(p.status, registry.PENDING)
+            self.assertEqual(p.status, registry.ENFORCED)
             self.assertTrue(p.staff_only)
             self.assertFalse(p.customer_assignable)
         self.assertIn('vault_security_admin', registry.PRIVILEGED_KEYS)
