@@ -254,7 +254,7 @@ def diagnostics_for(target: Target) -> List[dict]:
     from integrations.ticket_rmm import diagnostics
     dtype = (target.device.device_type or '').lower()
     have = {dtype}
-    if 'windows' in (target.device.os_type or '').lower() or 'windows' in (target.device.os_version or '').lower():
+    if target.connection.provider_type == 'rem0te' and _r3_on() and 'windows' in (target.device.os_type or '').lower() or 'windows' in (target.device.os_version or '').lower():
         have.add('windows')  # Rem0te names device classes by platform (revision 3)
     out = []
     for diag in diagnostics(target.connection):
@@ -431,7 +431,7 @@ def send(req):
     received: a handoff shows Sent only after the signed receipt event."""
     from psa_ai.models import RMMRequest
     if req.connection.provider_type == 'rem0te':
-        if req.kind in (RMMRequest.KIND_HANDOFF, RMMRequest.KIND_DIAGNOSTIC):
+        if req.kind in (RMMRequest.KIND_HANDOFF, RMMRequest.KIND_DIAGNOSTIC) and _r3_on():
             return _r3().send(req)  # revision-3 routes (51.113)
         from integrations.rem0te import actions as rem0te_actions
         return rem0te_actions.send(req)
@@ -471,11 +471,17 @@ def _r3():
     return routes_r3
 
 
+def _r3_on() -> bool:
+    """The revision-3 routes setting (51.113); off = the earlier behaviour."""
+    from integrations.rem0te.identity import revision3_routes_enabled
+    return revision3_routes_enabled()
+
+
 def _rem0te_body(target, user, key, fill, build, ticket) -> dict:
     """Rem0te (revision 3, 51.113): the request in Rem0te's own shape,
     stored in the payload exactly as it is sent; the RMMRequest id is the
     contract's request_id. Returns the extra model fields ({} otherwise)."""
-    if target.connection.provider_type != 'rem0te':
+    if target.connection.provider_type != 'rem0te' or not _r3_on():
         return {}
     from integrations.rem0te import schema as rem0te_schema
     if not _key_ok(key):
@@ -648,7 +654,7 @@ def launch(user, ticket, device_pk, mode, request=None) -> str:
                 path=request.path if request is not None else '')
     extra = {'launch': launch_id, 'mode': payload['mode'], 'grant': grant, 'device': target.device.pk,
              'connection': target.connection.pk, 'tenant': target.tenant_id}
-    if target.connection.provider_type == 'rem0te':
+    if target.connection.provider_type == 'rem0te' and _r3_on():
         # Revision 3 (P6, 51.113): a ten-minute link to Rem0te's own device
         # page for the mapped technician; control only.
         try:

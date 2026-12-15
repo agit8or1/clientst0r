@@ -25544,16 +25544,19 @@
     "integrations/rem0te/pairing.py",
     "psa_ai/services/rmm_actions.py",
     "psa_ai/integration_api.py",
-    "integrations/rem0te/reconcile.py"
+    "integrations/rem0te/reconcile.py",
+    "integrations/rem0te/identity.py",
+    "rmm_permissions/catalog.py"
    ],
-   "implementation_note": "Handoffs (P7), read-only diagnostics with signed events (P2/P3) and remote control launch (P6) to revision-3 Rem0te when listed in its capabilities; fix referrals (/fixes, P4/P5) and the computer summary (P10) not built; no cross-peer scenario against a real Rem0te yet.",
+   "implementation_note": "Handoffs (P7), read-only diagnostics with signed events (P2/P3) and remote control launch (P6) to revision-3 Rem0te when listed in its capabilities, behind the install setting (Rem0te setup, off by default, audit-logged; off = earlier behaviour; 2026-12-15: stays off until the cross-peer test passes); fix referrals (/fixes, P4/P5) and the computer summary (P10) not built; no cross-peer scenario against a real Rem0te yet.",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Fix referrals (P4/P5) and computer summary (P10) not built; the built routes are tested only against the in-process Rem0te, not in the cross-peer suite.",
+   "readiness_gap": "Fix referrals (P4/P5) and computer summary (P10) not built; the built routes are tested only against the in-process Rem0te, not in the cross-peer suite, so the setting stays off until that test passes.",
    "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rem0te_51.py::Revision3RouteTests",
+    "psa_ai/tests_rem0te_51.py::Revision3RoutesOffTests",
     "psa_ai/tests_rem0te_rev3.py::CapabilityNegotiationTests"
    ],
    "testing": "automated",

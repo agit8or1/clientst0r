@@ -302,11 +302,17 @@ def advertised(connection) -> set:
         out.add('signed_actions')
     if feats.get('alerts'):
         out.add('alerts')
-    if listed is not None:
+    if listed is not None and revision3_routes_enabled():
         # Revision 3 only (peer_capabilities is None below it): the routes
-        # Clientst0r calls since 51.113, when Rem0te lists them.
+        # Clientst0r calls since 51.113, when Rem0te lists them and an
+        # administrator turned them on after the cross-peer test.
         out.update(c for c in REV3_ROUTE_CAPABILITIES if c in listed)
     return out
+
+
+def revision3_routes_enabled() -> bool:
+    from .identity import revision3_routes_enabled as enabled
+    return enabled()
 
 
 def diagnostics(connection) -> List[dict]:

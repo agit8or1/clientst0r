@@ -80,7 +80,9 @@ def reconcile(connection, force_check=False) -> dict:
             out['events'] += alerts.poll(connection)
             out['proposals'] = actions.poll_open(connection=connection)
             from . import routes_r3
-            out['proposals'] += routes_r3.poll_open(connection=connection)  # revision 3 (51.113)
+            from .identity import revision3_routes_enabled
+            if revision3_routes_enabled():
+                out['proposals'] += routes_r3.poll_open(connection=connection)  # revision 3 (51.113)
         else:
             # Switched on but unable to poll (refused key, contract mismatch):
             # an alert feed that was being collected records a failed read

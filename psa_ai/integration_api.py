@@ -94,6 +94,11 @@ def _rem0te_inference(request):
     return response
 
 
+def _rev3_routes_on() -> bool:
+    from integrations.rem0te.identity import revision3_routes_enabled
+    return revision3_routes_enabled()
+
+
 def _rem0te_events(request):
     """Rem0te's signed job or alert event: {event, signature} or
     {alert_event, signature}. 2xx is Rem0te's acknowledgement."""
@@ -123,7 +128,8 @@ def _rem0te_events(request):
     try:
         if 'alert_event' in data:
             status, outcome = alerts.apply_signed_alert_event(conn, data, via='push')
-        elif str((inner or {}).get('type') or '').startswith('diagnostic.') and 'request_id' in (inner or {}):
+        elif (str((inner or {}).get('type') or '').startswith('diagnostic.') and 'request_id' in (inner or {})
+              and _rev3_routes_on()):
             # Revision 3 (P3): a read-only diagnostic's signed event (51.113).
             from integrations.rem0te import routes_r3
             status, outcome = routes_r3.apply_signed_diagnostic_event(conn, data)

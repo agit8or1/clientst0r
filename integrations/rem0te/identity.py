@@ -200,6 +200,33 @@ def update(ident, *, peer_id=None, audience=None, public_base_url=None, by=None)
     return ident
 
 
+def revision3_routes_enabled() -> bool:
+    """Whether the ticket panel uses Rem0te's revision-3 routes (51.113).
+    Off by default and until an administrator turns it on after the
+    cross-peer test; off is the earlier behaviour exactly."""
+    ident = get(create=False)
+    return bool(ident and ident.revision3_routes)
+
+
+def set_revision3_routes(enabled: bool, by=None):
+    """Turn the revision-3 ticket-panel routes on or off, on record."""
+    from audit.models import AuditLog
+    with transaction.atomic():
+        ident = get()
+        from integrations.models import Rem0teIdentity
+        ident = Rem0teIdentity.objects.select_for_update().get(pk=ident.pk)
+        enabled = bool(enabled)
+        if ident.revision3_routes == enabled:
+            return ident
+        ident.revision3_routes = enabled
+        ident.save(update_fields=['revision3_routes', 'updated_at'])
+        AuditLog.log(user=by, action='update', object_type='rem0te_identity', object_id=ident.pk,
+                     object_repr='Clientst0r Rem0te identity',
+                     description='Rem0te revision-3 ticket-panel routes turned ' + ('on' if enabled else 'off'),
+                     extra_data={'revision3_routes': enabled})
+    return ident
+
+
 def protocol_controls(s: str) -> bool:
     return any(ord(c) < 0x20 or ord(c) == 0x7f for c in s)
 

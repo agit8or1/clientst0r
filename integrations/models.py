@@ -2247,6 +2247,11 @@ class Rem0teIdentity(models.Model):
     next_delegation_private_key = EncryptedTextField(blank=True, default='')
     next_staged_at = models.DateTimeField(null=True, blank=True)
     rotated_at = models.DateTimeField(null=True, blank=True)
+    # 51.113: the revision-3 ticket-panel routes (handoff, read-only
+    # diagnostics, remote launch) stay off until the cross-peer test with a
+    # real Rem0te passes; off is the earlier behaviour exactly.
+    revision3_routes = models.BooleanField(
+        default=False, help_text='Use Rem0te revision-3 routes from the ticket panel (after the cross-peer test).')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

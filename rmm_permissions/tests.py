@@ -529,18 +529,12 @@ class Rem0teTests(Base):
     def test_no_rem0te_route_means_no(self):
         u = self.tech('l3', 'l3', [self.a])
         dev = self.device(self.a, provider='rem0te')
-        for key in ('patch.deploy', 'script.run_scoped', 'device.administer', 'diagnostics.run_advanced'):
+        for key in ('patch.deploy', 'script.run_scoped', 'device.administer', 'diagnostics.run'):
             d = can(u, self.a, key, device=dev)
             self.assertFalse(d.allowed, key)
             self.assertEqual(d.source, 'rem0te', key)
         self.assertTrue(can(u, self.a, 'device.view', device=dev).allowed)
         self.assertTrue(can(u, self.a, 'remediation.request_low', device=dev).allowed)
-        # Revision-3 routes (51.113): Clientst0r may ask; whether the pairing
-        # offers them is pairing.advertised(), and Rem0te decides too.
-        for key, scope in (('diagnostics.run', 'diagnostics:read'), ('rmm.handoff', 'handoffs:create')):
-            d = can(u, self.a, key, device=dev)
-            self.assertTrue(d.allowed, key)
-            self.assertEqual(d.rem0te_scope, scope)
 
 
 class AuditTests(Base):

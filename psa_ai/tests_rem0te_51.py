@@ -4,7 +4,9 @@ Rem0te follow-ups from the 51.9x/51.11x reviews:
 * 51.96 — one open Rem0te proposal per computer and catalog action, across
   request keys, also when two requests are created at the same moment;
 * 51.114 — ticket analysis is offered only when the paired Rem0te offers it
-  (`features.ticket_analysis`, and `analysis.jobs` in a revision-3 list).
+  (`features.ticket_analysis`, and `analysis.jobs` in a revision-3 list);
+* 51.113 — the revision-3 ticket-panel routes, behind the install setting
+  that stays off until the cross-peer test passes (off = earlier behaviour).
 """
 from unittest.mock import patch
 
@@ -120,8 +122,10 @@ class Revision3RouteTests(_Rev3Base):
     def setUp(self):
         super().setUp()
         from integrations.models import RMMDevice
+        from integrations.rem0te import identity
         RMMDevice.objects.filter(pk=self.device.pk).update(os_type='windows')
         self.device.refresh_from_db()
+        identity.set_revision3_routes(True)
 
     def post(self, name, data):
         return self.c.post(f'/psa/rmm/{self.ticket.ticket_number}/{name}/', data)
@@ -130,10 +134,22 @@ class Revision3RouteTests(_Rev3Base):
         return [c for c in self.fake.calls if c[1] == route]
 
     def test_actions_are_offered(self):
+        from integrations import ticket_rmm
+        from integrations.rem0te import pairing, testing as rt
+        from rmm_permissions import catalog
+        self.assertEqual(pairing.advertised(self.conn_a), {'analysis.jobs', 'signed_actions', 'alerts', 'rmm_handoff',
+                                                           'diagnostics_readonly', 'remote_control'})
+        self.assertEqual([d['key'] for d in ticket_rmm.diagnostics(self.conn_a)],
+                         [d['key'] for d in rt.REV3_DIAGNOSTICS])
+        self.assertEqual([catalog.rem0te_scope(k) for k in ('rmm.handoff', 'diagnostics.run',
+                                                             'remote.request_control')],
+                         ['handoffs:create', 'diagnostics:read', 'remote:launch'])
         target = rmm_actions.find_target(self.ticket, self.device.pk)
         for action in ('handoff', 'diagnostic', 'remote_control'):
             ok, reason, _ = rmm_actions.action_state(self.tech, self.ticket, target, action)
             self.assertTrue(ok, f'{action}: {reason}')
+        ok, _, _ = rmm_actions.action_state(self.tech, self.ticket, target, 'remote_view')
+        self.assertFalse(ok)  # view-only never: Rem0te cannot enforce it
 
     def test_handoff_is_recorded_by_rem0te(self):
         import json
@@ -230,6 +246,59 @@ class Revision3RouteTests(_Rev3Base):
         self.assertEqual([c for c in self.fake.calls if c[1] in ('/remote/launch', '/diagnostics/requests',
                                                                  '/handoffs')], [])
         self.assertIsNotNone(rt)
+
+
+class Revision3RoutesOffTests(_Rev3Base):
+    """51.113: the setting is off by default (until the cross-peer test with
+    a real Rem0te passes) and off is the earlier behaviour exactly: nothing
+    offered, no revision-3 route called, no delegation scope for them."""
+
+    def test_off_by_default(self):
+        from integrations.rem0te import identity
+        self.assertFalse(identity.revision3_routes_enabled())
+
+    def test_off_offers_and_sends_nothing(self):
+        from integrations import ticket_rmm
+        from integrations.models import RMMDevice
+        from integrations.rem0te import pairing, reconcile
+        from rmm_permissions import catalog
+        RMMDevice.objects.filter(pk=self.device.pk).update(os_type='windows')
+        self.assertEqual(pairing.advertised(self.conn_a), {'analysis.jobs', 'signed_actions', 'alerts'})
+        self.assertEqual(ticket_rmm.diagnostics(self.conn_a), [])
+        for key in ('rmm.handoff', 'diagnostics.run', 'remote.request_control'):
+            self.assertIsNone(catalog.rem0te_scope(key), key)
+        target = rmm_actions.targets(self.ticket)[0]
+        for action in ('handoff', 'diagnostic', 'remote_control', 'remote_view'):
+            self.assertFalse(rmm_actions.action_state(self.tech, self.ticket, target, action)[0], action)
+        base = f'/psa/rmm/{self.ticket.ticket_number}'
+        self.c.post(f'{base}/launch/', {'device': self.device.pk, 'mode': 'control'})
+        self.c.post(f'{base}/diagnostic/', {'device': self.device.pk, 'diagnostic': 'disk_space',
+                                            'idempotency_key': 'diag-off-none'})
+        reconcile.reconcile(self.conn_a)
+        self.assertFalse(RMMRequest.objects.filter(kind__in=('handoff', 'diagnostic')).exists())
+        self.assertEqual([c for c in self.fake.calls if c[1].startswith(('/remote', '/diagnostics', '/handoffs'))],
+                         [])
+
+    def test_switch_is_superuser_only_and_audited(self):
+        from django.contrib.auth.models import User
+        from audit.models import AuditLog
+        from integrations.rem0te import identity, pairing
+        url = '/integrations/rmm/rem0te/setup/identity/'
+        self.c.post(url, {'op': 'revision3_routes', 'enabled': '1'})  # a technician
+        self.assertFalse(identity.revision3_routes_enabled())
+        admin = User.objects.create_superuser('r3admin', 'r3admin@example.test', 'pw-r3-admin-1!')
+        self.c.force_login(admin)
+        page = self.c.get('/integrations/rmm/rem0te/setup/')
+        self.assertContains(page, 'data-rem0te-rev3-routes="off"')
+        self.assertContains(page, 'after the cross-peer test')
+        self.c.post(url, {'op': 'revision3_routes', 'enabled': '1'})
+        self.assertTrue(identity.revision3_routes_enabled())
+        self.assertIn('rmm_handoff', pairing.advertised(self.conn_a))
+        self.c.post(url, {'op': 'revision3_routes', 'enabled': '0'})
+        self.assertFalse(identity.revision3_routes_enabled())
+        rows = AuditLog.objects.filter(object_type='rem0te_identity', description__startswith='Rem0te revision-3')
+        self.assertEqual([r.extra_data['revision3_routes'] for r in rows.order_by('pk')], [True, False])
+        self.assertEqual({r.user_id for r in rows}, {admin.pk})
 
 
 def protocol_key_other():

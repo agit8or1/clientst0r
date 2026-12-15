@@ -143,8 +143,7 @@ class Revision3PairingTests(_Rem0teCase):
         self.assertEqual(doc['peer_capabilities'],
                          ['analysis.jobs', 'diagnostics_readonly', 'remote_control', 'rmm_handoff', 'signed_actions'])
         from integrations.rem0te import pairing, setup
-        self.assertEqual(pairing.advertised(self.conn), {'analysis.jobs', 'signed_actions', 'alerts', 'rmm_handoff',
-                                                         'diagnostics_readonly', 'remote_control'})
+        self.assertEqual(pairing.advertised(self.conn), {'analysis.jobs', 'signed_actions', 'alerts'})
         contract = next(i for i in setup.checklist(self.conn) if i['key'] == 'contract')
         self.assertIn('uses revision 3', contract['detail'])
         self.assertIn('implements 1–3', contract['detail'])
