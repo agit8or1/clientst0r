@@ -1,0 +1,22 @@
+{# Library widget, bar form (Phase 152.10, core/dashboard_ops): SLA performance, technician workload. #}
+<div class="dw dw-lib">
+    <div class="dw-bar">
+        {% if w.headline %}<span class="dw-scope"><strong class="dw-big">{{ w.headline }}</strong> {{ w.headline_label }}</span>{% endif %}
+        {% if w.more_url %}<a class="dw-all" href="{{ w.more_url }}">View all{% if w.total %} <span class="dw-count">{{ w.total }}</span>{% endif %} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
+    </div>
+    {% if w.total %}
+    <ul class="dw-bars">
+        {% for r in w.rows %}
+        <li>
+            {% if r.url %}<a class="dw-barrow" href="{{ r.url }}">{% else %}<span class="dw-barrow">{% endif %}
+                <span class="dw-barlabel">{{ r.label }}{% if r.note %} <span class="dw-due-danger">· {{ r.note }}</span>{% endif %}</span>
+                <span class="dw-track" aria-hidden="true"><span class="dw-fill dw-fill-{{ r.tone }}" data-ui-width="{{ r.pct }}%"></span></span>
+                <span class="dw-barvalue">{{ r.value }}</span>
+            {% if r.url %}</a>{% else %}</span>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="dw-empty"><i class="fas fa-circle-check dw-ok" aria-hidden="true"></i> {{ w.empty }}</div>
+    {% endif %}
+</div>

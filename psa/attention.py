@@ -10,32 +10,42 @@ Reasons
 Every ticket is open (psa.my_work.open_q: not closed, status not terminal).
 Each reason reuses an existing predicate; nothing here invents a deadline.
 
-    sla_breached      clock running, SLA deadline passed
-                      (psa.my_work.sla_bucket_qs 'breached')
-    held_reply        a public reply held for supervisor approval that this
-                      viewer may approve (service_intelligence.communication
-                      .can_approve: never the author)
-    approval          a ticket approval this viewer can decide now, or a CAB
-                      vote waiting on them (psa.ticket_workspace.approval_rows,
-                      the ticket list's Approvals view), or a checklist
-                      step waiting for an approval this viewer may give
-                      (service_intelligence.workflows.can_approve_step, 115.21)
-    escalated         escalated by the customer (Ticket.escalated_at)
-    sla_at_risk       clock running, deadline within core.workspace.SLA_SOON
-                      (sla_bucket_qs 'at_risk')
-    customer_replied  the customer wrote after the last staff reply
-                      (psa.my_work.customer_replied_q)
-    first_response    clock running, no first response made yet
-    unassigned        clock running, nobody assigned
-    urgent            clock running, critical or high priority (P1 / P2, or a
-                      priority named Critical / High) — with or without an SLA
-    followup          one of the viewer's own ticket reminders is due
-                      (psa.reminders, private to their owner)
+Urgency tiers (dashboard redesign, Phase 152.7, owner spec 2026-12-15). The
+reasons are ordered by tier, so a routine approval or a low-priority ticket can
+never outrank a critical outage or a P1:
+
+    1  critical         an open site outage (psa.routing AlertIncident on the
+                        ticket), or clock running and P1 / a priority named
+                        Critical, or impact Critical
+    2  sla_breached     clock running, SLA deadline passed
+                        (psa.my_work.sla_bucket_qs 'breached')
+    3  high             clock running, P2 / a priority named High
+    4  sla_at_risk      clock running, deadline within core.workspace.SLA_SOON
+                        (sla_bucket_qs 'at_risk')
+    5  unassigned       clock running, nobody assigned (nobody owns its SLA)
+    6  escalated        escalated by the customer (Ticket.escalated_at)
+       customer_replied the customer wrote after the last staff reply
+                        (psa.my_work.customer_replied_q)
+       first_response   clock running, no first response made yet
+    7  held_reply       a public reply held for supervisor approval that this
+                        viewer may approve (service_intelligence.communication
+                        .can_approve: never the author)
+       approval         a ticket approval this viewer can decide now, or a CAB
+                        vote waiting on them (psa.ticket_workspace.approval_rows,
+                        the ticket list's Approvals view), or a checklist
+                        step waiting for an approval this viewer may give
+                        (service_intelligence.workflows.can_approve_step, 115.21)
+    8  followup         one of the viewer's own ticket reminders is due
+                        (psa.reminders, private to their owner)
+
+Before 152.7 the order put breached SLAs, held replies and approvals above
+critical / high tickets; ``critical`` and ``high`` replace the old combined
+``urgent`` reason (a ``?attention=urgent`` link now opens the unfiltered list).
 
 A status that pauses the SLA clock (waiting on the customer or a vendor)
 keeps a ticket out of the clock-based reasons; only an action someone owes
-right now (a held reply, an approval, an escalation, a customer reply, a due
-reminder) brings a paused ticket back.
+right now (an open outage, a held reply, an approval, an escalation, a
+customer reply, a due reminder) brings a paused ticket back.
 
 The order above is the precedence: a ticket shows once, with the first
 reason that applies as its primary reason and the others as secondary
@@ -65,27 +75,36 @@ from django.utils import timezone
 
 logger = logging.getLogger('psa.attention')
 
-# key: (label, action needed, icon, tone)
+# key: (label, action needed, icon, tone), in precedence order.
 REASONS = {
+    'critical': ('Critical / outage', 'Restore service', 'fa-tower-broadcast', 'danger'),
     'sla_breached': ('SLA breached', 'Fix SLA breach', 'fa-circle-exclamation', 'danger'),
-    'held_reply': ('Held reply', 'Review held reply', 'fa-hand', 'warning'),
-    'approval': ('Approval', 'Decide approval', 'fa-circle-check', 'warning'),
-    'escalated': ('Escalated', 'Handle escalation', 'fa-arrow-up-right-dots', 'danger'),
+    'high': ('High priority', 'Work high-priority ticket', 'fa-bolt', 'danger'),
     'sla_at_risk': ('SLA at risk', 'Act before SLA', 'fa-hourglass-half', 'warning'),
+    'unassigned': ('Unassigned', 'Assign an owner', 'fa-user-plus', 'warning'),
+    'escalated': ('Escalated', 'Handle escalation', 'fa-arrow-up-right-dots', 'warning'),
     'customer_replied': ('Customer replied', 'Reply to customer', 'fa-reply', 'info'),
     'first_response': ('First response', 'Send first response', 'fa-comment-dots', 'info'),
-    'unassigned': ('Unassigned', 'Assign an owner', 'fa-user-plus', 'warning'),
-    'urgent': ('Critical / high', 'Work urgent ticket', 'fa-bolt', 'danger'),
-    'followup': ('Follow-up due', 'Follow up', 'fa-bell', 'info'),
+    'held_reply': ('Held reply', 'Review held reply', 'fa-hand', 'info'),
+    'approval': ('Approval', 'Decide approval', 'fa-circle-check', 'info'),
+    'followup': ('Follow-up due', 'Follow up', 'fa-bell', 'neutral'),
 }
 ORDER = tuple(REASONS)
 RANK = {k: i for i, k in enumerate(ORDER)}
+# The owner's urgency tiers (1 = most urgent); see the module docstring.
+TIER = {'critical': 1, 'sla_breached': 2, 'high': 3, 'sla_at_risk': 4, 'unassigned': 5,
+        'escalated': 6, 'customer_replied': 6, 'first_response': 6,
+        'held_reply': 7, 'approval': 7, 'followup': 8}
 VIEWER_REASONS = ('held_reply', 'approval', 'followup')
 
 SCOPES = {'mine': 'Mine', 'team': 'Team', 'all': 'All permitted clients'}
 
 URGENT_CODES = ('P1', 'P2')
 URGENT_NAMES = ('critical', 'high')
+CRITICAL_CODES = ('P1',)
+CRITICAL_NAMES = ('critical',)
+HIGH_CODES = ('P2',)
+HIGH_NAMES = ('high',)
 
 # Bounds: rows read per viewer source; the panel shows at most PANEL_ROWS.
 SOURCE_LIMIT = 200
@@ -105,6 +124,34 @@ def urgent_priority_q(prefix: str = 'priority__') -> Q:
     for name in URGENT_NAMES:
         q |= Q(**{f'{prefix}name__iexact': name})
     return q
+
+
+def _priority_q(codes, names, prefix='priority__'):
+    q = Q(**{f'{prefix}code__in': codes})
+    for name in names:
+        q |= Q(**{f'{prefix}name__iexact': name})
+    return q
+
+
+def critical_priority_q(prefix: str = 'priority__') -> Q:
+    return _priority_q(CRITICAL_CODES, CRITICAL_NAMES, prefix)
+
+
+def high_priority_q(prefix: str = 'priority__') -> Q:
+    return _priority_q(HIGH_CODES, HIGH_NAMES, prefix) & ~critical_priority_q(prefix)
+
+
+def outage_q():
+    """An open site outage (psa.routing.AlertIncident) recorded on the ticket:
+    several devices at one site offline together. The relation is stored by
+    the alert pipeline, never guessed."""
+    try:
+        from psa.routing.models import AlertIncident
+    except Exception:  # noqa: BLE001 — routing is optional
+        return NEVER
+    # Not correlated (no OuterRef): the reason Qs also run inside aggregates
+    # over annotated querysets, which Django wraps in a subquery.
+    return Q(pk__in=AlertIncident.objects.filter(status='open', ticket__isnull=False).values('ticket_id'))
 
 
 def _ids_q(ids):
@@ -226,16 +273,17 @@ def reason_qs(viewer, now=None):
     b = sla_bucket_qs('sla_due_at', now)
     running = Q(status__pauses_sla=False)
     q = {
+        'critical': outage_q() | (running & (critical_priority_q() | Q(impact='critical'))),
         'sla_breached': b['breached'],
-        'held_reply': _ids_q(viewer.ids['held_reply']),
-        'approval': _ids_q(viewer.ids['approval']),
-        'escalated': Q(escalated_at__isnull=False),
+        'high': running & high_priority_q(),
         'sla_at_risk': b['at_risk'],
+        'unassigned': running & Q(assigned_to__isnull=True),
+        'escalated': Q(escalated_at__isnull=False),
         'customer_replied': (Q(customer_activity_at__gt=EPOCH)
                              & Q(customer_activity_at__gt=F('staff_activity_at'))),
         'first_response': running & Q(first_response_at__isnull=True),
-        'unassigned': running & Q(assigned_to__isnull=True),
-        'urgent': running & urgent_priority_q(),
+        'held_reply': _ids_q(viewer.ids['held_reply']),
+        'approval': _ids_q(viewer.ids['approval']),
         'followup': _ids_q(viewer.ids['followup']),
     }
     return {k: q[k] for k in ORDER}
@@ -397,6 +445,9 @@ def _row(t, keys, now):
         'age': short_age(t.created_at, now),
         'created_at': t.created_at,
         'reason': primary,
+        'tier': TIER.get(primary, len(ORDER)),
+        'parent_id': t.parent_ticket_id,
+        'duplicate_of_id': t.duplicate_of_id,
         'reason_label': REASONS[primary][0] if primary else '',
         'action': REASONS[primary][1] if primary else '',
         'icon': REASONS[primary][2] if primary else '',

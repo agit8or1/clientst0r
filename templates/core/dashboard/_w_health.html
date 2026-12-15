@@ -1,0 +1,29 @@
+{# Client health (Phase 152.8, core/dashboard_ops.build_health). Scores are the Customer Health pages' own (health_score.present.restrict + scoring.overall_from on the latest snapshot, signals the viewer may not see removed); nothing is computed here. Bar width via data-ui-width (static/js/csp-events.js), no style attributes. #}
+<div class="dw dw-health" data-dw-health>
+    <div class="dw-bar">
+        {% if w.mode == 'all' %}
+        <span class="dw-scope">{% if w.total %}{{ w.total }} client{{ w.total|pluralize }}{% if w.at_risk %} · <span class="dw-due-danger">{{ w.at_risk }} need{{ w.at_risk|pluralize:"s," }} attention</span>{% endif %}{% if w.unknown %} · {{ w.unknown }} without a score{% endif %}{% endif %}</span>
+        {% else %}
+        <span class="dw-scope">{{ w.client }}{% if w.head and w.head.value is not None %} · <strong class="dw-tone-text-{{ w.head.tone }}">{{ w.head.value }}%</strong> {{ w.head.status_label }}{% endif %}</span>
+        {% endif %}
+        {% if w.more_url %}<a class="dw-all" href="{{ w.more_url }}">View all <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
+    </div>
+    {% if w.rows %}
+    <ul class="dw-bars" aria-label="{% if w.mode == 'all' %}Client health, lowest first{% else %}Health by dimension, lowest first{% endif %}">
+        {% for r in w.rows %}
+        <li>
+            <a class="dw-barrow" href="{{ r.url }}" title="{{ r.name }}: {% if r.value is not None %}{{ r.value }}% {% endif %}{{ r.status_label }}{% if r.stale %} (some data is stale){% endif %}{% if r.coverage_pct and r.coverage_pct < 100 %} · {{ r.coverage_pct }}% of dimensions have data{% endif %}">
+                <span class="dw-barlabel">{{ r.name }}{% if r.stale %} <i class="fas fa-clock-rotate-left dw-muted" aria-label="stale data"></i>{% endif %}</span>
+                <span class="dw-track" aria-hidden="true"><span class="dw-fill dw-fill-{{ r.tone }}" data-ui-width="{{ r.pct }}%"></span></span>
+                <span class="dw-barvalue dw-tone-text-{{ r.tone }}">{% if r.value is not None %}{{ r.value }}%{% else %}<span class="dw-muted">{% if r.computed is False %}Not calculated{% else %}{{ r.status_label }}{% endif %}</span>{% endif %}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% if w.more_rows %}<p class="dw-foot"><a href="{{ w.detail_url }}">{{ w.more_rows }} more dimension{{ w.more_rows|pluralize }}</a></p>{% endif %}
+    {% elif w.state == 'not_computed' %}
+    <div class="dw-empty"><i class="fas fa-circle-question dw-muted" aria-hidden="true"></i> Health scores have not been calculated yet.{% if w.detail_url %} <a href="{{ w.detail_url }}">Open the health page</a>{% endif %}</div>
+    {% else %}
+    <div class="dw-empty"><i class="fas fa-circle-question dw-muted" aria-hidden="true"></i> No clients to show.</div>
+    {% endif %}
+</div>

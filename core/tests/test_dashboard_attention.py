@@ -146,13 +146,14 @@ class AttentionReasonTests(_Base):
         self.assertEqual(w['scope'], 'all')
         by = {r['number']: r for r in w['rows']}
         self.assertEqual(len(by), len(w['rows']), 'one row per ticket')
-        self.assertEqual(by[self.t_breach.ticket_number]['reason'], 'sla_breached')
-        self.assertIn('urgent', [s['key'] for s in by[self.t_breach.ticket_number]['secondary']])
+        # 152.7: a P1 is tier 1 (critical) even when its SLA is breached.
+        self.assertEqual(by[self.t_breach.ticket_number]['reason'], 'critical')
+        self.assertIn('sla_breached', [s['key'] for s in by[self.t_breach.ticket_number]['secondary']])
         self.assertEqual(by[self.t_risk.ticket_number]['reason'], 'sla_at_risk')
         self.assertEqual(by[self.t_replied.ticket_number]['reason'], 'customer_replied')
-        self.assertEqual(by[self.t_unassigned.ticket_number]['reason'], 'first_response')
-        self.assertIn('unassigned', [s['key'] for s in by[self.t_unassigned.ticket_number]['secondary']])
-        self.assertEqual(by[self.t_urgent.ticket_number]['reason'], 'urgent')
+        self.assertEqual(by[self.t_unassigned.ticket_number]['reason'], 'unassigned')
+        self.assertIn('first_response', [s['key'] for s in by[self.t_unassigned.ticket_number]['secondary']])
+        self.assertEqual(by[self.t_urgent.ticket_number]['reason'], 'high')
         self.assertEqual(by[self.t_urgent.ticket_number]['deadline'], 'No SLA')
         self.assertEqual(by[self.t_escalated.ticket_number]['reason'], 'escalated')
         self.assertEqual(by[self.t_held.ticket_number]['reason'], 'held_reply')
@@ -172,9 +173,11 @@ class AttentionReasonTests(_Base):
         self.assertEqual(self.nums(w1['rows']), self.nums(w2['rows']))
         ranks = [RANK[r['reason']] for r in w1['rows']]
         self.assertEqual(ranks, sorted(ranks))
-        # Two breached tickets: the older deadline first.
+        # The breached P1 ranks as critical, ahead of the breached P3.
+        nums = self.nums(w1['rows'])
+        self.assertLess(nums.index(self.t_breach.ticket_number), nums.index(self.t_b.ticket_number))
         breached = [r['number'] for r in w1['rows'] if r['reason'] == 'sla_breached']
-        self.assertEqual(breached, [self.t_b.ticket_number, self.t_breach.ticket_number])
+        self.assertEqual(breached, [self.t_b.ticket_number])
 
     def test_row_fields(self):
         self.login(self.root)
@@ -199,7 +202,7 @@ class AttentionReasonTests(_Base):
         self.assertEqual(row['reason'], 'escalated')
         self.assertEqual(row['deadline'], 'SLA paused')
         self.assertNotIn('sla_breached', [s['key'] for s in row['secondary']])
-        self.assertNotIn('urgent', [s['key'] for s in row['secondary']])
+        self.assertNotIn('critical', [s['key'] for s in row['secondary']])
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
@@ -450,7 +453,7 @@ class TicketPreviewTests(_Base):
         r = self.client.get(reverse('psa:ticket_preview', args=[self.t_breach.ticket_number]))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Breached P1')
-        self.assertContains(r, 'Fix SLA breach')
+        self.assertContains(r, 'Restore service')
         self.assertContains(r, 'Attn Alpha')
         self.assertContains(r, reverse('psa:ticket_detail', args=[self.t_breach.ticket_number]))
 

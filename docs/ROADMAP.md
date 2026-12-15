@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.3%** | 1143 complete, 22 substantial, 13 partial, 1 early, 19 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.6%** | 1169 of 1198 features with test evidence; 8 implemented features awaiting tests |
-| **Production readiness** | **77.3%** | 926 of 1198 features implemented, tested and without a known gap |
+| **Development completion** | **97.4%** | 1143 complete, 23 substantial, 16 partial, 1 early, 17 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.8%** | 1173 of 1200 features with test evidence; 8 implemented features awaiting tests |
+| **Production readiness** | **77.2%** | 926 of 1200 features implemented, tested and without a known gap |
 
-1198 current features counted; 147 future and 3 withdrawn features are excluded (1348 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1200 current features counted; 147 future and 3 withdrawn features are excluded (1350 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 385 | 96.0% | 97.7% | 65.7% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 119 | 86.3% | 85.7% | 67.2% |
+| Usability | 121 | 86.8% | 87.6% | 66.1% |
 
 <!-- /generated:progress -->
 
@@ -4877,10 +4877,12 @@ integration required.
 - **152.4 Dashboard header and daily summary** *(planned)* — title, customer context switcher, a deterministic personalised operational summary (greeting, critical and high tickets, SLA breaches, outages, approvals) with correct singular and plural
 - **152.5 KPI cards** *(planned)* — five default cards (open tickets, unassigned, critical or high, SLA breached, monitors down) whose counts equal their filtered destinations; optional cards (SLA at risk, active clients, pending approvals, assigned to me, due today, RMM alerts); reorderable
 - **152.6 Client locations map widget** *(planned)* — restored as a first-class widget; permission-scoped location endpoint; per-site status from monitoring, outages, incidents, RMM alerts, backups and urgent tickets (unknown or stale never green); clustering, filters, hover and click popups with actions, fit, reset, fullscreen, remembered view, light and dark tiles
-- **152.7 Needs Attention widget** *(planned)* — compact five-row actionable list ranked by operational urgency (critical outages and P1 first), grouped duplicates, View all to the matching queue, Mine/Team/All scope menu, healthy empty state
-- **152.8 Client Health widget** *(planned)* — lowest-scoring customers first with bars from the existing health score (thresholds, unknown, stale, coverage kept), size-aware rows, links to health details
-- **152.9 Today's Schedule widget** *(planned)* — today's appointments, visits, maintenance and scheduled tasks in the user's time zone, deadlines distinguished, cancelled excluded, calendar link, size-aware rows
-- **152.10 Optional widget library** *(planned)* — existing widgets plus my tickets, ticket trends, workload, SLA performance, monitoring health, RMM alerts, backup health, security alerts, expirations, contracts, approvals, recent customers, quick actions, business overview and system status, each permission-gated
+- **152.7 Needs Attention widget** *(partial — builder, compact template, urgency tiers and grouping shipped v3.17.NEXT (core/dashboard_ops.py, psa/attention.py: critical outages / P1 > breached SLA > high > at risk > unassigned > awaiting customer > approvals > other); shown on the dashboard once the grid host registers it, 152.1)* — compact five-row actionable list ranked by operational urgency (critical outages and P1 first), grouped duplicates, View all to the matching queue, Mine/Team/All scope menu, healthy empty state
+- **152.8 Client Health widget** *(partial — builder and template shipped v3.17.NEXT from the stored snapshots through health_score.present.restrict + scoring.overall_from; shown on the dashboard once the grid host registers it, 152.1)* — lowest-scoring customers first with bars from the existing health score (thresholds, unknown, stale, coverage kept), size-aware rows, links to health details
+- **152.9 Today's Schedule widget** *(partial — builder and template shipped v3.17.NEXT: ticket appointments and onsite visits, alert maintenance windows, scheduled tasks and ticket deadlines in the user's time zone; shown on the dashboard once the grid host registers it, 152.1)* — today's appointments, visits, maintenance and scheduled tasks in the user's time zone, deadlines distinguished, cancelled excluded, calendar link, size-aware rows
+- **152.10 Optional widget library** *(partial — eleven size-aware library widgets for both views shipped v3.17.NEXT (my tickets, ticket trends, workload, SLA performance, monitoring health, RMM alerts, backup health, security alerts, expirations, approvals, recent customers); contracts, quick actions, business overview and system status stay the existing widgets; Add-widget picker is 152.2)* — existing widgets plus my tickets, ticket trends, workload, SLA performance, monitoring health, RMM alerts, backup health, security alerts, expirations, contracts, approvals, recent customers, quick actions, business overview and system status, each permission-gated
+- **152.40 Needs Attention: outages without a ticket** *(planned)* — monitors down and RMM site outages that have no ticket yet shown as rows above ticket work (today only ticket-linked outages, psa.routing AlertIncident, rank as critical)
+- **152.41 Global View contracts and business overview widgets** *(planned)* — the contract renewals and billing summary widgets read the selected customer only; versions across every customer in reach for the widget library
 - **152.11 Widget refresh** *(planned)* — per-widget refresh without page reload, paused when the tab is hidden, no duplicate requests, map view and layout preserved, loading, empty, stale and error states
 - **152.12 Sidebar and top header** *(planned)* — simplified collapsible sidebar (Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule, Reports; Business, Knowledge, Security; Settings and user) with every existing page reachable through groups; top header with search, notifications, customise and New Ticket
 - **152.13 Integration status strip** *(planned)* — compact per-connection health indicators from the stored integration health records, problems first, +N overflow, tooltip and details popover, retry and settings when authorised, per-user preferences, hidden when nothing is configured

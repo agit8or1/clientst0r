@@ -1,0 +1,15 @@
+{# Ticket trends (Phase 152.10, core/dashboard_ops.build_ticket_trends): opened and closed per day in the viewer's timezone. #}
+<div class="dw dw-lib dw-trend">
+    <div class="dw-bar">
+        <span class="dw-scope"><span class="dw-key dw-key-opened" aria-hidden="true"></span> Opened <strong>{{ w.opened }}</strong> · <span class="dw-key dw-key-closed" aria-hidden="true"></span> Closed <strong>{{ w.closed }}</strong> <span class="dw-muted">last {{ w.days }} days</span></span>
+        {% if w.more_url %}<a class="dw-all" href="{{ w.more_url }}">Tickets <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
+    </div>
+    <ol class="dw-cols" aria-label="Tickets opened and closed per day">
+        {% for c in w.cols %}
+        <li class="dw-col" title="{{ c.day|date:'D j M' }}: {{ c.opened }} opened, {{ c.closed }} closed">
+            <span class="dw-colbars"><span class="dw-colbar dw-key-opened" data-ui-height="{{ c.opened_pct }}%"></span><span class="dw-colbar dw-key-closed" data-ui-height="{{ c.closed_pct }}%"></span></span>
+            <span class="visually-hidden">{{ c.day|date:'D j M' }}: {{ c.opened }} opened, {{ c.closed }} closed</span>
+        </li>
+        {% endfor %}
+    </ol>
+</div>
