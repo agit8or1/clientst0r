@@ -24451,19 +24451,24 @@
     "vault/policy_state.py",
     "vault/permissions.py",
     "vault/disclosure.py",
-    "tech_access/protected.py"
+    "tech_access/protected.py",
+    "vault/models_security.py",
+    "vault/migrations/0033_s2_stepup_claims.py"
    ],
-   "implementation_note": "complete v3.17.902, reclassified 2026-12-15 from the code — decide() with the full check order, every check backed by live state (lockdown/suspension 151.2, classifications 151.7, hardware keys 151.11, approvals with decision counting 151.12), gate_reveal / gate_portal_reveal / can_access_password and disclose(access=) on it. Routing the remaining web/background paths is counted in 151.4 and 151.9.",
+   "implementation_note": "complete v3.17.902, reclassified 2026-12-15 from the code — decide() with the full check order, every check backed by live state (lockdown/suspension 151.2, classifications 151.7, hardware keys 151.11, approvals with decision counting 151.12), gate_reveal / gate_portal_reveal / can_access_password and disclose(access=) on it. Routing the remaining web/background paths is counted in 151.4 and 151.9. Audit 2026-12-15 (S2): single-use step-up stamps are spent with a unique INSERT (VaultStepUpClaim) inside the disclosure transaction, closing a same-session race; concurrent reveal and stamp tests on the file database.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Remaining access paths are routed by 151.4 and 151.9 (counted there); MySQL not exercised (151.23).",
-   "reviewed": "2026-12-15 v3.17.902",
+   "reviewed": "2026-12-15 v3.17.904 (audit S2)",
    "scope": "current",
    "test_evidence": [
     "vault/tests_policy.py::DecisionMatrixTests",
     "vault/tests_policy.py::PersonalEntryTests",
     "vault/tests_policy.py::DisclosePolicyTests",
-    "vault/tests_policy.py::HookTests"
+    "vault/tests_policy.py::HookTests",
+    "vault/tests_s2_verify.py::StepUpClaimTests",
+    "vault/tests_s2_verify.py::ConcurrentStepUpClaimTests",
+    "vault/tests_s2_verify.py::ConcurrentRevealTests"
    ],
    "testing": "automated",
    "title": "Central policy and disclosure service"
@@ -24604,17 +24609,18 @@
     "vault/encryption_v2.py",
     "vault/migrations/0021_envelope_v3.py"
    ],
-   "implementation_note": "Format v3 (cs0r3$ + base64url(0x03|dek_version|nonce|AES-256-GCM)), field keys HKDF-SHA256(DEK, cs0r-field-v1|purpose), AAD cs0r3|scope|record_uuid|purpose|dek_version; customer KEK wrapped under the root key, record DEK under the KEK (AAD binds scope, versions, kid); record_uuid assigned in __init__ and immutable; crypto_version 2/3 per record; v3 writes only for new records while VaultCryptoState.envelope_writes is on (off by default, enable requires ready keys + verified kit, disable refused while v3 records exist); legacy readers unchanged for v2 records; legacy value in a v3 record raises EncryptionDowngradeError with audit row and system warning; Password.reencrypt_for_organization for moves. Remaining: license-key reveal call sites (vault/views.py, api) still read the attribute and must use get_license_key() (WP-02a/02b); existing records are converted by legacy_to_v3 jobs (151.10 engine) once the 151.18 tooling starts them.",
+   "implementation_note": "Format v3 (cs0r3$ + base64url(0x03|dek_version|nonce|AES-256-GCM)), field keys HKDF-SHA256(DEK, cs0r-field-v1|purpose), AAD cs0r3|scope|record_uuid|purpose|dek_version; customer KEK wrapped under the root key, record DEK under the KEK (AAD binds scope, versions, kid); record_uuid assigned in __init__ and immutable; crypto_version 2/3 per record; v3 writes only for new records while VaultCryptoState.envelope_writes is on (off by default, enable requires ready keys + verified kit, disable refused while v3 records exist); legacy readers unchanged for v2 records; legacy value in a v3 record raises EncryptionDowngradeError with audit row and system warning; Password.reencrypt_for_organization for moves. Remaining: license-key reveal call sites (vault/views.py, api) still read the attribute and must use get_license_key() (WP-02a/02b); existing records are converted by legacy_to_v3 jobs (151.10 engine) once the 151.18 tooling starts them. Audit 2026-12-15 (S2): substitution tests for Personal entries across users, Personal into a credential and ciphertext + record id copied to another customer.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Envelope writes are off until the migration tooling (151.18) switches them on; license-key reveal paths not yet on get_license_key(); no record conversion until 151.10; not run on MySQL.",
-   "reviewed": "2026-12-13 v3.17.902",
+   "reviewed": "2026-12-15 v3.17.904 (audit S2)",
    "scope": "current",
    "test_evidence": [
     "vault/tests_envelope.py::FormatTests",
     "vault/tests_envelope.py::EnvelopeRecordTests",
     "vault/tests_envelope.py::FailClosedTests",
-    "vault/tests_envelope.py::WritesOffTests"
+    "vault/tests_envelope.py::WritesOffTests",
+    "vault/tests_s2_verify.py::EnvelopeSubstitutionExtraTests"
    ],
    "testing": "automated",
    "title": "Envelope encryption with per-customer and per-credential keys"
@@ -24660,13 +24666,15 @@
     "vault/disclosure.py",
     "vault/policy.py",
     "vault/management/commands/vault_keys.py",
-    "core/system_warnings.py"
+    "core/system_warnings.py",
+    "audit/management/commands/audit_chain.py",
+    "docs/vault_security/THREAT_MODEL.md"
    ],
-   "implementation_note": "substantial v3.17.902 — root-file audit key (chain_kid root:aN, HMAC-derived, separate from encryption keys; legacy kids verify; no fallback once used), first_broken_seq and per-key summary on AuditChainState, §10.2 fields on disclosure and denial rows, integrity page (vault_security_view/admin install-wide), key-unavailable and stale-check warnings, AuditRetentionPolicy capping prune_before, durable root key changes. Daily verification is the existing audit_chain scheduled task (no separate core task). Lockdown/policy/approval security events switch to require_security_audit when 151.14/151.7/151.12 land.",
+   "implementation_note": "substantial v3.17.902 — root-file audit key (chain_kid root:aN, HMAC-derived, separate from encryption keys; legacy kids verify; no fallback once used), first_broken_seq and per-key summary on AuditChainState, §10.2 fields on disclosure and denial rows, integrity page (vault_security_view/admin install-wide), key-unavailable and stale-check warnings, AuditRetentionPolicy capping prune_before, durable root key changes. Daily verification is the existing audit_chain scheduled task (no separate core task). Lockdown/policy/approval security events switch to require_security_audit when 151.14/151.7/151.12 land. Audit 2026-12-15 (S2): external checkpoints (chain.checkpoint / verify_checkpoint, audit_chain checkpoint / verify-checkpoint), reordering tests, audit-row and log scan after every reveal flow, documented limits against a compromised administrator.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Lockdown, classification-policy and approval events are not yet routed through require_security_audit (their packages are unbuilt); no audit-key rotation command (a new aN key is added by hand-edited file or a later vault_keys subcommand); not run on MySQL.",
-   "reviewed": "2026-12-13 v3.17.902",
+   "reviewed": "2026-12-15 v3.17.904 (audit S2)",
    "scope": "current",
    "test_evidence": [
     "audit/tests_vault_audit.py::ChainKeySwitchTests",
@@ -24674,7 +24682,10 @@
     "audit/tests_vault_audit.py::RetentionTests",
     "audit/tests_vault_audit.py::VaultAuditFieldTests",
     "audit/tests_vault_audit.py::DurableKeyChangeTests",
-    "audit/tests_vault_audit.py::IntegrityPageTests"
+    "audit/tests_vault_audit.py::IntegrityPageTests",
+    "audit/tests_s2_audit.py::ReorderTests",
+    "audit/tests_s2_audit.py::CheckpointTests",
+    "vault/tests_s2_verify.py::NoSecretsInAuditOrLogsTests"
    ],
    "testing": "automated",
    "title": "Audit chain key, vault audit fields, integrity page and retention"
@@ -24689,13 +24700,15 @@
     "vault/admin.py",
     "core/media_views.py",
     "files/views.py",
-    "vault/disclosure.py"
+    "vault/disclosure.py",
+    "vault/tests_no_direct_decrypt.py",
+    "core/secrets_management.py"
    ],
-   "implementation_note": "substantial v3.17.902 — breach scan and netconfig collector through vault.server_use (one durable audit row per job, lockdown/classification/host-proof refusals audited and visible); export decided per entry; admin hardened (G-19); attachments need reveal reach (G-20 partial); disclose() requires access=; guard test; isolation matrix. Not yet: per-file attachment audit/approval, tag counts (G-31 remainder).",
+   "implementation_note": "substantial v3.17.902 — breach scan and netconfig collector through vault.server_use (one durable audit row per job, lockdown/classification/host-proof refusals audited and visible); export decided per entry; admin hardened (G-19); attachments need reveal reach (G-20 partial); disclose() requires access=; guard test; isolation matrix. Not yet: per-file attachment audit/approval, tag counts (G-31 remainder). Audit 2026-12-15 (S2): the guard also flags stored ciphertext columns passed to decrypt/unseal calls; dead vault rotation loop removed from core/secrets_management.py.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Attachment downloads not audited per file and not approval/access-rule gated; files unencrypted at rest; tag counts unscoped (superuser only).",
-   "reviewed": "2026-12-14 v3.17.899",
+   "reviewed": "2026-12-15 v3.17.904 (audit S2)",
    "scope": "current",
    "test_evidence": [
     "vault/tests_server_use.py::BreachScanServerUseTests",
@@ -24707,7 +24720,8 @@
     "vault/tests_server_use.py::LicenseKeyV3ChannelTests",
     "vault/tests_no_direct_decrypt.py::NoDirectDecryptTests",
     "core/tests/test_vault_tenant_isolation.py::CrossCustomerMatrixTests",
-    "core/tests/test_vault_tenant_isolation.py::RevocationTakesEffectNextRequestTests"
+    "core/tests/test_vault_tenant_isolation.py::RevocationTakesEffectNextRequestTests",
+    "vault/tests_s2_verify.py::AuditFailureNoSecretTests"
    ],
    "testing": "automated",
    "title": "Background, server-use and export paths; tenant isolation matrix"
@@ -24724,11 +24738,11 @@
     "vault/management/commands/vault_rotation_tick.py",
     "core/migrations/0152_vault_rotation_tick_task.py"
    ],
-   "implementation_note": "Job kinds root_rewrap, customer_kek, credential_dek, legacy_to_v3 (engine; started by the 151.18 tooling); two-phase batches (crypto outside the IMMEDIATE write transaction, conditional UPDATE + read-back decrypt per item in a savepoint), claim_token/heartbeat claim (stale 300 s) re-checked on every commit, crash resume from the committed cursor, verification pass before complete; progress/rate/ETA/lock timings on VaultKeyRotationJob; jobs refused unless key store ready and a verified kit covers current root keys; CLI subcommands, scheduler tick (only administrator-started jobs), web page with vault_security_admin + step-up; retire for root/customer/record keys only when unreferenced, never deletes.",
+   "implementation_note": "Job kinds root_rewrap, customer_kek, credential_dek, legacy_to_v3 (engine; started by the 151.18 tooling); two-phase batches (crypto outside the IMMEDIATE write transaction, conditional UPDATE + read-back decrypt per item in a savepoint), claim_token/heartbeat claim (stale 300 s) re-checked on every commit, crash resume from the committed cursor, verification pass before complete; progress/rate/ETA/lock timings on VaultKeyRotationJob; jobs refused unless key store ready and a verified kit covers current root keys; CLI subcommands, scheduler tick (only administrator-started jobs), web page with vault_security_admin + step-up; retire for root/customer/record keys only when unreferenced, never deletes. Audit 2026-12-15 (S2): retire_root_kid / retire_customer_key / retire_data_key open every replacing key or field without the cache before retiring and refuse otherwise.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Envelope writes stay off until the 151.18 migration tooling (preflight, backup verification) switches them on, so on existing installs there is nothing to rotate yet; not run on MySQL.",
-   "reviewed": "2026-12-14 v3.17.902",
+   "reviewed": "2026-12-15 v3.17.904 (audit S2)",
    "scope": "current",
    "test_evidence": [
     "vault/tests_rotation.py::RootRewrapTests",
@@ -24739,7 +24753,8 @@
     "vault/tests_rotation.py::CommandTests",
     "vault/tests_rotation.py::ViewTests",
     "vault/tests_rotation.py::ConcurrentRunnerTests",
-    "vault/tests_rotation.py::SchedulerRegistryTests"
+    "vault/tests_rotation.py::SchedulerRegistryTests",
+    "vault/tests_s2_verify.py::RetireDecryptabilityTests"
    ],
    "testing": "automated",
    "title": "Key rotation and migration jobs"

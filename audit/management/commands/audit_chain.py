@@ -19,6 +19,10 @@ class Command(BaseCommand):
         ex = sub.add_parser('export', help='Write entries as gzip JSON lines')
         ex.add_argument('--out', required=True)
         ex.add_argument('--days', type=int, default=0, help='Only the last N days (0 = everything)')
+        cp = sub.add_parser('checkpoint', help='Print the chain head as a checkpoint to keep off the server')
+        cp.add_argument('--out', help='Also write it to this new file (owner-only)')
+        vc = sub.add_parser('verify-checkpoint', help='Check that the chain still holds a kept checkpoint')
+        vc.add_argument('file', help='A checkpoint file written by "checkpoint" (or "-" for stdin)')
         pr = sub.add_parser('prune', help='Archive, then delete sealed entries older than N days')
         pr.add_argument('--days', type=int, required=True)
 
@@ -49,6 +53,32 @@ class Command(BaseCommand):
                 qs = qs.filter(timestamp__gte=timezone.now() - timedelta(days=opts['days']))
             n = chain.export(qs, opts['out'])
             self.stdout.write(f'exported {n} entries to {opts["out"]}')
+        elif op == 'checkpoint':
+            import json
+            import os
+            text = json.dumps(chain.checkpoint(), sort_keys=True)
+            if opts.get('out'):
+                fd = os.open(opts['out'], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, 'w') as fh:
+                    fh.write(text + '\n')
+            self.stdout.write(text)
+        elif op == 'verify-checkpoint':
+            import json
+            import sys
+            try:
+                if opts['file'] == '-':
+                    cp = json.loads(sys.stdin.read())
+                else:
+                    with open(opts['file'], encoding='utf-8') as fh:
+                        cp = json.load(fh)
+            except (OSError, ValueError) as e:
+                raise CommandError(f'cannot read the checkpoint: {type(e).__name__}')
+            ok, problems = chain.verify_checkpoint(cp)
+            if not ok:
+                for p in problems:
+                    self.stdout.write(self.style.ERROR(p))
+                raise CommandError('the audit chain does not hold this checkpoint')
+            self.stdout.write(self.style.SUCCESS(f'checkpoint #{cp.get("seq")} is intact'))
         elif op == 'prune':
             if opts['days'] < 30:
                 raise CommandError('Entries younger than 30 days are kept.')

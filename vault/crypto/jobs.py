@@ -1154,6 +1154,70 @@ def _retire_audit(event, description, extra, user=None, request=None):
                            object_type='vault_key', extra=dict(extra, event=event))
 
 
+# Decryptability check before a key is retired (security audit 2026-12-15, item 4).
+# The reference counts above prove that nothing *points at* the old key; these
+# prove that what replaced it actually opens, with no cache, before the old key
+# stops being usable. Values are opened in memory and discarded; nothing is
+# logged or returned but counts.
+
+def _check_customer_keys_open(rows):
+    """Unwrap every given customer key with its root key (no cache)."""
+    bad = 0
+    for row in rows:
+        try:
+            keys._unwrap(keys._root_key(row.root_kid), row.wrapped_key,
+                         keys._kek_aad(row.scope_label, row.version, row.root_kid), 'customer key')
+        except EnvelopeError:
+            bad += 1
+    return bad
+
+
+def _check_data_keys_open(rows):
+    """Unwrap every given record key under its customer key (no cache)."""
+    bad = 0
+    kek_by_pk = {}
+    for row in rows:
+        ck = row.customer_key
+        try:
+            if ck.pk not in kek_by_pk:
+                kek_by_pk[ck.pk] = keys._unwrap(keys._root_key(ck.root_kid), ck.wrapped_key,
+                                                keys._kek_aad(ck.scope_label, ck.version, ck.root_kid),
+                                                'customer key')
+            keys._unwrap(kek_by_pk[ck.pk], row.wrapped_key,
+                         keys._dek_aad(ck.scope_label, row.record_uuid, row.version, ck.version), 'record key')
+        except EnvelopeError:
+            bad += 1
+    return bad
+
+
+def _check_record_fields_open(record_uuid, *, exclude_version=None):
+    """Open every v3 field of the entry without using `exclude_version`.
+    Returns the number of fields that do not open."""
+    model = _record_model_for_uuid(record_uuid)
+    if model is None:
+        return 0
+    rec = model._base_manager.get(record_uuid=record_uuid)
+    raw = _raw_columns(model, [rec.pk]).get(rec.pk, {})
+    label = keys.scope_label(keys.scope_of(rec))
+    keys.forget_record_keys(rec)
+    bad = 0
+    for column, purpose in _record_columns(model):
+        value = raw.get(column)
+        if not value or not is_v3(value):
+            continue
+        try:
+            version, nonce, ct = envelope.decode(value)
+            if version == exclude_version:
+                bad += 1
+                continue
+            envelope.open_value(keys.data_key_for_read(rec, version), version, nonce, ct, label,
+                                rec.record_uuid, purpose)
+        except EnvelopeError:
+            bad += 1
+    keys.forget_record_keys(rec)
+    return bad
+
+
 def retire_root_kid(kid, *, user=None, label='', request=None):
     from vault.models_keystore import VaultRootKeyRef
     CK = _models()[4]
@@ -1175,6 +1239,10 @@ def retire_root_kid(kid, *, user=None, label='', request=None):
     if not Job.objects.filter(kind='root_rewrap', status='complete', verified_at__isnull=False).exclude(
             new_kid=kid).exists():
         raise RotationError('no completed, verified root key re-wrap job proves that nothing uses this key')
+    bad = _check_customer_keys_open(CK.objects.exclude(status='retired').exclude(root_kid=kid))
+    if bad:
+        raise RotationError(f'{bad} customer key(s) do not open under their current root key; '
+                            f'{kid} stays usable')
     with transaction.atomic():
         if CK.objects.filter(root_kid=kid).exists():
             raise RotationError(f'a customer key was wrapped under {kid} meanwhile')
@@ -1195,6 +1263,13 @@ def retire_customer_key(pk, *, user=None, label='', request=None):
     n = DK.objects.filter(customer_key=row).count()
     if n:
         raise RotationError(f'{n} record key(s) are still wrapped under this customer key')
+    scope_rows = CK.objects.filter(organization_id=row.organization_id, owner_user_id=row.owner_user_id)
+    bad = _check_customer_keys_open(scope_rows.exclude(status='retired').exclude(pk=row.pk))
+    bad += _check_data_keys_open(DK.objects.select_related('customer_key').filter(
+        customer_key__in=scope_rows.exclude(pk=row.pk)).exclude(status='retired'))
+    if bad:
+        raise RotationError(f'{bad} key(s) of this customer do not open under the newer customer key; '
+                            'this key stays usable')
     with transaction.atomic():
         if DK.objects.filter(customer_key=row).exists():
             raise RotationError('a record key was wrapped under this customer key meanwhile')
@@ -1229,6 +1304,10 @@ def retire_data_key(pk, *, user=None, label='', request=None):
         raise RotationError('this is the entry\'s active record key; rotate the entry first')
     if row.version in _versions_in_use(row.record_uuid):
         raise RotationError('a field of the entry is still encrypted with this record key')
+    bad = _check_record_fields_open(row.record_uuid, exclude_version=row.version)
+    if bad:
+        raise RotationError(f'{bad} field(s) of the entry do not open with its other record keys; '
+                            'this key stays usable')
     with transaction.atomic():
         DK.objects.filter(pk=row.pk).update(status='retired')
         _retire_audit('vault_data_key_retire', f'Retired record key v{row.version} of entry {row.record_uuid}',

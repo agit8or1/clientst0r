@@ -61,3 +61,38 @@ ships and its tests pass. Nothing here claims certification, verified zero knowl
   allows a documented single-administrator mode with warnings and recovery safeguards (WP-06).
 - Credentials disclosed before a lockdown or revocation remain known to whoever saw them; rotation at the source is
   the only remedy, which the rotation workflow tracks but cannot perform on third-party systems.
+
+## Audit integrity against a fully compromised server administrator (security audit 2026-12-15)
+
+What the audit chain (`audit/chain.py`, 151.8) proves, and what it cannot, when the attacker is T6 (root on the
+application host) or a server administrator who can read the vault root key file and write the database:
+
+- **What still holds.** Every disclosure writes its audit row in the same transaction as the approval claim and before
+  the secret is read (`vault/disclosure.py` `disclose()`); when the row cannot be written nothing is decrypted or
+  returned. Sealed rows carry an HMAC chain, so an attacker with the database **alone** (T4/T5) cannot change, remove,
+  reorder or insert sealed rows without `audit_chain verify` reporting it (`audit/tests_chain.py`,
+  `audit/tests_vault_audit.py::TamperDetectionTests`, `audit/tests_s2_audit.py::ReorderTests`).
+- **What a key holder can do.** The audit HMAC key is derived from the root key file on the same host. Whoever reads
+  that file can rewrite any part of the history and re-seal it so that the server's own verification passes
+  (`audit/tests_s2_audit.py::CheckpointTests.test_rewrite_with_the_key_passes_verify_but_not_the_checkpoint` shows
+  exactly this). The chain on the server is therefore *tamper-evident against database-only access*, not against T6.
+- **What detects a key holder.** Only copies the attacker does not control:
+  1. the external copy (`audit.shipping`, syslog or HTTPS collector), which receives every sealed entry with its seal
+     shortly after sealing — rows already shipped cannot be recalled;
+  2. external checkpoints (`manage.py audit_chain checkpoint --out FILE`, then `audit_chain verify-checkpoint FILE`):
+     the head sequence number and seal, kept off the server by an administrator; any rewrite of history up to that
+     entry changes its seal and the check fails. Checkpoints hold no key and no secret;
+  3. the head written to the application log on every seal, when logs are shipped.
+- **What nobody can detect.**
+  - Entries written after the newest external copy or checkpoint, if the attacker suppresses shipping first.
+  - Rows written and deleted again before the next seal (the scheduler seals every few minutes): an unsealed row has
+    no seal yet, and a removed unsealed row leaves no sequence gap.
+  - Disclosures the attacker makes without the application (reading memory, the database plus the key file, or
+    patching code): T6 can decrypt every standard credential directly and never write an audit row at all. Audit
+    integrity is evidence for honest code paths, not a control against a compromised host.
+  - A suppressed or modified alert, a disabled scheduler, or a rolled-back database restored from a backup together
+    with its own chain (the checkpoint check catches the rollback only if a newer checkpoint was kept).
+- **Consequences for operators.** Keep the external copy enabled, take checkpoints on a schedule (for example with each
+  backup) and store them where the server's administrators cannot write, and compare them after any suspected
+  compromise. Host-proof entries (151.16/151.17, when shipped) are the only credentials a T6 attacker cannot read at
+  rest; an active T6 attacker can still capture them the next time a user unlocks them in the browser.

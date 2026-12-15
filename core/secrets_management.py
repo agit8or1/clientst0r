@@ -18,7 +18,6 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2
 from cryptography.hazmat.backends import default_backend
 from django.conf import settings
 from django.core.management.base import BaseCommand
-import json
 import base64
 
 logger = logging.getLogger('core')
@@ -176,84 +175,6 @@ class SecretRotationPlan:
         raise NotImplementedError(
             'Use `manage.py rotate_encryption_key` (re-encrypts every encrypted '
             'column and verifies each value with the new key).')
-        from integrations.models import PSAConnection, RMMConnection
-        from vault.models import Password
-
-        results = {
-            'success': False,
-            'rotated_count': 0,
-            'failed_count': 0,
-            'errors': []
-        }
-
-        # Create managers for old and new keys
-        old_manager = SecretsManager()
-        old_manager.master_key = old_key
-        old_manager.fernet = old_manager._create_fernet()
-
-        new_manager = SecretsManager()
-        new_manager.master_key = new_key
-        new_manager.fernet = new_manager._create_fernet()
-
-        try:
-            # Rotate PSA connection credentials
-            for conn in PSAConnection.objects.all():
-                try:
-                    if conn.encrypted_credentials:
-                        # Decrypt with old key
-                        encrypted_dict = json.loads(conn.encrypted_credentials)
-                        credentials = old_manager.decrypt_dict(encrypted_dict)
-
-                        # Re-encrypt with new key
-                        new_encrypted_dict = new_manager.encrypt_dict(credentials)
-                        conn.encrypted_credentials = json.dumps(new_encrypted_dict)
-                        conn.save()
-
-                        results['rotated_count'] += 1
-                except Exception as e:
-                    results['errors'].append(f"PSAConnection {conn.id}: {str(e)}")
-                    results['failed_count'] += 1
-
-            # Rotate RMM connection credentials
-            for conn in RMMConnection.objects.all():
-                try:
-                    if conn.encrypted_credentials:
-                        encrypted_dict = json.loads(conn.encrypted_credentials)
-                        credentials = old_manager.decrypt_dict(encrypted_dict)
-
-                        new_encrypted_dict = new_manager.encrypt_dict(credentials)
-                        conn.encrypted_credentials = json.dumps(new_encrypted_dict)
-                        conn.save()
-
-                        results['rotated_count'] += 1
-                except Exception as e:
-                    results['errors'].append(f"RMMConnection {conn.id}: {str(e)}")
-                    results['failed_count'] += 1
-
-            # Rotate vault passwords
-            for password in Password.objects.all():
-                try:
-                    if password.encrypted_password:
-                        # Decrypt with old key
-                        plaintext = old_manager.decrypt(password.encrypted_password)
-
-                        # Re-encrypt with new key
-                        password.encrypted_password = new_manager.encrypt(plaintext)
-                        password.save()
-
-                        results['rotated_count'] += 1
-                except Exception as e:
-                    results['errors'].append(f"Password {password.id}: {str(e)}")
-                    results['failed_count'] += 1
-
-            results['success'] = results['failed_count'] == 0
-
-        except Exception as e:
-            logger.error(f"Secret rotation failed: {e}")
-            results['errors'].append(f"Fatal error: {str(e)}")
-            results['success'] = False
-
-        return results
 
 
 def sanitize_log_data(data):

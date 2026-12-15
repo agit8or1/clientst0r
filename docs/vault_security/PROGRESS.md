@@ -237,3 +237,10 @@ OK (20 files, under 40 operations each). Still open: 151.16–151.24, MySQL, phy
   Security. Reclassified from the code: 151.1 and 151.2 complete (callers and permission checks exist; registry
   marks `vault_security_view/admin` enforced); 151.7 note updated (only the reason/ticket prompts still block
   Critical).
+- 2026-12-15 (S2, dev/s2-vault-verify from 285a94f10): verification of audit items 4, 5 and 7 recorded in
+  [AUDIT_2026-12-15.md](AUDIT_2026-12-15.md). Gaps closed: single-use step-up stamps spent with a unique INSERT
+  (`VaultStepUpClaim`, vault `0033_s2_stepup_claims`) so concurrent requests of one session cannot reuse one; key
+  retirement opens every replacing key/field first; the no-direct-decrypt guard catches ciphertext columns handed to a
+  decrypt call; external audit checkpoints (`audit_chain checkpoint` / `verify-checkpoint`); THREAT_MODEL section on
+  audit limits against a compromised administrator. New tests: `vault/tests_s2_verify.py` (incl. 8-thread concurrent
+  reveal and stamp tests on the file SQLite database), `audit/tests_s2_audit.py`. MySQL still not run (151.23).

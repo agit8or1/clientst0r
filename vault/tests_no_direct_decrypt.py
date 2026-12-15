@@ -29,6 +29,11 @@ DECRYPT_NAMES = frozenset({
     'decrypt_password', 'decrypt_totp_secret', 'open_field', 'open_value',
 })
 AUTO_DECRYPTED_ATTRS = frozenset({'license_key'})
+# Audit 2026-12-15 (item 5): a stored ciphertext column handed straight to any
+# decrypting call (``decrypt(p.encrypted_password)``, ``unseal_text(...)``)
+# bypasses the model readers above, so it is caught as well.
+RAW_SECRET_COLUMNS = frozenset({'encrypted_password', 'encrypted_notes', 'otp_secret', 'encrypted_content'})
+RAW_DECRYPT_CALLS = frozenset({'unseal', 'unseal_text'})
 # Calls that receive a reader and run it only after the policy decided and the
 # audit row was written: disclose(reveal=...), server_disclose(cred, reader),
 # ServerUse.read(cred, reader).
@@ -55,6 +60,8 @@ ALLOWLIST = (
     ('core/securenotes_views.py', '*', 'core.SecureNote secure messages: a separate feature (get_content), not a vault entry'),
     ('psa/management/commands/psa_poll_email.py', '*',
      'EmailIngestionConfig.get_password: integration credential, not a vault entry'),
+    ('core/models.py', 'get_content', 'core.SecureNote secure message body (unseal_text), not a vault entry'),
+    ('psa/models.py', 'get_password', 'EmailIngestionConfig mailbox password (unseal_text), not a vault entry'),
 )
 
 EXCLUDED_DIRS = frozenset({'venv', '.venv', 'node_modules', 'migrations', 'static', 'staticfiles', 'media',
@@ -154,6 +161,13 @@ def scan_source(source, rel='<memory>'):
             parent = parents.get(node)
             if isinstance(parent, ast.Call) and parent.func is node:
                 name = node.id
+        elif isinstance(node, ast.Call):
+            fn = _func_name(node) or ''
+            if 'decrypt' in fn.lower() or fn in RAW_DECRYPT_CALLS:
+                for arg in list(node.args) + [k.value for k in node.keywords]:
+                    if isinstance(arg, ast.Attribute) and arg.attr in RAW_SECRET_COLUMNS:
+                        name = f'{fn}({arg.attr})'
+                        break
         if name:
             hits.append((rel, node.lineno, _enclosing_function(node, parents), name))
     return hits
@@ -229,6 +243,17 @@ class NoDirectDecryptTests(SimpleTestCase):
                   '    server_disclose(entry, entry.get_password, job="j", description="d")\n'
                   '    return use.read(entry, entry.get_password)\n')
         self.assertEqual(scan_source(source), [])
+
+    def test_raw_ciphertext_column_decrypt_fails(self):
+        source = ('def rotate(p, mgr):\n'
+                  '    return mgr.decrypt(p.encrypted_password)\n'
+                  'def seed(p, f):\n'
+                  '    return f.unseal_text(p.otp_secret)\n'
+                  'def fine(p):\n'
+                  '    return bool(p.otp_secret)\n')
+        hits = scan_source(source, 'core/injected.py')
+        self.assertEqual([(h[2], h[3]) for h in hits],
+                         [('rotate', 'decrypt(encrypted_password)'), ('seed', 'unseal_text(otp_secret)')])
 
     def test_a_reader_handed_elsewhere_fails(self):
         source = 'def leak(entry, send):\n    send(entry.get_password)\n'

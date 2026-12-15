@@ -335,6 +335,80 @@ def tick():
 
 
 # ---------------------------------------------------------------------------
+# External checkpoints (security audit 2026-12-15, item 7)
+# ---------------------------------------------------------------------------
+
+CHECKPOINT_FORMAT = 'cs0r-audit-checkpoint-v1'
+
+
+def checkpoint():
+    """The chain head as a small JSON-able record an administrator keeps
+    outside the server (printed copy, another host, a ticket). It holds no
+    secret and no key: the sequence number and the seal (an HMAC output) of
+    the newest sealed entry, and where the chain starts.
+
+    Later, ``verify_checkpoint`` checks that the live chain still contains
+    that entry with that seal. Anyone who rewrites history from before the
+    checkpoint - even holding the audit key, which lets them produce seals
+    that verify on the server - changes that seal, so the kept copy exposes
+    it. Entries written after the newest checkpoint have only the server's
+    own verification and the external copy (audit.shipping) behind them."""
+    from .models import AuditChainState
+    seal()
+    state = AuditChainState.get()
+    kid = ''
+    if state.head_seq:
+        from .models import AuditLog
+        kid = (AuditLog.objects.filter(chain_seq=state.head_seq).values_list('chain_kid', flat=True).first()
+               or '')
+    return {
+        'format': CHECKPOINT_FORMAT, 'seq': state.head_seq, 'mac': state.head_mac, 'kid': kid,
+        'base_seq': state.base_seq, 'base_mac': state.base_mac,
+        'sealed_at': state.sealed_at.isoformat() if state.sealed_at else None,
+        'created_at': timezone.now().isoformat(),
+    }
+
+
+def verify_checkpoint(cp):
+    """(ok, problems) for a checkpoint taken earlier. Fails when the entry it
+    names is gone, carries another seal, or the chain no longer reaches it.
+    An entry removed by a recorded retention clean-up is checked against the
+    chain's start instead; one removed further back cannot be checked and is
+    reported as such (never as verified)."""
+    from .models import AuditChainState, AuditLog
+    problems = []
+    if not isinstance(cp, dict) or cp.get('format') != CHECKPOINT_FORMAT:
+        return False, ['not an audit checkpoint']
+    try:
+        seq = int(cp.get('seq'))
+    except (TypeError, ValueError):
+        return False, ['the checkpoint has no sequence number']
+    mac = str(cp.get('mac') or '')
+    if seq == 0:
+        return True, []
+    state = AuditChainState.get()
+    if state.head_seq < seq:
+        problems.append(f'the chain ends at #{state.head_seq}, before checkpoint #{seq}: newer entries were '
+                        'removed or the database was rolled back')
+    elif seq < state.base_seq:
+        problems.append(f'entry #{seq} was removed by a retention clean-up (the chain now starts at '
+                        f'#{state.base_seq}); check it against the archive written by that clean-up')
+    elif seq == state.base_seq:
+        if not hmac.compare_digest(state.base_mac, mac):
+            problems.append(f'the chain start #{seq} does not carry the checkpoint seal: history was rewritten')
+    else:
+        row_mac = AuditLog.objects.filter(chain_seq=seq).values_list('chain_mac', flat=True).first()
+        if row_mac is None:
+            problems.append(f'entry #{seq} named by the checkpoint is missing')
+        elif not hmac.compare_digest(row_mac, mac):
+            problems.append(f'entry #{seq} carries another seal than the checkpoint: history up to it was '
+                            'rewritten')
+    if problems:
+        logger.error('audit checkpoint verification failed: %s', '; '.join(problems))
+    return not problems, problems
+
+
+# ---------------------------------------------------------------------------
 # Export and retention
 # ---------------------------------------------------------------------------
 
