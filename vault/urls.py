@@ -11,6 +11,7 @@ from . import views_incidents
 from . import views_lockdown
 from . import views_dashboard
 from . import views_setup
+from . import views_hostproof
 
 app_name = 'vault'
 
@@ -98,6 +99,25 @@ urlpatterns = [
     path('lockdown/<int:pk>/', views_lockdown.lockdown_detail, name='lockdown_detail'),
     path('lockdown/<int:pk>/review/', views_lockdown.lockdown_review_rebuild, name='lockdown_review_rebuild'),
     path('lockdown/tasks/<int:pk>/', views_lockdown.rotation_task_update, name='rotation_task_update'),
-    # Host-proof unlock state (stub, 151.14; WP-12 / 151.16 owns the final endpoint).
-    path('hp/state/', views_lockdown.hostproof_state, name='hostproof_state'),
+    # High-security (client-side encrypted) entries, 151.16 / 151.17 / 151.19. The unlock
+    # state keeps its 151.14 name and lockdown answer.
+    path('hp/state/', views_hostproof.state, name='hostproof_state'),
+    path('hp/', views_hostproof.keys_page, name='hp_keys'),
+    path('hp/enrol/', views_hostproof.enrol, name='hp_enrol'),
+    path('hp/rewrap/', views_hostproof.rewrap, name='hp_rewrap'),
+    path('hp/new/', views_hostproof.new_page, name='hp_new'),
+    path('hp/new/create/', views_hostproof.entry_create, name='hp_create'),
+    path('hp/new/recipients/', views_hostproof.new_entry_recipients, name='hp_new_recipients'),
+    path('hp/entry/<int:pk>/', views_hostproof.entry_page, name='hp_entry'),
+    path('hp/entry/<int:pk>/fetch/', views_hostproof.entry_fetch, name='hp_fetch'),
+    path('hp/entry/<int:pk>/recipients/', views_hostproof.entry_recipients, name='hp_recipients'),
+    path('hp/entry/<int:pk>/protect/', views_hostproof.entry_protect, name='hp_protect'),
+    path('hp/entry/<int:pk>/confirm/', views_hostproof.entry_confirm, name='hp_confirm'),
+    path('hp/entry/<int:pk>/write/', views_hostproof.entry_write, name='hp_write'),
+    path('hp/entry/<int:pk>/share/', views_hostproof.entry_share, name='hp_share'),
+    path('hp/entry/<int:pk>/unshare/', views_hostproof.entry_unshare, name='hp_unshare'),
+    path('hp/recovery/', views_hostproof.recovery_page, name='hp_recovery'),
+    path('hp/recovery/key/', views_hostproof.recovery_key_create, name='hp_recovery_key_create'),
+    path('hp/recovery/key/retire/', views_hostproof.recovery_key_retire, name='hp_recovery_key_retire'),
+    path('hp/recovery/user/<int:user_id>/', views_hostproof.recovery_user, name='hp_recovery_user'),
 ]

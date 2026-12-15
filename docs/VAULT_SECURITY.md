@@ -10,9 +10,10 @@ with the application master key (`APP_MASTER_KEY`), every entry stays Standard, 
 hardware keys are off, and nobody holds the new vault security permissions except superusers. You turn each control
 on yourself, in the order below.
 
-What it is not: the vault decrypts on the server when an authorised user reveals an entry, so whoever controls the
-server and its keys can decrypt it. Browser-side ("host-proof") protection is planned (151.16), not available. No part
-of this is certified or verified as zero knowledge.
+What it is not: a Standard vault entry is decrypted on the server when an authorised user reveals it, so whoever
+controls the server and its keys can decrypt it. The optional [high-security mode](#high-security-client-side-encrypted-entries)
+(151.16) encrypts selected entries in the browser instead; it protects stored data, not a server that is compromised
+while people use it. No part of this is certified or verified as zero knowledge.
 
 ## Contents
 
@@ -20,6 +21,7 @@ of this is certified or verified as zero knowledge.
 - [The Vault Security dashboard](#the-vault-security-dashboard)
 - [The setup guide and the safe order](#the-setup-guide-and-the-safe-order)
 - [The controls](#the-controls)
+- [High-security (client-side encrypted) entries](#high-security-client-side-encrypted-entries)
 - [Runbook: emergency lockdown](#runbook-emergency-lockdown)
 - [Runbook: recovery kit](#runbook-recovery-kit)
 - [Runbook: key rotation](#runbook-key-rotation)
@@ -130,6 +132,72 @@ progress, pause and resume. See the [runbook](#runbook-key-rotation).
 **AI boundary** (151.15, OPTIONAL AI). When AI features are on (`psa_ai_enabled`), no prompt, evidence document or job
 payload may carry a vault entry or its ciphertext, and vault entries are never decrypted to build or scrub a prompt.
 
+## High-security (client-side encrypted) entries
+
+Roadmap 151.16 / 151.17 / 151.19. Optional, off until people use it; Standard entries are not affected.
+
+**Standard vs high-security.** A Standard entry is encrypted on the server (envelope encryption) and the server
+decrypts it for reveals, the browser extension, the mobile app, the REST API, exports, breach checks and integrations.
+A **high-security** entry is encrypted **in the browser** with keys the server never sees; the server stores only
+ciphertext and wrapped keys. It is marked with a shield badge in lists and on the entry. Every server-side path refuses
+it with `client_side_protected` (one check in the central vault policy, plus the readers themselves): no server reveal,
+TOTP code, QR code, REST or GraphQL reveal, mobile reveal, browser-extension reveal, autofill or sync, export, breach
+scan, network-configuration collector, integration or AI use. It can be opened only in the web app, by people who hold
+a key to it, after the usual vault checks (customer permission, lockdown, suspension, classification, approvals, step-up
+and a durable audit row for every opening).
+
+**What it protects, and what it does not.** It protects against theft of the database or of backups and against
+routine server administration (a superuser, a database administrator, someone with the root key file): none of them can
+decrypt the entries. It does **not** protect against a compromised server *while people use it*: whoever controls the
+server can send the page modified JavaScript that captures a passphrase at the next unlock. It does not protect against
+malware or a malicious extension in the user's browser, which can read whatever is decrypted there. Content-Security-
+Policy, locally served scripts with Subresource Integrity, and no third-party code raise the bar; they cannot stop the
+origin itself from serving bad code.
+
+**Your vault key** (Password Vault → My vault key). Each user creates a key pair in the browser (ECDH P-256). The
+private key is wrapped with a key derived from a **vault passphrase** (PBKDF2-SHA256, 600 000 iterations, AES-256-GCM);
+the passphrase is never sent. Use 14 or more characters and not your sign-in password. Unlocking happens per page; the
+page forgets the key after 5 minutes without activity or when the server reports a lockdown.
+
+**Protecting an entry.** On an entry, *High-security mode*: the browser reads the current values once through the
+normal audited reveal, encrypts them with a new random item key (AES-256-GCM, bound to the customer, the entry and the
+key version), wraps the item key for each chosen person (ECIES: ephemeral ECDH P-256, HKDF-SHA256, AES-256-GCM), stores
+it, fetches it back and checks that it decrypts. Only then does the server delete its readable copy (password, secure
+notes, TOTP seed, license key, and any kept migration copies) in one transaction. *Add high-security entry* on the vault
+list creates one encrypted from the start, so the server never sees it at all. Backups made before protection still
+hold the old server-readable values: change the secret at its source if that matters.
+
+**Metadata** (151.17). When protecting or creating an entry you choose which of notes, username and URL move into the
+ciphertext (notes by default). Those fields are then stored blank, are not searchable and are not shown in lists. The
+title stays in clear (lists need it). `manage.py vault_crypto_report` counts, per field, how many entries keep metadata
+in clear and how many legacy TOTP seeds are unencrypted (counts only, never values); `manage.py vault_fix_plaintext_totp
+--apply` encrypts those legacy seeds (dry run without `--apply`, audited per entry).
+
+**Sharing, removal and re-keying** (151.19). The *Access* section of an open entry lists people who have a vault key and
+may see this customer's passwords, with their key fingerprints; compare fingerprints in person or by phone before giving
+access. Giving access wraps the item key for that person in your browser. Removing someone stops the server delivering
+their key at once (the record of who had access stays) and flags the entry: **re-key** it (a new item key, re-encrypted
+and wrapped for the remaining people) and change the secret at its source, because they may have seen it.
+
+**Recovery** (151.19, optional). Vault Security → High-security recovery. An install-wide vault security administrator
+with a confirmed identity generates a **recovery key** in the browser; its private half is downloaded once as a file
+protected by a passphrase they choose and is never stored on the server. Each user then decides on their key page
+whether to seal a copy of their key to it (nobody can do this for them). If a user who opted in forgets their
+passphrase, a *second* administrator opens the recovery file in the browser, resets that user's key under a one-time
+passphrase shown once, and hands it over in person; the user must choose a new passphrase at the next unlock. Every step
+is audited. Whoever holds the recovery file and its passphrase can open the high-security entries of everyone who opted
+in: keep the file and its passphrase offline and apart.
+
+**Without recovery, a forgotten passphrase means data loss.** If no recovery key exists, or the user did not opt in,
+nobody — no administrator, no superuser, not the vendor — can decrypt that user's high-security entries; they are lost
+unless another person also holds a key to them. Share critical entries with at least two people.
+
+**Not yet.** My Vault (personal notes) items cannot be high-security; the browser extension and mobile app cannot open
+high-security entries (they are refused); approvals bound to `hp_fetch` are requested through the normal reveal-request
+flow; user key-pair rotation re-wrapping every held item is not automated; organisational M-of-N recovery (split
+recovery key) and fingerprint pinning with key-change warnings are not built; these pages have not been run in an
+automated browser yet (151.23).
+
 ## Runbook: emergency lockdown
 
 Use it when you suspect a technician account, a browser extension, an API key or a customer's entries are being
@@ -207,7 +275,9 @@ values.
 
 ## Limitations
 
-- Server-side decryption: no browser-side (host-proof) protection yet (151.16–151.19).
+- Standard entries are decrypted on the server. High-security entries (151.16) are not, but they do not protect against
+  a compromised server serving modified page code, or a compromised browser; see
+  [High-security entries](#high-security-client-side-encrypted-entries) for what is not built yet.
 - Envelope encryption for new entries and the migration of existing entries are not switchable from the product yet
   (151.18); the format counts on the dashboard show where an install stands.
 - Not exercised here: MySQL locking, physical USB/NFC security keys, platform-authenticator attestation, Safari and

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load vault_hostproof %}
+{% block title %}My high-security vault key - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div id="hp-app" data-page="keys" data-state-url="{% url 'vault:hostproof_state' %}" data-enrol-url="{% url 'vault:hp_enrol' %}"
+     data-rewrap-url="{% url 'vault:hp_rewrap' %}" data-confirm-url="{% url 'vault:confirm_identity' %}">
+{% csrf_token %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-user-shield"></i> My high-security vault key</h1>
+        <p class="ui-page-sub text-muted mb-0">Optional client-side encryption for the most sensitive entries. Standard entries are not affected.</p>
+    </div>
+    <div class="ui-actions">
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:password_list' %}"><i class="fas fa-key"></i> Password vault</a>
+    </div>
+</div>
+{% include "vault/hostproof/_honest.html" %}
+
+{% if keypair %}
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Your key</span></div>
+    <div class="card-body small">
+        <p class="mb-1">Key version {{ keypair.version }}, created {{ keypair.created_at|date:"Y-m-d H:i" }}. Entries you hold a key for: {{ protected_count }}.</p>
+        <p class="mb-1">Fingerprint (compare it with colleagues before they share with you): <code>{{ keypair.fingerprint }}</code></p>
+        <p class="mb-1">Recovery: {% if keypair.recovery_wrapped_private_key %}<span class="ui-badge ui-badge--done">opted in</span> (recovery key v{{ keypair.recovery_key.version }}){% else %}<span class="ui-badge ui-badge--warn">not opted in</span> — if you forget your passphrase, entries only you hold are lost permanently.{% endif %}</p>
+        {% if keypair.must_change_passphrase %}<p class="mb-0 text-danger"><strong>Your key was reset by a recovery custodian on {{ keypair.recovered_at|date:"Y-m-d H:i" }}.</strong> Unlock with the one-time passphrase and choose a new one below.</p>{% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% include "vault/hostproof/_common.html" %}
+
+<div id="hp-enrol" class="card mb-3 d-none">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Create your key</span></div>
+    <div class="card-body">
+        <form id="hp-enrol-form" autocomplete="off">
+            <div class="row g-2">
+                <div class="col-sm-6">
+                    <label class="form-label small mb-1" for="hp-new-pass">New vault passphrase (14+ characters, not your sign-in password)</label>
+                    <input type="password" class="form-control" id="hp-new-pass" data-hp-secret autocomplete="new-password" required minlength="14">
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label small mb-1" for="hp-new-pass2">Repeat it</label>
+                    <input type="password" class="form-control" id="hp-new-pass2" data-hp-secret autocomplete="new-password" required minlength="14">
+                </div>
+            </div>
+            {% if recovery_key %}
+            <div class="form-check mt-3">
+                <input class="form-check-input" type="checkbox" id="hp-recovery-optin">
+                <label class="form-check-label small" for="hp-recovery-optin">Allow recovery: seal a copy of my key to this installation's recovery key (fingerprint <code>{{ recovery_key.fingerprint|slice:":16" }}…</code>). Whoever holds the recovery key file and its passphrase could then also open my high-security entries.</label>
+            </div>
+            {% else %}
+            <p class="small text-muted mt-3 mb-0">No recovery key is set up on this installation, so recovery is not available.</p>
+            {% endif %}
+            <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" id="hp-ack-loss">
+                <label class="form-check-label small" for="hp-ack-loss">I understand that without recovery, a forgotten passphrase means my high-security entries are lost for good unless someone else holds a key to them. Nobody, including administrators, can reset it.</label>
+            </div>
+            <button type="submit" class="btn btn-primary mt-3"><i class="fas fa-key"></i> Create my key</button>
+        </form>
+    </div>
+</div>
+
+<div id="hp-unlocked" class="d-none">
+<div id="hp-manage" class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100"><div class="card-header py-2"><span class="ui-section-title mb-0">Change passphrase</span></div>
+        <div class="card-body">
+            <form id="hp-pass-form" autocomplete="off">
+                <label class="form-label small mb-1" for="hp-change-pass">New passphrase</label>
+                <input type="password" class="form-control mb-2" id="hp-change-pass" data-hp-secret autocomplete="new-password" required minlength="14">
+                <label class="form-label small mb-1" for="hp-change-pass2">Repeat it</label>
+                <input type="password" class="form-control mb-2" id="hp-change-pass2" data-hp-secret autocomplete="new-password" required minlength="14">
+                <button type="submit" class="btn btn-sm btn-primary">Change passphrase</button>
+            </form>
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100"><div class="card-header py-2"><span class="ui-section-title mb-0">Recovery</span></div>
+        <div class="card-body">
+            {% if recovery_key %}
+            <form id="hp-recovery-form">
+                <p class="small">The installation's recovery key is v{{ recovery_key.version }} (<code>{{ recovery_key.fingerprint|slice:":16" }}…</code>).</p>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="hp-recovery-optout">
+                    <label class="form-check-label small" for="hp-recovery-optout">Opt out (remove my recovery copy)</label>
+                </div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">{% if keypair.recovery_wrapped_private_key %}Update{% else %}Opt in to{% endif %} recovery</button>
+            </form>
+            {% else %}
+            <p class="small text-muted mb-0">No recovery key is set up. An administrator can create one under Vault Security.</p>
+            {% endif %}
+        </div></div>
+    </div>
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% hp_script "vault/hp/hpcrypto.js" %}
+{% hp_script "vault/hp/hpui.js" %}
+{% endblock %}

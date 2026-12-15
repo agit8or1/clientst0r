@@ -1,7 +1,7 @@
 # Inventory keys: SHA-1 to SHA-256 (roadmap 117.101)
 
 Inventory observations are identified inside their source record by a *fingerprint*, and inventory matches of
-an advisory by a *match key*. Both were SHA-1 digests and are SHA-256 digests from v3.17.NEXT on (formats:
+an advisory by a *match key*. Both were SHA-1 digests and are SHA-256 digests from v3.17.906 on (formats:
 `threat_exposure/inventory/fingerprints.py`). They are lookup keys inside one customer's rows, not a security
 boundary, but SHA-1 is retired everywhere.
 

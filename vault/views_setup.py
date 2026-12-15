@@ -242,13 +242,31 @@ def build_steps(data, profile, user):
                    'maximum': 'Enforced by rules for privileged entries'},
         gap=gap, warning=warn))
 
-    # 10. Host-proof protection and envelope writes: not available here yet.
+    # 10. High-security (client-side encrypted) entries, 151.16 / 151.19: optional.
+    try:
+        from django.db.models import Count, Q
+        from .models import Password
+        from .models_hostproof import VaultRecoveryKey, VaultUserKeypair
+        agg = VaultUserKeypair.objects.filter(status='active').aggregate(
+            n=Count('pk'), opted=Count('pk', filter=~Q(recovery_wrapped_private_key='')))
+        enrolled, opted_in = agg['n'], agg['opted']
+        has_recovery = VaultRecoveryKey.objects.filter(status='active').exists()
+        hp_count = Password._base_manager.filter(protection='host_proof').count()
+        st = OPTIONAL
+        detail = (f'{hp_count} high-security entr{"y" if hp_count == 1 else "ies"}; {enrolled} user key'
+                  f'{"" if enrolled == 1 else "s"}, {opted_in} opted in to recovery; recovery key '
+                  + ('set up.' if has_recovery else 'not set up (a forgotten passphrase means lost entries).'))
+    except Exception:  # noqa: BLE001 - unknown, never "fine"
+        st, detail = UNKNOWN_STATE, 'Unknown.'
     steps.append(_step(
-        'host_proof', 'Host-proof protection and envelope encryption for new entries', UNAVAILABLE,
-        'Not available yet: the browser-side host-proof vault (151.16) and the migration tooling that switches '
-        'new entries to envelope encryption after a recovery verification (151.18) are planned.',
-        'These are the settings that could cause permanent loss if keys are lost, so they will require a '
-        'recorded recovery verification first.'))
+        'host_proof', 'Optionally use high-security (client-side encrypted) entries', st, detail,
+        'Entries encrypted in the browser: a stolen database or backup and routine server administration do '
+        'not reveal them, but a compromised server could serve modified page code. Set up the recovery key '
+        'first if forgotten passphrases must be recoverable. Envelope encryption for new entries is the '
+        'Vault Migration page.',
+        links=[('High-security recovery', reverse('vault:hp_recovery')), ('My vault key', reverse('vault:hp_keys'))],
+        recommend={'standard': 'Off', 'enhanced': 'Optional, recovery key set up',
+                   'maximum': 'For Critical entries, recovery key set up'}))
 
     # 11. Verify recovery capability and audit integrity.
     if ac is None or ks is None:

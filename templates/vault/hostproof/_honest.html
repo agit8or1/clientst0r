@@ -1,0 +1,7 @@
+{# What high-security mode protects against, and what it does not (151.16; THREAT_MODEL.md). #}
+<div class="alert alert-secondary small" role="note">
+    <strong>What high-security mode protects.</strong> Entries are encrypted in your browser with keys the server never sees.
+    A stolen database or backup, and routine server administration, do not reveal them: there is no server-side reveal, export, API, browser-extension, mobile, AI, integration or background-job access to them.
+    <strong>What it does not protect against:</strong> a compromised server can send this page modified JavaScript that captures your passphrase the next time you unlock, and malware in your browser or on your computer can read whatever you decrypt.
+    It is an additional layer, not absolute protection.
+</div>

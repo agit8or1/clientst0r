@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load vault_hostproof %}
+{% block title %}{{ password.title }} (high-security) - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div id="hp-app" data-page="entry" data-state-url="{% url 'vault:hostproof_state' %}"
+     data-confirm-url="{% url 'vault:confirm_identity' %}"
+     data-reveal-url="{% url 'vault:password_reveal' password.pk %}"
+     data-fetch-url="{% url 'vault:hp_fetch' password.pk %}"
+     data-recipients-url="{% url 'vault:hp_recipients' password.pk %}"
+     data-protect-url="{% url 'vault:hp_protect' password.pk %}"
+     data-confirm-url-entry="{% url 'vault:hp_confirm' password.pk %}"
+     data-write-url="{% url 'vault:hp_write' password.pk %}"
+     data-share-url="{% url 'vault:hp_share' password.pk %}"
+     data-unshare-url="{% url 'vault:hp_unshare' password.pk %}">
+{% csrf_token %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-user-shield"></i> {{ password.title }}</h1>
+        <p class="ui-page-sub text-muted mb-0">{{ password.organization.name }} &middot;
+            {% if is_protected %}<span class="ui-badge ui-badge--done"><i class="fas fa-lock"></i> High-security (client-side encrypted)</span>{% else %}<span class="ui-badge ui-badge--neutral">Standard (server-side encryption)</span>{% endif %}</p>
+    </div>
+    <div class="ui-actions">
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:password_detail' password.pk %}"><i class="fas fa-arrow-left"></i> Entry</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:hp_keys' %}"><i class="fas fa-key"></i> My vault key</a>
+    </div>
+</div>
+{% include "vault/hostproof/_honest.html" %}
+{{ entry_data|json_script:"hp-entry-data" }}
+{% include "vault/hostproof/_common.html" %}
+
+{% if not is_protected %}
+    {% if can_protect %}
+    <div id="hp-unlocked" class="card mb-3 d-none">
+        <div class="card-header py-2"><span class="ui-section-title mb-0">Protect this entry with high-security mode</span></div>
+        <div class="card-body">
+            <p class="small">The current secret values are read once through the normal audited reveal, encrypted in this browser and stored; the browser then fetches them back and checks that they decrypt. Only then does the server delete its readable copy. After that, the server cannot reveal, export, sync or check this entry any more. Copies in backups made before now still hold the old server-readable values: change the secret at its source if that matters.</p>
+            <fieldset class="mb-3">
+                <legend class="small fw-semibold">Also encrypt this metadata (it is then not searchable and not shown in lists)</legend>
+                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="hp-protect-meta" value="notes" id="hp-m-notes" checked><label class="form-check-label small" for="hp-m-notes">Notes</label></div>
+                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="hp-protect-meta" value="username" id="hp-m-username"><label class="form-check-label small" for="hp-m-username">Username</label></div>
+                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="hp-protect-meta" value="url" id="hp-m-url"><label class="form-check-label small" for="hp-m-url">URL</label></div>
+            </fieldset>
+            <fieldset class="mb-3">
+                <legend class="small fw-semibold">Who can open it (people with a vault key who may see this customer's passwords)</legend>
+                <div id="hp-recipients"></div>
+            </fieldset>
+            <button type="button" id="hp-protect-btn" class="btn btn-primary"><i class="fas fa-user-shield"></i> Protect</button>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-secondary" role="status">You cannot protect this entry: {{ protect_refusal|default:"you need permission to edit it" }}</div>
+    {% endif %}
+{% else %}
+<div id="hp-unlocked" class="d-none">
+<div id="hp-open" class="d-none">
+    <div id="hp-rotate-warning" class="alert alert-warning d-none" role="alert">Someone's access was removed. They may have seen the secret: change it at its source.</div>
+    <div id="hp-rekey-warning" class="alert alert-warning d-none" role="alert">Access was removed: <strong>re-key</strong> this entry so removed people cannot decrypt even a copy of the stored ciphertext.
+        <button type="button" class="btn btn-sm btn-warning ms-2" data-hp-action="rekey">Re-key now</button></div>
+    <div class="card mb-3"><div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-6">
+                <label class="form-label small mb-1" for="hp-f-password">Password</label>
+                <div class="input-group">
+                    <input type="password" class="form-control font-monospace" id="hp-f-password" data-hp-secret autocomplete="off">
+                    <button type="button" class="btn btn-outline-secondary" data-hp-action="toggle" data-hp-target="hp-f-password" aria-label="Show or hide"><i class="fas fa-eye"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" data-hp-action="copy" data-hp-target="hp-f-password" aria-label="Copy"><i class="fas fa-copy"></i></button>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small mb-1" for="hp-totp">One-time code (computed in this browser)</label>
+                <div class="input-group"><span class="form-control font-monospace" id="hp-totp" data-hp-secret></span>
+                    <button type="button" class="btn btn-outline-secondary" data-hp-action="copy-totp" aria-label="Copy code"><i class="fas fa-copy"></i></button></div>
+            </div>
+            <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-username">Username {% if 'username' in secret.protected_metadata %}(encrypted){% endif %}</label>
+                <input type="text" class="form-control" id="hp-f-username" data-hp-secret autocomplete="off"></div>
+            <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-url">URL {% if 'url' in secret.protected_metadata %}(encrypted){% endif %}</label>
+                <input type="text" class="form-control" id="hp-f-url" data-hp-secret autocomplete="off"></div>
+            <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-totp_seed">TOTP seed</label>
+                <input type="password" class="form-control font-monospace" id="hp-f-totp_seed" data-hp-secret autocomplete="off"></div>
+            <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-license_key">License key</label>
+                <input type="password" class="form-control font-monospace" id="hp-f-license_key" data-hp-secret autocomplete="off"></div>
+            <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-notes">Notes {% if 'notes' in secret.protected_metadata %}(encrypted){% endif %}</label>
+                <textarea class="form-control" id="hp-f-notes" rows="3" data-hp-secret></textarea></div>
+            <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-secure_notes">Secure notes</label>
+                <textarea class="form-control" id="hp-f-secure_notes" rows="3" data-hp-secret></textarea></div>
+        </div>
+        <fieldset class="mt-2">
+            <legend class="small fw-semibold">Encrypted metadata</legend>
+            {% for m in protectable %}<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="hp-protect-meta" value="{{ m }}" id="hp-m-{{ m }}" {% if m in secret.protected_metadata %}checked{% endif %}><label class="form-check-label small" for="hp-m-{{ m }}">{{ m|capfirst }}</label></div>{% endfor %}
+        </fieldset>
+        <div class="mt-3 d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-primary" data-hp-action="save"><i class="fas fa-save"></i> Save (encrypted here)</button>
+            <button type="button" class="btn btn-outline-warning" data-hp-action="rekey"><i class="fas fa-rotate"></i> Re-key</button>
+        </div>
+    </div></div>
+    <div class="card mb-3">
+        <div class="card-header py-2"><span class="ui-section-title mb-0">Access</span></div>
+        <div class="card-body">
+            <p class="small text-muted">Ticked people hold a key. Compare fingerprints with a colleague (in person or by phone) before giving them access. Removing someone stops the server delivering their key at once; re-key afterwards so even an old copy of the ciphertext is useless to them.</p>
+            <div id="hp-recipients"></div>
+            <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-hp-action="share">Apply access changes</button>
+        </div>
+    </div>
+</div>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% hp_script "vault/hp/hpcrypto.js" %}
+{% hp_script "vault/hp/hpui.js" %}
+{% endblock %}

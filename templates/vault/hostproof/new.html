@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load vault_hostproof %}
+{% block title %}New high-security entry - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+{% if not organization %}
+<div class="alert alert-warning" role="alert">Select a customer first: a high-security entry belongs to one customer.</div>
+{% else %}
+<div id="hp-app" data-page="new" data-state-url="{% url 'vault:hostproof_state' %}"
+     data-confirm-url="{% url 'vault:confirm_identity' %}" data-organization-id="{{ organization.pk }}"
+     data-create-url="{% url 'vault:hp_create' %}" data-recipients-url="{% url 'vault:hp_new_recipients' %}">
+{% csrf_token %}
+<div class="ui-page-head mb-3">
+    <h1 class="ui-page-title h3 mb-0"><i class="fas fa-user-shield"></i> New high-security entry</h1>
+    <p class="ui-page-sub text-muted mb-0">{{ organization.name }} &middot; encrypted in this browser before it is sent; the server never sees the secret.</p>
+</div>
+{% include "vault/hostproof/_honest.html" %}
+{% include "vault/hostproof/_common.html" %}
+<div id="hp-unlocked" class="d-none">
+<form id="hp-new-form" class="card card-body mb-3" autocomplete="off">
+    <div class="row g-2">
+        <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-title">Title (stored in clear, shown in lists)</label>
+            <input type="text" class="form-control" id="hp-f-title" required maxlength="255"></div>
+        <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-type">Type</label>
+            <select class="form-select" id="hp-f-type">{% for value, label in password_types %}<option value="{{ value }}"{% if value == 'website' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-username">Username</label>
+            <input type="text" class="form-control" id="hp-f-username" data-hp-secret maxlength="255"></div>
+        <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-url">URL</label>
+            <input type="text" class="form-control" id="hp-f-url" data-hp-secret maxlength="2000"></div>
+        <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-password">Password</label>
+            <input type="password" class="form-control font-monospace" id="hp-f-password" data-hp-secret></div>
+        <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-totp_seed">TOTP seed (optional)</label>
+            <input type="password" class="form-control font-monospace" id="hp-f-totp_seed" data-hp-secret></div>
+        <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-license_key">License key (optional)</label>
+            <input type="password" class="form-control font-monospace" id="hp-f-license_key" data-hp-secret></div>
+        <div class="col-md-6"><label class="form-label small mb-1" for="hp-f-notes">Notes</label>
+            <textarea class="form-control" id="hp-f-notes" rows="2" data-hp-secret></textarea></div>
+        <div class="col-12"><label class="form-label small mb-1" for="hp-f-secure_notes">Secure notes</label>
+            <textarea class="form-control" id="hp-f-secure_notes" rows="2" data-hp-secret></textarea></div>
+    </div>
+    <fieldset class="mt-3">
+        <legend class="small fw-semibold">Encrypt this metadata too (then not searchable, not shown in lists)</legend>
+        <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="hp-protect-meta" value="notes" id="hp-m-notes" checked><label class="form-check-label small" for="hp-m-notes">Notes</label></div>
+        <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="hp-protect-meta" value="username" id="hp-m-username" checked><label class="form-check-label small" for="hp-m-username">Username</label></div>
+        <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="hp-protect-meta" value="url" id="hp-m-url"><label class="form-check-label small" for="hp-m-url">URL</label></div>
+    </fieldset>
+    <fieldset class="mt-3">
+        <legend class="small fw-semibold">Who can open it</legend>
+        <div id="hp-recipients"></div>
+    </fieldset>
+    <div class="mt-3"><button type="submit" class="btn btn-primary"><i class="fas fa-user-shield"></i> Encrypt and save</button></div>
+</form>
+</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if organization %}
+{% hp_script "vault/hp/hpcrypto.js" %}
+{% hp_script "vault/hp/hpui.js" %}
+{% endif %}
+{% endblock %}

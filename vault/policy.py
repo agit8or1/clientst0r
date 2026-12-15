@@ -22,7 +22,8 @@ recorded deviation: the approval check runs before access rules, MFA and
 step-up, as ``gate_reveal`` always did, so a request that fails several gates
 gets the same refusal code as before (clients branch on it):
 
-1. identity  2. lockdown  3. reach (+ action preconditions)  4. channel policy
+1. identity  2. lockdown  3. reach (+ action preconditions)
+3b. high-security (client-side protected) entries: no server-side secret path  4. channel policy
 5. suspension  6. approval  7. access rules  8. MFA  9. step-up
 10. hardware key  11. reason / ticket
 """
@@ -111,6 +112,7 @@ CODE_SELF_APPROVAL = 'self_approval_blocked'
 CODE_APPROVAL_NOT_REQUIRED = 'approval_not_required'
 CODE_BREAK_GLASS_NOT_ALLOWED = 'break_glass_not_allowed'
 CODE_CHECKED_OUT = 'checked_out'  # 151.12: another user holds the credential
+CODE_CLIENT_SIDE_PROTECTED = 'client_side_protected'  # 151.16: high-security entry, browser-only
 
 POLICY_UNAVAILABLE_MESSAGE = 'Vault access policy is temporarily unavailable'
 REVEAL_PERMISSION_MESSAGE = 'Password reveal permission required'
@@ -131,6 +133,21 @@ JUSTIFICATION_MESSAGE = 'Justification is required'
 BREAK_GLASS_JUSTIFICATION_MESSAGE = 'Break-glass requires a justification of at least 30 characters.'
 BREAK_GLASS_NOT_ALLOWED_MESSAGE = 'Break-glass is not allowed for this credential.'
 CHECKED_OUT_MESSAGE = 'This credential is checked out by someone else until they check it in.'
+CLIENT_SIDE_PROTECTED_MESSAGE = ('This entry is client-side protected (high-security mode): the server cannot read '
+                                 'it. Open it in the web app and unlock it with your vault passphrase.')
+HOST_PROOF_CHANNEL_MESSAGE = 'High-security entries can only be opened in the web app.'
+
+# 151.16: actions that make the server read, write or hand out a stored secret
+# (or move ciphertext bound to its customer). A high-security entry has no
+# server-readable secret, so they are refused for it on every channel, here,
+# once — API reveal, mobile, extension, exports, integrations, AI, breach
+# scans and every other background job ask decide() (server_use) first.
+HOST_PROOF_REFUSED_ACTIONS = frozenset({
+    'reveal_password', 'reveal_license_key', 'reveal_secure_notes', 'totp_code', 'totp_seed',
+    'edit_secret', 'move', 'export', 'bulk_sync', 'server_use',
+})
+# Ciphertext and wrapped keys are delivered to, and accepted from, the web app only.
+HOST_PROOF_ACTIONS = frozenset({'hp_fetch', 'hp_write'})
 
 REASON_MIN_LENGTH = 10
 BREAK_GLASS_MIN_LENGTH = 30
@@ -327,6 +344,19 @@ def _reach(req: AccessRequest, permission=None) -> bool:
     return user_has_org_perm(user, org_id, permission or ACTION_PERMS[action])
 
 
+def is_host_proof(credential) -> bool:
+    return getattr(credential, 'protection', 'server') == 'host_proof'
+
+
+def _host_proof_denial(req, policy):
+    """151.16: high-security entries are never read by the server, on any path."""
+    if req.credential is not None and is_host_proof(req.credential) and req.action in HOST_PROOF_REFUSED_ACTIONS:
+        return _deny(CODE_CLIENT_SIDE_PROTECTED, CLIENT_SIDE_PROTECTED_MESSAGE, policy=policy)
+    if req.action in HOST_PROOF_ACTIONS and req.channel != 'web':
+        return _deny(CODE_CHANNEL_NOT_ALLOWED, HOST_PROOF_CHANNEL_MESSAGE, policy=policy)
+    return None
+
+
 def _channel_policy_denial(req, policy):
     allowance = _CHANNEL_ALLOWANCE.get(req.channel)
     if req.action != 'list' and allowance and not getattr(policy, allowance):
@@ -475,6 +505,11 @@ def _decide(req: AccessRequest) -> Decision:
             message = SELF_APPROVAL_MESSAGE if code == CODE_SELF_APPROVAL else APPROVER_MESSAGE
             return _deny(code, message, policy=policy)
     denial = _precondition_denial(req, policy)
+    if denial is not None:
+        return denial
+
+    # 3b. high-security entries (151.16): no server-side secret path at all
+    denial = _host_proof_denial(req, policy)
     if denial is not None:
         return denial
 
