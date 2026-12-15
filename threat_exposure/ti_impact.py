@@ -841,7 +841,7 @@ def correlate_customer(org, *, threat_ids=None, now=None):
     from assets.models import Asset
 
     from .catalog import resolver
-    from .models import Advisory, AdvisoryMatch, PatchSupersedence
+    from .models import Advisory, PatchSupersedence
     now = now or timezone.now()
     threat_ids = set(threat_ids) if threat_ids is not None else None
     idx = resolver.get_index()

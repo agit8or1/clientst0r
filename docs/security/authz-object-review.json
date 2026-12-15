@@ -283,6 +283,13 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/threat-exposure/intel/alerts/rules/<int:pk>/",
+   "view": "threat_exposure.views_ti_workflows.alert_rule_edit",
+   "check": "install-wide alert rule managers only: access.require_install_perm(alerting.MANAGE_PERM); rules are install-level configuration whose customer is optional, so every rule is in the manager's scope (threat_exposure/views_ti_workflows.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "wave B integration review (code read)"
+  },
+  {
    "route": "/threat-exposure/intel/connectors/rest/<int:pk>/",
    "view": "threat_exposure.views_connectors_rest.connector_detail",
    "check": "_get/_may: permission at the connector's customer after lookup (threat_exposure/views_connectors_rest.py)",

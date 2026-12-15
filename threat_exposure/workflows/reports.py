@@ -97,7 +97,6 @@ def _threat_table(rows, audience, now):
 def p_summary(org, *, audience):
     if not available():
         return None
-    now = timezone.now()
     rows = _threat_rows(org)
     affected = [d for d in rows if d['status'] & set(impact.AFFECTED_STATUSES)]
     cov = gaps.coverage_for(org.pk)
