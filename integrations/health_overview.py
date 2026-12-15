@@ -81,6 +81,10 @@ class HealthRow:
     stale_after: object = None
     note: str = ''
     last_retry: dict = field(default_factory=dict)
+    # 152.13: the stored counts of the last attempt (health row only) and the
+    # connection itself, for the dashboard strip (portal link, settings).
+    stats: dict = field(default_factory=dict)
+    conn: object = field(default=None, repr=False, compare=False)
 
     @property
     def state_label(self):
@@ -716,8 +720,11 @@ def _retry_history(rows):
     return out
 
 
-def collect(request, now=None):
-    """Grouped HealthRows for everything this request may see."""
+def collect(request, now=None, *, counts=True, history=True):
+    """Grouped HealthRows for everything this request may see.
+
+    `counts` / `history` False skip the duplicate / unmatched counts and the
+    retry audit lookup (the dashboard strip shows neither)."""
     now = now or timezone.now()
     conns_by_source = []
     for source in SOURCES:
@@ -734,10 +741,10 @@ def collect(request, now=None):
     for source, conns in conns_by_source:
         if not conns:
             continue
-        counts = {}
-        if source.counts is not None:
+        conn_counts = {}
+        if counts and source.counts is not None:
             try:
-                counts = source.counts([c.pk for c in conns])
+                conn_counts = source.counts([c.pk for c in conns])
             except Exception:
                 logger.exception('integration health: %s counts unavailable', source.key)
         for conn in conns:
@@ -758,7 +765,7 @@ def collect(request, now=None):
                     data['last_failure_error'] = data['error'] if failed else ''
             active = source.active(conn)
             stale_after = source.stale_after(conn)
-            c = counts.get(conn.pk, {})
+            c = conn_counts.get(conn.pk, {})
             can_retry = bool(source.retry and active and source.can_retry(request, conn))
             row = HealthRow(
                 source=source.key, group=source.group, provider=source.provider(conn) or source.group,
@@ -769,19 +776,23 @@ def collect(request, now=None):
                 last_failure_at=data.get('last_failure_at'),
                 last_failure_error=(data.get('last_failure_error') or '')[:600],
                 action=data.get('action') or '',
-                duplicates=c.get('duplicates') if source.counts else None,
-                unmatched=c.get('unmatched') if source.counts else None,
+                duplicates=c.get('duplicates') if source.counts and counts else None,
+                unmatched=c.get('unmatched') if source.counts and counts else None,
                 unmatched_url=source.unmatched_url(conn) if c.get('unmatched') else '',
                 duplicates_label=source.duplicates_label, unmatched_label=source.unmatched_label,
                 detail_url=source.detail_url(conn), can_retry=can_retry,
                 retry_note='' if can_retry else (source.retry_note if source.retry is None else
                                                  ('Turned off.' if not active else
                                                   'You may view this connection but not sync it.')),
-                stale_after=stale_after, note=source.note)
+                stale_after=stale_after, note=source.note,
+                stats=({'created': h_row.created_count, 'updated': h_row.updated_count,
+                        'skipped': h_row.skipped_count, 'failed': h_row.failed_count}
+                       if h_row is not None else {}),
+                conn=conn)
             rows.append(row)
-    history = _retry_history(rows)
+    retry_history = _retry_history(rows) if history else {}
     for r in rows:
-        entry = history.get(r.retry_key)
+        entry = retry_history.get(r.retry_key)
         if entry is not None:
             r.last_retry = {'at': entry.timestamp if hasattr(entry, 'timestamp') else None,
                             'by': entry.username, 'text': entry.description, 'success': entry.success}

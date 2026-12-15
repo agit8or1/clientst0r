@@ -1,0 +1,12 @@
+{% if show %}{# 152.14 integrations/templatetags/portal_link_tags.py #}
+<div class="card mt-3" data-testid="portal-link-card">
+    <div class="card-body py-2 small d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div><strong><i class="fas fa-arrow-up-right-from-square me-1" aria-hidden="true"></i>Management portal:</strong>
+            {% if portal.url %}<a href="{{ portal.url }}" target="_blank" rel="noopener noreferrer">{{ portal.url }}<span class="visually-hidden"> (new tab)</span></a>
+            <span class="text-muted">({% if portal.kind == 'custom' %}set for this connection{% elif portal.kind == 'default' %}the provider's standard console{% else %}this connection's configured address{% endif %})</span>
+            {% else %}<span class="text-muted">none set — the dashboard opens this connection's page instead.</span>{% endif %}</div>
+        {% if edit_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ edit_url }}"><i class="fas fa-link me-1" aria-hidden="true"></i>Change portal link</a>
+        {% elif field %}<span class="text-muted">Set with the console address field above.</span>{% endif %}
+    </div>
+</div>
+{% endif %}

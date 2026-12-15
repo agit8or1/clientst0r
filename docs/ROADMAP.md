@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.3%** | 1143 complete, 22 substantial, 13 partial, 1 early, 19 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.6%** | 1169 of 1198 features with test evidence; 8 implemented features awaiting tests |
-| **Production readiness** | **77.3%** | 926 of 1198 features implemented, tested and without a known gap |
+| **Development completion** | **97.4%** | 1144 complete, 23 substantial, 13 partial, 1 early, 18 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.7%** | 1171 of 1199 features with test evidence; 8 implemented features awaiting tests |
+| **Production readiness** | **77.2%** | 926 of 1199 features implemented, tested and without a known gap |
 
-1198 current features counted; 147 future and 3 withdrawn features are excluded (1348 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1199 current features counted; 147 future and 3 withdrawn features are excluded (1349 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 385 | 96.0% | 97.7% | 65.7% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 119 | 86.3% | 85.7% | 67.2% |
+| Usability | 120 | 87.1% | 86.7% | 66.7% |
 
 <!-- /generated:progress -->
 
@@ -4883,8 +4883,9 @@ integration required.
 - **152.10 Optional widget library** *(planned)* — existing widgets plus my tickets, ticket trends, workload, SLA performance, monitoring health, RMM alerts, backup health, security alerts, expirations, contracts, approvals, recent customers, quick actions, business overview and system status, each permission-gated
 - **152.11 Widget refresh** *(planned)* — per-widget refresh without page reload, paused when the tab is hidden, no duplicate requests, map view and layout preserved, loading, empty, stale and error states
 - **152.12 Sidebar and top header** *(planned)* — simplified collapsible sidebar (Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule, Reports; Business, Knowledge, Security; Settings and user) with every existing page reachable through groups; top header with search, notifications, customise and New Ticket
-- **152.13 Integration status strip** *(planned)* — compact per-connection health indicators from the stored integration health records, problems first, +N overflow, tooltip and details popover, retry and settings when authorised, per-user preferences, hidden when nothing is configured
-- **152.14 Management portal links for integrations** *(planned)* — a validated HTTPS management portal URL per connection with provider defaults and overrides; indicators open the portal in a new tab (noopener, noreferrer), else the integration's page
+- **152.13 Integration status strip** *(partial — strip builder, fragment, JSON refresh, preferences, retry and settings links shipped v3.17.NEXT; drawn on the dashboard once the 152.4 header includes it; browser check with 152.16 remaining)* — compact per-connection health indicators from the stored integration health records, problems first, +N overflow, tooltip and details popover, retry and settings when authorised, per-user preferences, hidden when nothing is configured
+- **152.14 Management portal links for integrations** *(shipped v3.17.NEXT — per-connection portal URL (new field, RMM and backup keep their console fields), provider defaults and instance consoles, validated editor and settings-page card, strip links)* — a validated HTTPS management portal URL per connection with provider defaults and overrides; indicators open the portal in a new tab (noopener, noreferrer), else the integration's page
+- **152.50 Portal link override for e-mail intake mailboxes and connected applications** *(planned)* — they use the provider console (Microsoft 365 mailboxes: Exchange admin center) or the peer's own address only; an override field needs psa and connect migrations
 - **152.15 Responsive dashboard** *(planned)* — optimised for 1920x1080, 1600x900 and 1366x768, two columns on tablets, single column on phones, mobile changes never overwrite the desktop layout
 - **152.16 Visual acceptance** *(planned)* — automated browser screenshots at 1920x1080, 1600x900, 1366x768, tablet and phone in both themes against a copy of the installation's data, compared with the mockup; no console errors
 

@@ -26696,29 +26696,51 @@
    "title": "Sidebar and top header"
   },
   "152.13": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "integrations/status_strip.py",
+    "integrations/status_strip_views.py",
+    "templates/core/dashboard/_integration_strip.html",
+    "templates/integrations/_status_strip_body.html",
+    "static/js/dashboard_integrations.js",
+    "static/css/dashboard_integrations.css",
+    "integrations/models.py"
+   ],
+   "implementation_note": "gate_strip/build_strip read stored health only (health_overview.collect without counts); colour mapping, problems first, +N, tooltip, popover with stats/error/retry/settings, sanitised errors, per-user IntegrationStripPreference, 60 s JSON refresh. Not yet included by the dashboard header (152.4, package D1).",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Shown on the dashboard only after the 152.4 header includes the fragment; no browser check yet (152.16).",
+   "reviewed": "2026-12-15 D4 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_status_strip.py::StripStateTests",
+    "integrations/tests_status_strip.py::StripAccessTests",
+    "integrations/tests_status_strip.py::StripPreferenceTests"
+   ],
+   "testing": "automated",
    "title": "Integration status strip"
   },
   "152.14": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/portal_links.py",
+    "integrations/status_strip_views.py",
+    "integrations/templatetags/portal_link_tags.py",
+    "templates/integrations/portal_link_form.html",
+    "integrations/migrations/0051_portal_url_strip_prefs.py",
+    "mdm/migrations/0003_management_portal_url.py",
+    "security_alerts/migrations/0013_management_portal_url.py"
+   ],
+   "implementation_note": "management_portal_url on every connection type without a console field (RMM console_base_url and backup console_url reused); resolution custom > fixed provider console > instance address that is the console > Clientst0r page; https only, LAN http with explicit allow, no credentials or secret parameters; audited editor; card on every connection settings page.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "No browser check yet (152.16); e-mail intake and connected applications have no override (152.50).",
+   "reviewed": "2026-12-15 D4 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_status_strip.py::PortalLinkTests"
+   ],
+   "testing": "automated",
    "title": "Management portal links for integrations"
   },
   "152.15": {
@@ -26746,6 +26768,19 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Visual acceptance"
+  },
+  "152.50": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned; no code.",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-15 D4",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Portal link override for e-mail intake mailboxes and connected applications"
   }
  },
  "schema": 1

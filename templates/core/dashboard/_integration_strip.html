@@ -1,0 +1,12 @@
+{% load static %}{% comment %}
+152.13 integration status strip (integrations/status_strip.py). Included by the dashboard header when
+status_strip.gate_strip(request) passes, with the context of status_strip.build_strip(request). Every value is
+stored integration health; nothing here (or in its 60-second refresh) calls a provider. Draws nothing when no
+configured connection is visible to the user.
+{% endcomment %}{% if strip.enabled and strip.items %}
+<link rel="stylesheet" href="{% static 'css/dashboard_integrations.css' %}">
+<script src="{% static 'js/dashboard_integrations.js' %}" defer></script>
+<div class="int-strip" data-integration-strip data-json-url="{{ strip.json_url }}" data-prefs-url="{{ strip.prefs_url }}" data-refresh="{{ strip.refresh_seconds }}" role="region" aria-label="Integration status">
+    <div class="int-strip-body" data-int-strip-body>{% include "integrations/_status_strip_body.html" %}</div>
+</div>
+{% endif %}
