@@ -360,5 +360,8 @@ class LicenseKeyRevealTests(TestCase):
 
         masked = PasswordDetailSerializer(self.pw, context={'request': _Req(False), 'view': _View()})
         self.assertEqual(masked.data['license_key'], '**********')
-        shown = PasswordDetailSerializer(self.pw, context={'request': _Req(True), 'view': _View()})
-        self.assertEqual(shown.data['license_key'], self.KEY)
+        # 151.5: ?reveal=true goes through the vault policy; a request without
+        # a user is refused there (fail closed), so the key stays masked. A
+        # permitted API reveal is covered in vault/tests_api_policy*.
+        anon = PasswordDetailSerializer(self.pw, context={'request': _Req(True), 'view': _View()})
+        self.assertEqual(anon.data['license_key'], '**********')

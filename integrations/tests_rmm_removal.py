@@ -127,7 +127,8 @@ class RMMRemovalTests(TestCase):
         self.assertEqual(r.status_code, 409)
         html = r.content.decode()
         self.assertIn('The connection was not deleted', html)
-        self.assertNotIn('integrity', html.lower())
+        self.assertNotIn('integrity error', html.lower())   # the menu has "Audit integrity"
+        self.assertNotIn('integrityerror', html.lower())
         self.assertTrue(RMMConnection.objects.filter(pk=self.conn.pk).exists())
         self.assertTrue(RMMDevice.objects.filter(pk=self.device.pk).exists())
         self.ticket.refresh_from_db()
@@ -142,7 +143,8 @@ class RMMRemovalTests(TestCase):
         self.assertEqual(r.status_code, 409)
         html = r.content.decode()
         self.assertIn('still refer to this connection', html)
-        self.assertNotIn('integrity', html.lower())
+        self.assertNotIn('integrity error', html.lower())   # the menu has "Audit integrity"
+        self.assertNotIn('integrityerror', html.lower())
         self.assertTrue(RMMConnection.objects.filter(pk=self.conn.pk).exists())
         self.assertTrue(AlertTicketLink.objects.filter(pk=self.link.pk, connection=self.conn).exists())
 

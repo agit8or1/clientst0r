@@ -5,6 +5,35 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.902] - 2026-12-14
+
+Vault security hardening (Phase 151, first release): one policy service for every way a credential can be revealed, an optional local root key with an offline recovery kit, security classifications, approvals and access grants, optional hardware security keys, suspicious access detection, emergency lockdown and a tamper-evident vault audit trail. Upgrading does not change how existing credentials are stored, and the new controls stay off until an administrator turns them on, with one deliberate exception: API keys whose vault scope is only *read* no longer reveal secrets (see Changed).
+
+### Added
+- **One policy for every reveal (151.1, 151.4, 151.5, 151.9)** — web, personal vault, portal, REST, GraphQL, mobile, browser extension, background jobs and exports all ask the same policy service (lockdown, reach, channel, suspension, approval, access rules, MFA, step-up, reason or ticket) before a secret is shown or used.
+- **Security state and permissions (151.2)** — policy and session generations shared by every worker, scoped lockdowns, channel-scoped suspensions and new vault security permissions.
+- **Root key file and recovery kit (151.3)** — optional local root key outside the database (0600, refused when others can read it, never in backups) with a passphrase-encrypted offline recovery kit. Without the file the vault runs exactly as before (legacy mode).
+- **Envelope encryption groundwork (151.6)** — format v3, per-customer and per-credential key rows, record ids and mixed-version reads. Existing ciphertext is untouched; v3 writes for new records are off by default.
+- **Security classifications (151.7)** — Standard, Sensitive, Privileged and Critical, with per-customer policies and per-credential overrides (always the stricter value). Existing credentials stay Standard, which behaves exactly as before.
+- **Audit chain key, vault audit fields, integrity page and retention (151.8)** — new audit entries sealed with a key from the root key file; integrity page; retention policies that never delete the vault entries they protect.
+- **Key rotation and migration jobs (151.10)** — resumable, auditable rotation of root, customer and credential keys, run by the scheduler; nothing starts on upgrade.
+- **Optional hardware security keys (151.11)** — off by default; can be required for chosen credentials or classifications.
+- **Approvals, grants, checkout and offboarding (151.12)** — approvals bound to the credential, requester, customer, channel and action and spent once; two-person approval; time-boxed grants; checkout and check-in with rotation.
+- **Suspicious access detection and incidents (151.13)** — rules for bursts of reveals, many customers and failed step-ups; every rule starts in monitor mode and suspends nobody until an administrator switches it to enforce.
+- **Emergency vault lockdown and console recovery (151.14)** — Vault → Emergency Lockdown and `manage.py vault_lockdown` (status, activate, recover, review).
+- **AI and integration boundary (151.15, OPTIONAL AI)** — vault values can never reach an AI prompt; only allowlisted prompt builders run.
+
+### Changed
+- **API keys with read-only vault scope no longer reveal secrets (151.5).** Revealing a secret through the REST API now needs the Password vault 'write' scope. To keep existing read-only keys revealing during a transition, set `VAULT_API_READ_SCOPE_REVEAL_UNTIL` to an ISO date (for example `2027-01-31`); each such use is audited and the affected keys are listed under System warnings. Check API keys used by scripts or integrations before upgrading.
+- Navigation: Vault Security Incidents and Emergency Lockdown are tabs of Vault; External audit copy opens from the Audit Log page and Fail2ban status from Firewall & GeoIP (keeps the menus within their tab budgets).
+
+### Fixed
+- Vault access review redirects to its own named page instead of echoing the request path.
+- Test reliability: the vault rotation concurrency tests restore the database they flush; tests updated for the new "Audit integrity" menu entry and the fail-closed API reveal.
+
+### Not yet verified
+- MySQL, physical security keys and browser sign-in ceremonies have not been tested yet (151.23); host-proof encryption, migration tooling and the Vault Security dashboard (151.16–151.22) are still planned.
+
 ## [3.17.901] - 2026-12-14
 
 Custom menu links: administrators add their own links (internal pages or external sites) to the left sidebar.

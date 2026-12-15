@@ -630,6 +630,10 @@ ACCEPTED_PLAINTEXT_FIELDS = {
         'Push-notification address issued by Expo, not an authentication secret: '
         'it can only be used to send notifications to the device through Expo\'s '
         'push service, and the server must read it back to do exactly that.',
+    ('vault', 'VaultKeyRotationJob', 'claim_token'):
+        'Lease id of the runner that holds a key rotation job (151.10), not a secret: '
+        'it grants nothing on its own and only lets that runner commit its next batch; '
+        'the claim is re-checked by a conditional UPDATE together with the heartbeat.',
 }
 
 # Columns sealed to a key other than the vault master key, on purpose: the

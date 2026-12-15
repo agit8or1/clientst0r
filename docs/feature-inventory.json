@@ -24228,7 +24228,7 @@
     "vault/disclosure.py",
     "tech_access/protected.py"
    ],
-   "implementation_note": "partial v3.17.NEXT — decide() with the full check order, classification defaults and resolution, policy_state adapters (inert until 151.2), gate_reveal / gate_portal_reveal / can_access_password and disclose(access=) on it. The web reveal view, mobile, REST update and other paths still carry their own checks until 151.4/151.5/151.9.",
+   "implementation_note": "partial v3.17.902 — decide() with the full check order, classification defaults and resolution, policy_state adapters (inert until 151.2), gate_reveal / gate_portal_reveal / can_access_password and disclose(access=) on it. The web reveal view, mobile, REST update and other paths still carry their own checks until 151.4/151.5/151.9.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Most access paths are not routed through decide() yet (151.4, 151.5, 151.9); lockdown/suspension state arrives with 151.2.",
@@ -24253,11 +24253,11 @@
     "vault/migrations/0019_security_state.py",
     "accounts/migrations/0082_vault_security_permissions.py"
    ],
-   "implementation_note": "partial v3.17.NEXT (WP-03): security state models, DB policy/session generations, worker-safe counters with DoS-safe suspendable metrics, dedupe by unique key, lockdown/suspension query functions on a generation-keyed snapshot (fail closed), vault_security_view/admin permissions (pending, off on every role). Counted early: no product code calls these yet (WP-01 decide(), WP-09 detection and WP-10 lockdown are the callers).",
+   "implementation_note": "partial v3.17.902 (WP-03): security state models, DB policy/session generations, worker-safe counters with DoS-safe suspendable metrics, dedupe by unique key, lockdown/suspension query functions on a generation-keyed snapshot (fail closed), vault_security_view/admin permissions (pending, off on every role). Counted early: no product code calls these yet (WP-01 decide(), WP-09 detection and WP-10 lockdown are the callers).",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "No product caller until 151.1 / 151.13 / 151.14; MySQL concurrency not run here.",
-   "reviewed": "2026-12-13 v3.17.NEXT",
+   "reviewed": "2026-12-13 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "vault/tests_security_state.py::FileDatabaseConcurrencyTests",
@@ -24283,7 +24283,7 @@
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "No vault value is encrypted under the root key until 151.6 (envelope encryption) and rotation does not yet re-wrap data (151.10); Docker secret mode tested with a simulated container probe only; not run on MySQL.",
-   "reviewed": "2026-12-13 v3.17.NEXT",
+   "reviewed": "2026-12-13 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "vault/tests_keystore.py::InitAndPermissionTests",
@@ -24303,7 +24303,7 @@
     "portal/views.py",
     "templates/vault/access_denied.html"
    ],
-   "implementation_note": "substantial v3.17.NEXT — every web entry view, the breach check, approvals, break-glass, My Vault and the portal list/reveal go through vault.policy.decide() (and disclose(access=) for plaintext). Not yet: portal org-admin sharing page (no portal 'share' action in the policy), list pages still filter with filter_by_org_perm.",
+   "implementation_note": "substantial v3.17.902 — every web entry view, the breach check, approvals, break-glass, My Vault and the portal list/reveal go through vault.policy.decide() (and disclose(access=) for plaintext). Not yet: portal org-admin sharing page (no portal 'share' action in the policy), list pages still filter with filter_by_org_perm.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Portal org-admin sharing page not routed through decide(); lists not per-row decided; lockdown/suspension management UI arrives with 151.13/151.14.",
@@ -24335,7 +24335,7 @@
     "vault/channel_access.py",
     "vault/migrations/0025_webextensionauthtoken_policy_fields.py"
    ],
-   "implementation_note": "complete v3.17.NEXT — REST, GraphQL, mobile and extension vault paths ask decide() on their channel; INVENTORY G-03, G-05..G-14, S-02, S-06 closed; G-04 move checked by decide(move) and still refused until 151.6 re-encryption; read-scoped API keys refused with a dated migration setting and a system warning.",
+   "implementation_note": "complete v3.17.902 — REST, GraphQL, mobile and extension vault paths ask decide() on their channel; INVENTORY G-03, G-05..G-14, S-02, S-06 closed; G-04 move checked by decide(move) and still refused until 151.6 re-encryption; read-scoped API keys refused with a dated migration setting and a system warning.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Not yet merged with 151.4/151.6/151.7; MySQL and the real browser extension / mobile app against these endpoints not exercised here; master-password verification before extension reveal not required yet.",
@@ -24379,7 +24379,7 @@
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Envelope writes are off until the migration tooling (151.18) switches them on; license-key reveal paths not yet on get_license_key(); no record conversion until 151.10; not run on MySQL.",
-   "reviewed": "2026-12-13 v3.17.NEXT",
+   "reviewed": "2026-12-13 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "vault/tests_envelope.py::FormatTests",
@@ -24403,7 +24403,7 @@
     "templates/vault/classification/policy.html",
     "templates/vault/classification/password.html"
    ],
-   "implementation_note": "partial v3.17.NEXT — classification fields and policy rows, §4.2 defaults with Critical floors, global/customer/credential resolution (mandatory fields, stricter-only overrides), generation-keyed row cache, single-administrator fallback, lockout check, policy and per-entry pages with step-up for lowering; enforced (MFA, fresh auth, channel limits) through decide() and disclose(). Critical is not assignable until reason prompts and two-person approval exist; notification/export/hardware/host-proof fields are resolved for later packages.",
+   "implementation_note": "partial v3.17.902 — classification fields and policy rows, §4.2 defaults with Critical floors, global/customer/credential resolution (mandatory fields, stricter-only overrides), generation-keyed row cache, single-administrator fallback, lockout check, policy and per-entry pages with step-up for lowering; enforced (MFA, fresh auth, channel limits) through decide() and disclose(). Critical is not assignable until reason prompts and two-person approval exist; notification/export/hardware/host-proof fields are resolved for later packages.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Critical cannot be assigned yet (needs 151.4/151.5 reason prompts and 151.12 two-person approval); bearer channels refuse MFA-classified entries until tokens record MFA (151.5); notifications/export/hardware/host-proof fields enforced by 151.11–151.16; review wizard 151.22.",
@@ -24433,11 +24433,11 @@
     "vault/management/commands/vault_keys.py",
     "core/system_warnings.py"
    ],
-   "implementation_note": "substantial v3.17.NEXT — root-file audit key (chain_kid root:aN, HMAC-derived, separate from encryption keys; legacy kids verify; no fallback once used), first_broken_seq and per-key summary on AuditChainState, §10.2 fields on disclosure and denial rows, integrity page (vault_security_view/admin install-wide), key-unavailable and stale-check warnings, AuditRetentionPolicy capping prune_before, durable root key changes. Daily verification is the existing audit_chain scheduled task (no separate core task). Lockdown/policy/approval security events switch to require_security_audit when 151.14/151.7/151.12 land.",
+   "implementation_note": "substantial v3.17.902 — root-file audit key (chain_kid root:aN, HMAC-derived, separate from encryption keys; legacy kids verify; no fallback once used), first_broken_seq and per-key summary on AuditChainState, §10.2 fields on disclosure and denial rows, integrity page (vault_security_view/admin install-wide), key-unavailable and stale-check warnings, AuditRetentionPolicy capping prune_before, durable root key changes. Daily verification is the existing audit_chain scheduled task (no separate core task). Lockdown/policy/approval security events switch to require_security_audit when 151.14/151.7/151.12 land.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Lockdown, classification-policy and approval events are not yet routed through require_security_audit (their packages are unbuilt); no audit-key rotation command (a new aN key is added by hand-edited file or a later vault_keys subcommand); not run on MySQL.",
-   "reviewed": "2026-12-13 v3.17.NEXT",
+   "reviewed": "2026-12-13 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "audit/tests_vault_audit.py::ChainKeySwitchTests",
@@ -24462,7 +24462,7 @@
     "files/views.py",
     "vault/disclosure.py"
    ],
-   "implementation_note": "substantial v3.17.NEXT — breach scan and netconfig collector through vault.server_use (one durable audit row per job, lockdown/classification/host-proof refusals audited and visible); export decided per entry; admin hardened (G-19); attachments need reveal reach (G-20 partial); disclose() requires access=; guard test; isolation matrix. Not yet: per-file attachment audit/approval, tag counts (G-31 remainder).",
+   "implementation_note": "substantial v3.17.902 — breach scan and netconfig collector through vault.server_use (one durable audit row per job, lockdown/classification/host-proof refusals audited and visible); export decided per entry; admin hardened (G-19); attachments need reveal reach (G-20 partial); disclose() requires access=; guard test; isolation matrix. Not yet: per-file attachment audit/approval, tag counts (G-31 remainder).",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Attachment downloads not audited per file and not approval/access-rule gated; files unencrypted at rest; tag counts unscoped (superuser only).",
@@ -24499,7 +24499,7 @@
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Envelope writes stay off until the 151.18 migration tooling (preflight, backup verification) switches them on, so on existing installs there is nothing to rotate yet; not run on MySQL.",
-   "reviewed": "2026-12-14 v3.17.NEXT",
+   "reviewed": "2026-12-14 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "vault/tests_rotation.py::RootRewrapTests",
@@ -24530,11 +24530,11 @@
     "vault/policy_state.py",
     "vault/classification.py"
    ],
-   "implementation_note": "substantial v3.17.NEXT — HardwareKeySettings mode (default disabled), ApprovedAuthenticator (AAGUID + PEM roots), HardwareKeyRequirement (user/role/customer/classification/credential), HardwareKeyExemption (two administrators, <=24 h), PasskeyCredential attestation/hardware/revocation fields; packed x5c and fido-u2f attestation verified with cryptography; security-key enrolment, step-up stamping and decide() hardware factor re-checked on use; lockout preview and all-administrators refusal; admin and user pages. FIDO MDS BLOB import not built (roots are pasted PEM).",
+   "implementation_note": "substantial v3.17.902 — HardwareKeySettings mode (default disabled), ApprovedAuthenticator (AAGUID + PEM roots), HardwareKeyRequirement (user/role/customer/classification/credential), HardwareKeyExemption (two administrators, <=24 h), PasskeyCredential attestation/hardware/revocation fields; packed x5c and fido-u2f attestation verified with cryptography; security-key enrolment, step-up stamping and decide() hardware factor re-checked on use; lockout preview and all-administrators refusal; admin and user pages. FIDO MDS BLOB import not built (roots are pasted PEM).",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Physical YubiKey/FIDO2 USB and NFC enrolment, platform-authenticator attestation and the browser ceremony are untested (no keys in this environment); FIDO Metadata Service BLOB import not built; tpm/android-key/apple attestation formats recorded but not verified.",
-   "reviewed": "2026-12-14 v3.17.NEXT",
+   "reviewed": "2026-12-14 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_hardware_keys.py::AttestationVerifierTests",
@@ -24565,7 +24565,7 @@
     "templates/vault/access/review.html",
     "templates/vault/access/offboarding.html"
    ],
-   "implementation_note": "substantial v3.17.NEXT — bound single-use claim (conditional UPDATE), two-person decisions, no self-approval (single-admin fallback only), window approvals, grants, exclusive checkout, break-glass policy + incident, sweep task, access review, offboarding checklist and revocation; legacy approvals bound conservatively at upgrade.",
+   "implementation_note": "substantial v3.17.902 — bound single-use claim (conditional UPDATE), two-person decisions, no self-approval (single-admin fallback only), window approvals, grants, exclusive checkout, break-glass policy + incident, sweep task, access review, offboarding checklist and revocation; legacy approvals bound conservatively at upgrade.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Host-proof recipient revocation and wrapped-key sharing arrive with 151.19; MySQL row locking of two-person decisions not exercised here.",
@@ -24602,11 +24602,11 @@
     "customer360/security_profile.py",
     "templates/customer360/_section_security.html"
    ],
-   "implementation_note": "substantial v3.17.NEXT (WP-09): detection rules with monitor/enforce (seeded monitor), counters in the disclosure transaction, after-commit evaluation, deduplicated incidents and notifications, DoS-safe suspensions limited to disclosure actions, incident pages (ack/note/resolve/reopen/lift), detection settings page, push/e-mail/webhook/ticket notifications without secrets, one-way security_alerts mirror of high/critical incidents (resolved with them), digest of repeat occurrences at most every 15 minutes (compare-and-swap claim), Customer 360 open-incident count, system warning, bell count, prune + digest task. Snapshot caching fix for rolled-back generations.",
+   "implementation_note": "substantial v3.17.902 (WP-09): detection rules with monitor/enforce (seeded monitor), counters in the disclosure transaction, after-commit evaluation, deduplicated incidents and notifications, DoS-safe suspensions limited to disclosure actions, incident pages (ack/note/resolve/reopen/lift), detection settings page, push/e-mail/webhook/ticket notifications without secrets, one-way security_alerts mirror of high/critical incidents (resolved with them), digest of repeat occurrences at most every 15 minutes (compare-and-swap claim), Customer 360 open-incident count, system warning, bell count, prune + digest task. Snapshot caching fix for rolled-back generations.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Step-up enforcement for unrecognised devices (they notify only) and the rapid-copy / privilege / policy / key-change monitors are not built; MySQL concurrency not run here.",
-   "reviewed": "2026-12-14 v3.17.NEXT",
+   "reviewed": "2026-12-14 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "vault/tests_detection.py::RuleThresholdTests",
@@ -24637,11 +24637,11 @@
     "templates/vault/security/lockdown_detail.html",
     "docs/vault_security/LOCKDOWN.md"
    ],
-   "implementation_note": "substantial v3.17.NEXT — scoped activation (install, customer, user, credentials, classification, api, extension, mobile) with step-up, typed confirmation and vault_security_admin for the whole scope; same-transaction side effects (extension tokens, approvals, vault session generations, critical incident, durable audit); session stamps on every login path; console-only recovery with an Argon2id-hashed recovery code that restores nothing and signs affected users out; review list and VaultRotationTask workflow; e-mail to security admins; host-proof state endpoint stub.",
+   "implementation_note": "substantial v3.17.902 — scoped activation (install, customer, user, credentials, classification, api, extension, mobile) with step-up, typed confirmation and vault_security_admin for the whole scope; same-transaction side effects (extension tokens, approvals, vault session generations, critical incident, durable audit); session stamps on every login path; console-only recovery with an Argon2id-hashed recovery code that restores nothing and signs affected users out; review list and VaultRotationTask workflow; e-mail to security admins; host-proof state endpoint stub.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Optional UI recovery of narrow scopes (ARCHITECTURE §7.4) not built; /vault/hp/state/ is a stub until 151.16; WP-09 detection hook (lockdown_recovery) not wired; recovery code not yet part of the setup wizard (151.22); MySQL not run.",
-   "reviewed": "2026-12-14 v3.17.NEXT",
+   "reviewed": "2026-12-14 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "vault/tests_lockdown.py::ScopeMatrixTests",
@@ -24671,11 +24671,11 @@
     "locations/services/ai_floor_plan_generator.py",
     "core/views.py"
    ],
-   "implementation_note": "partial v3.17.NEXT (WP-16) — vault.ai_boundary: no_vault_decrypt/vault_free scope (open_field, decrypt_v2 password/TOTP/personal contexts and vault enc2$ columns raise inside it) around prompt builders, the AI scrub and provider calls; check_outbound refuses vault model instances, storage keys and vault ciphertext (cs0r3$, enc2$, Fernet) in prompts, evidence, troubleshoot observations, queued AnalysisJob evidence at execution and bug-report payloads; never reads stored values. Builders were already allowlist-based (51.145). Integration/service credential least privilege is 151.21.",
+   "implementation_note": "partial v3.17.902 (WP-16) — vault.ai_boundary: no_vault_decrypt/vault_free scope (open_field, decrypt_v2 password/TOTP/personal contexts and vault enc2$ columns raise inside it) around prompt builders, the AI scrub and provider calls; check_outbound refuses vault model instances, storage keys and vault ciphertext (cs0r3$, enc2$, Fernet) in prompts, evidence, troubleshoot observations, queued AnalysisJob evidence at execution and bug-report payloads; never reads stored values. Builders were already allowlist-based (51.145). Integration/service credential least privilege is 151.21.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Integration and service credentials are not yet separated with least privilege (151.21); legacy v2 password ciphertext is plain base64 and is caught only by field name or object type, not by a marker; no embeddings or vector store exist to cover; not run on MySQL.",
-   "reviewed": "2026-12-14 v3.17.NEXT",
+   "reviewed": "2026-12-14 v3.17.902",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_vault_exclusion.py::BoundaryUnitTests",

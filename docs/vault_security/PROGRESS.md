@@ -208,3 +208,11 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   (stamped now) between the aged rows; the retention tests reset it and the durable-audit tests clean up
   (reproduced, then 206 audit/durable/legacy-key tests OK). Main v3.17.900 merged in; 1570 tests OK (vault, audit,
   customer360, nav, settings menu, security, roadmap). Pending as before: MySQL, physical keys, browser ceremonies.
+
+### 2026-12-14 — released as v3.17.902
+
+The owner asked to ship. Waves 1–3 (151.1–151.15) merged with main v3.17.901 (core merge migration 0157) and
+released as v3.17.902. Upgrade review: no migration reads, decrypts or rewrites a secret (record UUIDs and key rows
+only); without a root key file the vault stays in legacy mode under `APP_MASTER_KEY`; existing credentials stay
+Standard; hardware keys default to disabled and detection rules to monitor; `check_migrations.py --base origin/main`
+OK (20 files, under 40 operations each). Still open: 151.16–151.24, MySQL, physical keys, browser ceremonies.

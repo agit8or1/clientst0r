@@ -22,6 +22,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_post_parameters
@@ -207,11 +208,11 @@ def access_review(request):
         action = request.POST.get('action')
         if action not in ('confirm', 'revoke'):
             messages.error(request, 'Unknown action.')
-            return redirect(f"{request.path}?org={org.pk}")
+            return redirect(f"{reverse('vault:access_review')}?org={org.pk}")
         err = _fresh_auth(request)
         if err:
             messages.error(request, err)
-            return redirect(f"{request.path}?org={org.pk}")
+            return redirect(f"{reverse('vault:access_review')}?org={org.pk}")
         try:
             if action == 'confirm':
                 approvals.confirm_review(request, org, target)
@@ -225,7 +226,7 @@ def access_review(request):
                                           f"unchanged; remove it under the customer's members.")
         except AuditUnavailable:
             return unavailable_response(request)
-        return redirect(f"{request.path}?org={org.pk}")
+        return redirect(f"{reverse('vault:access_review')}?org={org.pk}")
     review = approvals.access_review(org) if org is not None else None
     return render(request, 'vault/access/review.html', {
         'orgs': orgs, 'org': org, 'review': review,

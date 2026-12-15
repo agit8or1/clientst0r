@@ -91,17 +91,17 @@
       "total": 19
     },
     {
-      "active": 6,
+      "active": 7,
       "completed": 10,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 10,
         "deferred": 0,
-        "in_progress": 6,
+        "in_progress": 7,
         "operational": 0,
         "partial": 3,
-        "planned": 4
+        "planned": 3
       },
       "key": "security",
       "label": "Security",
@@ -421,9 +421,9 @@
   },
   "overall": {
     "activity": {
-      "active": 27,
+      "active": 28,
       "inactive": 13,
-      "not_started": 19
+      "not_started": 18
     },
     "completed": 56,
     "counts": {
@@ -431,10 +431,10 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 33,
+      "in_progress": 34,
       "operational": 0,
       "partial": 6,
-      "planned": 19
+      "planned": 18
     },
     "percent_complete": 47.9,
     "total": 117
@@ -1721,18 +1721,18 @@
       "workstream": "F"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "security"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "in_progress",
+      "last_activity_version": "3.17.902",
       "number": "151",
       "title": "Vault security hardening and host-proof encryption",
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.901",
+  "reference_version": "3.17.902",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }
