@@ -1,7 +1,6 @@
 """
 Files views - private attachment upload / serving
 """
-import os
 import mimetypes
 from io import BytesIO
 from PIL import Image
@@ -258,7 +257,7 @@ def upload_attachment(request):
                 output.getbuffer().nbytes,
                 None
             )
-        except Exception as e:
+        except Exception:
             # If optimization fails, use original file
             pass
 

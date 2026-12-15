@@ -10,7 +10,6 @@ figure is ever put in a message.
 """
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
 
 from django.core.mail import send_mail
 from django.utils import timezone

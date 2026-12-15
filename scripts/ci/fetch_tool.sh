@@ -2,7 +2,7 @@
 # Download one pinned scanner binary from its official GitHub release, check it against the SHA-256 recorded
 # here (not one fetched at run time), and install it into a directory on PATH.
 #
-#   scripts/ci/fetch_tool.sh <gitleaks|trufflehog|osv-scanner|trivy|actionlint> [install dir, default /usr/local/bin]
+#   scripts/ci/fetch_tool.sh <gitleaks|trufflehog|osv-scanner|trivy|actionlint|cosign> [install dir, default /usr/local/bin]
 #
 # To upgrade a tool: change its version and hash below together, taking the hash from the release's
 # published checksums file after checking that file's signature/provenance where the project offers one.
@@ -27,6 +27,10 @@ case "$tool" in
   actionlint)
     url=https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
     sha=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 ;;
+  cosign)
+    # Image signing (docker-image.yml, roadmap 117.56). Hash from the release's cosign_checksums.txt.
+    url=https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64
+    sha=318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6 ;;
   *) echo "unknown tool: $tool" >&2; exit 2 ;;
 esac
 

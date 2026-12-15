@@ -34,7 +34,7 @@ from .models import (
     Queue, ServiceCatalogItem, ServiceRequestSubmission, Ticket, TicketPriority, TicketType,
 )
 from .service_requests import (
-    CONDITION_OPS, FIELD_TYPES, OP_LABELS, TYPE_LABELS, SchemaError, normalize_schema,
+    CONDITION_OPS, FIELD_TYPES, OP_LABELS, TYPE_LABELS, SchemaError,
 )
 
 ICON_RE = re.compile(r'^[a-z0-9 -]{0,80}$')
@@ -644,7 +644,6 @@ def request_type_report(request):
                           closed=Count('pk', filter=Q(ticket__status__is_terminal=True)))
                 .order_by('-total', 'catalog_item_name'))
     if request.GET.get('format') == 'csv':
-        import csv
         resp = HttpResponse(content_type='text/csv')
         resp['Content-Disposition'] = f'attachment; filename="request-types-{start}-{end}.csv"'
         w = csv_safe.writer(resp)

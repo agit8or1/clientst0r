@@ -13,7 +13,6 @@ superusers see all of them under Settings → Office Documents.
 """
 from __future__ import annotations
 
-import logging
 import os
 import uuid
 

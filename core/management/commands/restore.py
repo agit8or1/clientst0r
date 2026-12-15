@@ -3,7 +3,6 @@ Restore management command for Clientst0r
 Restores encrypted backups of database and media files
 """
 
-import os
 import subprocess
 import json
 import tarfile

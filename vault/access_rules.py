@@ -11,7 +11,6 @@ DENY always wins).
 """
 import ipaddress
 import logging
-from datetime import datetime
 import zoneinfo
 
 logger = logging.getLogger('vault.access_rules')

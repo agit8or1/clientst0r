@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.utils import timezone
 
 from ..coverage.capture import Proposal, scope_kwargs, source_status
 from . import Adapter, register

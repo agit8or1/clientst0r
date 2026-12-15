@@ -5,7 +5,6 @@ import logging
 from datetime import timedelta
 
 from django.db import models
-from django.contrib.auth.models import User
 from core.models import Organization, BaseModel
 from core.utils import OrganizationManager
 from assets.models import Asset

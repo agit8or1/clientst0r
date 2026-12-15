@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ vendor.name }} - Hardware Vendor{% endblock %}
 
@@ -111,10 +112,5 @@
 {% endblock %}
 
 {% block extra_css %}
-<style>
-.hover-shadow:hover {
-    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-    transition: box-shadow 0.2s;
-}
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/assets__vendor_detail.css' %}">
 {% endblock %}

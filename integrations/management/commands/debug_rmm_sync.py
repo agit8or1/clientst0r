@@ -5,7 +5,6 @@ Shows what site/client data is being returned by the RMM provider.
 from django.core.management.base import BaseCommand
 from integrations.models import RMMConnection
 from integrations.providers.rmm import get_rmm_provider
-import json
 
 
 class Command(BaseCommand):

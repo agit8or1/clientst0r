@@ -9,13 +9,11 @@ customer follows the signed agreement.
 """
 from __future__ import annotations
 
-from decimal import Decimal
 
 from django import forms
 from django.apps import apps
 from django.db.models import Q
 
-from onboarding.models import OnboardingSession as S
 from onboarding.registry import Step, StepForm, register_step
 
 

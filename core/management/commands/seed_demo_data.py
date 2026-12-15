@@ -20,9 +20,6 @@ This creates:
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
 from django.utils.text import slugify
-from django.utils import timezone
-from datetime import timedelta
-import random
 
 User = get_user_model()
 
@@ -43,13 +40,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS('Starting demo data seeding...'))
 
         # Import models here to avoid import errors
-        from accounts.models import Organization, Membership, Role
-        from assets.models import Asset, AssetType, Contact
-        from docs.models import Document, Diagram
-        from vault.models import Password, PasswordFolder
-        from processes.models import Process, ProcessStage
-        from core.models import Tag
-        from monitoring.models import WebsiteMonitor
+        from accounts.models import Organization
 
         # Step 1: Create or get demo organization
         self.stdout.write('Creating demo organization...')
@@ -520,7 +511,6 @@ Post-mortem required for all P1 and P2 incidents within 48 hours.
         from vault.models import Password, PasswordFolder
         from cryptography.fernet import Fernet
         from django.conf import settings
-        import base64
 
         admin_user = self.demo_users.get('demo.admin')
 
@@ -623,12 +613,12 @@ Post-mortem required for all P1 and P2 incidents within 48 hours.
         admin_user = self.demo_users.get('demo.admin')
 
         # Get some existing documents and assets for linking
-        backup_doc = Document.objects.filter(
+        Document.objects.filter(
             organization=self.demo_org,
             title__icontains='Backup'
         ).first()
 
-        web_server = Asset.objects.filter(
+        Asset.objects.filter(
             organization=self.demo_org,
             name='prod-web-01'
         ).first()
@@ -863,9 +853,6 @@ Post-mortem required for all P1 and P2 incidents within 48 hours.
     def _create_contacts(self):
         """Create sample contacts"""
         from assets.models import Contact
-
-        admin_user = self.demo_users.get('demo.admin')
-
         contacts_data = [
             {
                 'first_name': 'John',
@@ -908,9 +895,6 @@ Post-mortem required for all P1 and P2 incidents within 48 hours.
     def _create_website_monitors(self):
         """Create sample website monitors"""
         from monitoring.models import WebsiteMonitor
-
-        admin_user = self.demo_users.get('demo.admin')
-
         monitors_data = [
             {
                 'name': 'Production Website',
@@ -946,7 +930,7 @@ Post-mortem required for all P1 and P2 incidents within 48 hours.
 
     def _create_racks(self):
         """Create sample racks and network closets with devices"""
-        from monitoring.models import Rack, RackDevice, RackResource
+        from monitoring.models import Rack, RackDevice
 
         # --- Full server rack ---
         rack, created = Rack.objects.get_or_create(

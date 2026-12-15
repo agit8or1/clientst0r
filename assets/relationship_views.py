@@ -159,7 +159,7 @@ def relationship_create(request):
                 return redirect('assets:relationship_map')
 
             # Create relationship
-            relationship = Relationship.objects.create(
+            Relationship.objects.create(
                 organization=org,
                 source_type=source_type,
                 source_id=source_id,

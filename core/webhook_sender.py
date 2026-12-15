@@ -7,7 +7,6 @@ import hmac
 import hashlib
 import time
 import logging
-from django.conf import settings
 from core.models import Webhook, WebhookDelivery, SystemSetting
 from core.safe_http import configured_service_policy, guard_session
 

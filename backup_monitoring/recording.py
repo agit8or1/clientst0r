@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from .models import (RUN_FAILED, RUN_MISSED, RUN_RUNNING, RUN_STATUS_CHOICES, RUN_SUCCESS, RUN_WARNING,
+from .models import (RUN_FAILED, RUN_RUNNING, RUN_STATUS_CHOICES, RUN_SUCCESS, RUN_WARNING,
                      BackupJob, BackupRepository, BackupRun, ProtectedSystem)
 
 logger = logging.getLogger('backup_monitoring')

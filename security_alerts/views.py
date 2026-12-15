@@ -2,14 +2,12 @@
 Phase 9 — Triage UI + webhook receiver for security alerts.
 """
 from core.error_responses import public_error
-import hashlib
-import hmac
 import json
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import (
-    HttpResponse, JsonResponse, HttpResponseBadRequest, HttpResponseForbidden,
+    JsonResponse, HttpResponseBadRequest, HttpResponseForbidden,
     Http404,
 )
 from django.shortcuts import render, get_object_or_404, redirect
@@ -29,7 +27,6 @@ from .forms import (
 )
 from .models import (
     RemediationPlaybook,
-    RemediationPlaybookStep,
     SecurityAlert,
     SecurityAlertRule,
     SecurityIncident,
@@ -241,7 +238,6 @@ def alert_decide(request, pk):
         alert.save(update_fields=['status', 'resolved_at'])
         messages.success(request, 'Alert resolved.')
     elif decision == 'convert':
-        from .adapters.base import _maybe_auto_ticket
         # Force-create a ticket regardless of rules: synthesize a one-off rule path.
         from psa.models import Ticket, Queue, TicketPriority, TicketStatus, TicketType
         try:
@@ -725,7 +721,7 @@ def siem_webhook_receive(request, token):
     403 for invalid signatures (or missing when `require_hmac=True`).
     """
     from .siem import (
-        ingest_payload, parse_inbound, verify_signature,
+        verify_signature,
     )
     if request.method != 'POST':
         return HttpResponseBadRequest('POST only')
@@ -966,7 +962,6 @@ def threat_overview(request):
     week-over-week alert-volume trend.
     """
     from datetime import timedelta
-    from django.db.models import Count
     from .models import RemediationPlaybook
     from core.models import Organization
 

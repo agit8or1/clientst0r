@@ -1,7 +1,7 @@
 """
 PSA Provider implementations
 """
-from .base import BaseProvider
+from .base import BaseProvider as BaseProvider
 from .connectwise import ConnectWiseManageProvider
 from .autotask import AutotaskProvider
 from .halo import HaloPSAProvider

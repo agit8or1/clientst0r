@@ -5,15 +5,14 @@ from core import csv_safe
 from django.shortcuts import render, redirect, get_object_or_404
 from audit.guard import audited_export
 from core.safe_redirect import redirect_to_current_path
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, FileResponse, JsonResponse
 from django.views.decorators.http import require_http_methods
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Q
 from django.utils import timezone
 from datetime import date, timedelta
-from decimal import Decimal, InvalidOperation
 from accounts.permission_utils import user_has_perm, require_perm
 from .access import require_msp_wide_perm, has_msp_wide_perm, viewer_client_scope
 from .models import (
@@ -21,7 +20,6 @@ from .models import (
     ScheduledReport, AnalyticsEvent, Wallboard, WallboardWidget,
 )
 from .generators import REPORT_GENERATORS
-import csv as _csv
 import json
 from core.json_embed import jsonable
 
@@ -1028,7 +1026,6 @@ def psa_report_run(request, report_type):
 
 def _psa_report_csv(report_type, data):
     """Stream a CSV of the rows. Column set per report."""
-    import csv as _csv
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = f'attachment; filename="{report_type}.csv"'
     writer = csv_safe.writer(response)
@@ -1769,7 +1766,7 @@ def exec_scorecard(request):
     / top-techs tables + service-line margin pie. Print-friendly.
     """
     from datetime import date as _date, timedelta as _td
-    from psa.models import Ticket, TicketTimeEntry, Invoice
+    from psa.models import Ticket
     from .queries import (
         revenue_by_client, hours_minutes_by_client, hours_minutes_by_tech,
         sla_trend_by_priority, margin_analytics_by_service_line,
@@ -2882,7 +2879,6 @@ def saved_query_run(request, pk):
 
     fmt = (request.GET.get('format') or 'html').lower()
     if fmt == 'csv':
-        import csv as _csv
         from django.http import HttpResponse
         resp = HttpResponse(content_type='text/csv')
         resp['Content-Disposition'] = (
@@ -2972,7 +2968,6 @@ def agreement_reconciliation_detail(request, pk):
     # Limit render to most-recent 500 rows on the page; full series is
     # available via CSV.
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = (
@@ -3111,7 +3106,6 @@ def accounting_reconciliation(request):
     }
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = (
@@ -3244,7 +3238,6 @@ def ar_aging_report(request):
 
     fmt = (request.GET.get('format') or '').lower()
     if fmt == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="ar-aging.csv"'
@@ -3435,7 +3428,7 @@ def multi_location_report(request):
     from assets.models import Asset
     from collections import defaultdict
     from decimal import Decimal as _D
-    from django.db.models import Count, Q, F, Sum
+    from django.db.models import Q, F, Sum
 
     is_staff = (request.user.is_superuser
                 or getattr(request, 'is_staff_user', False))
@@ -3603,7 +3596,6 @@ def billing_reconciliation_report(request):
     )
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="billing-reconciliation.csv"'
@@ -3640,7 +3632,6 @@ def mrr_forecast_report(request):
     from psa.models import Contract
     from datetime import date
     from decimal import Decimal as _D
-    from collections import defaultdict
     from dateutil.relativedelta import relativedelta as _rd
 
     is_staff = (request.user.is_superuser
@@ -3693,7 +3684,6 @@ def mrr_forecast_report(request):
 
     fmt = (request.GET.get('format') or '').lower()
     if fmt == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="mrr-forecast.csv"'
@@ -3759,7 +3749,6 @@ def software_compliance_report(request):
     """
     from assets.models import SoftwarePolicy
     from integrations.models import RMMSoftware, RMMDevice
-    from django.db.models import Q
     from collections import defaultdict
 
     # The RMM data rule (integrations.rmm_visibility): settled devices of
@@ -3898,7 +3887,6 @@ def ticket_aging_report(request):
     aged_tickets = qs.filter(created_at__lt=now - _td(days=7)).order_by('created_at')[:200]
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="ticket-aging.csv"'
@@ -3975,7 +3963,6 @@ def procurement_summary(request):
 
     fmt = (request.GET.get('format') or '').lower()
     if fmt == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="procurement-summary.csv"'
@@ -4034,7 +4021,6 @@ def vendor_cost_history(request):
     """
     from psa.models import PurchaseOrderLineItem
     from datetime import date as _date, timedelta as _td
-    from django.db.models import Avg, Count, Max, Min, Sum
     from collections import defaultdict
 
     is_staff = (request.user.is_superuser
@@ -4111,7 +4097,6 @@ def vendor_cost_history(request):
                       if li.get('po__vendor_name')})
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="vendor-cost-history.csv"'
@@ -4193,7 +4178,6 @@ def asset_lifecycle_report(request):
     rows.sort(key=lambda r: -r['score']['total'])
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="asset-lifecycle.csv"'
@@ -4232,7 +4216,7 @@ def procurement_forecasting(request):
     Tenant ACL: staff/superuser only — same gate as procurement_summary.
     """
     from psa.models import PurchaseOrder
-    from datetime import date as _date, timedelta as _td
+    from datetime import timedelta as _td
     from collections import defaultdict
     from dateutil.relativedelta import relativedelta as _rd
 
@@ -4298,7 +4282,6 @@ def procurement_forecasting(request):
     )
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="procurement-forecasting.csv"'
@@ -4418,7 +4401,6 @@ def hardware_margin_report(request):
     totals['margin_pct'] = round(blended_pct, 1)
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="hardware-margin.csv"'
@@ -4527,7 +4509,6 @@ def sla_forecast_report(request):
     }
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="sla-forecast.csv"'
@@ -4570,7 +4551,6 @@ def quote_conversion_report(request):
     from datetime import timedelta as _td
     from decimal import Decimal as _D
     from django.utils import timezone as _tz
-    from django.db.models import Sum
     from collections import defaultdict
 
     is_staff = (request.user.is_superuser
@@ -4659,7 +4639,6 @@ def quote_conversion_report(request):
     }
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="quote-conversion.csv"'
@@ -4792,7 +4771,6 @@ def kpi_dashboard(request):
 
     fmt = (request.GET.get('format') or '').lower()
     if fmt == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="kpi-dashboard.csv"'
@@ -4850,10 +4828,9 @@ def operational_metrics_report(request):
     Tenant ACL: superuser/staff sees all; org members see only their orgs.
     Window via `?days=N` (default 30, capped 1–365).
     """
-    from psa.models import Ticket, TicketComment, Queue
+    from psa.models import Ticket, TicketComment
     from datetime import timedelta as _td
     from django.utils import timezone as _tz
-    from collections import defaultdict
     from django.db.models import Count, Q
 
     try:
@@ -4954,7 +4931,6 @@ def operational_metrics_report(request):
     }
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="operational-metrics.csv"'
@@ -5069,7 +5045,6 @@ def workflow_performance_report(request):
     }
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="workflow-performance.csv"'
@@ -5116,8 +5091,7 @@ def trends_report(request):
     from datetime import date as _date
     from decimal import Decimal as _D
     from collections import defaultdict
-    from django.db.models import Count, Q
-    from django.contrib.auth.models import User
+    from django.db.models import Count
     from dateutil.relativedelta import relativedelta as _rd
 
     is_staff = (request.user.is_superuser
@@ -5214,7 +5188,6 @@ def trends_report(request):
     }
 
     if (request.GET.get('format') or '').lower() == 'csv':
-        import csv as _csv
         from django.http import HttpResponse as _HR
         resp = _HR(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="trends-capacity.csv"'

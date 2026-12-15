@@ -2,10 +2,7 @@
 {% load static %}
 {% block title %}Service Desk — {{ item.name }} (request type){% endblock %}
 {% block extra_css %}
-<style>
-    .rb-handle { cursor: grab; padding: 0 .25rem; }
-    .rb-field .card-header { background: var(--bs-tertiary-bg, #f8f9fa); }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/psa__request_types__builder.css' %}">
 {% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import io
 import logging
-from decimal import Decimal
 from typing import Any, List
 
 from django.conf import settings as django_settings
@@ -23,8 +22,7 @@ from reportlab.platypus import (
 )
 
 from .pdf import (
-    BRAND_PRIMARY, BRAND_MUTED,
-    _styles, _header_block, _addr_block, _NumberedDocTemplate,
+    BRAND_PRIMARY, _styles, _header_block, _addr_block, _NumberedDocTemplate,
 )
 
 

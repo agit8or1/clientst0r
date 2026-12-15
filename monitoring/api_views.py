@@ -177,7 +177,7 @@ def update_rack_device_position(request, pk):
             'success': False,
             'error': 'Invalid JSON in request body'
         }, status=400)
-    except ValueError as e:
+    except ValueError:
         return JsonResponse({
             'success': False,
             'error': 'Invalid value'
@@ -345,7 +345,7 @@ def create_rack_device(request, pk):
             'success': False,
             'error': 'Invalid JSON in request body'
         }, status=400)
-    except ValueError as e:
+    except ValueError:
         return JsonResponse({
             'success': False,
             'error': 'Invalid value'
@@ -828,7 +828,7 @@ def update_device_board_position(request, pk):
             'success': False,
             'error': 'Invalid JSON in request body'
         }, status=400)
-    except ValueError as e:
+    except ValueError:
         return JsonResponse({
             'success': False,
             'error': 'Invalid value'
@@ -900,7 +900,7 @@ def update_resource_board_position(request, pk):
             'success': False,
             'error': 'Invalid JSON in request body'
         }, status=400)
-    except ValueError as e:
+    except ValueError:
         return JsonResponse({
             'success': False,
             'error': 'Invalid value'

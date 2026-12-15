@@ -47,7 +47,7 @@ Mapping to roles that already existed (docs/ROLES_AND_ACCESS.md):
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
 from .permission_registry import ALL_KEYS

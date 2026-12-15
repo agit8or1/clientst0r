@@ -2,10 +2,8 @@
 GitHub API integration for bug reporting
 """
 import requests
-import base64
 import logging
 import urllib.parse
-from django.conf import settings
 
 logger = logging.getLogger(__name__)
 

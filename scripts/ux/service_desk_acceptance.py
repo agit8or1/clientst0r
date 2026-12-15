@@ -33,7 +33,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from acceptance_lib import Run, make_session, new_page, set_theme  # noqa: E402
 
 from psa.models import Ticket, TicketComment, TicketPriority  # noqa: E402
-from psa.my_work import open_q  # noqa: E402
 
 BASE = os.environ.get('DESK_BASE', 'http://127.0.0.1:8133')
 OUT = sys.argv[1]

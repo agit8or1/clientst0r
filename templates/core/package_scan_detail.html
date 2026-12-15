@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Scan Details - {{ scan.scan_date|date:"M d, Y H:i" }} - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
 
@@ -175,23 +176,5 @@
 {% endblock %}
 
 {% block extra_css %}
-<style>
-.sticky-top {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-}
-
-code {
-    font-size: 0.9em;
-}
-
-.table-sm td, .table-sm th {
-    padding: 0.5rem;
-}
-
-.card-header h5 {
-    margin-bottom: 0;
-}
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/core__package_scan_detail.css' %}">
 {% endblock %}

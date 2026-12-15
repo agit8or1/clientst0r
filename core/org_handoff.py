@@ -22,7 +22,6 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.http import Http404
-from django.shortcuts import redirect
 from core.safe_redirect import safe_redirect
 
 ORG_PARAM = 'org'

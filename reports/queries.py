@@ -14,8 +14,7 @@ Conventions:
 """
 from datetime import date, timedelta
 from decimal import Decimal
-from django.db.models import Sum, Count, Q, F
-from django.contrib.auth.models import User
+from django.db.models import Q, F
 
 
 # ---- Hours -----------------------------------------------------------------
@@ -42,7 +41,7 @@ def hours_minutes_by_client(start_date, end_date, organization=None):
     Returns: list of {'client_id', 'client_name', 'billable_minutes',
     'nonbillable_minutes', 'total_minutes'} dicts.
     """
-    from psa.models import TicketTimeEntry, Ticket
+    from psa.models import TicketTimeEntry
     qs = TicketTimeEntry.objects.filter(
         started_at__date__gte=start_date,
         started_at__date__lte=end_date,
@@ -434,7 +433,7 @@ def available_hours(user, start_date, end_date):
     (hours: Decimal | None, basis: 'shifts' | 'working_hours' |
     'billable_target' | None).
     """
-    from resourcing.models import BillableTarget, Holiday, LeaveRequest
+    from resourcing.models import Holiday, LeaveRequest
     from resourcing import shifts as _shifts
 
     def _skip(day):

@@ -11,7 +11,6 @@ import logging
 
 from django.db import transaction
 from django.db.models import Q
-from django.shortcuts import get_object_or_404
 
 from rest_framework.exceptions import PermissionDenied
 
@@ -27,7 +26,7 @@ from vault.permissions import (
 )
 from core.models import Tag, Organization
 
-from audit.guard import UNAVAILABLE_MESSAGE, AuditUnavailable, audit_or_report, require_audit
+from audit.guard import AuditUnavailable, audit_or_report, require_audit
 
 from .authentication import AuditUnavailableError
 from .permissions import is_machine_identity, key_level_label, key_role_allows

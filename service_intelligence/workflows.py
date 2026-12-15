@@ -904,7 +904,6 @@ def recommended_templates(ticket, limit=3) -> list:
     customer. Templates already on the ticket are left out. A few queries,
     whatever the number of templates (prefetched)."""
     from django.db.models import Count
-    from .models import ChecklistTemplate
     used = set(ticket.checklist_items.exclude(source_template__isnull=True)
                .values_list('source_template__family', flat=True))
     subject = (ticket.subject or '').lower()

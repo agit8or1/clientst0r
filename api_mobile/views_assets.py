@@ -14,7 +14,7 @@ from rest_framework.decorators import (
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from accounts.permission_utils import has_perm_for_org, user_has_org_perm, user_has_perm
+from accounts.permission_utils import has_perm_for_org, user_has_org_perm
 
 from .scoping import accessible_org_ids, perm_org_ids
 
@@ -119,7 +119,7 @@ def _vault_entries_for_asset(asset, request_user):
     navigates to /vault/<id>/ for the full reveal flow.
     """
     try:
-        from vault.models import Password, PasswordRelation
+        from vault.models import PasswordRelation
     except Exception:
         return []
     rel_ids = list(

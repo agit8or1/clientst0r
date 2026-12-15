@@ -220,13 +220,11 @@ MIDDLEWARE = [
 ]
 
 # Optional middleware - only add if dependencies are installed
-try:
-    import corsheaders
+import importlib.util as _importlib_util
+if _importlib_util.find_spec('corsheaders') is not None:
     # Insert CORS middleware early in the stack (after WhiteNoise, before sessions)
     MIDDLEWARE.insert(MIDDLEWARE.index('whitenoise.middleware.WhiteNoiseMiddleware'),
                       'corsheaders.middleware.CorsMiddleware')
-except ImportError:
-    pass
 
 ROOT_URLCONF = 'config.urls'
 
@@ -653,9 +651,11 @@ CSP_POLICY = {
     # static/js/csp-events.js (data-action, data-confirm, ...). A test fails
     # if one is added back (core/tests/test_csp.py).
     'script-src-attr': [_CSP.NONE],
-    # 'unsafe-inline' stays for styles (117.74): ~105 <style> blocks (some in
-    # fragments fetched into a page, which a per-request nonce would break)
-    # and ~950 style="" attributes. Scripts allow no inline code at all.
+    # 'unsafe-inline' stays for styles (117.74): 33 <style> blocks (template
+    # code, self-contained pages, SVG diagrams; page CSS otherwise lives in
+    # static/css/pages/) and 961 style="" attributes are left
+    # (scripts/security/inline_styles.py; core/tests/test_inline_styles.py
+    # stops them growing). Scripts allow no inline code at all.
     'style-src': [_CSP.SELF, _CSP.UNSAFE_INLINE],
     'font-src': [_CSP.SELF, 'data:'],
     # Images: this server, inline/blob previews and the dashboard map tiles
@@ -1039,6 +1039,12 @@ UPGRADE_UNVERIFIED_GRACE_DAYS = int(os.getenv('UPGRADE_UNVERIFIED_GRACE_DAYS', '
 # Trusted release signers. Empty: /etc/clientst0r/allowed_signers (root
 # helper), else the allowed_signers committed in the installed revision.
 RELEASE_SIGNERS_FILE = os.getenv('CLIENTST0R_RELEASE_SIGNERS_FILE', '')
+# Preview / testing builds (the head of main) are installed only when their
+# commit carries an SSH signature from a trusted release signer (117.56).
+# Off by default: commits on main are not signed yet (owner decision, see
+# docs/UPGRADE_AND_RECOVERY.md "Signed preview builds"); the update log says
+# whether a preview commit was signed either way.
+UPDATE_PREVIEW_REQUIRE_SIGNATURE = os.getenv('CLIENTST0R_PREVIEW_REQUIRE_SIGNATURE', '').lower() in ('1', 'true', 'yes')
 # MySQL/MariaDB: scratch database the backup is restore-tested into. Empty:
 # <DB_NAME>_verify, created and dropped if the account may; otherwise a
 # structural check of the dump is done instead.

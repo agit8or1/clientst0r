@@ -1,10 +1,9 @@
 """
 Quick add views for organization admins to rapidly create common items.
 """
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from core.models import Organization
 from .quick_forms import QuickUserForm
 from core.decorators import require_admin
 from core.middleware import get_request_organization

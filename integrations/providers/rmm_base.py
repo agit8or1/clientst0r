@@ -5,7 +5,7 @@ All RMM providers must implement this interface.
 import logging
 from typing import List, Dict, Optional
 from datetime import datetime, timezone
-from .base import BaseProvider, ProviderError, AuthenticationError, RateLimitError
+from .base import BaseProvider, ProviderError, AuthenticationError, RateLimitError  # noqa: F401 -- re-exported: the RMM providers import these from rmm_base
 
 logger = logging.getLogger('integrations')
 

@@ -7,7 +7,6 @@ Campaign: a marketing/outreach effort that produces leads.
 SalesActivity: a polymorphic touchpoint log against a Lead, Opportunity,
 or client Organization (Phase 5.3).
 """
-from decimal import Decimal
 from django.conf import settings as django_settings
 from django.db import models
 from django.utils import timezone

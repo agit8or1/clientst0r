@@ -456,17 +456,7 @@
 })();
 </script>
 
-<style>
-.rule-row .form-select-sm, .rule-row .form-control-sm { font-size: .85rem; }
-.rule-builder.builder-locked #conditions-rows,
-.rule-builder.builder-locked .wf-builder-branches,
-.rule-builder.builder-locked #add-condition { display: none; }
-.rule-builder[data-wf-view="canvas"] #wf-form-view { display: none; }
-.rule-builder.builder-locked::before {
-    content: 'This rule uses JSON the builder cannot show (combinators, operators or extra settings): edit it under Advanced below.';
-    display: block; font-size: .85rem; color: var(--bs-secondary-color); margin-bottom: .5rem;
-}
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/psa__workflow_rule_form.css' %}">
 {% endblock %}
 
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/workflow_canvas.css' %}">{% endblock %}

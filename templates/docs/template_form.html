@@ -4,15 +4,7 @@
 {% block title %}{{ action }} Template - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
 
 {% block extra_css %}
-<style>
-    #markdown-editor-container {
-        display: none;
-    }
-    .tox-tinymce {
-        border: 1px solid #dee2e6 !important;
-        border-radius: 0.375rem;
-    }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/docs__template_form.css' %}">
 {% endblock %}
 
 {% block content %}

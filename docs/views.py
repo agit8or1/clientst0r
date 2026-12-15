@@ -15,7 +15,7 @@ from core.decorators import require_write, require_admin, require_organization_c
 from core.org_handoff import org_handoff
 from core.ai_gate import require_ai_enabled_json
 from core.tenancy import get_org_object_or_404
-from .models import Document, DocumentVersion, DocumentCategory, SearchQueryLog
+from .models import Document, DocumentCategory, SearchQueryLog
 from .forms import DocumentForm
 from .permissions import (
     apply_publish_rules, body_html_for, can_create_in_org, can_delete, can_edit,
@@ -125,7 +125,6 @@ def document_list(request):
     List all documents in current organization (NOT including global KB) with filtering.
     In global view mode, shows all documents across all organizations.
     """
-    from django.db.models import Q
     org = get_request_organization(request)
 
     in_global_view = not org and is_cross_tenant_user(request)
@@ -672,7 +671,7 @@ def document_upload(request):
                 counter += 1
 
             # Create document
-            document = Document.objects.create(
+            Document.objects.create(
                 organization=org,
                 title=title,
                 slug=slug,
@@ -1648,7 +1647,6 @@ def diagram_edit(request, slug):
     Edit diagram with draw.io editor.
     """
     from .models import Diagram
-    from django.db.models import Q
     
     org = get_request_organization(request)
     diagram = get_object_or_404(Diagram, slug=slug, organization=org)
@@ -2044,9 +2042,6 @@ def ai_assistant(request):
     AI Documentation Assistant - Generate documentation from prompts with templates.
     """
     from .services.ai_documentation_generator import DOCUMENTATION_TEMPLATES
-
-    org = get_request_organization(request)
-
     # Both the master switch and a configured provider, same as every other
     # AI surface — this page used to ask only about the provider.
     ai_ok, ai_message = _docs_ai_ready()
@@ -2248,7 +2243,6 @@ def kb_review_queue(request):
     requesting user's owned articles by default. Staff/superuser can
     flip a `?scope=all` toggle to see everyone's overdue articles.
     """
-    from django.db.models import Q
     is_staff = getattr(request, 'is_staff_user', False) or request.user.is_superuser
     scope = request.GET.get('scope') or ('all' if is_staff else 'mine')
 
@@ -2981,7 +2975,6 @@ def document_export_bulk(request, fmt):
     search filters as `document_list`, so "export what I'm looking at" does
     what it says.
     """
-    from django.db.models import Q
     from django.http import Http404
     from django.utils.text import slugify as _slugify
     from .services.document_export import EXPORT_FORMATS, export_archive

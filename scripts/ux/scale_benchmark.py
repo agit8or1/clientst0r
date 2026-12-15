@@ -62,7 +62,6 @@ def main(argv=None):
             print(label, res, flush=True)
         runs[label] = rows
 
-    from django.db import connection
     counts = {}
     from assets.models import Asset
     from assets.models import Contact

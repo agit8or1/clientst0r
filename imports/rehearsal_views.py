@@ -27,7 +27,6 @@ from core.tenancy import accessible_org_ids
 from .models import ImportJob, MigrationPlan, PlanItem
 from .migration import planner
 from .migration.planner import PlanChanged, PlanError
-from .migration.redact import redact_text
 from .migration.targets import SPECS, current
 
 logger = logging.getLogger('imports')

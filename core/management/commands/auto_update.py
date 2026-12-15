@@ -4,10 +4,8 @@ Usage: python manage.py auto_update [--check-only]
 """
 import subprocess
 import sys
-from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
-from core.models import SystemSetting
 
 # Upper bound for scripts/auto_update.sh: backup + test restore, dependencies,
 # migrations and static files. The upgrade itself runs detached and is not
@@ -32,8 +30,6 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         check_only = options['check_only']
-        no_restart = options['no_restart']
-
         project_dir = settings.BASE_DIR
         update_script = project_dir / 'scripts' / 'auto_update.sh'
 

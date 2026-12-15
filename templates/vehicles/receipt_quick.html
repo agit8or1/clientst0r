@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Scan Receipt - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
 
@@ -44,8 +45,5 @@
     {% endfor %}
 </div>
 
-<style>
-.vehicle-pick-card { transition: transform .15s, box-shadow .15s; }
-.vehicle-pick-card:hover, .vehicle-pick-card:focus { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,.15) !important; }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/vehicles__receipt_quick.css' %}">
 {% endblock %}

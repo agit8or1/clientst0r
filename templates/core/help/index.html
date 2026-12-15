@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Help & Documentation{% endblock %}
 
@@ -44,8 +45,5 @@
     </div>
 </div>
 
-<style>
-.help-index-card { transition: transform .15s, box-shadow .15s; cursor: pointer; }
-.help-index-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,.2); }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/core__help__index.css' %}">
 {% endblock %}

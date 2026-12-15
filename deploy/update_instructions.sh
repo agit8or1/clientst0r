@@ -137,6 +137,20 @@ JOURNAL_EOF
 
 RECOVERY_DOC="docs/UPGRADE_AND_RECOVERY.md"
 
+# pip install with the build-dependency lock when the checked-out revision has
+# one (roadmap 117.16): pip (>= 25.3) then hash-checks what it installs into
+# the isolated build environment of a source build (mysqlclient, python-ldap)
+# too. Read at call time, so a rollback to an older revision without the file
+# installs exactly as that revision did.
+locked_pip() {
+    local bc="$BASE_DIR/requirements-build-lock.txt"
+    if [ -f "$bc" ]; then
+        PIP_BUILD_CONSTRAINT="$bc" "$VENV_DIR/bin/pip" "$@"
+    else
+        "$VENV_DIR/bin/pip" "$@"
+    fi
+}
+
 # Put the code (and its dependencies) back to the revision that was installed
 # before. Only used while the database is still untouched.
 rollback_code() {
@@ -152,7 +166,7 @@ rollback_code() {
             else
                 PREV_REQ=(-r "$BASE_DIR/requirements.txt")
             fi
-            "$VENV_DIR/bin/pip" install -q "${PREV_REQ[@]}" >/dev/null 2>&1 \
+            locked_pip install -q "${PREV_REQ[@]}" >/dev/null 2>&1 \
                 || log "[WARN] reinstalling the previous requirements failed; run: $VENV_DIR/bin/pip install ${PREV_REQ[*]}"
             journal status=rolled_back "error=$reason"
             log "Rolled back. The running service was never reloaded, so it is unaffected."
@@ -226,7 +240,7 @@ if ! "$VENV_DIR/bin/python" "$BASE_DIR/scripts/check_requirements_lock.py" \
         --lock "$LOCK_FILE" --requirements "$BASE_DIR/requirements.txt"; then
     rollback_code "the dependency lock (requirements-lock.txt) is missing or does not match requirements.txt; nothing was installed"
 fi
-if ! "$VENV_DIR/bin/pip" install -q --require-hashes -r "$LOCK_FILE"; then
+if ! locked_pip install -q --require-hashes -r "$LOCK_FILE"; then
     rollback_code "installing the hash-locked Python dependencies failed; a hash mismatch means a downloaded file was not the one reviewed (see the pip output above)"
 fi
 # pip leaves an old version in place when an install is skipped or half-done;
@@ -261,7 +275,7 @@ for pair in requirements-graphql.txt:requirements-graphql-lock.txt \
         if ! "$VENV_DIR/bin/python" "$BASE_DIR/scripts/check_requirements_lock.py" --lock "$BASE_DIR/$opt_lock" \
                 --requirements "$BASE_DIR/$req_file" --core-lock "$LOCK_FILE"; then
             log "[WARN] Optional $req_file skipped: $opt_lock is missing or does not match it (non-critical)"
-        elif ! "$VENV_DIR/bin/pip" install -q --require-hashes -r "$LOCK_FILE" -r "$BASE_DIR/$opt_lock"; then
+        elif ! locked_pip install -q --require-hashes -r "$LOCK_FILE" -r "$BASE_DIR/$opt_lock"; then
             log "[WARN] Optional $req_file install failed (non-critical; a hash mismatch means a download was not the reviewed file)"
         fi
     fi

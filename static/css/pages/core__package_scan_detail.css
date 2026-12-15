@@ -1,0 +1,18 @@
+/* Moved from templates/core/package_scan_detail.html (roadmap 117.74: no inline <style> blocks). */
+.sticky-top {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+code {
+    font-size: 0.9em;
+}
+
+.table-sm td, .table-sm th {
+    padding: 0.5rem;
+}
+
+.card-header h5 {
+    margin-bottom: 0;
+}

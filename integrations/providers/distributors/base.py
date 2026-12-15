@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
 
-from ..base import BaseProvider, ProviderError
+from ..base import BaseProvider, ProviderError  # noqa: F401 -- ProviderError re-exported to the distributor providers
 
 
 logger = logging.getLogger('integrations.distributors')

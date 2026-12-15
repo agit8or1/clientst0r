@@ -8,7 +8,6 @@ scan, SSL/domain expiration, backup, uptime) follow in subsequent
 releases.
 """
 from core import csv_safe
-import csv as _csv
 import io
 import json
 import statistics

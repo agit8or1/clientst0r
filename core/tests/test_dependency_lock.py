@@ -147,7 +147,7 @@ class OptionalLockCheckTests(SimpleTestCase):
     def test_repository_optional_locks_are_complete_current_and_disjoint_from_core(self):
         results = self.mod.check_all()
         self.assertEqual(set(results), {'requirements-lock.txt', 'requirements-graphql-lock.txt',
-                                        'requirements-optional-lock.txt'})
+                                        'requirements-optional-lock.txt', 'requirements-build-lock.txt'})
         self.assertEqual({k: v for k, v in results.items() if v}, {})
         core = self.mod.parse_lock((ROOT / 'requirements-lock.txt').read_text())
         for lock, wanted in (('requirements-graphql-lock.txt', 'graphene-django'),
@@ -227,6 +227,68 @@ class InstallPathsUseTheLockTests(SimpleTestCase):
         update = self.read('update.sh')
         self.assertIn('if [ -f "requirements-graphql.txt" ]; then', update)
         self.assertIn('if dpkg -l | grep -q build-essential; then', update)
+
+
+class BuildDependencyLockTests(SimpleTestCase):
+    """117.16: build dependencies of source builds are hash-locked and passed to pip as PIP_BUILD_CONSTRAINT."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        self.addCleanup(sys.path.remove, str(ROOT / 'scripts'))
+        import check_requirements_lock
+        import locked_pip_requirement
+        self.mod, self.pipreq = check_requirements_lock, locked_pip_requirement
+
+    def read(self, rel):
+        return (ROOT / rel).read_text()
+
+    def test_build_lock_covers_the_source_builds_and_agrees_with_the_core_lock(self):
+        pins = self.mod.parse_lock(self.read('requirements-build-lock.txt'))
+        # mysqlclient and python-ldap need setuptools; maxminddb (no cp313 wheel) setuptools-scm and wheel.
+        self.assertTrue({'setuptools', 'setuptools-scm', 'wheel'} <= set(pins))
+        core = self.mod.parse_lock(self.read('requirements-lock.txt'))
+        for name in set(pins) & set(core):
+            self.assertEqual(pins[name][0], core[name][0], name)
+        self.assertEqual(self.mod.check_build(ROOT / 'requirements-build-lock.txt', ROOT / 'requirements-build.txt',
+                                              ROOT / 'requirements-lock.txt'), [])
+
+    def test_build_lock_that_disagrees_with_the_core_lock_is_refused(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        h = '--hash=sha256:' + 'a' * 64
+        (tmp / 'core.txt').write_text(f'setuptools==84.2.1 \\\n    {h}\n')
+        (tmp / 'build.txt').write_text(f'setuptools==80.0.0 \\\n    {h}\n')
+        (tmp / 'build.in').write_text('setuptools\n')
+        problems = self.mod.check_build(tmp / 'build.txt', tmp / 'build.in', tmp / 'core.txt')
+        self.assertEqual(len(problems), 1)
+        self.assertIn('setuptools', problems[0])
+
+    def test_locked_pip_entry(self):
+        found = self.pipreq.entry(self.read('requirements-lock.txt'))
+        self.assertRegex(found, r'^pip==\S+ \\\n\s+--hash=sha256:[0-9a-f]{64}')
+        self.assertIsNone(self.pipreq.entry('django==6.0.11 \\\n    --hash=sha256:' + 'a' * 64 + '\n'))
+
+    def test_every_hash_locked_install_passes_the_build_lock(self):
+        for rel, needles in (
+                ('install.sh', ('export PIP_BUILD_CONSTRAINT="$PWD/requirements-build-lock.txt"',
+                                'scripts/locked_pip_requirement.py requirements-lock.txt')),
+                ('update.sh', ('export PIP_BUILD_CONSTRAINT="$PWD/requirements-build-lock.txt"',)),
+                ('deploy/update_instructions.sh', ('PIP_BUILD_CONSTRAINT="$bc" "$VENV_DIR/bin/pip" "$@"',
+                                                   'locked_pip install -q --require-hashes -r "$LOCK_FILE"',
+                                                   'locked_pip install -q "${PREV_REQ[@]}"')),
+                ('Dockerfile', ('PIP_BUILD_CONSTRAINT=/tmp/deps/requirements-build-lock.txt',
+                                'pip install --require-hashes --no-deps -r /tmp/deps/pip-only.txt')),
+                ('.oss-scanner/Dockerfile', ('ENV PIP_BUILD_CONSTRAINT=/tmp/req/requirements-build-lock.txt',)),
+                ('.github/workflows/authz-inventory.yml', ('PIP_BUILD_CONSTRAINT',)),
+                ('.github/workflows/cross-peer-e2e.yml', ('PIP_BUILD_CONSTRAINT',)),
+                ('scripts/upgrade_rehearsal/rehearse.sh', ('PIP_BUILD_CONSTRAINT="$bc"',)),
+                ('core/upgrade/preflight.py', ("env['PIP_BUILD_CONSTRAINT']",)),
+                ('core/upgrade/snapshot.py', ("env['PIP_BUILD_CONSTRAINT']",))):
+            text = self.read(rel)
+            with self.subTest(rel=rel):
+                for needle in needles:
+                    self.assertIn(needle, text)
+        self.assertIn('requirements-build-lock.txt', self.read('scripts/lock_requirements.sh'))
 
 
 class UpdateScriptRehearsalTests(SimpleTestCase):

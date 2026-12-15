@@ -32,19 +32,35 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # importable and testable.
 # Hash-locked like the production image (roadmap 117.55 / 117.82): pip refuses
 # any file whose sha256 is not in the lock.
-COPY requirements.txt requirements-lock.txt requirements-optional.txt requirements-optional-lock.txt /tmp/req/
-COPY scripts/check_requirements_lock.py /tmp/req/
+# Build dependencies of source builds (mysqlclient, python-ldap) hash-checked
+# too (117.16): pip from the lock first (PIP_BUILD_CONSTRAINT needs pip >= 25.3).
+COPY requirements.txt requirements-lock.txt requirements-optional.txt requirements-optional-lock.txt \
+     requirements-build.txt requirements-build-lock.txt /tmp/req/
+COPY scripts/check_requirements_lock.py scripts/locked_pip_requirement.py /tmp/req/
+ENV PIP_BUILD_CONSTRAINT=/tmp/req/requirements-build-lock.txt
 RUN python /tmp/req/check_requirements_lock.py --lock /tmp/req/requirements-lock.txt \
         --requirements /tmp/req/requirements.txt \
+    && python /tmp/req/locked_pip_requirement.py /tmp/req/requirements-lock.txt > /tmp/req/pip-only.txt \
+    && pip install --require-hashes --no-deps -r /tmp/req/pip-only.txt \
     && pip install --require-hashes -r /tmp/req/requirements-lock.txt \
     && (python /tmp/req/check_requirements_lock.py --lock /tmp/req/requirements-optional-lock.txt \
             --requirements /tmp/req/requirements-optional.txt --core-lock /tmp/req/requirements-lock.txt \
         && pip install --require-hashes -r /tmp/req/requirements-lock.txt -r /tmp/req/requirements-optional-lock.txt \
         || echo "WARNING: optional requirements (LDAP) failed to install")
 
+# Non-root analysis user (roadmap 51.119). Dependencies are installed above
+# as root into the system site-packages (read-only for this user); the
+# checkout, its generated .env, the SQLite database, logs, media and uploads
+# belong to `reviewer`, and every later step and command runs as that user.
+# Nothing in the review flow needs root: the app, its migrations, the test
+# suite and runserver all run unprivileged.
+RUN useradd -m -u 10001 -s /bin/bash reviewer \
+    && mkdir -p /src && chown reviewer:reviewer /src
+
 # scanner contract: the checkout lives inside the image, at /src
-COPY . /src
+COPY --chown=reviewer:reviewer . /src
 WORKDIR /src
+USER reviewer
 
 # Throwaway, per-image configuration. config/settings.py loads /src/.env
 # with override=True. Production-like security settings (DEBUG off, 2FA

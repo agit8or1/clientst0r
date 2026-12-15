@@ -273,6 +273,26 @@ docker compose pull               # pulls the new image
 docker compose up -d              # restarts on the new image
 ```
 
+### Verifying the image
+
+Every image the release workflow publishes is signed with Sigstore keyless signing (roadmap 117.56): the
+signature's certificate names this repository's `.github/workflows/docker-image.yml` and the ref it ran on,
+and the signature is recorded in Sigstore's public transparency log. There is no signing key to distribute:
+what is trusted is "built by this repository's image workflow on `main` or a release tag". Before `up -d`,
+with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) installed:
+
+```bash
+scripts/verify_image_signature.sh ghcr.io/agit8or1/clientst0r:3.17.902
+# verified: ghcr.io/agit8or1/clientst0r:3.17.902
+# digest:   sha256:...
+# pin it:   CLIENTST0R_IMAGE=ghcr.io/agit8or1/clientst0r@sha256:...
+```
+
+Put the printed `CLIENTST0R_IMAGE=...@sha256:...` in `.env` so Compose runs exactly the image that was
+verified (a tag can be moved; a digest cannot). Exit status 1 means no valid signature from the image
+workflow: do not run that image. The same check runs in the workflow right after the push. Images published
+before signing started are unsigned and fail the check.
+
 The entrypoint re-runs `migrate --noinput` on every boot, so schema
 changes are applied automatically. When the new image brings migrations
 and the database already holds data, it first takes and verifies a

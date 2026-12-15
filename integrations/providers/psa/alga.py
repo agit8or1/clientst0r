@@ -96,7 +96,7 @@ class AlgaPSAProvider(BaseProvider):
 
             return data
 
-        except json.JSONDecodeError as e:
+        except json.JSONDecodeError:
             # Log the actual response content for debugging
             content_preview = response.text[:500] if response.text else "(empty)"
             logger.error(

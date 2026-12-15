@@ -30,9 +30,7 @@ from vault.models import Password
 from inventory.models import InventoryItem, Tool
 
 from .feature_flags import (
-    is_psa_enabled,
     is_psa_enabled_for_client,
-    require_client_psa_enabled,
     require_psa_enabled,
 )
 from .models import (
@@ -1571,7 +1569,6 @@ def client_settings_view(request):
         row = cps or ClientPSASettings(organization=org)
         before = ({'enabled': row.enabled, 'portal_enabled': row.portal_enabled,
                    'followup_override': row.followup_override} if cps else {})
-        before_followup = row.followup_override
         choices = dict(ClientPSASettings.FOLLOWUP_CHOICES)
         posted = request.POST.get('followup_override')
         if posted in choices:
@@ -1981,7 +1978,6 @@ def _ticket_activity(request, ticket):
     """Last activity and whose move it is, for the ticket page header."""
     from .activity import decorate
     from .my_work import annotate_activity
-    from .visibility import is_msp_staff
     from .visibility import can_see_internal
     rows = decorate(annotate_activity(Ticket.objects.filter(pk=ticket.pk)).select_related('status'),
                     include_internal=can_see_internal(request.user, ticket))
@@ -2553,7 +2549,6 @@ def _ticket_quick_action(request, ticket_number):
             target_status is not None and target_status.is_terminal) else 'tickets_edit')
     elif action != 'set_assignee':
         _require_ticket_perm(request, ticket, 'tickets_edit')
-    now = timezone.now()
     audit_extra = {'action': action}
     description = ''
 
@@ -2823,7 +2818,6 @@ def _notify_watchers(ticket, comment, actor):
     try:
         from core.models import SystemSetting
         from django.core.mail import send_mail, get_connection
-        from django.contrib.auth import get_user_model
     except Exception:
         return 0
 
@@ -6884,7 +6878,7 @@ def _invoice_form_locked_post(request, item, render_form):
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
 def invoice_form(request, pk=None):
-    from .models import Invoice, InvoiceLineItem
+    from .models import Invoice
     from core.models import Organization, SystemSetting
     from datetime import date as _date
     from .billing.presentation import LAYOUTS
@@ -7458,7 +7452,6 @@ def invoice_credit_memo(request, pk):
 def invoice_push_to_accounting(request, pk):
     """Push the invoice to the configured accounting provider for this org."""
     from .models import Invoice
-    from integrations.models import AccountingConnection
     from integrations.providers.accounting import get_accounting_provider
     org = get_request_organization(request)
     qs = Invoice.objects.all()
@@ -7855,7 +7848,6 @@ def client_account(request, org_id):
     """Per-client account summary: balance, aging, invoices, charges,
     payments, unbilled time + expenses ready to invoice."""
     from .models import Charge, Invoice, Payment, get_psa_balance
-    from core.models import Organization
     client = get_object_or_404(_customer_orgs(request), pk=org_id)
     from accounts.permission_utils import has_perm_for_org
     if not has_perm_for_org(request.user, client, 'billing_view_invoices'):
@@ -7900,7 +7892,6 @@ def client_account(request, org_id):
 def charge_add(request, org_id):
     """Quick-add a one-off charge against a client's account."""
     from .models import Charge
-    from core.models import Organization
     from datetime import date as _date
     org = get_request_organization(request)
     client = get_object_or_404(_customer_orgs(request), pk=org_id)
@@ -8121,7 +8112,6 @@ def portal_invite(request, org_id):
     from django.urls import reverse
     from django.core.mail import EmailMultiAlternatives
     from accounts.models import Membership, Role
-    from core.models import Organization
     from psa.models import ClientPSASettings
 
     org = get_object_or_404(_customer_orgs(request), pk=org_id)
@@ -9222,7 +9212,7 @@ def po_receive(request, pk):
     assets.Asset rows from captured serial numbers, audit-log.
     """
     from .models import (
-        PurchaseOrder, POReceipt, POReceiptLine, POBackOrder,
+        PurchaseOrder,
     )
     org = get_request_organization(request)
     qs = PurchaseOrder.objects.select_related('client_org', 'organization')
@@ -9352,7 +9342,6 @@ def back_order_cancel(request, pk):
 def vendor_list(request):
     """List all procurement vendors with key metadata + open POs counts."""
     from assets.models import Vendor
-    from .models import PurchaseOrder
     from datetime import timedelta as _td
     from django.db.models import Count, Sum, Q
     from accounts.permission_utils import user_has_perm
@@ -11074,7 +11063,7 @@ import json as _phase7_json
 import logging as _phase7_logging
 import time as _phase7_time
 
-from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
+from django.http import HttpResponseForbidden, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
 _phase7_log = _phase7_logging.getLogger('psa.outsourcing')
@@ -11239,7 +11228,7 @@ def ticket_partner_webhook(request, share_pk):
       * On 'status'   -> map partner status string to local TicketStatus
                          (best-effort match by slug; fall back to 'in_progress').
     """
-    from .models import TicketComment, TicketShare, TicketStatus as _TS
+    from .models import TicketShare
 
     share = TicketShare.objects.select_related('ticket', 'partner_org').filter(pk=share_pk).first()
     if share is None:
@@ -11823,7 +11812,6 @@ def timesheet_payroll_export(request):
           days.
     """
     from .models import TimesheetSubmission
-    import csv as _csv
     from datetime import date as _date, timedelta as _td
     from django.http import HttpResponse
     is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
@@ -12144,7 +12132,7 @@ def project_task_to_ticket(request, task_pk):
     unit of work with time, SLA and comments hanging off it. The link is the
     task's existing `related_ticket`.
     """
-    from .models import Project, ProjectTask, Queue, Ticket, TicketPriority, TicketStatus, TicketType
+    from .models import ProjectTask, Queue, Ticket, TicketPriority, TicketStatus, TicketType
 
     org = get_request_organization(request)
     qs = ProjectTask.objects.select_related('project', 'assigned_to')

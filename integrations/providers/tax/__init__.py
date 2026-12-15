@@ -3,7 +3,13 @@
 Callers go through tax.services.calculate_tax(), which builds the request
 from a quote / invoice and records a TaxCalculation; see docs/TAX.md.
 """
-from .base import BaseTaxProvider, TaxLine, TaxProviderError, TaxRequest, TaxResult
+from .base import (  # re-exported
+    BaseTaxProvider as BaseTaxProvider,
+    TaxLine as TaxLine,
+    TaxProviderError as TaxProviderError,
+    TaxRequest as TaxRequest,
+    TaxResult as TaxResult,
+)
 from .avalara import AvalaraProvider
 from .taxjar import TaxJarProvider
 

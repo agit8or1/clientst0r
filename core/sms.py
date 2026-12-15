@@ -2,7 +2,6 @@
 SMS Helper Module - Send SMS messages via various providers
 """
 import logging
-from django.conf import settings
 
 logger = logging.getLogger('core')
 

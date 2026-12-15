@@ -20,7 +20,6 @@ from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from django.utils import timezone
 
 from .guardrails import (
     output_passes_filter, quota_exceeded, record_usage,

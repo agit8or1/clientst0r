@@ -13,7 +13,7 @@ import io
 import logging
 from xml.sax.saxutils import escape as _esc
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 from django.conf import settings as django_settings
 from django.core.files.storage import default_storage
@@ -23,7 +23,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
-from reportlab.lib.enums import TA_RIGHT, TA_LEFT, TA_CENTER
+from reportlab.lib.enums import TA_RIGHT, TA_CENTER
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     BaseDocTemplate, Frame, PageTemplate, Paragraph, Spacer, Table, TableStyle, Image,
@@ -470,7 +470,6 @@ def email_quote(quote, *, recipient: str, subject: str = '', body: str = '',
     Each recipient gets a sign link of their own (psa.QuoteRecipientLink,
     roadmap 65.15), so views and the signature show which address the link
     was sent to. The link is revoked again when the e-mail is not sent."""
-    from django.core.mail import EmailMessage
     sign_url = ''
     link = None
     if request and quote.customer_token and quote.status not in ('accepted', 'rejected'):

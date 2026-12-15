@@ -25,7 +25,6 @@ this change are moved by `manage.py vault_reencrypt_bitwarden_imports`.
 import json
 import logging
 import urllib.parse
-from datetime import datetime
 from django.utils import timezone
 from django.db import transaction
 from .models import Password, PasswordFolder
@@ -173,7 +172,7 @@ class BitwardenImporter:
 
                 # Get item type
                 item_type = item_data.get('type', 1)  # Default to Login
-                password_type = self.TYPE_MAPPING.get(item_type, 'other')
+                self.TYPE_MAPPING.get(item_type, 'other')
 
                 # Parse item based on type
                 if item_type == 1:  # Login

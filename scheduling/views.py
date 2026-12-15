@@ -5,14 +5,13 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
-from django.db.models import Q
 from datetime import timedelta
 from collections import defaultdict
 from core.middleware import get_request_organization
 from core.decorators import passes_require_admin, require_admin, require_write
 from core.tenancy import get_org_object_or_404
 from .models import (
-    ScheduledTask, SchedulerWallboard, TaskAssignment, TaskComment,
+    ScheduledTask, SchedulerWallboard, TaskAssignment,
 )
 from .forms import ScheduledTaskForm, TaskSignOffForm, TaskCommentForm, TaskAssignUsersForm
 
@@ -196,7 +195,6 @@ def task_edit(request, pk):
             task.task_assignments.filter(user_id__in=(current_user_ids - selected_user_ids)).delete()
             # Add new
             for user_id in (selected_user_ids - current_user_ids):
-                from django.contrib.auth.models import User
                 TaskAssignment.objects.get_or_create(task=task, user_id=user_id)
 
             messages.success(request, f'Task "{task.title}" updated.')

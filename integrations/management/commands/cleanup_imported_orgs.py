@@ -3,11 +3,9 @@ Django management command to clean up imported PSA/RMM organizations.
 Usage: python manage.py cleanup_imported_orgs [--dry-run] [--psa] [--rmm]
 """
 from django.core.management.base import BaseCommand
-from django.db.models import Count, Q
 from core.models import Organization
 from core.customer_deletion import describe, finalized_financial_records
-from integrations.models import PSAConnection, RMMConnection, ExternalObjectMap
-from audit.models import AuditLog
+from integrations.models import RMMConnection, ExternalObjectMap
 
 
 class Command(BaseCommand):

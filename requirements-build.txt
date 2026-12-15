@@ -1,0 +1,6 @@
+# Build dependencies of the packages pip builds from source (roadmap 117.16): mysqlclient, python-ldap and,
+# on Python 3.13, maxminddb. Hash-locked in requirements-build-lock.txt; every hash-locked install passes it as
+# PIP_BUILD_CONSTRAINT so the isolated build environment is hash-checked too.
+setuptools
+setuptools-scm
+wheel

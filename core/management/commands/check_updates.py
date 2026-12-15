@@ -4,7 +4,6 @@ Management command to check for system updates.
 from django.core.management.base import BaseCommand
 from django.core.cache import cache
 from core.updater import UpdateService
-import json
 
 
 class Command(BaseCommand):

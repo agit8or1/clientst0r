@@ -1,0 +1,31 @@
+/* Moved from templates/vehicles/shop_inventory_scan.html (roadmap 117.74: no inline <style> blocks). */
+    .scanner-container { max-width: 600px; margin: 0 auto; padding: 20px; }
+    .item-card { background: white; border-radius: 12px; padding: 25px; box-shadow: 0 4px 6px rgba(0,0,0,.1); margin-bottom: 20px; }
+    .item-name { font-size: 28px; font-weight: bold; margin-bottom: 10px; }
+    .item-category { font-size: 16px; color: #6c757d; margin-bottom: 15px; }
+    .quantity-display { text-align: center; padding: 30px; background: #f8f9fa; border-radius: 10px; margin: 20px 0; }
+    .quantity-number { font-size: 72px; font-weight: bold; color: #0d6efd; margin: 0; }
+    .quantity-unit { font-size: 24px; color: #6c757d; margin-top: 5px; }
+    .stock-alert { text-align: center; padding: 15px; border-radius: 8px; margin: 15px 0; font-weight: bold; }
+    .stock-alert.low { background: #fff3cd; color: #856404; border: 2px solid #ffc107; }
+    .stock-alert.restock { background: #f8d7da; color: #721c24; border: 2px solid #dc3545; }
+    .stock-alert.ok { background: #d1e7dd; color: #0f5132; border: 2px solid #198754; }
+    .action-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+    .action-btn { padding: 20px; font-size: 48px; border-radius: 10px; border: none; cursor: pointer; transition: all .2s; }
+    .action-btn:active { transform: scale(.95); }
+    .action-btn.decrement { background: #dc3545; color: white; }
+    .action-btn.increment { background: #198754; color: white; }
+    .action-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .set-quantity-form { display: flex; gap: 10px; margin: 20px 0; }
+    .set-quantity-form input { flex: 1; padding: 15px; font-size: 24px; text-align: center; border: 2px solid #dee2e6; border-radius: 8px; }
+    .set-quantity-form button { padding: 15px 30px; font-size: 18px; background: #0d6efd; color: white; border: none; border-radius: 8px; }
+    .item-info { background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 15px 0; }
+    .item-info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #dee2e6; }
+    .item-info-row:last-child { border-bottom: none; }
+    .item-info-label { font-weight: bold; color: #495057; }
+    @media (max-width: 576px) {
+        .scanner-container { padding: 10px; }
+        .item-name { font-size: 22px; }
+        .quantity-number { font-size: 56px; }
+        .action-btn { font-size: 36px; padding: 15px; }
+    }

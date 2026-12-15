@@ -96,7 +96,10 @@ def enabled():
 # --- versions ---------------------------------------------------------------------------------------------------
 
 _TOKEN = re.compile(r'\d+|[a-z]+')
-_OP = re.compile(r'^\s*(<=|>=|==|!=|<|>|=)?\s*(.+?)\s*$')
+# Operator, then the version. The input is stripped first and the version is
+# matched without a lazy `.+?` before `\s*$` (quadratic on long whitespace runs
+# in feed data; CodeQL py/polynomial-redos).
+_OP = re.compile(r'(<=|>=|==|!=|<|>|=)?\s*(\S(?:.*\S)?)?', re.S)
 
 
 def parse_version(text):
@@ -123,7 +126,7 @@ def _raw(text):
 
 def _satisfies(version_text, constraint):
     """`version_text` against one constraint; ValueError when unreadable."""
-    m = _OP.match(constraint)
+    m = _OP.fullmatch((constraint or '').strip())
     if not m or not m.group(2):
         raise ValueError(constraint)
     op, ver = m.group(1), parse_version(m.group(2))

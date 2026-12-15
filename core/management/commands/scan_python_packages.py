@@ -5,7 +5,6 @@ using pip-audit. Mirrors scan_system_packages.py for consistency.
 import json
 import shutil
 import subprocess
-import sys
 from collections import Counter
 
 from django.core.management.base import BaseCommand

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if item %}Edit{% else %}New{% endif %} Purchase Order — Service Desk{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">
@@ -308,8 +309,5 @@
 })();
 </script>
 
-<style>
-.po-form .form-label { margin-bottom: .15rem; font-size: .8rem; color: var(--bs-secondary-color); }
-.po-form .table { font-size: .85rem; }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/psa__po_form.css' %}">
 {% endblock %}

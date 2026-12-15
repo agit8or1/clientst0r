@@ -27,9 +27,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import fnmatch
 import json
-import re
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -432,7 +430,6 @@ def evaluate(scanner, report: Path, scanner_exit: int, args, register: Path | No
     by_tool = {}
     for f in others:
         by_tool.setdefault(f.get('tool', scanner if scanner != 'code-scanning' else 'codeql'), []).append(f)
-    unused = []
     for tool, items in by_tool.items():
         u, a, n = apply_register(items, reg['findings'], tool)
         uncovered += u

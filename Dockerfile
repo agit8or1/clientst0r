@@ -38,11 +38,18 @@ ENV PATH="/opt/venv/bin:$PATH"
 # Dependencies only from the hash lock (roadmap 117.55): exact versions, and
 # pip refuses any file whose sha256 is not in requirements-lock.txt. The check
 # fails the build when the lock is missing or no longer matches requirements.txt.
-COPY requirements.txt requirements-lock.txt /tmp/deps/
-COPY scripts/check_requirements_lock.py /tmp/deps/
+# Build dependencies of source builds (mysqlclient) are hash-checked too
+# (roadmap 117.16): PIP_BUILD_CONSTRAINT points pip at requirements-build-lock.txt.
+# It needs pip >= 25.3, so the venv's pip is first replaced by the lock's own
+# pinned, hash-checked pip.
+COPY requirements.txt requirements-lock.txt requirements-build.txt requirements-build-lock.txt /tmp/deps/
+COPY scripts/check_requirements_lock.py scripts/locked_pip_requirement.py /tmp/deps/
 RUN python /tmp/deps/check_requirements_lock.py --lock /tmp/deps/requirements-lock.txt \
         --requirements /tmp/deps/requirements.txt \
-    && pip install --require-hashes -r /tmp/deps/requirements-lock.txt
+    && python /tmp/deps/locked_pip_requirement.py /tmp/deps/requirements-lock.txt > /tmp/deps/pip-only.txt \
+    && pip install --require-hashes --no-deps -r /tmp/deps/pip-only.txt \
+    && PIP_BUILD_CONSTRAINT=/tmp/deps/requirements-build-lock.txt \
+        pip install --require-hashes -r /tmp/deps/requirements-lock.txt
 
 
 # ─── Stage 2 — runtime ────────────────────────────────────────────────
@@ -63,7 +70,13 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
         mariadb-client \
         curl \
         iputils-ping \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && /usr/local/bin/python -m pip uninstall --yes --quiet pip
+
+# The base image's own pip is removed above (roadmap 51.141): the app runs from
+# /opt/venv, which has the lock's pinned pip, and the base pip's vendored
+# libraries (listed in its SBOM) were what the image scan blocked on with the
+# Python 3.13 base (older urllib3 and msgpack inside pip 26.2.2).
 
 # Copy the prebuilt venv from the builder stage.
 COPY --from=builder /opt/venv /opt/venv

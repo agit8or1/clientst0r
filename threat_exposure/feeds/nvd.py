@@ -48,7 +48,6 @@ from django.utils import timezone
 
 from core import safe_http
 
-from .. import http
 from ..sources.connector import FeedConnector, Page
 from .base import FeedRecord
 from .kev import _cve

@@ -6,7 +6,6 @@ Provides vulnerability scanning using pip-audit and dependency checking.
 
 import subprocess
 import json
-from pathlib import Path
 import logging
 
 from django.utils import timezone

@@ -3,7 +3,6 @@ Custom CSRF middleware to support wildcard domains in DEBUG mode.
 """
 from django.conf import settings
 from django.middleware.csrf import CsrfViewMiddleware
-from django.utils.cache import patch_vary_headers
 from django.core.exceptions import ImproperlyConfigured
 
 # Safety guard: wildcard ALLOWED_HOSTS must never be used in production

@@ -4,64 +4,7 @@
 {% block title %}{{ config.configuration_name }} - Port Configuration - {{ block.super }}{% endblock %}
 
 {% block extra_css %}
-<style>
-    .equipment-image {
-        max-width: 100%;
-        height: auto;
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-        background: #f8f9fa;
-        padding: 20px;
-    }
-    .port-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
-        gap: 8px;
-        margin-top: 20px;
-    }
-    .port-item {
-        border: 2px solid #dee2e6;
-        border-radius: 4px;
-        padding: 8px;
-        text-align: center;
-        font-size: 11px;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-    .port-item:hover {
-        border-color: #0d6efd;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-    .port-item.active {
-        background: #d1e7dd;
-        border-color: #198754;
-    }
-    .port-item.inactive {
-        background: #f8f9fa;
-        border-color: #dee2e6;
-        opacity: 0.6;
-    }
-    .port-item.trunk {
-        background: #cfe2ff;
-        border-color: #0d6efd;
-    }
-    .port-number {
-        font-weight: bold;
-        display: block;
-        margin-bottom: 4px;
-    }
-    .port-vlan {
-        font-size: 10px;
-        color: #6c757d;
-    }
-    .vlan-badge {
-        display: inline-block;
-        padding: 2px 6px;
-        border-radius: 3px;
-        font-size: 11px;
-        margin: 2px;
-    }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/assets__port_config_detail.css' %}">
 {% endblock %}
 
 {% block content %}

@@ -23,7 +23,7 @@ import os
 import pathlib
 import random
 import sys
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -1878,7 +1878,7 @@ def seed_operations():
                 last_checked_at=now - timedelta(minutes=12), **kw))
         return obj
 
-    r_main = repo(pbs, nwl, 'datastore-main', 'datastore-main', 12, 8.1)
+    repo(pbs, nwl, 'datastore-main', 'datastore-main', 12, 8.1)
     repo(pbs, nwl, 'datastore-offsite', 'datastore-offsite', 8, 3.2)
     r_hpc = repo(rst, hpc, 'sftp:backup.harborpoint.example/restic', 'restic-main', 6, 5.4)
 
@@ -1902,7 +1902,7 @@ def seed_operations():
         return j
 
     ok = lambda h, gb, m: (h, 'success', gb, m, 'Backup completed')
-    j_dc = job(pbs, nwl, s_dc, 'vm-101-nightly', 'NWL-DC01 nightly', 'daily 01:00', 'keep 14 daily, 8 weekly',
+    job(pbs, nwl, s_dc, 'vm-101-nightly', 'NWL-DC01 nightly', 'daily 01:00', 'keep 14 daily, 8 weekly',
                [ok(7, 38, 21), ok(31, 36, 20), ok(55, 37, 22)])
     j_fs = job(pbs, nwl, s_fs, 'vm-102-nightly', 'NWL-FS01 nightly', 'daily 01:30', 'keep 14 daily, 8 weekly',
                [(7, 'failed', None, 4, 'Datastore write error: no space left on device (ENOSPC)'),
@@ -1910,7 +1910,7 @@ def seed_operations():
                 ok(55, 212, 64)])
     job(pbs, nwl, s_nas, 'host-nas01-weekly', 'NWL-NAS01 weekly', 'Sun 03:00', 'keep 8 weekly',
         [ok(70, 840, 190), ok(238, 836, 188)])
-    j_h1 = job(rst, hpc, s_hv1, 'hpc-hv01-restic', 'HPC-HV01 restic', 'daily 22:00', 'keep 30 daily, 12 monthly',
+    job(rst, hpc, s_hv1, 'hpc-hv01-restic', 'HPC-HV01 restic', 'daily 22:00', 'keep 30 daily, 12 monthly',
                [ok(2, 96, 47), ok(26, 95, 46), ok(50, 94, 46)])
     j_h2 = job(rst, hpc, s_hv2, 'hpc-hv02-restic', 'HPC-HV02 restic', 'daily 22:30', 'keep 30 daily, 12 monthly',
                [ok(52, 88, 43), ok(76, 87, 44), ok(100, 87, 43)])
@@ -2070,8 +2070,8 @@ def seed_billing_queue():
     held = charge(hpc, 'Hardware tokens (10) for branch staff', 420.00)
     charge(hpc, 'Domain renewal — harborpoint.example', 18.00)
     charge(rdg, 'Imaging sensor cable (replacement)', 64.50)
-    n1 = charge(nwl, 'Label printer ribbon and tape (warehouse)', 36.00)
-    n2 = charge(nwl, 'Wi-Fi survey licence (month)', 79.00)
+    charge(nwl, 'Label printer ribbon and tape (warehouse)', 36.00)
+    charge(nwl, 'Wi-Fi survey licence (month)', 79.00)
     bq.decide(hpc, [f'charge:{held.pk}'], 'hold', actor=tech, reason='Waiting for the purchase order number',
               hold_until=today + timedelta(days=10))
     bq.add_adjustment(rdg, actor=tech, description='Goodwill credit for the missed appointment', amount=Decimal('50'),
@@ -2107,7 +2107,7 @@ def seed_contract_esign():
     nwl, tech = org('Northwind Logistics'), user('demo.tech')
     if ContractDocument.objects.filter(organization=nwl, title__startswith='Managed Services Agreement').exists():
         return
-    tpl = ContractTemplate.objects.filter(is_sample=True, sample_key__icontains='12').first() \
+    ContractTemplate.objects.filter(is_sample=True, sample_key__icontains='12').first() \
         or ContractTemplate.objects.filter(is_sample=True).first()
     c = cs.create_contract(nwl, tech, template=None, title='Managed Services Agreement — 12 months', kind='msa')
     sections = [

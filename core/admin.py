@@ -3,7 +3,6 @@ Core admin configuration
 """
 from django.contrib import admin
 from django.contrib import messages
-from django.db.models import Count
 from .models import Organization, Tag
 
 

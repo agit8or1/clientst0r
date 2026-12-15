@@ -154,7 +154,6 @@ class FreshserviceProvider(BaseProvider):
             }
 
             # Build filter query
-            filters = []
             if updated_since:
                 # Freshservice uses predefined filters, not custom date queries in list endpoint
                 pass  # We'll filter after fetching

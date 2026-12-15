@@ -253,19 +253,37 @@ def check_dependencies(target: Target | None, timeout=300):
         with os.fdopen(fd, 'w') as f:
             f.write(req_text)
         req = Path(tmp)
+    # The build-dependency lock (117.16), as the update script passes it.
+    build_text, build_tmp = None, None
+    if hashed:
+        if target:
+            try:
+                build_text = show_file(target.sha, 'requirements-build-lock.txt')
+            except Exception:
+                build_text = None
+        elif (Path(settings.BASE_DIR) / 'requirements-build-lock.txt').is_file():
+            build_text = (Path(settings.BASE_DIR) / 'requirements-build-lock.txt').read_text()
+    env = dict(os.environ)
+    env.pop('PIP_BUILD_CONSTRAINT', None)
+    if build_text:
+        fd, build_tmp = tempfile.mkstemp(prefix='clientst0r-build-req-', suffix='.txt')
+        with os.fdopen(fd, 'w') as f:
+            f.write(build_text)
+        env['PIP_BUILD_CONSTRAINT'] = build_tmp
     try:
         r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--dry-run', '--quiet',
                             '--disable-pip-version-check', *(['--require-hashes'] if hashed else []),
                             '-r', str(req)],
-                           capture_output=True, text=True, timeout=timeout)
+                           capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         return Check('python dependencies', 'warn', f'pip did not finish within {timeout}s',
                      'Check PyPI connectivity; the update will retry the install.')
     except OSError as e:
         return Check('python dependencies', 'fail', f'cannot run pip: {e}')
     finally:
-        if tmp:
-            os.unlink(tmp)
+        for path in (tmp, build_tmp):
+            if path:
+                os.unlink(path)
     if r.returncode != 0:
         if 'no such option: --dry-run' in r.stderr:
             return Check('python dependencies', 'warn', 'pip is too old for --dry-run (needs 22.2+)',

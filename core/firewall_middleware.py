@@ -18,7 +18,7 @@ class FirewallMiddleware(MiddlewareMixin):
 
     def process_request(self, request):
         """Check firewall rules before processing request."""
-        from core.models import FirewallSettings, FirewallIPRule, FirewallCountryRule, FirewallLog
+        from core.models import FirewallSettings
 
         # Get firewall settings
         settings = FirewallSettings.get_settings()

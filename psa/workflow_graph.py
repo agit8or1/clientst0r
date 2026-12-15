@@ -16,7 +16,7 @@ Nothing here changes the stored shape: ``conditions`` / ``actions`` /
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List
 
 ACTION_LABELS = {
     'set_priority': 'Set priority',

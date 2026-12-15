@@ -9,7 +9,6 @@ background jobs, and navigation must consult these helpers and return
 from functools import wraps
 
 from django.http import Http404
-from django.shortcuts import redirect
 
 
 def is_psa_enabled():
@@ -52,7 +51,7 @@ def client_has_external_psa(organization):
     if organization is None:
         return False
     try:
-        from integrations.models import PSAConnection
+        pass
     except Exception:
         return False
     try:
@@ -133,7 +132,7 @@ def get_external_psa_summary(organization):
     if organization is None:
         return ''
     try:
-        from integrations.models import PSAConnection
+        pass
     except Exception:
         return ''
     try:

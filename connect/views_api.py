@@ -230,7 +230,6 @@ def qc_probe(request):
     connection whose rules matched. Information only: nothing is recorded
     or allowed because of a probe."""
     from agit8or_connect import quick_connect as qc
-    from django.utils import timezone
     from . import quick_connect
     if not quick_connect.available():
         raise Http404

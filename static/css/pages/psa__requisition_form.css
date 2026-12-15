@@ -1,0 +1,3 @@
+/* Moved from templates/psa/requisition_form.html (roadmap 117.74: no inline <style> blocks). */
+.pr-form .form-label { margin-bottom: .15rem; font-size: .8rem; color: var(--bs-secondary-color); }
+.pr-form .table { font-size: .85rem; }

@@ -24,7 +24,7 @@ from collections import OrderedDict
 from django.db import IntegrityError, OperationalError, transaction
 
 from . import connectors as C
-from .models import ComponentTemplate, HardwareModel, LayoutTemplate
+from .models import HardwareModel, LayoutTemplate
 
 U_MM = 44.45
 RACK_W = 482.6

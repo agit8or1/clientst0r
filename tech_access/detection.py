@@ -71,7 +71,7 @@ def loosens(current, values) -> list:
     out = []
     if 'enabled' in values and current.enabled and not values['enabled']:
         out.append('detection disabled')
-    now_t, new_t = thresholds(current), dict(thresholds(current))
+    now_t, _new_t = thresholds(current), dict(thresholds(current))
     for rule, windows in (values.get('thresholds') or {}).items():
         for w, v in (windows or {}).items():
             if rule in now_t and w in WINDOWS and int(v) > now_t[rule][w]:

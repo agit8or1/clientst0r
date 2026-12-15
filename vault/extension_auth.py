@@ -146,7 +146,9 @@ def revoke_user_tokens(user_id, reason):
              .filter(user_id=user_id, revoked_at__isnull=True)
              .update(revoked_at=timezone.now(), revoked_reason=reason[:40]))
     except Exception:  # noqa: BLE001 - never break the password change itself
-        logger.exception('Could not revoke extension tokens for user %s (%s)', user_id, reason)
+        # The reason is in the audit record; the log names only the user (CodeQL
+        # py/clear-text-logging-sensitive-data read the reason constants as secrets).
+        logger.exception('Could not revoke extension tokens for user %s', user_id)
         return 0
     if n:
         try:

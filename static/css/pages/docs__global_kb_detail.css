@@ -1,0 +1,5 @@
+/* Moved from templates/docs/global_kb_detail.html (roadmap 117.74: no inline <style> blocks). */
+.kb-internal { border-left: 4px solid var(--bs-warning, #f0ad4e); background: rgba(240, 173, 78, .08);
+    padding: .5rem .75rem; margin: .75rem 0; border-radius: .25rem; }
+.kb-internal::before { content: "Internal only — not shown to customers"; display: block;
+    font-size: .75rem; font-weight: 600; text-transform: uppercase; opacity: .75; margin-bottom: .25rem; }

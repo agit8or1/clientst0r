@@ -1,0 +1,3 @@
+/* Moved from templates/psa/request_types/builder.html (roadmap 117.74: no inline <style> blocks). */
+    .rb-handle { cursor: grab; padding: 0 .25rem; }
+    .rb-field .card-header { background: var(--bs-tertiary-bg, #f8f9fa); }

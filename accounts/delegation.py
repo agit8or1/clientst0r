@@ -35,10 +35,9 @@ Every refusal is audited (role_audit 'delegation.denied').
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 from .permission_registry import (CUSTOMER_ASSIGNABLE_KEYS, PRIVILEGED_KEYS, STAFF_ONLY_KEYS, TRANSFER_ONLY_KEYS,
-                                  ALL_KEYS, granted_keys, is_privileged_role)
+                                  granted_keys, is_privileged_role)
 from .permission_utils import effective_permissions, is_msp_staff, user_has_org_perm
 
 

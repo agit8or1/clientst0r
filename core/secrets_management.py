@@ -11,7 +11,6 @@ SECURITY NOTES:
 - Rotate keys periodically (at least annually, or after suspected compromise)
 - Store master keys in environment variables or secret managers (AWS Secrets Manager, HashiCorp Vault, etc.)
 """
-import os
 import logging
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes

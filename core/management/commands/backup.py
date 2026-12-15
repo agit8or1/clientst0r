@@ -7,7 +7,6 @@ import os
 import subprocess
 import json
 import tarfile
-import gzip
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
@@ -90,7 +89,7 @@ class Command(BaseCommand):
 
             # Backup database
             self.stdout.write('Backing up database...')
-            db_file = self._backup_database(temp_dir)
+            self._backup_database(temp_dir)
 
             # Backup media files if requested
             if options['include_media']:
@@ -256,7 +255,6 @@ class Command(BaseCommand):
     def _cleanup_old_backups(self, backup_dir, retention_days):
         """Remove backups older than retention period"""
         import time
-        from datetime import timedelta
 
         cutoff_time = time.time() - (retention_days * 86400)
         removed_count = 0

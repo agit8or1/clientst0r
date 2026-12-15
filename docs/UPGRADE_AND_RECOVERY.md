@@ -98,6 +98,19 @@ sign-in expired the page says "You've been signed out - sign in again" instead o
 Releases from before release tags were signed (v3.17.558 and older) show
 *not trusted* and cannot be installed from the page.
 
+### Signed preview builds
+
+Preview / testing builds are commits on `main`, not tagged releases. Apply checks the commit's SSH signature
+against the same trusted signers file as release tags (`git verify-commit`) and writes the result to the update
+log: *commit signature verified* or *unsigned commit on main*. With
+`CLIENTST0R_PREVIEW_REQUIRE_SIGNATURE=true` in `.env`, a preview commit without a valid signature from a trusted
+release key is refused, like an untrusted release tag.
+
+The setting is off by default because commits on `main` are not signed yet: turning it on today would refuse every
+preview build. Requiring it by default needs the maintainers to sign every commit that lands on `main` with a key
+in `deploy/root-helper/allowed_signers` (roadmap 117.56, decision recorded there). Docker images are signed
+separately, keyless, by the image workflow: [docker.md](docker.md#verifying-the-image).
+
 **There is no LTS channel.** A long-term-support channel needs a published
 support window and a backport policy for security fixes; neither exists, so
 there is none to offer. It is listed on the roadmap as planned.
@@ -339,6 +352,9 @@ docker compose stop scheduler
 docker compose exec app python manage.py upgrade_restore /app/backups/upgrades/snapshot-... --no-code --yes
 docker compose up -d
 ```
+
+Check an image's signature before running it: `scripts/verify_image_signature.sh <image>`
+([docker.md](docker.md#verifying-the-image)).
 
 Use `--no-code` because the image *is* the code. Run the image tag that
 matches the backup (`CLIENTST0R_IMAGE=ghcr.io/agit8or1/clientst0r:<version>`).

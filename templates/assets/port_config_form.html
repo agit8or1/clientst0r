@@ -4,39 +4,7 @@
 {% block title %}{{ action }} Port Configuration - {{ block.super }}{% endblock %}
 
 {% block extra_css %}
-<style>
-    .port-editor {
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-        padding: 15px;
-        background: #f8f9fa;
-        margin-bottom: 15px;
-    }
-    .port-row {
-        display: grid;
-        grid-template-columns: 80px 1fr 100px 150px 80px 40px;
-        gap: 10px;
-        align-items: center;
-        margin-bottom: 10px;
-        padding: 10px;
-        background: white;
-        border-radius: 4px;
-    }
-    .vlan-row {
-        display: grid;
-        grid-template-columns: 100px 1fr 200px 40px;
-        gap: 10px;
-        align-items: center;
-        margin-bottom: 10px;
-        padding: 10px;
-        background: white;
-        border-radius: 4px;
-    }
-    .json-editor {
-        font-family: 'Courier New', monospace;
-        font-size: 13px;
-    }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/assets__port_config_form.css' %}">
 {% endblock %}
 
 {% block content %}

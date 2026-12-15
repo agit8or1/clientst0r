@@ -1,0 +1,6 @@
+/* Moved from templates/psa/ticket_detail.html (roadmap 117.74: no inline <style> blocks). */
+            .workflow-stage-toggle { background: none; border: none; padding: 0; margin-right: .35rem; cursor: pointer; line-height: 1; }
+            .workflow-stage-toggle:focus { outline: 2px solid #0d6efd; outline-offset: 1px; border-radius: 2px; }
+            .workflow-stage-item.checked .workflow-stage-title { text-decoration: line-through; color: #6c757d; }
+            .workflow-stage-meta a { text-decoration: none; }
+        

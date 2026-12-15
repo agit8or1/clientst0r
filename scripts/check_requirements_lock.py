@@ -45,6 +45,9 @@ CORE = ('requirements-lock.txt', 'requirements.txt')
 # Optional sets, each locked on top of the core lock (roadmap 117.82): (lock, requirements file).
 OPTIONAL = (('requirements-graphql-lock.txt', 'requirements-graphql.txt'),
             ('requirements-optional-lock.txt', 'requirements-optional.txt'))
+# Build dependencies of source builds (roadmap 117.16), passed to pip as PIP_BUILD_CONSTRAINT. Not installed into
+# the application; a package it shares with the core lock must be the core lock's version.
+BUILD = ('requirements-build-lock.txt', 'requirements-build.txt')
 HASH = re.compile(r'^--hash=sha256:[0-9a-f]{64}$')
 
 
@@ -164,12 +167,28 @@ def check(lock_path: Path, requirements_path: Path, core_lock_path: Path | None 
                                            requirements_path.name)
 
 
+def check_build(lock_path: Path, requirements_path: Path, core_lock_path: Path):
+    """[] when the build-dependency lock is usable: hash-pinned, satisfies its requirements file and agrees with
+    the core lock on every package both pin."""
+    problems = check(lock_path, requirements_path)
+    if problems:
+        return problems
+    pins = parse_lock(lock_path.read_text(encoding='utf-8'))
+    try:
+        core = parse_lock(core_lock_path.read_text(encoding='utf-8'))
+    except (OSError, LockError):
+        return []   # reported for the core lock itself
+    return [f'{name}: {lock_path.name} pins {pins[name][0]}, {core_lock_path.name} pins {core[name][0]}'
+            for name in sorted(set(pins) & set(core)) if pins[name][0] != core[name][0]]
+
+
 def check_all(root: Path = ROOT):
     """The core lock and every optional lock of the repository: {lock name: problems}."""
     core_lock = root / CORE[0]
     out = {CORE[0]: check(core_lock, root / CORE[1])}
     for lock, reqs in OPTIONAL:
         out[lock] = check(root / lock, root / reqs, core_lock)
+    out[BUILD[0]] = check_build(root / BUILD[0], root / BUILD[1], core_lock)
     return out
 
 
@@ -195,7 +214,7 @@ def main(argv=None):
     if args.lock is None:
         if args.requirements or args.core_lock:
             ap.error('--requirements and --core-lock need --lock')
-        reqs = dict([CORE, *OPTIONAL])
+        reqs = dict([CORE, *OPTIONAL, BUILD])
         return max(_report(lock, reqs[lock], problems) for lock, problems in check_all().items())
     requirements = Path(args.requirements or ROOT / 'requirements.txt')
     core = Path(args.core_lock) if args.core_lock else None

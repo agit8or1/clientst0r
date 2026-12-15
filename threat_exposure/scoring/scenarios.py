@@ -26,7 +26,7 @@ hidden behind "Insufficient data".
 """
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 from . import constants as C
 from .config import DEFAULT_MODEL, ScoringModel

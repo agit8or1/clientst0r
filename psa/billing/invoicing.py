@@ -50,7 +50,6 @@ ticket is left off until it is marked used (`info['unused_stock']`).
 """
 from __future__ import annotations
 
-import contextlib
 import contextvars
 from decimal import ROUND_HALF_UP, Decimal
 

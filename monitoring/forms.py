@@ -28,7 +28,7 @@ class WebsiteMonitorForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
-        organization = kwargs.pop('organization', None)
+        kwargs.pop('organization', None)
         super().__init__(*args, **kwargs)
 
 
@@ -53,7 +53,7 @@ class ExpirationForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
-        organization = kwargs.pop('organization', None)
+        kwargs.pop('organization', None)
         super().__init__(*args, **kwargs)
 
 
@@ -135,7 +135,7 @@ class RackDeviceForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
-        rack = kwargs.pop('rack', None)
+        kwargs.pop('rack', None)
         organization = kwargs.pop('organization', None)
         super().__init__(*args, **kwargs)
 
@@ -237,7 +237,7 @@ class VLANForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
-        organization = kwargs.pop('organization', None)
+        kwargs.pop('organization', None)
         super().__init__(*args, **kwargs)
         self.fields['color'].required = False
         self.fields['color'].initial = '#3498db'  # Default blue color
@@ -263,7 +263,7 @@ class IPAddressForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
-        subnet = kwargs.pop('subnet', None)
+        kwargs.pop('subnet', None)
         organization = kwargs.pop('organization', None)
         super().__init__(*args, **kwargs)
 

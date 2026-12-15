@@ -20,7 +20,7 @@ from django.db import transaction
 from django.utils.text import slugify
 
 from . import connectors as C
-from .layout import EAR_W, auto_layout, get_layout, save_layout
+from .layout import EAR_W, get_layout, save_layout
 from .models import ComponentTemplate, HardwareModel, LayoutTemplate, Manufacturer, PortMappingTemplate
 
 DELL_3448P_GUIDE = ("https://dl.dell.com/manuals/all-products/esuprt_ser_stor_net/esuprt_powerconnect/"

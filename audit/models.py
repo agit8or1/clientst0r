@@ -4,7 +4,7 @@ Audit models - Comprehensive audit logging
 from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import User
-from core.models import Organization, BaseModel
+from core.models import Organization
 from vault.secret_fields import EncryptedTextField
 
 

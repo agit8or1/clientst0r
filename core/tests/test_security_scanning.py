@@ -89,14 +89,48 @@ class RepositoryScanPolicyTests(SimpleTestCase):
         self.assertLess(text.index('trivy image'), text.index('Build (+ push on main / tag)'))
         self.assertIn('scan_gate.py trivy', text)
 
+    def test_published_image_is_signed_and_verified(self):
+        """117.56: keyless cosign signature of the pushed digest, verified before the job goes on."""
+        text = (ROOT / '.github' / 'workflows' / 'docker-image.yml').read_text()
+        self.assertIn('scripts/ci/fetch_tool.sh cosign', text)
+        self.assertIn('cosign sign --yes "$IMAGE"', text)
+        self.assertIn('@${{ steps.build.outputs.digest }}', text)   # by digest, never by a movable tag
+        self.assertIn('cosign verify --certificate-identity "$IDENTITY"', text)
+        self.assertIn('--certificate-oidc-issuer https://token.actions.githubusercontent.com', text)
+        self.assertLess(text.index('Build (+ push on main / tag)'), text.index('cosign sign'))
+        self.assertLess(text.index('cosign sign'), text.index('Verify the signature (blocking)'))
+        self.assertRegex(text, r'id-token: write')
+        script = (ROOT / 'scripts' / 'verify_image_signature.sh').read_text()
+        self.assertIn('--certificate-oidc-issuer https://token.actions.githubusercontent.com', script)
+        self.assertIn('docker-image\\.yml@refs/(heads/main|tags/v', script)
+
     def test_base_image_is_pinned_by_digest(self):
         for line in (ROOT / 'Dockerfile').read_text().splitlines():
             if line.startswith('FROM '):
                 self.assertRegex(line, r'@sha256:[0-9a-f]{64}')
 
+    def test_unused_imports_and_variables_block_in_production_code(self):
+        """51.128: F401/F841 were cleared from production code; CI keeps them at zero."""
+        sec = (ROOT / '.github' / 'workflows' / 'security.yml').read_text()
+        self.assertIn('ruff check --isolated --select F401,F841 --no-cache', sec)
+        self.assertNotIn('--exit-zero', sec)
+
+    def test_offline_analysis_image_runs_unprivileged(self):
+        """51.119: the review image's last USER is a non-root account that owns the checkout."""
+        text = (ROOT / '.oss-scanner' / 'Dockerfile').read_text()
+        users = re.findall(r'^USER\s+(\S+)', text, re.M)
+        self.assertTrue(users, 'the analysis image needs a USER instruction')
+        self.assertNotIn(users[-1].split(':')[0], ('root', '0'))
+        self.assertIn('COPY --chown=reviewer:reviewer . /src', text)
+        # Everything that writes into /src (the .env, the database, collectstatic, tests) comes after USER.
+        self.assertLess(text.index('USER reviewer'), text.index('with open("/src/.env", "w")'))
+        reg = scan_gate.load_register(ROOT / '.github' / 'security-exceptions.toml')
+        self.assertFalse([e for e in reg['findings'] if e['path'] == '.oss-scanner/Dockerfile'
+                          and e['rule'] == 'DS-0002'], 'the root-user exception is no longer needed')
+
     def test_pinned_tool_downloads_are_verified(self):
         text = (ROOT / 'scripts' / 'ci' / 'fetch_tool.sh').read_text()
-        self.assertEqual(len(re.findall(r'sha=[0-9a-f]{64}', text)), 5)
+        self.assertEqual(len(re.findall(r'sha=[0-9a-f]{64}', text)), 6)
         self.assertIn('sha256sum -c', text)
         lock = (ROOT / 'scripts' / 'ci' / 'scanner-requirements.txt').read_text()
         pins = re.findall(r'^[A-Za-z0-9_.-]+==\S+', lock, re.M)

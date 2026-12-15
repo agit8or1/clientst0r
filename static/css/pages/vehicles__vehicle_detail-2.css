@@ -1,0 +1,8 @@
+/* Moved from templates/vehicles/vehicle_detail.html (roadmap 117.74: no inline <style> blocks). */
+.highlight-flash {
+    animation: flash-highlight 2s;
+}
+@keyframes flash-highlight {
+    0%, 100% { background-color: transparent; }
+    50% { background-color: rgba(255, 193, 7, 0.3); }
+}

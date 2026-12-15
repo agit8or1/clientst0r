@@ -936,7 +936,7 @@ def export_pdf(document) -> bytes:
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import inch
     from reportlab.platypus import (
-        HRFlowable, ListFlowable, ListItem, PageBreak, Paragraph,
+        HRFlowable, ListFlowable, ListItem, Paragraph,
         SimpleDocTemplate, Spacer, Table, TableStyle,
     )
 

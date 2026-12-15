@@ -15,7 +15,7 @@ from monitoring.models import Rack
 from . import csv_io, diagrams as D, labels as L
 from .access import can, org_get, org_view
 from .export import export
-from .models import Cable, DevicePort, DiagramLayout, HardwareDevice, LabelPrintLog, LabelTemplate
+from .models import Cable, DiagramLayout, HardwareDevice, LabelPrintLog, LabelTemplate
 
 KINDS = {'connectivity': D.connectivity_data, 'vlan': D.vlan_data}
 

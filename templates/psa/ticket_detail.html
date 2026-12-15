@@ -989,12 +989,7 @@
         {% if is_msp_staff %}{% ai_history_panel ticket %}{% endif %}
 
         {# Workflows applied to this ticket — full inline stage checklist #}
-        <style>
-            .workflow-stage-toggle { background: none; border: none; padding: 0; margin-right: .35rem; cursor: pointer; line-height: 1; }
-            .workflow-stage-toggle:focus { outline: 2px solid #0d6efd; outline-offset: 1px; border-radius: 2px; }
-            .workflow-stage-item.checked .workflow-stage-title { text-decoration: line-through; color: #6c757d; }
-            .workflow-stage-meta a { text-decoration: none; }
-        </style>
+        <link rel="stylesheet" href="{% static 'css/pages/psa__ticket_detail.css' %}">
         <div class="card mt-3">
             {% if is_msp_staff %}
             <div class="card-header d-flex justify-content-between align-items-center">

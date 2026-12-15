@@ -8,7 +8,7 @@ Usage:
 """
 
 from django.core.management.base import BaseCommand
-from docs.models import Diagram, Document
+from docs.models import Diagram
 from docs.utils import generate_diagram_thumbnail
 
 

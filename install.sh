@@ -48,6 +48,21 @@ install_locked_requirements() {
         print_error "requirements-lock.txt is missing or does not match requirements.txt; nothing was installed."
         exit 1
     fi
+    # Build dependencies of source builds (mysqlclient) are hash-checked as well (roadmap 117.16):
+    # PIP_BUILD_CONSTRAINT needs pip >= 25.3, so pip is first brought to the lock's own pinned,
+    # hash-checked version (a new venv starts with the older pip its Python bundles).
+    if [ -f requirements-build-lock.txt ]; then
+        local pip_req
+        pip_req="$(mktemp)"
+        python scripts/locked_pip_requirement.py requirements-lock.txt > "$pip_req" || true
+        if [ -s "$pip_req" ] && ! pip install --require-hashes --no-deps -r "$pip_req"; then
+            rm -f "$pip_req"
+            print_error "Installing the hash-locked pip failed; nothing else was installed."
+            exit 1
+        fi
+        rm -f "$pip_req"
+        export PIP_BUILD_CONSTRAINT="$PWD/requirements-build-lock.txt"
+    fi
     if ! pip install --require-hashes -r requirements-lock.txt --progress-bar on; then
         print_error "Installing the hash-locked dependencies failed. A hash mismatch means a downloaded"
         print_error "file was not the one reviewed; do not work around it. See the pip output above."
@@ -295,6 +310,20 @@ ExecReload=/bin/kill -s HUP $MAINPID
 KillMode=mixed
 TimeoutStopSec=10
 Restart=always
+
+# Sandboxing (roadmap 117.57, docs/SYSTEMD_SANDBOXING.md). Deliberately
+# limited: this service calls `sudo -n clientst0r-root-helper` (reload,
+# apt upgrades, nginx and unit changes, fail2ban, the vault and office
+# setup), and every sandbox setting also applies to what sudo starts.
+# NoNewPrivileges would make sudo fail outright; ProtectSystem, ProtectHome,
+# PrivateDevices and the kernel protections would make the helper's writes to
+# /etc, /usr and /boot (apt upgrades, sudoers, systemd units, nginx) fail.
+# What is safe for the helper too: a private /tmp (nothing is handed to
+# another service through /tmp), no realtime scheduling and no personality
+# changes.
+PrivateTmp=true
+RestrictRealtime=true
+LockPersonality=true
 
 [Install]
 WantedBy=multi-user.target
@@ -935,6 +964,20 @@ ExecReload=/bin/kill -s HUP $MAINPID
 KillMode=mixed
 TimeoutStopSec=10
 Restart=always
+
+# Sandboxing (roadmap 117.57, docs/SYSTEMD_SANDBOXING.md). Deliberately
+# limited: this service calls `sudo -n clientst0r-root-helper` (reload,
+# apt upgrades, nginx and unit changes, fail2ban, the vault and office
+# setup), and every sandbox setting also applies to what sudo starts.
+# NoNewPrivileges would make sudo fail outright; ProtectSystem, ProtectHome,
+# PrivateDevices and the kernel protections would make the helper's writes to
+# /etc, /usr and /boot (apt upgrades, sudoers, systemd units, nginx) fail.
+# What is safe for the helper too: a private /tmp (nothing is handed to
+# another service through /tmp), no realtime scheduling and no personality
+# changes.
+PrivateTmp=true
+RestrictRealtime=true
+LockPersonality=true
 
 [Install]
 WantedBy=multi-user.target

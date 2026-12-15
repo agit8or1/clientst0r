@@ -2,7 +2,6 @@
 URL Configuration for Clientst0r
 """
 from django.contrib import admin
-from django.contrib.auth.views import LogoutView
 from django.urls import path, include, re_path
 from django.views.generic import RedirectView, TemplateView
 from django.conf import settings

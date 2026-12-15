@@ -1697,7 +1697,6 @@ class ScheduledTask(models.Model):
 
     def mark_completed(self, error=None):
         """Mark task as completed (success or failed)."""
-        from django.utils import timezone
 
         if error:
             self.last_status = 'failed'

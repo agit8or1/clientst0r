@@ -7,12 +7,11 @@ import json
 import logging
 
 from django.shortcuts import render, redirect
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.core.management import CommandError, call_command
-from django.utils import timezone
 
 from .models import SystemPackageScan, PythonPackageScan
 
@@ -129,7 +128,7 @@ def run_package_scan(request):
         try:
             # Try direct JSON parse first
             scan_data = json.loads(output)
-        except json.JSONDecodeError as e:
+        except json.JSONDecodeError:
             # Command might have printed non-JSON info, find the JSON part
             lines = output.strip().split('\n')
             json_found = False

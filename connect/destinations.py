@@ -28,7 +28,6 @@ import ipaddress
 import logging
 import socket
 import ssl
-import threading
 from dataclasses import dataclass, field
 from typing import List, Optional
 from urllib.parse import urlsplit
@@ -37,7 +36,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from agit8or_connect.errors import ConnectError
 
 logger = logging.getLogger('connect')
 

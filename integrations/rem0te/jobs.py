@@ -33,7 +33,7 @@ import re
 import time
 import uuid
 from datetime import timezone as dt_timezone
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -271,7 +271,6 @@ def describe_refusal(r: client.Result) -> str:
 def poll(job, force=False):
     """Recover missed callbacks: re-submit an unconfirmed job, or fetch the
     job's signed events after the last one applied."""
-    from psa_ai.models import AnalysisJob
     if job.is_terminal:
         return job
     if job.expires_at <= timezone.now():

@@ -5,7 +5,6 @@ Phase 5.2: split commission/scoring logic away from models + views so
 both the engine and the lead.save() hook can call into them without
 circular imports.
 """
-from decimal import Decimal
 
 # Commission states a person has already acted on; the engine never rewrites them.
 DECIDED_COMMISSION_STATUSES = ('approved', 'paid')

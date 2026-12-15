@@ -16,11 +16,9 @@ cannot switch to org B or fetch its files or vault entries).
 Only needs `requests`. Disposable data only.
 """
 import argparse
-import base64
 import hashlib
 import hmac
 import json
-import re
 import struct
 import sys
 import time

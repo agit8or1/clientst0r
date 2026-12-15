@@ -20,7 +20,6 @@ import django; django.setup()
 
 from django.contrib.auth import get_user_model
 from django.utils import timezone
-from django.utils.text import slugify
 
 from accounts.models import Membership, RoleTemplate, UserProfile, UserType
 from core.models import Organization

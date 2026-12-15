@@ -372,7 +372,6 @@ def _asset_events(asset, user):
     from django.db.models import Q
     from accounts.permission_utils import has_perm_for_org
     from events.views import VIEW_PERM
-    from events.models import OperationalEvent
     if not has_perm_for_org(user, asset.organization, VIEW_PERM):
         return None
     hints = {v.strip() for v in (asset.name, asset.hostname, asset.hostname.split('.')[0] if asset.hostname else '',

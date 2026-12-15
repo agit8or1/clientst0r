@@ -3,7 +3,7 @@ Management command to populate Global KB with MSP-related articles
 """
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
-from core.models import Organization, Tag
+from core.models import Tag
 from docs.models import Document, DocumentCategory
 from django.utils.text import slugify
 

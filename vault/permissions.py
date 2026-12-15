@@ -1,5 +1,5 @@
 """Object-level checks shared by browser, mobile, REST and extension vault handlers."""
-from accounts.permission_utils import filter_by_org_perm, user_has_org_perm
+from accounts.permission_utils import filter_by_org_perm
 
 
 def personal_scope(user, qs=None):

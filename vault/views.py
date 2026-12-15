@@ -27,10 +27,9 @@ from .forms import PasswordForm
 from .breach_checker import PasswordBreachChecker
 from .encryption import EncryptionError
 from accounts.permission_utils import can_view_row, user_has_org_perm
-from .permissions import (RevealDenied, can_access_password, check_step_up, denial_body,
+from .permissions import (RevealDenied, can_access_password, denial_body,
                           gate_reveal, personal_scope, visible_passwords)
-from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store, no_store_view
-from .disclosure import DisclosureDenied  # 151.7: classification refusals raised by disclose()
+from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store_view
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from .access_rules import evaluate as _evaluate_vault_access
 from django.conf import settings

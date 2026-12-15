@@ -1,4 +1,4 @@
-{% load hardware_tags %}
+{% load hardware_tags static %}
 <div class="card mb-4">
   <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <h5 class="mb-0"><i class="fas fa-image"></i> Illustration</h5>
@@ -24,4 +24,4 @@
     {% endif %}
   </div>
 </div>
-<style>.hw-art-inline svg{display:block;width:auto;max-width:100%;max-height:300px;height:auto;margin:0 auto}</style>
+<link rel="stylesheet" href="{% static 'css/pages/hardware___artwork_card.css' %}">

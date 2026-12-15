@@ -1,0 +1,40 @@
+/* Moved from templates/reports/wallboard_view.html (roadmap 117.74: no inline <style> blocks). */
+.wallboard-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 0.75rem;
+}
+.wallboard-cell {
+    grid-column: span 4;  /* default 1/3-width tile */
+    min-height: 8rem;
+    display: flex;
+    flex-direction: column;
+}
+.wallboard-cell.metric {
+    grid-column: span 3;  /* metrics tile narrower */
+    min-height: 7rem;
+}
+.wallboard-cell .card-body {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+}
+.wallboard-cell.metric .metric-value {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+.wallboard-cell.metric .metric-label {
+    color: var(--bs-muted, #6c757d);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.wallboard-error {
+    color: #b32626;
+    font-family: monospace;
+    font-size: 0.8rem;
+    word-break: break-word;
+}

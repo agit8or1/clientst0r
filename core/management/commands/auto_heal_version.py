@@ -96,7 +96,6 @@ class Command(BaseCommand):
 
             # Fallback: nohup detached restart (survives parent process death)
             self.stdout.write('Scheduling restart via nohup (3-second delay)...')
-            import os
             subprocess.Popen(
                 ['sudo', systemctl, 'restart', gunicorn_service],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

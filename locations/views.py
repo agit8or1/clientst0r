@@ -5,7 +5,7 @@ from core.error_responses import public_error
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -13,13 +13,12 @@ from django.utils import timezone
 from django.conf import settings
 
 from .models import Location, LocationFloorPlan
-from .forms import LocationForm, LocationFloorPlanForm, SendNavigationLinkForm
+from .forms import LocationForm, SendNavigationLinkForm
 from .services import (
     get_geocoding_service,
     get_property_service,
     get_imagery_service,
-    AIFloorPlanGenerator,
-    generate_office_floor_plan
+    AIFloorPlanGenerator
 )
 from docs.models import Diagram, DiagramVersion
 from core.middleware import get_request_organization
@@ -148,7 +147,6 @@ def location_list(request):
 @login_required
 def location_detail(request, location_id):
     """Display location details with map, satellite imagery, and floor plans."""
-    from django.db.models import Q
 
     org = get_request_organization(request)
 
@@ -310,7 +308,6 @@ def location_create(request):
 @login_required
 def location_edit(request, location_id):
     """Edit existing location."""
-    from django.db.models import Q
 
     org = get_request_organization(request)
 
@@ -360,7 +357,6 @@ def location_edit(request, location_id):
 @login_required
 def location_delete(request, location_id):
     """Delete location."""
-    from django.db.models import Q
 
     org = get_request_organization(request)
 
@@ -463,7 +459,6 @@ def generate_floor_plan(request, location_id):
 
     Shows form to configure generation parameters, then creates floor plan.
     """
-    from django.db.models import Q
 
     org = get_request_organization(request)
 
@@ -678,7 +673,6 @@ def generate_floor_plan(request, location_id):
 @require_http_methods(["POST"])
 def refresh_geocoding(request, location_id):
     """Re-geocode location address (AJAX)."""
-    from django.db.models import Q
 
     org = get_request_organization(request)
 
@@ -727,7 +721,6 @@ def refresh_geocoding(request, location_id):
 @require_http_methods(["POST"])
 def refresh_property_data(request, location_id):
     """Re-fetch property data (AJAX)."""
-    from django.db.models import Q
 
     org = get_request_organization(request)
     in_global_view = not org and is_cross_tenant_user(request)
@@ -795,7 +788,6 @@ def import_property_from_url(request, location_id):
     size and time capped). Errors returned to the browser are generic;
     detail goes to the log.
     """
-    from django.db.models import Q
     from core.safe_http import FetchError, UnsafeURLError, validate_public_url
     from locations.services.property_url_importer import PropertyImportError, get_property_url_importer
 
@@ -909,7 +901,6 @@ def import_property_from_url(request, location_id):
 @require_http_methods(["POST"])
 def refresh_satellite_image(request, location_id):
     """Re-fetch satellite image (AJAX)."""
-    from django.db.models import Q
 
     org = get_request_organization(request)
     in_global_view = not org and is_cross_tenant_user(request)
@@ -969,7 +960,6 @@ def refresh_satellite_image(request, location_id):
 @login_required
 def floor_plan_import(request):
     """Import floor plans from MagicPlan JSON export."""
-    from imports.models import ImportJob
     from imports.forms import ImportJobForm
 
     organization = request.current_organization
@@ -1083,7 +1073,6 @@ def global_location_map_data(request):
     if not settings.global_locations_map_enabled:
         return JsonResponse({'error': 'Global locations map is disabled'}, status=403)
 
-    from core.models import Organization
 
     # Locations with coordinates across the clients this user may reach
     # (before v3.17.681 every client's, also for a technician whose client

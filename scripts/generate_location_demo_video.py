@@ -117,7 +117,7 @@ def screen_dashboard():
     img = base_screen()
     d = ImageDraw.Draw(img)
     header_text(d, 90, 'Dashboard')
-    f_label = load_font(28)
+    load_font(28)
     f_value = load_font(64, bold=True)
     f_meta = load_font(22)
     # 3-stat row

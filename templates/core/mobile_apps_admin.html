@@ -3,24 +3,7 @@
 {% block title %}{% trans "Mobile Apps" %}{% endblock %}
 
 {% block extra_css %}
-<style>
-    .platform-card { height: 100%; }
-    .platform-card .card-body h3 { margin-top: 0; font-size: 1.25rem; }
-    .platform-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
-    .platform-icon.android { color: #3ddc84; }
-    .platform-icon.ios { color: #555; }
-    [data-bs-theme="dark"] .platform-icon.ios { color: #aaa; }
-    .build-meta { font-size: 0.85rem; color: var(--bs-secondary-color); }
-    .sideload-step { margin-bottom: 0.4rem; }
-    .sideload-step code { font-size: 0.82rem; padding: 1px 5px; border-radius: 3px;
-        background: var(--bs-tertiary-bg); color: var(--bs-emphasis-color); }
-    [data-bs-theme="dark"] .sideload-step code { background: rgba(255,255,255,0.08); }
-    .status-pill { display: inline-block; padding: 2px 10px; border-radius: 999px;
-        font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-    .status-pill.available { background: var(--bs-success-bg-subtle); color: var(--bs-success-text-emphasis, var(--bs-success-text)); }
-    .status-pill.unavailable { background: var(--bs-secondary-bg-subtle); color: var(--bs-secondary-text-emphasis, var(--bs-secondary-text)); }
-    .status-pill.building { background: var(--bs-warning-bg-subtle); color: var(--bs-warning-text-emphasis, var(--bs-warning-text)); }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/core__mobile_apps_admin.css' %}">
 {% endblock %}
 
 {% block content %}

@@ -5,7 +5,7 @@ Collect-only: invoices and the billing schedule stay in Clientst0r. The
 `payments` app drives these adapters (portal checkout, autopay, webhooks,
 refunds).
 """
-from .base import BasePaymentProvider, PaymentProviderError
+from .base import BasePaymentProvider as BasePaymentProvider, PaymentProviderError as PaymentProviderError
 from .stripe import StripeProvider
 from .gocardless import GoCardlessProvider
 

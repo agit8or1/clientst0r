@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from . import connectors as C
-from .models import CableTermination, DevicePort, PortVLAN
+from .models import CableTermination
 
 # Colour-blind-safe-ish palette for VLANs without a colour of their own.
 VLAN_PALETTE = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#17becf',

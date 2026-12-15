@@ -31,7 +31,7 @@ import random
 import sys
 import time
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]

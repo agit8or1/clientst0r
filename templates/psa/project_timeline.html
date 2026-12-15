@@ -1,41 +1,9 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ item.name }} — timeline{% endblock %}
 
 {% block extra_css %}
-<style>
-    /* Phase 35.5 (v3.17.554). Bars are positioned as percentages by the view,
-       so the browser handles responsiveness and no JavaScript is needed to lay
-       the chart out — only to drag it. */
-    .gantt { position: relative; overflow-x: auto; }
-    .gantt-months {
-        position: relative; height: 22px; border-bottom: 1px solid var(--bs-border-color);
-        margin-bottom: 6px; min-width: 640px;
-    }
-    .gantt-month {
-        position: absolute; top: 0; font-size: 11px; color: var(--bs-secondary-color);
-        white-space: nowrap; padding-left: 2px; border-left: 1px solid var(--bs-border-color);
-    }
-    .gantt-row {
-        position: relative; height: 34px; min-width: 640px;
-        border-bottom: 1px solid var(--bs-border-color);
-    }
-    .gantt-bar {
-        position: absolute; top: 6px; height: 22px; border-radius: 4px;
-        background: #3b82f6; color: #fff; font-size: 11px; line-height: 22px;
-        padding: 0 8px; white-space: nowrap; overflow: hidden;
-        cursor: grab; user-select: none; min-width: 8px;
-    }
-    .gantt-bar.milestone { background: #8b5cf6; }
-    .gantt-bar.done { background: #16a34a; }
-    .gantt-bar.blocked { background: #b45309; }
-    .gantt-bar:active { cursor: grabbing; }
-    .gantt-label {
-        width: 220px; font-size: 13px; padding-right: 10px;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .gantt-grid { display: grid; grid-template-columns: 220px 1fr; align-items: center; }
-    .gantt-edges { position: absolute; inset: 0; pointer-events: none; }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/psa__project_timeline.css' %}">
 {% endblock %}
 
 {% block content %}

@@ -197,7 +197,7 @@ class AnthropicProvider(LLMProvider):
     def test_connection(self) -> Dict[str, Any]:
         try:
             # Simple test with minimal tokens
-            response = self.client.messages.create(
+            self.client.messages.create(
                 model=self.model,
                 max_tokens=10,
                 messages=[
@@ -304,7 +304,7 @@ class MiniMaxCodingProvider(LLMProvider):
     def test_connection(self) -> Dict[str, Any]:
         try:
             # Simple test with minimal tokens
-            response = self.client.messages.create(
+            self.client.messages.create(
                 model=self.model,
                 max_tokens=10,
                 messages=[

@@ -15,7 +15,6 @@ query strings. Only ids, names, sizes, revision numbers and SHA-256 digests.
 """
 from __future__ import annotations
 
-import logging
 
 from .logging_filters import get_logger
 

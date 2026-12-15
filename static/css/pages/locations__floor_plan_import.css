@@ -1,0 +1,16 @@
+/* Moved from templates/locations/floor_plan_import.html (roadmap 117.74: no inline <style> blocks). */
+    .form-control, .form-select {
+        display: block;
+        width: 100%;
+        padding: 0.375rem 0.75rem;
+        font-size: 1rem;
+        line-height: 1.5;
+        color: var(--bs-body-color);
+        background-color: var(--bs-body-bg);
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+    }
+
+    .form-check-input {
+        margin-right: 0.5rem;
+    }

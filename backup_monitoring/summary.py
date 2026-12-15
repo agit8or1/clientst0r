@@ -2,7 +2,6 @@
 from django.db.models import Q
 from django.utils import timezone
 
-from core.models import Organization
 
 from .health import BADGE, LABEL, connection_freshness, job_rows, restore_test_summary, worst
 from .models import BackupAlert, BackupAlertPolicy, BackupJob, BackupRepository, RestoreTest

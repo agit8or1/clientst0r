@@ -34,7 +34,6 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .scoping import accessible_org_ids
 
 logger = logging.getLogger('api_mobile.receipts')
 
@@ -193,7 +192,6 @@ def receipt_list_view(request):
       `{receipt, duplicate: true}`
     """
     from vehicles.models import VehicleReceipt
-    from files.models import Attachment
 
     if request.method == 'GET':
         qs = (VehicleReceipt.objects

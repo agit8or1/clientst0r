@@ -596,7 +596,6 @@ class Asset(BaseModel):
         from .models import Relationship
         if direction not in ('downstream', 'upstream'):
             raise ValueError('direction must be "downstream" or "upstream"')
-        out = []
         seen = {self.pk}
         queue = [(self.pk, 0)]
         while queue:
@@ -640,7 +639,6 @@ class Asset(BaseModel):
         Returns a dict so the caller (report / API) can show the
         breakdown, not just the total.
         """
-        from datetime import date as _d
         breakdown = {'age': 0, 'warranty': 0, 'firmware': 0}
 
         # Age component — 0 at 0% of lifespan, 50 at 100% (or beyond)

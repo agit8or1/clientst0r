@@ -24,7 +24,6 @@ break the others.
 from __future__ import annotations
 
 import email
-import imaplib
 import logging
 import re
 from email.header import decode_header

@@ -16,7 +16,6 @@ Proxmox Backup Server serving many customers): its systems/jobs start
 unmapped (or at `customer` if that pins them) and are mapped to customers in
 the UI. Isolation is customer against customer.
 """
-import json
 import secrets
 import uuid
 

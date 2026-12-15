@@ -6,7 +6,7 @@ from core.error_responses import public_error
 from core.ai_models import (
     CLAUDE_MODEL_IDS, CURRENT_CLAUDE_MODELS, PREVIOUS_CLAUDE_MODELS, is_valid_claude_model,
 )
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import render, redirect
 from audit.guard import audited_export
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -72,7 +72,6 @@ def _every_minutes(minutes):
 def security_dashboard(request):
     """Security dashboard showing overview of all security features."""
     from core.models import SnykScan
-    from django.db.models import Count, Q, Sum
 
     # Get Snyk scan statistics
     total_scans = SnykScan.objects.count()
@@ -168,8 +167,6 @@ def security_dashboard(request):
 @user_passes_test(is_superuser)
 def settings_general(request):
     """General system settings."""
-    from pathlib import Path
-    from django.conf import settings as django_settings
 
     settings = SystemSetting.get_settings()
 
@@ -487,7 +484,6 @@ def test_smtp_email(request):
     """
     from django.core.mail import send_mail
     from django.core.mail import get_connection
-    from django.core.mail.backends.smtp import EmailBackend
 
     test_email = request.POST.get('test_email', '').strip()
 
@@ -1706,7 +1702,6 @@ def test_llm_connection(request):
 def settings_snyk(request):
     """Snyk security scanning settings."""
     from .models import SnykScan
-    from django.db.models import Sum, Count, Q
 
     settings = SystemSetting.get_settings()
 
@@ -2732,8 +2727,6 @@ def cleanup_old_snyk_scans(request):
 def settings_kb_import(request):
     """Knowledge Base article import settings and management."""
     from docs.models import Document, DocumentCategory
-    from django.core.management import call_command
-    from io import StringIO
 
     # Get current statistics
     total_articles = Document.objects.count()
@@ -2843,7 +2836,6 @@ def delete_global_kb_articles(request):
 @user_passes_test(is_superuser)
 def settings_data_export(request):
     """Data export settings and options."""
-    from django.db.models import Count
     from assets.models import Asset, Contact
     from docs.models import Document
     from vault.models import Password

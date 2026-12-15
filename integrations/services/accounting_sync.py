@@ -93,7 +93,7 @@ def sync_payments(connection, provider, *, since=None, limit=500,
     Idempotent by `(accounting_provider, accounting_external_id)` on Payment —
     a re-run updates rather than duplicates.
     """
-    from psa.models import Invoice, Payment
+    from psa.models import Payment
 
     result = SyncResult()
     fetched = provider.fetch_payments(since=since, limit=limit)
@@ -201,7 +201,6 @@ def sync_invoice_state(connection, provider, *, limit=200,
     Handles what payment sync cannot see: an invoice voided or deleted in the
     accounting system. Both used to leave the local invoice untouched forever.
     """
-    from psa.models import Invoice
 
     result = SyncResult()
     from integrations.ownership import invoices_for_connection
