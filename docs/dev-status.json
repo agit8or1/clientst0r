@@ -1,7 +1,7 @@
 {
   "areas": [
     {
-      "active": 2,
+      "active": 0,
       "completed": 8,
       "counts": {
         "awaiting_verification": 1,
@@ -37,7 +37,7 @@
       "total": 11
     },
     {
-      "active": 4,
+      "active": 1,
       "completed": 6,
       "counts": {
         "awaiting_verification": 0,
@@ -73,7 +73,7 @@
       "total": 7
     },
     {
-      "active": 4,
+      "active": 2,
       "completed": 12,
       "counts": {
         "awaiting_verification": 0,
@@ -109,7 +109,7 @@
       "total": 23
     },
     {
-      "active": 7,
+      "active": 4,
       "completed": 1,
       "counts": {
         "awaiting_verification": 0,
@@ -127,7 +127,7 @@
       "total": 15
     },
     {
-      "active": 2,
+      "active": 1,
       "completed": 4,
       "counts": {
         "awaiting_verification": 0,
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 28,
-      "inactive": 13,
+      "active": 17,
+      "inactive": 24,
       "not_started": 18
     },
     "completed": 56,
@@ -585,7 +585,7 @@
       "workstream": "C"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "psa"
       ],
@@ -1080,7 +1080,7 @@
       "workstream": "C"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "documentation"
       ],
@@ -1146,7 +1146,7 @@
       "workstream": "I"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "billing"
       ],
@@ -1168,7 +1168,7 @@
       "workstream": "B"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "billing"
       ],
@@ -1179,7 +1179,7 @@
       "workstream": "B"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "billing"
       ],
@@ -1201,7 +1201,7 @@
       "workstream": "B"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "documentation"
       ],
@@ -1212,7 +1212,7 @@
       "workstream": "C"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "integrations"
       ],
@@ -1223,7 +1223,7 @@
       "workstream": "D"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "reporting"
       ],
@@ -1300,7 +1300,7 @@
       "workstream": "F"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "integrations"
       ],
@@ -1400,7 +1400,7 @@
       "workstream": "H"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "psa"
       ],
@@ -1566,7 +1566,7 @@
       "workstream": "E"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "integrations"
       ],
@@ -1703,7 +1703,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.898",
+      "last_activity_version": "3.17.905",
       "number": "118",
       "title": "Threat & Exposure Assessment",
       "workstream": "F"
@@ -1715,7 +1715,7 @@
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.904",
+      "last_activity_version": "3.17.905",
       "number": "119",
       "title": "Threat intelligence, vulnerability management and customer impact",
       "workstream": "F"
@@ -1726,13 +1726,13 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.902",
+      "last_activity_version": "3.17.905",
       "number": "151",
       "title": "Vault security hardening and host-proof encryption",
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.904",
+  "reference_version": "3.17.905",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

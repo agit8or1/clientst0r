@@ -24460,7 +24460,7 @@
     "vault/policy.py",
     "accounts/permission_registry.py"
    ],
-   "implementation_note": "complete v3.17.902 (WP-03), reclassified 2026-12-15 from the code: the state models, DB generations, counters and policy_state queries now have product callers (vault/policy.py decide(), vault/detection.py, vault/lockdown.py) and vault_security_view/admin are checked by the incident, lockdown, classification, key rotation, audit integrity, security key and dashboard pages (permission registry marks them enforced v3.17.NEXT). vault_export remains an unimplemented permission until an export exists.",
+   "implementation_note": "complete v3.17.902 (WP-03), reclassified 2026-12-15 from the code: the state models, DB generations, counters and policy_state queries now have product callers (vault/policy.py decide(), vault/detection.py, vault/lockdown.py) and vault_security_view/admin are checked by the incident, lockdown, classification, key rotation, audit integrity, security key and dashboard pages (permission registry marks them enforced v3.17.905). vault_export remains an unimplemented permission until an export exists.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "MySQL concurrency not run here (151.23).",
@@ -24943,7 +24943,7 @@
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "The backup is referenced, not restored into a temporary database to test it; the finalize step that turns off legacy reads is not built; not run on MySQL.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
    "test_evidence": [
     "vault/tests_migration_tools.py::NothingWithoutStartTests",
@@ -24979,7 +24979,7 @@
     "vault/urls.py",
     "core/navigation.py"
    ],
-   "implementation_note": "partial v3.17.NEXT — read-only Vault Security page with counts and states only: key store mode, recovery kit, envelope writes, encryption-format mix, classifications, approvals/grants/checkouts, incidents, detection rule modes, lockdowns, recovery code, MFA coverage, hardware keys, audit chain, rotation jobs; unknown sections shown as unknown; customer-scoped viewers limited to their customers; aggregate queries only. The 0-100 score with deductions, password health metrics, filters and drill-down are not built.",
+   "implementation_note": "partial v3.17.905 — read-only Vault Security page with counts and states only: key store mode, recovery kit, envelope writes, encryption-format mix, classifications, approvals/grants/checkouts, incidents, detection rule modes, lockdowns, recovery code, MFA coverage, hardware keys, audit chain, rotation jobs; unknown sections shown as unknown; customer-scoped viewers limited to their customers; aggregate queries only. The 0-100 score with deductions, password health metrics, filters and drill-down are not built.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Score with deductions, password health (weak/reused/expired/stale), filters, drill-down and the Customer 360 / Administration / customer report links remain; light/dark and phone-width screenshots (151.23) not taken.",
@@ -25010,7 +25010,7 @@
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Not run on MySQL; depends on the 151.18 tooling, whose backup restore test and finalize step are pending.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
    "test_evidence": [
     "vault/tests_migration_tools.py::SecretFieldsV3Tests",
@@ -25029,7 +25029,7 @@
     "vault/security_summary.py",
     "vault/urls.py"
    ],
-   "implementation_note": "partial v3.17.NEXT — read-only guided setup: twelve ordered steps with state from the database, links to the existing pages and console commands, Standard/Enhanced/Maximum/custom comparison with compatibility warnings; GET only, no key operation, no saved setting. Applying a profile, custom-mode saving, the recorded recovery-verification gate (needs 151.16/151.18) and the security validation run are not built.",
+   "implementation_note": "partial v3.17.905 — read-only guided setup: twelve ordered steps with state from the database, links to the existing pages and console commands, Standard/Enhanced/Maximum/custom comparison with compatibility warnings; GET only, no key operation, no saved setting. Applying a profile, custom-mode saving, the recorded recovery-verification gate (needs 151.16/151.18) and the security validation run are not built.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Profiles do not apply settings; host-proof and envelope-write steps wait for 151.16/151.18 and their recovery-verification gate; no validation run step.",
@@ -25065,7 +25065,7 @@
     "docs/vault_security/ROOT_KEY.md",
     "docs/vault_security/LOCKDOWN.md"
    ],
-   "implementation_note": "partial v3.17.NEXT — administrator guide for the shipped controls (permissions, dashboard, setup guide, classifications, approvals, detection, lockdown, hardware keys, audit chain, rotation, AI boundary), lockdown / recovery-kit / key-rotation runbooks, upgrade notes and limitations; linked from the vault guide, docs index and upgrade guide; in-app Help section and search entry. Host-proof, metadata and migration docs depend on 151.16-151.19.",
+   "implementation_note": "partial v3.17.905 — administrator guide for the shipped controls (permissions, dashboard, setup guide, classifications, approvals, detection, lockdown, hardware keys, audit chain, rotation, AI boundary), lockdown / recovery-kit / key-rotation runbooks, upgrade notes and limitations; linked from the vault guide, docs index and upgrade guide; in-app Help section and search entry. Host-proof, metadata and migration docs depend on 151.16-151.19.",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "Docs for 151.16-151.19, test results (151.23), README/SECURITY.md/extension API updates and the in-app Docs registration with an annotated figure remain.",
@@ -25296,7 +25296,7 @@
     "threat_exposure/views_ti.py",
     "templates/threat_exposure/ti/threat.html"
    ],
-   "implementation_note": "substantial — KEV, NVD API 2.0 (backfill + 120-day incremental windows, apiKey header, documented pacing), EPSS (daily file, known threats only), Vulnrichment (CISA ADP) and CVE List (delta log queue) fetchers registered with the 119.4 SDK and ingesting through intel.store.ingest; ti_feeds_vuln runner (run now, due, continuation); custom mirror sources, run now, trust/priority/category settings and the NVD notice on the source pages. No CVE List baseline import. SSVC automatable / technical impact and CWE ids stored as signals and merged onto Threat (v3.17.NEXT), shown with the NVD notice on the threat page.",
+   "implementation_note": "substantial — KEV, NVD API 2.0 (backfill + 120-day incremental windows, apiKey header, documented pacing), EPSS (daily file, known threats only), Vulnrichment (CISA ADP) and CVE List (delta log queue) fetchers registered with the 119.4 SDK and ingesting through intel.store.ingest; ti_feeds_vuln runner (run now, due, continuation); custom mirror sources, run now, trust/priority/category settings and the NVD notice on the source pages. No CVE List baseline import. SSVC automatable / technical impact and CWE ids stored as signals and merged onto Threat (v3.17.905), shown with the NVD notice on the threat page.",
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Fixture tested only (no live verification of any feed); no CVE List baseline archive import; not verified by hand in a browser.",
@@ -25331,7 +25331,7 @@
     "threat_exposure/sources/runner.py",
     "threat_exposure/views_sources.py"
    ],
-   "implementation_note": "substantial — OSV (bulk zip + incremental), GHSA REST, MSRC CSAF + CVRF supersedence, generic CSAF/VEX (Red Hat, Siemens, custom), CERT-EU / CISA / FortiGuard RSS (metadata), CERT/CC notes, endoflife.date lifecycle into the catalog without overwriting administrator dates; defensive parsing (defusedxml, JSON caps). CSAF checksum verification (ROLIE hash links, .sha256 / .sha512; mismatch rejects) and vendor prioritisation by customer inventory added v3.17.NEXT. Not done: OpenPGP signatures (no OpenPGP library; owner decision), per-record OSV licence, more built-in vendor PSIRT definitions.",
+   "implementation_note": "substantial — OSV (bulk zip + incremental), GHSA REST, MSRC CSAF + CVRF supersedence, generic CSAF/VEX (Red Hat, Siemens, custom), CERT-EU / CISA / FortiGuard RSS (metadata), CERT/CC notes, endoflife.date lifecycle into the catalog without overwriting administrator dates; defensive parsing (defusedxml, JSON caps). CSAF checksum verification (ROLIE hash links, .sha256 / .sha512; mismatch rejects) and vendor prioritisation by customer inventory added v3.17.905. Not done: OpenPGP signatures (no OpenPGP library; owner decision), per-record OSV licence, more built-in vendor PSIRT definitions.",
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Fixture tests only (no feed live tested); OpenPGP signature checks need an owner decision on a new dependency.",
@@ -25362,7 +25362,7 @@
     "threat_exposure/intel/sanitize.py",
     "threat_exposure/sources/builtin.py"
    ],
-   "implementation_note": "substantial — RSS 2.0 / RSS 1.0 / Atom news ingestion (defusedxml, ETag / Last-Modified, feed ttl honoured, item and size caps) into NewsItem as metadata only (headline, feed excerpt as sanitized text of at most 500 characters, dates, link without tracking parameters, categories); an allowlist HTML sanitizer (no scripts, styles, frames or images, http(s) links only); dedup per (source, guid) with update on change; story clustering by CVE, canonical link and headline similarity; CVE linking to existing threats (late linking through the material-change hook); deterministic threat categories; corroborated non-CVE news clusters and TAXII 2.1 / STIX 2.1 campaigns, intrusion sets, threat actors, malware families, reports and named indicators as TI- threats through the 119.9 store (kind, industries and regions from targets relationships, name merge); TAXII paging with added_after and next cursor, page and object caps, TLP AMBER / RED skipped; 14 built-in news sources (disabled) plus custom news_rss and taxii fetchers. Custom news (RSS / Atom) and TAXII sources offered by the 119.6 add-source form (v3.17.NEXT); the newsfeed page is 119.13. Not built: cross-page STIX relationships.",
+   "implementation_note": "substantial — RSS 2.0 / RSS 1.0 / Atom news ingestion (defusedxml, ETag / Last-Modified, feed ttl honoured, item and size caps) into NewsItem as metadata only (headline, feed excerpt as sanitized text of at most 500 characters, dates, link without tracking parameters, categories); an allowlist HTML sanitizer (no scripts, styles, frames or images, http(s) links only); dedup per (source, guid) with update on change; story clustering by CVE, canonical link and headline similarity; CVE linking to existing threats (late linking through the material-change hook); deterministic threat categories; corroborated non-CVE news clusters and TAXII 2.1 / STIX 2.1 campaigns, intrusion sets, threat actors, malware families, reports and named indicators as TI- threats through the 119.9 store (kind, industries and regions from targets relationships, name merge); TAXII paging with added_after and next cursor, page and object caps, TLP AMBER / RED skipped; 14 built-in news sources (disabled) plus custom news_rss and taxii fetchers. Custom news (RSS / Atom) and TAXII sources offered by the 119.6 add-source form (v3.17.905); the newsfeed page is 119.13. Not built: cross-page STIX relationships.",
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Fixture tests only, no feed live tested; STIX relationships are resolved within one page only; non-CVE correlation with customers is 119.10.",
@@ -25694,11 +25694,11 @@
     "threat_exposure/urls_connectors.py",
     "threat_exposure/views_connectors.py"
    ],
-   "implementation_note": "substantial — CSV / XLSX / JSON / XML readers with byte, record, column and cell caps (CSV and XLSX through imports.services.tabular; XLSX without macros or external links, cached values only; defusedxml with DTDs and entities refused; JSON depth limit); encrypted staging; mapping wizard with sample data, suggestions from column names, a fixed list of 20 transforms (no code, no user regex), explicit customer mapping (fixed customer or value-by-value, never guessed, limited to the user's customers), unique-match asset linking, validation, in-file and same-file duplicate detection, dry run with catalog match counts, commit, results, row errors with a formula-safe audited CSV, reusable templates (built-in spec example), import sources with enable / disable, history scoped by customer; audited. v3.17.NEXT: the commit writes through the merged 119.5 writer (the real-writer test runs, no skip); the upload chooses the target (inventory, advisories, news, non-CVE threats, scanner findings) with per-target fields, suggestions, validation, dry run and commit through the 119.22 adapter SDK (install-wide targets only for administrators holding the permission for every customer). Scheduled pickup is 119.21.",
+   "implementation_note": "substantial — CSV / XLSX / JSON / XML readers with byte, record, column and cell caps (CSV and XLSX through imports.services.tabular; XLSX without macros or external links, cached values only; defusedxml with DTDs and entities refused; JSON depth limit); encrypted staging; mapping wizard with sample data, suggestions from column names, a fixed list of 20 transforms (no code, no user regex), explicit customer mapping (fixed customer or value-by-value, never guessed, limited to the user's customers), unique-match asset linking, validation, in-file and same-file duplicate detection, dry run with catalog match counts, commit, results, row errors with a formula-safe audited CSV, reusable templates (built-in spec example), import sources with enable / disable, history scoped by customer; audited. v3.17.905: the commit writes through the merged 119.5 writer (the real-writer test runs, no skip); the upload chooses the target (inventory, advisories, news, non-CVE threats, scanner findings) with per-target fields, suggestions, validation, dry run and commit through the 119.22 adapter SDK (install-wide targets only for administrators holding the permission for every customer). Scheduled pickup is 119.21.",
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Not verified by hand in a browser.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_page_budgets.py::ThreatImportBudgetTests",
@@ -25729,11 +25729,11 @@
     "threat_exposure/urls_connectors_rest.py",
     "threat_exposure/views_connectors_rest.py"
    ],
-   "implementation_note": "substantial — REST pull connectors (endpoint, write-only encrypted credential in headers, static parameters with credential names refused, page / offset / cursor / next-link pagination, fixed JSON path syntax, max pages / records, every hop on the allowed host through threat_exposure.http and the 119.4 safe client, POST connection test rate-limited and audited); scheduled synchronization (ti_connectors runner, backoff, run requests, rate-limit hold, claim); signed webhook receivers (hashed URL token, encrypted secret shown once, HMAC-SHA256 over timestamp and body with constant-time compare, required timestamp, replay window via api_access.webhook_guard, size cap, events.ingest_limits rate limit after authentication, ImportRun audit trail and refusal counters, no payload logged); delivery to the technology inventory with explicit customer rules and same-customer asset matching. v3.17.NEXT: records map through the 119.20 engine (mapping.map_record: fixed JSON paths plus the fixed transforms) and deliver through the 119.22 adapter SDK: inventory through the real 119.5 writer, advisory / news / threat targets into the advisory store, news store and non-CVE threat records under the connector's own intelligence source (MSP-wide connectors only). Existing SIEM and security vendor webhooks as connector sources and RSS / Atom as a connector kind are not built.",
+   "implementation_note": "substantial — REST pull connectors (endpoint, write-only encrypted credential in headers, static parameters with credential names refused, page / offset / cursor / next-link pagination, fixed JSON path syntax, max pages / records, every hop on the allowed host through threat_exposure.http and the 119.4 safe client, POST connection test rate-limited and audited); scheduled synchronization (ti_connectors runner, backoff, run requests, rate-limit hold, claim); signed webhook receivers (hashed URL token, encrypted secret shown once, HMAC-SHA256 over timestamp and body with constant-time compare, required timestamp, replay window via api_access.webhook_guard, size cap, events.ingest_limits rate limit after authentication, ImportRun audit trail and refusal counters, no payload logged); delivery to the technology inventory with explicit customer rules and same-customer asset matching. v3.17.905: records map through the 119.20 engine (mapping.map_record: fixed JSON paths plus the fixed transforms) and deliver through the 119.22 adapter SDK: inventory through the real 119.5 writer, advisory / news / threat targets into the advisory store, news store and non-CVE threat records under the connector's own intelligence source (MSP-wide connectors only). Existing SIEM and security vendor webhooks as connector sources and RSS / Atom as a connector kind are not built.",
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Existing SIEM and security vendor webhooks as sources and RSS / Atom as a connector kind not built; not verified by hand; nothing live tested.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_page_budgets.py::ThreatConnectorsRestBudgetTests",
@@ -25764,11 +25764,11 @@
     "docs/threat_intel/INGESTION_API.md",
     "docs/threat_intel/examples/ingest_client.py"
    ],
-   "implementation_note": "complete v3.17.NEXT — /api/threat-intel/v1/ (GET schema; POST observations, advisories, news, threats) to enabled \"Ingestion API\" sources; API keys limited to the threat_intel resource with write (unrestricted keys refused) plus every API key rule; Manage integration adapters at each target customer (every customer for install-wide targets), key reach enforced per record; strict schema; required Idempotency-Key (IngestionRequest, replay / 409, 7-day pruning in ti_connectors); 1 MB / 500 records; per-key throttle ti_ingest and the shared per-source ingest limit; ImportRun + row errors + audit per call. Adapter SDK connectors/sdk.py (Adapter base, canonical validation, deliver) used by file, REST, webhook, API and scanner imports. Docs with example payloads exercised by the tests.",
+   "implementation_note": "complete v3.17.905 — /api/threat-intel/v1/ (GET schema; POST observations, advisories, news, threats) to enabled \"Ingestion API\" sources; API keys limited to the threat_intel resource with write (unrestricted keys refused) plus every API key rule; Manage integration adapters at each target customer (every customer for install-wide targets), key reach enforced per record; strict schema; required Idempotency-Key (IngestionRequest, replay / 409, 7-day pruning in ti_connectors); 1 MB / 500 records; per-key throttle ti_ingest and the shared per-source ingest limit; ImportRun + row errors + audit per call. Adapter SDK connectors/sdk.py (Adapter base, canonical validation, deliver) used by file, REST, webhook, API and scanner imports. Docs with example payloads exercised by the tests.",
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Not verified by hand against a live third-party sender.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ingest.py::IngestApiTests",
@@ -25789,11 +25789,11 @@
     "threat_exposure/migrations/0019_ti_ingest_api.py",
     "templates/threat_exposure/connectors/findings.html"
    ],
-   "implementation_note": "partial v3.17.NEXT — file import: Nessus v2 and Greenbone XML readers, CSV templates (Nessus / Tenable, Qualys, Rapid7), ScannerFinding per customer and source with no-longer-reported lifecycle, scanner OS into the inventory via the 119.5 writer, findings page. Not built: findings as 119.10 correlation evidence; native scanner APIs (blocked 2026-12-15: need vendor credentials).",
+   "implementation_note": "partial v3.17.905 — file import: Nessus v2 and Greenbone XML readers, CSV templates (Nessus / Tenable, Qualys, Rapid7), ScannerFinding per customer and source with no-longer-reported lifecycle, scanner OS into the inventory via the 119.5 writer, findings page. Not built: findings as 119.10 correlation evidence; native scanner APIs (blocked 2026-12-15: need vendor credentials).",
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Findings do not feed correlation yet; native APIs blocked on vendor credentials; formats tested with synthetic files only (no real export); not verified by hand.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ingest.py::ScannerParserTests",
@@ -25866,7 +25866,7 @@
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Product mapping and category suggestions, executive summaries, weekly briefings and related advisories not built; not verified against a live AI provider or by hand in a browser.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ops.py::AIAssistTests"
@@ -25920,7 +25920,7 @@
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Cached dashboard results and configurable concurrency not built; health page not reviewed by hand in a browser; scale measured at 3000 items on the test database only.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ops.py::RetentionTests",
@@ -25944,7 +25944,7 @@
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "No screenshots and no browser-based UI verification (2026-12-15: no browser in the build environment); administrator, API and integration setup guides and the README highlight not written; fixture testing only, no live integration.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ops.py::MixedVendorAcceptanceTests"

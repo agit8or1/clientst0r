@@ -5,6 +5,32 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.905] - 2026-12-15
+
+Threat intelligence ingestion, operations and enrichment (Phase 119), the remaining Threat & Exposure gaps (Phase 118), and vault migration tooling with the Vault Security dashboard (Phase 151). Everything new is off until an administrator turns it on; no stored secret is migrated unless an administrator starts the migration.
+
+### Added
+- **Threat intelligence ingestion API (119.22).** `/api/threat-intel/v1/` accepts advisories, news, threats and observations from your own tools. It takes API keys limited to the new *threat_intel* resource with write access, checks each customer's permission, validates strictly, requires an `Idempotency-Key`, enforces size, record and rate limits, and audits every call. An adapter SDK (`threat_exposure/connectors/sdk.py`) is shared by file imports, connectors, the API and scanner imports. Guide: `docs/threat_intel/INGESTION_API.md`.
+- **Import builder and connectors (119.20, 119.21).** Advisory, news, threat and scanner targets, committed through the inventory writer.
+- **Vulnerability scanner file imports (119.23, partial).** Nessus v2, Greenbone/OpenVAS XML and CSV templates for common scanners, with a per-customer Scanner findings page. Native scanner APIs need vendor credentials and remain planned.
+- **Intelligence Health and retention (119.29).** Source, backlog and task health built from stored data only (stale or failing sources are never shown as current), and a retention job with configurable periods and a dry run.
+- **OPTIONAL AI threat intelligence assists (119.27, partial).** Five draft assists per threat and customer, behind `psa_ai_enabled` and the AI switches; drafts only and audited.
+- **Demo data and acceptance test (119.30, partial).** `manage.py seed_threat_intel_demo` creates seven invented mixed-source customers; an end-to-end acceptance test runs over the same data. The Threat & Exposure guide gains a Threat Intelligence chapter.
+- **Feed detail (119.6–119.8).** SSVC automatable and technical impact and CWE ids are stored and shown; CSAF documents are checked against the provider's published checksum; vendor sources for products your customers use run first; custom RSS/Atom and TAXII sources can be added.
+- **Inventory enrichment (119.24, 119.25, partial).** Endpoint protection and backup products, and firewalls and network devices reported by an RMM, become inventory observations from data already synchronized. Native vendor APIs remain planned.
+- **Threat & Exposure (118.5, 118.21, 118.25, 118.28).** Risk exceptions can be linked to an external service; the protection of the servers behind a service pre-fills its endpoint protection safeguard without overwriting a person's answer; the what-if planner records dependencies between remediations and orders prerequisites first; README highlight.
+- **Vault migration tooling (151.18, partial).** Vault → Vault Migration and `manage.py vault_migrate`: preflight (root key, verified recovery kit, recent backup reference, readability scan), a mandatory dry run that writes nothing, then batched migration to the root-key envelope format with read-back verification, pause, resume, cancel, verify and a rollback that never loses data. Every step needs a vault security administrator, a recent password confirmation and a typed confirmation, and is audited. Remaining: a restore test of the backup and the finalize step that turns off legacy reads.
+- **Integration credentials under the root key (151.21).** Integration secret fields can be stored under a key derived from the root key. New values use it only after the switch is turned on through the migration tooling; a missing root key fails closed and never blanks or re-encrypts a value. `check_secrets_storage` and `rotate_encryption_key` understand the new format.
+- **Vault Security dashboard, setup guide and administrator guide (151.20, 151.22, 151.24, partial).** Counts and states only (key store, recovery kit, encryption formats, classifications, approvals, incidents, lockdowns, MFA, hardware keys, audit chain, rotation jobs); unknown is never shown as fine; customer-scoped viewers see only their customers.
+
+### Changed
+- The requirement checklist for threat intelligence (119.1) is deduplicated and complete.
+
+### Not yet verified
+- None of the new pages has been reviewed by hand in a browser; tests use fixture data only.
+- The ingestion API has not been exercised by a real third-party sender; scanner imports were tested with synthetic files.
+- The vault migration has not been run against a production-sized vault. Run the dry run first and keep a backup.
+
 ## [3.17.904] - 2026-12-15
 
 Threat intelligence, Phase 119: customer impact, scoring, reassessment, the Threat Intelligence area, workflows and reports. Everything here is off until an administrator turns on threat intelligence and the individual switches in Threat & Exposure settings.
