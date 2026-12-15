@@ -862,6 +862,26 @@ organisational recovery off) require a recorded `VaultRecoveryVerification` firs
   refused otherwise, with a list;
 - host-proof migration is never server-side (§3.3); the tool only reports candidates.
 
+**Implementation notes (WP-18 / WP-05c, 2026-12-15).** (1) `vault/migration_tools.py` + `manage.py vault_migrate
+status|preflight|dry-run|writes-on|run|run-jobs|pause|resume|cancel|verify|rollback` + Vault -> Vault Migration. Every
+step is recorded as a `VaultMigrationRun` (counts, record uuids / row keys and error classes only) and audited
+(`require_security_audit`, fail closed). (2) Preconditions: `run` and `writes-on` need a passing preflight from the last
+24 h (key store ready and recorded, kit current, a backup file — the newest `clientst0r_backup_*` archive or
+`--backup FILE` — or a successful off-host backup from the last 24 h, nothing unreadable) and a passing dry run after
+it. The backup is referenced (path, size, time, SHA-256), not yet restored into a temporary database. (3) The dry run is
+the engine's dry-run jobs (`legacy_to_v3` and `fields_to_v3`), run by the scheduler or `run-jobs`; it writes only job
+rows. (4) `run` switches `envelope_writes` / `field_writes` on and starts one `legacy_to_v3` job per customer / Personal
+vault owner and one `fields_to_v3` job per integration secret column. `fields_to_v3` reads raw column values, keeps its
+cursor in `cursor_key` (UUID-keyed tables), and applies with a conditional `UPDATE … WHERE column = old value` + read-
+back; an edit in between is a conflict, retried in the next batch or pass. (5) Rollback is refused while migration jobs
+are unfinished; it switches both write switches off, restores the kept legacy copy of every v3 entry whose current
+plaintext equals that copy (conditional update + read-back), lists the rest (changed or created since; they stay
+readable on v3), and re-seals `enc3$` values to `enc2$`. (6) `finalize` (disabling legacy reads) is not built.
+(7) `enc3$` values: `enc3$<kid>$base64(0x03 | nonce | AES-256-GCM ct+tag)`, key HKDF-SHA256(root key, info
+`cs0r-field-secrets-v3`), AAD `cs0r-enc3|<kid>|<column AAD>`; a missing root key raises `FieldKeyUnavailable` (the
+transparent field keeps the ciphertext, never blanks or re-seals it). `vault.Password.license_key` is excluded (its
+envelope-v3 value sits inside the `enc2$` column layer).
+
 Recovery kits: root key kit (§2.2), user host-proof kits (§3.4), organisational recovery shares (§3.4). The
 documentation explains capabilities and limits before enrolment.
 

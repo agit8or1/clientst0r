@@ -997,7 +997,8 @@ SECTIONS = (
             gate=_view_check(_check_access_rules)),
         Tab(_('Vault Classifications'), 'vault:classification_policy', 'fa-layer-group',
             gate=_view_check(_check_vault_classifications), also=('vault:password_classification',)),
-        Tab(_('Vault Key Rotation'), 'vault:key_rotation', 'fa-rotate', gate=_view_check(_check_vault_key_rotation)),
+        Tab(_('Vault Key Rotation'), 'vault:key_rotation', 'fa-rotate', gate=_view_check(_check_vault_key_rotation),
+            also=('vault:migration',)),
     )),
     Section('vault_personal', 'vault', _('My Vault'), tabs=(
         Tab(_('My Vault'), 'vault:personal_vault_list', 'fa-sticky-note'),

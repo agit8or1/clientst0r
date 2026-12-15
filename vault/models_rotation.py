@@ -19,6 +19,7 @@ JOB_KINDS = [
     ('customer_kek', 'Customer key rotation: re-wrap record keys'),
     ('credential_dek', 'Credential key rotation: re-encrypt fields'),
     ('legacy_to_v3', 'Legacy format to envelope v3'),
+    ('fields_to_v3', 'Integration secrets to the root-derived key'),
 ]
 
 JOB_STATUSES = [
@@ -28,6 +29,7 @@ JOB_STATUSES = [
     ('verifying', 'Verifying'),
     ('complete', 'Complete'),
     ('failed', 'Failed'),
+    ('cancelled', 'Cancelled'),
 ]
 
 ACTIVE_STATUSES = ('pending', 'running', 'paused', 'verifying')
@@ -42,6 +44,8 @@ class VaultKeyRotationJob(models.Model):
                                    related_name='+', help_text='Personal vault scope (customer key and migration '
                                                                'jobs of one user).')
     record_uuid = models.UUIDField(null=True, blank=True)
+    target = models.CharField(max_length=100, blank=True,
+                              help_text='Column a fields_to_v3 job converts ("app.Model.field"), label only.')
     dry_run = models.BooleanField(default=False)
     old_kid = models.CharField(max_length=64, blank=True, help_text='Key ids being replaced (labels only).')
     new_kid = models.CharField(max_length=32, blank=True, help_text='Key id written by this job (label only).')
@@ -53,6 +57,8 @@ class VaultKeyRotationJob(models.Model):
     failed_count = models.PositiveIntegerField(default=0)
     conflicts = models.PositiveIntegerField(default=0, help_text='Items changed by someone else mid-batch; retried.')
     cursor = models.BigIntegerField(default=0, help_text='Highest row id handled in the current pass.')
+    cursor_key = models.CharField(max_length=64, blank=True,
+                                  help_text='Last primary key handled (fields_to_v3 jobs; any key type).')
     passes = models.PositiveSmallIntegerField(default=1)
     batches = models.PositiveIntegerField(default=0)
     lock_ms_total = models.PositiveIntegerField(default=0, help_text='Time spent inside write transactions.')
@@ -107,6 +113,8 @@ class VaultKeyRotationJob(models.Model):
             return f'personal vault of {self.owner_user.username}' if self.owner_user else 'personal vault'
         if self.record_uuid:
             return f'entry {self.record_uuid}'
+        if self.target:
+            return f'column {self.target}'
         return 'install-wide'
 
 
@@ -132,3 +140,42 @@ class VaultLegacyCiphertext(models.Model):
 
     def __str__(self):
         return f'legacy {self.model_label} {self.record_uuid} {self.purpose}'
+
+
+MIGRATION_STAGES = [
+    ('preflight', 'Preflight'),
+    ('dry_run', 'Dry run'),
+    ('run', 'Migration started'),
+    ('verify', 'Verification'),
+    ('rollback', 'Rollback'),
+    ('writes', 'Write switch'),
+]
+
+
+class VaultMigrationRun(models.Model):
+    """One step of the legacy-to-envelope migration (roadmap 151.18,
+    ``vault.migration_tools``): a preflight, a dry run, the start of the
+    migration, a verification, a rollback or a write-switch change, by whom and
+    with what result. ``report`` holds counts, record uuids / row keys and error
+    classes only; ``backup`` describes the backup the operator relied on (file
+    name, size, time, SHA-256), never its content."""
+    stage = models.CharField(max_length=12, choices=MIGRATION_STAGES)
+    ok = models.BooleanField(null=True, help_text='None while the jobs of a dry run or migration still run.')
+    at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                           related_name='+')
+    by_label = models.CharField(max_length=150, blank=True)
+    backup = models.JSONField(default=dict, blank=True)
+    report = models.JSONField(default=dict, blank=True)
+    job_ids = models.JSONField(default=list, blank=True)
+    detail = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        db_table = 'vault_migration_runs'
+        ordering = ['-at', '-id']
+        indexes = [models.Index(fields=['stage', '-at'], name='vault_migrun_stage_at')]
+
+    def __str__(self):
+        state = 'running' if self.ok is None else ('ok' if self.ok else 'failed')
+        return f'{self.get_stage_display()} #{self.pk} ({state})'

@@ -55,9 +55,12 @@ class VaultRecoveryVerification(models.Model):
 
 class VaultCryptoState(models.Model):
     """Single row. ``envelope_writes`` stays False until the migration tooling
-    (WP-18) switches it on after preflight, a verified kit and a dry run."""
+    (WP-18) switches it on after preflight, a verified kit and a dry run;
+    ``field_writes`` likewise for integration secrets (151.21)."""
     install_id = models.CharField(max_length=36, blank=True)
     envelope_writes = models.BooleanField(default=False)
+    field_writes = models.BooleanField(default=False, help_text='Integration and service secrets are written '
+                                                                'with the root-derived key (enc3$, 151.21).')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

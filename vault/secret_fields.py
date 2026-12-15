@@ -73,8 +73,21 @@ class SecretFieldError(Exception):
 # Envelope primitives
 # ---------------------------------------------------------------------------
 
+V3_ENVELOPE_PREFIX = 'enc3$'   # root-derived key (151.21, vault.secret_fields_v3)
+
+
 def is_sealed(value) -> bool:
+    """An encrypted envelope of either format: ``enc2$`` (APP_MASTER_KEY) or
+    ``enc3$`` (root-derived key, 151.21). Never re-sealed, never plaintext."""
+    return isinstance(value, str) and (value.startswith(ENVELOPE_PREFIX) or value.startswith(V3_ENVELOPE_PREFIX))
+
+
+def is_sealed_v2(value) -> bool:
     return isinstance(value, str) and value.startswith(ENVELOPE_PREFIX)
+
+
+def is_sealed_v3(value) -> bool:
+    return isinstance(value, str) and value.startswith(V3_ENVELOPE_PREFIX)
 
 
 def _aad_bytes(aad) -> bytes:
@@ -99,13 +112,28 @@ def seal(plaintext: str, aad: str) -> str:
     return ENVELOPE_PREFIX + base64.b64encode(blob).decode('ascii')
 
 
+def seal_current(plaintext: str, aad: str) -> str:
+    """Seal in the format writes use now: ``enc3$`` under the root-derived key
+    while ``VaultCryptoState.field_writes`` is on (151.21), ``enc2$`` otherwise.
+    Model fields write through this; ``seal`` stays ``enc2$`` for migrations
+    and values that are not model columns."""
+    from . import secret_fields_v3 as v3
+    if v3.use_for(aad):
+        return v3.seal(plaintext, aad)
+    return seal(plaintext, aad)
+
+
 def unseal(value: str, aad: str) -> str:
-    """Decrypt an envelope. Tries the current key, then APP_MASTER_KEY_PREVIOUS."""
+    """Decrypt an envelope. ``enc3$`` opens with the root key it names (no
+    fallback); ``enc2$`` tries the current key, then APP_MASTER_KEY_PREVIOUS."""
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     from .encryption import get_decryption_keys
     from .encryption_v2 import derive_key
 
-    if not is_sealed(value):
+    if is_sealed_v3(value):
+        from . import secret_fields_v3 as v3
+        return v3.unseal(value, aad)
+    if not is_sealed_v2(value):
         raise SecretFieldError('Value is not an encrypted envelope')
     try:
         blob = base64.b64decode(value[len(ENVELOPE_PREFIX):], validate=True)
@@ -290,8 +318,10 @@ class _AADMixin:
             kwargs['bind_row'] = True
         return name, path, args, kwargs
 
-    def seal(self, plaintext):
-        return seal(plaintext, self.aad)
+    def seal(self, plaintext, aad=None):
+        """Seal for this column (``aad`` overrides, e.g. ``row_aad(pk)``) in the
+        current write format (``seal_current``)."""
+        return seal_current(plaintext, aad or self.aad)
 
     def unseal(self, value):
         return unseal(value, self.aad)
@@ -327,7 +357,7 @@ class EncryptedTextField(_AADMixin, models.TextField):
         value = super().get_prep_value(value)
         if value is None or value == '' or is_sealed(value):
             return value
-        return seal(value, self.aad)
+        return seal_current(value, self.aad)
 
     def value_to_string(self, obj):
         # dumpdata / serializers export ciphertext, never the secret.
@@ -380,7 +410,7 @@ class EncryptedJSONField(EncryptedTextField):
             return value
         # Not super(): TextField.get_prep_value runs to_python, which would
         # turn the JSON text back into a dict before sealing.
-        return seal(value, self.aad)
+        return seal_current(value, self.aad)
 
     def formfield(self, **kwargs):
         # JSON is edited through a purpose-built form field on the owning

@@ -281,7 +281,7 @@ class ConnectionKey(models.Model):
         return self._meta.get_field('private_key').row_aad(self.pk)
 
     def set_private_pem(self, pem: str):
-        self.private_key = seal(pem, self._aad()) if pem else ''
+        self.private_key = self._meta.get_field('private_key').seal(pem, self._aad()) if pem else ''
 
     def private_pem(self) -> str:
         return unseal(self.private_key, self._aad()) if self.private_key else ''
@@ -662,8 +662,8 @@ class _SealedRowMixin:
     row (the uuid primary key exists before the value is sealed)."""
 
     def _set_sealed(self, name, value):
-        aad = self._meta.get_field(name).row_aad(self.pk)
-        setattr(self, name, seal(value, aad) if value else '')
+        field = self._meta.get_field(name)
+        setattr(self, name, field.seal(value, field.row_aad(self.pk)) if value else '')
 
     def _get_sealed(self, name) -> str:
         v = getattr(self, name)
