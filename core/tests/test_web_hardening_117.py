@@ -102,8 +102,46 @@ class ForwardedProtoTests(SimpleTestCase):
         # gunicorn's unix socket: no peer address, a local process
         self.assertEqual(self._run(_request('', HTTP_X_FORWARDED_PROTO='https')), 'https')
 
+    def test_strict_when_the_setting_is_missing(self):
+        # 117.70: the middleware's own fallback is strict too (the shipped settings
+        # default is pinned by ProductionSettingsTests).
+        from django.conf import settings as live
+        with override_settings():
+            del live.STRICT_PROXY_HEADERS
+            self.assertIsNone(self._run(_request('192.0.2.50', HTTP_X_FORWARDED_PROTO='https')))
+
+    @override_settings(STRICT_PROXY_HEADERS=True)
+    def test_strict_mode_keeps_headers_from_local_and_listed_proxies(self):
+        # Local reverse proxy over IPv6 loopback, and a proxy listed in
+        # TRUSTED_PROXY_CIDRS or in Settings > trusted proxies.
+        with override_settings(TRUSTED_PROXY_CIDRS=['127.0.0.1/32', '::1/128', '192.0.2.10/32']):
+            self.assertEqual(self._run(_request('::1', HTTP_X_FORWARDED_PROTO='https')), 'https')
+            self.assertEqual(self._run(_request('192.0.2.10', HTTP_X_FORWARDED_PROTO='https')), 'https')
+        import ipaddress
+        with mock.patch('core.client_ip.managed_networks',
+                        return_value=[ipaddress.ip_network('198.51.100.0/30')]):
+            self.assertEqual(self._run(_request('198.51.100.2', HTTP_X_FORWARDED_PROTO='https')), 'https')
+
+    @override_settings(STRICT_PROXY_HEADERS=True)
+    def test_strict_mode_drops_every_forwarding_header_and_warns_once(self):
+        from core.proxy_headers import TrustedProxyHeadersMiddleware
+        seen = {}
+
+        def view(req):
+            seen.update({k: req.META.get(k) for k in ('HTTP_X_FORWARDED_HOST', 'HTTP_FORWARDED',
+                                                      'HTTP_X_FORWARDED_PORT', 'HTTP_X_FORWARDED_SSL')})
+        with self.assertLogs('security.proxy', level='WARNING') as logs:
+            for _ in range(2):
+                TrustedProxyHeadersMiddleware(view)(_request(
+                    '192.0.2.51', HTTP_X_FORWARDED_HOST='evil.example', HTTP_FORWARDED='proto=https',
+                    HTTP_X_FORWARDED_PORT='443', HTTP_X_FORWARDED_SSL='on'))
+        self.assertEqual(set(seen.values()), {None})
+        self.assertEqual(len(logs.records), 1)
+        self.assertIn('Ignored', logs.output[0])
+        self.assertIn('192.0.2.51', logs.output[0])
+
     @override_settings(STRICT_PROXY_HEADERS=False)
-    def test_default_mode_keeps_the_header_and_warns_once(self):
+    def test_logging_only_mode_keeps_the_header_and_warns_once(self):
         with self.assertLogs('security.proxy', level='WARNING') as logs:
             self.assertEqual(self._run(_request('192.0.2.50', HTTP_X_FORWARDED_PROTO='https')), 'https')
             self._run(_request('192.0.2.50', HTTP_X_FORWARDED_PROTO='https'))
@@ -171,7 +209,7 @@ print(json.dumps({
         self.assertEqual(s['referrer'], 'strict-origin-when-cross-origin')
         self.assertEqual(s['cors'], [])
         self.assertEqual(s['cors_regex'], r'^/api/')
-        self.assertFalse(s['strict_proxy'])
+        self.assertTrue(s['strict_proxy'], '117.70: forwarded scheme headers from untrusted peers are ignored by default')
         self.assertEqual(s['axes_ip'], 'core.proxy_headers.client_ip_for_axes')
         self.assertEqual(s['first_mw'], 'core.proxy_headers.TrustedProxyHeadersMiddleware')
         # Rate-limit counters: a private file cache shared by all workers.
@@ -179,6 +217,13 @@ print(json.dumps({
         self.assertTrue(s['ratelimit_cache']['BACKEND'].endswith('FileBasedCache'))
         mode = stat.S_IMODE(os.stat(os.path.join(tmp, 'rl')).st_mode)
         self.assertEqual(mode & 0o077, 0)
+
+    def test_strict_proxy_headers_can_be_turned_off(self):
+        for value in ('False', 'false', '0', 'off'):
+            s, _ = self._settings(STRICT_PROXY_HEADERS=value)
+            self.assertFalse(s['strict_proxy'], value)
+        s, _ = self._settings(STRICT_PROXY_HEADERS='True')
+        self.assertTrue(s['strict_proxy'])
 
     def test_plain_http_origins_only_without_the_https_redirect(self):
         s, _ = self._settings(SECURE_SSL_REDIRECT='False')

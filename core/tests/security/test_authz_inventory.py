@@ -9,6 +9,8 @@ Fails when
   * a public endpoint is missing from docs/security/authz-public-allowlist.json,
     an allowlist entry lacks a reason, owner or mechanism, or matches nothing,
   * a GraphQL root field does not require sign-in or has no scoping,
+  * a record looked up without a customer filter is not reviewed in
+    docs/security/authz-object-review.json (117.49),
   * an endpoint classified protected answers an anonymous request.
 
 New endpoints must declare authorization (a recognised decorator, DRF
@@ -52,6 +54,21 @@ class AuthzInventoryGateTests(SimpleTestCase):
                 self.assertTrue(e.get(key), f'allowlist entry {i} lacks {key}')
         self.assertEqual(_inventory()['unused_allowlist_entries'], [],
                          'allowlist entries that match no endpoint (remove them)')
+
+    def test_flagged_record_lookups_are_reviewed(self):
+        """117.49: every record lookup flagged as made without a customer filter has
+        a reviewed entry naming the check that limits it, and every entry still
+        matches a flagged endpoint."""
+        unreviewed = [(e['route'], e['view']) for e in _inventory()['endpoints'] if e.get('review')]
+        self.assertEqual(unreviewed, [], 'Record lookups without a customer filter: add the customer / record '
+                         'check, or review it in docs/security/authz-object-review.json (check, reviewed, '
+                         'reviewed_by)')
+        reviewed = {(e['route'], e['view']) for e in _inventory()['endpoints']
+                    if e['object_check'][0].startswith('reviewed: ')}
+        for key, entry in detector.load_object_review().items():
+            for field in ('check', 'reviewed', 'reviewed_by'):
+                self.assertTrue(entry.get(field), f'{key} lacks {field}')
+            self.assertIn(key, reviewed, f'review entry {key} matches no flagged endpoint (remove it)')
 
     def test_public_endpoints_are_allowlisted_or_fixed_redirects(self):
         for e in _inventory()['endpoints']:

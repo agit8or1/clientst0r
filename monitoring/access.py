@@ -24,16 +24,50 @@ from core.tenancy import is_cross_tenant_user
 
 def owner(model, path='organization_id', kwarg='pk'):
     """Resolve the owning customer id of `model` from the view kwarg."""
+    def _model():
+        if isinstance(model, str):  # 'app_label.Model', resolved lazily
+            from django.apps import apps
+            return apps.get_model(model)
+        return model
+
     def resolve(kwargs):
         pk = kwargs.get(kwarg)
         if pk is None:
             return None
-        m = model
-        if isinstance(m, str):  # 'app_label.Model', resolved lazily
-            from django.apps import apps
-            m = apps.get_model(m)
-        return m.objects.filter(pk=pk).values_list(path, flat=True).first()
+        return _model().objects.filter(pk=pk).values_list(path, flat=True).first()
+
+    def record(kwargs):
+        """The record itself, when its customer is its own `organization` (117.41)."""
+        pk = kwargs.get(kwarg)
+        if pk is None or path != 'organization_id':
+            return None
+        return _model().objects.filter(pk=pk).first()
+    resolve.record = record
     return resolve
+
+
+# Flags that create a new record: a member limited to own / assigned records
+# holds them at the customer (the new row is theirs, 117.41).
+CREATE_FLAGS_SUFFIXES = ('_create',)
+CREATE_FLAGS = frozenset({'files_upload'})
+
+
+def _flag_allows(request, org_id, flag, owner, kwargs):
+    """`flag` for this request: org-wide (every record of the customer), or
+    117.41 for a member limited to own / assigned records: on the record named
+    in the URL when one grant covers it, or a create flag at the customer."""
+    if has_perm_for_org(request.user, org_id, flag):
+        return True
+    if org_id is None:
+        return False
+    from accounts.permission_utils import can_act_on_record, user_has_org_perm
+    if owner is not None:
+        fetch = getattr(owner, 'record', None)
+        rec = fetch(kwargs) if fetch else None
+        return rec is not None and can_act_on_record(request.user, rec, flag)
+    if flag in CREATE_FLAGS or flag.endswith(CREATE_FLAGS_SUFFIXES):
+        return user_has_org_perm(request.user, org_id, flag)
+    return False
 
 
 def monitoring_perm(flags=None, owner=None, json=False):
@@ -52,7 +86,7 @@ def monitoring_perm(flags=None, owner=None, json=False):
                 org_id = owner(kwargs) if owner else (org.pk if org else None)
                 if org_id is not None or owner is None:
                     for flag in wanted:
-                        if not has_perm_for_org(request.user, org_id, flag):
+                        if not _flag_allows(request, org_id, flag, owner, kwargs):
                             if org is not None and owner is not None and org_id != org.pk:
                                 # Another customer's record: the same 404 the
                                 # scoped lookup gives, not a 403 that

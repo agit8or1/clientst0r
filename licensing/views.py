@@ -18,6 +18,7 @@ from .models import ExternalCustomerMap, GoogleWorkspaceConnection, LicenseAssig
 from .sync import sync_all
 from core.client_ip import get_client_ip
 from audit.guard import audited_change
+from audit.guard import audited_export
 
 
 def _audit(request, action, obj, description, organization=None):
@@ -210,6 +211,7 @@ def _cost_orgs(user, subs):
 
 
 @login_required
+@audited_export('license_export', object_type='licensing.License')
 def export_csv(request):
     org = None
     if request.GET.get('customer', '').isdigit():

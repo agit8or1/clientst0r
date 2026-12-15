@@ -25,6 +25,7 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from .feature_flags import require_psa_enabled
+from audit.guard import audited_export
 
 
 def _month(raw, today):
@@ -39,6 +40,7 @@ def _month(raw, today):
 
 @login_required
 @require_psa_enabled
+@audited_export('billing_reconciliation_export', object_type='psa.billing')
 def billing_integrity(request):
     from .billing import integrity
     from .billing import queue as bq

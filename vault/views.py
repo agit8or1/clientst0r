@@ -1871,13 +1871,26 @@ def access_rule_form(request, pk=None):
 
     # Pickers
     if in_global_view:
-        passwords_qs = visible_passwords(request.user).order_by('organization__name', 'title')
+        # 117.49: Global View offers only entries and people of the customers
+        # where the user manages access rules (not every customer's users).
+        from accounts.permission_utils import filter_by_org_perm, orgs_with_perm
+        passwords_qs = filter_by_org_perm(visible_passwords(request.user), request.user,
+                                          'vault_manage_access_rules').order_by('organization__name', 'title')
     else:
         passwords_qs = visible_passwords(request.user, Password.objects.filter(organization=org)).order_by('title')
 
     from django.contrib.auth.models import User as _User
     if in_global_view:
-        users_qs = _User.objects.filter(is_active=True).order_by('username')
+        managed = orgs_with_perm(request.user, 'vault_manage_access_rules')
+        users_qs = _User.objects.filter(is_active=True)
+        if managed is not None:
+            from django.db.models import Q
+            from accounts.models import Membership
+            from psa.visibility import msp_staff_q
+            members = Membership.objects.filter(organization_id__in=managed, is_active=True) \
+                .values_list('user_id', flat=True)
+            users_qs = users_qs.filter(Q(pk__in=members) | msp_staff_q())
+        users_qs = users_qs.distinct().order_by('username')
     else:
         # Users that are members of this org
         from accounts.models import Membership

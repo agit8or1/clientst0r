@@ -27,6 +27,7 @@ from office.net import OfficeFetchError
 
 from . import access, audit, graph, http, oauth, scopes, services
 from .graph import GraphClient, GraphError
+from audit.guard import audited_change
 
 
 def _models():
@@ -414,6 +415,7 @@ def connect(request, pk):
 
 @login_required
 @require_GET
+@audited_change('m365_documents_connect', methods=('GET',))
 def callback(request):
     try:
         grant, nxt = oauth.finish(request)
@@ -448,6 +450,7 @@ def callback(request):
 
 @login_required
 @require_POST
+@audited_change('m365_documents_connect')
 def disconnect(request, pk):
     M365Connection, _, _ = _models()
     conn = M365Connection.objects.filter(pk=pk, organization__isnull=True).first()

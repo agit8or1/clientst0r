@@ -1128,9 +1128,12 @@ if _LOCAL_APPS_DIR.is_dir():
 # Only these reverse-proxy peers may supply a forwarding chain. Add the exact
 # proxy CIDR when running behind a separate container or load balancer.
 # Drop X-Forwarded-Proto/Host/Port and Forwarded from peers that are not
-# trusted proxies (core.proxy_headers). Off by default so an install whose
-# proxy is not in the list yet keeps working; the unlisted peer is logged.
-STRICT_PROXY_HEADERS = os.getenv('STRICT_PROXY_HEADERS', 'False').lower() == 'true'
+# trusted proxies (core.proxy_headers). On by default since 117.70: nginx on
+# this host (TCP loopback or gunicorn's unix socket) and every proxy in
+# TRUSTED_PROXY_CIDRS or Settings > trusted proxies are still believed. An
+# install behind an unlisted proxy lists it (preferred) or sets
+# STRICT_PROXY_HEADERS=False to go back to logging only.
+STRICT_PROXY_HEADERS = os.getenv('STRICT_PROXY_HEADERS', 'True').strip().lower() not in ('false', '0', 'no', 'off')
 TRUSTED_PROXY_CIDRS = [value.strip() for value in os.getenv(
     'TRUSTED_PROXY_CIDRS', '127.0.0.1/32,::1/128').split(',') if value.strip()]
 

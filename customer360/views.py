@@ -24,6 +24,7 @@ from . import access
 from .forms import ContactRolesForm, CustomerProfileForm, CustomerTermForm, VerifyForm
 from .models import ContactPreference, ContactRole, CustomerProfile, CustomerTerm
 from core.client_ip import get_client_ip
+from audit.guard import audited_export
 
 
 def _audit(request, action, org, object_type, obj, description, **extra):
@@ -284,6 +285,7 @@ def workspace_tabs(request, org_id):
 # -- 116.28 export -----------------------------------------------------------------
 
 @login_required
+@audited_export('customer360_export', object_type='customer360.records', own_entry=True)
 def export_records(request, org_id):
     """Download this customer's Customer 360 records as JSON (customer360.export),
     audited."""

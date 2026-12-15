@@ -234,8 +234,13 @@ def asset_detail(request, pk):
         entity_id=asset.id,
         content_type__startswith='image/'
     ).order_by('-created_at')[:50]
-    from accounts.permission_utils import has_perm_for_org
-    if not has_perm_for_org(request.user, asset_org, 'files_view'):
+    from accounts.permission_utils import can_act_on_record
+    from files.access import record_files_perm
+
+    def _files_cap(perm):
+        # 117.41: the files capability on this asset (org-wide, or own / assigned records).
+        return record_files_perm(request.user, asset_org.pk, 'asset', asset.pk, perm)
+    if not _files_cap('files_view'):
         # Attachments follow files_view (their downloads already do).
         asset_images = Attachment.objects.none()
 
@@ -304,8 +309,8 @@ def asset_detail(request, pk):
         'custom_field_rows': display_rows(asset),
         'relationships': relationships,
         'asset_images': asset_images,
-        'can_upload_files': has_perm_for_org(request.user, asset_org, 'files_upload'),
-        'can_delete_files': has_perm_for_org(request.user, asset_org, 'files_delete'),
+        'can_upload_files': _files_cap('files_upload'),
+        'can_delete_files': _files_cap('files_delete'),
         'in_global_view': in_global_view,
         'has_ai': has_ai,
         'rmm_devices': rmm_devices,
@@ -315,7 +320,7 @@ def asset_detail(request, pk):
         'firmware_enabled': sys_settings.firmware_checks_enabled,
         'warranty_enabled': sys_settings.warranty_checks_enabled,
         # 73.5: the one warranty lookup path, started from the asset.
-        'can_check_warranty': has_perm_for_org(request.user, asset_org, 'assets_edit'),
+        'can_check_warranty': can_act_on_record(request.user, asset, 'assets_edit'),
         'asset_age_status': asset_age_status,
     })
 
@@ -440,12 +445,17 @@ def contact_list(request):
 
     in_global_view = not org and is_cross_tenant_user(request)
 
+    from accounts.permission_utils import filter_by_org_perm
     if in_global_view:
-        # Global view: show all contacts across all organizations
+        # Global view: the contacts of the customers where the user holds
+        # assets_view (117.4: per grant, not every customer for any staff member).
         contacts = Contact.objects.all().select_related('organization')
     else:
         # Organization view: show only contacts for current org
         contacts = Contact.objects.for_organization(org)
+    # 117.4: the grant's record scope applies, as on the asset list (Contact has no
+    # owner / assignee field, so a grant limited to own / assigned records reaches none).
+    contacts = filter_by_org_perm(contacts, request.user, 'assets_view')
 
     return render(request, 'assets/contact_list.html', {
         'contacts': contacts,
@@ -460,6 +470,9 @@ def contact_detail(request, pk):
     """
     org = get_request_organization(request)
     contact = get_org_object_or_404(Contact, org, pk=pk)
+    from accounts.permission_utils import can_view_row
+    if not can_view_row(request.user, contact, 'assets_view'):
+        raise Http404  # same answer as the list (117.4)
 
     # Get assets associated with this contact
     # FIX: Add select_related for query optimization

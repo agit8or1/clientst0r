@@ -60,14 +60,7 @@ def serve_attachment(request, pk):
 
 # entity_type -> model the attachment hangs off. An upload must name a row of
 # the selected customer (vehicles are MSP-wide, so they only have to exist).
-_ENTITY_MODELS = {
-    'asset': ('assets', 'Asset', True),
-    'contact': ('assets', 'Contact', True),
-    'document': ('docs', 'Document', True),
-    'password': ('vault', 'Password', True),
-    'rack': ('monitoring', 'Rack', True),
-    'vehicle': ('vehicles', 'ServiceVehicle', False),
-}
+from files.access import ENTITY_MODELS as _ENTITY_MODELS  # noqa: E402
 
 
 def _entity_exists(entity_type, entity_id, org):
@@ -120,12 +113,17 @@ def upload_attachment(request):
     Needs `files_upload` for the selected customer, and the entity must be
     one of that customer's.
     """
-    from accounts.permission_utils import has_perm_for_org
+    from accounts.permission_utils import user_has_org_perm
+    from files.access import record_files_perm
     org = get_request_organization(request)
     if org is None:
         return HttpResponse("Select a customer first", status=400)
-    if not has_perm_for_org(request.user, org, 'files_upload'):
+    if not user_has_org_perm(request.user, org, 'files_upload'):
         return _deny("Your role does not include the 'files_upload' permission for this customer.")
+    # 117.41: a member limited to own / assigned records uploads to those records only.
+    if not record_files_perm(request.user, org.pk, request.POST.get('entity_type'),
+                             request.POST.get('entity_id'), 'files_upload'):
+        return _deny("Your role does not include the 'files_upload' permission for this record.")
 
     if 'file' not in request.FILES:
         return HttpResponse("No file provided", status=400)
@@ -181,10 +179,9 @@ def upload_attachment(request):
         return HttpResponse("File type not allowed", status=400)
 
     # Security: Block dangerous filenames
-    DANGEROUS_PATTERNS = upload_rules.DANGEROUS_PATTERNS
-    for pattern in DANGEROUS_PATTERNS:
-        if pattern in filename:
-            return HttpResponse("File type not allowed", status=400)
+    # (whole extension segments, so report.json passes and x.js.txt does not — 51.151)
+    if upload_rules.has_dangerous_extension(filename):
+        return HttpResponse("File type not allowed", status=400)
 
     # Security: Validate file content matches extension (magic bytes verification)
     uploaded_file.seek(0)  # Reset file pointer
@@ -289,10 +286,12 @@ def upload_attachment(request):
 def delete_attachment(request, pk):
     """Delete an attachment owned by the selected customer. Needs
     `files_delete` for that customer; audited."""
-    from accounts.permission_utils import has_perm_for_org
+    from files.access import record_files_perm
     org = get_request_organization(request)
     attachment = get_object_or_404(Attachment, pk=pk, organization=org)
-    if not has_perm_for_org(request.user, org, 'files_delete'):
+    # 117.41: org-wide files_delete, or the attachment's record is in the reach
+    # of a grant limited to own / assigned records.
+    if not record_files_perm(request.user, org.pk, attachment.entity_type, attachment.entity_id, 'files_delete'):
         return _deny("Your role does not include the 'files_delete' permission for this customer.")
     try:
         from audit.models import AuditLog

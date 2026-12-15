@@ -26,6 +26,7 @@ from . import audience, results
 from .forms import PulseCheckForm, parse_questions, question_rows
 from .models import PulseCheck, PulseOptOut, PulseQuestion, PulseResponse, PulseSend
 from .sending import reminder_candidates, send_check, send_reminders
+from audit.guard import audited_export
 
 
 def staff_required(view):
@@ -335,6 +336,7 @@ def _export_audit(request, check, what, n):
 
 
 @staff_required
+@audited_export('pulse_export', object_type='pulse.Check')
 def check_export(request, pk):
     check, allowed = _get_visible(request, pk)
     qs = _scoped_responses(PulseResponse.objects.filter(send__pulse_check=check), allowed)
@@ -346,6 +348,7 @@ def check_export(request, pk):
 
 
 @staff_required
+@audited_export('pulse_export', object_type='pulse.Send')
 def send_export(request, pk):
     send = get_object_or_404(PulseSend.objects.select_related('pulse_check'), pk=pk)
     check, allowed = _get_visible(request, send.pulse_check_id)

@@ -1,0 +1,314 @@
+{
+ "schema": 1,
+ "note": "117.49: reviewed record lookups the authorization inventory flags as looked up without a customer filter. check = the code that limits the record. Remove an entry when the code changes; core.tests.security.test_authz_inventory fails on entries that no longer match a flagged endpoint.",
+ "entries": [
+  {
+   "route": "/accounts/ldap/group-mappings/<int:pk>/delete/",
+   "view": "accounts.ldap_mapping_views.mapping_delete",
+   "check": "superusers only: user_passes_test(_is_superuser) (accounts/ldap_mapping_views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/assets/types/<int:pk>/delete/",
+   "view": "assets.views_custom.asset_type_delete",
+   "check": "MSP-wide catalog row (organization__isnull=True) behind require_catalog_manager (assets/views_custom.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/assets/types/<int:pk>/edit/",
+   "view": "assets.views_custom.asset_type_form",
+   "check": "MSP-wide catalog row (organization__isnull=True) behind require_catalog_manager (assets/views_custom.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/backup-monitoring/ingest/<uuid:ingest_id>/",
+   "view": "backup_monitoring.views.ingest",
+   "check": "per-connection HMAC; every write is tied to the authenticated connection (backup_monitoring/ingest.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/core/secret/<str:token>/",
+   "view": "core.securenotes_views.secure_note_view_link",
+   "check": "looked up by the hash of the link token, link_only=True (core/models.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/docs/api/template/<int:template_id>/",
+   "view": "docs.views.api_get_template",
+   "check": "_template_reach_q: the selected customer's templates and global templates (customer users only those whose audience includes their customer) (docs/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/docs/kb/<slug:slug>/",
+   "view": "docs.views.global_kb_detail",
+   "check": "global KB rows only (is_global=True), MSP staff only: require_staff_user (docs/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/docs/kb/<slug:slug>/delete/",
+   "view": "docs.views.global_kb_delete",
+   "check": "global KB rows only (is_global=True), require_kb_perm(kb_edit_articles) MSP staff (docs/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/imports/<int:pk>/edit/",
+   "view": "imports.views.import_edit",
+   "check": "superusers only: is_import_admin (imports/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/imports/<int:pk>/map-fields/",
+   "view": "imports.views.import_map_fields",
+   "check": "superusers only: is_import_admin (imports/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/accounting/<int:pk>/audit-log/",
+   "view": "integrations.views.accounting_audit_log",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/accounting/<int:pk>/connect/",
+   "view": "integrations.views.accounting_connect",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/accounting/<int:pk>/customers/",
+   "view": "integrations.views.accounting_customers",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/accounting/<int:pk>/customers/<int:org_pk>/push/",
+   "view": "integrations.views.accounting_push_customer",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/accounting/<int:pk>/customers/pull/",
+   "view": "integrations.views.accounting_pull_customers",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/accounting/<int:pk>/delete/",
+   "view": "integrations.views.accounting_delete",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/accounting/<int:pk>/sync/",
+   "view": "integrations.views.accounting_sync_now",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/accounting/<int:pk>/test/",
+   "view": "integrations.views.accounting_test",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/accounting/webhooks/<str:provider_type>/<int:pk>/",
+   "view": "integrations.views.accounting_webhook",
+   "check": "per-connection HMAC verified before processing (integrations/views.py hooks.verify)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/distributors/<int:pk>/delete/",
+   "view": "integrations.views.distributor_delete",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/distributors/<int:pk>/pricing/",
+   "view": "integrations.views.distributor_pricing",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/distributors/<int:pk>/test/",
+   "view": "integrations.views.distributor_test",
+   "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/office/templates/<int:pk>/retire/",
+   "view": "office.views_admin.template_delete",
+   "check": "target.can_edit on the record's customer after lookup (office/views_admin.py, office/targets.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/payments/connections/<int:pk>/",
+   "view": "payments.views.connection_edit",
+   "check": "MSP-owned connections only (organization__isnull=True), can_manage_connection (payments/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/payments/webhooks/gocardless/<int:pk>/",
+   "view": "payments.views.gocardless_webhook",
+   "check": "MSP connection signature; attempts filtered by connection (payments/webhooks.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/payments/webhooks/stripe/<int:pk>/",
+   "view": "payments.views.stripe_webhook",
+   "check": "MSP connection signature; attempts filtered by connection (payments/webhooks.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/portal/feedback/r/<str:token>/",
+   "view": "pulse.portal_views.respond",
+   "check": "looked up by the hash of a 32-byte response token (pulse/models.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/signature/remove/",
+   "view": "psa.field_views.ticket_signature_remove",
+   "check": "ticket from the scoped write queryset, tickets_edit at its customer; signature filtered by ticket (psa/field_views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/reports/wallboards/<int:pk>/displays/<int:display_pk>/rename/",
+   "view": "reports.display_views.wallboard_display_rename",
+   "check": "_display_for_manager: wallboard customer in reach and can_manage_displays; display bound to the board (reports/display_views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/reports/wallboards/<int:pk>/displays/<int:display_pk>/replace-link/",
+   "view": "reports.display_views.wallboard_display_link_replace",
+   "check": "_display_for_manager: wallboard customer in reach and can_manage_displays; display bound to the board (reports/display_views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/reports/wallboards/<int:pk>/displays/<int:display_pk>/rotate/",
+   "view": "reports.display_views.wallboard_display_rotate",
+   "check": "_display_for_manager: wallboard customer in reach and can_manage_displays; display bound to the board (reports/display_views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/scheduling/wallboard/<str:token>/",
+   "view": "scheduling.views.wallboard_public",
+   "check": "MSP board looked up by token hash; shows every client's tasks by design (scheduling/models.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/communication/rules/<int:pk>/delete/",
+   "view": "service_intelligence.communication_views.rule_delete",
+   "check": "superusers only: can_manage_rules (service_intelligence/communication.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/communication/rules/<int:pk>/edit/",
+   "view": "service_intelligence.communication_views.rule_edit",
+   "check": "superusers only: can_manage_rules (service_intelligence/communication.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/settings/security/api-access/rules/<int:pk>/delete/",
+   "view": "api_access.views.rule_delete",
+   "check": "superusers only: _guarded (api_access/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/settings/security/api-access/rules/<int:pk>/edit/",
+   "view": "api_access.views.rule_edit",
+   "check": "superusers only: _guarded (api_access/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/settings/security/api-access/rules/<int:pk>/toggle/",
+   "view": "api_access.views.rule_toggle",
+   "check": "superusers only: _guarded (api_access/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/settings/security/technician-access/changes/<int:pk>/",
+   "view": "tech_access.views.change_detail",
+   "check": "superusers only: _admin (tech_access/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/tax/categories/<int:pk>/edit/",
+   "view": "tax.views.category_form",
+   "check": "MSP-wide rows only via _scoped() (organization__isnull=True), manage_tax_settings (tax/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/advisories/<int:pk>/",
+   "view": "threat_exposure.views_intel.advisory_edit",
+   "check": "install-wide permission (every customer) or superuser: require_install_perm (threat_exposure/access.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/connectors/rest/<int:pk>/",
+   "view": "threat_exposure.views_connectors_rest.connector_detail",
+   "check": "_get/_may: permission at the connector's customer after lookup (threat_exposure/views_connectors_rest.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/imports/<int:pk>/",
+   "view": "threat_exposure.views_connectors.import_run",
+   "check": "_run_or_404/_visible: every customer of the run in reach (threat_exposure/views_connectors.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/imports/sources/<int:pk>/toggle/",
+   "view": "threat_exposure.views_connectors.source_toggle",
+   "check": "can_manage_install (every customer) before the lookup (threat_exposure/views_connectors.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/vault/lockdown/<int:pk>/review/",
+   "view": "vault.views_lockdown.lockdown_review_rebuild",
+   "check": "_can_admin_lockdown on the lockdown's customer after lookup (vault/views_lockdown.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  }
+ ]
+}

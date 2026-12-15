@@ -536,3 +536,202 @@ class WebRecordScopeTests(_Base):
         self.assertFalse(can_view_row(self.own, self.asset_other, 'assets_view'))
         self.assertTrue(can_view_row(self.full, self.asset_other, 'assets_view'))
 
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class RecordScopeCapabilityTests(_Base):
+    """117.41: a member limited to own records keeps their role's per-customer
+    capabilities (create, upload, edit, delete, API access) on the records that
+    scope reaches, and never on the customer's other records."""
+
+    KEYS = ('assets_view', 'assets_create', 'assets_edit', 'assets_delete', 'docs_view', 'docs_create',
+            'docs_edit', 'docs_delete', 'files_view', 'files_upload', 'files_delete', 'api_access')
+
+    def setUp(self):
+        import tempfile
+        from assets.models import Asset
+        from docs.models import Document
+        self.media = tempfile.mkdtemp(prefix='az-41-')
+        media = override_settings(MEDIA_ROOT=self.media)
+        media.enable()
+        self.addCleanup(media.disable)
+        rt = role('AZ41 own records', *self.KEYS)
+        self.own = User.objects.create_user('az41_own', 'own41@example.com', PW)
+        # Editor: the legacy write gate (@require_write) admits customer members by role.
+        Membership.objects.create(user=self.own, organization=self.a, role='editor', role_template=rt,
+                                  is_active=True, record_scope='own')
+        self.full = User.objects.create_user('az41_full', 'full41@example.com', PW)
+        Membership.objects.create(user=self.full, organization=self.a, role='editor', role_template=rt,
+                                  is_active=True)
+        self.asset_mine = Asset.objects.create(organization=self.a, name='c41-mine', asset_type='server',
+                                               created_by=self.own)
+        self.asset_other = Asset.objects.create(organization=self.a, name='c41-other', asset_type='server',
+                                                created_by=self.full)
+        self.doc_mine = Document.objects.create(organization=self.a, title='c41-doc-mine', slug='c41-doc-mine',
+                                                body='x', is_published=True, created_by=self.own)
+        self.doc_other = Document.objects.create(organization=self.a, title='c41-doc-other',
+                                                 slug='c41-doc-other', body='x', is_published=True,
+                                                 created_by=self.full)
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.media, ignore_errors=True)
+
+    def _client(self, user):
+        c = Client()
+        c.force_login(user)
+        s = c.session
+        s['current_organization_id'] = self.a.pk
+        s['2fa_prompted'] = True
+        s.save()
+        return c
+
+    def test_helpers(self):
+        from accounts.permission_utils import can_act_on_record, user_has_org_perm
+        self.assertFalse(has_perm_for_org(self.own, self.a, 'assets_edit'))  # not every record
+        self.assertTrue(user_has_org_perm(self.own, self.a, 'assets_create'))
+        self.assertTrue(can_act_on_record(self.own, self.asset_mine, 'assets_edit'))
+        self.assertFalse(can_act_on_record(self.own, self.asset_other, 'assets_edit'))
+        self.assertTrue(can_act_on_record(self.full, self.asset_other, 'assets_edit'))
+
+    def test_document_capabilities(self):
+        from docs import permissions as dp
+        self.assertTrue(dp.can_create_in_org(self.own, self.a))
+        self.assertTrue(dp.can_edit(self.own, self.doc_mine))
+        self.assertFalse(dp.can_edit(self.own, self.doc_other))
+        self.assertTrue(dp.can_delete(self.own, self.doc_mine))
+        self.assertFalse(dp.can_delete(self.own, self.doc_other))
+        c = self._client(self.own)
+        _r = c.get(reverse('docs:document_create'))
+        self.assertEqual(_r.status_code, 200, _r.content[-600:])
+        self.assertEqual(c.get(reverse('docs:document_edit', args=[self.doc_mine.slug])).status_code, 200)
+        self.assertIn(c.get(reverse('docs:document_edit', args=[self.doc_other.slug])).status_code, (403, 404))
+
+    def _upload(self, c, asset):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return c.post('/files/upload/', {
+            'file': SimpleUploadedFile('notes.txt', b'hello', content_type='text/plain'),
+            'entity_type': 'asset', 'entity_id': str(asset.pk)})
+
+    def test_upload_and_delete_on_own_records_only(self):
+        from files.models import Attachment
+        c = self._client(self.own)
+        _r = self._upload(c, self.asset_mine)
+        self.assertEqual(_r.status_code, 201, _r.content[:300])
+        self.assertEqual(self._upload(c, self.asset_other).status_code, 403)
+        self.assertEqual(self._upload(c, self.asset_other).json()['error'][:9], 'Your role')
+        mine = Attachment.objects.get(entity_type='asset', entity_id=self.asset_mine.pk)
+        self.assertEqual(self._upload(self._client(self.full), self.asset_other).status_code, 201)
+        other = Attachment.objects.get(entity_type='asset', entity_id=self.asset_other.pk)
+        self.assertEqual(c.post(reverse('files:delete_attachment', args=[other.pk])).status_code, 403)
+        self.assertEqual(c.post(reverse('files:delete_attachment', args=[mine.pk])).status_code, 200)
+
+    def test_asset_page_offers_upload_on_own_asset(self):
+        r = self._client(self.own).get(reverse('assets:asset_detail', args=[self.asset_mine.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.context['can_upload_files'])
+        self.assertTrue(r.context['can_delete_files'])
+        self.assertTrue(r.context['can_check_warranty'])
+
+    def test_warranty_check_refuses_other_records(self):
+        c = self._client(self.own)
+        r = c.post(reverse('assets:warranty_check', args=[self.asset_other.pk]))
+        self.assertIn(r.status_code, (403, 404))
+        from integrations import views as iv
+        from django.test import RequestFactory
+        req = RequestFactory().post('/')
+        req.user = self.own
+        from django.http import Http404
+        with self.assertRaises(Http404):
+            iv.warranty_check_asset.__wrapped__(req, self.asset_other.pk) if hasattr(
+                iv.warranty_check_asset, '__wrapped__') else iv.warranty_check_asset(req, self.asset_other.pk)
+
+    def test_api_key_create_edit_delete_within_scope(self):
+        from accounts.models import Role
+        from api.models import APIKey
+        from assets.models import Asset
+        _, raw = APIKey.create_key(organization=self.a, user=self.own, name='k41', role=Role.OWNER)
+        api = Client(HTTP_AUTHORIZATION=f'Bearer {raw}')
+        r = api.post('/api/assets/', {'name': 'c41-api', 'asset_type': 'server'},
+                     content_type='application/json')
+        self.assertEqual(r.status_code, 201, r.content[:300])
+        created = Asset.objects.get(name='c41-api')
+        self.assertEqual(created.created_by, self.own)
+        r = api.patch(f'/api/assets/{self.asset_mine.pk}/', {'name': 'c41-mine-2'},
+                      content_type='application/json')
+        self.assertEqual(r.status_code, 200, r.content[:300])
+        r = api.patch(f'/api/assets/{self.asset_other.pk}/', {'name': 'nope'}, content_type='application/json')
+        self.assertIn(r.status_code, (403, 404))
+        self.assertEqual(api.delete(f'/api/assets/{self.asset_other.pk}/').status_code, 404)
+        self.assertEqual(api.delete(f'/api/assets/{created.pk}/').status_code, 204)
+        self.assertTrue(Asset.objects.filter(pk=self.asset_other.pk, name='c41-other').exists())
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ContactRecordScopeTests(_Base):
+    """117.4: web contact list and detail follow the grant (customer and record
+    scope), like assets; Global View lists only customers holding assets_view."""
+
+    def setUp(self):
+        from assets.models import Contact
+        rt = role('AZ contacts', 'assets_view')
+        self.own = User.objects.create_user('az_c_own', 'cown@example.com', PW)
+        member(self.own, self.a, rt, record_scope='own')
+        self.full = User.objects.create_user('az_c_full', 'cfull@example.com', PW)
+        member(self.full, self.a, rt)
+        self.tech = staff('az_c_tech')
+        member(self.tech, self.a, rt)
+        self.ca = Contact.objects.create(organization=self.a, first_name='Cee', last_name='AyeContact')
+        self.cb = Contact.objects.create(organization=self.b, first_name='Cee', last_name='BeeContact')
+
+    def _client(self, user, org=None):
+        c = Client()
+        c.force_login(user)
+        s = c.session
+        if org is not None:
+            s['current_organization_id'] = org.pk
+        s['2fa_prompted'] = True
+        s.save()
+        return c
+
+    def test_org_wide_member_sees_contacts(self):
+        c = self._client(self.full, self.a)
+        self.assertContains(c.get(reverse('assets:contact_list')),
+                            reverse('assets:contact_detail', args=[self.ca.pk]))
+        self.assertEqual(c.get(reverse('assets:contact_detail', args=[self.ca.pk])).status_code, 200)
+
+    def test_own_records_member_reaches_no_contacts(self):
+        c = self._client(self.own, self.a)
+        r = c.get(reverse('assets:contact_list'))
+        if r.status_code == 200:
+            self.assertNotContains(r, reverse('assets:contact_detail', args=[self.ca.pk]))
+        self.assertIn(c.get(reverse('assets:contact_detail', args=[self.ca.pk])).status_code, (403, 404))
+
+    def test_global_view_lists_only_customers_in_reach(self):
+        r = self._client(self.tech).get(reverse('assets:contact_list'))
+        if r.status_code == 200:
+            self.assertNotContains(r, reverse('assets:contact_detail', args=[self.cb.pk]))
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class RecordScopeAssetPagesTests(RecordScopeCapabilityTests):
+    """117.41 on the asset create / delete pages (org_flag_required): a create
+    flag is a capability at the customer, a record flag covers the record the
+    URL names only when one grant reaches it."""
+
+    def test_helpers(self):  # covered by the parent class
+        pass
+
+    test_document_capabilities = test_upload_and_delete_on_own_records_only = test_helpers
+    test_asset_page_offers_upload_on_own_asset = test_warranty_check_refuses_other_records = test_helpers
+    test_api_key_create_edit_delete_within_scope = test_helpers
+
+    def test_create_page_and_delete_within_scope(self):
+        from assets.models import Asset
+        c = self._client(self.own)
+        self.assertEqual(c.get(reverse('assets:asset_create')).status_code, 200)
+        self.assertIn(c.post(reverse('assets:asset_delete', args=[self.asset_other.pk])).status_code, (403, 404))
+        self.assertTrue(Asset.objects.filter(pk=self.asset_other.pk).exists())
+        r = c.post(reverse('assets:asset_delete', args=[self.asset_mine.pk]))
+        self.assertIn(r.status_code, (200, 302))
+        self.assertFalse(Asset.objects.filter(pk=self.asset_mine.pk).exists())

@@ -8,7 +8,8 @@ no customer — their `organization` is only a placeholder — so they use the
 KB flags (`kb_edit_articles`, `kb_publish_articles`) with the same reach the
 global KB views already grant.
 """
-from accounts.permission_utils import has_perm_for_org, orgs_with_perm, user_has_perm
+from accounts.permission_utils import (can_act_on_record, has_perm_for_org, orgs_with_perm, user_has_org_perm,
+                                       user_has_perm)
 
 ORG_PERMS = {'edit': 'docs_edit', 'publish': 'docs_publish'}
 KB_PERMS = {'edit': 'kb_edit_articles', 'publish': 'kb_publish_articles'}
@@ -42,7 +43,9 @@ def _doc_perm(user, document, action):
         return True
     if document.is_global:
         return _kb_perm(user, KB_PERMS[action])
-    return has_perm_for_org(user, document.organization_id, ORG_PERMS[action])
+    # 117.41: on this document - a member limited to own / assigned records
+    # keeps the capability on the documents that scope reaches.
+    return can_act_on_record(user, document, ORG_PERMS[action])
 
 
 def can_publish(user, document):
@@ -61,7 +64,8 @@ def can_publish_in_org(user, organization):
         return False
     if _django_staff_without_role(user):
         return True
-    return has_perm_for_org(user, organization, 'docs_publish')
+    # 117.41: a capability at the customer (the new document is the user's own).
+    return user_has_org_perm(user, organization, 'docs_publish')
 
 
 def eligible_owners(organization=None, *, include_org_members=True):
@@ -216,7 +220,7 @@ def can_delete(user, document):
         return False
     if _django_staff_without_role(user):
         return True
-    return has_perm_for_org(user, document.organization_id, 'docs_delete')
+    return can_act_on_record(user, document, 'docs_delete')  # 117.41
 
 
 def can_create_in_org(user, organization):
@@ -226,7 +230,8 @@ def can_create_in_org(user, organization):
         return False
     if user.is_superuser or _django_staff_without_role(user):
         return True
-    return has_perm_for_org(user, organization, 'docs_create')
+    # 117.41: a capability at the customer, whatever the grant's record scope.
+    return user_has_org_perm(user, organization, 'docs_create')
 
 
 def can_edit_in_org(user, organization, action='edit'):

@@ -16,7 +16,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied
 
 from accounts.permission_utils import (
-    filter_by_org_perm, has_perm_for_org, orgs_with_perm, user_has_org_perm,
+    can_act_on_record, filter_by_org_perm, has_perm_for_org, orgs_with_perm, user_has_org_perm,
 )
 from assets.models import Asset, Contact
 from docs.models import Document
@@ -101,9 +101,15 @@ class OrganizationScopedViewSet(viewsets.ModelViewSet):
             owner_fields=tuple(f for f in ('created_by',) if f in names),
             assignee_fields=tuple(f for f in ('assigned_to',) if f in names))
 
-    def require_perm(self, organization, perm, what):
+    def require_perm(self, organization, perm, what, instance=None):
         """403 unless both the API key's level (if any) and the user's role
-        in `organization` grant `perm`."""
+        in `organization` grant `perm`.
+
+        117.41: with `instance` (edit / delete of an existing row) one grant
+        holding `perm` must cover that row, so a member limited to own or
+        assigned records acts on exactly those; without it (create) the
+        permission is a capability at the customer, whatever the grant's
+        record scope (the new row is the user's own)."""
         if not perm:
             return
         if not key_role_allows(self.request, perm):
@@ -111,7 +117,15 @@ class OrganizationScopedViewSet(viewsets.ModelViewSet):
                 f"This API key's permission level ({key_level_label(self.request)}) "
                 f"does not allow {what}."
             )
-        if not has_perm_for_org(self.request.user, organization, perm):
+        user = self.request.user
+        if instance is not None and organization is not None \
+                and any(f.name == 'organization' for f in type(instance)._meta.get_fields()):
+            allowed = can_act_on_record(user, instance, perm)
+        elif organization is not None:
+            allowed = user_has_org_perm(user, organization, perm)
+        else:
+            allowed = has_perm_for_org(user, organization, perm)
+        if not allowed:
             raise PermissionDenied(f"You do not have permission to {what} here.")
 
     def check_tags(self, serializer, organization):
@@ -127,9 +141,9 @@ class OrganizationScopedViewSet(viewsets.ModelViewSet):
     def require_view_perm(self, organization):
         """403 unless the user holds `view_perm` in `organization`. Used on
         create / move so nobody writes rows into a customer they cannot read."""
-        if self.view_perm and not has_perm_for_org(
-            self.request.user, organization, self.view_perm
-        ):
+        if self.view_perm and not (user_has_org_perm(self.request.user, organization, self.view_perm)
+                                   if organization is not None
+                                   else has_perm_for_org(self.request.user, organization, self.view_perm)):
             raise PermissionDenied(
                 "You do not have permission to view this module for the "
                 "target organization."
@@ -152,7 +166,7 @@ class OrganizationScopedViewSet(viewsets.ModelViewSet):
         """Set last_modified_by; block moving a row to an inaccessible org."""
         kwargs = {}
         instance_org = getattr(serializer.instance, 'organization', None)
-        self.require_perm(instance_org, self.edit_perm, 'edit this')
+        self.require_perm(instance_org, self.edit_perm, 'edit this', instance=serializer.instance)
         target_org = serializer.validated_data.get('organization')
         if target_org is not None and target_org.id not in set(
             accessible_org_ids(self.request)
@@ -160,8 +174,13 @@ class OrganizationScopedViewSet(viewsets.ModelViewSet):
             raise PermissionDenied(
                 "You do not have access to the target organization for this object."
             )
-        if target_org is not None:
-            self.require_view_perm(target_org)
+        if target_org is not None and target_org.id != getattr(instance_org, 'id', None):
+            # Moving a row to another customer needs org-wide view and edit there.
+            if self.view_perm and not has_perm_for_org(self.request.user, target_org, self.view_perm):
+                raise PermissionDenied("You do not have permission to view this module for the "
+                                       "target organization.")
+            if self.edit_perm and not has_perm_for_org(self.request.user, target_org, self.edit_perm):
+                raise PermissionDenied("You do not have permission to edit this here.")
             self.require_perm(target_org, self.edit_perm, 'edit this')
         self.check_tags(serializer, target_org or instance_org)
         if hasattr(serializer.Meta.model, 'last_modified_by'):
@@ -169,7 +188,8 @@ class OrganizationScopedViewSet(viewsets.ModelViewSet):
         serializer.save(**kwargs)
 
     def perform_destroy(self, instance):
-        self.require_perm(getattr(instance, 'organization', None), self.delete_perm, 'delete this')
+        self.require_perm(getattr(instance, 'organization', None), self.delete_perm, 'delete this',
+                          instance=instance)
         instance.delete()
 
 
@@ -293,7 +313,8 @@ class DocumentViewSet(OrganizationScopedViewSet):
             org = (serializer.validated_data.get('organization')
                    or getattr(serializer.instance, 'organization', None)
                    or resolve_create_org(self.request, serializer))
-            self.require_perm(org, 'docs_publish', 'publish or unpublish documents')
+            self.require_perm(org, 'docs_publish', 'publish or unpublish documents',
+                              instance=serializer.instance)
 
     def perform_create(self, serializer):
         self._require_publish_if_changed(serializer, False)
@@ -323,7 +344,7 @@ class DocumentViewSet(OrganizationScopedViewSet):
         document = self.get_object()
         self._require_source_access(document)
         self._require_kb_rights(document, 'publish')
-        self.require_perm(document.organization, 'docs_publish', 'publish documents')
+        self.require_perm(document.organization, 'docs_publish', 'publish documents', instance=document)
         document.is_published = True
         document.save()
         return Response({'status': 'published'})
@@ -334,7 +355,7 @@ class DocumentViewSet(OrganizationScopedViewSet):
         document = self.get_object()
         self._require_source_access(document)
         self._require_kb_rights(document, 'edit')
-        self.require_perm(document.organization, 'docs_edit', 'archive documents')
+        self.require_perm(document.organization, 'docs_edit', 'archive documents', instance=document)
         document.is_archived = True
         document.save()
         return Response({'status': 'archived'})

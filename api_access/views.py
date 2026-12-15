@@ -24,6 +24,7 @@ from .models import ApiAccessDecision, ApiAccessRule, ApiAccessSettings, Trusted
 from .preview import (build_policy_for_rule, explain_client_address, impact, proxy_change_effect, row_for,
                       rule_rows, settings_row)
 from .enforce import client_ip_text
+from audit.guard import audited_export
 
 
 def _superuser(user):
@@ -385,6 +386,7 @@ EXPORT_FIELDS = ('name', 'network', 'action', 'surface', 'scope', 'target', 'des
 
 
 @_guarded
+@audited_export('api_access_rules_export', object_type='api_access.ApiAccessRule', own_entry=True)
 def export_rules(request):
     rows = []
     for r in ApiAccessRule.objects.select_related('organization', 'api_key').order_by('pk'):

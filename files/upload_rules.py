@@ -15,6 +15,10 @@ ALLOWED_EXTENSIONS = {
 }
 
 DANGEROUS_PATTERNS = ['.exe', '.bat', '.cmd', '.sh', '.php', '.jsp', '.asp', '.aspx', '.js', '.vbs', '.scr']
+# The same list as whole extensions: a name is refused when any of its dot-separated
+# extension segments is one of these (``x.js.txt``), never on a substring match
+# (``report.json`` contains ``.js`` but is a JSON file) — 51.151.
+DANGEROUS_EXTENSIONS = frozenset(p.lstrip('.') for p in DANGEROUS_PATTERNS)
 
 # Magic bytes signatures for common file types
 MAGIC_BYTES = {
@@ -41,15 +45,26 @@ def extension(filename) -> str:
     return name.rsplit('.', 1)[-1] if '.' in name else ''
 
 
+def extension_segments(filename) -> list[str]:
+    """Every dot-separated segment after the first, lower-cased and stripped:
+    ``Report.JS.txt`` -> ``['js', 'txt']``. Path separators are ignored (only the base
+    name counts); surrounding spaces in a segment are dropped (``x.js .txt``)."""
+    name = (filename or '').replace('\\', '/').rsplit('/', 1)[-1].lower()
+    return [seg.strip() for seg in name.split('.')[1:]]
+
+
+def has_dangerous_extension(filename) -> bool:
+    """True when any extension segment is a blocked type (whole-segment match)."""
+    return any(seg in DANGEROUS_EXTENSIONS for seg in extension_segments(filename))
+
+
 def check_name(filename) -> str:
     """'' when the file name is acceptable, otherwise the reason."""
     ext = extension(filename)
     if not ext or ext not in ALLOWED_EXTENSIONS:
         return 'file type not allowed'
-    lowered = (filename or '').lower()
-    for pattern in DANGEROUS_PATTERNS:
-        if pattern in lowered:
-            return 'file type not allowed'
+    if has_dangerous_extension(filename):
+        return 'file type not allowed'
     return ''
 
 

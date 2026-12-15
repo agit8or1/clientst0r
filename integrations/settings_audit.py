@@ -39,6 +39,9 @@ CONNECTION_MODELS = (
     ('integrations', 'TaxConnection'), ('security_alerts', 'SecurityVendorConnection'),
     ('mdm', 'MdmConnection'), ('backup_monitoring', 'BackupConnection'),
     ('licensing', 'GoogleWorkspaceConnection'),
+    # 117.99: e-mail ingestion mailboxes and SIEM webhook endpoints hold
+    # credentials / signing secrets and decide what data flows in.
+    ('psa', 'EmailIngestionConfig'), ('security_alerts', 'SIEMWebhookEndpoint'),
 )
 
 # Bookkeeping a page save may touch that is not a setting.

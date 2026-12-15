@@ -344,6 +344,25 @@ Use `--no-code` because the image *is* the code. Run the image tag that
 matches the backup (`CLIENTST0R_IMAGE=ghcr.io/agit8or1/clientst0r:<version>`).
 The backup's manifest records the version.
 
+## Release notes that need action
+
+### Forwarded headers from an unlisted proxy are ignored (v3.17.NEXT, 117.70)
+
+From this release `STRICT_PROXY_HEADERS` is on by default: `X-Forwarded-Proto`, `X-Forwarded-Host`,
+`X-Forwarded-Port`, `X-Forwarded-Ssl` and `Forwarded` are dropped when the connecting address is not a trusted proxy.
+Trusted proxies are nginx on the same host (TCP loopback or gunicorn's unix socket, always trusted), the addresses in
+`TRUSTED_PROXY_CIDRS` (default `127.0.0.1/32,::1/128`) and those under **API Access Control → Client address**.
+
+- **Native install with nginx on the same host** (the default from `install.sh`): nothing to do.
+- **A separate proxy, load balancer or TLS terminator**: before upgrading, check the log for
+  `Forwarding headers ... which is not a trusted proxy` (written since v3.17.890). Add each address it names to
+  `TRUSTED_PROXY_CIDRS` in `.env` or on **API Access Control → Client address**. If you upgrade first, the symptom is
+  an HTTPS redirect loop through that proxy; set `STRICT_PROXY_HEADERS=False` in `.env`, restart the app, list the
+  proxy, then remove the line again and restart.
+- **Docker Compose**: `docker-compose.yml` passes `STRICT_PROXY_HEADERS=False` (log only), because Docker picks the
+  nginx container's address. Once you have listed your proxy's address in `TRUSTED_PROXY_CIDRS`, set
+  `STRICT_PROXY_HEADERS=True` in `.env`.
+
 ## Pre-upgrade backups
 
 Pre-upgrade backups go to `backups/upgrades/` in the install directory, or to

@@ -31,6 +31,12 @@ from . import registry
 
 ROOT = Path(__file__).resolve().parents[2]
 ALLOWLIST_PATH = ROOT / 'docs' / 'security' / 'authz-public-allowlist.json'
+# 117.49: record lookups the detector flags ("customer-owned record looked up
+# without a customer filter") that a person reviewed: the check that limits the
+# record (file:line), who reviewed it and when. A flagged lookup without an entry
+# stays a review item; an entry that no longer matches a flagged endpoint fails
+# core.tests.security.test_authz_inventory.
+OBJECT_REVIEW_PATH = ROOT / 'docs' / 'security' / 'authz-object-review.json'
 INVENTORY_PATH = ROOT / 'docs' / 'security' / 'authz-inventory.json'
 
 OBJECT_KWARG = re.compile(r'(^|_)(pk|id|uuid|slug|token|key|code|number|name|path|filename|ref)$')
@@ -619,6 +625,14 @@ def _object_kwargs(route):
             or n.endswith('_id') and n not in ('org_id', 'organization_id')]
 
 
+def load_object_review():
+    """{(route, view): entry} from docs/security/authz-object-review.json."""
+    if not OBJECT_REVIEW_PATH.exists():
+        return {}
+    data = json.loads(OBJECT_REVIEW_PATH.read_text())
+    return {(e['route'], e['view']): e for e in data.get('entries', [])}
+
+
 def load_allowlist():
     data = json.loads(ALLOWLIST_PATH.read_text()) if ALLOWLIST_PATH.exists() else {'entries': []}
     return data
@@ -667,7 +681,7 @@ def classify(ep, allow):
     return 'UNKNOWN', None
 
 
-def endpoint_record(ep, allow):
+def endpoint_record(ep, allow, reviews=None):
     cls, entry = classify(ep, allow)
     obj_kwargs = _object_kwargs(ep.route)
     if ep.kind == 'admin':
@@ -695,7 +709,12 @@ def endpoint_record(ep, allow):
         rec['public_reason'] = entry.get('reason')
         rec['public_owner'] = entry.get('owner')
     if ep.unscoped and object_check == ['not detected']:
-        rec['review'] = 'customer-owned record looked up without a customer filter: ' + ', '.join(sorted(ep.unscoped))
+        reviewed = (reviews or {}).get(('/' + ep.route, ep.view))
+        if reviewed:
+            rec['object_check'] = ['reviewed: ' + reviewed['check']]
+        else:
+            rec['review'] = ('customer-owned record looked up without a customer filter: '
+                             + ', '.join(sorted(ep.unscoped)))
     if ep.unrecognized:
         rec['unrecognized'] = sorted(set(ep.unrecognized))
     if ep.notes:
@@ -707,7 +726,8 @@ def build_inventory():
     from django.conf import settings
     allow = load_allowlist()['entries']
     endpoints = build_endpoints()
-    records = [endpoint_record(ep, allow) for ep in endpoints]
+    reviews = load_object_review()
+    records = [endpoint_record(ep, allow, reviews) for ep in endpoints]
     records.sort(key=lambda r: (r['route'], r['name'] or '', r['view'] or ''))
     from .background import background_section, graphql_section
     used = sorted({ep.allow_index for ep in endpoints if ep.allow_index is not None})
@@ -718,6 +738,7 @@ def build_inventory():
         'unknown': sum(r['classification'] == 'UNKNOWN' for r in records),
         'object_check_not_detected': sum(r['object_check'] == ['not detected'] for r in records),
         'review_unscoped_lookup': sum('review' in r for r in records),
+        'object_check_reviewed': sum(r['object_check'][0].startswith('reviewed: ') for r in records),
         'organization_boundary_not_detected': sum(
             r['organization_boundary'] == ['not detected'] and r['classification'] == 'protected'
             for r in records),

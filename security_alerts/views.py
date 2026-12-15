@@ -38,6 +38,7 @@ from .models import (
     SIEMWebhookEndpoint,
 )
 from audit.guard import audited_change
+from integrations.settings_audit import audited_settings_view
 
 
 def _reach(user, perm=None):
@@ -650,6 +651,7 @@ def siem_endpoint_list(request):
 
 @login_required
 @require_perm('security_alerts_manage_connections')
+@audited_settings_view
 def siem_endpoint_form(request, pk=None):
     orgs = _user_orgs(request.user, 'security_alerts_manage_connections')
     _scope_kw = {'orgs': orgs, 'owner_default': _owner_org(request.user, orgs)}

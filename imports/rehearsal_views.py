@@ -29,6 +29,7 @@ from .migration import planner
 from .migration.planner import PlanChanged, PlanError
 from .migration.redact import redact_text
 from .migration.targets import SPECS, current
+from audit.guard import audited_export
 
 logger = logging.getLogger('imports')
 
@@ -429,6 +430,7 @@ def rehearsal_rollback(request, pk):
 
 @login_required
 @superuser_required
+@audited_export('import_report_export', object_type='imports.report')
 def rehearsal_report(request, pk):
     plan = _plan(request, pk)
     from .migration.report import build_report, records_csv, summary_csv
@@ -459,6 +461,7 @@ def rehearsal_report(request, pk):
 
 @login_required
 @staff_required
+@audited_export('import_inventory_export', object_type='imports.inventory')
 def inventory_export(request, org_id):
     """Per-customer inventory (metadata only), sections gated by permission."""
     from .migration.inventory import export_inventory, inventory_csv
@@ -670,6 +673,7 @@ FIELD_MAP = [
 
 @login_required
 @superuser_required
+@audited_export('import_report_export', object_type='imports.plan')
 def rehearsal_verify(request, pk):
     from .migration.verification import verify
     plan = _plan(request, pk)

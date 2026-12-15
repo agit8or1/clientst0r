@@ -23,6 +23,7 @@ from django.views.decorators.http import require_GET
 from reports.access import require_msp_wide_perm
 
 from . import metrics, providers
+from audit.guard import audited_export
 
 
 def _staff_only(request):
@@ -135,6 +136,7 @@ def metric(request, key):
 @login_required
 @require_GET
 @require_msp_wide_perm('reports_view_dashboards', legacy='staff')
+@audited_export('business_overview_export', object_type='executive.metric')
 def records(request, key):
     _staff_only(request)
     p = _provider_or_404(request.user, key)

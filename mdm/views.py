@@ -22,6 +22,7 @@ from .providers import PROVIDER_FIELDS, UNAVAILABLE
 from .summary import age_text, customer_summary, customers_with_data, device_counts, device_row, unified_rows
 from .sync import sync_connection, test_and_record
 from audit.guard import audited_change
+from audit.guard import audited_export
 
 logger = logging.getLogger('mdm')
 
@@ -123,6 +124,7 @@ def _device_qs(request):
 
 @login_required
 @require(VIEW)
+@audited_export('mdm_devices_export', object_type='mdm.device')
 def device_list(request):
     qs = _device_qs(request)
     if request.GET.get('format') == 'csv':
@@ -262,6 +264,7 @@ def alert_decide(request, pk):
 
 @login_required
 @require(VIEW)
+@audited_export('mdm_report_export', object_type='mdm.device')
 def report(request):
     orgs, wanted = _scoped_orgs(request)
     org_ids = list(orgs.values_list('pk', flat=True))

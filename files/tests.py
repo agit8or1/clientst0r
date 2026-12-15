@@ -152,3 +152,33 @@ class AttachmentModelTests(TestCase):
             organization=self.org, entity_type='asset', entity_id=10,
         )
         self.assertEqual(rows.count(), 1)
+
+
+class UploadRulesWholeExtensionTests(TestCase):
+    """51.151 — the blocked-type check matches whole extension segments, not substrings."""
+
+    def test_json_is_not_refused_for_containing_js(self):
+        from files import upload_rules
+        self.assertEqual(upload_rules.check_name('report.json'), '')
+        self.assertEqual(upload_rules.check_file('report.json', b'{"a": 1}', 'application/json'), '')
+
+    def test_names_that_merely_contain_a_blocked_word_pass(self):
+        from files import upload_rules
+        for name in ('my.shopping.txt', 'cmdlets.txt', 'notes.batch.csv', 'scripts.md', 'web.aspx-notes.txt'):
+            self.assertEqual(upload_rules.check_name(name), '', name)
+
+    def test_double_extensions_with_a_blocked_segment_are_refused(self):
+        from files import upload_rules
+        for name in ('x.js.txt', 'X.JS.TXT', 'invoice.exe.pdf', 'a.php.jpg', 'run.sh.log',
+                     '.js.txt', 'x.js .txt', 'dir/evil.bat.csv', 'dir\\evil.vbs.md'):
+            self.assertEqual(upload_rules.check_name(name), 'file type not allowed', name)
+
+    def test_blocked_final_extension_is_still_refused(self):
+        from files import upload_rules
+        for name in ('x.js', 'x.exe', 'x.php', 'x.scr', 'noext'):
+            self.assertEqual(upload_rules.check_name(name), 'file type not allowed', name)
+
+    def test_segments_ignore_directories(self):
+        from files import upload_rules
+        self.assertEqual(upload_rules.extension_segments('a.js/b.txt'), ['txt'])
+        self.assertFalse(upload_rules.has_dangerous_extension('a.js/b.txt'))

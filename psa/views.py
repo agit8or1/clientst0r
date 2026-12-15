@@ -19,6 +19,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
+from audit.guard import audited_export
 
 from audit.models import AuditLog
 from core.decorators import WRITE_PERMS, require_admin, require_form_write, require_write
@@ -72,6 +73,7 @@ from .attachment_rules import attachment_problem  # noqa: E402  (SR-06)
 from .visibility import (can_see_internal, is_msp_staff, msp_technicians, scope_staff_approvals, visible_attachments,
                          visible_comments)
 from core.tenancy import is_cross_tenant_user
+from integrations.settings_audit import audited_settings_view
 
 
 def _is_msp_staff(request):
@@ -4716,6 +4718,7 @@ def email_config_list(request):
 @require_write
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
+@audited_settings_view
 def email_config_form(request, pk=None):
     from core.models import Organization
     from integrations.models import M365Connection
@@ -7800,6 +7803,7 @@ def quote_detail(request, pk):
 
 @login_required
 @require_psa_enabled
+@audited_export('quote_signature_evidence', object_type='psa.Quote')
 def quote_signature_evidence(request, pk):
     """ZIP of what the customer signed: content.json (the quote exactly as
     signed), quote.pdf, signature.png, evidence.json and SHA256SUMS. MSP
@@ -11810,6 +11814,7 @@ def time_entry_correct(request, pk):
 
 @login_required
 @require_psa_enabled
+@audited_export('timesheet_payroll_export', object_type='psa.TimesheetSubmission')
 def timesheet_payroll_export(request):
     """
     Phase 25 v2 (v3.17.249): payroll CSV export. Returns approved
