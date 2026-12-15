@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Threat intelligence report{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="Reports" %}
+{% page_header title="Threat intelligence report" icon="fas fa-chart-column" %}
+{% ph_subtitle %}MSP-wide view across the customers you may see: current threats, known exploited, campaigns and deadlines, ageing and documentation completeness. Customer reports (and the QBR sections) are generated from each customer's Reports page.{% end_ph_subtitle %}
+  {% if can_export %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_reports_export' %}?format=csv">Export CSV</a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_reports_export' %}?format=xlsx">Export spreadsheet</a>{% endif %}
+{% endpage_header %}
+<div class="row g-3 mb-3 small">
+  <div class="col-6 col-md-2"><div class="card card-body"><div class="text-muted">Threats affecting (sum)</div><div class="h4 mb-0">{{ totals.affected }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body"><div class="text-muted">Known exploited</div><div class="h4 mb-0">{{ totals.kev }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body"><div class="text-muted">Critical</div><div class="h4 mb-0">{{ totals.critical }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body"><div class="text-muted">Open campaign targets</div><div class="h4 mb-0">{{ totals.campaigns_open }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body"><div class="text-muted">Deadlines met / missed</div><div class="h4 mb-0">{{ totals.sla_met }} / {{ totals.sla_missed }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body"><div class="text-muted">Customers with incomplete information</div><div class="h4 mb-0">{{ incomplete }}</div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Vulnerability ageing (affected items)</h2></div><div class="card-body small">
+  {% for label, n, pct in aging %}<div class="d-flex align-items-center gap-2 mb-1"><span class="text-nowrap w-25">{{ label }}</span><div class="progress flex-grow-1" role="progressbar" aria-label="{{ label }}" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ pct }}%"></div></div><span>{{ n }}</span></div>{% endfor %}
+</div></div>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Customers</caption>
+  <thead><tr><th scope="col">Customer</th><th scope="col">Threats affecting</th><th scope="col">Known exploited</th><th scope="col">Critical</th><th scope="col">Awaiting verification</th><th scope="col">Oldest open</th><th scope="col">Open campaign targets</th><th scope="col">Deadlines met / missed</th><th scope="col">Gaps</th><th scope="col">Coverage</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:intel_customer' r.org_id %}">{{ r.name }}</a></th>
+    <td>{{ r.affected }}</td><td>{% if r.kev %}<span class="ui-badge ui-badge--danger">{{ r.kev }}</span>{% else %}0{% endif %}</td><td>{{ r.critical }}</td><td>{{ r.unverified }}</td>
+    <td>{% if r.oldest_days is not None %}{{ r.oldest_days }} days{% else %}—{% endif %}</td><td>{{ r.campaigns_open }}</td><td>{{ r.sla_met }} / {{ r.sla_missed }}</td>
+    <td><a href="{% url 'threat_exposure:ti_gaps_customer' r.org_id %}">{{ r.gaps }}</a></td>
+    <td>{% if r.coverage == 'incomplete' %}<span class="ui-badge ui-badge--warn">Incomplete</span>{% elif r.coverage == 'reduced_confidence' %}<span class="ui-badge ui-badge--info">Reduced confidence</span>{% else %}Complete{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="10">{% include "core/_empty_state.html" with compact=True title="Nothing to report" text="No customer you may see has current threat matches, campaigns or documentation gaps." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Threats affecting the most customers</h2></div><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Threats</caption>
+  <thead><tr><th scope="col">Threat</th><th scope="col">Severity</th><th scope="col">Customers</th><th scope="col">Items</th><th scope="col">First matched</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>{% for t in threats %}<tr><th scope="row" class="fw-normal"><a href="{{ t.url }}">{{ t.threat.canonical_key }}</a> {{ t.threat.title|truncatechars:80 }}{% if t.exploited %} <span class="ui-badge ui-badge--danger">Known exploited</span>{% endif %}</th><td>{{ t.threat.get_severity_display|default:"—" }}</td><td>{{ t.customers }}</td><td>{{ t.items }}</td><td>{{ t.first|date:"Y-m-d" }}</td><td>{% if wf_on.campaigns %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_campaign_new' %}?threat={{ t.threat.canonical_key|urlencode }}">Campaign</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">None.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

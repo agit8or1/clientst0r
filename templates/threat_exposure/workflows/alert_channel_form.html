@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{% if obj %}{{ obj.name }}{% else %}New alert channel{% endif %}{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="Alert channel" %}
+{% page_header title=obj.name|default:"New alert channel" icon="fas fa-tower-broadcast" %}
+{% ph_subtitle %}The URL must be public https. It is stored encrypted; leave it empty when editing to keep the stored one.{% end_ph_subtitle %}
+{% endpage_header %}
+<form method="post" class="card card-body small mb-3" autocomplete="off">{% csrf_token %}
+  {% for field in form %}<div class="mb-2">{% if field.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>{% else %}<label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}</div>{% endfor %}
+  <div><button class="btn btn-sm btn-primary" type="submit">Save</button> <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_alert_channels' %}">Cancel</a></div>
+</form>
+{% endblock %}

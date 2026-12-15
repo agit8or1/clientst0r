@@ -1,0 +1,5 @@
+{# 119.16-119.28: buttons to the threat intelligence workflow pages (each page checks its own switch and permission). #}
+{% if wf_links.campaigns %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_campaigns' %}">Campaigns</a>{% endif %}
+{% if wf_links.alerts %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_alerts' %}">Alerts</a>{% endif %}
+{% if wf_links.gaps %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_gaps' %}">Documentation gaps</a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_verification' %}">Verification queue</a>{% endif %}
+{% if wf_links.reports %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_reports' %}">Intelligence report</a>{% endif %}

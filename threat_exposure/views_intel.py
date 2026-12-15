@@ -78,15 +78,20 @@ def customer(request, org_id):
         from . import ti_views_data
         for m in rows:
             m.why = ti_views_data.match_explanation(m)
+    intel_on = intel.enabled()
+    inventory_on = access.intel_feature_enabled('intel_impact_enabled')
     return render(request, 'threat_exposure/intel/customer.html', {
         'ti_on': ti_on, 's': ti_views_data.customer_summary(org) if ti_on else None, 'show': ti_on,
         'timeline': ti_views_data.customer_timeline(org) if ti_on else [],
         'org': org, 'area': 'intel', 'page': page, 'rows': rows, 'status': st,
         'statuses': INTEL_STATUS_CHOICES, 'counts': [(k, l, counts.get(k, 0)) for k, l in INTEL_STATUS_CHOICES],
-        'intel_on': intel.enabled(), 'can_manage': can_manage,
+        'intel_on': intel_on, 'can_manage': can_manage,
         'can_store': access.can_manage_install(request.user, intel.STORE_PERM),
         'status_form': MatchStatusForm() if can_manage else None,
-        'inventory_on': access.intel_feature_enabled('intel_impact_enabled'),  # 119.5
+        'inventory_on': inventory_on,  # 119.5
+        # 119.16 / 119.28: this customer's gaps and intelligence export.
+        'gaps_on': inventory_on,
+        'can_export_intel': intel_on and access.has_perm(request.user, org, 'threat_export'),
     })
 
 
@@ -164,7 +169,13 @@ def affected(request):
     return render(request, 'threat_exposure/intel/affected.html', {
         'page': page, 'rows': rows, 'status': st, 'statuses': INTEL_STATUS_CHOICES, 'advisory': adv,
         'intel_on': intel.enabled(), 'query': params.urlencode(),
+        'wf_links': _wf_links(request.user, allowed),  # 119.16-119.28
     })
+
+
+def _wf_links(user, view_allowed):
+    from .views_ti_workflows import workflow_links
+    return workflow_links(user, view_allowed)
 
 
 # --- advisory store ---------------------------------------------------------------------------------------------

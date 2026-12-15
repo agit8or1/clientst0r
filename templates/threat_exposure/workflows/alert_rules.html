@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Intelligence alert rules{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="Alert rules" %}
+{% page_header title="Intelligence alert rules" icon="fas fa-bell" %}
+{% ph_subtitle %}Rules run on the scheduler (task ti_alerts) while Notification rules is on. Repeats are deduplicated, a cooldown follows each acknowledgement, a storm guard combines floods into one alert, customer maintenance windows suppress and quiet hours hold alerts. No rule ever contacts a customer.{% end_ph_subtitle %}
+  <a class="btn btn-sm btn-primary" href="{% url 'threat_exposure:ti_alert_rule_new' %}">New rule</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_alert_channels' %}">Channels</a>
+{% endpage_header %}
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Alert rules</caption>
+  <thead><tr><th scope="col">Rule</th><th scope="col">Condition</th><th scope="col">Customer</th><th scope="col">Minimum severity</th><th scope="col">Channels</th><th scope="col">Cooldown</th><th scope="col">Open alerts</th><th scope="col">State</th></tr></thead>
+  <tbody>{% for r in rules %}<tr>
+    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_alert_rule_edit' r.pk %}">{{ r.name }}</a></th>
+    <td>{% for k, v in conditions.items %}{% if k == r.condition_key %}{{ v.0 }}{% endif %}{% endfor %}</td>
+    <td>{{ r.organization.name|default:"Every customer" }}</td><td>{{ r.get_min_severity_display }}</td>
+    <td>{{ r.channels|join:", "|default:"—" }}</td><td>{{ r.cooldown_minutes }} min</td><td>{{ r.open_events }}</td>
+    <td>{% if r.enabled %}<span class="ui-badge ui-badge--neutral">On</span>{% else %}<span class="ui-badge ui-badge--warn">Off</span>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="8">{% include "core/_empty_state.html" with compact=True title="No rules" text="Add a rule to be told about known exploited threats, overdue remediation, failed synchronizations and more." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

@@ -121,24 +121,13 @@ def create_ticket(finding, user=None, *, automated=False):
         raise ActionUnavailable('The service desk is off for this customer (or it uses an external PSA).')
     if user is not None and not _psa_perm(user, org, 'tickets_create'):
         raise PermissionDenied("Your role does not include 'tickets_create' for this customer.")
-    from psa.models import Queue, Ticket, TicketPriority, TicketStatus, TicketType
     with transaction.atomic():
         locked = _locked(finding)
         if locked.ticket_id:
             return locked.ticket, False
-        queue = Queue.objects.filter(is_active=True).first() or Queue.objects.first()
-        status = TicketStatus.objects.filter(slug='new').first() or TicketStatus.objects.first()
-        priority = (TicketPriority.objects.filter(code=PRIORITY_CODES.get(locked.severity, 'P3')).first()
-                    or TicketPriority.objects.first())
-        ticket_type = TicketType.objects.filter(is_active=True).first() or TicketType.objects.first()
-        if not all([queue, status, priority, ticket_type]):
-            raise ActionUnavailable('The service desk has no queue, status, priority or ticket type configured.')
         asset = locked.affected_assets.filter(organization=org).first()
-        ticket = Ticket.objects.create(
-            organization=org, subject=f'[Security] {locked.title}'[:300], description=_description(locked),
-            queue=queue, status=status, priority=priority, ticket_type=ticket_type,
-            source='monitoring' if automated else 'manual', created_by=user, updated_by=user,
-            related_asset=asset, visibility='staff', client_can_view=False)
+        ticket = new_ticket(org, subject=f'[Security] {locked.title}', description=_description(locked),
+                            severity=locked.severity, user=user, automated=automated, asset=asset)
         locked.ticket = ticket
         locked.updated_by = user
         locked.save(update_fields=['ticket', 'updated_by', 'updated_at'])
@@ -149,6 +138,26 @@ def create_ticket(finding, user=None, *, automated=False):
                      extra={'ticket_id': ticket.pk, 'automated': automated})
     finding.ticket = ticket
     return ticket, True
+
+
+def new_ticket(org, *, subject, description, severity, user=None, automated=False, asset=None):
+    """A staff-only PSA ticket for one customer (118.17; 119.18 campaigns use
+    it too). The caller checks permissions, idempotency and that every line
+    of `description` belongs to `org`."""
+    from psa.models import Queue, Ticket, TicketPriority, TicketStatus, TicketType
+    if asset is not None and asset.organization_id != org.pk:
+        raise ValueError('The related asset belongs to another customer.')
+    queue = Queue.objects.filter(is_active=True).first() or Queue.objects.first()
+    status = TicketStatus.objects.filter(slug='new').first() or TicketStatus.objects.first()
+    priority = (TicketPriority.objects.filter(code=PRIORITY_CODES.get(severity, 'P3')).first()
+                or TicketPriority.objects.first())
+    ticket_type = TicketType.objects.filter(is_active=True).first() or TicketType.objects.first()
+    if not all([queue, status, priority, ticket_type]):
+        raise ActionUnavailable('The service desk has no queue, status, priority or ticket type configured.')
+    return Ticket.objects.create(
+        organization=org, subject=subject[:300], description=description, queue=queue, status=status,
+        priority=priority, ticket_type=ticket_type, source='monitoring' if automated else 'manual',
+        created_by=user, updated_by=user, related_asset=asset, visibility='staff', client_can_view=False)
 
 
 def create_project(finding, user):

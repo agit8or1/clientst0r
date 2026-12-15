@@ -37,3 +37,5 @@ class ThreatExposureConfig(AppConfig):
         from .ti_reassess import connect as connect_reassessment; connect_reassessment()  # noqa: E702
         # 119.14: a material change of a threat reopens its acknowledgements and dismissals.
         from .triage import register as register_triage; register_triage()  # noqa: E702
+        # 119.28: threat intelligence report sections (report_builder.INTEL_SECTIONS).
+        from .workflows.reports import register as register_intel_sections; register_intel_sections()  # noqa: E702

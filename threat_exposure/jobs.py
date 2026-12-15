@@ -59,12 +59,13 @@ TI_TASKS = {
 SCHEDULED_TASKS.update({task: (cmd, args, switch) for task, (cmd, args, switch, _owner) in TI_TASKS.items()})
 # task -> "module:function(write, **options) -> str", added by the owning id (one line each).
 TI_RUNNERS = {}
-TI_RUNNERS['ti_inventory'] = 'threat_exposure.inventory.runner:run'  # 119.5
+TI_RUNNERS['ti_inventory'] = 'threat_exposure.workflows.gaps:run_with_inventory'  # 119.5 runner, then 119.16 gaps
 TI_RUNNERS['ti_feeds_vuln'] = 'threat_exposure.feeds.registry:run_vuln_feeds'  # 119.6 (also runs 119.7 sources)
 TI_RUNNERS['ti_feeds_news'] = 'threat_exposure.feeds.rss:run_news'  # 119.8
 TI_RUNNERS['ti_connectors'] = 'threat_exposure.connectors.schedule:run'  # 119.21
 TI_RUNNERS['ti_correlate'] = 'threat_exposure.ti_reassess:run_correlate'  # 119.10 / 119.12
 TI_RUNNERS['ti_reconcile'] = 'threat_exposure.ti_reassess:run_reconcile'  # 119.12
+TI_RUNNERS['ti_alerts'] = 'threat_exposure.workflows.alerting:run_task'  # 119.17
 
 
 def job_allowed(switch='automated_scoring_enabled'):

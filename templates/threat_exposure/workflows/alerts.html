@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Threat intelligence alerts{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="Alerts" %}
+{% page_header title="Threat intelligence alerts" icon="fas fa-biohazard" %}
+{% ph_subtitle %}Alerts raised by the intelligence alert rules for the customers you may see, with their delivery history. Alerts notify technicians only: nothing is changed on a device and no customer is contacted.{% end_ph_subtitle %}
+  {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_alert_rules' %}">Alert rules</a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_alert_channels' %}">Channels</a>{% endif %}
+{% endpage_header %}
+{% if failing_channels %}<div class="alert alert-warning small" role="status">Delivery failures: {% for c in failing_channels %}{{ c.name }} ({{ c.consecutive_failures }} in a row, last {{ c.last_failure_at|date:"Y-m-d H:i" }}: {{ c.last_error }}){% if not forloop.last %}; {% endif %}{% endfor %}</div>{% endif %}
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the alerts"><div class="row g-2 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label mb-0" for="a-state">State</label><select class="form-select form-select-sm" id="a-state" name="state"><option value="open"{% if state == 'open' %} selected{% endif %}>Open (not acknowledged)</option>{% for k, l in states %}<option value="{{ k }}"{% if state == k %} selected{% endif %}>{{ l }}</option>{% endfor %}<option value="all"{% if state == 'all' %} selected{% endif %}>All</option></select></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+</div></form>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Intelligence alerts, {{ page.paginator.count }} listed</caption>
+  <thead><tr><th scope="col">Alert</th><th scope="col">Customer</th><th scope="col">Severity</th><th scope="col">Raised</th><th scope="col">State</th><th scope="col">Delivery</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>{% for e in rows %}<tr>
+    <th scope="row" class="fw-normal">{{ e.title|default:e.dedup_key }}{% if e.detail %}<div class="text-muted">{{ e.detail|linebreaksbr }}</div>{% endif %}<div class="text-muted">Rule: {{ e.rule.name|default:"(removed)" }}{% if e.occurrences > 1 %} · seen {{ e.occurrences }} times{% endif %}{% if e.escalation_level %} · escalated {{ e.escalation_level }}×{% endif %}</div></th>
+    <td>{% if e.organization_id %}<a href="{% url 'threat_exposure:intel_customer' e.organization_id %}">{{ e.organization.name }}</a>{% else %}All customers{% endif %}</td>
+    <td>{% if e.is_emergency %}<span class="ui-badge ui-badge--danger">Emergency</span>{% elif e.severity == 'critical' %}<span class="ui-badge ui-badge--danger">Critical</span>{% else %}{{ e.get_severity_display }}{% endif %}</td>
+    <td>{{ e.created_at|date:"Y-m-d H:i" }}</td>
+    <td>{{ e.get_state_display }}{% if e.acknowledged_by_id %}<div class="text-muted">by {{ e.acknowledged_by.get_username }} {{ e.acknowledged_at|date:"Y-m-d H:i" }}</div>{% endif %}</td>
+    <td><details><summary>{{ e.delivery_log|length }} entr{{ e.delivery_log|length|pluralize:"y,ies" }}</summary><ul class="list-unstyled mb-0">{% for d in e.delivery_log %}<li>{{ d.at|slice:":16" }} {{ d.channel }}: {% if d.ok %}ok{% else %}<span class="text-danger">failed</span>{% endif %} {{ d.detail }}</li>{% endfor %}</ul></details></td>
+    <td>{% if e.state == 'pending' or e.state == 'held' or e.state == 'sent' or e.state == 'failed' %}<form method="post" action="{% url 'threat_exposure:ti_alert_ack' e.pk %}">{% csrf_token %}<label class="visually-hidden" for="ack-{{ e.pk }}">Note</label><input class="form-control form-control-sm mb-1" id="ack-{{ e.pk }}" name="note" placeholder="Note (optional)" maxlength="300"><button class="btn btn-sm btn-outline-secondary" type="submit">Acknowledge</button></form>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="7">{% include "core/_empty_state.html" with compact=True title="No alerts" text="Alerts are raised by enabled rules when the scheduled task ti_alerts runs." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "threat_exposure/intel/_pages.html" %}
+{% endblock %}

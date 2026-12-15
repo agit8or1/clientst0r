@@ -25470,42 +25470,90 @@
    "title": "Customer 360 and record-page integration"
   },
   "119.16": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/workflows/gaps.py",
+    "threat_exposure/workflows/impact.py",
+    "threat_exposure/views_ti_workflows.py",
+    "threat_exposure/urls_ti_workflows.py",
+    "templates/threat_exposure/workflows/_nav.html",
+    "threat_exposure/jobs.py",
+    "templates/threat_exposure/workflows/gaps_overview.html",
+    "templates/threat_exposure/workflows/gaps_customer.html",
+    "templates/threat_exposure/workflows/verification.html"
+   ],
+   "implementation_note": "complete — twelve gap rules over stored data, idempotent per customer with automatic closure and dismissal with reason, run after every ti_inventory run; coverage state per customer on pages and reports; gaps dashboard, inline firmware / OS version entry, documentation tasks, staff tickets through the PSA ticket service, verification queue. Product and ownership review queues remain on the 119.3 / 119.5 pages; the scoring weight of coverage is 119.11.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Not verified by hand in a browser; fixture data only.",
+   "reviewed": "2026-12-15 v3.17.902",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_workflows.py::GapDetectionTests",
+    "threat_exposure/tests/test_ti_workflows.py::PageTests"
+   ],
+   "testing": "automated",
    "title": "Documentation gaps and verification queue"
   },
   "119.17": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/workflows/alerting.py",
+    "threat_exposure/workflows/channels.py",
+    "threat_exposure/workflows/forms.py",
+    "threat_exposure/models/alerting.py",
+    "threat_exposure/migrations/0017_ti_workflows.py",
+    "events/sources.py",
+    "events/migrations/0007_ti_workflows.py",
+    "core/notifications.py",
+    "templates/threat_exposure/workflows/alerts.html",
+    "templates/threat_exposure/workflows/alert_rules.html",
+    "templates/threat_exposure/workflows/alert_channels.html",
+    "threat_exposure/workflows/impact.py",
+    "threat_exposure/views_ti_workflows.py",
+    "threat_exposure/urls_ti_workflows.py",
+    "templates/threat_exposure/workflows/_nav.html"
+   ],
+   "implementation_note": "substantial — eight conditions over current matches in the ti_alerts task; deduplication, cooldowns, storm caps with a combined alert, maintenance-window suppression, quiet hours, emergency override, escalation (people or on-call), acknowledgement, history; bell, e-mail, customer webhooks and Teams / Slack / signed webhook channels with failure monitoring; event-layer projection. Further channel kinds and a separate suppression-rule list remain.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Further channel kinds and suppression-rule list pending; not verified by hand; no live delivery tested.",
+   "reviewed": "2026-12-15 v3.17.902",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_workflows.py::AlertTests",
+    "threat_exposure/tests/test_ti_workflows.py::PageTests"
+   ],
+   "testing": "automated",
    "title": "Intelligence alert rules and escalation"
   },
   "119.18": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/workflows/campaigns.py",
+    "threat_exposure/remediation.py",
+    "threat_exposure/models/campaigns.py",
+    "threat_exposure/migrations/0017_ti_workflows.py",
+    "templates/threat_exposure/workflows/campaigns.html",
+    "templates/threat_exposure/workflows/campaign_form.html",
+    "templates/threat_exposure/workflows/campaign_detail.html",
+    "threat_exposure/workflows/impact.py",
+    "threat_exposure/views_ti_workflows.py",
+    "threat_exposure/urls_ti_workflows.py",
+    "templates/threat_exposure/workflows/_nav.html"
+   ],
+   "implementation_note": "substantial — campaigns per threat with targets per customer, per-customer staff tickets through the PSA ticket service without cross-customer content and without duplicates, target workflow with evidence-gated verification, exceptions, escalation, timeline, exposure duration and deadline performance. PSA projects are not used.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "PSA project integration pending; not verified by hand.",
+   "reviewed": "2026-12-15 v3.17.902",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_workflows.py::CampaignTests",
+    "threat_exposure/tests/test_ti_workflows.py::LegacyVulnerabilityTicketTests",
+    "threat_exposure/tests/test_ti_workflows.py::PageTests"
+   ],
+   "testing": "automated",
    "title": "Remediation campaigns and per-customer tickets"
   },
   "119.19": {
@@ -25680,16 +25728,32 @@
    "title": "OPTIONAL AI threat intelligence assists"
   },
   "119.28": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/workflows/reports.py",
+    "threat_exposure/report_builder.py",
+    "threat_exposure/report_schedule.py",
+    "threat_exposure/views_reports.py",
+    "core/xlsx_safe.py",
+    "templates/threat_exposure/workflows/reports.html",
+    "templates/threat_exposure/workflows/portal_intel.html",
+    "portal/urls.py",
+    "threat_exposure/workflows/impact.py",
+    "threat_exposure/views_ti_workflows.py",
+    "threat_exposure/urls_ti_workflows.py",
+    "templates/threat_exposure/workflows/_nav.html"
+   ],
+   "implementation_note": "substantial — nine intelligence report sections in a Threat intelligence report type (customer and internal) and as QBR sections, a scheduled technical report, MSP-wide report page, audited CSV and spreadsheet exports, PDF through the report builder, portal page off by default and customer-scoped. Chart images in PDF reports remain.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Chart images in PDF reports pending; not verified by hand.",
+   "reviewed": "2026-12-15 v3.17.902",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_workflows.py::ReportTests",
+    "threat_exposure/tests/test_ti_workflows.py::PageTests"
+   ],
+   "testing": "automated",
    "title": "Threat intelligence reports, QBR sections, exports and portal visibility"
   },
   "119.29": {

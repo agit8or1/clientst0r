@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Verification queue · Threat &amp; Exposure{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="Verification queue" %}
+{% page_header title="Verification queue" icon="fas fa-list-check" %}
+{% ph_subtitle %}Documentation tasks and source conflicts to verify, advisory matches waiting for a version or patch level, and the product and ownership review queues. Only the customers you may see are listed.{% end_ph_subtitle %}
+{% endpage_header %}
+<div class="row g-3 mb-3 small">
+  <div class="col-md-6"><div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">Matches awaiting verification</h2></div>
+    <ul class="list-group list-group-flush">{% for r in unverified %}<li class="list-group-item"><a href="{% url 'threat_exposure:intel_customer' r.organization_id %}?status=requires_verification">{{ r.organization__name }}</a> <span class="text-muted">{{ r.n }} match{{ r.n|pluralize:"es" }} with an unknown version or patch level, or marked for verification</span></li>{% empty %}<li class="list-group-item text-muted">None.</li>{% endfor %}</ul></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">Review queues</h2></div>
+    <ul class="list-group list-group-flush">
+      {% if product_review_open is not None %}<li class="list-group-item"><a href="{% url 'threat_exposure:catalog_review' %}">Product review queue</a> <span class="text-muted">{{ product_review_open }} open</span></li>{% endif %}
+      {% if ownership_open is not None %}<li class="list-group-item"><a href="{% url 'threat_exposure:ti_inventory' %}">Device ownership reviews</a> <span class="text-muted">{{ ownership_open }} open</span></li>{% endif %}
+      {% if product_review_open is None and ownership_open is None %}<li class="list-group-item text-muted">The product and ownership review queues need install-wide catalog or integration management.</li>{% endif %}
+    </ul></div></div>
+</div>
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the tasks"><div class="row g-2 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label mb-0" for="t-status">Status</label><select class="form-select form-select-sm" id="t-status" name="status"><option value="open"{% if status == 'open' %} selected{% endif %}>Open or in progress</option><option value="done"{% if status == 'done' %} selected{% endif %}>Done</option><option value="dismissed"{% if status == 'dismissed' %} selected{% endif %}>Dismissed</option><option value="all"{% if status == 'all' %} selected{% endif %}>All</option></select></div>
+  <div class="col-6 col-md-3"><label class="form-label mb-0" for="t-kind">Kind</label><select class="form-select form-select-sm" id="t-kind" name="kind"><option value="">All</option><option value="gaps"{% if kind == 'gaps' %} selected{% endif %}>Documentation tasks</option><option value="conflicts"{% if kind == 'conflicts' %} selected{% endif %}>Source conflicts and other checks</option></select></div>
+  <div class="col-6 col-md-3 form-check ms-2"><input class="form-check-input" type="checkbox" id="t-mine" name="mine" value="1"{% if mine %} checked{% endif %}><label class="form-check-label" for="t-mine">Assigned to me</label></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+</div></form>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Verification tasks, {{ page.paginator.count }} listed</caption>
+  <thead><tr><th scope="col">Task</th><th scope="col">Customer</th><th scope="col">Assigned</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+  <tbody>{% for t in rows %}<tr>
+    <th scope="row" class="fw-normal">{{ t.title }}{% if t.detail %}<div class="text-muted">{{ t.detail|truncatechars:300 }}</div>{% endif %}{% if t.result %}<div>Result: {{ t.result }}</div>{% endif %}</th>
+    <td><a href="{% url 'threat_exposure:ti_gaps_customer' t.organization_id %}">{{ t.organization.name }}</a></td>
+    <td>{{ t.assigned_to.get_username|default:"—" }}</td><td>{{ t.due_on|date:"Y-m-d"|default:"—" }}</td><td>{{ t.get_status_display }}</td>
+    <td>{% if t.status == 'open' or t.status == 'in_progress' %}
+      {% if t.status == 'open' %}<form method="post" action="{% url 'threat_exposure:ti_verification_action' t.pk 'start' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Start</button></form>{% endif %}
+      <details><summary>Complete or dismiss</summary><form method="post" action="{% url 'threat_exposure:ti_verification_action' t.pk 'complete' %}" class="mt-1">{% csrf_token %}<label class="form-label mb-0" for="res-{{ t.pk }}">What was verified</label><input class="form-control form-control-sm mb-1" id="res-{{ t.pk }}" name="result" maxlength="2000" required><button class="btn btn-sm btn-outline-secondary" type="submit">Complete</button> <button class="btn btn-sm btn-outline-danger" type="submit" formaction="{% url 'threat_exposure:ti_verification_action' t.pk 'dismiss' %}">Dismiss</button></form></details>
+    {% else %}—{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="6">{% include "core/_empty_state.html" with compact=True title="Nothing to verify" text="No task matches this filter." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "threat_exposure/intel/_pages.html" %}
+{% endblock %}

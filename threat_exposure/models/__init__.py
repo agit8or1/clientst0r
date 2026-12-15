@@ -30,6 +30,6 @@ from .inventory import (AssetIdentity, AssetIdentityLink, InventoryObservation, 
                         OwnershipReview)
 from .connectors import ConnectorDefinition, ImportRowError, ImportRun, MappingTemplate  # noqa: F401,E402
 from .campaigns import CampaignTarget, RemediationCampaign  # noqa: F401,E402  (119.18)
-from .alerting import IntelAlertEvent, IntelAlertRule  # noqa: F401,E402  (119.17)
+from .alerting import IntelAlertChannel, IntelAlertEvent, IntelAlertRule  # noqa: F401,E402  (119.17)
 from .watch import BriefingSubscription, ThreatBriefing, Watchlist, WatchlistEntry  # noqa: F401,E402  (119.19)
 from .gaps import DocumentationGap, VerificationTask  # noqa: F401,E402  (119.16)

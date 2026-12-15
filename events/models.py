@@ -18,6 +18,7 @@ SOURCE_BACKUP = 'backup'
 SOURCE_MONITOR = 'monitor'
 SOURCE_CONNECT = 'connect'
 SOURCE_MDM = 'mdm'
+SOURCE_THREAT_INTEL = 'threat_intel'  # 119.17 intelligence alerts (threat_exposure.IntelAlertEvent)
 SOURCES = (
     (SOURCE_SECURITY, 'Security alerts (vendors and SIEM)'),
     (SOURCE_RMM, 'RMM alerts'),
@@ -26,6 +27,7 @@ SOURCES = (
     (SOURCE_MONITOR, 'Website monitors'),
     (SOURCE_CONNECT, 'Connected applications'),
     (SOURCE_MDM, 'Device management (MDM)'),
+    (SOURCE_THREAT_INTEL, 'Threat intelligence alerts'),
 )
 
 SEVERITIES = (('critical', 'Critical'), ('high', 'High'), ('medium', 'Medium'), ('low', 'Low'), ('info', 'Info'))

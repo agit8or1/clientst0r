@@ -1,0 +1,17 @@
+{# 119.16-119.28 breadcrumb and tabs of the threat intelligence workflow pages. #}
+<nav aria-label="Breadcrumb" class="mb-2">
+  <ol class="breadcrumb mb-0">
+    {% if org %}<li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>{% endif %}
+    <li class="breadcrumb-item">Threat &amp; Exposure</li>
+    <li class="breadcrumb-item"><a href="{% url 'threat_exposure:intel_affected' %}">Threat intelligence</a></li>
+    {% if crumb %}<li class="breadcrumb-item active" aria-current="page">{{ crumb }}</li>{% endif %}
+  </ol>
+</nav>
+<ul class="nav nav-tabs mb-3 small" aria-label="Threat intelligence workflows">
+  <li class="nav-item"><a class="nav-link" href="{% url 'threat_exposure:intel_affected' %}">Affected customers</a></li>
+  {% if wf_on.campaigns %}<li class="nav-item"><a class="nav-link{% if wf_tab == 'campaigns' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_campaigns' %}">Campaigns</a></li>{% endif %}
+  {% if wf_on.alerts %}<li class="nav-item"><a class="nav-link{% if wf_tab == 'alerts' or wf_tab == 'rules' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_alerts' %}">Alerts</a></li>{% endif %}
+  {% if wf_on.gaps %}<li class="nav-item"><a class="nav-link{% if wf_tab == 'gaps' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_gaps' %}">Documentation gaps</a></li>
+  <li class="nav-item"><a class="nav-link{% if wf_tab == 'verification' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_verification' %}">Verification queue</a></li>{% endif %}
+  {% if wf_on.reports %}<li class="nav-item"><a class="nav-link{% if wf_tab == 'reports' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_reports' %}">Reports</a></li>{% endif %}
+</ul>

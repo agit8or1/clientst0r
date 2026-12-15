@@ -10,6 +10,8 @@ about customers they may see (aggregate rule, PROGRAM section 6).
 from django.conf import settings
 from django.db import models
 
+from vault.secret_fields import EncryptedTextField
+
 ALERT_EVENT_STATES = (('pending', 'Pending'), ('held', 'Held (quiet hours / digest)'), ('sent', 'Sent'),
                       ('suppressed', 'Suppressed (cooldown / maintenance)'), ('failed', 'Failed'),
                       ('acknowledged', 'Acknowledged'))
@@ -38,6 +40,13 @@ class IntelAlertRule(models.Model):
                               related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # 119.17: escalation and alert-storm guard.
+    escalate_after_minutes = models.PositiveIntegerField(
+        null=True, blank=True, help_text='Escalate an unacknowledged alert after this many minutes (empty = never).')
+    escalate_to = models.JSONField(default=list, blank=True,
+                                   help_text='Escalation recipients: user ids or "on_call".')
+    max_alerts_per_run = models.PositiveIntegerField(
+        default=25, help_text='At most this many new alerts per run; the rest are summarized in one alert.')
 
     class Meta:
         ordering = ['name']
@@ -69,6 +78,13 @@ class IntelAlertEvent(models.Model):
     acknowledged_at = models.DateTimeField(null=True, blank=True)
     acknowledged_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
                                         blank=True, related_name='+')
+    # 119.17: what the alert says, repeat count, escalation.
+    title = models.CharField(max_length=300, blank=True)
+    detail = models.TextField(blank=True, help_text='Only this customer\'s facts (or counts for an MSP-wide alert).')
+    occurrences = models.PositiveIntegerField(default=1)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+    escalation_level = models.PositiveSmallIntegerField(default=0)
+    escalated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-created_at', '-pk']
@@ -78,3 +94,39 @@ class IntelAlertEvent(models.Model):
 
     def __str__(self):
         return self.dedup_key
+
+
+CHANNEL_KINDS = (('teams', 'Microsoft Teams (incoming webhook)'), ('slack', 'Slack (incoming webhook)'),
+                 ('webhook', 'Signed JSON webhook'))
+
+
+class IntelAlertChannel(models.Model):
+    """119.17: an outbound chat or webhook destination for intelligence
+    alerts (MSP-internal; never a customer address). The URL is a secret
+    (incoming-webhook URLs carry their token) and is stored encrypted, never
+    shown again and never logged; delivery goes through the guarded client
+    (core.safe_http) with a timeout, off the page-render path."""
+    name = models.CharField(max_length=120, unique=True)
+    kind = models.CharField(max_length=10, choices=CHANNEL_KINDS)
+    url = EncryptedTextField(help_text='Incoming-webhook URL (stored encrypted).')
+    signing_secret = EncryptedTextField(blank=True, default='',
+                                        help_text='Signed JSON webhook only: HMAC-SHA256 key (stored encrypted).')
+    enabled = models.BooleanField(default=True)
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    last_failure_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=300, blank=True, help_text='Redacted; never the URL.')
+    consecutive_failures = models.PositiveIntegerField(default=0)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+', editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def key(self):
+        return f'channel:{self.pk}'

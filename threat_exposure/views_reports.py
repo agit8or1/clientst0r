@@ -171,6 +171,12 @@ def report_generate(request, org_id):
         return back
     if audience not in audiences_for(request.user, org):
         raise PermissionDenied('Reports for this audience are turned off, or you lack the permission.')
+    # 119.28: the threat intelligence report needs "Threat intelligence"; its customer version also
+    # "Customer-facing intelligence reports".
+    if report_type == 'intel' and not access.intel_feature_enabled(
+            'intel_customer_reports_enabled' if audience == rb.CUSTOMER else access.INTEL_SWITCH):
+        messages.error(request, 'Threat intelligence reports for this audience are turned off.')
+        return back
     d_start, d_end = rb.default_period()
     start, end = _parse_date(p.get('period_start'), d_start), _parse_date(p.get('period_end'), d_end)
     if start is None or end is None or start > end:
@@ -326,7 +332,10 @@ def _portal_reports(request):
     if not portal_reports_visible(request):
         raise Http404('Not available')
     org = request.portal_membership.organization
-    return org, ThreatReport.objects.filter(organization=org, audience=rb.CUSTOMER, status='released')
+    qs = ThreatReport.objects.filter(organization=org, audience=rb.CUSTOMER, status='released')
+    if not access.intel_feature_enabled('intel_customer_reports_enabled'):
+        qs = qs.exclude(report_type='intel')  # 119.28: intelligence reports only while their switch is on
+    return org, qs
 
 
 def portal_reports(request):

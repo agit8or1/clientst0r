@@ -8,6 +8,8 @@
   {% if can_manage and intel_on %}<form method="post" action="{% url 'threat_exposure:intel_correlate' org.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Re-correlate now</button></form>{% endif %}
   <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:intel_affected' %}">All affected customers</a>
   {% if inventory_on %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_inventory_customer' org.pk %}">Technology inventory</a>{% endif %}{# 119.5 #}
+  {% if gaps_on %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_gaps_customer' org.pk %}">Documentation gaps</a>{% endif %}{# 119.16 #}
+  {% if can_export_intel %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_customer_export' org.pk %}?format=xlsx">Export spreadsheet</a>{% endif %}{# 119.28 #}
   {% if can_store %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:intel_advisories' %}">Advisory store</a>{% endif %}
 {% endpage_header %}
 
