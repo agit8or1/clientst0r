@@ -29,9 +29,11 @@ the application against a demo database; the customers and people in it are inve
   ticket list filtered to exactly those tickets. On the list, ↑ and ↓ move, Enter opens the ticket and P opens
   a preview beside the dashboard; Esc closes it and you are back on the same row. If you had arranged your
   dashboard before this panel existed, it is added at the top; move or hide it under **Customize**.
-- **Sections.** The sidebar holds Dashboard, My Work, Service Desk, Clients, Assets & Network, Business,
-  Knowledge & Vault, Security & Monitoring and Reports, with Administration at the foot. You see only the
-  sections and pages your role allows. Collapse the sidebar to an icon rail with the « button.
+- **Sections.** The sidebar holds Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule and
+  Reports, then, under a divider, Business, Knowledge and Security; Settings and your name and role are at
+  the foot. You see only the sections and pages your role allows. Collapse the sidebar to an icon rail with
+  the « button (or press [). The top bar holds search, Go to (Ctrl K), notifications, the client switcher,
+  **+ New Ticket** (when you may create tickets for the selected customer) and your account menu.
 - **Pages inside a section** carry their own tabs, and some have a *Configure* menu for that area's
   settings. The breadcrumb reads Section › Workspace › Page.
 - **Keyboard.** Ctrl+K opens Go to; `?` lists every keyboard shortcut; `g` followed by a letter jumps to a

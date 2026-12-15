@@ -553,7 +553,7 @@ Clientst0r supports contract revisions 1 to 3 (Rem0te 0.26 and later); see `docs
 
 ## Device management (MDM) integrations
 
-Menu: **Assets & Network → Device Management**. Clientst0r reads managed-device inventory and compliance from
+Menu: **Assets → Device Management**. Clientst0r reads managed-device inventory and compliance from
 Microsoft Intune (with Entra ID devices), Jamf Pro, Kandji, Apple Business Manager and Android Enterprise. It is
 read-only: no lock, retire or wipe command is ever sent.
 
@@ -577,7 +577,7 @@ Full details: [Device management](DEVICE_MANAGEMENT.md).
 ## Monitoring health (is the integration really collecting?)
 
 Security connectors, RMM connections and polled backup connections record whether each collection actually
-worked, separately from what it found. **Security & Monitoring → Monitoring reliability** lists every
+worked, separately from what it found. **Security → Monitoring reliability** lists every
 monitoring source per customer with its state — Healthy / quiet, Healthy / alerts, Degraded, Permission denied,
 Source unavailable, Ingestion failed, Stale or Unknown — the last successful collection and the record counts.
 
@@ -638,7 +638,7 @@ happened?) in separate columns, each with an icon, a text label and a tooltip:
   a later outage gets its own entry.
 
   ![Coverage history: an open gap, a Partial Recovery with alerts delivered late, recovered backup windows and an Unrecoverable Gap, with outage times, late counts, maximum delay and backfill state](images/github/monitoring-coverage-history-light.png)
-- *Notifications.* **Security & Monitoring → Events → Ingestion health → Monitoring coverage**: e-mail technicians
+- *Notifications.* **Security → Events → Ingestion health → Monitoring coverage**: e-mail technicians
   once when a critical source has been interrupted longer than a threshold (default 60 minutes, 0 = off) and once
   when a gap cannot be fully recovered (default on); switch backfill off or cap how far back it asks (default 168
   hours). Changes are recorded in the audit log.

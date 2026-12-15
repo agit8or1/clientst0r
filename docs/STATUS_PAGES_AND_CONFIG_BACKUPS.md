@@ -1,6 +1,6 @@
 # Status pages and configuration backups
 
-Two tabs of the **Monitoring** section (**Security & Monitoring → Monitoring** in the sidebar): **Status Pages**,
+Two tabs of the **Monitoring** section (**Security → Monitoring** in the sidebar): **Status Pages**,
 which publish the state of selected website monitors to your customers, and **Configuration Backups**, which keep
 a versioned history of the configuration of switches, routers, firewalls and similar devices. The other three
 tabs (Website Monitors, WAN Connections, Expirations) are described in [Website monitors, WAN connections and

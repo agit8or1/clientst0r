@@ -1,7 +1,7 @@
 # Knowledge Base, Review & Publishing and Documentation Readiness
 
 How articles are written, who sees them, how they are reviewed and published, how stale ones are found, and how
-the MSP checks that each customer is documented to a standard. These pages are in **Knowledge & Vault** in the
+the MSP checks that each customer is documented to a standard. These pages are in **Knowledge** in the
 sidebar: **Knowledge Base**, **Review & Publishing** (Drafts, Approval Queue, Review Queue, Archived, KB Analytics)
 and **Documentation Readiness**. The numbers in each screenshot match the list under it. Every screenshot is a
 capture of the application against a demo database; the customers and people in it are invented.
@@ -35,7 +35,7 @@ customers can read in the customer portal under **Knowledge Base** (`/portal/kb/
 
 ## The Knowledge Base list
 
-**Knowledge & Vault → Knowledge Base** (`/psa/kb/`). The global articles. MSP staff only; anyone else gets "The
+**Knowledge → Knowledge Base** (`/psa/kb/`). The global articles. MSP staff only; anyone else gets "The
 knowledge base is available to MSP staff only." (With Service Management switched off, the same list is at
 `/docs/kb/`.)
 
@@ -307,7 +307,7 @@ matched. Up to five are shown.
 
 ## Documentation Readiness
 
-**Knowledge & Vault → Documentation Readiness** (`/readiness/`). How completely each customer is documented against
+**Knowledge → Documentation Readiness** (`/readiness/`). How completely each customer is documented against
 the MSP's own standards. Nothing here changes data; the scores are worked out each time the page opens.
 
 <!-- guide-figure: guide-kb-readiness -->

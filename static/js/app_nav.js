@@ -20,6 +20,11 @@
  *  - Busy state on POST form submit (spinner, aria-busy, double-submit
  *    guard); a form or button with data-no-busy opts out.
  *
+ *  - After the sidebar collapses to the rail or expands again, the window
+ *    gets a 'clientst0r:sidebar-toggled' CustomEvent (detail: {rail: bool})
+ *    once the new width is laid out, so pages can re-measure (the
+ *    dashboard's map and grid; 152.12).
+ *
  * Storage is per browser (localStorage) and only holds UI preferences.
  */
 (function () {
@@ -96,6 +101,11 @@
             return !!g.querySelector('.app-nav__group-btn');
         }) : [];
     }
+    // Every section in the scrolling list, including a group of one page
+    // (a plain link, no button; 152.12).
+    function allGroups() {
+        return navBody ? Array.prototype.slice.call(navBody.querySelectorAll('.app-nav__group')) : [];
+    }
     function parts(group) {
         return { btn: group.querySelector('.app-nav__group-btn'), list: group.querySelector('.app-nav__entries') };
     }
@@ -116,9 +126,28 @@
         });
     }
 
+    function announceToggle(on) {
+        // Two frames: the first applies the new width, the second runs after
+        // layout, so listeners measure the final size.
+        window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () {
+                var ev;
+                try {
+                    ev = new CustomEvent('clientst0r:sidebar-toggled', { detail: { rail: on } });
+                } catch (e) {
+                    ev = doc.createEvent('CustomEvent');
+                    ev.initCustomEvent('clientst0r:sidebar-toggled', false, false, { rail: on });
+                }
+                window.dispatchEvent(ev);
+            });
+        });
+    }
+
     function setRail(on, remember) {
         closeFlyout(false);
+        var was = body.classList.contains('appnav-rail');
         body.classList.toggle('appnav-rail', on);
+        if (was !== on) announceToggle(on);
         if (railBtn) {
             railBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
             var label = railBtn.getAttribute(on ? 'data-label-expand' : 'data-label-collapse');
@@ -255,7 +284,7 @@
         var tokens = q ? q.split(' ') : [];
         var matches = 0;
         nav.classList.toggle('is-filtering', tokens.length > 0);
-        sectionGroups().forEach(function (group) {
+        allGroups().forEach(function (group) {
             var groupHit = false;
             each(group.querySelectorAll('.app-nav__entry'), function (entry) {
                 var entryHit = tokens.length > 0 && hits(entry, tokens);
@@ -279,12 +308,13 @@
                 if (show && tokens.length) groupHit = true;
             });
             var list = parts(group).list;
+            var direct = !parts(group).btn;  // a group of one page: its list is always shown
             if (tokens.length) {
                 group.hidden = !groupHit;
                 if (list) list.hidden = !groupHit;
             } else {
                 group.hidden = false;
-                if (list) list.hidden = group.getAttribute('data-open') !== '1';
+                if (list) list.hidden = direct ? false : group.getAttribute('data-open') !== '1';
             }
         });
         // Pages that are not sidebar links: tabs, Configure pages, settings.
@@ -321,7 +351,7 @@
         // section's button.
         if (!navBody) return;
         var cur = isRail()
-            ? navBody.querySelector('.app-nav__group.is-active .app-nav__group-btn')
+            ? navBody.querySelector('.app-nav__group.is-active .app-nav__group-btn, .app-nav__group.is-active .app-nav__direct')
             : navBody.querySelector('.app-nav__sublink.active') || navBody.querySelector('.app-nav__link.active');
         if (!cur || cur.offsetParent === null) return;
         var br = navBody.getBoundingClientRect();
@@ -701,12 +731,15 @@
 
     // ------------------------------------------------------ sidebar height
     var nav = doc.getElementById('appNav');
-    var topBar = doc.querySelector('body > nav.navbar, nav.navbar');
+    var topBar = doc.querySelector('nav.navbar.app-topbar, body > nav.navbar, nav.navbar');
     if (nav && topBar) {
         var queued = false;
+        // In the shell (152.12) the bar sits beside the sidebar, which then
+        // takes the whole window height.
+        var beside = !!topBar.closest('.app-main');
         var sizeNav = function () {
             queued = false;
-            var below = Math.max(0, topBar.getBoundingClientRect().bottom);
+            var below = beside ? 0 : Math.max(0, topBar.getBoundingClientRect().bottom);
             doc.documentElement.style.setProperty('--app-nav-h', (window.innerHeight - below) + 'px');
         };
         var queue = function () {

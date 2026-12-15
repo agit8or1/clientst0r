@@ -62,7 +62,7 @@ After installing, **long-press** the Clientst0r icon on your home screen to see 
 
 Each vehicle has a **per-vehicle QR code** that links directly to the Add Receipt page. To set it up:
 
-1. Go to **Assets & Network → Vehicles → [your vehicle]** (MSP staff only, and only while the Vehicles feature is on)
+1. Go to **Assets → Vehicles → [your vehicle]** (MSP staff only, and only while the Vehicles feature is on)
 2. Click the **Receipts** tab
 3. Click **Phone Shortcut**
 4. Scan the QR code with your phone — opens Add Receipt for that vehicle

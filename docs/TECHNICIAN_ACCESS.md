@@ -426,7 +426,7 @@ Each entry shows, where it applies:
   whether the link back to Rem0te succeeded.
 
 Vault reveal approvals are not ticket events (a reveal request isn't linked to a ticket), so they are not in this
-timeline; they stay under Knowledge & Vault → Password Vault → Reveal Requests.
+timeline; they stay under Knowledge → Password Vault → Reveal Requests.
 
 ### Who sees it
 

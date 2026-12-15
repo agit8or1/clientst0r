@@ -71,7 +71,7 @@ MODULES = (
         'OPTIONAL AI: suggested replies and suggested actions on Service Desk tickets.',
         shows=(
             'AI suggestions on the ticket page for staff whose role allows it',
-            'Service Desk → Tickets → AI Inbox tab',
+            'Tickets → AI Inbox tab',
             'My Profile → My AI keys for MSP staff',
         ),
         settings_links=(('Service Desk settings (AI knobs)', 'core:settings_psa'),
@@ -176,7 +176,7 @@ MODULES = (
     Module(
         'security_alerts', 'Security alerts and incidents', 'fa-shield-halved',
         'Alerts from security vendors, incidents, playbooks, SIEM endpoints and weekly digests.',
-        shows=('Security & Monitoring → Security Overview, Security Alerts and Security Incidents for MSP staff',
+        shows=('Security → Security Overview, Security Alerts and Security Incidents for MSP staff',
                'Alert polling, incident SLA checks and weekly digest emails'),
         settings_links=(('Security alerts', 'security_alerts:alert_list'),),
         field='security_alerts_enabled', requires=('psa',),
@@ -185,7 +185,7 @@ MODULES = (
     Module(
         'projects', 'Projects', 'fa-diagram-project',
         'Projects with tasks, timelines, templates and project billing.',
-        shows=('Service Desk → Projects', 'Projects in the mobile app'),
+        shows=('Projects', 'Projects in the mobile app'),
         settings_links=(('Projects', 'psa:project_list'),),
         field='projects_enabled', requires=('psa',),
     ),
@@ -268,7 +268,7 @@ MODULES = (
     Module(
         'backup_monitoring', 'Backup monitoring', 'fa-database',
         'Customer backup jobs from backup vendors, alerts and restore tests.',
-        shows=('Assets & Network → Backup Monitoring', 'Backup polling and alerts'),
+        shows=('Assets → Backup Monitoring', 'Backup polling and alerts'),
         settings_links=(('Backup monitoring', 'backup_monitoring:dashboard'),),
         field='backup_monitoring_enabled', group='Operations',
     ),
@@ -276,7 +276,7 @@ MODULES = (
         'mdm', 'Device management (MDM)', 'fa-mobile-screen',
         'Managed-device inventory and compliance from Microsoft Intune, Jamf Pro, Kandji, Apple Business Manager '
         'and Android Enterprise. Read-only: no device commands are sent.',
-        shows=('Assets & Network → Device Management', 'MDM sync and compliance alerts',
+        shows=('Assets → Device Management', 'MDM sync and compliance alerts',
                'Device-management facts in the Device Workspace'),
         settings_links=(('Device management', 'mdm:dashboard'),),
         field='mdm_enabled', group='Operations',
@@ -313,7 +313,7 @@ MODULES = (
     Module(
         'field_ops', 'Field operations', 'fa-location-crosshairs',
         'Timeclock, technician location sharing and geo-aware dispatch.',
-        shows=('Service Desk → Shifts & Locations → Location Sharing and Timeclock',
+        shows=('Schedule → Shifts & Locations → Location Sharing and Timeclock',
                'Clock in / out and location sharing in the mobile app'),
         settings_links=(('Field Ops settings', 'field_ops:settings'),),
         field='field_ops_enabled', group='Operations',
@@ -338,7 +338,7 @@ MODULES = (
     Module(
         'global_kb', 'Global knowledge base', 'fa-globe',
         'A staff-only knowledge base shared across customers.',
-        shows=('Knowledge & Vault → Knowledge Base for staff',),
+        shows=('Knowledge → Knowledge Base for staff',),
         settings_links=(('KB import', 'core:settings_kb_import'),),
         field='global_kb_enabled', group='Documentation and vault',
         note='Off: the knowledge base pages are a 404. Customer documents are not affected.',
@@ -346,15 +346,15 @@ MODULES = (
     Module(
         'diagrams', 'Diagrams', 'fa-project-diagram',
         'Drawings and diagram templates in the documentation.',
-        shows=('Knowledge & Vault → Diagrams',),
+        shows=('Knowledge → Diagrams',),
         settings_links=(('Diagrams', 'docs:diagram_list'),),
         field='diagrams_enabled', group='Documentation and vault',
-        note='Network diagrams drawn from hardware and cables (Assets & Network) are not affected.',
+        note='Network diagrams drawn from hardware and cables (Assets) are not affected.',
     ),
     Module(
         'readiness', 'Documentation readiness', 'fa-clipboard-check',
         'Checks of what is documented for each customer and what is missing.',
-        shows=('Knowledge & Vault → Documentation Readiness',),
+        shows=('Knowledge → Documentation Readiness',),
         settings_links=(('Documentation readiness', 'readiness:overview'),),
         field='readiness_enabled', group='Documentation and vault',
     ),

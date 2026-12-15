@@ -1,4 +1,8 @@
-"""The top bar: shortcuts, search, bell, help, gear, client switcher, account.
+"""The top bar: search, bell, help, gear, client switcher, New Ticket, account.
+
+152.12 dropped the bar's shortcuts (Dashboard, My Work, Tickets, ...): the
+sidebar now lists exactly those sections at its top, so the bar carries the
+page's own header on the left instead.
 
 Beta app, Install app and the support heart ("Help Us Grow", v3.17.586) were
 visible buttons between the favorites star and the search box (v3.17.559 put
@@ -110,20 +114,18 @@ class TopBarTests(TestCase):
     def test_bar_expands_at_lg(self):
         html = self._html()
         self.assertIn('navbar navbar-expand-lg', html)
-        self.assertIn('id="topbarShortcuts"', html)
-        self.assertIn('d-lg-flex', html.split('id="topbarShortcuts"', 1)[0][-200:])
+        self.assertIn('app-topbar--shell', html)
 
-    def test_shortcuts_come_from_the_sidebar_entries(self):
+    def test_no_shortcuts_in_the_bar_the_sidebar_has_them(self):
+        """152.12: the shortcuts repeated the sidebar's first sections."""
         html = self._html('psa:ticket_list')
-        bar = html.split('id="topbarShortcuts"', 1)[1].split('</ul>', 1)[0]
-        hrefs = re.findall(r'href="([^"]+)"', bar)
-        self.assertEqual(hrefs, [reverse(n) for n in (
-            'core:dashboard', 'psa:my_work', 'psa:ticket_list', 'accounts:organization_list',
-            'assets:asset_list', 'psa:project_list', 'reports:home')])
-        self.assertRegex(bar, r'href="%s"[^>]*aria-current="page"' % reverse('psa:ticket_list'))
-        self.assertEqual(bar.count('aria-current="page"'), 1)
-        # Labels stay in the accessible tree when visually hidden.
-        self.assertIn('topbar-link__text', bar)
+        self.assertNotIn('id="topbarShortcuts"', html)
+        self.assertNotIn('topbar-link', html)
+        aside = html.split('id="appNav"', 1)[1].split('</aside>', 1)[0]
+        for name in ('core:dashboard', 'psa:my_work', 'psa:ticket_list', 'accounts:organization_list',
+                     'assets:asset_list', 'psa:project_list', 'reports:home'):
+            with self.subTest(name=name):
+                self.assertIn(f'href="{reverse(name)}"', aside)
 
     def test_order_search_help_settings_switcher_account(self):
         html = self._html()
@@ -161,7 +163,7 @@ class TopBarForOtherUsersTests(TestCase):
         s['2fa_prompted'] = True
         s.save()
 
-    def test_customer_gets_no_gear_and_no_staff_shortcuts(self):
+    def test_customer_gets_no_gear_and_no_staff_links(self):
         from accounts.models import Membership
         u = get_user_model().objects.create_user('tb_cust', 'c@x.com', 'pw')
         Membership.objects.create(user=u, organization=self.org, role='readonly')
@@ -175,7 +177,7 @@ class TopBarForOtherUsersTests(TestCase):
         self.login(u)
         html = self.client.get(reverse('core:dashboard'), follow=True).content.decode()
         self.assertNotIn('id="topbarSettings"', html)
-        bar = html.split('id="topbarShortcuts"', 1)[1].split('</ul>', 1)[0]
+        bar = html.split('id="appNav"', 1)[1].split('</aside>', 1)[0] if 'id="appNav"' in html else ''
         self.assertNotIn(reverse('reports:home'), bar)
         self.assertNotIn(reverse('psa:my_work'), bar)
         for href in set(re.findall(r'href="(/[^"#?]*)"', bar)):

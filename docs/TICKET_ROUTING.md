@@ -9,7 +9,7 @@ assignment and workflow rules behave exactly as they did before.
 
 1. **Administration → General → Service Desk** (`/psa/settings/`, superusers) shows a *Ticket Routing* card: pick the MSP-wide default
    (**Off**, **Suggest only** or **Automatic**) and save. The card links to the full page.
-2. **Service Desk → Dispatch Board → Configure → Ticket Routing** (`/psa/routing/`) holds everything else: reroute options, business hours, customer
+2. **Tickets → Dispatch Board → Configure → Ticket Routing** (`/psa/routing/`) holds everything else: reroute options, business hours, customer
    overrides, rules, on-call shifts, Test routing and Triage.
 3. Each customer **inherits** the MSP default unless you override it under *Customers* (Inherit / Off / Suggest only /
    Automatic). A customer can also be limited to a list of technicians routing may choose.

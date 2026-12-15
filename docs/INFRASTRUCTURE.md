@@ -2,7 +2,7 @@
 
 How to document where a customer's equipment physically sits and how it is connected: racks and network
 closets, the older patch panel and port configuration records, and the two network diagrams. Everything here
-is in **Assets & Network**, under **Infrastructure** and **Network Diagrams**, and works on the customer
+is in **Assets**, under **Infrastructure** and **Network Diagrams**, and works on the customer
 selected in the customer switcher. The numbers in each screenshot match the list under it. Every screenshot is
 a capture of the application against a demo database; the customers and people in it are invented.
 
@@ -25,11 +25,11 @@ the patch panel and port configuration lists are then empty. See
 
 ## Racks
 
-**Assets & Network → Infrastructure → Racks** (`/monitoring/racks/`). Every rack at the customer, whatever its
+**Assets → Infrastructure → Racks** (`/monitoring/racks/`). Every rack at the customer, whatever its
 type: full and half racks, open frames, server cabinets, wall-mount racks, and network and data closets.
 
 <!-- guide-figure: guide-infra-rack-list -->
-![Infrastructure → Racks with numbered callouts on the Infrastructure tabs, Add Rack, a rack name, the type badge, the available units and the power bar](images/guides/guide-infra-rack-list.png "Assets & Network → Infrastructure → Racks.")
+![Infrastructure → Racks with numbered callouts on the Infrastructure tabs, Add Rack, a rack name, the type badge, the available units and the power bar](images/guides/guide-infra-rack-list.png "Assets → Infrastructure → Racks.")
 
 1. Infrastructure in the sidebar: Racks, Network Closets, Patch Panels and Port Configurations.
 2. Add Rack. A customer must be selected first.
@@ -54,7 +54,7 @@ type: full and half racks, open frames, server cabinets, wall-mount racks, and n
 Click a rack's name. The page shows the elevation and everything placed in it.
 
 <!-- guide-figure: guide-infra-rack-detail -->
-![The rack page for HQ Comms Room — Rack A with numbered callouts on the header buttons, the info card, the tabs, the Front and Rear switch and the rack elevation drawn from catalog artwork](images/guides/guide-infra-rack-detail.png "Assets & Network → Infrastructure → Racks → a rack.")
+![The rack page for HQ Comms Room — Rack A with numbered callouts on the header buttons, the info card, the tabs, the Front and Rear switch and the rack elevation drawn from catalog artwork](images/guides/guide-infra-rack-detail.png "Assets → Infrastructure → Racks → a rack.")
 
 1. Add Asset to Rack places an asset (or a named item with no asset) at a start unit; Create New Asset makes the asset first.
 2. Print a rack sheet.
@@ -94,7 +94,7 @@ on the Devices list or the *Rack* button on a hardware device. It shows front an
 exports them.
 
 <!-- guide-figure: guide-infra-rack-elevation -->
-![The hardware rack elevation for HQ Comms Room — Rack A with numbered callouts on the rack picker, Rack label, Rack settings, the front and rear export buttons and the placement table](images/guides/guide-infra-rack-elevation.png "Assets & Network → Hardware & Ports → a rack.")
+![The hardware rack elevation for HQ Comms Room — Rack A with numbered callouts on the rack picker, Rack label, Rack settings, the front and rear export buttons and the placement table](images/guides/guide-infra-rack-elevation.png "Assets → Hardware & Ports → a rack.")
 
 1. Jump to another rack at this customer.
 2. Rack label opens Labels with this rack selected.
@@ -111,7 +111,7 @@ exports them.
 
 ## Network Closets
 
-**Assets & Network → Infrastructure → Network Closets** (`/monitoring/closets/`). The racks whose type is
+**Assets → Infrastructure → Network Closets** (`/monitoring/closets/`). The racks whose type is
 *Network Closet* or *Data Closet*: IDF and MDF rooms and wiring closets. The list shows building, floor and
 room, size, the patch panel and port counts typed on the closet, and the number of devices; it can be
 searched by name, building, floor, room or location. **Add Network Closet** uses the rack form; a closet saved
@@ -120,7 +120,7 @@ with another type is stored as a network closet.
 ### A network closet
 
 <!-- guide-figure: guide-infra-closet-detail -->
-![The network closet page for Floor 2 Network Closet with numbered callouts on the details card, the Rack View and Mounted Board switch, the asset sidebar, the mounted devices table, the visual layout and the patch panel port map](images/guides/guide-infra-closet-detail.png "Assets & Network → Infrastructure → Network Closets → a closet.")
+![The network closet page for Floor 2 Network Closet with numbered callouts on the details card, the Rack View and Mounted Board switch, the asset sidebar, the mounted devices table, the visual layout and the patch panel port map](images/guides/guide-infra-closet-detail.png "Assets → Infrastructure → Network Closets → a closet.")
 
 1. Type, building, floor, room, location, size and free units.
 2. Rack View shows the unit elevation; Mounted Board is a free-form wall board where items are placed and resized anywhere.
@@ -145,7 +145,7 @@ On a narrow window the device table scrolls sideways inside its card.
 
 ## Patch Panels
 
-**Assets & Network → Infrastructure → Patch Panels** (`/monitoring/patch-panels/`). An older, simpler patch
+**Assets → Infrastructure → Patch Panels** (`/monitoring/patch-panels/`). An older, simpler patch
 panel record: a panel in a rack with a port count (8, 12, 24 or 48), manufacturer, model, serial, U position,
 notes and a label and destination for each port. The demo database has no panels of this kind, so there is no
 screenshot.
@@ -166,7 +166,7 @@ front-to-rear port mapping and a full trace through the panel. See
 
 ## Port Configurations
 
-**Assets & Network → Infrastructure → Port Configurations** (`/assets/port-configs/`). A named port and VLAN
+**Assets → Infrastructure → Port Configurations** (`/assets/port-configs/`). A named port and VLAN
 plan for a switch, router or firewall model from the equipment model list, optionally linked to one of the
 customer's network or server assets. The demo database has no equipment models of these types, so there is no
 screenshot.
@@ -184,7 +184,7 @@ separate from the per-port settings on the [hardware device page](HARDWARE_INVEN
 
 ## Network Diagrams
 
-**Assets & Network → Network Diagrams** has two drawings of the selected customer's hardware devices. Both are
+**Assets → Network Diagrams** has two drawings of the selected customer's hardware devices. Both are
 drawn only from what is documented under Hardware & Ports, so a device with no cables or VLANs has no links.
 
 ### Physical Connectivity
@@ -194,7 +194,7 @@ device, with its front artwork, name, category and model; one link per pair of d
 cables, labelled with the ports (or *2 cables* when there are several).
 
 <!-- guide-figure: guide-infra-connectivity -->
-![Network Diagrams → Physical Connectivity for Client XYZ with numbered callouts on the site, search and category filters, the zoom buttons, Save layout, the export buttons, a device node and the legend](images/guides/guide-infra-connectivity.png "Assets & Network → Network Diagrams → Physical Connectivity.")
+![Network Diagrams → Physical Connectivity for Client XYZ with numbered callouts on the site, search and category filters, the zoom buttons, Save layout, the export buttons, a device node and the legend](images/guides/guide-infra-connectivity.png "Assets → Network Diagrams → Physical Connectivity.")
 
 1. Limit the diagram to one site, or All sites.
 2. Find a device by name or model: matches are highlighted, the rest dimmed, and the view moves to the first match.
@@ -221,7 +221,7 @@ cables, labelled with the ports (or *2 cables* when there are several).
 device with at least one port in a VLAN linked to each VLAN it carries.
 
 <!-- guide-figure: guide-infra-vlan-view -->
-![Network Diagrams → VLAN View for Client XYZ with numbered callouts on the diagram tabs, the drawing and the legend for untagged, tagged and voice membership](images/guides/guide-infra-vlan-view.png "Assets & Network → Network Diagrams → VLAN View.")
+![Network Diagrams → VLAN View for Client XYZ with numbered callouts on the diagram tabs, the drawing and the legend for untagged, tagged and voice membership](images/guides/guide-infra-vlan-view.png "Assets → Network Diagrams → VLAN View.")
 
 1. The hardware pages: the two diagrams sit between VLAN Ports and Labels.
 2. A device with ports in a VLAN is linked to that VLAN. The label counts its untagged, tagged and voice ports (U/T/V). Double-click a device to open it.

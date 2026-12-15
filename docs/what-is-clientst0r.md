@@ -10,9 +10,9 @@ are offered separately by [MSP Reboot](https://mspreboot.com).
 ## How it fits together
 
 Every customer is an **organization**. Pick the customer you are working for in the customer switcher and the
-pages show that customer's assets, documents, passwords and tickets. The sidebar groups the work: My Work,
-Service Desk, Clients, Assets & Network, Business, Knowledge & Vault, Security & Monitoring and Reports, with
-Administration at the foot. You see only the sections and pages your role allows. The numbers in the
+pages show that customer's assets, documents, passwords and tickets. The sidebar groups the work: Dashboard,
+My Work, Tickets, Customers, Assets, Projects, Schedule and Reports, then Business, Knowledge and Security,
+with Settings and your name and role at the foot. You see only the sections and pages your role allows. The numbers in the
 screenshot match the list under it. Every screenshot is a capture of the application against a demo
 database; the customers and people in it are invented.
 
