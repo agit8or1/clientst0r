@@ -46,6 +46,7 @@ ALLOWED_UNLINKED = {
     'threat_exposure:ti_alerts': 'reached from the all-affected-customers report (Alerts button), the workflow tabs and the notification bell (119.17)',
     'threat_exposure:ti_alert_rules': 'reached from the intelligence alerts page (Alert rules button) and the workflow tabs (119.17)',
     'threat_exposure:ti_alert_channels': 'reached from the alert rules page (Channels button) (119.17)',
+    'threat_exposure:ti_alert_suppressions': 'reached from the alert rules page (Suppressions button) (119.17)',
     'threat_exposure:ti_campaigns': 'reached from the all-affected-customers report (Campaigns button) and the workflow tabs (119.18)',
     'threat_exposure:ti_reports': 'reached from the all-affected-customers report (Intelligence report button) and the workflow tabs (119.28)',
     'threat_exposure:finding_list_all': 'reached from each customer\'s Threat & Exposure findings page (All customers button); the MSP-wide dashboard (118.19) links it later (118.17)',

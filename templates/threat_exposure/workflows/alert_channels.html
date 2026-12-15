@@ -15,6 +15,6 @@
     <td>{{ c.last_success_at|date:"Y-m-d H:i"|default:"never" }}</td>
     <td>{% if c.consecutive_failures %}<span class="ui-badge ui-badge--danger">{{ c.consecutive_failures }} in a row</span> {{ c.last_error }}{% else %}0{% endif %}</td>
     <td>{% if c.enabled %}On{% else %}Off{% endif %}</td>
-  </tr>{% empty %}<tr><td colspan="5">{% include "core/_empty_state.html" with compact=True title="No channels" text="The bell, e-mail and customer webhooks need no channel." %}</td></tr>{% endfor %}</tbody>
+  </tr>{% empty %}<tr><td colspan="5">{% include "core/_empty_state.html" with compact=True title="No channels" text="The bell, e-mail, customer webhooks, push notifications and text messages need no channel: choose them on the rule." %}</td></tr>{% endfor %}</tbody>
 </table></div></div>
 {% endblock %}

@@ -131,6 +131,9 @@ DEFAULT_PROVENANCE_CONFIDENCE = {
     C.PROVENANCE_AI_SUGGESTED: 0.35,
 }
 
+# 119.11 threat intelligence methods: legacy (tea-2026.1), weighted (tea-2026.2), contextual (tea-2026.3).
+INTEL_METHODS = ('legacy', 'weighted', 'contextual')
+
 DEFAULT_CONTEXT_NOT_APPLICABLE = {
     C.PURPOSE_WORLDWIDE_PUBLIC: ('geo_restriction', 'geo_allowlist', 'source_ip_restriction'),
     C.PURPOSE_CUSTOMER_FACING: ('source_ip_restriction',),
@@ -142,7 +145,11 @@ class ScoringModel:
     # tea-2026.2 (119.11): threat intelligence counted once per threat and scope, weighted by its signals;
     # uncertain matches lower intelligence coverage and confidence (intel_method 'weighted'). Models stored
     # before it decode as tea-2026.1 with intel_method 'legacy' (snapshot_codec), so they reproduce exactly.
-    version: str = 'tea-2026.2'
+    # tea-2026.3 (119.11): intel_method 'contextual' adds, for matches whose context weighting is on (the "Risk
+    # score contribution" switch), the customer's unresolved security incidents, the data sensitivity of the
+    # affected scope and the number of affected items to the match weight. Stored tea-2026.2 models decode with
+    # intel_method 'weighted' (snapshot_codec) and reproduce exactly.
+    version: str = 'tea-2026.3'
     category_weights: Mapping[str, float] = field(default_factory=lambda: _ro(C.DEFAULT_CATEGORY_WEIGHTS))
     band_thresholds: Tuple[Tuple[int, str], ...] = DEFAULT_BAND_THRESHOLDS
     override_rules: Tuple[OverrideRule, ...] = DEFAULT_OVERRIDE_RULES
@@ -184,7 +191,19 @@ class ScoringModel:
     # optimistic bound, the potential bump in the pessimistic bound), lower confidence by up to
     # intel_confidence_penalty and keep the result provisional below provisional_intel_coverage.
     # 'legacy' = the tea-2026.1 behaviour (a bump per match, uncertain statuses ignored).
-    intel_method: str = 'weighted'
+    intel_method: str = 'contextual'
+    # 119.11 (contextual): factors on the weight of a context-weighted match, combined and clamped to
+    # max_intel_context_weight. An unresolved security incident on the match's scope (or customer-wide)
+    # multiplies by intel_incident_factor (a high / critical one) or intel_incident_minor_factor; the data
+    # sensitivity of the scope (profile when the scope has none) by intel_sensitivity_factors[level]; each
+    # affected item beyond the first adds intel_affected_item_step, up to intel_affected_item_max_steps.
+    intel_incident_factor: float = 1.25
+    intel_incident_minor_factor: float = 1.1
+    intel_sensitivity_factors: Mapping[str, float] = field(
+        default_factory=lambda: _ro({'1': 0.9, '2': 0.95, '3': 1.0, '4': 1.1, '5': 1.2}))
+    intel_affected_item_step: float = 0.05
+    intel_affected_item_max_steps: int = 6
+    max_intel_context_weight: float = 2.5
     uncertain_intel_likelihood_bump: float = 0.03
     max_intel_weight: float = 2.0
     intel_confidence_penalty: float = 0.15
@@ -259,8 +278,16 @@ class ScoringModel:
         for r in self.override_rules:
             if not 0 <= r.floor <= 100:
                 errors.append('override %s floor must be 0..100' % r.key)
-        if self.intel_method not in ('weighted', 'legacy'):
-            errors.append("intel_method must be 'weighted' or 'legacy'")
+        if self.intel_method not in INTEL_METHODS:
+            errors.append('intel_method must be one of %s' % ', '.join(INTEL_METHODS))
+        if self.max_intel_context_weight < self.max_intel_weight:
+            errors.append('max_intel_context_weight must not be below max_intel_weight')
+        if any(not 0 < float(v) <= 2 for v in self.intel_sensitivity_factors.values()):
+            errors.append('intel_sensitivity_factors must be above 0 and at most 2')
+        if self.intel_incident_factor < 1 or self.intel_incident_minor_factor < 1:
+            errors.append('incident factors must be at least 1 (an incident never lowers risk)')
+        if self.intel_affected_item_step < 0 or self.intel_affected_item_max_steps < 0:
+            errors.append('affected item step and steps must not be negative')
         if not 0 <= self.intel_confidence_penalty < 1:
             errors.append('intel_confidence_penalty must be in [0, 1)')
         if self.max_intel_weight <= 0:

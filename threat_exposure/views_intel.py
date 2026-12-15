@@ -83,6 +83,7 @@ def customer(request, org_id):
     return render(request, 'threat_exposure/intel/customer.html', {
         'ti_on': ti_on, 's': ti_views_data.customer_summary(org) if ti_on else None, 'show': ti_on,
         'timeline': ti_views_data.customer_timeline(org) if ti_on else [],
+        'by_location': ti_views_data.location_summary(org) if ti_on else [],   # 119.15 drill-down by location
         'org': org, 'area': 'intel', 'page': page, 'rows': rows, 'status': st,
         'statuses': INTEL_STATUS_CHOICES, 'counts': [(k, l, counts.get(k, 0)) for k, l in INTEL_STATUS_CHOICES],
         'intel_on': intel_on, 'can_manage': can_manage,

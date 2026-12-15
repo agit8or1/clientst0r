@@ -40,7 +40,7 @@ from .models import (CampaignTarget, DocumentationGap, IntelAlertChannel, IntelA
                      RemediationCampaign, VerificationTask)
 from .models.campaigns import CAMPAIGN_STATUSES
 from .workflows import alerting, campaigns as camp, gaps, impact, reports
-from .workflows.forms import AlertRuleForm, CampaignForm, ChannelForm
+from .workflows.forms import AlertRuleForm, CampaignForm, ChannelForm, SuppressionForm
 
 PAGE_SIZE = 50
 VIEW = access.INTEL_IMPACT_PERM            # threat_view_details
@@ -355,6 +355,54 @@ def alert_channel_edit(request, pk=None):
         'form': form, 'obj': obj, **_nav('rules')})
 
 
+@rules_perm
+def alert_suppressions(request):
+    """119.17: the suppression-rule list (in force, then ended or expired)."""
+    _alerts_on()
+    from .models import IntelAlertSuppression
+    now = timezone.now()
+    qs = IntelAlertSuppression.objects.select_related('rule', 'organization', 'threat', 'created_by', 'ended_by')
+    active = list(qs.filter(ended_at__isnull=True, expires_at__gt=now))
+    past = Paginator(qs.filter(Q(ended_at__isnull=False) | Q(expires_at__lte=now)).order_by('-created_at', '-pk'),
+                     PAGE_SIZE).get_page(request.GET.get('page'))
+    return render(request, 'threat_exposure/workflows/alert_suppressions.html', {
+        'active': active, 'past': past, 'conditions': alerting.CONDITIONS, 'now': now, **_nav('rules')})
+
+
+@rules_perm
+def alert_suppression_new(request):
+    _alerts_on()
+    form = SuppressionForm(request.POST or None)
+    if request.method == 'POST':
+        if form.is_valid():
+            d = form.cleaned_data
+            try:
+                alerting.create_suppression(request.user, name=d['name'], reason=d['reason'],
+                                            expires_at=d['expires_at'], rule=d.get('rule'),
+                                            condition_key=d.get('condition_key') or '',
+                                            organization=d.get('organization'), threat=d.get('threat_key'),
+                                            request=request)
+                messages.success(request, 'Suppression saved. Matching alerts are recorded as suppressed until it '
+                                          'ends.')
+                return redirect('threat_exposure:ti_alert_suppressions')
+            except ValidationError as exc:
+                _errors(request, exc)
+        else:
+            _form_errors(request, form)
+    return render(request, 'threat_exposure/workflows/alert_suppression_form.html', {'form': form, **_nav('rules')})
+
+
+@require_POST
+@rules_perm
+def alert_suppression_end(request, pk):
+    _alerts_on()
+    from .models import IntelAlertSuppression
+    s = get_object_or_404(IntelAlertSuppression, pk=pk)
+    alerting.end_suppression(s, request.user, request=request)
+    messages.success(request, f'Suppression "{s.name}" ended.')
+    return redirect('threat_exposure:ti_alert_suppressions')
+
+
 # --- 119.18 campaigns ------------------------------------------------------------------------------------------------
 
 def _visible_campaigns(user, allowed):
@@ -403,7 +451,8 @@ def campaign_new(request):
 def campaign_detail(request, pk):
     allowed = request.threat_org_ids
     c = get_object_or_404(_visible_campaigns(request.user, allowed), pk=pk)
-    targets = c.targets.select_related('organization', 'technician', 'ticket__status', 'verified_by') \
+    c.projects_on = camp.projects_available()   # 119.18 PSA projects
+    targets = c.targets.select_related('organization', 'technician', 'ticket__status', 'verified_by', 'project') \
         .annotate(asset_count=Count('assets'))
     if allowed is not None:
         targets = targets.filter(organization_id__in=allowed)
@@ -437,6 +486,14 @@ def campaign_action(request, pk, action):
             r = camp.create_tickets(c, request.user)
             messages.success(request, f"Tickets: {r['created']} created, {r['linked']} linked to an existing open "
                                       f"ticket, {r['skipped']} skipped (service desk off or no permission).")
+        elif action == 'projects':
+            if c.status in ('cancelled', 'completed'):
+                raise ValidationError('This campaign is closed.')
+            if not camp.projects_available():
+                raise ValidationError('PSA projects are off.')
+            r = camp.create_projects(c, request.user)
+            messages.success(request, f"PSA projects: {r['created']} created, {r['linked']} linked to an existing "
+                                      f"open project, {r['skipped']} skipped (service desk off or no permission).")
         else:
             raise Http404()
     except (ValidationError, PermissionDenied) as exc:
@@ -459,6 +516,11 @@ def campaign_target_action(request, pk, tid, action):
                 raise ValidationError('Activate the campaign before creating tickets.')
             ticket, created = camp.create_ticket(t, request.user)
             messages.success(request, f'Ticket {ticket.ticket_number} {"created" if created else "linked"}.')
+        elif action == 'project':
+            if t.campaign.status in ('cancelled', 'completed'):
+                raise ValidationError('This campaign is closed.')
+            project, created = camp.create_project(t, request.user)
+            messages.success(request, f'PSA project "{project.name}" {"created" if created else "linked"}.')
         else:
             until = None
             if p.get('until'):

@@ -337,7 +337,10 @@ def _intel_bumps(model, inputs, mode):
     legacy (tea-2026.1): a bump per potentially / confirmed match.
     weighted: one bump per (threat key, scope) with the strongest status
     (audit B4: several inventory items or feeds of one threat never stack),
-    times the match weight (its signals; clamped to max_intel_weight). An
+    times the match weight (its signals; clamped to max_intel_weight).
+    contextual (tea-2026.3): as weighted; a match with context_weighting
+    also weighs unresolved incidents, scope data sensitivity and the
+    affected item count (clamped to max_intel_context_weight). An
     uncertain status (version / patch status unknown, requires verification)
     adds a small bump, none in the optimistic bound and the potentially
     affected bump in the pessimistic bound (audit B5: unknown is never zero)."""
@@ -362,9 +365,15 @@ def _intel_bumps(model, inputs, mode):
         cur = best.get(k)
         if cur is None or (rank, -m.weight, m.match_id) < (cur[0], -cur[1].weight, cur[1].match_id):
             best[k] = (rank, m)
+    context = _intel_context(model, inputs) if model.intel_method == 'contextual' else None
     for (key, scope_id) in sorted(best, key=lambda k: (k[0], k[1] or '')):
         rank, m = best[(key, scope_id)]
         weight = max(0.0, min(float(m.weight), model.max_intel_weight))
+        reasons = tuple(m.reasons)
+        if context is not None and m.context_weighting:
+            factor, extra = _intel_context_factor(model, context, m)
+            weight = max(0.0, min(weight * factor, model.max_intel_context_weight))
+            reasons += extra
         if rank == 0:
             base = model.confirmed_intel_likelihood_bump
         elif rank == 1:
@@ -381,8 +390,47 @@ def _intel_bumps(model, inputs, mode):
         bump[scope_id] = bump.get(scope_id, 0.0) + value
         contrib.append(IntelContribution(key, m.match_id, m.title or m.advisory_id, scope_id, m.status, m.category,
                                          round(weight, 3), round(value, 4), m.known_exploited, m.epss,
-                                         m.ransomware, m.evidence_state, tuple(m.reasons)))
+                                         m.ransomware, m.evidence_state, reasons))
     return bump, contrib
+
+
+def _intel_context(model, inputs):
+    """(strongest unresolved incident per scope, scopes, profile sensitivity) for the contextual method."""
+    incidents = {}
+    for inc in inputs.incidents:
+        if inc.status not in C.INCIDENT_UNRESOLVED_STATUSES:
+            continue
+        major = C.SEVERITY_RANK.get(inc.severity, 9) <= 1 or inc.confirmed_compromise
+        incidents[inc.scope_id] = incidents.get(inc.scope_id, False) or major
+    return {'incidents': incidents, 'scopes': {s.scope_id: s for s in inputs.scopes},
+            'sensitivity': inputs.profile.data_sensitivity}
+
+
+def _intel_context_factor(model, context, m):
+    """(factor, reasons) of one context-weighted match (119.11, tea-2026.3): unresolved security incidents
+    on its scope or customer-wide, the data sensitivity of its scope and the number of affected items."""
+    factor, reasons = 1.0, []
+    inc = context['incidents']
+    if m.scope_id in inc or None in inc:
+        major = inc.get(m.scope_id, False) or inc.get(None, False)
+        f = model.intel_incident_factor if major else model.intel_incident_minor_factor
+        factor *= f
+        where = 'on this system' if m.scope_id is not None and m.scope_id in inc else 'at the customer'
+        reasons.append('unresolved %s security incident %s x%g' % ('high-severity' if major else 'lower-severity',
+                                                                    where, f))
+    scope = context['scopes'].get(m.scope_id) if m.scope_id is not None else None
+    level = scope.data_sensitivity if scope is not None and scope.data_sensitivity is not None \
+        else context['sensitivity']
+    f = float(model.intel_sensitivity_factors.get(str(int(level or 3)), 1.0))
+    if f != 1.0:
+        factor *= f
+        reasons.append('data sensitivity %d of 5 x%g' % (int(level or 3), f))
+    steps = min(max(int(m.affected_items or 1) - 1, 0), model.intel_affected_item_max_steps)
+    if steps and model.intel_affected_item_step:
+        f = 1.0 + model.intel_affected_item_step * steps
+        factor *= f
+        reasons.append('%d affected items x%g' % (int(m.affected_items), round(f, 4)))
+    return factor, tuple(reasons)
 
 
 def _intel_coverage(model, inputs):

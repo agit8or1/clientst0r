@@ -697,8 +697,8 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 14.16 | Display | Intelligence coverage | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
 | 14.17 | Display | Evidence freshness | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
 | 14.18 | Display | Last assessment date | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
-| 14.19 |  | Provide drill-downs into affected hardware, software, services, locations and vendors. | 119.15 | partial v3.17.NEXT — drill-down by customer, product, vendor, hardware / software and service through the explorer; by location not yet |  |
-| 14.20 |  | Every relevant asset, external service and application detail page should show associated threat intelligence. | 119.15 | partial v3.17.NEXT — asset and external service pages; business application pages need an application link on matches |  |
+| 14.19 |  | Provide drill-downs into affected hardware, software, services, locations and vendors. | 119.15 | done v3.17.NEXT | drill-down by customer, product, vendor, hardware / software and service through the explorer; by location: "Threats by location" on the customer section and the explorer location filter; `threat_exposure/tests/test_ti_remainders.py::ApplicationAndLocationTests` |
+| 14.20 |  | Every relevant asset, external service and application detail page should show associated threat intelligence. | 119.15 | done v3.17.NEXT | asset, external service and business application pages (`threat_intel_record_panel` kind application); `threat_exposure/tests/test_ti_remainders.py::ApplicationAndLocationTests` |
 | 14.21 |  | Add customer-specific intelligence timelines. | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
 | 14.22 |  | Allow a technician to see exactly why a customer was flagged and why their risk score changed. | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
 
@@ -717,15 +717,15 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 15.09 | Consider | External accessibility | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.10 | Consider | Authentication requirements | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.11 | Consider | Business criticality | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
-| 15.12 | Consider | Sensitive information | 119.11 | partial v3.17.NEXT — through the scope criticality and the 118 business profile weights; no per-threat data-sensitivity factor |  |
+| 15.12 | Consider | Sensitive information | 119.11 | done v3.17.NEXT | scope criticality and business profile weights, plus the scope data sensitivity factor of model tea-2026.3; `threat_exposure/tests/test_ti_remainders.py::ContextScoringTests` |
 | 15.13 | Consider | Applicable security controls | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.14 | Consider | Verified mitigation | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.15 | Consider | Patch availability | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.16 | Consider | Patch age | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.17 | Consider | Evidence confidence | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.18 | Consider | Evidence freshness | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
-| 15.19 | Consider | Number and importance of affected assets | 119.11 | partial v3.17.NEXT — affected item count carried per contribution and shown; scope criticality weighs importance; the count does not scale the bump |  |
-| 15.20 | Consider | Existing security incidents | 119.11 | planned | existing security incidents are not an engine input yet |
+| 15.19 | Consider | Number and importance of affected assets | 119.11 | done v3.17.NEXT | affected item count scales the weight (+5 % per item, six steps, tea-2026.3); `threat_exposure/tests/test_ti_remainders.py::ContextScoringTests` |
+| 15.20 | Consider | Existing security incidents | 119.11 | done v3.17.NEXT | unresolved security incidents on the scope or customer-wide scale the weight (tea-2026.3); `threat_exposure/tests/test_ti_remainders.py::ContextScoringTests` |
 | 15.21 |  | Avoid double-counting the same threat from multiple feeds, integrations, findings and tickets. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.22 |  | Do not allow duplicate news stories to increase risk. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.23 | Maintain separate measures for | Inherent risk | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
@@ -784,13 +784,13 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 17.14 | Include | Microsoft Teams | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.15 | Include | Slack | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.16 | Include | Webhooks | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
-| 17.17 | Include | Other configured notification channels | 119.17 | partial v3.17.NEXT | Teams, Slack and signed generic webhook channels (IntelAlertChannel); no other channel kinds yet |
+| 17.17 | Include | Other configured notification channels | 119.17 | done v3.17.NEXT | Teams, Slack and signed webhook channels plus push (browser and mobile) and SMS through the configured provider; `threat_exposure/tests/test_ti_remainders.py::SuppressionTests` |
 | 17.18 | Implement | Acknowledgement | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.19 | Implement | Escalation | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.20 | Implement | Deduplication | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.21 | Implement | Cooldowns | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.22 | Implement | Maintenance windows | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
-| 17.23 | Implement | Suppression rules | 119.17 | partial v3.17.NEXT | suppression through maintenance windows, minimum severity, deduplication and cooldowns; no separate suppression-rule list |
+| 17.23 | Implement | Suppression rules | 119.17 | done v3.17.NEXT | suppression-rule list (IntelAlertSuppression) besides maintenance windows, minimum severity, deduplication and cooldowns; `threat_exposure/tests/test_ti_remainders.py::SuppressionTests` |
 | 17.24 | Implement | Quiet hours | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.25 | Implement | Emergency overrides | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.26 | Implement | Notification history | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
@@ -818,7 +818,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 18.14 | Each campaign must support | Exceptions | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
 | 18.15 | Each campaign must support | Escalations | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
 | 18.16 | Each campaign must support | Completion evidence | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
-| 18.17 |  | Reuse existing PSA ticketing and project functionality. | 119.18 | partial v3.17.NEXT | tickets through the PSA ticket service (threat_exposure.remediation.new_ticket); PSA projects not used |
+| 18.17 |  | Reuse existing PSA ticketing and project functionality. | 119.18 | done v3.17.NEXT | tickets through the PSA ticket service and per-customer PSA projects (campaigns.create_project); `threat_exposure/tests/test_ti_remainders.py::CampaignProjectTests` |
 | 18.18 |  | Prevent duplicate tickets for the same active issue. | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
 | 18.19 |  | Verify customer isolation throughout the existing vulnerability ticket creation process. | 119.18 | done v3.17.NEXT | AUDIT B1: assets.Vulnerability.create_remediation_ticket lists every customer's assets; fixed upstream (assets.Vulnerability.create_remediation_ticket per customer); test_ti_workflows::LegacyVulnerabilityTicketTests |
 | 18.20 |  | Never include another customer's names, assets or evidence in a customer-specific ticket. | 119.18 | done v3.17.NEXT | existing assets.Vulnerability.create_remediation_ticket lists every customer's assets (AUDIT B1); test_ti_workflows::CampaignTests, test_ti_workflows::LegacyVulnerabilityTicketTests |
@@ -921,7 +921,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 22.13 | Create professional reports for | Documentation gaps | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
 | 22.14 | Create professional reports for | Risk improvement | 119.28 | done v3.17.NEXT | before-and-after history section (new versus closed over 90 days) |
 | 22.15 |  | Integrate into existing customer reports and quarterly business reviews. | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
-| 22.16 |  | Include charts, trends, remediation timelines and before-and-after comparisons. | 119.28 | partial v3.17.NEXT | ageing distribution bars and remediation timelines on pages, before-and-after section; PDF reports carry tables only (no chart images) |
+| 22.16 |  | Include charts, trends, remediation timelines and before-and-after comparisons. | 119.28 | done v3.17.NEXT | ageing distribution bars and remediation timelines on pages, before-and-after section, bar chart images in the PDF reports; `threat_exposure/tests/test_ti_remainders.py::ReportChartTests` |
 | 22.17 |  | Provide appropriate PDF, CSV and spreadsheet exports. | 119.28 | done v3.17.NEXT | PDF through the report builder, CSV and spreadsheet exports audited (audit.guard.audited_export); test_ti_workflows::PageTests |
 | 22.18 |  | Separate technical reports from customer-facing executive reports. | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
 | 22.19 |  | Never expose another customer's information or restricted internal technical evidence. | 119.28 | done v3.17.NEXT | customer audience drops inventory labels and evidence; exports scoped to export and view permissions; test_ti_workflows::ReportTests, test_ti_workflows::PageTests |

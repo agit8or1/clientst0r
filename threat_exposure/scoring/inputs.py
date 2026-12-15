@@ -138,6 +138,9 @@ class ThreatIntelMatch:
     exposure: str = ''                # internet_facing / restricted / internal / unknown
     affected_items: int = 1           # inventory items of this threat on this scope (counted once)
     reasons: Tuple[str, ...] = ()     # why the weight is what it is
+    # 119.11 (model tea-2026.3, intel_method 'contextual'): True while "Risk score contribution" is on, so the
+    # engine also weighs the customer's unresolved incidents, the scope's data sensitivity and affected_items.
+    context_weighting: bool = False
 
     @property
     def key(self):

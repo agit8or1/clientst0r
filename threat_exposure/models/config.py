@@ -140,6 +140,14 @@ class ThreatExposureSettings(models.Model):
         default=90, validators=[MinValueValidator(1), MaxValueValidator(1825)])
     reassessment_interval_days = models.PositiveSmallIntegerField(
         default=365, validators=[MinValueValidator(7), MaxValueValidator(1825)])
+    # 119.29 performance: cached threat intelligence dashboard results and background job concurrency.
+    intel_dashboard_cache_seconds = models.PositiveIntegerField(
+        default=300, validators=[MaxValueValidator(3600)],
+        help_text='Threat intelligence dashboard results are cached per viewer scope for at most this many seconds '
+                  '(0 = no cache); any intelligence ingest or correlation drops them at once.')
+    intel_job_concurrency = models.PositiveSmallIntegerField(
+        default=2, validators=[MinValueValidator(1), MaxValueValidator(8)],
+        help_text='At most this many threat intelligence background jobs run at the same time (one of each kind).')
     evidence_retention_days = models.PositiveIntegerField(
         default=1095, validators=[MinValueValidator(30)],
         help_text='Superseded observations older than this may be pruned. Assessment snapshots older than this are '

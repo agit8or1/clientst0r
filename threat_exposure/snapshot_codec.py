@@ -29,6 +29,7 @@ from .scoring import inputs as scoring_inputs
 
 FORMAT = 1
 LEGACY_MODEL_VERSION = 'tea-2026.1'
+WEIGHTED_MODEL_VERSION = 'tea-2026.2'   # 119.11: before the contextual method (tea-2026.3)
 
 _CLASSES = {cls.__name__: cls for cls in (
     scoring_inputs.AssessmentInputs, scoring_inputs.CustomerProfile, scoring_inputs.Scope,
@@ -105,6 +106,10 @@ def decode(data):
             elif cls is scoring_config.ScoringModel and data.get('version') == LEGACY_MODEL_VERSION:
                 data = dict(data)
                 data.setdefault('intel_method', 'legacy')
+            elif cls is scoring_config.ScoringModel and data.get('version') == WEIGHTED_MODEL_VERSION:
+                # tea-2026.2 left out intel_method while it equalled that default ('weighted').
+                data = dict(data)
+                data.setdefault('intel_method', 'weighted')
             for f in dataclasses.fields(cls):
                 if f.name not in data:
                     continue

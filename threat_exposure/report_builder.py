@@ -567,9 +567,36 @@ def _optional(ctx, key):
         if tbl.get('rows'):
             s['tables'].append({'heading': str(tbl.get('heading') or ''),
                                 'header': [str(h) for h in tbl.get('header') or ()], 'rows': tbl['rows']})
+    # 119.28: providers may add bar charts (counts only), drawn as chart images in the PDF.
+    charts = [c for c in (clean_chart(c) for c in data.get('charts') or ()) if c]
+    if charts:
+        s['charts'] = charts
     if not (s['kv'] or s['tables'] or s['paragraphs']) and data.get('empty'):
         s['empty'] = str(data['empty'])
     return s
+
+
+MAX_CHART_BARS = 12
+
+
+def clean_chart(chart):
+    """119.28: a provider chart as {'title', 'labels', 'values', 'unit'} (text labels, non-negative numbers,
+    at most MAX_CHART_BARS bars); None when it has nothing to draw."""
+    if not isinstance(chart, dict):
+        return None
+    labels, values = list(chart.get('labels') or ())[:MAX_CHART_BARS], list(chart.get('values') or ())
+    out_l, out_v = [], []
+    for label, value in zip(labels, values):
+        try:
+            v = float(value)
+        except (TypeError, ValueError):
+            continue
+        out_l.append(str(label)[:40])
+        out_v.append(max(v, 0.0))
+    if not out_l:
+        return None
+    return {'title': str(chart.get('title') or '')[:120], 'labels': out_l, 'values': out_v,
+            'unit': str(chart.get('unit') or '')[:30]}
 
 
 def sec_trend(ctx):

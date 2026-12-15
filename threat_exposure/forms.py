@@ -18,10 +18,27 @@ class SettingsForm(forms.ModelForm):
     sufficiency thresholds."""
     ai_adjustment_max_points = forms.IntegerField(
         min_value=0, max_value=vocab.MAX_ADJUSTMENT_POINTS, label='Largest AI adjustment (points either way)')
+    # 119.29 performance settings: optional in the post (an omitted value keeps the stored one).
+    intel_dashboard_cache_seconds = forms.IntegerField(
+        min_value=0, max_value=3600, required=False, label='Threat intelligence dashboard cache (seconds, 0 = off)',
+        help_text='Dashboard results are cached per viewer scope for at most this long; any intelligence ingest or '
+                  'correlation drops them at once.')
+    intel_job_concurrency = forms.IntegerField(
+        min_value=1, max_value=8, required=False, label='Threat intelligence jobs running at once',
+        help_text='At most this many threat intelligence background jobs run at the same time (one of each kind).')
+
+    def clean_intel_dashboard_cache_seconds(self):
+        v = self.cleaned_data.get('intel_dashboard_cache_seconds')
+        return self.instance.intel_dashboard_cache_seconds if v is None else v
+
+    def clean_intel_job_concurrency(self):
+        v = self.cleaned_data.get('intel_job_concurrency')
+        return self.instance.intel_job_concurrency if v is None else v
 
     class Meta:
         model = ThreatExposureSettings
         fields = SWITCH_FIELDS + [
+            'intel_dashboard_cache_seconds', 'intel_job_concurrency',   # 119.29 performance
             'ai_adjustment_mode', 'ai_adjustment_max_points', 'unknown_treatment',
             'insufficient_completeness', 'insufficient_confidence', 'provisional_completeness',
             'provisional_confidence', 'default_freshness_days', 'reassessment_interval_days',
@@ -29,6 +46,8 @@ class SettingsForm(forms.ModelForm):
         ]
         labels = {f: label for f, label, _d in FEATURE_SWITCHES}
         labels.update({
+            'intel_dashboard_cache_seconds': 'Threat intelligence dashboard cache (seconds, 0 = off)',
+            'intel_job_concurrency': 'Threat intelligence jobs running at once',
             'ai_adjustment_mode': 'AI score adjustment',
             'unknown_treatment': 'Unknown answers',
             'insufficient_completeness': 'Insufficient data below completeness (%)',

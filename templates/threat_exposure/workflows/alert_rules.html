@@ -7,6 +7,7 @@
 {% ph_subtitle %}Rules run on the scheduler (task ti_alerts) while Notification rules is on. Repeats are deduplicated, a cooldown follows each acknowledgement, a storm guard combines floods into one alert, customer maintenance windows suppress and quiet hours hold alerts. No rule ever contacts a customer.{% end_ph_subtitle %}
   <a class="btn btn-sm btn-primary" href="{% url 'threat_exposure:ti_alert_rule_new' %}">New rule</a>
   <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_alert_channels' %}">Channels</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_alert_suppressions' %}">Suppressions</a>
 {% endpage_header %}
 <div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
   <caption class="visually-hidden">Alert rules</caption>

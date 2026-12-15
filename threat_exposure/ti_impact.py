@@ -1057,6 +1057,9 @@ def _write(org, wanted, threat_ids, now):
             retired = len(gone)
             changed = True
         _link_observations(org, obs_links, threat_ids)
+    if changed:
+        from . import ti_cache
+        ti_cache.bump('correlation')   # 119.29: cached dashboard results reflect the new matches at once
     return {'created': created, 'updated': updated, 'retired': retired, 'changed': changed,
             'matches': len(wanted)}
 

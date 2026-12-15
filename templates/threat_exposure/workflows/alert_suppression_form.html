@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}New alert suppression{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="New suppression" %}
+{% page_header title="New alert suppression" icon="fas fa-bell-slash" %}
+{% ph_subtitle %}Leave a criterion empty to match anything. Suppressed alerts are still recorded and listed with the state Suppressed.{% end_ph_subtitle %}
+{% endpage_header %}
+<form method="post" class="card card-body small mb-3" autocomplete="off">{% csrf_token %}
+  {% for field in form %}<div class="mb-2"><label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for e in field.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}</div>{% endfor %}
+  <div><button class="btn btn-sm btn-primary" type="submit">Save</button> <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_alert_suppressions' %}">Cancel</a></div>
+</form>
+{% endblock %}

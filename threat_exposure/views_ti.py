@@ -50,7 +50,8 @@ TABS = (('overview', 'Overview'), ('impact', 'Customer impact'), ('assets', 'Aff
         ('timeline', 'Timeline'), ('evidence', 'Evidence'), ('sources', 'Sources'))
 IMPACT_TABS = frozenset({'impact', 'assets', 'exposure', 'tickets', 'evidence'})
 EXPLORER_PARAMS = ('q', 'scope', 'severity', 'exploited', 'cvss', 'epss', 'vendor', 'product', 'kind', 'customer',
-                   'industry', 'exposure', 'confidence', 'tech', 'sla', 'published', 'status', 'source', 'origin', 'sort')
+                   'industry', 'exposure', 'confidence', 'tech', 'sla', 'published', 'status', 'source', 'origin', 'sort',
+                   'location')
 SORTS = {'-changed': ('-last_material_change_at', '-first_seen_at'), '-first_seen': ('-first_seen_at',),
          '-cvss': ('-cvss_score', '-first_seen_at'), '-epss': ('-epss_probability', '-first_seen_at'),
          '-kev': ('-kev_date_added', '-first_seen_at'), 'key': ('canonical_key',)}
@@ -105,9 +106,10 @@ def overview(request):
     org_ids = _impact_orgs(request)
     scope = _scope(request)
     now = timezone.now()
-    kpis = data.overview_kpis(org_ids, scope=scope, now=now)
-    sev, sev_total = data.severity_distribution(scope, org_ids)
-    statuses, status_total = data.status_distribution(org_ids)
+    from . import ti_cache   # 119.29: per viewer scope, bounded TTL, dropped on every ingest
+    kpis = ti_cache.cached('kpis', org_ids, lambda: data.overview_kpis(org_ids, scope=scope, now=now), scope)
+    sev, sev_total = ti_cache.cached('severity', org_ids, lambda: data.severity_distribution(scope, org_ids), scope)
+    statuses, status_total = ti_cache.cached('status', org_ids, lambda: data.status_distribution(org_ids))
     latest = list(data.threats_qs(scope, org_ids).order_by('-last_material_change_at', '-first_seen_at')[:8])
     data.attach_impact(latest, org_ids)
     followed = list(Threat.objects.filter(triage__user=request.user, triage__action__in=triage.PERSONAL,
@@ -128,8 +130,9 @@ def overview(request):
         ) if ok()]
     return render(request, 'threat_exposure/ti/overview.html', _common(request, 'overview', **{
         'k': kpis, 'scope': scope, 'sev': sev, 'sev_total': sev_total, 'statuses': statuses,
-        'status_total': status_total, 'latest': latest, 'exploited': data.active_exploitation(scope, org_ids),
-        'products': data.top_products(org_ids), 'followed': followed, 'now': now, 'new_days': data.NEW_DAYS,
+        'status_total': status_total, 'latest': latest,
+        'exploited': ti_cache.cached('exploited', org_ids, lambda: data.active_exploitation(scope, org_ids), scope),
+        'products': ti_cache.cached('products', org_ids, lambda: data.top_products(org_ids)), 'followed': followed, 'now': now, 'new_days': data.NEW_DAYS,
         'admin_links': admin_links, 'can_sources': any(u == 'threat_exposure:ti_sources' for _l, u in admin_links),
         'all_customers': org_ids is None,
         'customer_count': None if org_ids is None else len(org_ids),
@@ -232,6 +235,16 @@ def explorer_queryset(request, org_ids):
     if p.get('customer', '').isdigit():
         cid = int(p['customer'])
         m = m.filter(organization_id=cid) if (org_ids is None or cid in org_ids) else m.none()
+        impact_filter = True
+    if p.get('location', '').isdigit():
+        # 119.15 drill-down by location: only a location of a customer the viewer may see.
+        from locations.models import Location
+        loc = Location.objects.filter(pk=int(p['location']), organization__isnull=False).first()
+        if loc is not None and (org_ids is None or loc.organization_id in org_ids):
+            m = m.filter(pk__in=data.scoped_matches({loc.organization_id}).filter(
+                data.location_match_q(loc)).values('pk'))
+        else:
+            m = m.none()
         impact_filter = True
     if p.get('kind') in ('asset', 'software', 'service'):
         m, impact_filter = m.filter(inventory_kind=p['kind']), True

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static threat_exposure_tags %}
 
 {% block title %}{{ service.name }} - {{ organization.name }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}">{% endblock %}
@@ -58,6 +58,8 @@
 </div>
 
 {% include "customer360/cloud/_licenses.html" %}
+
+{% threat_intel_record_panel app 'application' %}
 
 <section class="card mb-3" aria-labelledby="ba-ops">
     <h2 class="card-header h6 mb-0" id="ba-ops">Operations</h2>

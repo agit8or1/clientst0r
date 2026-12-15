@@ -130,3 +130,46 @@ class IntelAlertChannel(models.Model):
     @property
     def key(self):
         return f'channel:{self.pk}'
+
+
+class IntelAlertSuppression(models.Model):
+    """119.17: a suppression rule. While active (not expired, not ended by
+    hand) a new alert that matches every set criterion (rule, condition,
+    customer, threat; an empty criterion matches anything) is recorded as
+    suppressed instead of being delivered. A reason and an end date are
+    required, so nothing is silenced forever; creating and ending one is
+    audited."""
+    name = models.CharField(max_length=160)
+    rule = models.ForeignKey(IntelAlertRule, on_delete=models.CASCADE, null=True, blank=True, related_name='+',
+                             help_text='Empty = every rule.')
+    condition_key = models.CharField(max_length=60, blank=True, help_text='Empty = every condition.')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name='+', help_text='Empty = every customer.')
+    threat = models.ForeignKey('threat_exposure.Threat', on_delete=models.CASCADE, null=True, blank=True,
+                               related_name='+', help_text='Empty = every threat.')
+    reason = models.TextField()
+    expires_at = models.DateTimeField(help_text='The suppression ends at this time.')
+    ended_at = models.DateTimeField(null=True, blank=True)
+    ended_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='+')
+    suppressed_count = models.PositiveIntegerField(default=0)
+    last_suppressed_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+', editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+        indexes = [models.Index(fields=['ended_at', 'expires_at'], name='te_iasupp_active')]
+
+    def __str__(self):
+        return self.name
+
+    def is_active(self, now):
+        return self.ended_at is None and self.expires_at > now
+
+    def matches(self, rule, cand):
+        return ((self.rule_id is None or self.rule_id == rule.pk)
+                and (not self.condition_key or self.condition_key == rule.condition_key)
+                and (self.organization_id is None or self.organization_id == cand.get('org_id'))
+                and (self.threat_id is None or self.threat_id == cand.get('threat_id')))
