@@ -353,7 +353,12 @@ def _canonical(source_type, raw, secrets, overrides):
             _link('site', 'location', _id(raw.get('ticket_location_id'))),
         ] if l]
         if _id(raw.get('ticket_assigned_to')):
-            c.skipped_fields.append('ticket_assigned_to (technician kept in the comments, not assigned)')
+            email = _s(raw.get('_assignee_email'))
+            if email:
+                c.fields['_assignee_email'] = email[:254]
+            else:
+                c.skipped_fields.append('ticket_assigned_to (the export has no e-mail for this technician; '
+                                        'left unassigned)')
         return c
     if source_type == 'ticket_reply':
         body = html_to_text(raw.get('ticket_reply')) or '(empty reply)'
@@ -382,6 +387,7 @@ def _canonical(source_type, raw, secrets, overrides):
             'notes': (f'Imported from ITFlow reply #{sid}' + (f' by {who}' if who else '')
                       + f' ({_s(raw.get("ticket_reply_time_worked"))} worked).'),
             '_seconds': seconds,
+            '_user_email': _s(raw.get('_by_email'))[:254],
         })
         c.links = [l for l in [_link('ticket', 'ticket', _id(raw.get('ticket_reply_ticket_id')))] if l]
         if not start:

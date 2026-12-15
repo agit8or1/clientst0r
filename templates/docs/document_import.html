@@ -156,7 +156,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
             if (data.success) {
-                setStatus(row, '<i class="fas fa-check"></i> Reviewed', 'text-success');
+                // 117.65: the review is a draft; the document is unchanged until accepted.
+                setStatus(row, '<i class="fas fa-check"></i> Draft ready — ', 'text-success');
+                if (data.review_url && data.review_url.charAt(0) === '/') {
+                    const link = document.createElement('a');
+                    link.href = data.review_url;
+                    link.textContent = 'compare and accept';
+                    row.querySelector('.ai-status').appendChild(link);
+                }
                 const gapsEl = row.querySelector('.ai-gaps');
                 if (data.gaps && data.gaps.length) {
                     let html = '<div class="small"><strong><i class="fas fa-lightbulb text-warning"></i> Gaps found:</strong><ul class="mb-0">';

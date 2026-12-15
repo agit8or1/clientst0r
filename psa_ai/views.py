@@ -375,7 +375,61 @@ def suggestion_approve_and_apply(request, pk):
     if suggestion.kind != 'action':
         messages.info(request, 'This suggestion has nothing to apply.')
         return _back(request, suggestion)
+    from .services.action_applier import second_approval_required
+    if second_approval_required(suggestion):
+        handled = _second_approval_gate(request, suggestion)
+        if handled is not None:
+            return handled
     return _approve_and_apply_action(request, suggestion)
+
+
+def _second_approval_gate(request, suggestion):
+    """117.66 OPTIONAL AI: with AIInstallationSettings.high_impact_second_approver
+    on, a high-impact action (start workflow, escalate) runs only after two
+    different people approved it. The first approval is recorded (claimed
+    atomically, audited) and the action waits as pending_review; the second
+    must come from someone else who may approve other people's requests.
+    Returns a response when the action must not run now, else None."""
+    if not suggestion.first_approver_id:
+        now = timezone.now()
+        claimed = (AISuggestion.objects
+                   .filter(pk=suggestion.pk, first_approver__isnull=True,
+                           review_state__in=('draft', 'pending_review'))
+                   .update(first_approver=request.user, first_approved_at=now, review_state='pending_review',
+                           requested_review_by=suggestion.requested_review_by or request.user,
+                           requested_review_at=suggestion.requested_review_at or now))
+        AuditLog.log(
+            user=request.user, action='update', organization=suggestion.organization,
+            object_type='psa_ai.AISuggestion', object_id=suggestion.pk,
+            object_repr=f'first approval of suggestion {suggestion.pk} ({suggestion.action_type})',
+            description=(f'First approval of high-impact AI action {suggestion.action_type}; '
+                         'a second approver is required' if claimed else
+                         'First approval not recorded: already approved or no longer open'),
+            ip_address=_client_ip(request), path=request.path, success=bool(claimed),
+            extra_data={'second_approver_required': True},
+        )
+        if claimed:
+            messages.success(request, 'First approval recorded. This is a high-impact action: a different '
+                                      'person must approve it before it runs.')
+        else:
+            messages.info(request, 'This suggestion was approved or closed by someone else meanwhile.')
+        return _back(request, suggestion)
+    reason = ''
+    if suggestion.first_approver_id == request.user.id:
+        reason = 'You gave the first approval; the second approval must come from a different person.'
+    elif not can_approve_others(request.user, suggestion, request=request):
+        reason = "You don't have permission to give the second approval of someone else's request."
+    if reason:
+        AuditLog.log(
+            user=request.user, action='update', organization=suggestion.organization,
+            object_type='psa_ai.AISuggestion', object_id=suggestion.pk,
+            object_repr=f'second approval refused for suggestion {suggestion.pk}',
+            description=f'Second approval refused: {reason}', ip_address=_client_ip(request),
+            path=request.path, success=False,
+        )
+        messages.error(request, reason)
+        return _back(request, suggestion)
+    return None
 
 
 def _approve_and_apply_action(request, suggestion):

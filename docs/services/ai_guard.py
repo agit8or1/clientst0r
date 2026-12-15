@@ -20,7 +20,9 @@ customer's AI policy and sent document bodies and asset notes unredacted.
     and vault entries are not decrypted to screen AI text. Vault data stays
     out of AI context structurally — the documentation and asset prompt
     builders use explicit field allowlists that contain no vault data;
-  * marks the customer content as untrusted data in the system prompt.
+  * marks the customer content as untrusted data in the system prompt;
+  * counts the request against the customer's daily documentation AI
+    request limit and refuses it over the limit (117.94).
 
 Refusals come back in the provider's own result shape
 ({'success': False, 'error': ...}), which every caller already handles.
@@ -51,6 +53,40 @@ _SECRET_PATTERNS = [
     re.compile(r'(?i)\bauthorization:\s*(?:bearer|basic)\s+\S+'),
     re.compile(r'(?i)\b(?:pass(?:word|wd|phrase)?|pwd|api[ _-]?key|secret|token)\b\s*(?:is|[:=])\s*\S{4,}'),
 ]
+
+
+DAILY_LIMIT_REFUSAL = ("This customer has used today's documentation AI requests (the limit is set under "
+                       'Settings → AI → Installation-wide limits). Try again tomorrow or ask an administrator to '
+                       'raise the limit.')
+
+
+def reserve_docs_request(organization) -> str:
+    """117.94 OPTIONAL AI: count one documentation AI request against the
+    customer's daily request limit (AIInstallationSettings.docs_ai_daily_requests;
+    blank = no limit). The install-wide provider has no price data, so the
+    budget is a request count, not money. '' when the request may go ahead,
+    else the refusal. Counted with a conditional UPDATE so concurrent
+    requests cannot overshoot the limit."""
+    if organization is None or getattr(organization, 'pk', None) is None:
+        return ''
+    from django.db import transaction
+    from django.db.models import F
+    from django.utils import timezone
+    from psa_ai.models import AIInstallationSettings, AIUsageBucket
+    limit = (AIInstallationSettings.objects.filter(pk=1)
+             .values_list('docs_ai_daily_requests', flat=True).first())
+    if limit is None:
+        return ''
+    day = timezone.localdate()
+    rows = AIUsageBucket.objects.filter(scope='docs', organization=organization, user__isnull=True, day=day)
+    with transaction.atomic():
+        if rows.filter(generations__lt=limit).update(generations=F('generations') + 1):
+            return ''
+        if limit < 1 or rows.exists():
+            logger.info('Documentation AI request refused: daily limit reached (customer %s)', organization.pk)
+            return DAILY_LIMIT_REFUSAL
+        AIUsageBucket.objects.create(scope='docs', organization=organization, day=day, generations=1)
+    return ''
 
 
 class AIRequestRefused(Exception):
@@ -107,6 +143,9 @@ class GuardedProvider:
             logger.info('Documentation AI request refused: credential in outbound text (customer %s)',
                         getattr(self.organization, 'pk', None))
             return {'success': False, 'error': CREDENTIAL_REFUSAL}
+        why = reserve_docs_request(self.organization)
+        if why:
+            return {'success': False, 'error': why}
         try:
             with no_vault_decrypt('docs_ai'):
                 return self._provider.generate(system_prompt=(system_prompt or '') + UNTRUSTED_RULE,

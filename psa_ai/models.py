@@ -91,6 +91,14 @@ class AISuggestion(models.Model):
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
     reviewer_note = models.TextField(blank=True)
+    # 117.66: the first of two approvals of a high-impact action (start
+    # workflow, escalate) when AIInstallationSettings.high_impact_second_approver
+    # is on. The action runs only when a different person approves it again.
+    first_approver = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='+',
+    )
+    first_approved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'psa_ai_suggestions'
@@ -138,7 +146,9 @@ class AIUsageBucket(models.Model):
     one per (user, day). Used for cost ceilings — checked BEFORE every
     generation. Updated atomically via F() expressions.
     """
-    SCOPE_CHOICES = [('org', 'Organization'), ('user', 'User')]
+    # 'docs': documentation AI requests per customer and day (117.94), counted
+    # in `generations` against AIInstallationSettings.docs_ai_daily_requests.
+    SCOPE_CHOICES = [('org', 'Organization'), ('user', 'User'), ('docs', 'Documentation AI per customer')]
     scope = models.CharField(max_length=10, choices=SCOPE_CHOICES)
     organization = models.ForeignKey(
         'core.Organization', null=True, blank=True,
@@ -901,6 +911,15 @@ class AIInstallationSettings(models.Model):
                   'character; case-insensitive; lines starting with # are comments). When any are set, a '
                   'suggested command is kept only if it matches one. The built-in denylist of commands that '
                   'change a system always applies. Commands are only ever shown as text.')
+    docs_ai_daily_requests = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text='Documentation AI (assistant, import review, asset documentation): requests per customer per '
+                  'day on the install-wide provider. Blank = no request limit. A request over the limit is '
+                  'refused before anything is sent.')
+    high_impact_second_approver = models.BooleanField(
+        default=False,
+        help_text='High-impact AI-suggested actions (start a workflow, escalate) need a second approval by a '
+                  'different person before they run.')
     updated_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, null=True, blank=True,
                                    on_delete=models.SET_NULL, related_name='+')
     updated_at = models.DateTimeField(auto_now=True)

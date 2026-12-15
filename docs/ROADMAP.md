@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.7%** | 1089 complete, 26 substantial, 12 partial, 1 early, 49 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.3%** | 1122 of 1177 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **95.1%** | 1096 complete, 25 substantial, 9 partial, 1 early, 46 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.6%** | 1125 of 1177 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **77.6%** | 913 of 1177 features implemented, tested and without a known gap |
 
 1177 current features counted; 147 future and 3 withdrawn features are excluded (1327 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -32,9 +32,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 116 | 99.8% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 184 | 99.9% | 100.0% | 87.5% |
-| Security | 380 | 84.7% | 87.1% | 63.4% |
-| Integrations | 118 | 79.0% | 82.2% | 58.5% |
+| Documentation | 184 | 100.0% | 100.0% | 87.5% |
+| Security | 380 | 85.3% | 87.6% | 63.4% |
+| Integrations | 118 | 80.7% | 83.1% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 103 | 98.5% | 98.1% | 76.7% |
 
@@ -2245,7 +2245,7 @@ approves, executes and verifies.
   Also tracks the Rem0te-side review items SR-28 (R4, pause reason off the wire), SR-29 (R11, inference retry
   budget), SR-30 (mapping uniqueness with revoked rows) and SR-31 (R3, documented technician probe); the
   Clientst0r-side mitigations are in place (see `docs/security/FINDINGS_REGISTER.md`).
-- **63.20 NinjaOne sign-in that works** *(planned — found by the configuration-screen audit 2026-12-09, [CONFIGURATION_SCREENS_AUDIT](plans/integrations/CONFIGURATION_SCREENS_AUDIT.md))* — the NinjaOne
+- **63.20 NinjaOne sign-in that works** *(shipped v3.17.NEXT — the provider exchanges the stored client ID and secret at the region's `/ws/oauth/token` (client credentials grant with the read-only monitoring scope, or the refresh token grant when a refresh token is stored, a rotated refresh token kept sealed), through the guarded session with no redirects and bounded timeouts, renews before expiry and keeps the token in memory only; refusals name NinjaOne's error code, never the secret; the refresh token is optional on the form; tested against mocked responses shaped like NinjaOne's documentation; verify: a sync against a NinjaOne tenant — no tenant or credentials are available here (2026-12-15); found by the configuration-screen audit 2026-12-09, [CONFIGURATION_SCREENS_AUDIT](plans/integrations/CONFIGURATION_SCREENS_AUDIT.md))* — the NinjaOne
   screen stores a client ID, client secret and refresh token, but the provider reads only an access token and nothing
   exchanges the stored values for one, so a NinjaOne connection cannot sync. Exchange and refresh the token in the
   provider, then verify against a NinjaOne tenant.
@@ -2259,15 +2259,22 @@ approves, executes and verifies.
   than the sync interval allows, read from stored status only; permission-gated, audited Retry now for the types with
   a per-connection sync, run after the response under a per-connection lock; linked from Integrations, the system
   warnings and the dashboard Needs attention panel when a sync is failing)*
-- **63.22 Duplicate and unmatched counts per connection** *(partial — counted from the records the last sync stored for
+- **63.22 Duplicate and unmatched counts per connection** *(shipped — counted from the records the last sync stored for
   RMM (unresolved customer, shared serial numbers), MDM (no matched asset, shared serial numbers), PSA (companies not
-  mapped) and backup (systems without an asset) shipped v3.17.890; network controllers, accounting, distributors and
-  Microsoft 365 show "not tracked" until their syncs record them)*
-- **63.23 Policy assignment requests** *(partial — request flow shipped v3.17.890: preview of the affected endpoints of
+  mapped) and backup (systems without an asset) shipped v3.17.890; v3.17.NEXT adds network controllers (UniFi, Omada,
+  Grandstream: cached devices no asset holds, several devices matched to one asset; not tracked while asset import has
+  never run), Microsoft 365 (enabled users without a contact of the customer, users matched by several contacts; not
+  tracked for a platform-owned tenant), accounting (billed customers without a customer link, links sharing a customer
+  name) and distributors (webhook events not applied to an order, orders sharing an order number), each with its own
+  label on the health page)*
+- **63.23 Policy assignment requests** *(shipped — request flow shipped v3.17.890: preview of the affected endpoints of
   one customer and connection, exclusions with reasons (other customer, removed, Rem0te contract route, RMM permission),
   the `automation.deploy` RMM permission with the second-person approval bound to the exact operation, hand-off,
   per-device results recorded with the provider's message, audit history; every provider is shown "not verified" on its
-  configuration screen and nothing is sent to a provider until 63.24)* — extends the request side of 106.4.
+  configuration screen and nothing is sent to a provider until 63.24; audit 2026-12-15: the Clientst0r request side is
+  complete in the code (mdm/policy_assignment.py, mdm/views_policy.py) — sending to each provider and reading its
+  results back is 63.24 (needs a sandbox tenant per provider) and the Rem0te route 63.25, counted there; Clientst0r
+  requests and records, the RMM or MDM authorizes and executes)* — extends the request side of 106.4.
 - **63.24 Sandbox verification of policy assignment per provider** *(planned — needs a sandbox tenant per provider:
   Intune, Jamf Pro, Kandji, Android Enterprise and each RMM)* — implement each provider's assignment call (write
   permissions, Intune through group assignment), verify it against the sandbox, then mark that provider verified so
@@ -3443,9 +3450,11 @@ review, apply, rollback and reconciliation flow, so later sources reuse every gu
   (and lists) records edited since. Apply and rollback now need a typed confirmation and a verified backup from
   the last 24 hours (a restore-verified pre-upgrade snapshot or a restore-verified off-host backup); the legacy
   import rollback has the same gate. The legacy all-organizations importers keep their own dry run.
-- **95.2 First PSA source** *(partial — ITFlow export importer shipped v3.17.890 and tested against a
-  schema-faithful fixture export; the run against a real ITFlow installation is outstanding, and invoices are
-  reconciled but not imported, 95.8)* — clients, contacts, tickets with comments and attachments,
+- **95.2 First PSA source** *(shipped — ITFlow export importer shipped v3.17.890 and tested against a
+  schema-faithful fixture export; v3.17.NEXT matches ITFlow technicians to Clientst0r technicians by e-mail (ticket
+  assignee and time-entry technician; no single active technician with the address: left unassigned and noted in the
+  plan, never guessed); invoices are reconciled but not imported, tracked as 95.8; verify: the run against a real ITFlow
+  installation is outstanding — no ITFlow installation or export of one is available here (2026-12-15))* — clients, contacts, tickets with comments and attachments,
   contracts, time, invoices, assets and credentials from one source, proven against a real instance.
   Chosen first because its schema and API are published and an installation can be exported locally, so the
   test export is reproducible; Clientst0r also already connects to it as a PSA provider.
@@ -4594,13 +4603,13 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.19 Vault encryption, key derivation and key rotation review** *(shipped v3.17.890 — reviewed: AES-256-GCM with random nonces, HKDF purpose keys and AAD binding, key from the environment or a key file only, verified rotation command; first-run key creation never replaces a configured key, logs no key material and writes a private `.env`)*
 - **117.20 Credential disclosure: permission, step-up, cache headers, clipboard and durable audit** *(shipped v3.17.890 — every secret-bearing response is `no-store`; reveal, TOTP and QR are audited and the approval spent in one transaction, nothing shown when the audit fails; optional identity confirmation per access rule (refused on API, extension, mobile and portal); QR on demand and spending the approval; clipboard cleared after 30 s and secrets hidden after 60 s; vault import superuser-only and audited)*
 - **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(shipped v3.17.890 — a customer's stored vault secrets are removed from every AI request and stored evidence; documentation AI follows the customer's AI policy and refuses text with credentials; property import checks the AI switch, delimits fetched pages and validates the answer; suggested workflows stay inside the ticket's customer with server-set risk; queued analysis stops when the policy turns it off; endpoint output and Customer 360 facts redacted; model output still needs a human to apply)*
-- **117.65 OPTIONAL AI: document import review saves a draft to accept instead of replacing the document** *(planned)*
-- **117.66 OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)** *(planned)*
+- **117.65 OPTIONAL AI: document import review saves a draft to accept instead of replacing the document** *(shipped v3.17.NEXT — the review result is kept as a draft beside the document (a newer review replaces a waiting one); the document page links it to people who may edit; the comparison page shows the current and proposed text through the document sanitizer with the gaps found; accepting is a normal edit (version kept, approval-gated documents go back to review), refused when the document changed since the review, claimed once and audited; discard leaves the document; hidden while AI is off)*
+- **117.66 OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)** *(shipped v3.17.NEXT — Settings → AI → Installation-wide limits, off by default: the first approval is recorded (claimed atomically, audited) and the action waits; it runs only when a different person who may approve other people's requests approves it again; the action applier refuses a high-impact action without two different approvers, so no other path runs it on one approval; refusals audited; the ticket shows who gave the first approval)*
 - **117.90 Browser-extension master-password verification key derived from the installation key, bound to the user and token** *(shipped v3.17.891 — the extension pairs once per token and receives a key derived from the installation's master key for this user and token; the earlier construction from the stored password hash is no longer accepted and unpaired tokens are refused with a stable code, never verified)*
 - **117.91 Browser-extension endpoints authenticate by extension token only** *(shipped v3.17.891 — reviewed: every CSRF-exempt extension endpoint requires the bearer token and ignores a signed-in session; regression test sends cookie-only requests to each endpoint and expects a refusal)*
 - **117.92 No secret material in vault decryption and TOTP logs** *(shipped v3.17.891 — decryption and authenticator-code logs record the entry and the error type only: no plaintext or its length, no ciphertext bytes, version byte or key context, no characters of an authenticator seed; error messages shown to the user no longer quote seed characters)*
 - **117.93 Stable refusal code for vault entries that need identity confirmation; browser extension explains it** *(shipped v3.17.891 — REST, extension, mobile and web refusals carry `code` (`step_up_required`, `approval_required`, `policy_unavailable`, `reveal_denied`) and, for a step-up, the entry's web path; the browser extension tells the user to reveal the entry in the web app with a link; the mobile app (not in this repository) can use the documented code)*
-- **117.94 OPTIONAL AI: install-wide Ollama address goes through the outbound guard** *(partial — test connection, document AI and receipt reading use the guarded session with the AI gateway's local-model exception (LAN allowed, loopback only for a local address, metadata refused, no redirects) and a refused address is not saved, shipped v3.17.891; a per-customer spend or request budget for documentation AI is planned and needs an owner decision because the install-wide provider has no price data to charge against the ticket AI budget)*
+- **117.94 OPTIONAL AI: install-wide Ollama address goes through the outbound guard** *(shipped — test connection, document AI and receipt reading use the guarded session with the AI gateway's local-model exception (LAN allowed, loopback only for a local address, metadata refused, no redirects) and a refused address is not saved, shipped v3.17.891; per-customer daily request limit for documentation AI shipped v3.17.NEXT — the install-wide provider has no price data, so the budget counts requests: Settings → AI → Installation-wide limits, blank = no limit, counted with a conditional update before anything is sent, refused text is not counted)*
 - **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(shipped v3.17.890 — Content Security Policy enforced by default (CSP_REPORT_ONLY=True is the fallback); API throttles and sign-in lockouts keyed on the real client address behind trusted proxies; rate-limit and lockout counters shared by all workers (private file cache); forwarded scheme/host headers from untrusted peers logged, ignored with STRICT_PROXY_HEADERS; only https:// form origins when HTTPS is enforced; production settings checked by a test)*
 - **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(shipped v3.17.890 — authenticated scans as anonymous, technician, superuser and portal user against an isolated local copy with outbound traffic blocked, before and after the fixes; malformed filter values no longer cause server errors, the Office choice on Add Document keeps its script nonce, vendor edit and analytics event pages fixed; reports kept outside the repository)*
 - **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(shipped v3.17.890 — document HTML limited to the editor's own attributes and the page action dispatcher refuses code evaluation; rack, closet and vehicle pages escape server values; device SSH and IMAP ingestion connect only to allowed addresses; Microsoft 365 report downloads guarded; import size and decompression limits; read-once links and approval decisions claimed atomically; Snyk fixes limited to scanned versions; follow-ups 117.70–117.73)*

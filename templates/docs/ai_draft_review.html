@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}AI review draft — {{ document.title }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> AI review draft</h1>
+    <a href="{% url 'docs:document_detail' document.slug %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Back to the document</a>
+</div>
+
+<p class="text-muted">
+    <span class="ui-badge ui-badge--warn">OPTIONAL AI</span>
+    Review of <strong>{{ document.title }}</strong>{% if draft.standard %} to the <em>{{ draft.standard }}</em> standard{% endif %},
+    made {{ draft.created_at|timesince }} ago{% if draft.created_by %} by {{ draft.created_by.get_full_name|default:draft.created_by.username }}{% endif %}.
+    The document has not been changed. Compare the two and accept the draft, or discard it.
+</p>
+
+{% if draft.state != 'pending' %}
+<div class="alert alert-secondary" data-testid="draft-decided">This draft is <strong>{{ draft.get_state_display|lower }}</strong>{% if draft.decided_by %} ({{ draft.decided_by.get_full_name|default:draft.decided_by.username }}, {{ draft.decided_at|date:"Y-m-d H:i" }}){% endif %}.</div>
+{% elif changed_since %}
+<div class="alert alert-warning" data-testid="draft-stale"><i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>The document was edited after this review. Accepting is refused so the newer edit is not lost; run the review again or copy what you need into the editor.</div>
+{% endif %}
+
+{% if draft.gaps %}
+<div class="card mb-3"><div class="card-header"><i class="fas fa-lightbulb me-1" aria-hidden="true"></i>Gaps the review found</div>
+    <div class="card-body"><ul class="mb-0">{% for g in draft.gaps %}<li>{{ g }}</li>{% endfor %}</ul></div></div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100"><div class="card-header">Current document</div>
+            <div class="card-body document-content">{{ current_html|safe }}</div></div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100"><div class="card-header">Proposed by the AI review</div>
+            <div class="card-body document-content" data-testid="draft-proposed">{{ proposed_html|safe }}</div></div>
+    </div>
+</div>
+
+{% if draft.state == 'pending' %}
+<div class="d-flex flex-wrap gap-2 mt-3">
+    {% if not changed_since %}
+    <form method="post" action="{% url 'docs:ai_draft_accept' draft.pk %}">{% csrf_token %}
+        <button type="submit" class="btn btn-primary"><i class="fas fa-check me-1" aria-hidden="true"></i>Accept into the document</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{% url 'docs:ai_draft_discard' draft.pk %}">{% csrf_token %}
+        <button type="submit" class="btn btn-outline-secondary"><i class="fas fa-xmark me-1" aria-hidden="true"></i>Discard draft</button>
+    </form>
+</div>
+<p class="small text-muted mt-2">Accepting saves the proposed text as a normal edit: the current text stays in the version history, and documents that need approval go back to the approval queue.</p>
+{% endif %}
+{% endblock %}

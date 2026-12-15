@@ -396,6 +396,30 @@ class _LookupMixin:
         return obj
 
 
+def _technician_by_email(email):
+    """95.2: the one active MSP technician with this e-mail address, else None
+    (no match, or more than one: never guessed)."""
+    email = (email or '').strip()
+    if not email:
+        return None
+    from psa.visibility import msp_technicians
+    found = list(msp_technicians().filter(email__iexact=email)[:2])
+    return found[0] if len(found) == 1 else None
+
+
+def _assign_technician(out, notes, fields, key, attname, what, target_pk):
+    """Set `attname` to the technician matched by e-mail on a new record; a
+    record already mapped keeps its own assignment."""
+    email = fields.get(key)
+    if not email or target_pk is not None:
+        return
+    user = _technician_by_email(email)
+    if user is None:
+        notes.append(f'{what}: no single active technician with the e-mail {email}')
+    else:
+        out[attname] = user.pk
+
+
 class TicketSpec(Spec, _LookupMixin):
     kind, app_label, model_name = 'ticket', 'psa', 'Ticket'
     fields = ('subject', 'description', 'source', 'vendor_ticket_number', 'custom_fields',
@@ -423,6 +447,8 @@ class TicketSpec(Spec, _LookupMixin):
         if queue.slug != fields.get('_queue'):
             notes.append(f'queue "{fields.get("_queue")}" (used {queue.slug})')
         out.update(status_id=status.pk, priority_id=priority.pk, ticket_type_id=ttype.pk, queue_id=queue.pk)
+        _assign_technician(out, notes, fields, '_assignee_email', 'assigned_to_id', 'assigned technician',
+                           target_pk)
         return out, notes
 
     def matches(self, org, p):
@@ -491,6 +517,11 @@ class TimeEntrySpec(_TicketChildSpec):
     editable = ('is_billable', 'notes')
     fk_roles = {'ticket': 'ticket_id'}
     role_kinds = {'ticket': {'ticket'}}
+
+    def prepare(self, org, fields, target_pk=None):
+        out, notes = super().prepare(org, fields)
+        _assign_technician(out, notes, fields, '_user_email', 'user_id', 'technician', target_pk)
+        return out, notes
 
     def late_matches(self, org, p, resolved, item):
         _, ticket_id, _ = resolved['ticket']

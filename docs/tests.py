@@ -785,7 +785,7 @@ class DocumentImportViewTests(TestCase):
                    content_type='application/json')
         self.assertEqual(r.status_code, 400)
 
-    def test_ai_review_reformats_and_saves(self):
+    def test_ai_review_reformats_into_a_draft(self):
         from core.models import SystemSetting
         ss = SystemSetting.get_settings()
         ss.psa_ai_enabled = True
@@ -808,9 +808,14 @@ class DocumentImportViewTests(TestCase):
         payload = r.json()
         self.assertTrue(payload['success'])
         self.assertEqual(payload['gaps'], ['Add owner'])
+        # 117.65: the document is unchanged; the result waits as a draft.
+        from docs.models import DocumentAIDraft
         doc.refresh_from_db()
-        self.assertEqual(doc.content_type, 'html')
-        self.assertIn('<h2>Imported</h2>', doc.body)
+        self.assertEqual((doc.body, doc.content_type), ('raw text', 'markdown'))
+        draft = DocumentAIDraft.objects.get(pk=payload['draft_id'])
+        self.assertEqual((draft.content_type, draft.state, draft.gaps), ('html', 'pending', ['Add owner']))
+        self.assertIn('<h2>Imported</h2>', draft.body)
+        self.assertEqual(payload['review_url'], f'/docs/ai/drafts/{draft.pk}/')
 
     def test_ai_review_markdown_output_stored_as_markdown(self):
         """Issue #140: models often return Markdown despite the HTML prompt.
@@ -838,8 +843,8 @@ class DocumentImportViewTests(TestCase):
                        content_type='application/json')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()['content_type'], 'markdown')
-        doc.refresh_from_db()
-        self.assertEqual(doc.content_type, 'markdown')
+        from docs.models import DocumentAIDraft
+        self.assertEqual(DocumentAIDraft.objects.get(pk=r.json()['draft_id']).content_type, 'markdown')
 
     def test_ai_review_unexpected_error_returns_json(self):
         """Issue #140: any failure comes back as JSON with a reason, never
@@ -1465,3 +1470,136 @@ class FileTypeLabelTests(TestCase):
                       'fa-file-excel fa-lg text-success"></i> Excel',
                       'fa-file-powerpoint fa-lg text-warning"></i> PowerPoint'):
             self.assertContains(r, label, count=1)
+
+
+@override_settings(MIDDLEWARE=_TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class DocumentAIDraftTests(TestCase):
+    """117.65 OPTIONAL AI: import review saves a draft; a person with edit
+    rights compares and accepts (a version is kept) or discards it."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from core.models import Organization
+        cls.org = Organization.objects.create(name='DraftCo', slug='draft-co')
+        cls.other = Organization.objects.create(name='OtherCo', slug='other-co-draft')
+        cls.staff = User.objects.create_user('draft-staff', 'd@x.com', 'pw', is_staff=True, is_superuser=True)
+
+    def setUp(self):
+        from core.models import SystemSetting
+        ss = SystemSetting.get_settings()
+        ss.psa_ai_enabled = True
+        ss.save()
+        self.c = Client()
+        self.c.force_login(self.staff)
+        s = self.c.session
+        s['2fa_prompted'] = True
+        s['current_organization_id'] = self.org.id
+        s.save()
+        self.doc = Document.objects.create(organization=self.org, title='Runbook', body='old text',
+                                           content_type='markdown', created_by=self.staff,
+                                           last_modified_by=self.staff)
+
+    def _draft(self, doc=None, body='<h2>New</h2><p>Better</p>'):
+        from docs.models import DocumentAIDraft
+        doc = doc or self.doc
+        return DocumentAIDraft.objects.create(document=doc, body=body, content_type='html', standard='general',
+                                              gaps=['Add owner'], base_hash=DocumentAIDraft.hash_body(doc.body),
+                                              created_by=self.staff)
+
+    def test_review_page_shows_both_and_sanitizes(self):
+        draft = self._draft(body='<h2>New</h2><script>alert(1)</script><p onclick="x()">Better</p>')
+        r = self.c.get(f'/docs/ai/drafts/{draft.pk}/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'old text')
+        self.assertContains(r, '<h2>New</h2>')
+        self.assertNotContains(r, '<script>alert(1)</script>')
+        self.assertNotContains(r, 'onclick')
+        self.assertContains(r, 'Add owner')
+
+    def test_accept_applies_keeps_version_and_audits(self):
+        from audit.models import AuditLog
+        from docs.models import DocumentAIDraft
+        draft = self._draft()
+        r = self.c.post(f'/docs/ai/drafts/{draft.pk}/accept/')
+        self.assertEqual(r.status_code, 302)
+        self.doc.refresh_from_db()
+        self.assertEqual((self.doc.body, self.doc.content_type), ('<h2>New</h2><p>Better</p>', 'html'))
+        self.assertTrue(self.doc.versions.filter(body='old text').exists())
+        draft.refresh_from_db()
+        self.assertEqual((draft.state, draft.decided_by), (DocumentAIDraft.STATE_ACCEPTED, self.staff))
+        self.assertTrue(AuditLog.objects.filter(object_type='docs.DocumentAIDraft', object_id=draft.pk,
+                                                description__icontains='accepted').exists())
+        # A second accept changes nothing.
+        self.c.post(f'/docs/ai/drafts/{draft.pk}/accept/')
+        self.assertEqual(self.doc.versions.filter(body='old text').count(), 1)
+
+    def test_accept_refused_when_document_changed_since(self):
+        draft = self._draft()
+        self.doc.body = 'someone edited this'
+        self.doc.save()
+        self.c.post(f'/docs/ai/drafts/{draft.pk}/accept/')
+        self.doc.refresh_from_db()
+        self.assertEqual(self.doc.body, 'someone edited this')
+        draft.refresh_from_db()
+        self.assertEqual(draft.state, 'pending')
+
+    def test_discard_leaves_document(self):
+        draft = self._draft()
+        self.c.post(f'/docs/ai/drafts/{draft.pk}/discard/')
+        self.doc.refresh_from_db()
+        self.assertEqual(self.doc.body, 'old text')
+        draft.refresh_from_db()
+        self.assertEqual(draft.state, 'discarded')
+
+    def test_get_cannot_accept(self):
+        draft = self._draft()
+        r = self.c.get(f'/docs/ai/drafts/{draft.pk}/accept/')
+        self.assertEqual(r.status_code, 405)
+
+    def test_other_customer_draft_is_404(self):
+        other_doc = Document.objects.create(organization=self.other, title='Theirs', body='x',
+                                            content_type='markdown', created_by=self.staff)
+        draft = self._draft(doc=other_doc)
+        self.assertEqual(self.c.get(f'/docs/ai/drafts/{draft.pk}/').status_code, 404)
+        self.c.post(f'/docs/ai/drafts/{draft.pk}/accept/')
+        other_doc.refresh_from_db()
+        self.assertEqual(other_doc.body, 'x')
+
+    def test_user_without_edit_rights_is_404(self):
+        from accounts.models import Membership, Role
+        viewer = User.objects.create_user('draft-viewer', 'v@x.com', 'pw')
+        Membership.objects.create(user=viewer, organization=self.org, role=Role.READONLY, is_active=True)
+        draft = self._draft()
+        c = Client()
+        c.force_login(viewer)
+        s = c.session
+        s['2fa_prompted'] = True
+        s['current_organization_id'] = self.org.id
+        s.save()
+        self.assertIn(c.get(f'/docs/ai/drafts/{draft.pk}/').status_code, (302, 403, 404))
+        c.post(f'/docs/ai/drafts/{draft.pk}/accept/')
+        self.doc.refresh_from_db()
+        self.assertEqual(self.doc.body, 'old text')
+
+    def test_ai_off_hides_drafts(self):
+        from core.models import SystemSetting
+        ss = SystemSetting.get_settings()
+        ss.psa_ai_enabled = False
+        ss.save()
+        draft = self._draft()
+        self.assertEqual(self.c.get(f'/docs/ai/drafts/{draft.pk}/').status_code, 404)
+
+    def test_new_review_supersedes_pending_draft_and_detail_links_it(self):
+        from docs.models import DocumentAIDraft
+        first = self._draft()
+        fake = {'success': True, 'title': 'Runbook', 'content': '<h2>Second</h2>', 'gaps': []}
+        with override_settings(LLM_PROVIDER='ollama'), \
+                mock.patch('docs.services.ai_documentation_generator.'
+                           'AIDocumentationGenerator.review_imported_document', return_value=fake):
+            r = self.c.post('/docs/ai/review-import/', data={'document_id': self.doc.id, 'standard': 'general'},
+                            content_type='application/json')
+        self.assertEqual(r.status_code, 200)
+        first.refresh_from_db()
+        self.assertEqual(first.state, DocumentAIDraft.STATE_SUPERSEDED)
+        page = self.c.get(f'/docs/{self.doc.slug}/')
+        self.assertContains(page, f'/docs/ai/drafts/{r.json()["draft_id"]}/')

@@ -333,8 +333,7 @@ Open items from the 2026-12 review, tracked in [docs/ROADMAP.md](docs/ROADMAP.md
 | Container images are not signed, and the preview update channel installs main-branch commits without a signature check (release and pre-release tags are verified) | 117.56 |
 | The web and worker services are not yet sandboxed with systemd hardening options | 117.57 |
 | Semgrep blocks on a limited rule set; wider rule sets are being triaged | 117.58 |
-| OPTIONAL AI document import review replaces the document after a click, without a draft step | 117.65 |
-| OPTIONAL AI high-impact suggested actions need one human approval; a second approver is not yet available | 117.66 |
+| OPTIONAL AI high-impact suggested actions need one human approval unless the installation turns on the second approver (off by default) | 117.66 |
 | Forwarded scheme headers from untrusted peers are logged, not ignored, unless `STRICT_PROXY_HEADERS=True` | 117.70 |
 | Some settings and integration pages insert server error text as markup (mitigated by the enforced CSP) | 117.71 |
 | A single-use vault reveal approval is not yet claimed atomically before the secret is returned | 117.72 |

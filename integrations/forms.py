@@ -607,9 +607,11 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Your OAuth2 client secret'})
     )
     ninja_refresh_token = forms.CharField(
-        label='Refresh Token',
+        label='Refresh Token (optional)',
         required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your refresh token'})
+        help_text='Only for a client app set up for the authorization code flow. Leave blank for an '
+                  'API Services (machine-to-machine) app: Clientst0r then signs in with the client ID and secret.',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Blank for machine-to-machine apps'})
     )
 
     # Datto RMM credentials
@@ -796,7 +798,9 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
 
         # Validate that required credentials are provided for selected provider
         if provider_type == 'ninjaone':
-            required_fields = ['ninja_client_id', 'ninja_client_secret', 'ninja_refresh_token']
+            # The refresh token is optional (63.20): without one the provider
+            # signs in with the client credentials grant.
+            required_fields = ['ninja_client_id', 'ninja_client_secret']
             for field in required_fields:
                 if not cleaned_data.get(field):
                     self.add_error(field, 'This field is required for NinjaOne')

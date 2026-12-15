@@ -546,15 +546,18 @@ RMM = ProviderCategory(
             key='ninjaone', label='NinjaOne', icon='fa-desktop',
             auth='oauth2',
             fields=('ninja_client_id', 'ninja_client_secret', 'ninja_refresh_token'),
-            required=('ninja_client_id', 'ninja_client_secret', 'ninja_refresh_token'),
+            required=('ninja_client_id', 'ninja_client_secret'),
             secrets=('ninja_client_secret', 'ninja_refresh_token'),
             help={'base_url': 'Your NinjaOne region, for example https://app.ninjarmm.com or '
                               'https://eu.ninjarmm.com.'},
             placeholders={'base_url': 'https://app.ninjarmm.com'},
             summary='Devices, alerts and organizations from NinjaOne.',
             key_location='NinjaOne → Administration → Apps → API → Client App IDs.',
-            steps=('Create an API client app in NinjaOne (Administration → Apps → API).',
-                   'Enter the client ID, secret and a refresh token with your region URL, then save.',
+            steps=('Create an API client app in NinjaOne (Administration → Apps → API) with the '
+                   'API Services (machine-to-machine) platform, the Monitoring scope and the client '
+                   'credentials grant.',
+                   'Enter your region URL, the client ID and the client secret, then save. A refresh token is '
+                   'only needed for an app that uses the authorization code flow.',
                    'Run a sync from the connection page.'),
             docs_url='https://eu.ninjarmm.com/apidocs-beta/',
         ),

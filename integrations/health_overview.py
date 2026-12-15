@@ -8,8 +8,10 @@ tax and payment lookups, e-mail intake, Connect peers) the page shows
 * the last failure with its (redacted) message — kept after a later success
   in IntegrationSyncHealth.last_failure_at / last_failure_error,
 * duplicates and unmatched records, counted from the records the last sync
-  stored (RMM, MDM, PSA, backup); "not tracked" where the sync stores nothing
-  that would make the count accurate,
+  stored (RMM, MDM, PSA, backup, network controllers, Microsoft 365) or the
+  records the integration keeps (accounting customer links, distributor orders
+  and webhook events); "not tracked" where nothing stored would make the count
+  accurate (for example a network controller whose asset import is off),
 * a permission-gated "Retry now" for the types with a per-connection sync.
 
 Nothing here calls a provider while the page renders: rows are read from the
@@ -71,6 +73,8 @@ class HealthRow:
     duplicates: Optional[int] = None
     unmatched: Optional[int] = None
     unmatched_url: str = ''
+    duplicates_label: str = 'share a serial number'
+    unmatched_label: str = 'to review'
     detail_url: str = ''
     can_retry: bool = False
     retry_note: str = ''
@@ -133,6 +137,8 @@ class Source:
     legacy: Optional[Callable] = None   # (conn) -> dict when no health row
     counts: Optional[Callable] = None   # (ids) -> {pk: {'duplicates', 'unmatched'}}
     unmatched_url: Callable = lambda c: ''
+    duplicates_label: str = 'share a serial number'
+    unmatched_label: str = 'to review'
     retry: Optional[Callable] = None    # (conn) -> (ok, message)
     can_retry: Callable = lambda request, c: False
     retry_note: str = 'Sync this connection from its own page.'
@@ -234,6 +240,134 @@ def _backup_counts(ids):
     for row in (ProtectedSystem.objects.filter(connection_id__in=ids, asset__isnull=True)
                 .values('connection_id').annotate(n=Count('id'))):
         out[row['connection_id']]['unmatched'] = row['n']
+    return out
+
+
+def _raw_device_key(d):
+    """The NetworkAssetLink key a cached controller device was (or would be)
+    imported under: the same MAC-then-serial rule as network_assets.device_key."""
+    from .network_assets import device_key
+    if not isinstance(d, dict):
+        return ''
+    mac = d.get('mac') or d.get('macAddress') or d.get('mac_address') or ''
+    serial = str(d.get('serial_number') or d.get('serial') or d.get('serialNumber') or d.get('serialno') or '')
+    return device_key(mac, serial)
+
+
+def _network_counts(model_name, source_key):
+    """63.22 network controllers, from what the last sync stored: the cached
+    controller data and the asset links the import wrote.
+
+    unmatched  — devices in the cached data that no asset of this connection
+                 holds (site mapped to no customer, no MAC or serial, failed);
+    duplicates — assets that more than one controller device was matched to.
+    Not tracked (None) while the connection's asset import has never run."""
+    def counts(ids):
+        from . import models as m
+        from .models import NetworkAssetLink
+        model = getattr(m, model_name)
+        out = {pk: {'unmatched': None, 'duplicates': None} for pk in ids}
+        links = {}
+        for conn_id, key in (NetworkAssetLink.objects.filter(source=source_key, connection_id__in=ids)
+                             .values_list('connection_id', 'device_key')):
+            links.setdefault(conn_id, set()).add(key)
+        dupes = {}
+        for row in (NetworkAssetLink.objects.filter(source=source_key, connection_id__in=ids)
+                    .values('connection_id', 'asset_id').annotate(n=Count('id')).filter(n__gt=1)):
+            dupes[row['connection_id']] = dupes.get(row['connection_id'], 0) + row['n']
+        for conn in model.objects.filter(pk__in=ids).only('pk', 'cached_data', 'last_asset_sync_at'):
+            if not getattr(conn, 'last_asset_sync_at', None):
+                continue
+            known = links.get(conn.pk, set())
+            missing = 0
+            for site in (conn.cached_data or {}).get('sites', []) or []:
+                for d in (site.get('devices') or []) if isinstance(site, dict) else []:
+                    key = _raw_device_key(d)
+                    if not key or key not in known:
+                        missing += 1
+            out[conn.pk] = {'unmatched': missing, 'duplicates': dupes.get(conn.pk, 0)}
+        return out
+    return counts
+
+
+def _m365_counts(ids):
+    """63.22 Microsoft 365, from the users the last sync cached: enabled users
+    whose address matches no contact of the connection's customer (unmatched)
+    and users matched by more than one contact (duplicates). A platform-owned
+    tenant has no one customer to match against: not tracked."""
+    from assets.models import Contact
+    from .models import M365Connection
+    out = {pk: {'unmatched': None, 'duplicates': None} for pk in ids}
+    conns = list(M365Connection.objects.filter(pk__in=ids, organization__isnull=False)
+                 .only('pk', 'organization_id', 'cached_data', 'last_sync_at'))
+    org_ids = {c.organization_id for c in conns}
+    emails = {}
+    for org_id, email in (Contact.objects.filter(organization_id__in=org_ids).exclude(email='')
+                          .values_list('organization_id', 'email')):
+        key = (org_id, email.strip().lower())
+        emails[key] = emails.get(key, 0) + 1
+    for c in conns:
+        users = (c.cached_data or {}).get('users')
+        if not c.last_sync_at or not isinstance(users, list):
+            continue
+        unmatched = duplicates = 0
+        for u in users:
+            if not isinstance(u, dict) or u.get('accountEnabled') is False:
+                continue
+            addrs = {str(a).strip().lower() for a in (u.get('mail'), u.get('userPrincipalName')) if a}
+            hits = sum(emails.get((c.organization_id, a), 0) for a in addrs)
+            if hits == 0:
+                unmatched += 1
+            elif hits > 1:
+                duplicates += 1
+        out[c.pk] = {'unmatched': unmatched, 'duplicates': duplicates}
+    return out
+
+
+def _accounting_counts(ids):
+    """63.22 accounting: customers with a sent invoice and no customer link on
+    the connection (unmatched; a customer-owned connection counts only its own
+    invoices), and links whose accounting customer name another link of the
+    same connection also uses (duplicates)."""
+    from django.db.models.functions import Lower
+    from psa.models import Invoice
+    from .models import AccountingConnection, AccountingCustomerLink
+    out = {pk: {'unmatched': 0, 'duplicates': 0} for pk in ids}
+    linked = {}
+    for conn_id, client_id in AccountingCustomerLink.objects.filter(connection_id__in=ids).values_list(
+            'connection_id', 'client_org_id'):
+        linked.setdefault(conn_id, set()).add(client_id)
+    billed = Invoice.objects.exclude(status__in=('draft', 'void'))
+    all_clients = None
+    for conn in AccountingConnection.objects.filter(pk__in=ids).only('pk', 'organization_id'):
+        if conn.organization_id is None:
+            if all_clients is None:
+                all_clients = set(billed.values_list('client_org_id', flat=True).distinct())
+            clients = all_clients
+        else:
+            clients = set(billed.filter(organization_id=conn.organization_id)
+                          .values_list('client_org_id', flat=True).distinct())
+        out[conn.pk]['unmatched'] = len(clients - linked.get(conn.pk, set()))
+    for row in (AccountingCustomerLink.objects.filter(connection_id__in=ids).exclude(display_name='')
+                .annotate(lname=Lower('display_name')).values('connection_id', 'lname')
+                .annotate(n=Count('id')).filter(n__gt=1)):
+        out[row['connection_id']]['duplicates'] += row['n']
+    return out
+
+
+def _distributor_counts(ids):
+    """63.22 distributors: webhook events that could not be applied to an
+    order (unmatched) and orders sharing the distributor's order number with
+    another order of the same connection (duplicates)."""
+    from psa.models import DistributorOrder
+    from .models import DistributorWebhookEvent
+    out = {pk: {'unmatched': 0, 'duplicates': 0} for pk in ids}
+    for row in (DistributorWebhookEvent.objects.filter(connection_id__in=ids, processed=False)
+                .exclude(process_error='').values('connection_id').annotate(n=Count('id'))):
+        out[row['connection_id']]['unmatched'] = row['n']
+    for row in (DistributorOrder.objects.filter(connection_id__in=ids).exclude(external_order_id='')
+                .values('connection_id', 'external_order_id').annotate(n=Count('id')).filter(n__gt=1)):
+        out[row['connection_id']]['duplicates'] += row['n']
     return out
 
 
@@ -471,27 +605,42 @@ SOURCES = (
     Source('accounting', 'Accounting', lambda: __import__('integrations.models', fromlist=['x']).AccountingConnection,
            _integrations_qs('AccountingConnection'), provider=_provider_display,
            detail_url=lambda c: _url('integrations:accounting_edit', c.pk), kinds=('accounting',),
+           counts=_accounting_counts, unmatched_url=lambda c: _url('integrations:accounting_edit', c.pk),
+           duplicates_label='share a customer name', unmatched_label='billed customers not linked',
            retry_note='Accounting pushes run from the accounting queue; open the connection to retry a push.'),
     Source('distributor', 'Distributor',
            lambda: __import__('integrations.models', fromlist=['x']).DistributorConnection,
            _integrations_qs('DistributorConnection'), provider=_provider_display,
-           detail_url=lambda c: _url('integrations:distributor_edit', c.pk), kinds=('distributor',)),
+           detail_url=lambda c: _url('integrations:distributor_edit', c.pk), kinds=('distributor',),
+           counts=_distributor_counts, unmatched_url=lambda c: _url('integrations:distributor_edit', c.pk),
+           duplicates_label='share an order number', unmatched_label='events not applied to an order'),
     Source('unifi', 'Network', lambda: __import__('integrations.models', fromlist=['x']).UnifiConnection,
            _integrations_qs('UnifiConnection'), provider=lambda c: 'UniFi',
            detail_url=lambda c: _url('integrations:unifi_detail', c.pk), kinds=('unifi',), retry=_retry_unifi,
+           counts=_network_counts('UnifiConnection', 'unifi'),
+           unmatched_url=lambda c: _url('integrations:unifi_detail', c.pk),
+           duplicates_label='devices matched to one asset', unmatched_label='devices not imported',
            can_retry=_integrations_can_retry('UnifiConnection'), stale_after=_hours('sync_interval_minutes', 720)),
     Source('omada', 'Network', lambda: __import__('integrations.models', fromlist=['x']).OmadaConnection,
            _integrations_qs('OmadaConnection'), provider=lambda c: 'Omada',
            detail_url=lambda c: _url('integrations:omada_detail', c.pk), kinds=('omada',), retry=_retry_flat('omada'),
+           counts=_network_counts('OmadaConnection', 'omada'),
+           unmatched_url=lambda c: _url('integrations:omada_detail', c.pk),
+           duplicates_label='devices matched to one asset', unmatched_label='devices not imported',
            can_retry=_integrations_can_retry('OmadaConnection'), stale_after=_hours('sync_interval_minutes', 720)),
     Source('grandstream', 'Network', lambda: __import__('integrations.models', fromlist=['x']).GrandstreamConnection,
            _integrations_qs('GrandstreamConnection'), provider=lambda c: 'Grandstream',
            detail_url=lambda c: _url('integrations:grandstream_detail', c.pk), kinds=('grandstream',),
+           counts=_network_counts('GrandstreamConnection', 'grandstream'),
+           unmatched_url=lambda c: _url('integrations:grandstream_detail', c.pk),
+           duplicates_label='devices matched to one asset', unmatched_label='devices not imported',
            retry=_retry_flat('grandstream'), can_retry=_integrations_can_retry('GrandstreamConnection'),
            stale_after=_hours('sync_interval_minutes', 720)),
     Source('m365', 'Microsoft 365', lambda: __import__('integrations.models', fromlist=['x']).M365Connection,
            _integrations_qs('M365Connection'), provider=lambda c: 'Microsoft 365',
            detail_url=lambda c: _url('integrations:m365_detail', c.pk), kinds=('m365',),
+           counts=_m365_counts, unmatched_url=lambda c: _url('integrations:m365_detail', c.pk),
+           duplicates_label='users matched by several contacts', unmatched_label='users without a contact',
            stale_after=lambda c: timedelta(days=8),
            retry_note='Microsoft 365 syncs from its own page (it rebuilds the tenant document).'),
     Source('warranty', 'Warranty lookup', lambda: __import__('integrations.models', fromlist=['x']).WarrantyConnection,
@@ -623,6 +772,7 @@ def collect(request, now=None):
                 duplicates=c.get('duplicates') if source.counts else None,
                 unmatched=c.get('unmatched') if source.counts else None,
                 unmatched_url=source.unmatched_url(conn) if c.get('unmatched') else '',
+                duplicates_label=source.duplicates_label, unmatched_label=source.unmatched_label,
                 detail_url=source.detail_url(conn), can_retry=can_retry,
                 retry_note='' if can_retry else (source.retry_note if source.retry is None else
                                                  ('Turned off.' if not active else

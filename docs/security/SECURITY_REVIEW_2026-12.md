@@ -114,7 +114,7 @@ Ids are the review's internal ids. Severity class is as assessed for the reviewe
 | AI A-02, A-03 | Documentation AI ignored customer AI policy; stored vault secrets could reach the provider | Medium | Fixed (117.21) |
 | AI A-04 | Suggested workflow lookup unscoped | — | Not reproducible (the action never ran); scoped and repaired (117.21) |
 | AI A-05–A-07 | Queued analysis after policy change; endpoint output and Customer 360 facts not redacted | Low–Medium | Fixed (117.21) |
-| — | Document import review replaces the document; single approval for high-impact AI actions | — | Planned (117.65, 117.66) |
+| — | Document import review replaces the document; single approval for high-impact AI actions | — | Fixed: review saved as a draft to accept (117.65); optional second approver, off by default (117.66) |
 
 ### Web application
 

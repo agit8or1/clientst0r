@@ -5966,29 +5966,48 @@
    "title": "CI check that blocks new endpoints without mandatory authorization"
   },
   "117.65": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the 2026-12-10 AI security review (117.21).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/models.py",
+    "docs/views.py",
+    "docs/urls.py",
+    "docs/migrations/0023_document_ai_drafts.py",
+    "templates/docs/ai_draft_review.html",
+    "templates/docs/document_import.html"
+   ],
+   "implementation_note": "DocumentAIDraft: ai_review_import saves the AI result as a pending draft (a newer review supersedes it); ai_draft_review compares current and proposed (both through the document sanitizer) with the gaps; ai_draft_accept applies as a normal edit (version kept, publish rules), refused when the body hash changed since the review, claimed atomically, audited; ai_draft_discard. Edit rights on the document and AI switched on required; other customers 404.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "Not exercised in a browser against a real AI provider yet.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "docs/tests.py::DocumentAIDraftTests",
+    "docs/tests.py::DocumentImportViewTests"
+   ],
+   "testing": "automated",
    "title": "OPTIONAL AI: document import review saves a draft to accept instead of replacing the document"
   },
   "117.66": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the 2026-12-10 AI security review (117.21).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa_ai/views.py",
+    "psa_ai/services/action_applier.py",
+    "psa_ai/models.py",
+    "psa_ai/profile_views.py",
+    "psa_ai/migrations/0014_second_approver_docs_budget.py",
+    "templates/psa/ticket_detail.html"
+   ],
+   "implementation_note": "AIInstallationSettings.high_impact_second_approver (off by default). With it on, start_workflow/escalate: first approval recorded on AISuggestion.first_approver (atomic claim, audited), second approval by a different person with approve_others runs the action; action_applier.apply_suggestion refuses a high-impact action without two different approvers.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "Not exercised in a browser yet.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_second_approver.py::SecondApproverTests"
+   ],
+   "testing": "automated",
    "title": "OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)"
   },
   "117.7": {
@@ -6556,20 +6575,24 @@
    "title": "Stable refusal code for vault entries that need identity confirmation; browser extension explains it"
   },
   "117.94": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "docs/services/llm_providers.py",
-    "core/settings_views.py"
+    "core/settings_views.py",
+    "docs/services/ai_guard.py",
+    "psa_ai/models.py",
+    "psa_ai/profile_views.py"
    ],
-   "implementation_note": "OllamaProvider uses a guarded requests session (core.safe_http, ollama_policy = the AI gateway's Ollama exception: LAN on any port, loopback only for a local address, metadata refused, no proxies, redirects refused) for test connection, generate and receipt reading; AI settings keep the saved address when a new one is refused. Not done: per-customer budget for documentation AI (no price data for the install-wide provider; owner decision).",
+   "implementation_note": "OllamaProvider uses a guarded requests session (core.safe_http, ollama_policy = the AI gateway's Ollama exception: LAN on any port, loopback only for a local address, metadata refused, no proxies, redirects refused) for test connection, generate and receipt reading; AI settings keep the saved address when a new one is refused. Per-customer daily request limit for documentation AI (AIInstallationSettings.docs_ai_daily_requests, counted in AIUsageBucket scope docs with a conditional UPDATE in GuardedProvider before sending; blank = no limit): the install-wide provider has no price data, so the budget is a request count.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Documentation AI has no per-customer budget or rate limit yet (owner decision); not checked against a real Ollama host.",
-   "reviewed": "2026-12-10 v3.17.891",
+   "readiness_gap": "Not checked against a real Ollama host.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "docs/tests_ollama_outbound.py::OllamaOutboundPolicyTests",
-    "docs/tests_ollama_outbound.py::OllamaTestConnectionViewTests"
+    "docs/tests_ollama_outbound.py::OllamaTestConnectionViewTests",
+    "psa_ai/tests_second_approver.py::DocsAIDailyRequestLimitTests"
    ],
    "testing": "automated",
    "title": "OPTIONAL AI: install-wide Ollama address goes through the outbound guard"
@@ -18020,16 +18043,23 @@
    "title": "Technician workspace and navigation"
   },
   "63.20": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Found by the 113.14 audit 2026-12-09: integrations/providers/rmm/ninjaone.py reads only access_token; the form stores client_id, client_secret and refresh_token and nothing exchanges them.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/rmm/ninjaone.py",
+    "integrations/forms.py",
+    "integrations/provider_catalog.py"
+   ],
+   "implementation_note": "NinjaOneProvider exchanges client_id/client_secret at {base_url}/ws/oauth/token (client_credentials with scope monitoring, or refresh_token grant when stored; rotated refresh token re-sealed) through the guarded session (no redirects, interactive/background timeouts), caches the token in memory until 60 s before expiry; a legacy stored access_token still works; refusals carry the OAuth error code only. Refresh token optional on the form.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented; needs a NinjaOne tenant to verify.",
-   "reviewed": "2026-12-09 audit",
+   "readiness_gap": "Not verified against a NinjaOne tenant (no tenant or credentials available, 2026-12-15).",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_ninjaone_auth.py::NinjaOneTokenTests",
+    "integrations/tests_ninjaone_auth.py::NinjaOneFormTests"
+   ],
+   "testing": "automated",
    "title": "NinjaOne sign-in that works"
   },
   "63.21": {
@@ -18061,24 +18091,26 @@
    }
   },
   "63.22": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "integrations/health_overview.py"
+    "integrations/health_overview.py",
+    "templates/integrations/health_overview.html"
    ],
-   "implementation_note": "Counts from stored records for RMM (unresolved customer, shared serials), MDM (no asset, shared serials), PSA (unmapped companies), backup (systems without asset); other types show not tracked.",
+   "implementation_note": "Counts from stored records for RMM, MDM, PSA and backup (v3.17.890) plus network controllers (cached devices vs NetworkAssetLink), Microsoft 365 (cached users vs customer contacts), accounting (billed customers without AccountingCustomerLink, links sharing a name) and distributors (unapplied webhook events, orders sharing an order number). Each source labels its counts.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Network, accounting, distributor and Microsoft 365 syncs do not record duplicates or unmatched records yet.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "Counts not yet compared with real network controllers, Microsoft 365 tenants or accounting systems.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "integrations/tests_integration_health.py::IntegrationHealthTests"
+    "integrations/tests_integration_health.py::IntegrationHealthTests",
+    "integrations/tests_integration_health.py::IntegrationCountsTests"
    ],
    "testing": "automated",
    "title": "Duplicate and unmatched counts per connection"
   },
   "63.23": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "mdm/policy_assignment.py",
     "mdm/views_policy.py",
@@ -18090,11 +18122,11 @@
     "integrations/provider_catalog.py",
     "scripts/ux/c360_health_acceptance.py"
    ],
-   "implementation_note": "Clientst0r side complete: preview with exclusions, customer scope, automation.deploy permission and digest-bound second-person approval (rmm_permissions), hand-off, per-device results with message, audit history. No provider assignment call exists or is verified, so approved requests are handed off and nothing is sent.",
+   "implementation_note": "Clientst0r side complete: preview with exclusions, customer scope, automation.deploy permission and digest-bound second-person approval (rmm_permissions), hand-off, per-device results with message, audit history. No provider assignment call exists or is verified, so approved requests are handed off and nothing is sent. Audit 2026-12-15: the request side described by 63.23 is complete; provider assignment calls (63.24, sandbox per provider) and the Rem0te route (63.25) are tracked there.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "No provider is verified against a sandbox (63.24); Rem0te has no contract route (63.25).",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "No provider is verified against a sandbox, so approved requests are handed off without being sent (63.24); Rem0te has no contract route (63.25).",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "mdm/tests_policy_assignment.py::PolicyAssignmentTests"
@@ -23437,24 +23469,26 @@
    "title": "Importer guarantees"
   },
   "95.2": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "imports/migration/sources.py",
     "imports/migration/itflow.py",
     "imports/migration/psa_bundle.py",
     "imports/psa_fixtures.py",
-    "docs/migrating-from-itflow.md"
+    "docs/migrating-from-itflow.md",
+    "imports/migration/targets.py"
    ],
-   "implementation_note": "ITFlow export-bundle importer: locations, contacts, assets, credentials (plain-text export only), documents, contracts (draft), tickets with replies, time and attachments. Invoices and payments are reconciled but not imported (95.8).",
+   "implementation_note": "ITFlow export-bundle importer: locations, contacts, assets, credentials (plain-text export only), documents, contracts (draft), tickets with replies, time and attachments. Technicians matched by e-mail to one active MSP technician (ticket assignee, time-entry user), else left unassigned with a plan note. Invoices and payments are reconciled but not imported, tracked as 95.8.",
    "phase": "95",
    "readiness": "not_ready",
-   "readiness_gap": "Tested only against a schema-faithful synthetic export (imports/psa_fixtures.py); the run against a real ITFlow installation is outstanding. Invoices not imported (95.8).",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "Tested only against a schema-faithful synthetic export (imports/psa_fixtures.py); the run against a real ITFlow installation is outstanding (no installation available, 2026-12-15).",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "imports/tests_psa_migration.py::ApplyTests",
     "imports/tests_psa_migration.py::DryRunTests",
-    "imports/tests_psa_migration.py::BundleReaderTests"
+    "imports/tests_psa_migration.py::BundleReaderTests",
+    "imports/tests_psa_migration.py::TechnicianMatchTests"
    ],
    "testing": "automated",
    "title": "First PSA source"
