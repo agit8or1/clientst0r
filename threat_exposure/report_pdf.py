@@ -40,6 +40,8 @@ def _tables(content):
                     for i, b in enumerate(bars)]
             tables.append({'heading': '', 'header_row': ['Area', 'Risk'], 'body_rows': rows,
                            'cell_colors': bar_colors, 'col_widths': [4.5, 3.0]})
+        for ch in s.get('charts') or ():   # 119.28: a bar chart image (reports.pdf_export draws it)
+            tables.append({'heading': ch.get('title') or '', 'chart': ch, 'header_row': [], 'body_rows': []})
         for t in s.get('tables') or ():
             header = list(t.get('header') or ())
             offset = 1 if header else 0

@@ -12,7 +12,9 @@ Per run (`run`, the ti_alerts task):
      re-raised only after the rule's cooldown;
   3. alert-storm guard: at most `max_alerts_per_run` new alerts per rule and RUN_CAP per run; the rest are
      summarized in one alert (counts only);
-  4. suppression: a maintenance window of the customer (psa routing AlertMaintenanceWindow covering the whole
+  4. suppression: an active suppression rule (IntelAlertSuppression: rule, condition, customer and threat
+     criteria, a reason and an end date; listed, created and ended on the Suppressions page, audited), or a
+     maintenance window of the customer (psa routing AlertMaintenanceWindow covering the whole
      customer, or the rule's own window) suppresses; quiet hours hold the alert (delivered when they end,
      e-mail held for digests) unless it is an emergency, the rule allows the override and "Emergency
      notifications" is on;
@@ -46,6 +48,7 @@ SWITCH = 'notifications_enabled'
 EMERGENCY_SWITCH = 'intel_emergency_notifications_enabled'
 SEVERITY_RANK = {'emergency': 0, 'critical': 1, 'high': 2, 'medium': 3, 'low': 4}
 RUN_CAP = 200
+MAX_SUPPRESSION_DAYS = 90
 MAX_ESCALATIONS = 3
 OPEN_STATES = ('pending', 'held', 'sent', 'failed')
 VENDOR_KINDS = ('vendor_compromise', 'vendor_breach', 'supply_chain', 'rmm_compromise', 'auth_provider_incident',
@@ -291,6 +294,15 @@ def deliver(event, rule, now, recipients_spec=None, log_prefix=''):
             elif key == 'email':
                 sent, held = channels.send_email(event, users, link)
                 entry.update(ok=bool(sent or held) or not users, detail=f'{sent} sent, {held} held for digests')
+            elif key == 'push':
+                queued, reached = channels.send_push(event, users, link)
+                entry.update(ok=bool(queued) or not users,
+                             detail=f'{queued} device(s) queued for {reached} of {len(users)} recipient(s)')
+            elif key == 'sms':
+                sent, failed, skipped = channels.send_sms(event, users)
+                entry.update(ok=bool(sent) or (not users and channels.sms_enabled()),
+                             detail=(f'{sent} sent, {failed} failed, {skipped} without a phone'
+                                     if channels.sms_enabled() else 'SMS is off in Settings: nothing sent'))
             elif key == 'webhook':
                 n = channels.send_webhook(event)
                 entry.update(ok=n is None or n > 0, detail='MSP-wide: no customer webhook' if n is None
@@ -328,8 +340,21 @@ def evaluate_rule(rule, now):
     return [c for c in cands if SEVERITY_RANK.get('emergency' if c['emergency'] else c['severity'], 4) <= floor]
 
 
-def _emit(rule, cand, now, stats):
-    from ..models import IntelAlertEvent
+def active_suppressions(now):
+    """119.17: suppression rules in force at `now` (one query per run)."""
+    from ..models import IntelAlertSuppression
+    return list(IntelAlertSuppression.objects.filter(ended_at__isnull=True, expires_at__gt=now)[:500])
+
+
+def _suppressed_by(rule, cand, suppressions):
+    for s in suppressions:
+        if s.matches(rule, cand):
+            return s
+    return None
+
+
+def _emit(rule, cand, now, stats, suppressions=None):
+    from ..models import IntelAlertEvent, IntelAlertSuppression
     dedup = f'r{rule.pk}:{cand["key"]}'[:200]
     last = IntelAlertEvent.objects.filter(dedup_key=dedup).order_by('-created_at', '-pk').first()
     if last is not None:
@@ -346,8 +371,18 @@ def _emit(rule, cand, now, stats):
                          match_id=cand['match_id'], dedup_key=dedup, severity=cand['severity'],
                          is_emergency=cand['emergency'], title=cand['title'], detail=cand['detail'],
                          last_seen_at=now)
-    window = _maintenance(rule, cand['org_id'], now)
-    if window is not None:
+    supp = _suppressed_by(rule, cand, active_suppressions(now) if suppressions is None else suppressions)
+    window = None if supp is not None else _maintenance(rule, cand['org_id'], now)
+    if supp is not None:
+        ev.state = 'suppressed'
+        ev.delivery_log = [{'at': now.isoformat(), 'channel': '', 'ok': True,
+                            'detail': f'suppressed by suppression rule {supp.pk} until {supp.expires_at.isoformat()}'}]
+        ev.save()
+        IntelAlertSuppression.objects.filter(pk=supp.pk).update(
+            suppressed_count=supp.suppressed_count + 1, last_suppressed_at=now)
+        supp.suppressed_count += 1
+        stats['suppressed'] += 1
+    elif window is not None:
         ev.state = 'suppressed'
         ev.delivery_log = [{'at': now.isoformat(), 'channel': '', 'ok': True,
                             'detail': f'suppressed by maintenance window {window.pk}'}]
@@ -405,6 +440,7 @@ def run(write=lambda m: None, now=None, **_options):
     now = now or timezone.now()
     stats = defaultdict(int)
     budget = RUN_CAP
+    suppressions = active_suppressions(now)
     for rule in IntelAlertRule.objects.filter(enabled=True).select_related('maintenance_window'):
         try:
             cands = evaluate_rule(rule, now)
@@ -421,7 +457,7 @@ def run(write=lambda m: None, now=None, **_options):
                 overflow.append(c)
                 continue
             with transaction.atomic():
-                if _emit(rule, c, now, stats) is not None:
+                if _emit(rule, c, now, stats, suppressions) is not None:
                     created += 1
         budget -= created
         if overflow:
@@ -434,7 +470,8 @@ def run(write=lambda m: None, now=None, **_options):
                                   f'The rule produced more than {cap} new alerts in one run (alert-storm guard). '
                                   f'{len(overflow)} were combined here'
                                   + (f' across {customers} customer(s).' if customers else '.')
-                                  + ' Review the affected customers in the threat intelligence pages.'), now, stats)
+                                  + ' Review the affected customers in the threat intelligence pages.'), now, stats,
+                      suppressions)
     _release_held(now, stats)
     _escalate(now, stats)
     msg = 'intelligence alerts: ' + (', '.join(f'{k} {v}' for k, v in sorted(stats.items())) or 'nothing new')
@@ -494,3 +531,41 @@ def bell_count(user):
     if not (getattr(user, 'is_superuser', False) or access.is_msp_staff(user)) or not enabled():
         return None
     return visible_events(user).filter(state__in=OPEN_STATES).count()
+
+
+# --- 119.17 suppression rules -------------------------------------------------------------------------------------
+
+def create_suppression(user, *, name, reason, expires_at, rule=None, condition_key='', organization=None,
+                       threat=None, request=None):
+    from ..models import IntelAlertSuppression
+    now = timezone.now()
+    if not (reason or '').strip():
+        raise ValidationError('A suppression needs a reason.')
+    if expires_at is None or expires_at <= now:
+        raise ValidationError('The end must be in the future.')
+    if expires_at > now + timedelta(days=MAX_SUPPRESSION_DAYS):
+        raise ValidationError(f'A suppression ends within {MAX_SUPPRESSION_DAYS} days; create a new one after.')
+    if condition_key and condition_key not in CONDITIONS:
+        raise ValidationError('Unknown condition.')
+    s = IntelAlertSuppression.objects.create(
+        name=(name or '').strip()[:160] or 'Suppression', reason=reason.strip()[:4000], expires_at=expires_at,
+        rule=rule, condition_key=condition_key or '', organization=organization, threat=threat, created_by=user)
+    audit.record(user, 'create', s, f'Intelligence alert suppression created: {s.name}', organization=organization,
+                 event='threat_intel_alert_suppression', request=request,
+                 extra={'rule_id': s.rule_id, 'condition': s.condition_key, 'threat_id': s.threat_id,
+                        'expires_at': s.expires_at.isoformat(), 'reason': s.reason[:500]})
+    return s
+
+
+def end_suppression(suppression, user, request=None):
+    from ..models import IntelAlertSuppression
+    with transaction.atomic():
+        s = IntelAlertSuppression.objects.select_for_update().get(pk=suppression.pk)
+        if s.ended_at is not None:
+            return s
+        s.ended_at, s.ended_by = timezone.now(), user
+        s.save(update_fields=['ended_at', 'ended_by'])
+        audit.record(user, 'update', s, f'Intelligence alert suppression ended: {s.name}',
+                     organization=s.organization, event='threat_intel_alert_suppression', request=request,
+                     extra={'ended_early': s.expires_at > s.ended_at})
+    return s

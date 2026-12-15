@@ -1,7 +1,7 @@
 """119.11 Risk scoring integration of threat intelligence (spec section 15).
 
 Threat intelligence feeds the existing Threat & Exposure engine (Phase 118,
-model ``tea-2026.2``); there is no separate intelligence score and AI never
+model ``tea-2026.3``; stored ``tea-2026.2`` and ``tea-2026.1`` results keep their method); there is no separate intelligence score and AI never
 computes or changes it (spec 15.31). Higher score = higher risk; insufficient
 information is never zero risk.
 
@@ -25,7 +25,7 @@ Public API (the engine adapter and the 119.13-119.15 pages):
         Counts behind "Why this score?": matched threats by status, uncertain,
         coverage, exploited, the strongest contributions of the stored result.
 
-How the engine uses a match (scoring.engine._intel_bumps, model tea-2026.2):
+How the engine uses a match (scoring.engine._intel_bumps, models tea-2026.2 and tea-2026.3):
 
 * likelihood bump per (threat, scope), strongest status only (audit B4):
   confirmed 0.15, potentially affected 0.10, uncertain (version / patch
@@ -48,6 +48,20 @@ How the engine uses a match (scoring.engine._intel_bumps, model tea-2026.2):
 * inherent risk, residual risk, completeness, confidence and intelligence
   coverage stay separate measures; customer health reads only the stored
   result (118.27 unchanged).
+
+Context (model tea-2026.3, intel_method 'contextual'; only while "Risk score
+contribution" is on, as `context_weighting` on the match):
+
+* existing security incidents: an unresolved incident of the customer (the
+  engine's incident inputs: incident records and unlinked open security
+  incidents) on the match's scope or customer-wide multiplies the weight by
+  1.25 (high / critical or a confirmed compromise) or 1.1 (lower severity);
+* data sensitivity: the scope's data classification (the Threat & Exposure
+  business profile's when the scope has none) multiplies it by 0.9 .. 1.2;
+* affected asset count: each affected item of the threat on the scope beyond
+  the first adds 5 % (at most six steps); the threat is still counted once;
+* the combined weight is clamped to max_intel_context_weight (2.5); every
+  factor is a reason line in "Why this score?".
 
 Duplicate news stories never reach the score: news is not an engine input;
 non-CVE threats reach it only through their correlated matches (requires
@@ -170,7 +184,7 @@ def engine_matches(org, as_of=None):
             remediation=(adv.remediation or (f'Update to {adv.fixed_version} or later.' if adv.fixed_version
                                              else ''))[:500],
             weight=weight, epss=epss, ransomware=ransomware, evidence_state=m.evidence_state or '',
-            exposure=m.exposure or '', affected_items=len(ms), reasons=reasons))
+            exposure=m.exposure or '', affected_items=len(ms), reasons=reasons, context_weighting=weighted))
     return tuple(out)
 
 

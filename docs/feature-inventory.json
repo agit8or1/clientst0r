@@ -25460,7 +25460,7 @@
    "title": "Customer impact correlation with explanations"
   },
   "119.11": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/ti_scoring.py",
     "threat_exposure/scoring/engine.py",
@@ -25471,16 +25471,17 @@
     "threat_exposure/snapshot_codec.py",
     "threat_exposure/models/intel.py"
    ],
-   "implementation_note": "substantial — model tea-2026.2: one weighted bump per threat and scope (no stacking across feeds / items / findings), signal weights (severity, exploitation, ransomware, EPSS, CVSS vector, patch age), uncertain statuses lower coverage and confidence and widen the range, provisional below 60 % coverage, contributions in the breakdown; legacy snapshots reproduce.",
+   "implementation_note": "complete — model tea-2026.3 (intel_method contextual): with \"Risk score contribution\" on, the match weight also includes the customer's unresolved security incidents (scope or customer-wide), the scope's data sensitivity (business profile when the scope has none) and the affected item count (capped, counted once per threat); every factor is a reason line; tea-2026.2 and tea-2026.1 snapshots keep their methods and reproduce; on top of the tea-2026.2 signal weights, coverage and provisional rules.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Existing security incidents and data sensitivity are not factors; affected asset count shown but not weighed.",
-   "reviewed": "2026-12-15 v3.17.904",
+   "readiness_gap": "Context factor values are uncalibrated product defaults; not reviewed by hand on live customer data.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_engine.py::ScoringTests",
     "threat_exposure/tests/test_scoring.py::ModelCompareTests",
-    "threat_exposure/tests/test_scoring.py::DuplicateFindingTests"
+    "threat_exposure/tests/test_scoring.py::DuplicateFindingTests",
+    "threat_exposure/tests/test_ti_remainders.py::ContextScoringTests"
    ],
    "testing": "automated",
    "title": "Risk scoring integration"
@@ -25560,7 +25561,7 @@
    "title": "Advisory detail and triage actions"
   },
   "119.15": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/ti_views_data.py",
     "threat_exposure/templatetags/threat_exposure_tags.py",
@@ -25569,16 +25570,22 @@
     "templates/threat_exposure/intel/customer.html",
     "templates/accounts/workspace/_overview.html",
     "templates/assets/asset_detail.html",
-    "templates/threat_exposure/exposure/detail.html"
+    "templates/threat_exposure/exposure/detail.html",
+    "customer360/templates/customer360/cloud/app_detail.html",
+    "threat_exposure/views_ti.py",
+    "threat_exposure/views_intel.py",
+    "templates/threat_exposure/intel/customer.html",
+    "templates/threat_exposure/ti/explorer.html"
    ],
-   "implementation_note": "substantial — Customer 360 card and threat intelligence section summary (scores, trend, counts, coverage, freshness, last assessment), customer intelligence timeline, why-flagged lines, Why this score? link, explorer drill-down, asset and external service panels. Remaining: business application pages and drill-down by location.",
+   "implementation_note": "complete — Customer 360 card and threat intelligence section summary, customer intelligence timeline, why-flagged lines, Why this score? link, explorer drill-down, asset, external service and business application panels (application matches through its own inventory observations and server assets), drill-down by location (Threats by location on the customer page, explorer location filter limited to the viewer's customers).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Business application panels and location drill-down missing; not reviewed by hand in a browser.",
-   "reviewed": "2026-12-15 v3.17.904",
+   "readiness_gap": "Not reviewed by hand in a browser.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "threat_exposure/tests/test_ti_ui.py::RecordPanelTests"
+    "threat_exposure/tests/test_ti_ui.py::RecordPanelTests",
+    "threat_exposure/tests/test_ti_remainders.py::ApplicationAndLocationTests"
    ],
    "testing": "automated",
    "title": "Customer 360 and record-page integration"
@@ -25610,7 +25617,7 @@
    "title": "Documentation gaps and verification queue"
   },
   "119.17": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/workflows/alerting.py",
     "threat_exposure/workflows/channels.py",
@@ -25626,23 +25633,27 @@
     "threat_exposure/workflows/impact.py",
     "threat_exposure/views_ti_workflows.py",
     "threat_exposure/urls_ti_workflows.py",
-    "templates/threat_exposure/workflows/_nav.html"
+    "templates/threat_exposure/workflows/_nav.html",
+    "templates/threat_exposure/workflows/alert_suppressions.html",
+    "templates/threat_exposure/workflows/alert_suppression_form.html",
+    "threat_exposure/migrations/0019_ti_rem_workflows.py"
    ],
-   "implementation_note": "substantial — eight conditions over current matches in the ti_alerts task; deduplication, cooldowns, storm caps with a combined alert, maintenance-window suppression, quiet hours, emergency override, escalation (people or on-call), acknowledgement, history; bell, e-mail, customer webhooks and Teams / Slack / signed webhook channels with failure monitoring; event-layer projection. Further channel kinds and a separate suppression-rule list remain.",
+   "implementation_note": "complete — eight conditions over current matches in the ti_alerts task; deduplication, cooldowns, storm caps with a combined alert, suppression rules (rule / condition / customer / threat criteria, reason and end date required, at most 90 days, listed, ended early and audited; matching alerts recorded as suppressed), maintenance-window suppression, quiet hours, emergency override, escalation (people or on-call), acknowledgement, history; bell, e-mail, customer webhooks, browser and mobile push, SMS through the configured provider (short text, only while SMS is on) and Teams / Slack / signed webhook channels with failure monitoring; event-layer projection.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Further channel kinds and suppression-rule list pending; not verified by hand; no live delivery tested.",
-   "reviewed": "2026-12-15 v3.17.902",
+   "readiness_gap": "Not verified by hand; no live delivery tested.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_workflows.py::AlertTests",
-    "threat_exposure/tests/test_ti_workflows.py::PageTests"
+    "threat_exposure/tests/test_ti_workflows.py::PageTests",
+    "threat_exposure/tests/test_ti_remainders.py::SuppressionTests"
    ],
    "testing": "automated",
    "title": "Intelligence alert rules and escalation"
   },
   "119.18": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/workflows/campaigns.py",
     "threat_exposure/remediation.py",
@@ -25654,18 +25665,20 @@
     "threat_exposure/workflows/impact.py",
     "threat_exposure/views_ti_workflows.py",
     "threat_exposure/urls_ti_workflows.py",
-    "templates/threat_exposure/workflows/_nav.html"
+    "templates/threat_exposure/workflows/_nav.html",
+    "threat_exposure/migrations/0019_ti_rem_workflows.py"
    ],
-   "implementation_note": "substantial — campaigns per threat with targets per customer, per-customer staff tickets through the PSA ticket service without cross-customer content and without duplicates, target workflow with evidence-gated verification, exceptions, escalation, timeline, exposure duration and deadline performance. PSA projects are not used.",
+   "implementation_note": "complete — campaigns per threat with targets per customer, per-customer staff tickets through the PSA ticket service without cross-customer content and without duplicates, optional per-customer PSA projects (this customer only, checklist as project tasks, the target ticket joins it, one open project per customer and threat reused, non-billable by default, needs PSA projects and the service desk on), target workflow with evidence-gated verification (closing a ticket or completing a project never verifies), exceptions, escalation, timeline, exposure duration and deadline performance.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "PSA project integration pending; not verified by hand.",
-   "reviewed": "2026-12-15 v3.17.902",
+   "readiness_gap": "Not verified by hand.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_workflows.py::CampaignTests",
     "threat_exposure/tests/test_ti_workflows.py::LegacyVulnerabilityTicketTests",
-    "threat_exposure/tests/test_ti_workflows.py::PageTests"
+    "threat_exposure/tests/test_ti_workflows.py::PageTests",
+    "threat_exposure/tests/test_ti_remainders.py::CampaignProjectTests"
    ],
    "testing": "automated",
    "title": "Remediation campaigns and per-customer tickets"
@@ -25894,7 +25907,7 @@
    "title": "OPTIONAL AI threat intelligence assists"
   },
   "119.28": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/workflows/reports.py",
     "threat_exposure/report_builder.py",
@@ -25907,23 +25920,26 @@
     "threat_exposure/workflows/impact.py",
     "threat_exposure/views_ti_workflows.py",
     "threat_exposure/urls_ti_workflows.py",
-    "templates/threat_exposure/workflows/_nav.html"
+    "templates/threat_exposure/workflows/_nav.html",
+    "threat_exposure/report_pdf.py",
+    "reports/pdf_export.py"
    ],
-   "implementation_note": "substantial — nine intelligence report sections in a Threat intelligence report type (customer and internal) and as QBR sections, a scheduled technical report, MSP-wide report page, audited CSV and spreadsheet exports, PDF through the report builder, portal page off by default and customer-scoped. Chart images in PDF reports remain.",
+   "implementation_note": "complete — nine intelligence report sections in a Threat intelligence report type (customer and internal) and as QBR sections, bar chart images in the PDF (current threats, age of open threats, remediation deadlines, last 90 days; ReportLab vector graphics with value labels, no outside asset), a scheduled technical report, MSP-wide report page, audited CSV and spreadsheet exports, portal page off by default and customer-scoped.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Chart images in PDF reports pending; not verified by hand.",
-   "reviewed": "2026-12-15 v3.17.902",
+   "readiness_gap": "Not verified by hand (PDF chart layout checked by tests only).",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_workflows.py::ReportTests",
-    "threat_exposure/tests/test_ti_workflows.py::PageTests"
+    "threat_exposure/tests/test_ti_workflows.py::PageTests",
+    "threat_exposure/tests/test_ti_remainders.py::ReportChartTests"
    ],
    "testing": "automated",
    "title": "Threat intelligence reports, QBR sections, exports and portal visibility"
   },
   "119.29": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/ti_health.py",
     "threat_exposure/ti_retention.py",
@@ -25933,19 +25949,27 @@
     "threat_exposure/jobs.py",
     "threat_exposure/models/config.py",
     "threat_exposure/migrations/0019_ti_ops.py",
-    "core/navigation.py"
+    "core/navigation.py",
+    "threat_exposure/ti_cache.py",
+    "threat_exposure/ti_concurrency.py",
+    "threat_exposure/models/ti_runtime.py",
+    "threat_exposure/migrations/0019_ti_rem_workflows.py",
+    "threat_exposure/views_ti.py",
+    "threat_exposure/forms.py"
    ],
-   "implementation_note": "substantial — intelligence health page from stored rows (source states, updates, records, API errors, rate limits, stale sources, backlog, tasks, customer-scoped integration failures, unmatched products, retention, never-implies-unaffected banner); configurable bounded retention task; retention indexes; page budget and large-inventory correlation test. Cached dashboard results and configurable concurrency remain.",
+   "implementation_note": "complete — intelligence health page from stored rows (source states, updates, records, API errors, rate limits, stale sources, backlog, tasks, customer-scoped integration failures, unmatched products, retention, never-implies-unaffected banner); configurable bounded retention task; retention indexes; page budget and large-inventory correlation test; cached dashboard results per viewer scope with bounded TTL (0 = off) invalidated across workers after every intelligence task and changed correlation; configurable job concurrency (database leases, at most N jobs, one per kind).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Cached dashboard results and configurable concurrency not built; health page not reviewed by hand in a browser; scale measured at 3000 items on the test database only.",
+   "readiness_gap": "Health page and cached overview not reviewed by hand in a browser; scale measured at 3000 items on the test database only.",
    "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ops.py::RetentionTests",
     "threat_exposure/tests/test_ti_ops.py::HealthPageTests",
     "threat_exposure/tests/test_ti_ops.py::LargeInventoryPerformanceTests",
-    "core/tests/test_page_budgets.py::ThreatIntelHealthBudgetTests"
+    "core/tests/test_page_budgets.py::ThreatIntelHealthBudgetTests",
+    "threat_exposure/tests/test_ti_remainders.py::DashboardCacheTests",
+    "threat_exposure/tests/test_ti_remainders.py::JobConcurrencyTests"
    ],
    "testing": "automated",
    "title": "Intelligence health, retention and performance"

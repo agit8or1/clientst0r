@@ -84,14 +84,20 @@ def threat_intel_summary(context, organization):
 
 @register.inclusion_tag('threat_exposure/ti/_record_panel.html', takes_context=True)
 def threat_intel_record_panel(context, record, kind='asset'):
-    """119.15: threats matched with one asset or external service."""
+    """119.15: threats matched with one asset, external service or business
+    application (kind 'application': a customer360 BusinessApplication)."""
     request = context.get('request')
-    if record is None or not _ti_visible(request, getattr(record, 'organization_id', None)):
+    if record is None:
+        return {'show': False}
+    org_id = (getattr(getattr(record, 'service', None), 'organization_id', None) if kind == 'application'
+              else getattr(record, 'organization_id', None))
+    if not _ti_visible(request, org_id):
         return {'show': False}
     from threat_exposure import intel
     from threat_exposure import ti_views_data as data
-    rows = data.record_matches(**{('service' if kind == 'service' else 'asset'): record})
+    key = {'service': 'service', 'application': 'application'}.get(kind, 'asset')
+    rows = data.record_matches(**{key: record})
     for m in rows:
         m.tone = intel.STATUS_TONE.get(m.status, 'neutral')
         m.why = data.match_explanation(m)
-    return {'show': True, 'rows': rows, 'record': record, 'org_id': record.organization_id}
+    return {'show': True, 'rows': rows, 'record': record, 'org_id': org_id, 'kind': key}

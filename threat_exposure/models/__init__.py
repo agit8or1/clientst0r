@@ -34,3 +34,5 @@ from .campaigns import CampaignTarget, RemediationCampaign  # noqa: F401,E402  (
 from .alerting import IntelAlertChannel, IntelAlertEvent, IntelAlertRule  # noqa: F401,E402  (119.17)
 from .watch import BriefingSubscription, ThreatBriefing, Watchlist, WatchlistEntry  # noqa: F401,E402  (119.19)
 from .gaps import DocumentationGap, VerificationTask  # noqa: F401,E402  (119.16)
+from .alerting import IntelAlertSuppression  # noqa: F401,E402  (119.17 suppression rules)
+from .ti_runtime import IntelDataStamp, IntelJobLease  # noqa: F401,E402  (119.29 cache and concurrency)

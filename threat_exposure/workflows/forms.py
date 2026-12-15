@@ -167,3 +167,40 @@ class CampaignForm(forms.ModelForm):
     def checklist(self):
         return [line.strip() for line in (self.cleaned_data.get('checklist_text') or '').splitlines()
                 if line.strip()][:50]
+
+
+class SuppressionForm(forms.Form):
+    """119.17: a suppression rule (an empty criterion matches anything; reason and end required)."""
+    name = forms.CharField(max_length=160)
+    rule = forms.ModelChoiceField(queryset=IntelAlertRule.objects.all(), required=False,
+                                  label='Rule (empty = every rule)')
+    condition_key = forms.ChoiceField(required=False, label='Condition',
+                                      choices=[('', 'Every condition')] + [(k, v[0])
+                                                                           for k, v in alerting.CONDITIONS.items()])
+    organization = forms.ModelChoiceField(queryset=None, required=False, label='Customer (empty = every customer)')
+    threat_key = forms.CharField(required=False, max_length=120, label='Threat (empty = every threat)',
+                                 help_text='A CVE or threat identifier, e.g. CVE-2026-1234.')
+    reason = forms.CharField(widget=forms.Textarea(attrs={'rows': 3}),
+                             help_text='Why these alerts are not needed until the end date (kept in the audit log).')
+    expires_at = forms.DateTimeField(label='Ends at', widget=forms.DateTimeInput(attrs={'type': 'datetime-local'}),
+                                     input_formats=['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M', '%Y-%m-%d'],
+                                     help_text=f'At most {alerting.MAX_SUPPRESSION_DAYS} days ahead.')
+
+    def __init__(self, *args, **kwargs):
+        from core.models import Organization
+        super().__init__(*args, **kwargs)
+        self.fields['organization'].queryset = Organization.objects.filter(is_active=True).order_by('name')
+        self.fields['organization'].label_from_instance = lambda o: o.name
+        for f in self.fields.values():
+            f.widget.attrs.setdefault('class', 'form-select form-select-sm' if isinstance(
+                f.widget, forms.Select) else 'form-control form-control-sm')
+
+    def clean_threat_key(self):
+        key = (self.cleaned_data.get('threat_key') or '').strip()
+        if not key:
+            return None
+        from ..models import Threat
+        t = Threat.objects.filter(canonical_key__iexact=key).first()
+        if t is None:
+            raise ValidationError('No threat with this identifier.')
+        return t

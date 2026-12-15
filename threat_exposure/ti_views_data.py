@@ -322,13 +322,95 @@ def customer_timeline(org, limit=25):
     return events[:limit]
 
 
-def record_matches(*, asset=None, service=None, limit=20):
-    """Current matches on one asset or external service (record panels)."""
+def application_match_q(app):
+    """ADAPTER (119.15): matches of one Customer 360 business application: the
+    application's own inventory observations (source record business-app:<pk>,
+    written by the 119.5 business application writer) and the server assets
+    it runs on, of its customer only."""
+    org_id = app.service.organization_id
+    server_ids = [pk for pk, oid in app.server_assets.values_list('pk', 'organization_id') if oid == org_id]
+    q = Q(inventory_observations__source_record_id=f'business-app:{app.pk}',
+          inventory_observations__organization_id=org_id)
+    if server_ids:
+        q |= Q(asset_id__in=server_ids)
+    return Q(organization_id=org_id) & q
+
+
+def location_match_q(location):
+    """ADAPTER (119.15): matches at one location of its customer: external
+    services documented at the location, and the business applications used
+    there (their own observations and server assets)."""
+    from customer360.models import BusinessApplication
+    org_id = location.organization_id
+    q = Q(external_service__location=location)
+    apps = list(BusinessApplication.objects.filter(locations=location, service__organization_id=org_id)
+                .values_list('pk', flat=True)[:500])
+    if apps:
+        q |= Q(inventory_observations__source_record_id__in=[f'business-app:{pk}' for pk in apps],
+               inventory_observations__organization_id=org_id)
+        from assets.models import Asset
+        servers = Asset.objects.filter(organization_id=org_id, hosted_applications__in=apps).values('pk')
+        q |= Q(asset_id__in=servers)
+    return Q(organization_id=org_id) & q
+
+
+def location_summary(org, limit=50):
+    """119.15 drill-down by location: per location of the customer, the
+    threats and items currently matched there (stored rows only; a fixed
+    number of queries whatever the number of locations)."""
+    from customer360.models import BusinessApplication
+    from locations.models import Location
+    from .models import AdvisoryMatch
+    locs = list(Location.objects.filter(organization=org).order_by('name')[:limit])
+    if not locs:
+        return []
+    loc_ids = {loc.pk for loc in locs}
+    app_locs = {}
+    for app_id, loc_id in BusinessApplication.locations.through.objects.filter(
+            location_id__in=loc_ids, businessapplication__service__organization=org).values_list(
+            'businessapplication_id', 'location_id'):
+        app_locs.setdefault(app_id, set()).add(loc_id)
+    server_locs = {}
+    for app_id, asset_id in BusinessApplication.server_assets.through.objects.filter(
+            businessapplication_id__in=list(app_locs), asset__organization=org).values_list(
+            'businessapplication_id', 'asset_id'):
+        server_locs.setdefault(asset_id, set()).update(app_locs[app_id])
+    rows = list(scoped_matches({org.pk}).filter(status__in=OPEN_STATUSES).values_list(
+        'pk', 'status', 'threat_id', 'external_service__location_id', 'asset_id'))
+    obs_locs = {}
+    if app_locs:
+        through = AdvisoryMatch.inventory_observations.through
+        recs = {f'business-app:{pk}': pk for pk in app_locs}
+        for mid, rec in through.objects.filter(
+                advisorymatch__organization=org, advisorymatch__is_current=True,
+                inventoryobservation__organization=org,
+                inventoryobservation__source_record_id__in=list(recs)).values_list(
+                'advisorymatch_id', 'inventoryobservation__source_record_id'):
+            obs_locs.setdefault(mid, set()).update(app_locs[recs[rec]])
+    per = {pk: {'threats': set(), 'items': 0, 'affected': 0} for pk in loc_ids}
+    for mid, status, threat_id, svc_loc, asset_id in rows:
+        at = set(obs_locs.get(mid, ())) | set(server_locs.get(asset_id, ()))
+        if svc_loc in loc_ids:
+            at.add(svc_loc)
+        for loc_id in at:
+            d = per[loc_id]
+            d['threats'].add(threat_id)
+            d['items'] += 1
+            d['affected'] += status in AFFECTED
+    return [{'location': loc, 'threats': len(per[loc.pk]['threats']), 'items': per[loc.pk]['items'],
+             'affected': per[loc.pk]['affected']} for loc in locs]
+
+
+def record_matches(*, asset=None, service=None, application=None, limit=20):
+    """Current matches on one asset, external service or business application (record panels)."""
     qs = scoped_matches(None)
     if asset is not None:
         qs = qs.filter(asset=asset)
     elif service is not None:
         qs = qs.filter(external_service=service)
+    elif application is not None:
+        ids = qs.filter(application_match_q(application)).values('pk')
+        qs = scoped_matches(None).filter(pk__in=ids)
     else:
         return []
     return list(qs.select_related('threat', 'advisory').order_by('status', '-threat__kev_listed',

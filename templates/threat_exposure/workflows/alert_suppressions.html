@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Alert suppressions{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="Alert suppressions" %}
+{% page_header title="Alert suppressions" icon="fas fa-bell-slash" %}
+{% ph_subtitle %}While a suppression is in force, a new alert that matches all of its criteria is recorded as suppressed instead of being delivered. Every suppression has a reason and an end date; creating and ending one is audited. Maintenance windows, cooldowns and quiet hours still apply as well.{% end_ph_subtitle %}
+  <a class="btn btn-sm btn-primary" href="{% url 'threat_exposure:ti_alert_suppression_new' %}">New suppression</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_alert_rules' %}">Rules</a>
+{% endpage_header %}
+<h2 class="h6">In force</h2>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Suppressions in force</caption>
+  <thead><tr><th scope="col">Suppression</th><th scope="col">Matches</th><th scope="col">Reason</th><th scope="col">Ends</th><th scope="col">Suppressed</th><th scope="col">Action</th></tr></thead>
+  <tbody>{% for s in active %}<tr>
+    <th scope="row" class="fw-normal">{{ s.name }}<div class="text-muted">by {{ s.created_by.get_username|default:"—" }}, {{ s.created_at|date:"Y-m-d H:i" }}</div></th>
+    <td>{{ s.rule.name|default:"Every rule" }} · {% if s.condition_key %}{% for k, v in conditions.items %}{% if k == s.condition_key %}{{ v.0 }}{% endif %}{% endfor %}{% else %}every condition{% endif %} · {{ s.organization.name|default:"every customer" }} · {{ s.threat.canonical_key|default:"every threat" }}</td>
+    <td>{{ s.reason|truncatechars:200 }}</td>
+    <td>{{ s.expires_at|date:"Y-m-d H:i" }}</td>
+    <td>{{ s.suppressed_count }}{% if s.last_suppressed_at %}<div class="text-muted">last {{ s.last_suppressed_at|date:"Y-m-d H:i" }}</div>{% endif %}</td>
+    <td><form method="post" action="{% url 'threat_exposure:ti_alert_suppression_end' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">End now</button></form></td>
+  </tr>{% empty %}<tr><td colspan="6">{% include "core/_empty_state.html" with compact=True title="No suppression in force" text="Every matching alert is delivered." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<h2 class="h6">Ended or expired</h2>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Ended or expired suppressions</caption>
+  <thead><tr><th scope="col">Suppression</th><th scope="col">Reason</th><th scope="col">Ended</th><th scope="col">Suppressed</th></tr></thead>
+  <tbody>{% for s in past %}<tr>
+    <th scope="row" class="fw-normal">{{ s.name }}</th><td>{{ s.reason|truncatechars:160 }}</td>
+    <td>{% if s.ended_at %}{{ s.ended_at|date:"Y-m-d H:i" }} by {{ s.ended_by.get_username|default:"—" }}{% else %}expired {{ s.expires_at|date:"Y-m-d H:i" }}{% endif %}</td>
+    <td>{{ s.suppressed_count }}</td>
+  </tr>{% empty %}<tr><td colspan="4" class="text-muted">None.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% if past.has_other_pages %}<nav aria-label="Pages" class="small">{% if past.has_previous %}<a href="?page={{ past.previous_page_number }}">Newer</a>{% endif %} Page {{ past.number }} of {{ past.paginator.num_pages }} {% if past.has_next %}<a href="?page={{ past.next_page_number }}">Older</a>{% endif %}</nav>{% endif %}
+{% endblock %}

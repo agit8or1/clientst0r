@@ -109,9 +109,11 @@ def p_summary(org, *, audience):
     if cov['state'] != 'complete':
         paragraphs.append('Some information is missing, so these figures may understate the exposure: an '
                           'unknown version is never counted as safe.')
+    chart = {'title': 'Current threats', 'unit': 'threats', 'labels': [r[0] for r in kv[:4]],
+             'values': [int(r[1]) for r in kv[:4]]}
     return {'intro': 'Public threats matched against your documented and monitored technology.', 'kv': kv,
             'paragraphs': paragraphs, 'empty': 'No current threat matches your recorded technology.'
-            if not rows else ''}
+            if not rows else '', 'charts': [chart] if rows else []}
 
 
 def p_kev(org, *, audience):
@@ -180,8 +182,13 @@ def p_aging(org, *, audience):
         missed += m['sla_met'] is False
     kv = [[label, str(buckets.get(label, 0))] for _l, label in AGE_BUCKETS]
     kv.append(['Remediation deadlines met / missed', f'{met} / {missed}'])
+    charts = [{'title': 'Age of open threats', 'unit': 'threats', 'labels': [label for _l, label in AGE_BUCKETS],
+               'values': [buckets.get(label, 0) for _l, label in AGE_BUCKETS]}] if rows else []
+    if met or missed:
+        charts.append({'title': 'Remediation deadlines', 'unit': 'targets', 'labels': ['Met', 'Missed'],
+                       'values': [met, missed]})
     return {'intro': 'How long current threats have been open, and whether remediation met its deadlines.',
-            'kv': kv}
+            'kv': kv, 'charts': charts}
 
 
 def p_history(org, *, audience):
@@ -202,8 +209,11 @@ def p_history(org, *, audience):
           ['Campaign remediations verified (last 90 days)', str(verified)],
           ['Threats affecting you today', str(current)]]
     direction = ('improved' if closed > new else 'deteriorated' if new > closed else 'unchanged')
+    chart = {'title': 'Last 90 days', 'unit': 'threats', 'values': [new, closed, current],
+             'labels': ['Newly matched', 'Remediated, mitigated or gone', 'Affecting you today']}
     return {'intro': 'Before and after: what was newly found and what was closed over the last 90 days.', 'kv': kv,
-            'paragraphs': [f'Overall exposure to tracked threats {direction} over the period.']}
+            'paragraphs': [f'Overall exposure to tracked threats {direction} over the period.'],
+            'charts': [chart] if (new or closed or current) else []}
 
 
 def p_vendor(org, *, audience):

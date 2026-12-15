@@ -14,6 +14,12 @@ or an open ticket of a finding raised from that threat's matches is linked
 instead of creating a second one. The ticket text names only that customer's
 affected items (never another customer's names, assets or evidence).
 
+Projects (119.18): optionally one PSA project per target (this customer only,
+`create_project`): the campaign's checklist becomes its tasks, the target's
+ticket joins it, and a customer's open project for the same threat is reused.
+Needs PSA projects on and the service desk on for the customer; completing a
+project never verifies a target either.
+
 Closing a ticket never completes or verifies a target. Verification needs
 threat_resolve_findings, written evidence, and no confirmed-affected match
 of the threat left at the customer.
@@ -27,7 +33,7 @@ from __future__ import annotations
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Min
+from django.db.models import Min, Q
 from django.utils import timezone
 
 from .. import access, audit
@@ -246,6 +252,118 @@ def create_tickets(campaign, user):
     for t in qs:
         try:
             _ticket, created = create_ticket(t, user)
+            out['created' if created else 'linked'] += 1
+        except (remediation.ActionUnavailable, PermissionDenied):
+            out['skipped'] += 1
+    return out
+
+
+# --- 119.18 PSA projects ----------------------------------------------------------------------------------------
+
+def projects_available(org=None):
+    """PSA projects are on (Settings feature "projects_enabled") and, for `org`, the service desk is on."""
+    from core.feature_gates import feature_on
+
+    from .. import remediation
+    try:
+        on = bool(feature_on('projects_enabled'))
+    except Exception:  # noqa: BLE001 - fail closed
+        on = False
+    return on and (org is None or remediation._psa_on(org))
+
+
+def _project_text(target):
+    lines = ticket_text(target).split('\n')
+    out = [ln for ln in lines if not ln.startswith('Closing this ticket')]
+    out.append('Completing this project or its tasks does not verify the remediation: a technician records the '
+               'evidence on the campaign.')
+    return '\n'.join(out)
+
+
+def existing_project(target):
+    """The customer's project already linked to this target, to its ticket, or to another campaign's target for
+    the same threat (one project per customer and threat)."""
+    from psa.models import Project
+
+    from ..models import CampaignTarget
+    open_q = ~Q(status__in=('completed', 'cancelled'))
+    if target.project_id:
+        p = Project.objects.filter(pk=target.project_id, organization_id=target.organization_id).filter(open_q).first()
+        if p is not None:
+            return p
+    if target.ticket_id and target.ticket and target.ticket.project_id:
+        p = Project.objects.filter(pk=target.ticket.project_id, organization_id=target.organization_id) \
+            .filter(open_q).first()
+        if p is not None:
+            return p
+    if target.campaign.threat_id:
+        other = (CampaignTarget.objects.filter(organization_id=target.organization_id,
+                                               campaign__threat_id=target.campaign.threat_id,
+                                               project__isnull=False).exclude(pk=target.pk)
+                 .select_related('project').order_by('-pk'))
+        for o in other:
+            if o.project.organization_id == target.organization_id and o.project.status not in ('completed',
+                                                                                                'cancelled'):
+                return o.project
+    return None
+
+
+def create_project(target, user=None):
+    """(project, created) for one target: a PSA project of this customer only, with one task per checklist item;
+    the target's ticket joins the project when it has none. Linked when one already exists."""
+    from psa.models import Project, ProjectTask, Ticket
+
+    from .. import remediation
+    from ..models import CampaignTarget
+    _require(user, target.organization_id)
+    org = target.organization
+    if not projects_available(org):
+        raise remediation.ActionUnavailable('PSA projects are off, or the service desk is off for this customer.')
+    with transaction.atomic():
+        t = CampaignTarget.objects.select_for_update().select_related(
+            'campaign__threat', 'organization', 'ticket', 'project', 'technician').get(pk=target.pk)
+        found = existing_project(t)
+        created = False
+        if found is None:
+            c = t.campaign
+            found = Project.objects.create(
+                organization=org, client_org=org, name=f'Security campaign: {c.title}'[:200],
+                description=_project_text(t), status='active' if c.status == 'active' else 'planning',
+                due_date=c.deadline, owner=t.technician or user, is_billable=False)
+            for i, item in enumerate(c.checklist or ()):
+                ProjectTask.objects.create(project=found, title=str(item)[:300], sort_order=i, created_by=user)
+            created = True
+        fields = ['project', 'updated_at']
+        t.project = found
+        t.save(update_fields=fields)
+        if t.ticket_id:
+            Ticket.objects.filter(pk=t.ticket_id, organization_id=org.pk, project__isnull=True).update(project=found)
+        audit.record(user, 'update', t, f'PSA project "{found.name}" {"created" if created else "linked"} for '
+                     f'campaign "{t.campaign.title}"', event='threat_intel_campaign_project', organization=org,
+                     extra={'project_id': found.pk, 'created': created})
+        if created:
+            from audit.models import AuditLog
+            AuditLog.log(user=user, action='create', organization=org, object_type='psa.Project',
+                         object_id=found.pk, object_repr=found.name[:255],
+                         description=f'Created PSA project "{found.name}" from remediation campaign '
+                                     f'"{t.campaign.title}"'[:1000])
+    target.project = found
+    return found, created
+
+
+def create_projects(campaign, user):
+    """A project for every open target the user may work; {'created', 'linked', 'skipped'}."""
+    from .. import remediation
+    from ..models import CampaignTarget
+    allowed = access.org_ids(user, PERM)
+    qs = CampaignTarget.objects.filter(campaign=campaign).exclude(status__in=CLOSED_TARGET).select_related(
+        'organization')
+    if allowed is not None:
+        qs = qs.filter(organization_id__in=allowed)
+    out = {'created': 0, 'linked': 0, 'skipped': 0}
+    for t in qs:
+        try:
+            _p, created = create_project(t, user)
             out['created' if created else 'linked'] += 1
         except (remediation.ActionUnavailable, PermissionDenied):
             out['skipped'] += 1

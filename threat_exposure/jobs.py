@@ -68,6 +68,16 @@ TI_RUNNERS['ti_reconcile'] = 'threat_exposure.ti_reassess:run_reconcile'  # 119.
 TI_RUNNERS['ti_alerts'] = 'threat_exposure.workflows.alerting:run_task'  # 119.17
 
 
+def _run_bounded(task, fn, write):
+    """119.29: within the configured job concurrency (ti_concurrency), then drop the cached dashboard
+    results (ti_cache) because the job may have ingested or correlated intelligence."""
+    from . import ti_cache, ti_concurrency
+    try:
+        return ti_concurrency.run_leased(task, fn, write)
+    finally:
+        ti_cache.bump(task)
+
+
 def job_allowed(switch='automated_scoring_enabled'):
     """True while the module and the job's feature switch are on."""
     return access.feature_enabled(switch)
@@ -101,7 +111,7 @@ def run_ti_task(task, write, **options):
         write(msg)
         return msg
     module, _, func = target.partition(':')
-    result = getattr(import_module(module), func)(write, **options)
+    result = _run_bounded(task, lambda: getattr(import_module(module), func)(write, **options), write)
     return result or ''
 TI_RUNNERS['ti_briefings'] = 'threat_exposure.watchlists:run_briefings'  # 119.19
 TI_RUNNERS['ti_retention'] = 'threat_exposure.ti_retention:run'  # 119.29

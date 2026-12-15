@@ -1095,6 +1095,13 @@
    "reviewed_by": "wave B integration review (code read)"
   },
   {
+   "route": "/threat-exposure/intel/alerts/suppressions/<int:pk>/end/",
+   "view": "threat_exposure.views_ti_workflows.alert_suppression_end",
+   "check": "POST only; install-wide alert rule managers only: access.require_install_perm(alerting.MANAGE_PERM) (rules_perm); suppressions are install-level alert configuration whose customer is optional, so every suppression is in the manager's scope (threat_exposure/views_ti_workflows.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "wave E integration review (code read)"
+  },
+  {
    "route": "/threat-exposure/intel/catalog/products/(?P<pk>\\d+)/(?P<action>alias|identifier|edition|supersedence|remove)/$",
    "view": "threat_exposure.views_catalog.product_action",
    "check": "Product catalog is install-wide (no org FK); require_install_perm -> can_manage_install (superuser or staff_holds_everywhere); removed row filtered product=p (access.py:195-245; views_catalog.py:194)",

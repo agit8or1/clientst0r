@@ -341,7 +341,7 @@ class ScoringTests(_Base):
         self.assertGreaterEqual(r.uncertainty_high - r.uncertainty_low, none.uncertainty_high - none.uncertainty_low)
         tree = explain(r)
         self.assertEqual(tree['threat_intelligence']['uncertain'], 1)
-        self.assertEqual(tree['model_version'], 'tea-2026.2')
+        self.assertEqual(tree['model_version'], 'tea-2026.3')
 
     def test_signal_weight(self):
         w0, _ = ti_scoring.signal_weight(severity='high')
@@ -358,7 +358,7 @@ class ScoringTests(_Base):
         legacy_payload.pop('intel_method', None)
         model = snapshot_codec.decode(legacy_payload)
         self.assertEqual((model.version, model.intel_method), ('tea-2026.1', 'legacy'))
-        self.assertEqual(snapshot_codec.decode(snapshot_codec.encode(DEFAULT_MODEL)).version, 'tea-2026.2')
+        self.assertEqual(snapshot_codec.decode(snapshot_codec.encode(DEFAULT_MODEL)).version, 'tea-2026.3')
 
     def test_engine_matches_one_per_threat_and_scope_with_signals(self):
         on()

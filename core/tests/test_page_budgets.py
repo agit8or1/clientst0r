@@ -1207,7 +1207,8 @@ class ThreatAdaptersBudgetTests(PageBudgetBase):
 # 2026-12-12: 15/18, 13/16 and 12/15.
 THREAT_INTEL_BUDGETS = {
     # 119.15 added the Threat Intelligence summary and timeline (a fixed 8 queries): 26/29 measured 2026-12-15.
-    'threat_exposure:intel_customer': (27, 30),
+    # 119.15 drill-down by location: one query without locations, a fixed five with them.
+    'threat_exposure:intel_customer': (28, 31),
     'threat_exposure:intel_affected': (16, 19),
     'threat_exposure:intel_advisories': (15, 18),
 }

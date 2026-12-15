@@ -50,6 +50,8 @@ class CampaignTarget(CustomerScoped):
     campaign = models.ForeignKey(RemediationCampaign, on_delete=models.CASCADE, related_name='targets')
     assets = models.ManyToManyField('assets.Asset', blank=True, related_name='+')
     ticket = models.ForeignKey('psa.Ticket', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # 119.18: the customer's PSA project for this campaign (one per target, this customer only).
+    project = models.ForeignKey('psa.Project', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     finding = models.ForeignKey('threat_exposure.Finding', on_delete=models.SET_NULL, null=True, blank=True,
                                 related_name='+')
     technician = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -84,7 +86,7 @@ class CampaignTarget(CustomerScoped):
         return f'{self.campaign_id} @ {self.organization_id}'
 
     def clean(self):
-        self.check_same_customer(ticket=self.ticket, finding=self.finding)
+        self.check_same_customer(ticket=self.ticket, finding=self.finding, project=self.project)
         if self.status == 'verified' and not self.verified_by_id:
             raise ValidationError({'verified_by': 'Verification records who verified it.'})
         if self.status == 'verified' and not (self.evidence or '').strip():

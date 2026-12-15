@@ -81,7 +81,8 @@ def render_pdf(
     `cell_colors` ([col, row, background hex, text hex] for coloured
     labels; row 0 is the header when there is one) and `col_widths`
     (inches); `logos` (local image paths shown above the title) and
-    `footer` (plain text under the last table).
+    `footer` (plain text under the last table). 119.28: per table `chart`
+    ({'labels', 'values', 'unit'}) draws a bar chart (see bar_chart) above it.
     """
     from django.http import HttpResponse
 
@@ -89,6 +90,55 @@ def render_pdf(
     resp = HttpResponse(pdf, content_type='application/pdf')
     resp['Content-Disposition'] = f'attachment; filename="{filename}"'
     return resp
+
+
+def bar_chart(chart, *, width=7.0 * inch, bar_height=14):
+    """A horizontal bar chart (ReportLab graphics, vector, no outside asset) of
+    `chart` = {'labels': [...], 'values': [...], 'unit': ''}; each bar carries
+    its value as text, so the chart never relies on colour alone. None when
+    there is nothing to draw. 119.28; usable by any report (`chart` key on a
+    table entry of render_pdf / build_pdf)."""
+    from reportlab.graphics.charts.barcharts import HorizontalBarChart
+    from reportlab.graphics.shapes import Drawing, String
+    labels = [str(x) for x in (chart.get('labels') or ())]
+    values = []
+    for v in (chart.get('values') or ())[:len(labels)]:
+        try:
+            values.append(max(float(v), 0.0))
+        except (TypeError, ValueError):
+            values.append(0.0)
+    labels = labels[:len(values)]
+    if not values:
+        return None
+    n = len(values)
+    left = 2.4 * inch
+    height = n * (bar_height + 6) + 24
+    d = Drawing(width, height)
+    bc = HorizontalBarChart()
+    bc.x, bc.y = left, 12
+    bc.width, bc.height = width - left - 0.9 * inch, n * (bar_height + 6)
+    # Top to bottom in the given order.
+    bc.data = [list(reversed(values))]
+    bc.categoryAxis.categoryNames = list(reversed([lbl[:38] for lbl in labels]))
+    bc.categoryAxis.labels.fontSize = 7.5
+    bc.categoryAxis.labels.dx = -4
+    bc.categoryAxis.labels.boxAnchor = 'e'
+    top = max(values) or 1.0
+    bc.valueAxis.valueMin = 0
+    bc.valueAxis.valueMax = top * 1.15
+    bc.valueAxis.visible = False
+    bc.bars[0].fillColor = BRAND_ACCENT
+    bc.bars[0].strokeColor = None
+    bc.barSpacing = 2
+    d.add(bc)
+    unit = str(chart.get('unit') or '')
+    step = bc.height / n
+    for i, v in enumerate(reversed(values)):
+        x = bc.x + bc.width * (v / (top * 1.15)) + 3
+        y = bc.y + step * i + step / 2 - 3
+        text = (f'{v:g}' if v != int(v) else f'{int(v)}') + (f' {unit}' if unit else '')
+        d.add(String(x, y, text, fontSize=7.5, fillColor=BRAND_PRIMARY))
+    return d
 
 
 def _esc(text):
@@ -162,6 +212,11 @@ def build_pdf(*, title, subtitle='', kpis=None, tables=None, logos=None, footer=
             for para in (t.get('paragraphs') or ()):
                 story.append(Paragraph(_esc(para), s['normal']))
                 story.append(Spacer(1, 3))
+            if t.get('chart'):
+                drawing = bar_chart(t['chart'])
+                if drawing is not None:
+                    story.append(drawing)
+                    story.append(Spacer(1, 8))
             header = list(t.get('header_row') or [])
             body = [list(r) for r in (t.get('body_rows') or [])]
             data = [header] + body if header else body

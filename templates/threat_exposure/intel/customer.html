@@ -19,6 +19,14 @@
   <p class="mb-1"><a href="{% url 'threat_exposure:overview_why' org.pk %}">Why this score? (each contribution and change)</a> · <a href="{% url 'threat_exposure:ti_explorer' %}?customer={{ org.pk }}">These threats in the CVE explorer</a></p>
   <ol class="list-unstyled mb-0">{% for e in timeline %}<li><span class="text-muted">{{ e.at|date:"Y-m-d H:i" }}</span> {% if e.threat %}<a href="{% url 'threat_exposure:ti_threat' e.threat.pk %}">{{ e.threat.canonical_key }}</a>{% endif %} {{ e.text }}</li>{% empty %}<li class="text-muted">No events yet.</li>{% endfor %}</ol>
 </details>
+{% if by_location %}<details class="card card-body py-2 mb-3 small"><summary>Threats by location</summary>{# 119.15 drill-down by location #}
+  <p class="text-muted mb-1">External services documented at a location and the business applications used there (with their servers). Items without a location are not listed here.</p>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <caption class="visually-hidden">Threats by location</caption>
+    <thead><tr><th scope="col">Location</th><th scope="col">Threats</th><th scope="col">Items</th><th scope="col">Affected items</th></tr></thead>
+    <tbody>{% for r in by_location %}<tr><th scope="row" class="fw-normal">{% if r.threats %}<a href="{% url 'threat_exposure:ti_explorer' %}?customer={{ org.pk }}&amp;location={{ r.location.pk }}">{{ r.location.name }}</a>{% else %}{{ r.location.name }}{% endif %}</th><td>{{ r.threats }}</td><td>{{ r.items }}</td><td>{{ r.affected }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>{% endif %}
 {% endif %}
 {% if not intel_on %}<div class="alert alert-info small" role="status">Threat intelligence is off in the module settings: correlation and its contribution to the risk score are paused. Stored advisories and matches are kept.</div>{% endif %}
 
