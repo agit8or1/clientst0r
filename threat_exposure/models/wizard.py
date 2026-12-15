@@ -153,6 +153,12 @@ class AIDraft(CustomerScoped):
         ('customer_communication', 'Customer communication draft'),
         ('score_change', 'Score change explanation'),
         ('finding_priorities', 'Prioritised confirmed findings'),
+        # 119.27 threat intelligence assists (OPTIONAL AI; threat_exposure.ai.intel_assists).
+        ('ti_summary', 'Threat summary and explanation'),
+        ('ti_remediation', 'Suggested remediation and verification checklist'),
+        ('ti_customer_impact', 'Customer impact summary'),
+        ('ti_missing_info', 'Missing information'),
+        ('ti_customer_message', 'Customer notification draft'),
     )
     STATUSES = (('ok', 'Draft'), ('blocked', 'Blocked by the output filter'), ('failed', 'Rejected output'),
                 ('discarded', 'Discarded'))
@@ -168,6 +174,8 @@ class AIDraft(CustomerScoped):
     payload_hash = models.CharField(max_length=64, blank=True)
     result = models.ForeignKey('threat_exposure.ScoreResult', on_delete=models.SET_NULL, null=True, blank=True,
                                related_name='+', help_text='The score result the draft was written for.')
+    threat = models.ForeignKey('threat_exposure.Threat', on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='+', help_text='119.27: the threat an intelligence assist was written for.')
 
     class Meta:
         ordering = ['-created_at', '-pk']

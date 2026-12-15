@@ -27,6 +27,7 @@ urlpatterns = gate_patterns([
     path('', include('threat_exposure.urls_adapters')),  # 118.24 integration adapters and conflicts
     path('', include('threat_exposure.urls_intel')),  # 118.25 threat intelligence correlation
     path('', include('threat_exposure.urls_ti')),  # 119.13 / 119.14 / 119.19 Threat Intelligence area
+    path('', include('threat_exposure.urls_ti_ops')),  # 119.29 health / 119.27 OPTIONAL AI assists
     path('', include('threat_exposure.urls_catalog')),  # 119.3 technology catalog and review queue
     path('', include('threat_exposure.urls_feeds')),  # 119.6 custom sources and run now
     path('', include('threat_exposure.urls_sources')),  # 119.4 intelligence sources and capability registry

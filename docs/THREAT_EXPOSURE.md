@@ -11,9 +11,9 @@ people in it are invented.
 **Higher means more risk.** Every risk score runs from 0 (minimal) to 100 (critical). A score that goes down is
 an improvement.
 
-This guide covers what is available today. Threat scenarios and the heatmap, the what-if remediation planner,
-the risk acceptance and customer decision workflow, customer and technical reports, integration adapters and
-threat intelligence are **planned** and appear as "available in a later release" where the pages mention them.
+This guide covers what is available today. Threat intelligence (public advisories matched against each
+customer's technology) has its own chapter, [Threat Intelligence](#threat-intelligence), below. Parts that are
+still planned appear as "available in a later release" where the pages mention them.
 
 ## Turning it on
 
@@ -28,8 +28,7 @@ scheduled jobs do nothing and nothing is deleted.
      module on gives a working module. Everything that reaches customers, automates an action, costs money or
      uses AI is off: *Customer questionnaires*, *Customer-facing risk visibility*, *AI assistance*,
      *AI-generated assessment drafts*, *Automated ticket creation* and *Cost recommendations* among them.
-     Some switches (threat intelligence, integration adapters, customer reports) belong to planned items and
-     have no effect yet.
+     The threat intelligence switches are described in [Threat Intelligence](#threat-intelligence).
    - **Scoring and evidence:** how Unknown answers count, the completeness and confidence thresholds for
      *Insufficient data* and *Provisional*, how long evidence stays fresh, the reassessment interval, the
      evidence retention and the AI score adjustment mode (below).
@@ -263,6 +262,176 @@ scored*.
 - **Export CSV** (needs *Export*) downloads the table for the customers where you hold the permission. The export
   is written to the audit log before the file is sent.
 
+## Threat Intelligence
+
+Threat intelligence downloads public vulnerability and threat information once, keeps it in Clientst0r, and
+matches it locally against what each customer runs. No customer inventory is ever sent to an intelligence
+provider. It works with no RMM at all (documented assets and services count), with any of the supported RMMs, with
+imports, and with several sources for one customer at the same time. Rem0te is one optional source among the
+others; nothing needs it.
+
+Four rules hold everywhere:
+
+- **Only a deterministic match confirms.** A product identified exactly, with a version inside the affected
+  range and fresh, consistent evidence, can be *Confirmed affected*. A fuzzy name match, an unknown vendor or an
+  unchecked prerequisite gives at most *Potentially affected*.
+- **Unknown is never "not affected".** A product with no recorded version shows as *Version unknown*; a missing
+  patch level as *Patch status unknown*.
+- **A confirmed vulnerability is not a compromise**, and a safeguard is not a remediation.
+- **A failed or stale source never means a customer is safe.** The health page and every count say when data is
+  not current.
+
+### Turning it on
+
+Everything is **off by default** and turning a switch off keeps the data. In **Administration → Modules →
+Threat & Exposure**, the *Threat intelligence* group holds the switches:
+
+- **Threat intelligence** — the area itself (needed by everything below).
+- **Vulnerability feeds** and **Security newsfeeds** — the scheduled downloads. Each source must also be enabled
+  on its own (below): enabling a source is consent to that outbound traffic.
+- **Customer impact assessment** — the technology inventory and the matching against it.
+- **Automatic reassessment**, **Risk score contribution**, **Remediation campaigns**, **Watchlists and
+  briefings**, **Emergency notifications**, customer reports and portal visibility — each part on its own.
+- **AI processing** and **AI on public advisory text** — the optional AI drafts (below).
+
+The threat intelligence scheduled tasks are created disabled; enable the ones you use in the scheduled tasks settings.
+
+### Sources
+
+**Intelligence sources** (linked from the overview for holders of *Manage intelligence sources*) lists the built-in
+sources (known exploited vulnerabilities, the national vulnerability database, exploit prediction scores,
+ecosystem and vendor advisories, CERT advisories, newsfeeds) and any custom feed. Each one shows its licence and
+terms, poll interval, rate limit and health; an optional API key is stored encrypted and never shown again.
+*Run now* queues a fetch; nothing is fetched while a page loads.
+
+### What each customer runs
+
+The technology inventory (*Customer impact assessment*) is built from what Clientst0r already stores: documented
+assets and external services, Customer 360 applications and cloud services, RMM device and software inventory of
+every RMM connection, device management, network configuration backups and imports (CSV, spreadsheet, JSON or XML
+through the import builder, or a REST or webhook connector). Each record keeps its source, when it was last
+synchronized and until when it counts as fresh. A product name that is not in the catalog goes to the catalog's
+review queue instead of being guessed.
+
+### The Threat Intelligence pages
+
+In the **Threat Intelligence** section of the navigation (MSP staff with *See public threat intelligence*):
+
+- **Intelligence Overview** — key figures limited to your customers: new critical and high threats, known
+  exploited, potentially and confirmed affected customers, affected assets, internet-facing items, missing
+  critical patches, unverified items, overdue remediation, stale integrations and failed feeds. Every figure is a
+  link to the matching list.
+- **Threat Newsfeed** — threats by recency with their sources, badges and impact on your customers, or the
+  headlines view.
+- **CVE Explorer** — every threat with filters, sorting, saved views and an audited CSV export. A threat's page has
+  tabs for customer impact, affected assets, exposure and safeguards, remediation, tickets, timeline, evidence and
+  sources, and the triage actions (follow, acknowledge, investigate, assign, dismiss with a reason).
+- **Customer impact** — every matched item at your customers with *why it was flagged*, the confidence, the
+  evidence and what is missing.
+- **Dismissed Threats**, **Watchlists** and **My Briefings** — dismissal review and personal or team watchlists.
+- **Intelligence Health** — described below.
+
+Campaigns, documentation gaps, the verification queue, intelligence alerts and intelligence reports are linked from
+the same area. A **remediation campaign** holds one target per affected customer, creates one staff-only ticket per
+customer and threat (never one per asset, never with another customer's details) and tracks verification. Its
+customer communication text is a draft: nothing is sent automatically.
+
+### Intelligence Health
+
+**Threat Intelligence → Intelligence Health** shows, from stored data only:
+
+- every source with its state (*Current*, *Stale* when there was no success within three poll intervals,
+  *Failing*, *Rate limited*, *Never synchronized*, *Disabled*), last successful and last attempted update, records
+  imported, updated and failed, the runs and failed runs of the last seven days and the last error (stored
+  redacted);
+- the recent failed fetches with their HTTP status and rate limit;
+- the processing backlog: queued reassessments and the oldest one, imports pending or running, unmatched products
+  in the catalog review queue;
+- the threat intelligence scheduled tasks with their last run and status;
+- integration failures at your customers: inventory sources that failed, are disconnected or stale, and failing
+  connectors;
+- retention: the configured periods, and for administrators what the next runs would prune.
+
+When any source or integration is not current the page says so at the top: threats published while a source was
+down may not be matched yet, and stale inventory is treated as uncertain.
+
+### Retention
+
+The *Apply intelligence retention* task (`manage.py threat_intel_retention`, `--dry-run` to only count) prunes, in
+batches of 500 rows so a large backlog never holds the database for long:
+
+| What | Default | Always kept |
+|---|---|---|
+| Finished fetch runs | 90 days | the newest 20 of each source, and any run still in progress |
+| Superseded advisory revisions | 730 days | the newest revision of each advisory |
+| News items (headline and short summary only) | 365 days | items fetched within the period |
+| Finished import runs and their redacted row errors | 180 days | pending and running imports |
+
+The periods are in the module settings. Advisories, threats, customer matches (current or past), inventory,
+campaigns, tickets and audit records are never pruned. Uploaded import files are removed by the import staging
+retention.
+
+### AI drafts (OPTIONAL AI)
+
+With the install's AI switch (`psa_ai_enabled`), *AI assistance* and one of the intelligence AI switches on, a
+threat's **Customer impact** tab and a campaign's customer rows link to **AI drafts** for that customer:
+
+- with **AI on public advisory text**: *Threat summary and explanation* (plain-English and technical) and
+  *Suggested remediation and verification checklist*. Only the public advisory record is sent; no customer name,
+  inventory or evidence.
+- with **AI processing**: *Customer impact summary*, *Missing information* and *Customer notification draft*.
+  These send that one customer's matched items for the threat (status, confidence, product and version seen,
+  why flagged, safeguards) and need *See assessment details* at the customer as well.
+
+Generating needs *Draft with AI* at the customer and follows the customer's AI policy: exclusion, model profile,
+budget and usage tracking, redaction and removal of stored secrets. Advisory and feed text is treated as untrusted
+data, and an answer that cites a record the facts did not contain is rejected. A draft is a suggestion: it is never
+sent and never confirms, dismisses, closes or changes a match, finding, ticket or score. Every draft is in the
+audit log. Everything else works with AI off.
+
+### Demonstration data
+
+On a test or demonstration install, `manage.py seed_threat_intel_demo --enable-switches` creates seven invented
+"Demo TI" customers and the synthetic advisory CVE-2099-0001 and runs the real pipeline over them:
+
+| Customer | Where its technology comes from | Result |
+|---|---|---|
+| 1 | an internet-facing IIS service documented by hand | potentially or confirmed affected |
+| 2, 3, 4 | IIS reported by NinjaOne, Datto RMM and Rem0te connections | confirmed affected |
+| 5 | IIS in a CSV inventory import | potentially or confirmed affected |
+| 6 | nginx only | not matched |
+| 7 | IIS documented without a version | version unknown |
+
+It also adds a remediation campaign with the five affected customers. The RMM connections are rows with invented
+`.example.invalid` hosts and synchronization off, the demo source is disabled, and nothing is fetched or sent.
+`--reset` removes it all. The same data drives the automated end-to-end acceptance test.
+
+### Permissions
+
+| Permission | Allows |
+|---|---|
+| *See public threat intelligence* | the Threat Intelligence pages and public threat data |
+| *See assessment details, control states and evidence* | customers, assets, matches and evidence (customer impact), at the customers where it is held |
+| *See sensitive infrastructure detail* | raw evidence on a match |
+| *Confirm that a customer is affected* / *Mark a customer not affected* | manual statuses, with a reason |
+| *Create and run remediation campaigns* | campaigns and their tickets |
+| *Manage intelligence sources and feeds* / *Manage product mappings* | sources, credentials and catalog mappings (install-wide) |
+| *Draft with AI* (OPTIONAL AI) | the AI drafts above |
+| *Export assessment data* | the CSV exports (audited first) |
+
+Every list, count and export is limited to the customers where you hold the permission.
+
+### Troubleshooting
+
+- **A customer that should be affected is not listed.** Check the customer's technology inventory: is the product
+  there, with a version, and fresh? Is it in the catalog review queue as unmatched? Is the source current on
+  Intelligence Health?
+- **Everything says Version unknown.** The source reports products without versions; enable software inventory in
+  the RMM connection or document the version.
+- **A source is Failing or Rate limited.** The last error is on Intelligence Health and on the source page; a rate
+  limited source resumes on its own after the time shown. Check the source's credential and terms.
+- **Counts differ between two technicians.** Each sees only the customers where they hold the permission.
+
 ## Customers in the portal
 
 Both are off by default.
@@ -283,3 +452,5 @@ Both are off by default.
 - [Security alerts and incidents](SECURITY_ALERTS_AND_INCIDENTS.md): live alerts and incident handling.
 - [Roles and access](ROLES_AND_ACCESS.md): granting the permissions above.
 - [Scoring reference](threat_exposure/SCORING.md) and [architecture](threat_exposure/ARCHITECTURE.md).
+- Threat intelligence specification, requirement checklist and source and provider matrices:
+  [docs/threat_intel/](threat_intel/REQUIREMENTS.md).

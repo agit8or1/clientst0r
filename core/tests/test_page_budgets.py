@@ -1373,6 +1373,57 @@ class ThreatIntelSourcesBudgetTests(PageBudgetBase):
         self.assertEqual(self.counts(user, src), few)
 
 
+# 119.29: the intelligence health page, (superuser, MSP technician scoped to one
+# customer), module and "Threat intelligence" on, stored rows only. The count
+# is fixed whatever the number of sources, fetch runs, customers and adapter runs.
+THREAT_TI_HEALTH_BUDGETS = {
+    'threat_exposure:ti_health': (30, 33),
+}
+
+
+class ThreatIntelHealthBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.models import ThreatExposureSettings
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = True
+        st.save()
+
+    def rows(self, n):
+        from threat_exposure.models import AdapterRun, IntelFetchRun, IntelSource
+        start = IntelSource.objects.count()
+        for i in range(n):
+            src = IntelSource.objects.create(key=f'health-{start + i}', label=f'Health {i}', kind='custom',
+                                             url=f'https://health{i}.example.com/feed', enabled=True,
+                                             consecutive_failures=i % 2, last_attempt_at=timezone.now())
+            IntelFetchRun.objects.create(source=src, started_at=timezone.now(), ok=bool(i % 2), error='x')
+            for org in self.orgs[:2]:
+                AdapterRun.objects.update_or_create(organization=org, adapter_key=f'inventory.h{start + i}',
+                                                    defaults={'ok': False, 'error': 'x'})
+
+    def counts(self, user):
+        self.login(user)
+        out = {}
+        for name in THREAT_TI_HEALTH_BUDGETS:
+            response, n = self.warm_count(reverse(name))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_health_page_stays_within_budget_and_is_independent_of_row_count(self):
+        self.rows(3)
+        for column, user in ((0, self.superuser), (1, self.technician('budget_ti_health_tech', orgs=[self.orgs[0]]))):
+            few = self.counts(user)
+            for name, n in few.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_TI_HEALTH_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.rows(9)
+        self.assertEqual(self.counts(user), few)
+
+
 # 119.5: the technology inventory pages (all customers, one customer, its
 # consolidated assets, one product at one customer), (superuser, MSP technician
 # scoped to the customer), module, "Threat intelligence" and "Customer impact

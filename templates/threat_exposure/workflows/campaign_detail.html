@@ -27,7 +27,7 @@
   <caption class="visually-hidden">Customer targets</caption>
   <thead><tr><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Technician</th><th scope="col">Assets</th><th scope="col">Ticket</th><th scope="col">Timeline</th><th scope="col">Exposure</th><th scope="col">Actions</th></tr></thead>
   <tbody>{% for t in targets %}<tr>
-    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:intel_customer' t.organization_id %}">{{ t.organization.name }}</a>{% if t.exception_reason %}<div class="text-muted">Exception until {{ t.exception_until|date:"Y-m-d" }}: {{ t.exception_reason }}</div>{% endif %}{% if t.escalated_at %}<div class="text-danger">Escalated {{ t.escalated_at|date:"Y-m-d" }}</div>{% endif %}</th>
+    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:intel_customer' t.organization_id %}">{{ t.organization.name }}</a>{% if ti_ai_on and c.threat_id %} <a class="small" href="{% url 'threat_exposure:ti_ai' t.organization_id c.threat_id %}">Draft a customer message (optional AI)</a>{% endif %}{% if t.exception_reason %}<div class="text-muted">Exception until {{ t.exception_until|date:"Y-m-d" }}: {{ t.exception_reason }}</div>{% endif %}{% if t.escalated_at %}<div class="text-danger">Escalated {{ t.escalated_at|date:"Y-m-d" }}</div>{% endif %}</th>
     <td>{{ t.get_status_display }}{% if t.verified_by_id %}<div class="text-muted">by {{ t.verified_by.get_username }}</div>{% endif %}</td>
     <td>{{ t.technician.get_username|default:"Unassigned" }}</td>
     <td>{{ t.asset_count }}</td>

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}AI drafts: {{ t.canonical_key }} - {{ org.name }}{% endblock %}
+{% block content %}
+{# 119.27 OPTIONAL AI threat intelligence assists: drafts only, never sent, never change a match, finding or score. #}
+<nav aria-label="Breadcrumb" class="mb-2"><ol class="breadcrumb mb-0 small"><li class="breadcrumb-item"><a href="{% url 'threat_exposure:ti_threat' t.pk %}?tab=impact">{{ t.canonical_key }}</a></li><li class="breadcrumb-item active" aria-current="page">AI drafts for {{ org.name }}</li></ol></nav>
+{% page_header title="AI drafts (optional AI)" icon="fas fa-wand-magic-sparkles" %}
+{% ph_subtitle %}{{ t.canonical_key }}: {{ t.title|truncatechars:120 }} · {{ org.name }} · {{ matches }} current matched item{{ matches|pluralize }}. Drafts are suggestions for review: they are never sent and never confirm, dismiss or close anything.{% end_ph_subtitle %}
+{% endpage_header %}
+<section class="card mb-3" aria-labelledby="ai-gen-h"><div class="card-body">
+  <h2 class="h6" id="ai-gen-h">Generate a draft</h2>
+  <ul class="list-unstyled mb-0">{% for k in kinds %}<li class="mb-2 d-flex flex-wrap align-items-center gap-2">
+    {% if k.allowed %}<form method="post" action="{% url 'threat_exposure:ti_ai_generate' org.pk t.pk k.key %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">{{ k.label }}</button></form>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled>{{ k.label }}</button>{% endif %}
+    <span class="small text-muted">{% if not k.on %}Off: needs {% if k.customer %}"AI processing"{% else %}"AI on public advisory text"{% endif %} in module settings.{% elif not k.allowed %}Needs "Draft with AI"{% if k.customer %} and "View customer impact"{% endif %} for this customer.{% elif k.customer %}Sends this customer's matched items for this threat under its AI policy.{% else %}Sends only the public advisory text; no customer data.{% endif %}</span></li>{% endfor %}</ul>
+</div></section>
+<section class="card" aria-labelledby="ai-drafts-h"><div class="card-header"><h2 class="h6 mb-0" id="ai-drafts-h">Drafts</h2></div>
+<ul class="list-group list-group-flush small">{% for d in drafts %}<li class="list-group-item"><a href="{% url 'threat_exposure:ai_draft' org.pk d.pk %}">{{ d.get_kind_display }}</a> · {{ d.get_status_display }} · {{ d.created_at|date:"Y-m-d H:i" }}{% if d.created_by %} · {{ d.created_by.get_username }}{% endif %}</li>
+{% empty %}<li class="list-group-item text-muted">No draft yet.</li>{% endfor %}</ul></section>
+{% endblock %}

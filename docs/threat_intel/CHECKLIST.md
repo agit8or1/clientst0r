@@ -14,9 +14,9 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 |---|---|---|---|---|---|
 | 2.01 |  | clientst0r must work independently of any specific RMM, firewall management platform, EDR, security provider, monitoring system, backup platform or other application. | 119.4 | partial v3.17.NEXT | registry and client are vendor independent; acceptance per stack is 119.30 |
 | 2.02 |  | An MSP may use any combination of products. | 119.4 | partial v3.17.NEXT | several providers per customer declared and discovered; inventory consolidation 119.5 |
-| 2.03 | MSP A | MSP A stack (NinjaOne, SentinelOne, FortiManager, Microsoft 365, Veeam) can use threat intelligence and customer impact assessment | 119.30 | planned | acceptance fixture for this stack |
-| 2.04 | MSP B | MSP B stack (Datto RMM, CrowdStrike, SonicWall, Google Workspace, Datto Backup) can use threat intelligence and customer impact assessment | 119.30 | planned | acceptance fixture for this stack |
-| 2.05 | MSP C | MSP C stack (rem0te, OPNMGR, m0nitor, Microsoft Defender, Proxmox) can use threat intelligence and customer impact assessment | 119.30 | planned | acceptance fixture for this stack |
+| 2.03 | MSP A | MSP A stack (NinjaOne, SentinelOne, FortiManager, Microsoft 365, Veeam) can use threat intelligence and customer impact assessment | 119.30 | partial v3.17.NEXT | NinjaOne path in the acceptance fixture; SentinelOne, FortiManager, Microsoft 365 and Veeam inventory not covered |
+| 2.04 | MSP B | MSP B stack (Datto RMM, CrowdStrike, SonicWall, Google Workspace, Datto Backup) can use threat intelligence and customer impact assessment | 119.30 | partial v3.17.NEXT | Datto RMM path in the acceptance fixture; CrowdStrike, SonicWall, Google Workspace and Datto Backup not covered |
+| 2.05 | MSP C | MSP C stack (rem0te, OPNMGR, m0nitor, Microsoft Defender, Proxmox) can use threat intelligence and customer impact assessment | 119.30 | partial v3.17.NEXT | Rem0te path in the acceptance fixture; OPNMGR and m0nitor need the Connect capability (119.26) |
 | 2.06 | MSP D | MSP D stack (No RMM, No firewall management integration, Manually documented Customer 360 information, Imported asset inventory) can use threat intelligence and customer impact assessment | 119.5 | done v3.17.NEXT | documentation, manual facts and generic imports write the same inventory; no integration needed |
 | 2.07 |  | All four environments must be capable of using the threat intelligence and customer impact assessment functionality. | 119.4 | partial v3.17.NEXT | registry ready for all four stacks; acceptance 119.30 |
 | 2.08 |  | Different customers belonging to the same MSP may also use completely different technology stacks. | 119.4 | partial v3.17.NEXT | per-connection declarations supported; inventory writers 119.5 |
@@ -860,29 +860,29 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 20.01 |  | Integrate with the existing clientst0r AI provider architecture. | 119.27 | planned |  |
-| 20.02 |  | All AI functionality must be optional. | 119.27 | planned |  |
-| 20.03 | Support | Threat summaries | 119.27 | planned |  |
-| 20.04 | Support | Plain-English explanations | 119.27 | planned |  |
-| 20.05 | Support | Technical explanations | 119.27 | planned |  |
-| 20.06 | Support | Customer-specific impact summaries | 119.27 | planned |  |
-| 20.07 | Support | Suggested product mappings | 119.27 | planned |  |
-| 20.08 | Support | Suggested advisory categorization | 119.27 | planned |  |
-| 20.09 | Support | Suggested remediation checklists | 119.27 | planned |  |
-| 20.10 | Support | Suggested verification procedures | 119.27 | planned |  |
-| 20.11 | Support | Missing information identification | 119.27 | planned |  |
-| 20.12 | Support | Customer notification drafts | 119.27 | planned |  |
-| 20.13 | Support | Executive summaries | 119.27 | planned |  |
-| 20.14 | Support | Weekly threat briefings | 119.27 | planned |  |
-| 20.15 | Support | Related advisory identification | 119.27 | planned |  |
-| 20.16 |  | Allow administrators to select configured AI providers. | 119.27 | planned |  |
-| 20.17 |  | Use existing AI permissions, privacy controls, redaction, customer isolation and usage tracking. | 119.27 | planned |  |
-| 20.18 |  | Do not transmit private customer inventories or configuration information to external providers by default. | 119.27 | planned |  |
-| 20.19 |  | Treat external advisory text, RSS articles, imported data and AI responses as untrusted content. | 119.27 | planned |  |
-| 20.20 |  | Prevent prompt injection from influencing system actions. | 119.27 | planned |  |
-| 20.21 |  | AI may suggest matches and recommendations. | 119.27 | planned |  |
-| 20.22 |  | AI may not independently confirm vulnerabilities, close findings, execute changes or override authoritative evidence. | 119.27 | planned |  |
-| 20.23 |  | Everything essential must continue working without AI. | 119.27 | planned |  |
+| 20.01 |  | Integrate with the existing clientst0r AI provider architecture. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.02 |  | All AI functionality must be optional. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.03 | Support | Threat summaries | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.04 | Support | Plain-English explanations | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.05 | Support | Technical explanations | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.06 | Support | Customer-specific impact summaries | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.07 | Support | Suggested product mappings | 119.27 | planned | not built in v3.17.NEXT (119.27 partial) |
+| 20.08 | Support | Suggested advisory categorization | 119.27 | planned | not built in v3.17.NEXT (119.27 partial) |
+| 20.09 | Support | Suggested remediation checklists | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.10 | Support | Suggested verification procedures | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.11 | Support | Missing information identification | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.12 | Support | Customer notification drafts | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.13 | Support | Executive summaries | 119.27 | planned | not built in v3.17.NEXT (119.27 partial) |
+| 20.14 | Support | Weekly threat briefings | 119.27 | planned | not built in v3.17.NEXT (119.27 partial) |
+| 20.15 | Support | Related advisory identification | 119.27 | planned | not built in v3.17.NEXT (119.27 partial) |
+| 20.16 |  | Allow administrators to select configured AI providers. | 119.27 | done v3.17.NEXT | the customer AI policy's model profile (psa_ai profiles), as for every AI feature |
+| 20.17 |  | Use existing AI permissions, privacy controls, redaction, customer isolation and usage tracking. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.18 |  | Do not transmit private customer inventories or configuration information to external providers by default. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.19 |  | Treat external advisory text, RSS articles, imported data and AI responses as untrusted content. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.20 |  | Prevent prompt injection from influencing system actions. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.21 |  | AI may suggest matches and recommendations. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.22 |  | AI may not independently confirm vulnerabilities, close findings, execute changes or override authoritative evidence. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.23 |  | Everything essential must continue working without AI. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
 
 ## 21. Watchlists And Subscriptions
 
@@ -974,38 +974,38 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 24.01 |  | Design this for small MSPs through large MSPs with thousands of customers and hundreds of thousands of assets. | 119.29 | planned |  |
-| 24.02 | Use | Indexed normalized product identifiers | 119.29 | planned | indexes created by 119.2; verified by the large-inventory test |
-| 24.03 | Use | Incremental intelligence updates | 119.29 | planned |  |
-| 24.04 | Use | Background workers | 119.29 | planned |  |
-| 24.05 | Use | Batched correlation | 119.29 | planned |  |
-| 24.06 | Use | Cached dashboard results | 119.29 | planned |  |
-| 24.07 | Use | Efficient database queries | 119.29 | planned |  |
-| 24.08 | Use | Idempotent processing | 119.29 | planned |  |
-| 24.09 | Use | Deduplication | 119.29 | planned |  |
-| 24.10 | Use | Configurable concurrency | 119.29 | planned |  |
+| 24.01 |  | Design this for small MSPs through large MSPs with thousands of customers and hundreds of thousands of assets. | 119.29 | partial v3.17.NEXT | flat query counts verified at 3000 inventory items (`test_ti_ops::LargeInventoryPerformanceTests`); hundreds of thousands of assets not measured |
+| 24.02 | Use | Indexed normalized product identifiers | 119.29 | done v3.17.NEXT | product-id indexes from 119.2 exercised by `test_ti_ops::LargeInventoryPerformanceTests` |
+| 24.03 | Use | Incremental intelligence updates | 119.29 | done v3.17.NEXT | checkpointed incremental feeds (119.6 / 119.9) and the incremental inventory run (119.5) |
+| 24.04 | Use | Background workers | 119.29 | done v3.17.NEXT | scheduler tasks only (`jobs.TI_TASKS`); pages read stored rows |
+| 24.05 | Use | Batched correlation | 119.29 | done v3.17.NEXT | per-customer correlation with a flat query count (`test_ti_ops::LargeInventoryPerformanceTests`) |
+| 24.06 | Use | Cached dashboard results | 119.29 | planned | not cached yet: pages read pre-computed rows with fixed query counts; a result cache is outstanding |
+| 24.07 | Use | Efficient database queries | 119.29 | done v3.17.NEXT | fixed query counts: `core/tests/test_page_budgets.py::ThreatIntelHealthBudgetTests` and the TI page budget tests |
+| 24.08 | Use | Idempotent processing | 119.29 | done v3.17.NEXT | idempotent ingest, correlation and retention (`test_ti_ops::RetentionTests`, `MixedVendorAcceptanceTests`) |
+| 24.09 | Use | Deduplication | 119.29 | done v3.17.NEXT | one threat per CVE, one ticket per customer and threat (119.9 / 119.18) |
+| 24.10 | Use | Configurable concurrency | 119.29 | planned | one scheduler worker per task; configurable concurrency not built |
 | 24.11 | Use | API rate limiting | 119.4 | done v3.17.NEXT | per-host token bucket in `core.safe_http`, per-source rate limit |
 | 24.12 | Use | Retry with exponential backoff | 119.4 | done v3.17.NEXT | retry pattern of `providers/base._create_session` in `download_to_file` |
 | 24.13 | Use | Checkpointed imports | 119.4 | done v3.17.NEXT | `runner.run_source` checkpoint before / after; failed run never advances it |
-| 24.14 | Use | Scheduled reconciliation | 119.29 | planned |  |
-| 24.15 | Use | Configurable retention | 119.29 | planned |  |
+| 24.14 | Use | Scheduled reconciliation | 119.29 | done v3.17.NEXT | `ti_reconcile` (119.12) |
+| 24.15 | Use | Configurable retention | 119.29 | done v3.17.NEXT | `ti_retention` with four configurable periods (`test_ti_ops::RetentionTests`) |
 | 24.16 | Use | Source-specific synchronization schedules | 119.4 | done v3.17.NEXT | per-source poll interval and failure backoff (`runner.due`) |
 | 24.17 |  | Do not download the entire vulnerability database for every customer. | 119.10 | planned |  |
 | 24.18 |  | Maintain shared public intelligence records and isolated customer-specific matching evidence. | 119.10 | planned |  |
 | 24.19 |  | Download intelligence locally and perform customer matching locally wherever possible. | 119.10 | planned |  |
 | 24.20 |  | Avoid sending customer inventories to public intelligence providers. | 119.10 | planned |  |
-| 24.21 | Include an intelligence health dashboard showing | Last successful update | 119.29 | planned |  |
-| 24.22 | Include an intelligence health dashboard showing | Last attempted update | 119.29 | planned |  |
-| 24.23 | Include an intelligence health dashboard showing | Records imported | 119.29 | planned |  |
-| 24.24 | Include an intelligence health dashboard showing | Records updated | 119.29 | planned |  |
-| 24.25 | Include an intelligence health dashboard showing | Failed records | 119.29 | planned |  |
-| 24.26 | Include an intelligence health dashboard showing | API errors | 119.29 | planned |  |
-| 24.27 | Include an intelligence health dashboard showing | Rate limit status | 119.29 | planned |  |
-| 24.28 | Include an intelligence health dashboard showing | Stale sources | 119.29 | planned |  |
-| 24.29 | Include an intelligence health dashboard showing | Processing backlog | 119.29 | planned |  |
-| 24.30 | Include an intelligence health dashboard showing | Integration failures | 119.29 | planned |  |
-| 24.31 | Include an intelligence health dashboard showing | Unmatched product count | 119.29 | planned |  |
-| 24.32 |  | A failed source must never silently imply a secure customer environment. | 119.29 | planned |  |
+| 24.21 | Include an intelligence health dashboard showing | Last successful update | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.22 | Include an intelligence health dashboard showing | Last attempted update | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.23 | Include an intelligence health dashboard showing | Records imported | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.24 | Include an intelligence health dashboard showing | Records updated | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.25 | Include an intelligence health dashboard showing | Failed records | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.26 | Include an intelligence health dashboard showing | API errors | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.27 | Include an intelligence health dashboard showing | Rate limit status | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.28 | Include an intelligence health dashboard showing | Stale sources | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.29 | Include an intelligence health dashboard showing | Processing backlog | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.30 | Include an intelligence health dashboard showing | Integration failures | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.31 | Include an intelligence health dashboard showing | Unmatched product count | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.32 |  | A failed source must never silently imply a secure customer environment. | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
 
 ## 25. Security And Privacy
 
@@ -1030,7 +1030,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 25.13 | Include | HTML sanitization | 119.8 | planned |  |
 | 25.14 | Include | Secure outbound requests | 119.4 | done v3.17.NEXT | generic User-Agent `Clientst0r/<version>`, credentials in headers, dropped on cross-host redirects |
 | 25.15 | Include | Audit logging | 119.2 | planned |  |
-| 25.16 | Include | Data retention controls | 119.29 | planned |  |
+| 25.16 | Include | Data retention controls | 119.29 | done v3.17.NEXT | retention periods in module settings; customer evidence never pruned (`test_ti_ops::RetentionTests`) |
 | 25.17 | Include | Secrets excluded from logs | 119.4 | done v3.17.NEXT | credentials never logged (`test_ti_sources::HttpClientTests`) |
 | 25.18 | Include | Protection against malicious feed content | 119.8 | done v3.17.NEXT | defusedxml (no DTD, entities or external references), body and item caps, wrong shapes fail the run visibly and keep the last good data, URLs re-validated in the store, STIX strings sanitized and truncated (`test_ti_news::NewsParseTests`, `NewsStoreTests`, `TaxiiTests`) |
 | 25.19 | Include | Protection against spreadsheet formula injection | 119.20 | planned | core/csv_safe; XLSX exports need a safe writer (AUDIT G12, 119.28); dashboard CSV bug B3 |
@@ -1077,7 +1077,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 27.01 |  | Create automated tests and realistic synthetic demonstration data. | 119.30 | planned |  |
+| 27.01 |  | Create automated tests and realistic synthetic demonstration data. | 119.30 | done v3.17.NEXT | `seed_threat_intel_demo` (threat_exposure/demo_intel.py) and the fixture tests |
 | 27.02 | Test at minimum | Customer with no integrations. | 119.5 | done v3.17.NEXT | test_customer_with_no_integrations_uses_documentation (fixture data) |
 | 27.03 | Test at minimum | Customer with manual documentation only. | 119.5 | done v3.17.NEXT | ManualTests + documentation writers (fixture data) |
 | 27.04 | Test at minimum | Customer with NinjaOne and Fortinet. | 119.25 | planned | fixture data; firewall half from 119.25, RMM half from 119.5 |
@@ -1115,19 +1115,19 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 27.26 | Test at minimum | New customer onboarding against existing intelligence. | 119.12 | planned |  |
 | 27.27 | Test at minimum | Ransomware campaign targeting a specific industry. | 119.10 | planned | non-CVE threat records from 119.8 |
 | 27.28 | Test at minimum | Vendor supply-chain incident. | 119.10 | planned | non-CVE threat records from 119.8 |
-| 27.29 | Test at minimum | AI disabled. | 119.27 | planned |  |
+| 27.29 | Test at minimum | AI disabled. | 119.27 | done v3.17.NEXT | AI off hides and refuses every assist (`test_ti_ops::AIAssistTests`); everything else runs without AI |
 | 27.30 | Test at minimum | Restricted technician permissions. | 119.2 | planned | each UI/API id adds its own isolation test |
 | 27.31 | Test at minimum | Cross-customer isolation. | 119.2 | planned | each UI/API id adds its own isolation test |
 | 27.32 | Test at minimum | Unauthorized API access. | 119.2 | planned | each UI/API id adds its own isolation test |
 | 27.33 | Test at minimum | Duplicate ticket prevention. | 119.18 | planned |  |
 | 27.34 | Test at minimum | Remediation verification. | 119.18 | planned |  |
 | 27.35 | Test at minimum | Module disabled. | 119.2 | partial v3.17.NEXT — every task idle while the module or its switch is off (`test_ti_foundation::SchedulerTests`); pages tested by their ids |  |
-| 27.36 | Test at minimum | Large inventory performance. | 119.29 | planned |  |
-| 27.37 |  | Include an end-to-end mixed-vendor acceptance test. | 119.30 | planned |  |
-| 27.38 |  | Customer 1 has a manually documented external IIS service. Customer 2 has relevant inventory through NinjaOne. Customer 3 has relevant inventory through Datto RMM. Customer 4 has relevant inventory through rem0te. Customer 5 has relevant inventory through CSV import. Customer 6 uses an unaffected product. Customer 7 has insufficient information. | 119.30 | planned |  |
-| 27.39 |  | Import a synthetic advisory and demonstrate that all relevant customers are identified regardless of data source, with correct confidence levels, evidence and isolation. | 119.30 | planned |  |
-| 27.40 |  | Verify the actual UI with browser-based testing where available. | 119.30 | planned |  |
-| 27.41 |  | Do not mark a feature complete solely because a database model, placeholder page or provider dropdown exists. | 119.30 | planned |  |
-| 27.42 |  | Clearly distinguish automated fixture testing from verified live integration testing. | 119.30 | planned |  |
+| 27.36 | Test at minimum | Large inventory performance. | 119.29 | done v3.17.NEXT | `test_ti_ops::LargeInventoryPerformanceTests` (fixture data) |
+| 27.37 |  | Include an end-to-end mixed-vendor acceptance test. | 119.30 | done v3.17.NEXT | `test_ti_ops::MixedVendorAcceptanceTests` (fixture data) |
+| 27.38 |  | Customer 1 has a manually documented external IIS service. Customer 2 has relevant inventory through NinjaOne. Customer 3 has relevant inventory through Datto RMM. Customer 4 has relevant inventory through rem0te. Customer 5 has relevant inventory through CSV import. Customer 6 uses an unaffected product. Customer 7 has insufficient information. | 119.30 | done v3.17.NEXT | the seven customers of demo_intel.CUSTOMERS (`test_ti_ops::MixedVendorAcceptanceTests`) |
+| 27.39 |  | Import a synthetic advisory and demonstrate that all relevant customers are identified regardless of data source, with correct confidence levels, evidence and isolation. | 119.30 | done v3.17.NEXT | synthetic CVE-2099-0001 through the ingest API; statuses, evidence and isolation asserted |
+| 27.40 |  | Verify the actual UI with browser-based testing where available. | 119.30 | planned | no browser-based UI verification yet (2026-12-15: no browser in the build environment) |
+| 27.41 |  | Do not mark a feature complete solely because a database model, placeholder page or provider dropdown exists. | 119.30 | done v3.17.NEXT | the acceptance test drives the real pipeline, not models or placeholders |
+| 27.42 |  | Clearly distinguish automated fixture testing from verified live integration testing. | 119.30 | done v3.17.NEXT | docs and roadmap say fixture-tested; no live integration test is claimed |
 
 Rows: 880.

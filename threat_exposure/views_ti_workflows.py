@@ -399,6 +399,12 @@ def campaign_new(request):
     return render(request, 'threat_exposure/workflows/campaign_form.html', {'form': form, **_nav('campaigns')})
 
 
+def _ti_ai_on():
+    """119.27 OPTIONAL AI: the customer notification draft link shows only while the switch is on."""
+    from .ai import intel_assists
+    return access.intel_feature_enabled(intel_assists.CUSTOMER_SWITCH)
+
+
 @access.require_intel_perm(camp.PERM, camp.SWITCH)
 def campaign_detail(request, pk):
     allowed = request.threat_org_ids
@@ -417,7 +423,8 @@ def campaign_detail(request, pk):
     return render(request, 'threat_exposure/workflows/campaign_detail.html', {
         'c': c, 'targets': targets, 'progress': camp.progress(c, allowed, now),
         'threat_url': impact.threat_link(c.threat) if c.threat_id else '', 'statuses': CAMPAIGN_STATUSES,
-        'technicians': assignable_technicians(None), 'actions': camp.TARGET_ACTIONS, **_nav('campaigns')})
+        'technicians': assignable_technicians(None), 'actions': camp.TARGET_ACTIONS, **_nav('campaigns'),
+        'ti_ai_on': _ti_ai_on()})
 
 
 @require_POST

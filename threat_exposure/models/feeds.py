@@ -127,7 +127,8 @@ class NewsItem(models.Model):
         ordering = ['-published_at', '-pk']
         constraints = [models.UniqueConstraint(fields=['source', 'guid'], name='te_news_source_guid')]
         indexes = [models.Index(fields=['-published_at'], name='te_news_published'),
-                   models.Index(fields=['threat', '-published_at'], name='te_news_threat')]
+                   models.Index(fields=['threat', '-published_at'], name='te_news_threat'),
+                   models.Index(fields=['fetched_at'], name='te_news_fetched')]  # 119.29 retention
 
     def __str__(self):
         return self.headline
