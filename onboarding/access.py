@@ -2,7 +2,8 @@
 
 Every decision is per organization through the role-permission helpers
 (accounts.permission_utils): the wizard permission `manage_customer_onboarding`
-must be held at the session's organization, or at the customer it is about.
+must be held at the customer a session is about (at the session's
+organization when it is about no customer; 117.49).
 A session is never reachable by id alone: views resolve it with
 `session_for_user`, which answers 404 for anything outside the caller's reach
 (no hint that the id exists).
@@ -39,8 +40,12 @@ def can_run_install(user) -> bool:
 def can_open(user, session) -> bool:
     if session.kind == 'install':
         return can_run_install(user)
-    return can_use(user, session.organization_id) or (
-        session.client_id is not None and can_use(user, session.client_id))
+    # 117.49: a session for a customer needs the permission at that customer
+    # (it was enough at the organization the session is filed under, usually
+    # the MSP's own); a session without a customer at that organization.
+    if session.client_id is not None:
+        return can_use(user, session.client_id)
+    return can_use(user, session.organization_id)
 
 
 def sessions_for(user):
@@ -56,7 +61,8 @@ def sessions_for(user):
     allowed = orgs_with_perm(user, PERM)
     if allowed is None:
         return qs
-    return qs.filter(Q(organization_id__in=allowed) | Q(client_id__in=allowed))
+    # 117.49: the customer the session is for decides (as can_open).
+    return qs.filter(Q(client_id__in=allowed) | Q(client__isnull=True, organization_id__in=allowed))
 
 
 def session_for_user(user, pk):

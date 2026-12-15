@@ -19,7 +19,8 @@ from .models import Document, DocumentCategory, SearchQueryLog
 from .forms import DocumentForm
 from .permissions import (
     apply_publish_rules, body_html_for, can_create_in_org, can_delete, can_edit,
-    can_edit_in_org, can_publish, can_publish_in_org, customer_may_see,
+    can_act_on_diagram, can_edit_in_org, can_edit_in_org_capability, can_publish, can_publish_in_org,
+    customer_may_see, diagrams_in_reach,
     may_see_full_source, visible_documents,
 )
 
@@ -48,12 +49,16 @@ from core.tenancy import is_cross_tenant_user
 from audit.guard import audited_export
 
 
-def _docs_flag(action):
+def _docs_flag(action, record=False):
     """Check the docs role flag for the selected customer. `@require_write`
     alone passes any *_create flag (vault, assets, files, monitoring), so
     until this release a role without docs_create / docs_edit /
     docs_delete could still create, edit or delete documents, templates and
-    diagrams. Global View (no customer selected) is left to the view."""
+    diagrams. Global View (no customer selected) is left to the view.
+
+    record=True (117.41): edit / delete as a capability at the customer; the
+    view checks the record itself (a member limited to own / assigned records
+    acts on exactly those)."""
     def decorator(view_func):
         from functools import wraps
 
@@ -61,8 +66,12 @@ def _docs_flag(action):
         def wrapper(request, *args, **kwargs):
             org = get_request_organization(request)
             if org is not None:
-                ok = (can_create_in_org(request.user, org) if action == 'create'
-                      else can_edit_in_org(request.user, org, action))
+                if action == 'create':
+                    ok = can_create_in_org(request.user, org)
+                elif record:
+                    ok = can_edit_in_org_capability(request.user, org, action)
+                else:
+                    ok = can_edit_in_org(request.user, org, action)
                 if not ok:
                     raise PermissionDenied(
                         f"Your role does not include the 'docs_{action}' permission for this customer.")
@@ -1624,9 +1633,11 @@ def diagram_list(request):
             is_template=False
         ).select_related('organization').prefetch_related('tags')
     else:
-        # Get org-specific and global diagrams (exclude templates)
+        # Get org-specific and global diagrams (exclude templates); the
+        # customer's diagrams within the docs_view grant's record scope (117.4).
         diagrams = Diagram.objects.filter(
-            Q(organization=org) | Q(is_global=True),
+            Q(pk__in=diagrams_in_reach(Diagram.objects.all(), request.user, org).values('pk'))
+            | Q(is_global=True),
             is_published=True,
             is_template=False  # Exclude templates
         ).prefetch_related('tags')
@@ -1698,11 +1709,13 @@ def diagram_detail(request, slug):
         # Unpublished diagrams are hidden from the list; by slug they stay
         # with MSP staff and people who may edit them (the stored PNG/SVG
         # already followed that rule in core.media_views).
+        # 117.4: the list's answer (the docs_view grant's record scope).
+        if not diagram.is_global and not can_view_row(request.user, diagram, 'docs_view'):
+            raise Http404('No Diagram matches the given query.')
         if not diagram.is_published:
             from psa.visibility import is_msp_staff
             if not (is_msp_staff(request.user)
-                    or can_edit_in_org(request.user, diagram.organization_id, 'edit')):
-                from django.http import Http404
+                    or can_act_on_diagram(request.user, diagram, 'edit')):
                 raise Http404('No Diagram matches the given query.')
 
     # Get versions
@@ -1716,8 +1729,8 @@ def diagram_detail(request, slug):
         'versions': versions,
         'current_organization': org,
         'in_global_view': in_global_view,
-        'can_edit_diagram': own and can_edit_in_org(request.user, org, 'edit'),
-        'can_delete_diagram': own and can_edit_in_org(request.user, org, 'delete'),
+        'can_edit_diagram': own and can_act_on_diagram(request.user, diagram, 'edit'),
+        'can_delete_diagram': own and can_act_on_diagram(request.user, diagram, 'delete'),
     })
 
 
@@ -1785,7 +1798,7 @@ def diagram_create(request):
 
 @login_required
 @require_write
-@_docs_flag('edit')
+@_docs_flag('edit', record=True)
 def diagram_edit(request, slug):
     """
     Edit diagram with draw.io editor.
@@ -1794,6 +1807,8 @@ def diagram_edit(request, slug):
     
     org = get_request_organization(request)
     diagram = get_object_or_404(Diagram, slug=slug, organization=org)
+    if not can_act_on_diagram(request.user, diagram, 'edit'):
+        raise PermissionDenied("Your role does not include 'docs_edit' for this diagram.")
 
     return render(request, 'docs/diagram_editor.html', {
         'diagram': diagram,
@@ -1803,7 +1818,7 @@ def diagram_edit(request, slug):
 
 @login_required
 @require_write
-@_docs_flag('edit')
+@_docs_flag('edit', record=True)
 def diagram_save(request, pk):
     """
     AJAX endpoint to save diagram XML, PNG export, and metadata.
@@ -1822,6 +1837,8 @@ def diagram_save(request, pk):
 
     org = get_request_organization(request)
     diagram = get_object_or_404(Diagram, pk=pk, organization=org)
+    if not can_act_on_diagram(request.user, diagram, 'edit'):
+        return JsonResponse({'error': 'Not allowed'}, status=403)
 
     try:
         data = json.loads(request.body)
@@ -1878,7 +1895,7 @@ def diagram_save(request, pk):
 
 @login_required
 @require_write
-@_docs_flag('delete')
+@_docs_flag('delete', record=True)
 def diagram_delete(request, slug):
     """
     Delete diagram.
@@ -1887,6 +1904,8 @@ def diagram_delete(request, slug):
     
     org = get_request_organization(request)
     diagram = get_object_or_404(Diagram, slug=slug, organization=org)
+    if not can_act_on_diagram(request.user, diagram, 'delete'):
+        raise PermissionDenied("Your role does not include 'docs_delete' for this diagram.")
 
     if request.method == 'POST':
         title = diagram.title
@@ -3287,9 +3306,16 @@ def global_kb_bulk_audience(request):
 
 
 def _require_group_admin(request):
+    """Customer groups span customers (they decide which customers' portals
+    receive shared KB articles, and the form lists every customer): KB edit
+    rights over every customer (117.49: a technician limited to some
+    customers could list and regroup every customer)."""
     from psa.views import _check_kb_perm
+    from accounts.permission_utils import orgs_with_perm
     if not _check_kb_perm(request.user, 'kb_edit_articles'):
         raise PermissionDenied("You need KB edit rights to manage customer groups.")
+    if not request.user.is_superuser and orgs_with_perm(request.user, 'kb_edit_articles') is not None:
+        raise PermissionDenied("Customer groups need KB edit rights for every customer.")
 
 
 @login_required

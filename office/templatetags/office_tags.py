@@ -85,7 +85,7 @@ def office_new_attachment_menu(context, entity_type, entity_id):
     org = get_request_organization(request) if request else None
     user = getattr(request, 'user', None)
     return {
-        'show': bool(org and user and creation.can_create_attachment(user, org)),
+        'show': bool(org and user and creation.can_create_attachment(user, org, entity_type, entity_id)),
         'formats': [(f, creation.FORMAT_LABELS[f]) for f in creation.NEW_FORMATS],
         'csrf_token': context.get('csrf_token'), 'entity_type': entity_type,
         'entity_id': entity_id, 'next': request.get_full_path() if request else '',

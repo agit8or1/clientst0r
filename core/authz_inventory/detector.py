@@ -685,6 +685,10 @@ def endpoint_record(ep, allow, reviews=None):
     obj_kwargs = _object_kwargs(ep.route)
     if ep.kind == 'admin':
         object_check = ['Django admin model permissions (platform-wide by design)']
+    elif obj_kwargs and 'fixed redirect (RedirectView)' in ep.notes:
+        # 117.49: e.g. the admin's "<object_id>/" -> "<object_id>/change/"
+        # redirect: it reads no record, the target URL applies its own checks.
+        object_check = ['n/a (fixed redirect, reads no record; the target applies its own checks)']
     elif obj_kwargs:
         object_check = sorted(ep.objects) or ['not detected']
     else:
@@ -707,11 +711,13 @@ def endpoint_record(ep, allow, reviews=None):
     if entry:
         rec['public_reason'] = entry.get('reason')
         rec['public_owner'] = entry.get('owner')
-    if ep.unscoped and object_check == ['not detected']:
+    if object_check == ['not detected']:
+        # 117.49: a record check the detector does not recognise, reviewed by a
+        # person (docs/security/authz-object-review.json): the check, who, when.
         reviewed = (reviews or {}).get(('/' + ep.route, ep.view))
         if reviewed:
             rec['object_check'] = ['reviewed: ' + reviewed['check']]
-        else:
+        elif ep.unscoped:
             rec['review'] = ('customer-owned record looked up without a customer filter: '
                              + ', '.join(sorted(ep.unscoped)))
     if ep.unrecognized:

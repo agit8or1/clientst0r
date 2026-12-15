@@ -26,6 +26,13 @@ def _has_perm_for_org(user, org_id, perm):
     return has_perm_for_org(user, org_id, perm)
 
 
+def _record_perm(user, obj, perm, field='organization'):
+    """117.41: one grant holding `perm` covers this record's customer and
+    record scope (own / assigned members act on exactly their records)."""
+    from accounts.permission_utils import can_act_on_record
+    return bool(_active(user) and can_act_on_record(user, obj, perm, field))
+
+
 def _active(user):
     return bool(user and user.is_authenticated and user.is_active)
 
@@ -201,10 +208,15 @@ class AttachmentTarget(Target):
     def can_edit(self, user):
         if not self.can_view(user):
             return False
-        if not _has_perm_for_org(user, self.obj.organization_id, 'files_upload'):
+        from files.access import entity_record, record_files_perm
+        a = self.obj
+        if not record_files_perm(user, a.organization_id, a.entity_type, a.entity_id, 'files_upload'):
             return False
-        if self.obj.entity_type == 'password':
-            return _has_perm_for_org(user, self.obj.organization_id, 'vault_edit')
+        if a.entity_type == 'password':
+            if _has_perm_for_org(user, a.organization_id, 'vault_edit'):
+                return True
+            entry = entity_record('password', a.entity_id, a.organization_id)
+            return entry is not None and _record_perm(user, entry, 'vault_edit')
         return True
 
     def point_at(self, name, size, mime, user):
@@ -271,7 +283,8 @@ class TicketAttachmentTarget(Target):
         if not self.can_view(user):
             return False
         if is_msp_staff(user):
-            return _has_perm_for_org(user, self.organization_id, 'files_upload')
+            return (_has_perm_for_org(user, self.organization_id, 'files_upload')
+                    or _record_perm(user, self.obj.ticket, 'files_upload'))
         from .policy import portal_access
         att = self.obj
         status = getattr(att.ticket, 'status', None)
@@ -327,7 +340,7 @@ class OfficeFileTarget(Target):
             from accounts.permission_utils import orgs_with_perm
             allowed = orgs_with_perm(user, 'docs_create')
             return allowed is None or bool(allowed)
-        return _has_perm_for_org(user, f.organization_id, 'docs_view')
+        return _record_perm(user, f, 'docs_view')
 
     def can_edit(self, user):
         if not _active(user):
@@ -337,7 +350,7 @@ class OfficeFileTarget(Target):
             return True
         if f.purpose == 'diagnostic' or f.organization_id is None:
             return False
-        return _has_perm_for_org(user, f.organization_id, 'org_manage_settings')
+        return _record_perm(user, f, 'org_manage_settings')
 
     def point_at(self, name, size, mime, user):
         from .models import OfficeFile

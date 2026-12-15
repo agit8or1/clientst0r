@@ -34,12 +34,29 @@ def _perm(user, org, flag):
                 and has_perm_for_org(user, getattr(org, 'pk', org), flag))
 
 
+def _capability(user, org, flag):
+    """117.41: a capability at the customer (any grant holding `flag` that
+    covers it, whatever its record scope): a new record is the user's own."""
+    from accounts.permission_utils import user_has_org_perm
+    return bool(user and user.is_authenticated and user.is_active
+                and user_has_org_perm(user, getattr(org, 'pk', org), flag))
+
+
 def can_create_document(user, org) -> bool:
-    return org is not None and _perm(user, org, 'docs_create')
+    return org is not None and _capability(user, org, 'docs_create')
 
 
-def can_create_attachment(user, org) -> bool:
-    return org is not None and _perm(user, org, 'files_upload')
+def can_create_attachment(user, org, entity_type=None, entity_id=None) -> bool:
+    """files_upload at `org`; with a record named, on that record (117.41: a
+    member limited to own / assigned records adds files to exactly those)."""
+    if org is None:
+        return False
+    if entity_type is None:
+        return _capability(user, org, 'files_upload')
+    if not (user and user.is_authenticated and user.is_active):
+        return False
+    from files.access import record_files_perm
+    return record_files_perm(user, getattr(org, 'pk', org), entity_type, entity_id, 'files_upload')
 
 
 def filename_for(title, ext) -> str:
@@ -72,7 +89,7 @@ def new_document(org, fmt, title, user, *, request=None, category=None):
 
 
 def new_attachment(org, entity_type, entity_id, fmt, title, user, *, request=None):
-    if not can_create_attachment(user, org):
+    if not can_create_attachment(user, org, entity_type, entity_id):
         raise PermissionDenied('You cannot add files for this organization.')
     name = filename_for(title, fmt)
     target = targets.create_attachment(org, entity_type, entity_id, name, user)

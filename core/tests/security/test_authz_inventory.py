@@ -9,7 +9,8 @@ Fails when
   * a public endpoint is missing from docs/security/authz-public-allowlist.json,
     an allowlist entry lacks a reason, owner or mechanism, or matches nothing,
   * a GraphQL root field does not require sign-in or has no scoping,
-  * a record looked up without a customer filter is not reviewed in
+  * a record looked up without a customer filter, or a record-id URL whose
+    record check the detector does not recognise, is not reviewed in
     docs/security/authz-object-review.json (117.49),
   * an endpoint classified protected answers an anonymous request.
 
@@ -69,6 +70,25 @@ class AuthzInventoryGateTests(SimpleTestCase):
             for field in ('check', 'reviewed', 'reviewed_by'):
                 self.assertTrue(entry.get(field), f'{key} lacks {field}')
             self.assertIn(key, reviewed, f'review entry {key} matches no flagged endpoint (remove it)')
+
+    def test_record_id_urls_have_a_detected_or_reviewed_check(self):
+        """117.49: every URL that carries a record id has a record check the
+        detector recognises, or a reviewed entry naming it; a new one without
+        either fails CI."""
+        missing = [(e['route'], e['view']) for e in _inventory()['endpoints']
+                   if e['object_check'] == ['not detected']]
+        self.assertEqual(missing, [], 'Record-id URLs without a detected record check: scope the lookup to '
+                         'the customers the user can reach, or review the check in '
+                         'docs/security/authz-object-review.json (check, reviewed, reviewed_by)')
+
+    def test_fixed_redirects_with_a_record_id_read_no_record(self):
+        """117.49: the admin's "<object_id>/" redirect is reported as reading no record."""
+        rows = [e for e in _inventory()['endpoints']
+                if e['view'] == 'django.views.generic.base.RedirectView' and e['route'].startswith('/admin/')
+                and '<path:object_id>' in e['route']]
+        self.assertTrue(rows)
+        for e in rows:
+            self.assertTrue(e['object_check'][0].startswith('n/a (fixed redirect'), e['route'])
 
     def test_public_endpoints_are_allowlisted_or_fixed_redirects(self):
         for e in _inventory()['endpoints']:
