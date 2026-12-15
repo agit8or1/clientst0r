@@ -192,41 +192,36 @@ def resolve_field(label):
     return None
 
 
-def _count(model, field, where_sql, params):
-    from django.db import connection
-    qn = connection.ops.quote_name
-    with connection.cursor() as cur:
-        cur.execute(f'SELECT COUNT(*) FROM {qn(model._meta.db_table)} WHERE {where_sql}', params)
-        return cur.fetchone()[0]
+def _stored(model, field):
+    """`model` rows annotated with `field`'s stored value as `_stored` (no field
+    converters; see vault.raw_columns)."""
+    from vault import raw_columns
+    return model._base_manager.alias(_stored=raw_columns.raw(field.name))
 
 
 def format_counts():
     """{'app.Model.field': {'enc2': n, 'enc3': n, 'enc3_old_kid': n, 'other': n}}
     for every column with data. Counts only, never values."""
-    from django.db import connection
-    qn = connection.ops.quote_name
+    from vault import raw_columns
     try:
         active = active_kid()
     except SecretFieldError:
         active = None
     out = {}
     for model, field in iter_fields():
-        col = qn(field.column)
-        with connection.cursor() as cur:
-            cur.execute(f'SELECT {col} FROM {qn(model._meta.db_table)} WHERE {col} IS NOT NULL AND {col} <> %s',
-                        [''])
-            counts = {'enc2': 0, 'enc3': 0, 'enc3_old_kid': 0, 'other': 0}
-            for (v,) in cur.fetchall():
-                if isinstance(v, (bytes, bytearray)):
-                    v = v.decode('utf-8', 'replace')
-                if not isinstance(v, str):
-                    counts['other'] += 1
-                elif v.startswith(PREFIX):
-                    counts['enc3' if kid_of(v) == active else 'enc3_old_kid'] += 1
-                elif v.startswith('enc2$'):
-                    counts['enc2'] += 1
-                else:
-                    counts['other'] += 1
+        qs = _stored(model, field).filter(_stored__isnull=False).exclude(_stored='')
+        counts = {'enc2': 0, 'enc3': 0, 'enc3_old_kid': 0, 'other': 0}
+        for _pk, v in raw_columns.rows(qs.order_by(), [field.name]):
+            if isinstance(v, (bytes, bytearray)):
+                v = v.decode('utf-8', 'replace')
+            if not isinstance(v, str):
+                counts['other'] += 1
+            elif v.startswith(PREFIX):
+                counts['enc3' if kid_of(v) == active else 'enc3_old_kid'] += 1
+            elif v.startswith('enc2$'):
+                counts['enc2'] += 1
+            else:
+                counts['other'] += 1
         if any(counts.values()):
             out[field_label(model, field)] = counts
     return out
@@ -234,13 +229,10 @@ def format_counts():
 
 def v3_value_count(kid=None) -> int:
     """Number of enc3$ values (under ``kid`` when given) across every column."""
-    from django.db import connection
-    qn = connection.ops.quote_name
+    prefix = f'{PREFIX}{kid}$' if kid else PREFIX
     n = 0
     for model, field in iter_fields():
-        col = qn(field.column)
-        pattern = f'{PREFIX}{kid}$%' if kid else f'{PREFIX}%'
-        n += _count(model, field, f'{col} LIKE %s', [pattern])
+        n += _stored(model, field).filter(_stored__startswith=prefix).count()
     return n
 
 

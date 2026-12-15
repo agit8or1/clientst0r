@@ -26329,6 +26329,80 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Evaluate PostgreSQL as an optional production database"
+  },
+  "117.100": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/search_ranking.py",
+    "core/search_fulltext.py",
+    "threat_exposure/catalog/resolver.py",
+    "vault/raw_columns.py",
+    "vault/crypto/jobs.py",
+    "vault/migration_tools.py",
+    "vault/secret_fields_v3.py",
+    "docs/threat_intel/examples/ingest_client.py",
+    "threat_exposure/intel/sanitize.py",
+    "threat_exposure/inventory/fingerprints.py"
+   ],
+   "implementation_note": "All blocking findings at 285a94f10 (the 13 of the audit plus 25 more from later vault and docs changes) refactored rather than excepted: Bm25Relevance expression (INDEXES allowlist, quote_name, bound MATCH), ORM union for the catalog stamp, vault.raw_columns ExpressionWrapper(F(name), TextField()) for stored values and compare-and-set, http.client HTTPS client. Full-tree scan_gate.py bandit and ruff pass locally with scanner-requirements.txt; no register entry added.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_s1_scanner_fixes.py::Bm25RelevanceTests",
+    "core/tests/test_s1_scanner_fixes.py::IngestClientExampleTests",
+    "vault/tests_raw_columns.py::RawColumnsTests",
+    "threat_exposure/tests/test_s1_inventory_keys.py::CatalogStampTests"
+   ],
+   "testing": "automated",
+   "title": "Blocking Bandit and Ruff diagnostics of the 2026-12-15 audit fixed in code"
+  },
+  "117.101": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/inventory/fingerprints.py",
+    "threat_exposure/inventory/rekey.py",
+    "threat_exposure/inventory/writer.py",
+    "threat_exposure/ti_impact.py",
+    "threat_exposure/management/commands/threat_intel_inventory_rekey.py",
+    "threat_exposure/migrations/0022_s1_sha256_inventory_keys.py"
+   ],
+   "implementation_note": "New keys SHA-256 (32 hex fingerprints, inv2: match keys); SHA-1 only to find rows written before (usedforsecurity=False), removable after --finalise. Writer and correlation re-key in place or merge; batched resumable command re-keys only rows whose SHA-1 key is reproduced from stored columns, the rest on the next sync of their source.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not yet run against a copy of a production database (row counts, batch timing under the SQLite lock); MySQL/MariaDB not exercised locally.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "threat_exposure/tests/test_s1_inventory_keys.py::FingerprintFormatTests",
+    "threat_exposure/tests/test_s1_inventory_keys.py::WriterTransitionTests",
+    "threat_exposure/tests/test_s1_inventory_keys.py::RekeyCommandTests",
+    "threat_exposure/tests/test_s1_inventory_keys.py::MatchTransitionTests"
+   ],
+   "testing": "automated",
+   "title": "SHA-256 inventory fingerprints and match keys with backward-compatible re-keying"
+  },
+  "117.102": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/intel/sanitize.py"
+   ],
+   "implementation_note": "strip_invisible() in _prepare, after entity decoding in the tokenizer and in to_text; safe_url rejects them; ZWNJ/ZWJ kept only between two non-ASCII characters.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "threat_exposure/tests/test_s1_sanitize_unicode.py::BidiControlTests",
+    "threat_exposure/tests/test_s1_sanitize_unicode.py::ZeroWidthTests",
+    "threat_exposure/tests/test_s1_sanitize_unicode.py::MultilingualTests",
+    "threat_exposure/tests/test_s1_sanitize_unicode.py::SourceHygieneTests"
+   ],
+   "testing": "automated",
+   "title": "Bidirectional and invisible characters stripped from threat intelligence text"
   }
  },
  "schema": 1

@@ -44,7 +44,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from django.db import IntegrityError, connection, transaction
+from django.db import IntegrityError, transaction
 from django.db.models import F, Max, Q
 from django.utils import timezone
 
@@ -178,18 +178,14 @@ def _record_columns(model):
 def _raw_columns(model, pks):
     """pk -> {column: raw stored value} without field converters (the license key
     column is otherwise decrypted on load)."""
+    from vault import raw_columns
     cols = [c for c, _ in _record_columns(model)]
     if not pks:
         return {}
-    table = model._meta.db_table
-    qn = connection.ops.quote_name
+    names = [raw_columns.column_field(model, c) for c in cols]
     out = {}
-    placeholders = ', '.join(['%s'] * len(pks))
-    with connection.cursor() as cur:
-        cur.execute(f'SELECT {qn("id")}, {", ".join(qn(c) for c in cols)} FROM {qn(table)} '
-                    f'WHERE {qn("id")} IN ({placeholders})', list(pks))
-        for row in cur.fetchall():
-            out[row[0]] = dict(zip(cols, row[1:]))
+    for row in raw_columns.rows(model._base_manager.filter(pk__in=list(pks)), names):
+        out[row[0]] = dict(zip(cols, row[1:]))
     return out
 
 
@@ -322,17 +318,11 @@ def apply_reseal(p: _Resealed, job=None):
         raise _Conflict() from None
     (DataKey.objects.filter(record_uuid=p.record_uuid, version__lt=p.version, status='active')
      .update(status='decrypt_only'))
+    from vault import raw_columns
     qs = p.model._base_manager.filter(pk=p.pk, crypto_version=p.crypto_version)
-    qn = connection.ops.quote_name
-    where, params = [], []
-    for column, _purpose in _record_columns(p.model):
-        value = p.raw.get(column)
-        if value is None:
-            where.append(f'{qn(column)} IS NULL')
-        else:
-            where.append(f'{qn(column)} = %s')
-            params.append(value)
-    qs = qs.extra(where=where, params=params)
+    # Only while every secret column still holds what was read (compare-and-set on the stored values).
+    qs = raw_columns.stored_equals(qs, {raw_columns.column_field(p.model, column): p.raw.get(column)
+                                        for column, _purpose in _record_columns(p.model)})
     updates = dict(p.columns, crypto_version=CRYPTO_VERSION_ENVELOPE)
     if qs.update(**updates) != 1:
         raise _Conflict()
@@ -664,35 +654,24 @@ class _FieldsToV3(_Handler):
             raise RotationError('unknown integration secret column')
         return found
 
-    def _where(self, job, field):
+    def _pending(self, job, model, field):
+        """Rows whose stored value is set and not yet sealed under the job's key id."""
+        from vault import raw_columns
         from vault import secret_fields_v3 as v3
-        qn = connection.ops.quote_name
-        col = qn(field.column)
-        sql = f'{col} IS NOT NULL AND {col} <> %s'
-        params = ['']
+        qs = (model._base_manager.alias(_stored=raw_columns.raw(field.name))
+              .filter(_stored__isnull=False).exclude(_stored=''))
         if job.new_kid:
-            sql += f' AND {col} NOT LIKE %s'
-            params.append(f'{v3.PREFIX}{job.new_kid}$%')
-        return sql, params
-
-    def _pk_param(self, model, key):
-        pkf = model._meta.pk
-        return pkf.get_db_prep_value(pkf.to_python(key), connection)
+            qs = qs.exclude(_stored__startswith=f'{v3.PREFIX}{job.new_kid}$')
+        return qs
 
     def items(self, job, after, limit):
+        from vault import raw_columns
         model, field = self._resolve(job)
-        qn = connection.ops.quote_name
-        pkcol = qn(model._meta.pk.column)
-        where, params = self._where(job, field)
+        qs = self._pending(job, model, field)
         if job.cursor_key:
-            where += f' AND {pkcol} > %s'
-            params.append(self._pk_param(model, job.cursor_key))
-        with connection.cursor() as cur:
-            cur.execute(f'SELECT {pkcol}, {qn(field.column)} FROM {qn(model._meta.db_table)} WHERE {where} '
-                        f'ORDER BY {pkcol} LIMIT %s', params + [int(limit)])
-            rows = cur.fetchall()
-        pkf = model._meta.pk
-        return [_FieldItem(pkf.to_python(pk), pk, v) for pk, v in rows]
+            qs = qs.filter(pk__gt=model._meta.pk.to_python(job.cursor_key))
+        rows = raw_columns.rows(qs.order_by('pk'), [field.name], limit=limit)
+        return [_FieldItem(pk, pk, v) for pk, v in rows]
 
     def remaining(self, job):
         if not job.target:
@@ -704,11 +683,7 @@ class _FieldsToV3(_Handler):
                 job = type(job)(target=job.target, new_kid=v3.active_kid())
             except Exception:
                 pass
-        where, params = self._where(job, field)
-        qn = connection.ops.quote_name
-        with connection.cursor() as cur:
-            cur.execute(f'SELECT COUNT(*) FROM {qn(model._meta.db_table)} WHERE {where}', params)
-            return cur.fetchone()[0]
+        return self._pending(job, model, field).count()
 
     def ref(self, item):
         return str(item.pk)
@@ -756,16 +731,11 @@ class _FieldsToV3(_Handler):
     def apply(self, job, prepared, ctx):
         from vault import secret_fields_v3 as v3
         model, field = self._resolve(job)
+        from vault import raw_columns
         pk, (db_pk, old, new, aad, plaintext, kid) = prepared
-        qn = connection.ops.quote_name
-        table, col, pkcol = qn(model._meta.db_table), qn(field.column), qn(model._meta.pk.column)
-        with connection.cursor() as cur:
-            cur.execute(f'UPDATE {table} SET {col} = %s WHERE {pkcol} = %s AND {col} = %s', [new, db_pk, old])
-            if cur.rowcount != 1:
-                raise _Conflict()
-            cur.execute(f'SELECT {col} FROM {table} WHERE {pkcol} = %s', [db_pk])
-            row = cur.fetchone()
-        stored = row[0] if row else None
+        if raw_columns.set_stored(model, db_pk, field.name, old, new) != 1:
+            raise _Conflict()
+        stored = raw_columns.stored_value(model, db_pk, field.name)
         if v3.kid_of(stored) != kid or v3.unseal(stored, aad) != plaintext:
             raise RewrapVerifyError('the re-sealed value read back differently')
 
@@ -773,7 +743,7 @@ class _FieldsToV3(_Handler):
 @dataclass
 class _FieldItem:
     pk: object        # python value (cursor, refs)
-    db_pk: object     # as stored (raw SQL parameters)
+    db_pk: object     # the same python value (kept for the prepared tuple's shape)
     raw: str
 
 

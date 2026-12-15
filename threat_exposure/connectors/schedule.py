@@ -389,11 +389,15 @@ def write_inventory(org_id, adapter_key, items, *, full_sync, now=None):
     """Write one customer's facts through `inventory.writer.apply`."""
     writer = _writer()
     fp = getattr(writer, 'fingerprint', None)
+    legacy_fp = getattr(writer, 'legacy_fingerprint', None)   # SHA-1 -> SHA-256 transition (inventory.fingerprints)
     objs = []
     for d in items:
         d = dict(d)
         if fp is not None:
-            d['fingerprint'] = fp(*d['fingerprint'].split('|'))
+            parts = d['fingerprint'].split('|')
+            d['fingerprint'] = fp(*parts)
+            if legacy_fp is not None:
+                d['legacy_fingerprint'] = legacy_fp(*parts)
         objs.append(writer.Item(**d))
     with transaction.atomic():
         if not full_sync:

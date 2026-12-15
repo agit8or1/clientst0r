@@ -42,7 +42,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -229,18 +228,14 @@ def scan_unreadable(limit=MAX_LISTED):
                         out['records'].append({'ref': str(rec.record_uuid), 'error': _err(e)})
     handler = jobs.HANDLERS['fields_to_v3']
     v3 = _v3()
-    qn = connection.ops.quote_name
+    from vault import raw_columns
     for model, field in v3.iter_fields():
         label = v3.field_label(model, field)
-        col = qn(field.column)
-        with connection.cursor() as cur:
-            cur.execute(f'SELECT {qn(model._meta.pk.column)}, {col} FROM {qn(model._meta.db_table)} '
-                        f'WHERE {col} IS NOT NULL AND {col} <> %s', [''])
-            rows = cur.fetchall()
-        pkf = model._meta.pk
-        for db_pk, raw in rows:
+        qs = (model._base_manager.alias(_stored=raw_columns.raw(field.name))
+              .filter(_stored__isnull=False).exclude(_stored=''))
+        rows = raw_columns.rows(qs.order_by('pk'), [field.name])
+        for pk, raw in rows:
             out['fields_checked'] += 1
-            pk = pkf.to_python(db_pk)
             try:
                 if v3.is_v3(raw):
                     v3.unseal(raw, field.row_aad(pk))
@@ -567,16 +562,9 @@ def verify(*, user=None, label='', request=None):
                     jobs.record_plaintexts(rec, raws[rec.pk])
                 except Exception as e:
                     failures.append({'ref': str(rec.record_uuid), 'error': _err(e)})
-    qn = connection.ops.quote_name
     for model, field in v3.iter_fields():
-        col = qn(field.column)
-        with connection.cursor() as cur:
-            cur.execute(f'SELECT {qn(model._meta.pk.column)}, {col} FROM {qn(model._meta.db_table)} '
-                        f'WHERE {col} LIKE %s', [f'{v3.PREFIX}%'])
-            rows = cur.fetchall()
-        for db_pk, raw in rows:
+        for pk, raw in _v3_rows(model, field):
             checked['fields'] += 1
-            pk = model._meta.pk.to_python(db_pk)
             try:
                 v3.unseal(raw, field.row_aad(pk))
             except Exception as e:
@@ -634,17 +622,12 @@ def _rollback_record(model, pk):
         raise _Kept('the kept legacy copy does not decrypt') from None
     if legacy_pt != now_pt:
         raise _Kept('changed since the migration')
-    qn = connection.ops.quote_name
-    where, params = [], []
-    for column, _purpose in jobs._record_columns(model):
-        value = raw_now.get(column)
-        if value is None:
-            where.append(f'{qn(column)} IS NULL')
-        else:
-            where.append(f'{qn(column)} = %s')
-            params.append(value)
+    from vault import raw_columns
+    unchanged = {raw_columns.column_field(model, column): raw_now.get(column)
+                 for column, _purpose in jobs._record_columns(model)}
     with transaction.atomic():
-        n = (model._base_manager.filter(pk=pk, crypto_version=rec.crypto_version).extra(where=where, params=params)
+        n = (raw_columns.stored_equals(model._base_manager.filter(pk=pk, crypto_version=rec.crypto_version),
+                                       unchanged)
              .update(crypto_version=CRYPTO_VERSION_LEGACY, **legacy_raw))
         if n != 1:
             raise _Kept('changed during the rollback; run it again')
@@ -653,6 +636,14 @@ def _rollback_record(model, pk):
         if fresh.crypto_version != CRYPTO_VERSION_LEGACY or got != now_pt:
             raise jobs.RewrapVerifyError('the restored entry did not read back to the same values')
     return True
+
+
+def _v3_rows(model, field):
+    """[(pk, stored value)] of the rows whose `field` holds an enc3$ value."""
+    from vault import raw_columns
+    v3 = _v3()
+    qs = model._base_manager.alias(_stored=raw_columns.raw(field.name)).filter(_stored__startswith=v3.PREFIX)
+    return raw_columns.rows(qs.order_by('pk'), [field.name])
 
 
 def _rollback_field_value(model, field, db_pk, raw):
@@ -664,15 +655,11 @@ def _rollback_field_value(model, field, db_pk, raw):
     new = sf.seal(plaintext, aad)   # enc2$ under APP_MASTER_KEY, explicitly
     if sf.unseal(new, aad) != plaintext:
         raise ValueError('verification mismatch')
-    qn = connection.ops.quote_name
-    table, col, pkcol = qn(model._meta.db_table), qn(field.column), qn(model._meta.pk.column)
+    from vault import raw_columns
     with transaction.atomic():
-        with connection.cursor() as cur:
-            cur.execute(f'UPDATE {table} SET {col} = %s WHERE {pkcol} = %s AND {col} = %s', [new, db_pk, raw])
-            if cur.rowcount != 1:
-                raise _Kept('changed during the rollback; run it again')
-            cur.execute(f'SELECT {col} FROM {table} WHERE {pkcol} = %s', [db_pk])
-            stored = cur.fetchone()[0]
+        if raw_columns.set_stored(model, pk, field.name, raw, new) != 1:
+            raise _Kept('changed during the rollback; run it again')
+        stored = raw_columns.stored_value(model, pk, field.name)
         if not sf.is_sealed_v2(stored) or sf.unseal(stored, aad) != plaintext:
             raise ValueError('verification mismatch')
 
@@ -731,14 +718,8 @@ def rollback(*, records=True, fields=True, dry_run=False, user=None, label='', r
                     if len(report['records_kept']) < MAX_LISTED:
                         report['records_kept'].append({'ref': str(rec_uuid), 'reason': _err(e)})
     if fields:
-        qn = connection.ops.quote_name
         for model, field in v3.iter_fields():
-            col = qn(field.column)
-            with connection.cursor() as cur:
-                cur.execute(f'SELECT {qn(model._meta.pk.column)}, {col} FROM {qn(model._meta.db_table)} '
-                            f'WHERE {col} LIKE %s', [f'{v3.PREFIX}%'])
-                rows = cur.fetchall()
-            for db_pk, raw in rows:
+            for db_pk, raw in _v3_rows(model, field):
                 ref = f'{v3.field_label(model, field)}#{model._meta.pk.to_python(db_pk)}'
                 try:
                     if dry_run:

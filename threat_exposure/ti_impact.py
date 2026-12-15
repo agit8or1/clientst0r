@@ -81,7 +81,6 @@ one CVE produce one match.
 """
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass, field
 from datetime import timedelta
 
@@ -93,6 +92,7 @@ from django.utils import timezone
 from .catalog import lifecycle as LC
 from .catalog import normalize as N
 from .catalog import versions as V
+from .inventory import fingerprints as FPS
 from .scoring import constants as C
 from .vocab import INTEL_WITHDRAWN
 
@@ -175,6 +175,7 @@ class Item:
     identity_id: int = None
     observation_ids: tuple = ()
     url: str = ''
+    legacy_keys: tuple = ()        # earlier match keys of the item (SHA-1 -> SHA-256 transition)
     padded: str = field(default='', repr=False)
 
 
@@ -236,8 +237,15 @@ def _obs_key(o):
         return f'service:{rec.split(":", 1)[1]}:{"os" if o.kind == "os" else "app"}'
     if o.adapter_key == 'assets' and rec.startswith('asset:'):
         return f'{rec}:{"os" if o.kind == "os" else "hw" if o.kind == "firmware" else "model"}'
-    raw = f'{o.adapter_key}|{rec}|{o.kind}|{o.fingerprint or o.pk}'
-    return 'inv:' + hashlib.sha1(raw.encode()).hexdigest()[:32]
+    return FPS.match_key(o.adapter_key, rec, o.kind, o.fingerprint or o.pk)
+
+
+def _obs_legacy_keys(o):
+    """Keys an AdvisoryMatch of `o` may still carry from before the SHA-256 change."""
+    if _obs_key(o)[:len(FPS.MATCH_PREFIX)] != FPS.MATCH_PREFIX:
+        return ()
+    return FPS.match_key_candidates(o.adapter_key, o.source_record_id or '', o.kind, o.fingerprint,
+                                    getattr(o, 'legacy_fingerprint', None), o.pk)
 
 
 def _observation_items(org, now, rows, asset_service):
@@ -290,7 +298,7 @@ def _observation_items(org, now, rows, asset_service):
             source='documentation' if o.source in ('manual', 'clientst0r_record') else 'integration',
             source_label=o.source_label or o.get_source_display(), synced_at=o.last_sync_at or o.observed_at,
             scope=scope, category=cat, service_id=svc_id, asset_id=asset_id, identity_id=o.asset_identity_id,
-            observation_ids=(o.pk,), url=url))
+            observation_ids=(o.pk,), url=url, legacy_keys=_obs_legacy_keys(o)))
     return out, installed
 
 
@@ -992,6 +1000,24 @@ def _write(org, wanted, threat_ids, now):
     if threat_ids is not None:
         qs = qs.filter(threat_id__in=list(threat_ids))
     existing = {(m.threat_id, m.match_key): m for m in qs}
+    # SHA-1 -> SHA-256 transition (inventory.fingerprints): a match stored under an earlier key of the same
+    # inventory item keeps its row (manual status, dismissal, finding, first seen) and takes the new key; when
+    # both rows exist, the people's decisions are copied onto the new one and the old one is retired below.
+    rekeyed, carried_rows = [], []
+    for key, w in wanted.items():
+        for lk in getattr(w['item'], 'legacy_keys', ()):
+            lkey = (key[0], lk)
+            old = existing.get(lkey)
+            if old is None or lkey in wanted:
+                continue
+            new = existing.get(key)
+            if new is None:
+                existing.pop(lkey)
+                old.legacy_match_key, old.match_key = old.match_key, key[1][:80]
+                existing[key] = old
+                rekeyed.append(old)
+            elif FPS.carry_match_decisions(old, new):
+                carried_rows.append(new)
     retired_pool = {}
     for (tid, _k), m in existing.items():
         if (tid, _k) not in wanted and m.manual_status:
@@ -1046,6 +1072,13 @@ def _write(org, wanted, threat_ids, now):
                      'last_correlated_at', 'is_current', 'product', 'match_basis', 'evidence_state', 'explanation',
                      'exposure', 'safeguards', 'manual_status', 'manual_note', 'updated_at']
     with transaction.atomic():
+        if rekeyed:
+            AdvisoryMatch.objects.bulk_update(rekeyed, ['match_key', 'legacy_match_key'], batch_size=CHUNK)
+        if carried_rows:
+            AdvisoryMatch.objects.bulk_update(
+                carried_rows, [f.removesuffix('_id') for f in FPS.MANUAL_FIELDS + FPS.DISMISS_FIELDS]
+                + ['finding', 'first_seen_at'],
+                batch_size=CHUNK)
         if new_rows:
             AdvisoryMatch.objects.bulk_create(new_rows, batch_size=CHUNK)
         for m in upd_rows:

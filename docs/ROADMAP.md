@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.5%** | 1138 complete, 20 substantial, 13 partial, 1 early, 5 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.8%** | 1163 of 1177 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **78.4%** | 923 of 1177 features implemented, tested and without a known gap |
+| **Development completion** | **98.5%** | 1141 complete, 20 substantial, 13 partial, 1 early, 5 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.8%** | 1166 of 1180 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **78.4%** | 925 of 1180 features implemented, tested and without a known gap |
 
-1177 current features counted; 147 future and 3 withdrawn features are excluded (1327 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1180 current features counted; 147 future and 3 withdrawn features are excluded (1330 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 380 | 95.5% | 97.4% | 65.8% |
+| Security | 383 | 95.6% | 97.4% | 65.8% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 103 | 99.8% | 99.0% | 77.7% |
@@ -4650,6 +4650,9 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.47 Documentation and report widgets follow the technician's client scope** *(shipped v3.17.890)*
 - **117.48 Customer boundary fixes from the authorization inventory: service desk, routing, CRM, processes, webhooks, API knowledge base** *(shipped v3.17.890)*
 - **117.49 Remaining authorization inventory review items (vault Global View, records without a detected record check)** *(partial — shipped v3.17.903: the vault access-rule form in Global View offers only the entries and people of customers where the user manages access rules (it listed every active user); the 44 record lookups the inventory flagged as made without a customer filter were reviewed, each with the check that limits it, in `docs/security/authz-object-review.json`, and a new flagged lookup now fails CI; global document templates follow the KB audience for customer users. Shipped v3.17.NEXT: all 290 record-id URLs without a detected record check reviewed: the 159 admin `<object_id>/` redirects read no record (the detector now says so), 131 views reviewed from the code; 118 had a real check, recorded with that check in `docs/security/authz-object-review.json`, and 13 had gaps that are now fixed: any MSP staff member could read any customer's time-entry history; project task delete / reschedule / dependency and ticket KB unlink ignored the customer when none was selected (a client-scoped technician without a reachable customer reached every customer's tasks); onboarding sessions opened on the permission at the MSP's own organization instead of the customer the session is for; customer groups (which customers receive shared KB articles, and a list of every customer) were managed with KB edit rights at a single customer; location images, expense receipts and customer logos opened for any staff member. Saving a ticket checklist as a template no longer copies a link to the customer's own KB article. A new record-id URL without a detected or reviewed check now fails CI. Remaining: the owner decisions INV B-4 / B-5)*
+- **117.100 Blocking Bandit and Ruff diagnostics of the 2026-12-15 audit fixed in code, without new register entries** *(shipped v3.17.NEXT — full-text relevance as an expression with allowlisted, quoted identifiers instead of RawSQL (core.search_ranking.Bm25Relevance); the catalog index stamp, the vault conversion and rollback tooling and the integration-secret counts through the ORM (vault/raw_columns.py: stored values typed as text, field names resolved by the ORM, every value bound) instead of hand-built SQL and `.extra()`; the ingestion example client HTTPS-only through http.client; bidirectional controls as escapes (117.102) and SHA-256 keys (117.101); the full-tree Bandit and Ruff security gates pass with the existing register)*
+- **117.101 Inventory fingerprints and inventory match keys use SHA-256, with a backward-compatible re-keying of stored rows** *(shipped v3.17.NEXT — threat_exposure/inventory/fingerprints.py; the writer and the correlation re-key a row found under its SHA-1 key in place (associations, matches, verification, manual status and history kept) or merge a duplicate pair; `manage.py threat_intel_inventory_rekey` re-keys provable rows in short, resumable batches (`--status`, `--dry-run`, `--rollback`, `--finalise`); threat_exposure 0022 adds two nullable columns that keep the old key until finalised)*
+- **117.102 Threat intelligence text cannot spoof what is displayed with bidirectional or invisible characters** *(shipped v3.17.NEXT — threat_exposure.intel.sanitize strips bidirectional controls (U+061C, U+200E/F, U+202A–U+202E, U+2066–U+2069) and zero-width / invisible format characters, also when they arrive as character references, and rejects them in URLs; zero-width joiners are kept between non-ASCII letters (Persian, Indic, emoji); Arabic, Hebrew and CJK text unchanged; the source holds escapes only)*
 
 **Sizing:** **XL**.
 

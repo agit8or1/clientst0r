@@ -121,6 +121,11 @@ class InventoryObservation(EvidenceFields, CustomerScoped):
     source_record_id = models.CharField(max_length=200, blank=True)
     fingerprint = models.CharField(max_length=64, blank=True,
                                    help_text='Writer key of this fact inside the source record (idempotent upsert).')
+    # Audit 2026-12-15: the SHA-1 fingerprint this row carried before it was re-keyed to SHA-256 (rollback path;
+    # cleared by `threat_intel_inventory_rekey --finalise`). Nullable without a default: on SQLite the column is
+    # added with ALTER TABLE ADD COLUMN, without copying the table.
+    legacy_fingerprint = models.CharField(max_length=64, null=True, blank=True, editable=False,
+                                          help_text='Earlier SHA-1 fingerprint, kept until the re-keying is final.')
     verification = models.CharField(max_length=20, choices=VERIFICATION_STATES, default='unverified')
     verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name='+')

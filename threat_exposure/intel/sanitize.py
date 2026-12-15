@@ -57,7 +57,27 @@ _BLOCKISH = frozenset({'p', 'div', 'br', 'li', 'tr', 'td', 'th', 'h1', 'h2', 'h3
 TRACKING_PARAMS = re.compile(
     r'^(utm_[a-z0-9_]*|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|_hsenc|_hsmi|mkt_tok|yclid|'
     r'igshid|oly_anon_id|oly_enc_id|vero_id|rb_clickid|s_cid|ncid|cmpid|__s)$', re.I)
-_CONTROL_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏‪-‮⁠-⁤﻿]')
+# Characters stripped from untrusted text (119.8; audit 2026-12-15 item 3). Written as \u escapes so the
+# source itself never holds an invisible character. None of them is needed to read Arabic, Hebrew, CJK or any
+# other script: the Unicode bidirectional algorithm lays out right-to-left text without explicit controls.
+#   C0 controls (except tab, newline, carriage return) and DEL
+#   bidirectional controls: U+061C ARABIC LETTER MARK, U+200E/U+200F LRM/RLM, U+202A-U+202E embeddings and
+#     overrides (LRE, RLE, PDF, LRO, RLO), U+2066-U+2069 isolates (LRI, RLI, FSI, PDI) -- they can reorder
+#     what is displayed ("Trojan Source"), e.g. make a CVE id, version or URL read differently than stored
+#   zero-width and invisible format characters: U+00AD soft hyphen, U+180E Mongolian vowel separator, U+200B
+#     zero width space, U+2060-U+2064 word joiner and invisible operators, U+206A-U+206F deprecated format
+#     characters, U+FEFF zero width no-break space / BOM, U+FFF9-U+FFFB interlinear annotation -- they hide
+#     inside identifiers ("CVE-2024-\u200b1234" no longer matches) and make two different strings look equal
+BIDI_CONTROLS = '\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069'
+INVISIBLE_FORMAT = '\u00ad\u180e\u200b\u2060-\u2064\u206a-\u206f\ufeff\ufff9-\ufffb'
+_CONTROL_RE = re.compile('[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f' + BIDI_CONTROLS + INVISIBLE_FORMAT + ']')
+# U+200C ZERO WIDTH NON-JOINER and U+200D ZERO WIDTH JOINER are part of correct spelling in Persian, Urdu and
+# Indic scripts and of emoji sequences, so they are kept between two non-ASCII characters. Next to ASCII (Latin
+# identifiers, CVE ids, versions, host names) or at either end they only hide inside text, and are removed.
+_JOINERS = '\u200c\u200d'
+_JOINER_RE = re.compile('(?<![^\\x00-\\x7f])[' + _JOINERS + ']+|[' + _JOINERS + ']+(?![^\\x00-\\x7f])')
+# A URL never needs any of them.
+_URL_REJECT_RE = re.compile('[\\x00-\\x1f\\x7f' + BIDI_CONTROLS + INVISIBLE_FORMAT + _JOINERS + ']')
 _WS_RE = re.compile(r'\s+')
 
 
@@ -68,7 +88,17 @@ def _prepare(value) -> str:
         value = value.decode('utf-8', 'replace')
     if not isinstance(value, str):
         value = str(value)
-    return _CONTROL_RE.sub('', value[:MAX_INPUT])
+    return strip_invisible(value[:MAX_INPUT])
+
+
+def strip_invisible(text: str) -> str:
+    """`text` without control, bidirectional-control and invisible format
+    characters; zero-width (non-)joiners are kept only between two non-ASCII
+    characters (see _JOINER_RE). Every other character, including Arabic,
+    Hebrew and CJK text, is left as it is."""
+    if not text:
+        return ''
+    return _JOINER_RE.sub('', _CONTROL_RE.sub('', text))
 
 
 class _Rebuilder(HTMLParser):
@@ -155,6 +185,8 @@ class _Rebuilder(HTMLParser):
     def handle_data(self, data):
         if self.drop_depth:
             return
+        # Character references are decoded by now (&#x202e; is U+202E): strip again.
+        data = strip_invisible(data)
         self.out.append(html.escape(data, quote=False) if self.keep else data)
 
     def handle_comment(self, data):
@@ -210,7 +242,7 @@ def to_text(value, limit: int = 500) -> str:
     if '<' in plain and re.search(r'<\s*/?\s*[a-z!]', plain, re.I):
         plain = _rebuild(plain, keep_markup=False)
     plain = plain.replace('<', ' ').replace('>', ' ')
-    plain = _WS_RE.sub(' ', _CONTROL_RE.sub('', plain)).strip()
+    plain = _WS_RE.sub(' ', strip_invisible(plain)).strip()
     return truncate(plain, limit)
 
 
@@ -221,7 +253,7 @@ def truncate(text: str, limit: int) -> str:
     space = cut.rfind(' ')
     if space > limit * 0.6:
         cut = cut[:space]
-    return cut.rstrip(' ,;:-') + '…'
+    return cut.rstrip(' ,;:-') + '\u2026'
 
 
 def safe_url(value) -> str:
@@ -231,7 +263,7 @@ def safe_url(value) -> str:
     if not isinstance(value, str):
         return ''
     url = html.unescape(value.strip())
-    if not url or len(url) > 2000 or _CONTROL_RE.search(url) or re.search(r'\s', url) or '\\' in url:
+    if not url or len(url) > 2000 or _URL_REJECT_RE.search(url) or re.search(r'\s', url) or '\\' in url:
         return ''
     try:
         parts = urlsplit(url)
