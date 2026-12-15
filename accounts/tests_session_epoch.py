@@ -373,9 +373,10 @@ class EpochMechanicsTests(TestCase):
         _get(c)
         with CaptureQueriesContext(connection) as ctx:
             _get(c)
-        profile_selects = [q for q in ctx.captured_queries
-                           if 'FROM "accounts_userprofile"' in q['sql']
-                           and 'WHERE "accounts_userprofile"."user_id" =' in q['sql']]
+        sqls = [q['sql'].replace('`', '"') for q in ctx.captured_queries]  # MariaDB quotes with backticks
+        profile_selects = [q for q in sqls
+                           if 'FROM "accounts_userprofile"' in q
+                           and 'WHERE "accounts_userprofile"."user_id" =' in q]
         self.assertLessEqual(len(profile_selects), 1)
 
     def test_profile_missing_is_harmless(self):

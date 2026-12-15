@@ -29,6 +29,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import catalog
+from core.deletion import CASCADE_CHECKED
 
 
 class AccessPreset(models.Model):
@@ -127,9 +128,9 @@ class AccessAssignmentQuerySet(models.QuerySet):
 
 class AccessAssignment(models.Model):
     preset = models.ForeignKey(AccessPreset, on_delete=models.PROTECT, related_name='assignments')
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True,
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=CASCADE_CHECKED, null=True, blank=True,
                              related_name='tech_access_assignments')
-    group = models.ForeignKey(TechnicianGroup, on_delete=models.CASCADE, null=True, blank=True,
+    group = models.ForeignKey(TechnicianGroup, on_delete=CASCADE_CHECKED, null=True, blank=True,
                               related_name='assignments')
     organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
                                      related_name='tech_access_assignments')

@@ -9,6 +9,7 @@ deletes its keys with its records (the data they protect is gone too).
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from core.deletion import CASCADE_CHECKED
 
 
 KEY_STATUS_CHOICES = [
@@ -21,9 +22,9 @@ KEY_STATUS_CHOICES = [
 class VaultCustomerKey(models.Model):
     """A key-encryption key for one customer (``organization``) or, for the
     Personal vault, one user (``owner_user``). Exactly one of the two is set."""
-    organization = models.ForeignKey('core.Organization', null=True, blank=True, on_delete=models.CASCADE,
+    organization = models.ForeignKey('core.Organization', null=True, blank=True, on_delete=CASCADE_CHECKED,
                                      related_name='vault_customer_keys')
-    owner_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE,
+    owner_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=CASCADE_CHECKED,
                                    related_name='vault_personal_keys')
     version = models.PositiveIntegerField()
     root_kid = models.CharField(max_length=16, help_text='Root key id this KEK is wrapped under.')

@@ -357,4 +357,9 @@ print(json.dumps({'file': s.LOGGING['handlers']['file'], 'vault': s.LOGGING['han
         self.assertEqual(h['file']['filename'], os.path.join(tmp, 'django.log'))
 
     def test_this_process_is_not_writing_to_the_deployment_log(self):
-        self.assertEqual(django_settings.LOGGING['handlers']['file'].get('class'), 'logging.NullHandler')
+        handler = django_settings.LOGGING['handlers']['file']
+        explicit = os.getenv('ITDOCS_LOG_DIR')
+        if explicit:  # CI jobs set a log directory of their own: kept, and only there
+            self.assertTrue(handler['filename'].startswith(os.path.join(explicit, '')), handler)
+        else:
+            self.assertEqual(handler.get('class'), 'logging.NullHandler')

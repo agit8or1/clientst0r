@@ -10,7 +10,8 @@ These tests run on real transactions (TransactionTestCase), so the engine's
 own atomic blocks commit and on_commit side effects run as in production.
 
   * A lock reported on a write during the Rem0te poll is injected through
-    Django's own error wrapper, exactly as SQLite's SQLITE_BUSY surfaces.
+    Django's own error wrapper, exactly as SQLite's SQLITE_BUSY (or a
+    MariaDB deadlock) surfaces.
   * Concurrent refreshes run in threads against the shared test database.
     SW_CONCURRENCY_ROUNDS (default 3) repeats the concurrent round.
 """
@@ -45,21 +46,40 @@ def _shared_cache_db():
     return connection.vendor == 'sqlite' and (':memory:' in name or 'mode=memory' in name)
 
 
+# What the backend's driver raises for a held lock and for an unrelated
+# failure: SQLite answers SQLITE_BUSY as "database is locked"; MariaDB/MySQL
+# answer a deadlock (1213) or a lock wait timeout (1205), and e.g. 2013 for a
+# lost connection.
+LOCK = 'lock'
+OTHER = 'other'
+
+
+def _driver_error(conn, kind):
+    if conn.vendor == 'mysql':
+        if kind == LOCK:
+            return conn.Database.OperationalError(1213, 'Deadlock found when trying to get lock; '
+                                                        'try restarting transaction')
+        return conn.Database.OperationalError(2013, 'Lost connection to server during query')
+    return sqlite3.OperationalError('database is locked' if kind == LOCK else 'disk I/O error')
+
+
 class _InjectLock:
     """An execute wrapper that makes the first `times` statements matching
-    `match` fail the way SQLite reports a held write lock. It raises inside
-    connection.wrap_database_errors, so Django converts it and marks an open
-    transaction as needing rollback, as it does for a real SQLITE_BUSY."""
+    `match` fail the way the database driver reports a held write lock. It
+    raises the driver's own exception inside connection.wrap_database_errors,
+    so Django converts it and marks an open transaction as needing rollback,
+    as it does for a real SQLITE_BUSY or MariaDB deadlock."""
 
-    def __init__(self, match, times=1, message='database is locked'):
-        self.match, self.left, self.message, self.hits = match, times, message, 0
+    def __init__(self, match, times=1, kind=LOCK):
+        self.match, self.left, self.kind, self.hits = match, times, kind, 0
 
     def __call__(self, execute, sql, params, many, context):
         if self.left > 0 and self.match(sql):
             self.left -= 1
             self.hits += 1
-            with context['connection'].wrap_database_errors:
-                raise sqlite3.OperationalError(self.message)
+            conn = context['connection']
+            with conn.wrap_database_errors:
+                raise _driver_error(conn, self.kind)
         return execute(sql, params, many, context)
 
 
@@ -154,7 +174,7 @@ class RefreshTransactionTests(TransactionTestCase):
 
     def test_other_database_errors_are_not_retried(self):
         self.succeed_remotely()
-        inject = _InjectLock(_writes(WorkflowRun._meta.db_table), times=1000, message='disk I/O error')
+        inject = _InjectLock(_writes(WorkflowRun._meta.db_table), times=1000, kind=OTHER)
         with connection.execute_wrapper(inject), mock.patch.object(engine.time, 'sleep') as slept:
             with self.assertRaises(OperationalError):
                 engine.refresh(self.run, force=True)

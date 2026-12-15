@@ -561,7 +561,8 @@ class PageFrameReadsTests(PageBudgetBase):
                      reverse('core:palette_home')):
             self.client.get(path)
             with self.subTest(path=path):
-                reads = [q for q in self.sql(path) if 'FROM "system_settings"' in q]
+                # MariaDB/MySQL quote names with backticks.
+                reads = [q for q in self.sql(path) if 'FROM "system_settings"' in q.replace('`', '"')]
                 self.assertEqual(len(reads), 1, reads)
 
     def test_user_lists_are_built_once_per_request(self):

@@ -8,7 +8,6 @@ their own connections on a file SQLite database with the production options
 (WAL, IMMEDIATE transactions, busy timeout).
 """
 import importlib
-import os
 import shutil
 import tempfile
 import threading
@@ -23,6 +22,7 @@ from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from core import testing_scratch_db as scratch_db
 from accounts.models import CredentialRotationTask, Membership, Role, RoleTemplate
 from audit.models import AuditLog
 from core.models import Organization, Tag
@@ -502,18 +502,10 @@ class ConcurrentConsumptionTests(SimpleTestCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.tmp = tempfile.mkdtemp(prefix='vault-wp08-')
-        options = dict(connections.databases['default'].get('OPTIONS') or {})
-        options.setdefault('timeout', 20)
-        options['transaction_mode'] = 'IMMEDIATE'
-        options['init_command'] = 'PRAGMA journal_mode=WAL;PRAGMA busy_timeout=20000'
-        cfg = dict(connections.databases['default'], NAME=os.path.join(cls.tmp, 'claims.sqlite3'),
-                   OPTIONS=options, TEST={}, CONN_MAX_AGE=0, ATOMIC_REQUESTS=False)
-        connections.databases[ALIAS] = cfg
         cls.databases = frozenset({ALIAS})
         try:
-            with connections[ALIAS].schema_editor() as editor:
-                for model in FILE_MODELS:
-                    editor.create_model(model)
+            # File SQLite with the production options, or a scratch MariaDB database.
+            scratch_db.add(ALIAS, cls.tmp, 'claims', FILE_MODELS)
             User.objects.db_manager(ALIAS).bulk_create([User(username='wp08-file-user', password='!')])
             cls.user = User.objects.db_manager(ALIAS).get(username='wp08-file-user')
             Organization.objects.db_manager(ALIAS).bulk_create([Organization(name='WP08 file', slug='wp08-file')])
@@ -528,15 +520,7 @@ class ConcurrentConsumptionTests(SimpleTestCase):
 
     @classmethod
     def tearDownClass(cls):
-        try:
-            connections[ALIAS].close()
-        except Exception:
-            pass
-        connections.databases.pop(ALIAS, None)
-        try:
-            delattr(connections._connections, ALIAS)
-        except AttributeError:
-            pass
+        scratch_db.remove(ALIAS)
         shutil.rmtree(cls.tmp, ignore_errors=True)
         super().tearDownClass()
 

@@ -11,6 +11,7 @@ from core.models import Organization, BaseModel
 from core.utils import OrganizationManager
 from core.customer_deletion import finalized_financial_records
 from vault.secret_fields import EncryptedTextField, SealedTextField, hash_token
+from core.deletion import CASCADE_CHECKED
 
 
 OWNER_HELP = ("Empty: platform-owned (the MSP's own connection; its data is assigned to "
@@ -1108,11 +1109,11 @@ class LinkedCloudDocument(models.Model):
     web_url = models.URLField(max_length=2000, blank=True)
     etag = models.CharField(max_length=300, blank=True)
     size = models.BigIntegerField(null=True, blank=True)
-    document = models.ForeignKey('docs.Document', on_delete=models.CASCADE, null=True,
+    document = models.ForeignKey('docs.Document', on_delete=CASCADE_CHECKED, null=True,
                                  blank=True, related_name='linked_cloud_documents')
-    ticket = models.ForeignKey('psa.Ticket', on_delete=models.CASCADE, null=True, blank=True,
+    ticket = models.ForeignKey('psa.Ticket', on_delete=CASCADE_CHECKED, null=True, blank=True,
                                related_name='linked_cloud_documents')
-    asset = models.ForeignKey('assets.Asset', on_delete=models.CASCADE, null=True, blank=True,
+    asset = models.ForeignKey('assets.Asset', on_delete=CASCADE_CHECKED, null=True, blank=True,
                               related_name='linked_cloud_documents')
     linked_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
                                   related_name='+')

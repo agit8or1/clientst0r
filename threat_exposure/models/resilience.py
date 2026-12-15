@@ -27,6 +27,7 @@ from django.utils import timezone
 
 from .. import vocab
 from .base import CustomerScoped, Provenanced
+from core.deletion import CASCADE_CHECKED
 
 TRI_STATE_HELP = 'Empty means unknown.'
 
@@ -53,8 +54,8 @@ class BackupSystemRecord(CustomerScoped, Provenanced):
     by hand. Monitoring data (backup_monitoring jobs and restore tests) is
     never copied here: the page shows it beside these fields with its source
     and age, and a successful backup job is never read as a restore test."""
-    asset = models.ForeignKey('assets.Asset', on_delete=models.CASCADE, null=True, blank=True, related_name='+')
-    application = models.ForeignKey('assets.Service', on_delete=models.CASCADE, null=True, blank=True,
+    asset = models.ForeignKey('assets.Asset', on_delete=CASCADE_CHECKED, null=True, blank=True, related_name='+')
+    application = models.ForeignKey('assets.Service', on_delete=CASCADE_CHECKED, null=True, blank=True,
                                     related_name='+', help_text='A critical application (service).')
     name = models.CharField(max_length=200, blank=True, help_text='Only for a system not in the asset register.')
     criticality = models.CharField(max_length=20, choices=vocab.CRITICALITY_CHOICES, blank=True,

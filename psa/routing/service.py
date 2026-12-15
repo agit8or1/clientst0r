@@ -149,8 +149,9 @@ def _hold_reason(ticket, trigger, msp):
 
 
 # SQLite (the default database) refuses a write while another connection
-# holds the write lock; a routing pass rolls back completely, so it can
-# simply be run again.
+# holds the write lock, MariaDB/MySQL answer a deadlock or lock wait timeout
+# (core.db_session.is_lock_contention); a routing pass rolls back completely,
+# so it can simply be run again.
 LOCK_RETRIES = 5
 
 
@@ -162,11 +163,12 @@ def route(ticket_id, trigger, key, *, now=None):
     transaction is open (it then has to roll back as a whole)."""
     import time
     from django.db import OperationalError, connection
+    from core.db_session import is_lock_contention
     for attempt in range(LOCK_RETRIES):
         try:
             return _route_once(ticket_id, trigger, key, now=now)
         except OperationalError as exc:
-            if ('locked' not in str(exc) or connection.in_atomic_block
+            if (not is_lock_contention(exc) or connection.in_atomic_block
                     or attempt == LOCK_RETRIES - 1):
                 raise
             time.sleep(0.05 * (attempt + 1))

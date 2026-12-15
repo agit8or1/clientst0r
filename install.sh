@@ -816,6 +816,16 @@ if [ $? -eq 0 ]; then
     print_info "  Database: clientst0r"
     print_info "  User: clientst0r"
     print_info "  Password: (stored in .env file)"
+    # Time zone tables: without them MariaDB returns NULL for every date
+    # converted to the install's time zone (reports by day or month).
+    if [ "$(sudo mysql -N -e 'SELECT COUNT(*) FROM mysql.time_zone_name' 2>/dev/null)" = "0" ] && [ -d /usr/share/zoneinfo ]; then
+        TZ_TOOL=$(command -v mariadb-tzinfo-to-sql || command -v mysql_tzinfo_to_sql || true)
+        if [ -n "$TZ_TOOL" ] && "$TZ_TOOL" /usr/share/zoneinfo 2>/dev/null | sudo mysql mysql; then
+            print_status "Time zone tables loaded"
+        else
+            print_warning "Could not load the MariaDB time zone tables; run: mariadb-tzinfo-to-sql /usr/share/zoneinfo | sudo mysql mysql"
+        fi
+    fi
 else
     print_error "Database creation failed. You may need to create it manually."
     echo ""

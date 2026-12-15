@@ -34,13 +34,15 @@ migration = importlib.import_module('accounts.migrations.0036_encrypt_otp_secret
 
 def _raw(table, col, pk):
     with connection.cursor() as cur:
-        cur.execute(f'SELECT {col} FROM {table} WHERE id = %s', [pk])
+        q = connection.ops.quote_name  # `key` is a reserved word on MySQL/MariaDB
+        cur.execute(f'SELECT {q(col)} FROM {q(table)} WHERE id = %s', [pk])
         return cur.fetchone()[0]
 
 
 def _set_raw(table, col, pk, value):
     with connection.cursor() as cur:
-        cur.execute(f'UPDATE {table} SET {col} = %s WHERE id = %s', [value, pk])
+        q = connection.ops.quote_name
+        cur.execute(f'UPDATE {q(table)} SET {q(col)} = %s WHERE id = %s', [value, pk])
 
 
 def _run_migration():

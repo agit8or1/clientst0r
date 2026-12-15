@@ -209,9 +209,9 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `scripts/connect_interop/run.py:154` | owner-only private directory |
 | bandit | B404 | `vault/restore_check.py:42` | runs this application's own manage.py with a fixed argument list |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:80` | owner-only private directory |
-| bandit | B603 | `vault/restore_check.py:198` | fixed argv: this interpreter and this application's manage.py |
-| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:233` | owner-only private directory |
-| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:248` | owner-only file |
+| bandit | B603 | `vault/restore_check.py:214` | fixed argv: this interpreter and this application's manage.py |
+| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:249` | owner-only private directory |
+| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:264` | owner-only file |
 | ruff | S608 | `vault/tests_hostproof.py:277` | table names from introspection, quoted; test only |
 | ruff | S603 | `vault/tests_hostproof.py:806` | fixed argv, test only |
 

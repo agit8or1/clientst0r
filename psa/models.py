@@ -16,6 +16,7 @@ from django.conf import settings as django_settings
 from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 from vault.secret_fields import EncryptedTextField, SealedTextField
+from core.deletion import CASCADE_CHECKED
 
 
 # ---------------------------------------------------------------------------
@@ -656,9 +657,9 @@ class RequesterDefaultSite(models.Model):
                                      related_name='psa_requester_sites')
     location = models.ForeignKey('locations.Location', on_delete=models.CASCADE,
                                  related_name='psa_requester_defaults')
-    contact = models.ForeignKey('assets.Contact', on_delete=models.CASCADE, null=True, blank=True,
+    contact = models.ForeignKey('assets.Contact', on_delete=CASCADE_CHECKED, null=True, blank=True,
                                 related_name='psa_default_sites')
-    user = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+    user = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=CASCADE_CHECKED,
                              null=True, blank=True, related_name='psa_default_sites')
     updated_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
                                    null=True, blank=True, related_name='+')

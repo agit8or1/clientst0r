@@ -136,7 +136,19 @@ class _RestoreBase(_RootKeyMixin):
             self.assertNotIn(s, text)
 
 
-class RestoreIntoCleanDatabaseTests(_RestoreBase, TransactionTestCase):
+class _SQLiteRestoreOnly:
+    """The restore check restores SQLite backups into a temporary SQLite database. A MariaDB/MySQL
+    dump needs a scratch database server, which the restore check does not set up yet (roadmap
+    151.18: it reports such a dump as not verifiable); these tests
+    restore and read back, so they run where the backup is a SQLite database."""
+
+    def setUp(self):
+        if connection.vendor != 'sqlite':
+            self.skipTest('restoring a MariaDB/MySQL dump needs a scratch server (151.18, not built yet)')
+        super().setUp()
+
+
+class RestoreIntoCleanDatabaseTests(_SQLiteRestoreOnly, _RestoreBase, TransactionTestCase):
 
     def test_every_format_and_customer_key_reads_back_with_the_same_values(self):
         self.synthetic_data()
@@ -201,7 +213,7 @@ class RestoreIntoCleanDatabaseTests(_RestoreBase, TransactionTestCase):
         self.assertEqual(report['check']['digest'], source['digest'])
 
 
-class RecoveryAfterMigrationAndRotationTests(_RestoreBase, TransactionTestCase):
+class RecoveryAfterMigrationAndRotationTests(_SQLiteRestoreOnly, _RestoreBase, TransactionTestCase):
 
     def test_restore_after_an_interrupted_migration(self):
         self.legacy = [self.new_entry(title=f'L{i}', password=f'{PW}-{i}') for i in range(4)]

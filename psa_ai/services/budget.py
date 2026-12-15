@@ -21,8 +21,8 @@ Amounts are in 1/100 cent; the policy ceilings are in cents.
 from __future__ import annotations
 
 from django.db import IntegrityError, transaction
-from django.db.models import F
-from django.db.models.functions import Greatest
+from django.db.models import Case, F, PositiveBigIntegerField, Value, When
+from django.db.models.lookups import LessThanOrEqual
 from django.utils import timezone
 
 
@@ -110,31 +110,46 @@ def installation_refusal(need: int = 0):
     return ''
 
 
+# The counters are unsigned (PositiveBigIntegerField). MariaDB/MySQL raise
+# "BIGINT UNSIGNED value is out of range" for any expression whose
+# intermediate result goes below zero (`-50 - spent`, `reserved - 80`), so
+# nothing here subtracts from a column: the limit is compared against the
+# column sum, and a reservation is given back with a CASE that never takes
+# the subtraction branch when it would go negative.
+def _fits(limit: int):
+    """reserved + spent <= limit (limit computed in Python, may be negative)."""
+    return LessThanOrEqual(F('reserved') + F('spent'), Value(limit))
+
+
+def _less_reserved(amount: int):
+    """max(reserved - amount, 0) without an unsigned underflow."""
+    return Case(When(reserved__gt=amount, then=F('reserved') - Value(amount)), default=Value(0),
+                output_field=PositiveBigIntegerField())
+
+
 def reserve(organization, amount: int, ceiling: int) -> bool:
     """True if `amount` was reserved under the daily `ceiling`, the
     customer's monthly ceiling and the installation-wide monthly cap (all
     1/100 cent)."""
     if amount < 0 or ceiling <= 0:
         return False
-    rows = _day_row(organization).filter(
-        reserved__lte=ceiling - amount - F('spent'),
-    ).update(reserved=F('reserved') + amount)
+    rows = _day_row(organization).filter(_fits(ceiling - amount)).update(reserved=F('reserved') + amount)
     if rows != 1:
         return False
     month = _month_row(organization)
     monthly = monthly_ceiling(organization)
     if monthly is not None:
-        month = month.filter(reserved__lte=monthly - amount - F('spent'))
+        month = month.filter(_fits(monthly - amount))
     if month.update(reserved=F('reserved') + amount) != 1:
-        _day_row(organization).update(reserved=Greatest(F('reserved') - amount, 0))
+        _day_row(organization).update(reserved=_less_reserved(amount))
         return False
     install = _install_row()
     cap = installation_ceiling()
     if cap is not None:
-        install = install.filter(reserved__lte=cap - amount - F('spent'))
+        install = install.filter(_fits(cap - amount))
     if install.update(reserved=F('reserved') + amount) != 1:
         for rows in (_day_row(organization), _month_row(organization)):
-            rows.update(reserved=Greatest(F('reserved') - amount, 0))
+            rows.update(reserved=_less_reserved(amount))
         return False
     return True
 
@@ -144,13 +159,13 @@ def settle(organization, reserved: int, actual: int):
     was reserved: the reservation is the worst case by construction."""
     actual = min(actual, reserved)
     for rows in (_day_row(organization), _month_row(organization), _install_row()):
-        rows.update(reserved=Greatest(F('reserved') - reserved, 0), spent=F('spent') + actual)
+        rows.update(reserved=_less_reserved(reserved), spent=F('spent') + actual)
 
 
 def release(organization, reserved: int):
     if reserved:
         for rows in (_day_row(organization), _month_row(organization), _install_row()):
-            rows.update(reserved=Greatest(F('reserved') - reserved, 0))
+            rows.update(reserved=_less_reserved(reserved))
 
 
 def month_remaining(organization):

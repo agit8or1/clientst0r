@@ -42,6 +42,7 @@ from django.db.models import Q
 from ..scoring import constants as C
 from ..vocab import INTEL_WITHDRAWN
 from .base import CustomerScoped
+from core.deletion import CASCADE_CHECKED
 
 INTEL_STATUS_CHOICES = (
     (C.INTEL_CONFIRMED_AFFECTED, 'Confirmed affected'),
@@ -453,9 +454,9 @@ class ThreatTriage(CustomerScoped):
                                      related_name='+', help_text='Empty = every customer (install-wide action).')
     threat = models.ForeignKey(Threat, on_delete=models.CASCADE, related_name='triage')
     action = models.CharField(max_length=14, choices=TRIAGE_ACTIONS)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True,
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=CASCADE_CHECKED, null=True, blank=True,
                              related_name='+')
-    team = models.ForeignKey('tech_access.TechnicianGroup', on_delete=models.CASCADE, null=True, blank=True,
+    team = models.ForeignKey('tech_access.TechnicianGroup', on_delete=CASCADE_CHECKED, null=True, blank=True,
                              related_name='+')
     assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name='+')
