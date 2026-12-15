@@ -78,7 +78,9 @@ class EstimateTests(SimpleTestCase):
         _fake_snapshot(self.root, 'snapshot-20261110-000000-v3.17.660', db_bytes=100e6,
                        media_bytes=200e6, db_s=10, media_s=40, verify_s=60)
         est = snapshot.estimate(200e6, 400e6)   # twice as big
-        self.assertEqual((est['database'], est['media'], est['verify']), (20, 80, 120))
+        # 51.157: the uploads are archived while the database is copied, so the
+        # media part is what is left of its 80 s after the database's 20 s.
+        self.assertEqual((est['database'], est['media'], est['verify']), (20, 60, 120))
         self.assertIn('previous backup (v3.17.660, took 1 min 50 s)', est['basis'])
 
     def test_previous_without_timings_is_skipped(self):

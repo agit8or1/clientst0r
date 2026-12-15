@@ -200,6 +200,17 @@ These are different:
    revision* (not from main): check out the sha, install the requirements,
    re-check the backup, migrate, collect static files, update the root
    helper's system config, then reload the service.
+   - Steps that cannot get in each other's way run side by side: the
+     migration diagnosis alongside the backup re-check (both only read), and
+     collecting static files alongside the migration (files only, never the
+     database). Both sides must succeed before anything is reloaded; a
+     failure of either fails the update exactly as before. Migrations always
+     run one after the other, and nothing else writes to the database while
+     they run.
+   - The optional steps afterwards (diagram previews, workflow diagrams, PSA
+     reference data and sample workflows, the default dashboard, the GeoIP
+     country database) run in one process, `manage.py post_update_steps`, in
+     the same order; a step that fails is logged and the next one still runs.
    - If dependencies fail to install, the old code is put back. The database
      was not touched.
    - If the migration fails, the script prints the
@@ -388,7 +399,7 @@ The directory is mode 700 and every file in it is mode 600:
 | File | Contents |
 |---|---|
 | `database.sqlite3` / `database.sql` | SQLite online copy (backup API, one self-contained file), or `mysqldump --single-transaction` |
-| `media.tar` | every uploaded file (attachments, pictures, documents) |
+| `media.tar` | every uploaded file (attachments, pictures, documents); written while the database is copied, by GNU tar when it is installed |
 | `keys.env` | `SECRET_KEY`, `APP_MASTER_KEY` (and previous keys), `API_KEY_SECRET`, `DB_*` |
 | `env.file` | a copy of `.env` (native installs) |
 | `manifest.json` | code revision, versions, row counts, applied migrations, checksums, key fingerprints |
@@ -613,6 +624,9 @@ then does the following:
   `db.sqlite3.before-restore-<time>`.
 - Restores the uploaded files. The current ones are moved to
   `media.before-restore-<time>`.
+- When it put the code back, collects that revision's static files again
+  (an update collects the new release's static files while it migrates, so
+  a failed migration leaves them behind).
 - Runs `migrate --check`, and tells you to restart the service.
 
 Stop the web service and the scheduler while restoring. On a native install,
