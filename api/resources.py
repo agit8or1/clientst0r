@@ -42,6 +42,8 @@ RESOURCES = (
     ('leads', 'Sales leads', 'Inbound lead capture'),
     ('billing', 'Billing and invoices', 'Invoices, quotes and billing records'),
     ('vault', 'Password vault', 'Stored credentials; off unless ticked'),
+    ('threat_intel', 'Threat intelligence ingestion',
+     'Push inventory observations, advisories, news and threat records (119.22)'),
 )
 RESOURCE_VALUES = tuple(r[0] for r in RESOURCES)
 RESOURCE_LABELS = {r[0]: r[1] for r in RESOURCES}

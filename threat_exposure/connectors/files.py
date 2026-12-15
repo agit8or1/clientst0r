@@ -31,12 +31,15 @@ with the import staging key (`imports.staging_storage`, AES-GCM, 0600) under
 unreferenced staged file after its grace period, and a commit removes it at
 once.
 
+Scanner reports (119.23): a ``.nessus`` file is read as XML; with the
+``scanner_format`` option (``nessus`` / ``greenbone``) an XML report is read by
+`connectors.scanners` into one flat record per finding.
+
 Commit (`commit_inventory`): facts are grouped per customer and handed to the
 119.5 inventory writer (`threat_exposure.inventory.writer.apply`), the single
 writer of `InventoryObservation` rows, under the writer key
-`import.<source key>`. The writer is reached only through `_inventory_writer`
-(an adapter: the writer lands with 119.5; until then a commit reports that
-the inventory is not available and writes nothing).
+`import.<source key>`. Advisory, news, threat and scanner imports are
+committed through the adapter SDK (`connectors.sdk`).
 """
 from __future__ import annotations
 
@@ -80,6 +83,10 @@ class ParsedFile:
 def file_format(filename):
     name = os.path.basename(filename or '').lower()
     parts = name.split('.')
+    if len(parts) >= 2 and parts[-1] == 'nessus':     # 119.23: a Nessus v2 file is XML
+        if any(p in DANGEROUS_PARTS for p in parts[1:-1]):
+            raise FileRefused('This file name contains an executable or macro extension.')
+        return 'xml'
     if len(parts) < 2 or parts[-1] not in EXTENSIONS:
         if parts[-1] in ('xlsm', 'xls'):
             raise FileRefused('Only .xlsx workbooks without macros are accepted. Save the sheet as "Excel '
@@ -326,8 +333,14 @@ def read_upload(filename, data: bytes, options=None, declared_type=''):
     options = options or {}
     fmt = check_upload(filename, data, declared_type)
     warnings = []
+    scanner = str(options.get('scanner_format') or '')
     if fmt in ('csv', 'xlsx'):
         headers, rows = _read_tabular(fmt, data)
+    elif fmt == 'xml' and scanner:      # 119.23: Nessus / Greenbone reports (connectors.scanners)
+        from . import scanners
+        if scanner not in scanners.PARSERS:
+            raise FileRefused('Unknown scanner report format.')
+        headers, rows = scanners.read(scanner, data)
     elif fmt == 'json':
         headers, rows = _read_json(data, str(options.get('records_path') or '')[:200])
     else:
@@ -372,8 +385,9 @@ class InventoryUnavailable(RuntimeError):
 
 
 def _inventory_writer():
-    """Adapter over `threat_exposure.inventory.writer` (119.5): the module
-    with `apply(org_id, adapter_key, items, ...)`, `Item` and `fingerprint`."""
+    """`threat_exposure.inventory.writer` (119.5): the module with
+    `apply(org_id, adapter_key, items, ...)`, `Item` and `fingerprint`
+    (InventoryUnavailable only on a build where the package cannot load)."""
     try:
         from ..inventory import writer
     except ImportError as exc:

@@ -4,7 +4,7 @@
 {% block content %}
 {% include "threat_exposure/connectors/_nav.html" with crumb="Map columns" %}
 {% page_header title="Map columns" icon="fas fa-arrows-left-right" %}
-{% ph_subtitle %}{{ run.file_name }} · {{ rows_total }} record{{ rows_total|pluralize }} · source {{ run.connector.name }}. Choose the column for each Clientst0r field and optional transforms from the fixed list (no formulas or code). Then run the dry run: nothing is written until you confirm the result.{% end_ph_subtitle %}
+{% ph_subtitle %}{{ run.file_name }} · {{ rows_total }} record{{ rows_total|pluralize }} · source {{ run.connector.name }} · {{ target_label }}. Choose the column for each Clientst0r field and optional transforms from the fixed list (no formulas or code). Then run the dry run: nothing is written until you confirm the result.{% end_ph_subtitle %}
 {% endpage_header %}
 {% if errors %}<div class="alert alert-danger small" role="alert"><ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 {% for w in warnings %}<div class="alert alert-warning small" role="status">{{ w }}</div>{% endfor %}
@@ -59,6 +59,7 @@
   </div>
   {% endif %}
 
+{% if per_customer %}
   <div class="card mb-3">
     <div class="card-header small fw-semibold">Customers</div>
     <div class="card-body small">
@@ -82,18 +83,19 @@
     </div>
   </div>
 
+{% endif %}
   <div class="card mb-3">
     <div class="card-body small row g-3">
-      <div class="col-12 col-md-6">
+      {% if per_customer %}<div class="col-12 col-md-6">
         <label class="form-label" for="asset-rule">Documented assets</label>
         <select class="form-select form-select-sm" id="asset-rule" name="asset_rule" aria-describedby="asset-help">{% for k, l in asset_rules %}<option value="{{ k }}"{% if k == asset_rule %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
         <div class="form-text" id="asset-help">A row is linked only when exactly one asset of that customer has the host name or serial number; otherwise it keeps its own name.</div>
-      </div>
-      <div class="col-12 col-md-3">
+      </div>{% endif %}
+      {% if target == 'inventory' %}<div class="col-12 col-md-3">
         <label class="form-label" for="fresh">Fresh for (days)</label>
         <input class="form-control form-control-sm" type="number" min="1" max="365" id="fresh" name="fresh_days" value="{{ fresh_days }}" aria-describedby="fresh-help">
         <div class="form-text" id="fresh-help">After this, imported facts read as stale until the next import.</div>
-      </div>
+      </div>{% endif %}
       <div class="col-12 col-md-3">
         <div class="form-check mt-4"><input class="form-check-input" type="checkbox" id="save-tpl" name="save_template" value="1"><label class="form-check-label" for="save-tpl">Save as a template</label></div>
         <label class="visually-hidden" for="tpl-name">Template name</label>

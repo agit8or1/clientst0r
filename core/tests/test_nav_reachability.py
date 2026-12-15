@@ -41,6 +41,7 @@ ALLOWED_UNLINKED = {
     'threat_exposure:ti_capabilities': 'reached from the intelligence sources page (Capability registry button) (119.4)',
     'threat_exposure:ti_imports': 'reached from the import builder tabs (connectors/_nav.html); the Threat Intelligence section (119.13) links it later (119.20)',
     'threat_exposure:ti_import_templates': 'reached from the import builder tabs (connectors/_nav.html, Mapping templates) (119.20)',
+    'threat_exposure:ti_import_findings': 'reached from the import builder tabs (connectors/_nav.html, Scanner findings) (119.23)',
     'threat_exposure:ti_gaps': 'reached from the all-affected-customers report (Documentation gaps button) and each customer\'s advisories page (119.16)',
     'threat_exposure:ti_verification': 'reached from the all-affected-customers report (Verification queue button) and the workflow tabs (workflows/_nav.html) (119.16)',
     'threat_exposure:ti_alerts': 'reached from the all-affected-customers report (Alerts button), the workflow tabs and the notification bell (119.17)',

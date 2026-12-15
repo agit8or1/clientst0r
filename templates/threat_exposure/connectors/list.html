@@ -4,7 +4,7 @@
 {% block content %}
 {% include "threat_exposure/connectors/_nav.html" with crumb="Sources and history" %}
 {% page_header title="Imports" icon="fas fa-file-import" %}
-{% ph_subtitle %}Bring technology inventory from tools without a native adapter: upload a CSV, XLSX, JSON or XML export, map its columns to Clientst0r fields, check the dry run, then import. Each import of a source replaces that source's facts for the customers in the file; facts it no longer reports are kept as history.{% end_ph_subtitle %}
+{% ph_subtitle %}Bring technology inventory, advisories, security news, threat records and vulnerability scanner findings from tools without a native adapter: upload a CSV, XLSX, JSON or XML export (or a Nessus / Greenbone report), map its columns to Clientst0r fields, check the dry run, then import. Each import of a source replaces that source's facts for the customers in the file; facts it no longer reports are kept as history.{% end_ph_subtitle %}
   <a class="btn btn-primary" href="{% url 'threat_exposure:ti_import_new' %}"><i class="fas fa-upload" aria-hidden="true"></i> New import</a>
 {% endpage_header %}
 <div class="card mb-3">
@@ -16,7 +16,7 @@
       <tbody>
       {% for s in sources %}
       <tr>
-        <th scope="row" class="fw-normal">{{ s.name }}<div class="text-muted">import.{{ s.key }}</div></th>
+        <th scope="row" class="fw-normal">{{ s.name }}<div class="text-muted">{{ s.get_target_display }} · import.{{ s.key }}</div></th>
         <td>{% if s.enabled %}<span class="ui-badge ui-badge--success">Enabled</span>{% else %}<span class="ui-badge ui-badge--neutral">Disabled</span>{% endif %}</td>
         <td>{{ s.last_run_at|date:"Y-m-d H:i"|default:"Never" }}</td>
         <td>{{ s.last_success_at|date:"Y-m-d H:i"|default:"Never" }}</td>

@@ -20,30 +20,27 @@ and its consecutive failures, so its state is shown from stored fields and a
 failing connector never looks current. A failed pull writes nothing, so the
 last good data stays (labelled with its last successful sync).
 
-Delivery (`deliver`): mapped records -> customer -> asset -> inventory facts.
+Delivery (`deliver`): records -> 119.20 field mapping -> adapter SDK.
 
-* Mapping is data. INTERFACE TO 119.20 (PKG-B5, joined by the coordinator):
-  when `connectors.mapping.map_record(mapping, record) -> (values, errors)`
-  exists it maps each record (field paths plus the fixed safe transforms);
-  until then the built-in fallback copies plain JSON paths only
-  (`{"fields": {"product": "app.name", ...}}` or the flat form) and refuses a
-  mapping entry that is not a path. No code is ever evaluated.
-* Customer: a customer connector writes only to its customer. An MSP-wide
-  connector resolves each record's `customer` value through explicit rules
-  (`customer_mapping = {"values": {"<value>": <customer id>}, "match_names":
-  false}`; with `match_names` an exact, case-insensitive customer name or
-  slug); an unresolved record is skipped with a row error, never guessed.
-* Asset: an exact case-insensitive host name / asset name or serial number
-  match inside that customer only; otherwise the host name is kept as the
-  subject label.
-* Inventory: INTERFACE TO 119.5 (PKG-B1, `inventory.writer.apply`, not on
-  this branch's base): `write_inventory` builds `writer.Item`s with adapter
-  key `connector:<pk>` and source `import`. A complete REST pull is a
-  snapshot (facts no longer reported are retired by the writer, never
-  deleted); a webhook delivery or a truncated pull is incremental: the current
-  facts of records it does not mention are carried forward unchanged.
-* Only the `inventory` target is delivered by REST / webhook connectors so
-  far; other targets fail the run with a clear message (planned).
+* Mapping is data: `connectors.mapping.map_record` (fixed JSON paths plus
+  the fixed safe transforms of the import builder; no code is evaluated).
+* The mapped values go through `connectors.sdk.deliver`, the one delivery
+  path of every connector (119.22): the `inventory` target writes through the
+  119.5 writer (`write_inventory`, adapter key `connector:<pk>`; a complete
+  REST pull is a snapshot, a webhook delivery or a truncated pull is
+  incremental: facts of records it does not mention are carried forward);
+  `advisory`, `news` and `threat` targets write to the advisory store
+  (119.9), the news store (119.8) and the non-CVE threat records under the
+  connector's own intelligence source (MSP-wide connectors only).
+* Customer (inventory): a customer connector writes only to its customer. An
+  MSP-wide connector resolves each record's `customer` value through explicit
+  rules (`customer_mapping = {"values": {"<value>": <customer id>},
+  "match_names": false}`; with `match_names` an exact, case-insensitive
+  customer name or slug); an unresolved record is skipped with a row error,
+  never guessed. Asset: an exact host name / asset name or serial number
+  match inside that customer only.
+* Scanner findings are not delivered by REST / webhook connectors (119.23 is
+  a file import).
 
 API
   is_due(connector, now=None) -> bool
@@ -59,7 +56,6 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from datetime import timezone as dt_timezone
 
 from django.db import transaction
 from django.utils import timezone
@@ -71,7 +67,7 @@ MAX_BACKOFF_MINUTES = 24 * 60
 MAX_ROW_ERRORS = 200
 INVENTORY_FIELDS = ('record_id', 'customer', 'hostname', 'serial', 'kind', 'vendor', 'product', 'version',
                     'edition', 'build', 'observed_at')
-SUPPORTED_TARGETS = ('inventory',)
+SUPPORTED_TARGETS = ('inventory', 'advisory', 'news', 'threat')
 DEFAULT_KIND = 'software'
 WEBHOOK_FRESH_DAYS = 7
 
@@ -179,7 +175,7 @@ def run_connector(connector, trigger='scheduler', user=None, dry_run=False, now=
     try:
         if connector.target not in SUPPORTED_TARGETS:
             raise ConnectorError(f'The "{connector.get_target_display()}" target is not delivered by REST '
-                                 f'connectors yet (planned).')
+                                 f'connectors (scanner findings come from scanner export files).')
         rc = RestConnector(connector)
         result = rc.fetch(connector, cp)
     except safe_http.RateLimitedError as exc:
@@ -236,7 +232,10 @@ def run_due(write=None, now=None):
 def run(write, **options):
     """The `ti_connectors` runner (jobs.TI_RUNNERS)."""
     result = run_due(write)
-    msg = f'connectors: {result["ran"]} ran, {result["failed"]} failed, {result["skipped"]} not due'
+    from ..api_ingest import prune
+    pruned = prune()      # 119.22 idempotency records past their retention
+    msg = (f'connectors: {result["ran"]} ran, {result["failed"]} failed, {result["skipped"]} not due'
+           + (f', {pruned} idempotency records removed' if pruned else ''))
     write(msg)
     return msg
 
@@ -248,35 +247,6 @@ def _mapping_for(connector):
     if not mapping:
         raise ConnectorError('The connector has no field mapping.')
     return mapping
-
-
-def _builtin_map(mapping, record):
-    """Fallback until 119.20's mapping engine is joined: plain JSON paths."""
-    from .rest import json_first
-    fields = mapping.get('fields', mapping) if isinstance(mapping, dict) else {}
-    values, errors = {}, []
-    for target, path in fields.items():
-        if not isinstance(path, str):
-            errors.append(f'{target}: transforms need the import builder mapping engine (119.20).')
-            continue
-        try:
-            value = json_first(record, path)
-        except ValueError as exc:
-            errors.append(f'{target}: {exc}')
-            continue
-        if isinstance(value, (dict, list)):
-            errors.append(f'{target}: the path selects an object, not a value.')
-            continue
-        values[target] = '' if value is None else str(value)
-    return values, errors
-
-
-def _mapper():
-    try:
-        from . import mapping as b5   # 119.20 (PKG-B5)
-    except ImportError:
-        return _builtin_map
-    return getattr(b5, 'map_record', None) or _builtin_map
 
 
 # --- customer and asset resolution ------------------------------------------------------------------
@@ -345,96 +315,40 @@ def _row_error(errors, run, n, field, message, value=''):
 
 
 def deliver(connector, records, run, *, full_sync, now=None, dry_run=False):
-    """Map, resolve and write `records`; fills the run's counts."""
+    """Map `records` through the connector's field mapping (119.20 engine,
+    `mapping.map_record`) and deliver them through the adapter SDK
+    (`sdk.deliver`: inventory, advisory, news or threat target); fills the
+    run's counts and row errors."""
     from ..models import ImportRowError
-    from ..models.inventory import OBSERVATION_KINDS
+    from . import sdk
     now = now or timezone.now()
     if connector.target not in SUPPORTED_TARGETS:
         raise ConnectorError(f'The "{connector.get_target_display()}" target is not delivered by REST or '
-                             f'webhook connectors yet (planned).')
-    mapping = _mapping_for(connector)
-    mapper = _mapper()
-    resolve_customer = _customer_resolver(connector)
-    kinds = {k for k, _l in OBSERVATION_KINDS}
-    row_errors = []
-    rows = {}            # org -> list of (n, values)
+                             f'webhook connectors (scanner findings come from scanner export files).')
+    _mapping_for(connector)
+    try:
+        values, failed = sdk.map_records(connector, records)
+        result = sdk.deliver(connector, connector.target, values, run, full_sync=full_sync, now=now,
+                             dry_run=dry_run)
+    except sdk.DeliveryError as exc:
+        raise ConnectorError(str(exc)) from None
     run.rows_total = len(records)
-    seen = set()
-    for n, record in enumerate(records, start=1):
-        try:
-            values, errs = mapper(mapping, record)
-        except Exception as exc:   # a bad record never stops the run
-            values, errs = {}, [f'{type(exc).__name__}: {exc}']
-        if errs:
-            run.rows_failed += 1
-            _row_error(row_errors, run, n, 'mapping', '; '.join(str(e) for e in errs))
-            continue
-        values = {k: str(v).strip() for k, v in (values or {}).items() if k in INVENTORY_FIELDS and v is not None}
-        if not values.get('product'):
-            run.rows_failed += 1
-            _row_error(row_errors, run, n, 'product', 'No product value.')
-            continue
-        kind = values.get('kind') or DEFAULT_KIND
-        if kind not in kinds:
-            run.rows_failed += 1
-            _row_error(row_errors, run, n, 'kind', 'Unknown kind (use os, software, firmware, hardware, '
-                                                   'patch_installed, patch_missing, protection or service).', kind)
-            continue
-        values['kind'] = kind
-        org_id = resolve_customer(values.get('customer', ''))
-        if org_id is None:
-            run.rows_skipped += 1
-            _row_error(row_errors, run, n, 'customer', 'Customer not resolved by the mapping rules; skipped.',
-                       values.get('customer', ''))
-            continue
-        record_id = values.get('record_id') or values.get('serial') or values.get('hostname')
-        if not record_id:
-            run.rows_failed += 1
-            _row_error(row_errors, run, n, 'record_id', 'No record id, serial number or host name.')
-            continue
-        values['record_id'] = record_id
-        dedup = (org_id, record_id, kind, values.get('vendor', '').casefold(), values['product'].casefold())
-        if dedup in seen:
-            run.rows_duplicate += 1
-            continue
-        seen.add(dedup)
-        rows.setdefault(org_id, []).append((n, values))
-
-    written = {}
-    adapter_key = f'connector:{connector.pk}'
-    fresh = now + (timedelta(minutes=connector.schedule_minutes * 3) if connector.kind == 'rest'
-                   and connector.schedule_minutes else timedelta(days=WEBHOOK_FRESH_DAYS))
-    for org_id, entries in rows.items():
-        by_name, by_serial = _asset_index(org_id, {v.get('hostname', '') for _n, v in entries} - {''},
-                                          {v.get('serial', '') for _n, v in entries} - {''})
-        items = []
-        for _n, v in entries:
-            observed = parse_datetime(v['observed_at']) if v.get('observed_at') else None
-            if observed is not None and timezone.is_naive(observed):
-                observed = timezone.make_aware(observed, dt_timezone.utc)
-            asset_id = by_serial.get(v.get('serial', '').casefold()) if v.get('serial') else None
-            if asset_id is None and v.get('hostname'):
-                asset_id = by_name.get(v['hostname'].casefold())
-            items.append({
-                'organization_id': org_id, 'kind': v['kind'], 'source_record_id': v['record_id'][:200],
-                'fingerprint': '|'.join((v['kind'], v.get('vendor', ''), v['product'])).casefold(),
-                'vendor': v.get('vendor', ''), 'product': v['product'], 'version': v.get('version', ''),
-                'edition': v.get('edition', ''), 'build': v.get('build', ''), 'asset_id': asset_id,
-                'subject_label': v.get('hostname', '') or v.get('serial', '') or v['record_id'],
-                'source': 'import', 'observed_at': observed, 'last_sync_at': now, 'fresh_until': fresh,
-                'confidence': 60, 'evidence_reference': f'{connector.get_kind_display()} connector "{connector.name}"',
-                'source_label': connector.name,
-            })
-        if not dry_run:
-            written[org_id] = write_inventory(org_id, adapter_key, items, full_sync=full_sync, now=now)
-        else:
-            written[org_id] = {'facts': len(items), 'dry_run': True}
-    run.rows_created = sum(int(w.get('created', 0)) for w in written.values())
-    run.rows_updated = sum(int(w.get('superseded', 0)) + int(w.get('refreshed', 0)) for w in written.values())
+    run.rows_failed += result.failed + len(failed)
+    run.rows_skipped += result.skipped
+    run.rows_duplicate += result.duplicate
+    run.rows_created = result.created
+    run.rows_updated = result.updated
+    row_errors = []
+    for n, message in failed:
+        _row_error(row_errors, run, n, 'mapping', message)
+    for n, fld, message, value in result.errors:
+        _row_error(row_errors, run, n, fld, message, value)
     if row_errors:
-        ImportRowError.objects.bulk_create(row_errors)
+        ImportRowError.objects.bulk_create(sorted(row_errors, key=lambda e: e.row_number))
+    if result.error:
+        raise ConnectorError(result.error)
     return {'created': run.rows_created, 'updated': run.rows_updated, 'failed': run.rows_failed,
-            'skipped': run.rows_skipped, 'written': {str(k): v for k, v in written.items()}}
+            'skipped': run.rows_skipped, 'written': {str(k): v for k, v in result.written.items()}}
 
 
 # --- inventory writer adapter (interface to 119.5) ------------------------------------------------

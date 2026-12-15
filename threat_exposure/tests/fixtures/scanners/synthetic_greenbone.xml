@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report id="00000000-0000-0000-0000-000000000001" format_id="a994b278-1f62-11e1-96ac-406186ea4fc5" extension="xml" content_type="text/xml">
+<owner><name>fixture</name></owner>
+<name>2026-12-14T10:00:00Z</name>
+<report id="00000000-0000-0000-0000-000000000001">
+<results start="1" max="100">
+<result id="00000000-0000-0000-0000-0000000000a1">
+<name>Synthetic SSH server flaw</name>
+<host>192.0.2.20<asset asset_id="x"/><hostname>fw-01.example.test</hostname></host>
+<port>22/tcp</port>
+<nvt oid="1.3.6.1.4.1.25623.1.0.999001">
+<type>nvt</type>
+<name>Synthetic SSH server flaw</name>
+<cvss_base>6.5</cvss_base>
+<solution type="VendorFix">Update the SSH server.</solution>
+<refs><ref type="cve" id="CVE-2026-20001"/><ref type="url" id="https://example.test/advisory"/></refs>
+</nvt>
+<threat>Medium</threat>
+<severity>6.5</severity>
+<modification_time>2026-12-14T10:05:00Z</modification_time>
+</result>
+<result id="00000000-0000-0000-0000-0000000000a2">
+<name>OS detection</name>
+<host>192.0.2.20</host>
+<port>general/tcp</port>
+<nvt oid="1.3.6.1.4.1.25623.1.0.105937"><name>OS Detection Consolidation and Reporting</name><cvss_base>0.0</cvss_base></nvt>
+<threat>Log</threat>
+<severity>0.0</severity>
+</result>
+</results>
+<host><ip>192.0.2.20</ip><detail><name>best_os_txt</name><value>FreeBSD 14</value></detail></host>
+</report>
+</report>

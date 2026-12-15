@@ -1,8 +1,8 @@
 """119.20: the import builder. Safe readers (caps, no formula evaluation, no
 macros, defusedxml), the fixed transform list (no code), mapping validation
 and suggestions, explicit customer mapping, asset linking, duplicates, the dry
-run, the commit through the 119.5 inventory writer (an adapter: a fake writer
-here, the real one when it is installed), import history, templates, and the
+run, the commit through the 119.5 inventory writer (a fake writer for the
+item contract, the real writer for rows and retirement), import history, templates, and the
 pages (switches off, permissions, customer isolation, audit, formula-safe
 error export, no outbound call)."""
 import dataclasses
@@ -12,7 +12,7 @@ import shutil
 import tempfile
 import zipfile
 from types import SimpleNamespace
-from unittest import mock, skipUnless
+from unittest import mock
 
 from django.core.exceptions import ValidationError
 from django.test import Client, SimpleTestCase, override_settings
@@ -310,14 +310,6 @@ class FakeWriter:
                 'retired': 0, 'held': 0, 'unmatched': 0}
 
 
-def _real_writer_available():
-    try:
-        from threat_exposure.inventory import writer  # noqa: F401
-    except ImportError:
-        return False
-    return True
-
-
 class WriterAdapterTests(_Base):
     def test_items_follow_the_writer_contract(self):
         parsed = F.read_upload('export.csv', SPEC_CSV)
@@ -341,8 +333,7 @@ class WriterAdapterTests(_Base):
             with self.assertRaises(F.InventoryUnavailable):
                 F._inventory_writer()
 
-    @skipUnless(_real_writer_available(), 'the 119.5 inventory writer is not on this branch')
-    def test_real_writer_rows_and_reimport_retires(self):   # pragma: no cover - runs once 119.5 is merged
+    def test_real_writer_rows_and_reimport_retires(self):
         from django.utils import timezone
 
         from threat_exposure.models import InventoryObservation

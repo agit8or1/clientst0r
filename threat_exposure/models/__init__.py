@@ -28,7 +28,8 @@ from .catalog import (Manufacturer, ManufacturerAlias, PatchSupersedence, Produc
 from .sources import AdapterSetting, CapabilityDeclaration, IntelHostAllowance  # noqa: F401,E402  (119.4)
 from .inventory import (AssetIdentity, AssetIdentityLink, InventoryObservation,  # noqa: F401,E402  (119.5)
                         OwnershipReview)
-from .connectors import ConnectorDefinition, ImportRowError, ImportRun, MappingTemplate  # noqa: F401,E402
+from .connectors import (ConnectorDefinition, ImportRowError, ImportRun, IngestionRequest,  # noqa: F401,E402
+                         MappingTemplate, ScannerFinding)
 from .campaigns import CampaignTarget, RemediationCampaign  # noqa: F401,E402  (119.18)
 from .alerting import IntelAlertChannel, IntelAlertEvent, IntelAlertRule  # noqa: F401,E402  (119.17)
 from .watch import BriefingSubscription, ThreatBriefing, Watchlist, WatchlistEntry  # noqa: F401,E402  (119.19)

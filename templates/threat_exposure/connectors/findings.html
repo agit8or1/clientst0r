@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Scanner findings · imports{% endblock %}
+{% block content %}
+{% include "threat_exposure/connectors/_nav.html" with crumb="Scanner findings" %}
+{% page_header title="Scanner findings" icon="fas fa-bug" %}
+{% ph_subtitle %}Vulnerabilities your scanners reported, imported from their export files (New import → "Vulnerability scanner findings"). Findings are evidence for a technician to verify; they never change a customer's score on their own. A later complete export of the same source marks findings it no longer contains as no longer reported.{% end_ph_subtitle %}
+{% endpage_header %}
+<form method="get" class="row g-2 align-items-end mb-3" aria-label="Filter findings">
+  <div class="col-auto"><label class="form-label small" for="f-cust">Customer</label>
+    <select class="form-select form-select-sm" id="f-cust" name="customer"><option value="">All</option>{% for o in orgs %}<option value="{{ o.pk }}"{% if customer == o.pk|stringformat:"s" %} selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label small" for="f-state">State</label>
+    <select class="form-select form-select-sm" id="f-state" name="state"><option value="open"{% if state == 'open' %} selected{% endif %}>Open</option><option value="resolved"{% if state == 'resolved' %} selected{% endif %}>No longer reported</option><option value="all"{% if state == 'all' %} selected{% endif %}>All</option></select></div>
+  <div class="col-auto"><label class="form-label small" for="f-sev">Severity</label>
+    <select class="form-select form-select-sm" id="f-sev" name="severity"><option value="">All</option>{% for k, l in severities %}<option value="{{ k }}"{% if severity == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary" type="submit">Filter</button></div>
+</form>
+<div class="card">
+  <div class="table-responsive"><table class="table table-sm mb-0 small">
+    <caption class="visually-hidden">Scanner findings, {{ page.paginator.count }} in total</caption>
+    <thead><tr><th scope="col">Severity</th><th scope="col">Customer</th><th scope="col">Host</th><th scope="col">Finding</th><th scope="col">CVE</th><th scope="col">Source</th><th scope="col">Last seen</th></tr></thead>
+    <tbody>
+    {% for f in rows %}
+    <tr>
+      <td><span class="ui-badge ui-badge--{% if f.severity == 'critical' or f.severity == 'high' %}danger{% elif f.severity == 'medium' %}warning{% else %}neutral{% endif %}">{{ f.get_severity_display }}</span>{% if f.cvss_score is not None %} <span class="text-muted">{{ f.cvss_score }}</span>{% endif %}</td>
+      <td>{{ f.organization.name }}</td>
+      <th scope="row" class="fw-normal">{{ f.host }}{% if f.ip_address and f.ip_address != f.host %}<div class="text-muted">{{ f.ip_address }}</div>{% endif %}{% if f.port %}<div class="text-muted">{{ f.port }}</div>{% endif %}{% if f.asset %} <span class="ui-badge ui-badge--info">{{ f.asset.name }}</span>{% endif %}</th>
+      <td>{{ f.title|truncatechars:120 }}<div class="text-muted">{{ f.check_id }}{% if f.state == 'resolved' %} · no longer reported {{ f.resolved_at|date:"Y-m-d" }}{% endif %}</div></td>
+      <td>{{ f.cve_ids|join:", "|truncatechars:60|default:"—" }}</td>
+      <td>{{ f.connector.name|default:f.source_key }}<div class="text-muted">{{ f.scanner }}</div></td>
+      <td>{{ f.last_seen_at|date:"Y-m-d" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7">{% include "core/_empty_state.html" with compact=True title="No scanner findings" text="Import a scanner export (Nessus, Greenbone or a CSV export) from New import." %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% if page.has_other_pages %}<nav aria-label="Pages" class="mt-2"><ul class="pagination pagination-sm">{% if page.has_previous %}<li class="page-item"><a class="page-link" href="?customer={{ customer }}&amp;state={{ state }}&amp;severity={{ severity }}&amp;page={{ page.previous_page_number }}">Previous</a></li>{% endif %}<li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>{% if page.has_next %}<li class="page-item"><a class="page-link" href="?customer={{ customer }}&amp;state={{ state }}&amp;severity={{ severity }}&amp;page={{ page.next_page_number }}">Next</a></li>{% endif %}</ul></nav>{% endif %}
+{% endblock %}

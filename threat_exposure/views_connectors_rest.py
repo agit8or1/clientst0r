@@ -43,7 +43,7 @@ from .models import ConnectorDefinition, ImportRowError, ImportRun, IntelHostAll
 PERM = 'threat_manage_integrations'
 SYNC_PERM = access.INTEL_RUN_SYNC_PERM
 SWITCH = webhook.SWITCH
-KINDS = ('rest', 'webhook')
+KINDS = ('rest', 'webhook', 'api')   # api: 119.22 ingestion API sources
 AUDIT_OP = 'threat_intel_connector_change'
 TEST_RATE = '10/h'
 RUNS_PER_PAGE = 25
@@ -202,6 +202,12 @@ class ConnectorForm(forms.ModelForm):
                     self.add_error('base_url', f'This address is not allowed: {exc}')
             opts = {k: data.get(k) for k in self.REST_OPTS}
             opts['params'] = data.get('params_json') or {}
+        elif kind == 'api':
+            if data.get('target') == 'scanner':
+                self.add_error('target', 'Scanner findings are imported from scanner export files.')
+            data['base_url'] = ''
+            self.options_value = {}
+            return data
         else:
             opts = {k: data.get(k) for k in self.HOOK_OPTS}
             data['base_url'] = ''
@@ -302,11 +308,21 @@ def connector_detail(request, pk):
                         has_credential=bool(connector.credential), now=timezone.now(),
                         next_due=schedule.next_due(connector),
                         may_sync=_may(request.user, connector, SYNC_PERM),
-                        hook_path=reverse('threat_exposure:ti_connector_hook', args=['TOKEN']))
+                        hook_path=reverse('threat_exposure:ti_connector_hook', args=['TOKEN']),
+                        api_path=_api_path(connector))
+
+
+def _api_path(connector):
+    if connector.kind != 'api':
+        return ''
+    from .api_ingest import ENDPOINT_FOR_TARGET
+    return reverse('ti_ingest_api:records', args=[connector.key, ENDPOINT_FOR_TARGET.get(connector.target, '')])
 
 
 def _ready(connector):
     """Why `connector` cannot be enabled ('' when it can)."""
+    if connector.kind == 'api':     # records arrive in the canonical schema (connectors.sdk): no mapping
+        return 'scanner findings are imported from files' if connector.target == 'scanner' else ''
     if not (connector.mapping or connector.mapping_template_id):
         return 'it has no field mapping'
     try:

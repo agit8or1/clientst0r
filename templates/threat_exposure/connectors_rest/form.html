@@ -3,7 +3,7 @@
 {% block title %}{% if connector %}{{ connector.name }}{% else %}Add a connector{% endif %} · REST and webhook connectors{% endblock %}
 {% block content %}
 {% page_header title=page_title icon="fas fa-plug" %}
-{% ph_subtitle %}{% if connector %}{{ connector.get_kind_display }} · {{ connector.organization.name|default:"MSP-wide" }} · target {{ connector.get_target_display }}{% else %}Created disabled. REST connectors are pulled by the scheduled task; webhook connectors receive signed deliveries.{% endif %}{% end_ph_subtitle %}
+{% ph_subtitle %}{% if connector %}{{ connector.get_kind_display }} · {{ connector.organization.name|default:"MSP-wide" }} · target {{ connector.get_target_display }}{% else %}Created disabled. REST connectors are pulled by the scheduled task; webhook connectors receive signed deliveries; ingestion API sources receive records pushed with an API key.{% endif %}{% end_ph_subtitle %}
   <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_connectors_rest' %}">All connectors</a>
 {% endpage_header %}
 <div class="row g-3 mb-3">
@@ -19,6 +19,8 @@
       <dt class="col-sm-5">Allowed host</dt><dd class="col-sm-7"><code>{{ connector.allowed_host|default:"—" }}</code></dd>
       <dt class="col-sm-5">Next scheduled run</dt><dd class="col-sm-7">{% if not connector.schedule_minutes %}only on request{% else %}{{ next_due|date:"Y-m-d H:i"|default:"at the next scheduler pass" }}{% endif %}</dd>
       <dt class="col-sm-5">Credential</dt><dd class="col-sm-7">{% if has_credential %}Stored (encrypted, never shown){% else %}None{% endif %}</dd>
+      {% elif connector.kind == 'api' %}
+      <dt class="col-sm-5">Ingestion API</dt><dd class="col-sm-7"><code class="text-break">POST {{ api_path }}</code> with an API key limited to "Threat intelligence ingestion" (write) and an Idempotency-Key header. Documented in <code>docs/threat_intel/INGESTION_API.md</code>; <code>GET</code> on the API root returns the schema.</dd>
       {% else %}
       <dt class="col-sm-5">Receiver</dt><dd class="col-sm-7"><code class="text-break">{{ hook_path }}</code> (the token was shown once)</dd>
       <dt class="col-sm-5">Deliveries</dt><dd class="col-sm-7">{{ connector.webhook_received_total }} accepted, {{ connector.webhook_refused_total }} refused</dd>
