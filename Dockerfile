@@ -17,7 +17,7 @@
 # image that was reviewed); Dependabot (.github/dependabot.yml, docker)
 # proposes digest updates, and the runtime stage installs Debian's security
 # updates on top, which the Trivy image scan in docker-image.yml checks.
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS builder
+FROM python:3.15-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -53,7 +53,7 @@ RUN python /tmp/deps/check_requirements_lock.py --lock /tmp/deps/requirements-lo
 
 
 # ─── Stage 2 — runtime ────────────────────────────────────────────────
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+FROM python:3.15-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
