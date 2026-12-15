@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load portal_link_tags %}
 {% load static %}
 {% block title %}{% if connection %}{{ connection.name }}{% else %}Add {{ provider.label }} connection{% endif %}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
@@ -23,6 +24,7 @@
     {% endif %}{% endfor %}
     <div><button class="btn btn-primary">Save</button></div>
 </form>
+{% portal_link_card 'payment' connection %}
 {% if connection %}
 <div class="card card-body mb-3">
     <p class="mb-1"><strong>Webhook endpoint</strong> — add this URL in the {{ provider.label }} dashboard and paste its signing secret above:</p>

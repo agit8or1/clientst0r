@@ -1,0 +1,22 @@
+<div class="int-pop" id="int-pop-{{ i.source }}-{{ i.pk }}" role="dialog" aria-label="{{ i.name }} health" hidden>
+    <div class="int-pop-head">
+        <span><i class="fas {{ i.icon }}" aria-hidden="true"></i> <strong>{{ i.name }}</strong> <span class="int-muted">{{ i.provider }} · {{ i.owner }}</span></span>
+        <button type="button" class="int-pop-close" data-int-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <p class="int-pop-state"><span class="int-dot int-dot--{{ i.tone }}" aria-hidden="true"></span> <span class="int-txt--{{ i.tone }}">{{ i.status }}</span></p>
+    <dl class="int-dl">
+        <dt>Last success</dt><dd>{% if i.last_success_at %}{{ i.last_success_at|date:"Y-m-d H:i" }} ({{ i.since_success }} ago){% else %}never{% endif %}</dd>
+        <dt>Last attempt</dt><dd>{% if i.last_attempt_at %}{{ i.last_attempt_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</dd>
+        {% if i.stats %}<dt>Last run</dt><dd>{{ i.stats.created }} new · {{ i.stats.updated }} updated{% if i.stats.skipped %} · {{ i.stats.skipped }} skipped{% endif %}{% if i.stats.failed %} · <span class="int-txt--critical">{{ i.stats.failed }} failed</span>{% endif %}</dd>{% endif %}
+        {% if i.error %}<dt>Latest error</dt><dd class="int-err">{% if i.last_failure_at %}{{ i.last_failure_at|date:"Y-m-d H:i" }} — {% endif %}{{ i.error }}</dd>{% endif %}
+    </dl>
+    <div class="int-pop-actions">
+        <a class="int-btn" href="{{ i.detail_url|default:strip.health_url }}"><i class="fas fa-circle-info" aria-hidden="true"></i> View integration</a>
+        {% if i.portal_url %}<a class="int-btn" href="{{ i.portal_url }}" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> Management portal<span class="visually-hidden"> (new tab)</span></a>{% endif %}
+        {% if i.can_retry and i.state != 'syncing' %}<button type="button" class="int-btn int-btn--primary" data-int-retry="{{ i.retry_url }}"><i class="fas fa-rotate" aria-hidden="true"></i> Retry sync</button>{% endif %}
+        {% if i.settings_url %}<a class="int-btn" href="{{ i.settings_url }}"><i class="fas fa-gear" aria-hidden="true"></i> Settings</a>{% endif %}
+        {% if i.portal_edit_url %}<a class="int-btn" href="{{ i.portal_edit_url }}"><i class="fas fa-link" aria-hidden="true"></i> Portal link</a>{% endif %}
+    </div>
+    <div class="int-pop-foot"><a href="{{ strip.health_url }}"><i class="fas fa-heart-pulse" aria-hidden="true"></i> Integration health</a></div>
+    <p class="int-pop-status" role="status" aria-live="polite" data-int-msg></p>
+</div>

@@ -2,7 +2,7 @@
 Integrations URL configuration
 """
 from django.urls import path
-from . import health_views, rem0te_views, views
+from . import health_views, rem0te_views, status_strip_views, views
 from .m365docs import views as m365docs_views
 from .m365docs import views_edit as m365edit_views
 
@@ -12,6 +12,10 @@ urlpatterns = [
     path('', views.integration_list, name='integration_list'),
     path('health/', health_views.health_page, name='health'),
     path('health/<slug:source>/<int:pk>/retry/', health_views.health_retry, name='health_retry'),
+    # 152.13 dashboard integration status strip (stored health only) and 152.14 portal links.
+    path('status-strip/', status_strip_views.strip_json, name='status_strip'),
+    path('status-strip/preferences/', status_strip_views.strip_prefs, name='status_strip_prefs'),
+    path('portal/<slug:source>/<int:pk>/', status_strip_views.portal_link_edit, name='portal_link_edit'),
     path('create/', views.integration_create, name='integration_create'),
     path('psa/new/', views.psa_new, name='psa_new'),
     path('psa/<slug:provider>/new/', views.psa_provider_new, name='psa_provider_new'),

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Management portal link · {{ name }}{% endblock %}
+{% block content %}
+{% comment %}152.14: integrations/status_strip_views.portal_link_edit. Stores an address only; nothing is fetched.{% endcomment %}
+<div class="container-fluid px-0">
+    <h1 class="h4 mb-1"><i class="fas fa-link me-2" aria-hidden="true"></i>Management portal link</h1>
+    <p class="text-muted small mb-3">{{ provider }} · {{ name }}. The dashboard integration strip and the integration health page open this address in a new tab. It is never used to call the provider.</p>
+    <div class="card mb-3">
+        <div class="card-body">
+            <p class="small mb-1"><strong>Used now:</strong>
+                {% if effective.url %}<a href="{{ effective.url }}" target="_blank" rel="noopener noreferrer" data-testid="effective-portal">{{ effective.url }} <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="visually-hidden"> (new tab)</span></a>
+                <span class="text-muted">({% if effective.kind == 'custom' %}set here{% elif effective.kind == 'default' %}the provider's standard console{% else %}this connection's configured address{% endif %})</span>
+                {% else %}<span data-testid="effective-portal">none — the connection's page in Clientst0r opens instead</span>{% endif %}</p>
+        </div>
+    </div>
+    <form method="post" class="card" novalidate>{% csrf_token %}
+        <div class="card-body">
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ form.management_portal_url.id_for_label }}">{{ form.management_portal_url.label }}</label>
+                {{ form.management_portal_url }}
+                {% for e in form.management_portal_url.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                <div class="form-text">{{ form.management_portal_url.help_text }}</div>
+            </div>
+            <div class="form-check mb-3">
+                {{ form.allow_http }}
+                <label class="form-check-label" for="{{ form.allow_http.id_for_label }}">{{ form.allow_http.label }}</label>
+                <div class="form-text">{{ form.allow_http.help_text }}</div>
+            </div>
+            <button class="btn btn-primary" type="submit">Save</button>
+            {% if detail_url %}<a class="btn btn-outline-secondary" href="{{ detail_url }}">Back to the connection</a>{% endif %}
+            <a class="btn btn-link" href="{% url 'integrations:health' %}">Integration health</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

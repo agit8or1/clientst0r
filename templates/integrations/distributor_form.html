@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load portal_link_tags %}
 {% load static %}
 
 {% block title %}{% if item %}Edit{% else %}Add{% endif %} {{ provider.label }} connection{% endblock %}
@@ -121,4 +122,5 @@
         <a href="{% url 'integrations:distributor_list' %}" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
+{% portal_link_card 'distributor' item %}
 {% endblock %}

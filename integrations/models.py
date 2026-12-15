@@ -11,6 +11,7 @@ from core.models import Organization, BaseModel
 from core.utils import OrganizationManager
 from core.customer_deletion import finalized_financial_records
 from vault.secret_fields import EncryptedTextField, SealedTextField, hash_token
+from .portal_links import portal_url_field
 
 
 OWNER_HELP = ("Empty: platform-owned (the MSP's own connection; its data is assigned to "
@@ -65,6 +66,8 @@ class PSAConnection(ConnectionOwnership, BaseModel):
                                      null=True, blank=True, help_text=OWNER_HELP)
     provider_type = models.CharField(max_length=50, choices=PROVIDER_TYPES)
     name = models.CharField(max_length=255, help_text="Friendly name for this connection")
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
 
     # Connection settings (varies by provider)
     base_url = models.URLField(max_length=500)
@@ -749,6 +752,8 @@ class UnifiConnection(ConnectionOwnership, BaseModel):
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='unifi_connections',
                                      null=True, blank=True, help_text=OWNER_HELP)
     name = models.CharField(max_length=255, help_text="Friendly name for this connection")
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
     mode = models.CharField(max_length=20, choices=MODE_CHOICES, default=MODE_SELF_HOSTED,
                             help_text="Self-hosted controller or UniFi Site Manager cloud API")
     host = models.URLField(max_length=500, blank=True,
@@ -809,6 +814,8 @@ class OmadaConnection(ConnectionOwnership, models.Model):
     organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='omada_connections',
                                      null=True, blank=True, help_text=OWNER_HELP)
     name = models.CharField(max_length=200)
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
     host = models.URLField(help_text='Omada controller URL, e.g. https://192.168.1.1:8043')
     verify_ssl = models.BooleanField(default=False)
 
@@ -868,6 +875,8 @@ class GrandstreamConnection(ConnectionOwnership, models.Model):
     organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='grandstream_connections',
                                      null=True, blank=True, help_text=OWNER_HELP)
     name = models.CharField(max_length=200)
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
     host = models.URLField(default='https://gwn.cloud', help_text='GWN Manager URL, e.g. https://gwn.cloud or self-hosted URL')
     verify_ssl = models.BooleanField(default=False)
 
@@ -928,6 +937,8 @@ class M365Connection(ConnectionOwnership, BaseModel):
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='m365_connections',
                                      null=True, blank=True, help_text=OWNER_HELP)
     name = models.CharField(max_length=255, help_text="Friendly name for this connection")
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
     tenant_id = models.CharField(max_length=255, help_text="Azure AD tenant ID (Directory ID)")
 
     # Encrypted credentials: client_id, client_secret
@@ -1267,6 +1278,8 @@ class DistributorConnection(ConnectionOwnership, BaseModel):
                                      null=True, blank=True, help_text=OWNER_HELP)
     provider_type = models.CharField(max_length=50, choices=PROVIDER_TYPES)
     name = models.CharField(max_length=255)
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
 
     base_url = models.URLField(max_length=500, blank=True,
         help_text='Optional — defaults to the provider\'s production endpoint')
@@ -1412,6 +1425,8 @@ class AccountingConnection(ConnectionOwnership, BaseModel):
     )
     provider_type = models.CharField(max_length=50, choices=PROVIDER_TYPES)
     name = models.CharField(max_length=255)
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
 
     base_url = models.URLField(max_length=500, blank=True,
         help_text='Defaults to provider production endpoint when blank')
@@ -1927,6 +1942,8 @@ class PaymentConnection(ConnectionOwnership, BaseModel):
     provider_type = models.CharField(max_length=40, choices=PROVIDER_TYPES,
                                       default='manual')
     name = models.CharField(max_length=200)
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
     base_url = models.URLField(max_length=500, blank=True)
     encrypted_credentials = SealedTextField(legacy='v1_json', blank=True)
     is_active = models.BooleanField(default=True)
@@ -1990,6 +2007,8 @@ class WarrantyConnection(ConnectionOwnership, BaseModel):
     provider_type = models.CharField(max_length=40, choices=PROVIDER_TYPES,
                                       default='manual')
     name = models.CharField(max_length=200)
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
     base_url = models.URLField(max_length=500, blank=True)
     encrypted_credentials = SealedTextField(legacy='v1_json', blank=True)
     is_active = models.BooleanField(default=True)
@@ -2047,6 +2066,8 @@ class TaxConnection(ConnectionOwnership, BaseModel):
     provider_type = models.CharField(max_length=40, choices=PROVIDER_TYPES,
                                       default='manual')
     name = models.CharField(max_length=200)
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
     base_url = models.URLField(max_length=500, blank=True)
     encrypted_credentials = SealedTextField(legacy='v1_json', blank=True)
     is_active = models.BooleanField(default=True)
@@ -2271,3 +2292,26 @@ class Rem0teReplayGuard(models.Model):
 
     class Meta:
         db_table = 'integrations_rem0te_replay_guard'
+
+
+class IntegrationStripPreference(models.Model):
+    """152.13: one user's choices for the dashboard integration status strip.
+
+    Keys are '<health source>:<connection pk>' (integrations.health_overview).
+    Lists are cleaned on save (integrations.status_strip.clean_prefs): only
+    well-formed keys, bounded length. A key the user can no longer see is
+    simply ignored when the strip is drawn."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='integration_strip_pref')
+    visible = models.BooleanField(default=True, help_text='Show the strip on the dashboard.')
+    icons_only = models.BooleanField(default=False, help_text='Icons without provider names.')
+    problems_only = models.BooleanField(default=False, help_text='Only connections that are not healthy.')
+    pinned = models.JSONField(default=list, blank=True, help_text='Keys always shown first, in this order.')
+    order = models.JSONField(default=list, blank=True, help_text='Preferred order of the other keys.')
+    hidden = models.JSONField(default=list, blank=True, help_text='Keys never shown on the strip.')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'integrations_strip_preference'
+
+    def __str__(self):
+        return f'Integration strip preferences of {self.user_id}'

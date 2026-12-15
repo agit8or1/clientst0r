@@ -9,6 +9,7 @@ import logging
 
 from django.conf import settings as django_settings
 from django.db import models
+from integrations.portal_links import portal_url_field
 from vault.secret_fields import EncryptedTextField, hash_token
 
 logger = logging.getLogger(__name__)
@@ -58,6 +59,8 @@ class SecurityVendorConnection(models.Model):
     )
     name = models.CharField(max_length=120)
     provider = models.CharField(max_length=40, choices=PROVIDER_CHOICES)
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
     category = models.CharField(max_length=20, choices=PROVIDER_CATEGORIES)
 
     # Provider credentials. Until v3.17.602 this column held whatever was

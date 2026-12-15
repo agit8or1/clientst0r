@@ -23,6 +23,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from integrations.portal_links import portal_url_field
 from vault.secret_fields import SealedTextField
 
 PROVIDER_INTUNE = 'intune'
@@ -74,6 +75,8 @@ class MdmConnection(models.Model):
     region = models.CharField(max_length=4, blank=True, default='us',
                               choices=[('us', 'US'), ('eu', 'EU')], help_text='Kandji only.')
     base_url = models.URLField(blank=True, help_text='Jamf Pro only, e.g. https://example.jamfcloud.com')
+    # 152.14: where "Open portal" links go (the web console, not the API).
+    management_portal_url = portal_url_field()
     allow_private_address = models.BooleanField(
         default=False, verbose_name='Server is on a private network',
         help_text='Jamf Pro on the MSP or customer LAN. Only MSP staff who manage every customer can change '
