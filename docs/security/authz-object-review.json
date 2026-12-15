@@ -1,11 +1,109 @@
 {
  "schema": 1,
- "note": "117.49: reviewed record lookups the authorization inventory flags as looked up without a customer filter. check = the code that limits the record. Remove an entry when the code changes; core.tests.security.test_authz_inventory fails on entries that no longer match a flagged endpoint.",
+ "note": "117.49: reviewed record lookups the authorization inventory cannot recognise: lookups flagged as made without a customer filter, and record-id URLs whose record check the detector does not detect. check = the code that limits the record. Remove an entry when the code changes; core.tests.security.test_authz_inventory fails on entries that no longer match an endpoint without a detected check, and on any record-id URL without a detected or reviewed check.",
  "entries": [
+  {
+   "route": "/accounts/break-glass/<int:pk>/acknowledge/",
+   "view": "accounts.identity_views.break_glass_acknowledge",
+   "check": "POST only; break_glass.acknowledge_refusal requires is_superuser and refuses the account's own use (accounts/break_glass.py:212-219). BreakGlassUse is an install-wide row",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
   {
    "route": "/accounts/ldap/group-mappings/<int:pk>/delete/",
    "view": "accounts.ldap_mapping_views.mapping_delete",
    "check": "superusers only: user_passes_test(_is_superuser) (accounts/ldap_mapping_views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/accounts/offboarding/<int:pk>/",
+   "view": "accounts.identity_views.offboarding_record",
+   "check": "request.user.is_superuser is checked before the OffboardingRecord is fetched (accounts/identity_views.py:84-87). Superuser-only, install-wide record",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/accounts/portal/set-password/<uidb64>/<token>/",
+   "view": "accounts.views.portal_set_password",
+   "check": "Only redirects to portal_auth:set_password with the same uid/token and touches no record (accounts/views.py:2350-2356). That view checks the token itself",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/accounts/users/<int:user_id>/azure-unlink/",
+   "view": "accounts.oauth_views.azure_admin_unlink",
+   "check": "POST only; is_superuser is checked before get_object_or_404(User) (accounts/oauth_views.py:270-273)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/api/hardware/models/(?P<pk>[^/.]+)/$",
+   "view": "hardware.api.HardwareModelViewSet",
+   "check": "Read-only shared catalog. HardwareModel has no organization field and holds no client data, so get_queryset is unscoped by design (hardware/api.py:24-33)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/api/hardware/models/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$",
+   "view": "hardware.api.HardwareModelViewSet",
+   "check": "Same viewset as above: global read-only catalog with no organization FK and no client data (hardware/api.py:24-33)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/api/mobile/v1/vehicles/<int:pk>/",
+   "view": "api_mobile.views_vehicles.vehicle_detail_view",
+   "check": "_my_vehicle_or_404 returns None (404) unless is_msp_staff (api_mobile/views_vehicles.py:166-178). ServiceVehicle is the MSP's own fleet with no organization field",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/api/mobile/v1/vehicles/<int:pk>/damage/",
+   "view": "api_mobile.views_vehicles.vehicle_damage_view",
+   "check": "_my_vehicle_or_404 (MSP staff only) runs for GET and POST; reports are read via v.damage_reports (api_mobile/views_vehicles.py:331-340). MSP-wide fleet",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/api/mobile/v1/vehicles/<int:pk>/fuel/",
+   "view": "api_mobile.views_vehicles.vehicle_fuel_view",
+   "check": "_my_vehicle_or_404 (MSP staff only) runs for GET and POST; logs are tied to vehicle=v; a receipt photo needs files_upload (api_mobile/views_vehicles.py:233-243)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/api/mobile/v1/vehicles/<int:pk>/inventory/",
+   "view": "api_mobile.views_vehicles.vehicle_inventory_view",
+   "check": "_my_vehicle_or_404 (MSP staff only); items come from v.inventory_items (api_mobile/views_vehicles.py:205-216)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/assets/<int:asset_id>/warranty/check/",
+   "view": "integrations.views.warranty_check_asset",
+   "check": "can_view_row(asset,'assets_view') gives 404, then can_act_on_record(asset,'assets_edit') gives 403, both on the asset's own organization (integrations/views.py:4988-4991)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/assets/api/equipment-model/<int:pk>/",
+   "view": "assets.views.equipment_model_api",
+   "check": "EquipmentModel is a global catalog (no organization FK, assets/models.py:1751). Only login and assets_view are needed; returns vendor and model name only (assets/views.py:1177-1197)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/assets/api/equipment-models-by-vendor/<int:vendor_id>/",
+   "view": "assets.views.equipment_models_by_vendor_api",
+   "check": "Global EquipmentModel/Vendor catalog with no customer data; filtered by vendor_id and is_active (assets/views.py:1202-1214)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/assets/equipment-models/<int:pk>/edit/",
+   "view": "assets.views.equipment_model_edit",
+   "check": "@require_catalog_manager: can_manage_asset_catalog needs superuser, or MSP staff with assets_edit at every customer (assets/views_custom.py:25-45). Global catalog row",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
@@ -24,6 +122,13 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/assets/vendors/<int:pk>/edit/",
+   "view": "assets.views.vendor_edit",
+   "check": "@require_catalog_manager, same as above (assets/views.py:1301-1306). Vendor is global with no organization",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/backup-monitoring/ingest/<uuid:ingest_id>/",
    "view": "backup_monitoring.views.ingest",
    "check": "per-connection HMAC; every write is tied to the authenticated connection (backup_monitoring/ingest.py)",
@@ -31,9 +136,128 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/connect/v1/connections/<uuid:connection_id>/jwks",
+   "view": "connect.views_api.jwks",
+   "check": "Returns public keys only for a non-revoked connection, and only to a source the connection allows (connect_source.matched); Connect switch and rate limit apply (connect/views_api.py:136-153)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/connect/v1/pairing/requests/<str:request_id>/status",
+   "view": "connect.views_api.pairing_status",
+   "check": "pairing.pairing_status checks the JWS proof against the request's initiator_jwk with sdk_pairing.verify_poll before any data is returned (connect/pairing.py:545-562)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/contracts/templates/<int:pk>/toggle/",
+   "view": "contracts.views.template_toggle",
+   "check": "staff_required; perms.template_scope limits to global rows or allowed_orgs, then perms.can_manage_template (global needs has_global TEMPLATES) (contracts/views.py:860-864, contracts/permissions.py:149-163)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/contracts/templates/<int:pk>/versions/<int:number>/",
+   "view": "contracts.views.template_version",
+   "check": "Template fetched through perms.template_scope; the version is fetched from tpl.versions, so it is tied to that template (contracts/views.py:815-818)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/contracts/versions/<int:pk>/evidence/",
+   "view": "contracts.views.version_evidence",
+   "check": "_version calls _contract(perms.scope, i.e. scoped_queryset on org and record), then perms.require(AUDIT, contract.organization_id) (contracts/views.py:579-615)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/contracts/versions/<int:pk>/pdf/<str:kind>/",
+   "view": "contracts.views.version_pdf",
+   "check": "_version/_contract via perms.scope, then perms.require DOWNLOAD (signed) or PRICING on contract.organization_id (contracts/views.py:586-598)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/contracts/versions/<int:pk>/snapshot/",
+   "view": "contracts.views.version_snapshot",
+   "check": "_version/_contract via perms.scope, then perms.require(PRICING, contract.organization_id) (contracts/views.py:601-604)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/core/docs/<slug:slug>/",
+   "view": "core.guides_views.guide_detail",
+   "check": "The slug is looked up in the static product-guide registry GUIDES_BY_SLUG; no database or customer record is involved (core/guides_views.py:24-35)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/core/docs/assets/<path:path>",
+   "view": "core.guides_views.guide_asset",
+   "check": "guides.asset_path resolves the path, checks the extension against an allowlist and confines it to ASSET_DIRS with commonpath. Static images only (core/guides.py:204-217)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/core/secret/<str:token>/",
    "view": "core.securenotes_views.secure_note_view_link",
    "check": "looked up by the hash of the link token, link_only=True (core/models.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/core/settings/setup/<slug:key>/",
+   "view": "core.setup_assistant_views.setup_assistant_step",
+   "check": "_require_admin calls sa.can_run, which needs an active superuser (core/setup_assistant_views.py:27-30, core/setup_assistant.py:88). Install-wide session",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/core/settings/snyk/scan/cancel/<str:scan_id>/",
+   "view": "core.settings_views.cancel_snyk_scan",
+   "check": "@user_passes_test(is_superuser) (core/settings_views.py:2567-2569). SnykScan is an install-wide row",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/core/settings/snyk/scan/status/<str:scan_id>/",
+   "view": "core.settings_views.snyk_scan_status",
+   "check": "@user_passes_test(is_superuser) (core/settings_views.py:2145-2147). Install-wide SnykScan",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/core/settings/snyk/scans/<int:scan_id>/",
+   "view": "core.settings_views.snyk_scan_detail",
+   "check": "@user_passes_test(is_superuser) (core/settings_views.py:2058-2060). Install-wide SnykScan",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/customers/360/<int:org_id>/applications/<int:pk>/archive/",
+   "view": "customer360.views_cloud.app_archive",
+   "check": "access.get_org_or_404 (staff plus accessible_org_ids), then _app_or_404 filters service__organization=org, then access.require_edit (customer360/views_cloud.py:178-180, 276-278)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/customers/360/<int:org_id>/applications/<int:pk>/edit/",
+   "view": "customer360.views_cloud.app_edit",
+   "check": "get_org_or_404, then _app_or_404(service__organization=org), then require_edit, before both GET and POST (customer360/views_cloud.py:247-250)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/customers/360/<int:org_id>/dr/systems/<int:pk>/delete/",
+   "view": "customer360.secbak_views.objective_delete",
+   "check": "sa.backup_org_or_404 (get_org_or_404 plus can_view_backup); the RecoveryObjective lookup is filtered plan__organization=org; then require_backup_edit (customer360/secbak_views.py:321-324)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/customers/360/tickets/<str:ticket_number>/facts/",
+   "view": "customer360.views.ticket_facts",
+   "check": "is_staff gate, then the ticket is fetched from psa.views._scoped_ticket_qs (filter_by_org_perm tickets_view) (customer360/views.py:327-330, psa/views.py:158-185)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
@@ -55,6 +279,20 @@
    "route": "/docs/kb/<slug:slug>/delete/",
    "view": "docs.views.global_kb_delete",
    "check": "global KB rows only (is_global=True), require_kb_perm(kb_edit_articles) MSP staff (docs/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/hardware/catalog/models/<int:pk>/",
+   "view": "hardware.views_catalog.model_detail",
+   "check": "@catalog_view needs assets_view or catalog manager (hardware/access.py:74-82). HardwareModel is a global catalog. Note: shows hm.devices.count() across all clients (views_catalog.py:98), an aggregate only",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/hardware/catalog/models/<int:pk>/layout/",
+   "view": "hardware.views_catalog.layout_editor",
+   "check": "@catalog_admin calls can_manage_catalog: superuser, or MSP staff with assets_edit at every customer (hardware/access.py:85-96). Global catalog row",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
@@ -129,6 +367,13 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/integrations/accounting/queue/<int:pk>/<str:action>/",
+   "view": "integrations.views.accounting_job_action",
+   "check": "_require_accounting_staff calls can_manage_platform: superuser, or a global integrations_configure flag reaching every customer (integrations/views.py:4916-4920, integrations/ownership.py:92-99)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/integrations/accounting/webhooks/<str:provider_type>/<int:pk>/",
    "view": "integrations.views.accounting_webhook",
    "check": "per-connection HMAC verified before processing (integrations/views.py hooks.verify)",
@@ -157,6 +402,76 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/integrations/distributors/webhooks/<str:token>/",
+   "view": "integrations.views.distributor_webhook",
+   "check": "Connection is found by lookup_by_webhook_token (HMAC of the token); provider.handle_webhook checks the signature, and invalid gives 401 before storing; duplicates are refused (integrations/views.py:4164-4190)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/health/<slug:source>/<int:pk>/retry/",
+   "view": "integrations.health_views.health_retry",
+   "check": "Staff gate, then ho.find uses source.queryset(request) (connection_queryset/visible/filter_by_org_perm), then source.can_retry per org (integrations/health_overview.py:852-873)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/rmm/devices/<int:pk>/open/",
+   "view": "integrations.views.rmm_device_open",
+   "check": "rmm_staff_only, then get_object_or_404 over scope_devices(user, within=descendant_org_ids(selected org)); with no org selected, within is empty and gives 404 (integrations/views.py:1430-1435, rmm_visibility.py:112-130)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/warranty/<int:pk>/delete/",
+   "view": "integrations.views.warranty_delete",
+   "check": "@user_passes_test(_warranty_staff) calls can_manage_platform: superuser or a platform admin reaching every customer (integrations/views.py:4714-4718, 4840-4847)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/integrations/warranty/<int:pk>/test/",
+   "view": "integrations.views.warranty_test",
+   "check": "@user_passes_test(_warranty_staff) calls can_manage_platform, which covers every customer (integrations/views.py:4853-4862)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/media/(?P<path>.+)$",
+   "view": "core.media_views.serve_media",
+   "check": "find_owner maps the stored name to its row, then the model's MediaRule (core/media_views.py); 117.49 fixed the location, expense-receipt and customer-logo rules that let any staff member through",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/office/api/onlyoffice/callback/<uuid:session_id>/",
+   "view": "office.providers.onlyoffice.views.callback",
+   "check": "cb.handle checks the JWT with instance.shared_secret (header or body token), the unsigned body must match the signed one, and the key must equal session oo_key (office/providers/onlyoffice/callback.py:82-130)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/office/api/onlyoffice/file/<uuid:session_id>/",
+   "view": "office.providers.onlyoffice.views.document_file",
+   "check": "tokens.validate(access_token, op=read, session_id) checks session binding and target.can_view(user), then verify_download_jwt (office/providers/onlyoffice/views.py:90-103, office/tokens.py:92-129)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/office/api/wopi/files/<str:file_id>",
+   "view": "office.providers.collabora.wopi.wopi_file",
+   "check": "Every handler calls authenticate: token lookup, session.document_key==file_id, WOPI proof check, then tokens.validate(op) with can_view/still_allowed (office/providers/collabora/wopi.py:197-220, 293-294, 383-392)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/office/api/wopi/files/<str:file_id>/contents",
+   "view": "office.providers.collabora.wopi.wopi_contents",
+   "check": "_get_file and _put_file call authenticate(file_id, 'read'/'write') (office/providers/collabora/wopi.py:423-424, 497-502)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/office/templates/<int:pk>/retire/",
    "view": "office.views_admin.template_delete",
    "check": "target.can_edit on the record's customer after lookup (office/views_admin.py, office/targets.py)",
@@ -164,9 +479,51 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/onboarding/session/<int:pk>/",
+   "view": "onboarding.views.session_detail",
+   "check": "fixed 117.49: access.session_for_user: manage_customer_onboarding at the customer the session is for (its organization when none) (onboarding/access.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/onboarding/session/<int:pk>/cancel/",
+   "view": "onboarding.views.session_cancel",
+   "check": "fixed 117.49: session_for_user + engine.cancel_session -> access.can_open: the permission at the session's customer (onboarding/access.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/onboarding/session/<int:pk>/step/<slug:key>/",
+   "view": "onboarding.views.step_view",
+   "check": "fixed 117.49: session_for_user (permission at the session's customer); POST also step.permission_denial on the customer (onboarding/access.py, onboarding/engine.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/onboarding/session/<int:pk>/step/<slug:key>/reopen/",
+   "view": "onboarding.views.step_reopen",
+   "check": "fixed 117.49: session_for_user + engine.reopen_step -> access.can_open at the session's customer (onboarding/access.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/onboarding/session/<int:pk>/step/<slug:key>/skip/",
+   "view": "onboarding.views.step_skip",
+   "check": "fixed 117.49: session_for_user + engine.skip_step -> access.can_open at the session's customer (onboarding/access.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/payments/connections/<int:pk>/",
    "view": "payments.views.connection_edit",
    "check": "MSP-owned connections only (organization__isnull=True), can_manage_connection (payments/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/payments/connections/<int:pk>/verify/",
+   "view": "payments.views.connection_verify",
+   "check": "staff_required; get_object_or_404(organization__isnull=True) (MSP-wide row), then can_manage_connection (superuser or global manage_payment_providers) (payments/views.py:168-170, payments/permissions.py:35-43)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
@@ -185,6 +542,13 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/portal/feedback/opt-out/<str:token>/",
+   "view": "pulse.portal_views.opt_out",
+   "check": "token checked with signing.loads(salt=OPT_OUT_SALT) in opt_out_email (pulse/sending.py:41); only opts out the e-mail inside the signed token. No max_age, so it never expires (low risk)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/portal/feedback/r/<str:token>/",
    "view": "pulse.portal_views.respond",
    "check": "looked up by the hash of a 32-byte response token (pulse/models.py)",
@@ -192,9 +556,233 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/portal/invoice/<str:token>/",
+   "view": "portal.views.invoice_public",
+   "check": "InvoiceViewLink.resolve(token): HMAC hash lookup, not revoked or expired, token_urlsafe(32), rate limited (portal/views.py:810, psa/models.py:6375)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/portal/invoice/<str:token>/pdf/",
+   "view": "portal.views.invoice_public_pdf",
+   "check": "InvoiceViewLink.resolve(token): hashed random-token lookup, rate limited; PDF only for link.invoice (portal/views.py:833)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/portal/invoice/<str:token>/seen/",
+   "view": "portal.views.invoice_public_seen",
+   "check": "InvoiceViewLink.resolve(token): hashed random-token lookup; only records a view and always returns 204 (portal/views.py:849)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/portal/quote/<str:token>/seen/",
+   "view": "portal.views.quote_seen",
+   "check": "_quote_for_token: Quote.lookup_by_customer_token (hashed token_urlsafe(32)) or QuoteRecipientLink.resolve (hashed); rate limited, always 204 (portal/views.py:627,782)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/portal/reset/<uidb64>/<token>/",
+   "view": "portal.auth_views.PortalPasswordResetConfirmView",
+   "check": "Django PasswordResetConfirmView token check; get_user returns None for anyone who is not a portal user (portal/auth_views.py:182-197)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/portal/set-password/<uidb64>/<token>/",
+   "view": "portal.auth_views.portal_set_password",
+   "check": "default_token_generator.check_token(user, token) and refuses MSP staff accounts (portal/auth_views.py:328-345)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/ai/troubleshoot/device/<int:device_id>/",
+   "view": "psa_ai.troubleshoot_views.start_device",
+   "check": "_gate (AI on + is_technician) then _device: troubleshoot.device_visible checks can_see_device (rmm_scope covers device org) and has_capability at device.organization (psa_ai/troubleshoot_views.py:54)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/ai/troubleshoot/ticket/<str:ticket_number>/",
+   "view": "psa_ai.troubleshoot_views.start_ticket",
+   "check": "_ticket: get_object_or_404(_scoped_ticket_qs) then has_capability(view_output) at ticket.organization (psa_ai/troubleshoot_views.py:44)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/csat/<str:token>/",
+   "view": "psa.views.csat_respond",
+   "check": "TicketCSATSurvey.lookup: HMAC token_hash of token_urlsafe(32), throttled (psa/views.py:11400, psa/models.py:4770)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/dispatch/appointments/<int:pk>/unschedule/",
+   "view": "psa.dispatch_views.appointment_unschedule",
+   "check": "dispatch.scoped_appointment calls scoped_ticket(appt.ticket): _scoped_ticket_qs and _can_assign(ticket.organization) (psa/dispatch.py:67-86)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/partners/webhook/<int:share_pk>/",
+   "view": "psa.views.ticket_partner_webhook",
+   "check": "HMAC with share.partner_org.partner_secret, compare_digest, empty secret refused, recalled/declined shares refused, replay claim (psa/views.py:11225-11290)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/rules/<int:pk>/delete/",
+   "view": "psa.views.workflow_rule_delete",
+   "check": "_staff_or_403 + _workflow_manager_or_403 + _workflow_rule_for_edit: visible_rules (client scope) and can_edit_rule (user_has_org_perm; MSP-wide rules need an unrestricted scope) (psa/views.py:5756, psa/workflow_access.py:64-104)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/rules/<int:pk>/flow/",
+   "view": "psa.views.workflow_rule_flow",
+   "check": "_staff_or_403 + manager check; rule fetched from workflow_access.visible_rules (scope plus MSP-wide); runs limited by visible_runs; redact_flow (psa/views.py:5968)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/rules/charge-approvals/<int:pk>/decide/",
+   "view": "psa.workflow_charge_views.workflow_charge_decide",
+   "check": "_staff_or_404 then billing.queue.can(user, item.ticket.organization, billing_manage_charges) via has_perm_for_org, else 404 (psa/workflow_charge_views.py:64-86)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/secure-reply/<str:token>/",
+   "view": "psa.views.secure_reply_submit",
+   "check": "note_for_reply_token: signing.loads with salt and max_age, bound to the note's link stamp; the ticket comes from that note (psa/ticket_secure.py:194)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/billing/send/",
+   "view": "psa.ticket_charges_views.send_to_billing",
+   "check": "_ticket: _staff_or_403 + _kit_ticket (_scoped_ticket_qs, filter_by_org_perm tickets_view) + _require_ticket_perm tickets_edit (psa/ticket_charges_views.py:31)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/catalog.json",
+   "view": "psa.ticket_charges_views.catalog_json",
+   "check": "_ticket (staff + _kit_ticket scoping); costs only with can_view_costs at ticket.organization (psa/ticket_charges_views.py:256)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/changes/",
+   "view": "psa.desk_views.ticket_changes",
+   "check": "desk_views._ticket: is_msp_staff + _scoped_ticket_qs; comments through visible_comments (psa/desk_views.py:30, psa/desk.py:53)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/charges.json",
+   "view": "psa.ticket_charges_views.charges_json",
+   "check": "_ticket (staff + _kit_ticket scoping); costs gated by can_view_costs at ticket.organization (psa/ticket_charges_views.py:247)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/charges/",
+   "view": "psa.ticket_charges_views.charges_review",
+   "check": "_ticket (staff + _kit_ticket scoping); flags through _org_perm on ticket.organization_id (psa/ticket_charges_views.py:226)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/extra-work/<int:pk>/lines/",
+   "view": "psa.ticket_charges_views.extra_work_lines",
+   "check": "ticket from _ticket(write=True), then _extra_work: get_object_or_404(ticket.extra_work_requests, pk) (psa/ticket_charges_views.py:264,294)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/extra-work/<int:pk>/record/",
+   "view": "psa.ticket_charges_views.extra_work_record",
+   "check": "ticket from _ticket(write=True, tickets_edit), then request filtered by ticket.extra_work_requests (psa/ticket_charges_views.py:330)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/extra-work/<int:pk>/withdraw/",
+   "view": "psa.ticket_charges_views.extra_work_withdraw",
+   "check": "ticket from _ticket(write=True), then request filtered by ticket.extra_work_requests (psa/ticket_charges_views.py:314)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/extra-work/request/",
+   "view": "psa.ticket_charges_views.extra_work_request",
+   "check": "_ticket(write=True): staff + _kit_ticket scoping + tickets_edit at the ticket's customer (psa/ticket_charges_views.py:275)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/items/<int:pk>/remove/",
+   "view": "psa.ticket_charges_views.item_remove",
+   "check": "_ticket(write=True) then _item: get_object_or_404(ticket.expenses, pk) (psa/ticket_charges_views.py:173,193)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/items/<int:pk>/used/",
+   "view": "psa.ticket_charges_views.item_used",
+   "check": "_ticket(write=True) then item filtered by ticket.expenses (psa/ticket_charges_views.py:173,180)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/signature/",
+   "view": "psa.field_views.ticket_signature_capture",
+   "check": "_staff_or_403 + _scoped_ticket_for_write + _require_ticket_perm(tickets_edit) (psa/field_views.py:83-92)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/psa/t/<str:ticket_number>/signature/remove/",
    "view": "psa.field_views.ticket_signature_remove",
    "check": "ticket from the scoped write queryset, tickets_edit at its customer; signature filtered by ticket (psa/field_views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/t/<str:ticket_number>/time/<int:entry_id>/update/",
+   "view": "psa.ticket_charges_views.time_entry_update",
+   "check": "_ticket(write=True) then _entry: get_object_or_404(ticket.time_entries, pk) (psa/ticket_charges_views.py:45,61)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/time-entries/<int:pk>/correct/",
+   "view": "psa.views.time_entry_correct",
+   "check": "superuser only (404 otherwise); install-wide administrator action (psa/views.py:11751-11758)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/reports/business-overview/metric/<slug:key>/",
+   "view": "executive.views.metric",
+   "check": "key is a metric provider, not a record; require_msp_wide_perm + _staff_only + metrics.Scope.for_user per-customer scope (executive/views.py:121)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/reports/saved-queries/<int:pk>/delete/",
+   "view": "reports.views.saved_query_delete",
+   "check": "SavedQuery.can_edit: owner or superuser (reports/views.py:2905, reports/models.py:527)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/reports/saved-queries/<int:pk>/edit/",
+   "view": "reports.views.saved_query_form",
+   "check": "can_edit (owner or superuser) checked before both GET and POST; posted organization limited to the user's memberships (reports/views.py:2740-2750,2789)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
@@ -227,6 +815,48 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/security/digest/unsubscribe/<str:token>/",
+   "view": "security_alerts.views.digest_unsubscribe",
+   "check": "Django-signed token (signing.loads, salt UNSUBSCRIBE_SALT); subscription pk and email both come from the signed payload and must match (security_alerts/digest.py:64-73, views.py:1182)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/security/siem/webhook/<str:token>/",
+   "view": "security_alerts.views.siem_webhook_receive",
+   "check": "SIEMWebhookEndpoint.lookup_by_token compares an HMAC hash of a token_urlsafe(32) URL token (models.py:436-449); HMAC signature checked when enforced/sent (views.py:729-748)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/security/webhook/<str:token>/",
+   "view": "security_alerts.views.webhook_receive",
+   "check": "SecurityVendorConnection.lookup_by_webhook_token compares a hash of a token_urlsafe(32) token, is_active=True (models.py:148-160); optional/enforced HMAC (views.py:535-554)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/communication/check/<str:ticket_number>/",
+   "view": "service_intelligence.communication_views.check",
+   "check": "_staff_only (is_msp_staff) + _ticket_for = get_object_or_404(psa.views._scoped_ticket_qs, filter_by_org_perm tickets_view) (communication_views.py:88-96,106)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/communication/review/<str:ticket_number>/",
+   "view": "service_intelligence.communication_views.response_review",
+   "check": "_staff_only + _ticket_for via psa.views._scoped_ticket_qs (communication_views.py:88,127-134)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/communication/rewrite/<str:ticket_number>/",
+   "view": "service_intelligence.communication_views.response_rewrite",
+   "check": "_staff_only + _ticket_for via psa.views._scoped_ticket_qs (communication_views.py:88,139-146)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/service-intelligence/communication/rules/<int:pk>/delete/",
    "view": "service_intelligence.communication_views.rule_delete",
    "check": "superusers only: can_manage_rules (service_intelligence/communication.py)",
@@ -237,6 +867,146 @@
    "route": "/service-intelligence/communication/rules/<int:pk>/edit/",
    "view": "service_intelligence.communication_views.rule_edit",
    "check": "superusers only: can_manage_rules (service_intelligence/communication.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/quality/requirements/<int:pk>/delete/",
+   "view": "service_intelligence.quality_views.policy_delete",
+   "check": "_require_manager (MSP staff + can_manage_policies), then _policy_for -> _may_edit_policy: full reach, or customer-scope rule whose org is in orgs_with_perm (quality_views.py:38-55,200-205,227-229)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/quality/ticket/<str:ticket_number>/ai-review/",
+   "view": "service_intelligence.insights_views.closure_ai_review",
+   "check": "_ticket (is_msp_staff + _scoped_ticket_qs) then ai_available on ticket org; dismiss target is latest_ai_review(ticket) filtered ticket=ticket (insights_views.py:40-44,333; closure_review.py:152)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/resolution/output/<int:pk>/dismiss/",
+   "view": "service_intelligence.resolution_views.dismiss",
+   "check": "_output: fetches output by pk, then re-resolves output.ticket via _scoped_ticket_qs (404 if out of scope) + _gate/panel_flags (msp staff + psa_ai has_capability on ticket org) (resolution_views.py:72-76)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/t/<str:ticket_number>/checklist/<int:item_pk>/action/",
+   "view": "service_intelligence.workflows_views.step_action",
+   "check": "_ticket_for_work (staff + _scoped_ticket_qs + can_work_ticket tickets_edit at ticket org); item fetched from ticket.checklist_items (workflows_views.py:30-40,185-189)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/t/<str:ticket_number>/checklist/add/",
+   "view": "service_intelligence.workflows_views.step_add",
+   "check": "_ticket_for_work; parent from ticket.checklist_items, kb from kb_articles_for(ticket) (global or ticket org), assignee from _assignable(ticket) (workflows_views.py:201-220)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/t/<str:ticket_number>/checklist/apply/",
+   "view": "service_intelligence.workflows_views.apply_template",
+   "check": "_ticket_for_work; template from applicable_templates() (install-wide approved/active, no org field) (workflows_views.py:245-248; workflows.py:760)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/t/<str:ticket_number>/checklist/from-kb/",
+   "view": "service_intelligence.workflows_views.from_kb",
+   "check": "_ticket_for_work on GET and POST; article via kb_articles_for(ticket) = is_global or ticket.organization (workflows_views.py:288-292; workflows.py:544-549)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/t/<str:ticket_number>/checklist/save-template/",
+   "view": "service_intelligence.workflows_views.save_as_template",
+   "check": "_ticket_for_work + can_create_templates (workflows_views.py:317-318; workflows.py:648). Note: copies the ticket's step text/kb_article_id into an install-wide template (workflows.py:658-668)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/t/<str:ticket_number>/visit/<int:pk>/steps/<int:item_pk>/",
+   "view": "service_intelligence.field_views.visit_step",
+   "check": "_ticket_for_work (scoped ticket + can_prepare=can_work_ticket); prep via _prep filtered ticket=ticket; item from ticket.checklist_items (field_views.py:31-44,213-223)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/t/<str:ticket_number>/visit/prepare/<int:appointment_pk>/",
+   "view": "service_intelligence.field_views.visit_prepare",
+   "check": "_ticket_for_work; appointment fetched from ticket.appointments (field_views.py:58-63)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/t/<str:ticket_number>/workflow/propose/",
+   "view": "service_intelligence.insights_views.workflow_propose",
+   "check": "_ticket (staff + _scoped_ticket_qs) then _gen_gate: can_work_ticket (tickets_edit at ticket org) + switches (insights_views.py:40-44,254-259,271-274)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/ticket/<str:ticket_number>/applies/",
+   "view": "service_intelligence.views.ticket_policies",
+   "check": "is_msp_staff + get_object_or_404(_scoped_ticket_qs, ticket_number) (service_intelligence/views.py:140-143)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/ticket/<str:ticket_number>/panel/",
+   "view": "service_intelligence.views.ticket_panel",
+   "check": "is_msp_staff + get_object_or_404(_scoped_ticket_qs, ticket_number) (service_intelligence/views.py:117-119)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/workflows/templates/<int:pk>/edit/",
+   "view": "service_intelligence.workflows_views.template_edit",
+   "check": "ChecklistTemplate is install-wide (no org FK); _staff + can_edit_template (manager w/ unrestricted scope, or own draft creator) (workflows_views.py:398-403; workflows.py:101-118)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/workflows/templates/<int:pk>/new-version/",
+   "view": "service_intelligence.workflows_views.template_new_version",
+   "check": "Install-wide template; _staff + wf.editable_version requires can_edit_template (workflows_views.py:421-427; workflows.py:683)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/workflows/templates/<int:pk>/status/",
+   "view": "service_intelligence.workflows_views.template_status",
+   "check": "Install-wide template; _staff + approve/retire/set_template_active each require can_approve_templates (superuser or psa_manage_workflow_rules with unrestricted client scope) (workflows.py:713,738,750)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/workflows/templates/<int:pk>/steps/<int:step_pk>/",
+   "view": "service_intelligence.workflows_views.template_step_edit",
+   "check": "_draft_for_steps (staff + can_edit_template + draft); step via template.steps; kb_article choices limited to is_global docs (workflows_views.py:461-478; workflows_forms.py:78)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/workflows/templates/<int:pk>/steps/<int:step_pk>/delete/",
+   "view": "service_intelligence.workflows_views.template_step_delete",
+   "check": "_draft_for_steps (staff + can_edit_template + draft); step via get_object_or_404(template.steps) (workflows_views.py:461-468,501-503)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/workflows/templates/<int:pk>/steps/<int:step_pk>/move/",
+   "view": "service_intelligence.workflows_views.template_step_move",
+   "check": "_draft_for_steps; step_pk matched only within template.steps.all() (workflows_views.py:517-521)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/service-intelligence/workflows/templates/<int:pk>/steps/new/",
+   "view": "service_intelligence.workflows_views.template_step_edit",
+   "check": "_draft_for_steps (staff + can_edit_template + draft); new step bound to that template; kb_article limited to global docs (workflows_views.py:475-484)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
@@ -262,6 +1032,13 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/settings/security/technician-access/assignments/<int:pk>/",
+   "view": "tech_access.views.assignment_detail",
+   "check": "@user_passes_test(_admin): superuser only (tech_access/views.py:32-33,367-375)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/settings/security/technician-access/changes/<int:pk>/",
    "view": "tech_access.views.change_detail",
    "check": "superusers only: _admin (tech_access/views.py)",
@@ -269,9 +1046,37 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/status/p/<str:token>/",
+   "view": "statuspage.views.public",
+   "check": "StatusPage.lookup by HMAC hash of a token_urlsafe(32) token, is_enabled and visibility=public (statuspage/views.py:40-44; models.py:102-117)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/tax/categories/<int:pk>/delete/",
+   "view": "tax.views.category_delete",
+   "check": "_scope: superuser or MSP staff with manage_tax_settings; _scoped limits to organization__isnull=True (MSP-wide rows) (tax/views.py:39-49,375-377)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/tax/categories/<int:pk>/edit/",
    "view": "tax.views.category_form",
    "check": "MSP-wide rows only via _scoped() (organization__isnull=True), manage_tax_settings (tax/views.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/tax/rates/<int:pk>/delete/",
+   "view": "tax.views.rate_delete",
+   "check": "_scope (staff + manage_tax_settings) + _scoped organization__isnull=True (tax/views.py:39-49,318-320)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/tax/rates/<int:pk>/edit/",
+   "view": "tax.views.rate_form",
+   "check": "_scope (staff + manage_tax_settings) + _scoped organization__isnull=True on GET and POST; applies_to limited to MSP-wide categories (tax/views.py:267-270,304-306)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
@@ -290,9 +1095,51 @@
    "reviewed_by": "wave B integration review (code read)"
   },
   {
+   "route": "/threat-exposure/intel/catalog/products/(?P<pk>\\d+)/(?P<action>alias|identifier|edition|supersedence|remove)/$",
+   "view": "threat_exposure.views_catalog.product_action",
+   "check": "Product catalog is install-wide (no org FK); require_install_perm -> can_manage_install (superuser or staff_holds_everywhere); removed row filtered product=p (access.py:195-245; views_catalog.py:194)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/catalog/products/<int:pk>/",
+   "view": "threat_exposure.views_catalog.product_detail",
+   "check": "Install-wide Product; catalog_perm = require_install_perm(threat_manage_catalog) -> can_manage_install (threat_exposure/views_catalog.py:38,123-126)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/connectors/hooks/<str:token>/",
+   "view": "threat_exposure.views_connectors_rest.connector_hook",
+   "check": "webhook._lookup by token_hash of a token_urlsafe(32) token (kind=webhook, enabled) + mandatory HMAC verify (connectors/webhook.py:79,136-174)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
    "route": "/threat-exposure/intel/connectors/rest/<int:pk>/",
    "view": "threat_exposure.views_connectors_rest.connector_detail",
    "check": "_get/_may: permission at the connector's customer after lookup (threat_exposure/views_connectors_rest.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/connectors/rest/<int:pk>/rotate/",
+   "view": "threat_exposure.views_connectors_rest.connector_rotate",
+   "check": "_get -> _may: org connector needs access.has_perm at connector.organization; org-less needs can_manage_install (views_connectors_rest.py:54-65,395-396)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/connectors/rest/<int:pk>/run/",
+   "view": "threat_exposure.views_connectors_rest.connector_run",
+   "check": "_get (_may PERM at connector org / install) + _may SYNC_PERM (views_connectors_rest.py:54-65,378-381)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/connectors/rest/<int:pk>/test/",
+   "view": "threat_exposure.views_connectors_rest.connector_test",
+   "check": "_get -> _may at connector.organization (has_perm) or can_manage_install when org-less (views_connectors_rest.py:54-65,353)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
@@ -307,6 +1154,27 @@
    "route": "/threat-exposure/intel/imports/sources/<int:pk>/toggle/",
    "view": "threat_exposure.views_connectors.source_toggle",
    "check": "can_manage_install (every customer) before the lookup (threat_exposure/views_connectors.py)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/inventory/sources/<slug:key>/",
+   "view": "threat_exposure.views_inventory.writer_toggle",
+   "check": "Install-wide AdapterSetting keyed by registry key; require_install_perm(threat_manage_integrations) -> can_manage_install (views_inventory.py:114-121)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/intel/sources/setup/<slug:key>/",
+   "view": "threat_exposure.views_sources.source_setup",
+   "check": "Install-wide built-in IntelSource; require_install_perm(threat_manage_intel_sources) -> can_manage_install (views_sources.py:202-207)",
+   "reviewed": "2026-12-15",
+   "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/threat-exposure/settings/capabilities/adapters/<str:key>/",
+   "view": "threat_exposure.views_sources.adapter_toggle",
+   "check": "Install-wide AdapterSetting; key must be in adapters.registered(); require_install_perm(threat_manage_integrations) (views_sources.py:401-409)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },

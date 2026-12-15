@@ -134,6 +134,8 @@ def _quote_scope(request, qs):
     org = get_request_organization(request)
     if org is not None:
         qs = qs.filter(Q(organization=org) | Q(client_org=org))
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     if qs.model is Quote:
         qs = _quotes_viewable(request, qs)
     return qs
@@ -3726,6 +3728,8 @@ def project_detail(request, pk):
     qs = Project.objects.select_related('client_org', 'owner')
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     item = get_object_or_404(qs, pk=pk)
     tickets = item.tickets.select_related('status', 'priority').order_by('-created_at')[:100]
     tasks = item.tasks.select_related('assigned_to').order_by('sort_order', 'created_at')
@@ -4113,10 +4117,15 @@ def ticket_kb_link(request, ticket_number):
     _staff_or_403(request)  # technician operation; customers use the portal
     from docs.models import Document
     org = get_request_organization(request)
-    qs = Ticket.objects.all()
+    # 117.49: the tickets the user can see (grant and record scope), not
+    # every ticket when no customer is selected.
+    qs = _scoped_ticket_qs(request)
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     ticket = get_object_or_404(qs, ticket_number=ticket_number)
+    _require_ticket_perm(request, ticket, 'tickets_edit')
 
     article_id = request.POST.get('article_id')
     if not article_id:
@@ -4150,10 +4159,14 @@ def ticket_kb_link(request, ticket_number):
 def ticket_kb_unlink(request, ticket_number, link_pk):
     _staff_or_403(request)  # technician operation; customers use the portal
     org = get_request_organization(request)
-    qs = TicketKBLink.objects.select_related('ticket', 'article')
+    qs = TicketKBLink.objects.select_related('ticket', 'article').filter(
+        ticket__in=_scoped_ticket_qs(request))  # 117.49: grant and record scope
     if org is not None:
         qs = qs.filter(ticket__organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     link = get_object_or_404(qs, pk=link_pk, ticket__ticket_number=ticket_number)
+    _require_ticket_perm(request, link.ticket, 'tickets_edit')
     title = link.article.title
     link.delete()
     messages.success(request, f'Unlinked "{title}".')
@@ -5335,6 +5348,8 @@ def ticket_route_urls(request, ticket_number):
     qs = Ticket.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     ticket = get_object_or_404(qs, ticket_number=ticket_number)
     target_org = ticket.organization
     addr = (target_org.full_address or '').strip() if target_org else ''
@@ -5425,6 +5440,8 @@ def ticket_expense_add(request, ticket_number):
     qs = Ticket.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     ticket = get_object_or_404(qs, ticket_number=ticket_number)
 
     description = (request.POST.get('description') or '').strip()
@@ -5473,6 +5490,8 @@ def project_task_add(request, pk):
     qs = Project.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     project = get_object_or_404(qs, pk=pk)
 
     title = (request.POST.get('title') or '').strip()
@@ -5521,6 +5540,8 @@ def project_task_update(request, task_pk):
     qs = ProjectTask.objects.select_related('project')
     if org is not None:
         qs = qs.filter(project__organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     task = get_object_or_404(qs, pk=task_pk)
 
     new_status = request.POST.get('status')
@@ -5563,6 +5584,8 @@ def project_task_delete(request, task_pk):
     qs = ProjectTask.objects.select_related('project')
     if org is not None:
         qs = qs.filter(project__organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     task = get_object_or_404(qs, pk=task_pk)
     project_pk = task.project_id
     title = task.title
@@ -6230,6 +6253,8 @@ def dispatch_travel(request, ticket_number):
     qs = Ticket.objects.select_related('organization', 'site')
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     ticket = get_object_or_404(qs, ticket_number=ticket_number)
     if not _can_assign(request, ticket.organization):
         from django.core.exceptions import PermissionDenied
@@ -6633,6 +6658,8 @@ def invoice_detail(request, pk):
     qs = Invoice.objects.select_related('client_org', 'source_quote', 'source_ticket', 'source_contract')
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     item = get_object_or_404(_invoices_for_customer(request, qs), pk=pk)
     _require_invoice_view(request, item)
     from . import doc_views
@@ -7125,6 +7152,8 @@ def invoice_from_ticket(request, ticket_number):
     qs = Ticket.objects.select_related('organization')
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     ticket = get_object_or_404(qs, ticket_number=ticket_number)
     # Same flag as creating an invoice by hand (invoice_form); this path
     # checked none, so any write role could raise invoices.
@@ -7175,6 +7204,8 @@ def payment_add(request, pk):
     qs = _invoices_for_customer(request, _for_customer(request, Invoice.objects.all()))
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     invoice = get_object_or_404(qs, pk=pk)
     _require_invoice_flag(request, invoice, 'billing_record_payments')
     try:
@@ -7211,6 +7242,8 @@ def invoice_approve(request, pk):
     qs = Invoice.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     item = get_object_or_404(_invoices_for_customer(request, qs), pk=pk)
     # SR-04: only MSP staff clear the approval gate, never a customer user
     # (even a customer administrator holding the billing flag for their own
@@ -7365,6 +7398,8 @@ def invoice_request_approval(request, pk):
     qs = Invoice.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     item = get_object_or_404(_invoices_for_customer(request, qs), pk=pk)
     _require_invoice_flag(request, item, 'billing_send_invoices')
     reason = (request.POST.get('reason') or 'Manual hold').strip()[:200]
@@ -7406,6 +7441,8 @@ def invoice_credit_memo(request, pk):
     qs = Invoice.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     invoice = get_object_or_404(_invoices_for_customer(request, qs), pk=pk)
     _require_invoice_flag(request, invoice, 'billing_send_invoices')
     _require_invoice_flag(request, invoice, 'billing_issue_credit')  # 64.8
@@ -7460,6 +7497,8 @@ def invoice_push_to_accounting(request, pk):
     qs = Invoice.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     invoice = get_object_or_404(_invoices_for_customer(request, qs), pk=pk)
     _require_invoice_flag(request, invoice, 'billing_send_invoices')
 
@@ -7635,6 +7674,8 @@ def invoice_pdf(request, pk):
     qs = Invoice.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     invoice = get_object_or_404(_invoices_for_customer(request, qs.select_related('client_org', 'organization')),
                                 pk=pk)
     _require_invoice_view(request, invoice)
@@ -7711,6 +7752,8 @@ def invoice_email(request, pk):
     qs = Invoice.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     # Bounded to a customer user's own customers even when no customer is
     # selected, and sending needs billing_send_invoices for the customer.
     invoice = get_object_or_404(_invoices_for_customer(request, qs.select_related('client_org', 'organization')),
@@ -8042,6 +8085,8 @@ def ticket_launch_workflow(request, ticket_number):
     qs = Ticket.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     ticket = get_object_or_404(qs, ticket_number=ticket_number)
 
     # Available processes — global + same-org as the ticket's client
@@ -8295,6 +8340,8 @@ def dispatch_assign(request):
     qs = Ticket.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     tn = (request.POST.get('ticket_number') or '').strip()
     assignee = (request.POST.get('assignee') or '').strip()
     if not tn:
@@ -8374,6 +8421,8 @@ def dispatch_heatmap(request):
     qs = qs.filter(closed_at__isnull=True, status__is_terminal=False)
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
 
     today = date.today()
     days = [today + timedelta(days=i) for i in range(-7, 8)]  # ±7 days
@@ -8852,6 +8901,8 @@ def po_detail(request, pk):
     )
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     item = get_object_or_404(qs, pk=pk)
     from customer360.standards import document_context as _standards_context
     line_items = list(item.line_items.all())
@@ -9034,6 +9085,8 @@ def po_pdf(request, pk):
     qs = PurchaseOrder.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     po = get_object_or_404(
         qs.select_related('client_org', 'organization'), pk=pk,
     )
@@ -9056,6 +9109,8 @@ def po_send(request, pk):
     qs = PurchaseOrder.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     po = get_object_or_404(qs.select_related('client_org', 'organization'), pk=pk)
     recipient = (request.POST.get('recipient') or po.vendor_email or '').strip()
     subject = (request.POST.get('subject') or '').strip()
@@ -9097,6 +9152,8 @@ def _po_for_request(request, pk):
     qs = PurchaseOrder.objects.select_related('client_org', 'organization')
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     return get_object_or_404(qs, pk=pk)
 
 
@@ -9222,6 +9279,8 @@ def po_receive(request, pk):
     qs = PurchaseOrder.objects.select_related('client_org', 'organization')
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     po = get_object_or_404(qs, pk=pk)
 
     # Recording a delivery changes the order (quantities, status, back-orders)
@@ -9313,6 +9372,8 @@ def back_order_cancel(request, pk):
     qs = POBackOrder.objects.select_related('po')
     if org is not None:
         qs = qs.filter(po__organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     bo = get_object_or_404(qs, pk=pk)
     if bo.status == 'open':
         bo.status = 'cancelled'
@@ -11719,8 +11780,13 @@ def _may_approve_timesheets(request):
 
 
 def _can_see_time_entry_history(user, entry, request):
-    is_staff = getattr(request, 'is_staff_user', False)
-    return user.is_superuser or is_staff or entry.user_id == user.pk
+    """The entry's own technician, or staff who can see its ticket (117.49:
+    any staff member read any customer's entry by pk)."""
+    if user.is_superuser or entry.user_id == user.pk:
+        return True
+    if not getattr(request, 'is_staff_user', False):
+        return False
+    return _scoped_ticket_qs(request).filter(pk=entry.ticket_id).exists()
 
 
 @login_required
@@ -11733,8 +11799,12 @@ def time_entry_history(request, pk):
     entry = TicketTimeEntry.objects.select_related('ticket', 'user', 'submission').filter(pk=pk).first()
     events = TimeEntryAuditEvent.objects.filter(entry_ref=pk).select_related('actor', 'submission')
     if entry is None:
-        # Deleted: the trail remains, for staff only.
-        if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)) or not events.exists():
+        # Deleted: the trail remains, for staff who see every customer's
+        # tickets only (the ticket, and so its customer, is gone: 117.49).
+        from accounts.permission_utils import orgs_with_perm
+        if not (request.user.is_superuser or (getattr(request, 'is_staff_user', False)
+                                              and orgs_with_perm(request.user, 'tickets_view') is None)) \
+                or not events.exists():
             raise Http404
     elif not _can_see_time_entry_history(request.user, entry, request):
         raise Http404
@@ -11994,6 +12064,8 @@ def project_template_list(request):
     qs = ProjectTemplate.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     return render(request, 'psa/project_template_list.html', {
         'templates': qs.prefetch_related('template_tasks').order_by('name'),
     })
@@ -12008,6 +12080,8 @@ def project_template_detail(request, pk):
     qs = ProjectTemplate.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     template = get_object_or_404(qs, pk=pk)
 
     if request.method == 'POST':
@@ -12103,6 +12177,8 @@ def project_apply_template(request, pk):
     qs = Project.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     project = get_object_or_404(qs, pk=pk)
 
     if request.method != 'POST':
@@ -12143,6 +12219,8 @@ def project_task_to_ticket(request, task_pk):
     qs = ProjectTask.objects.select_related('project', 'assigned_to')
     if org is not None:
         qs = qs.filter(project__organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     task = get_object_or_404(qs, pk=task_pk)
 
     if request.method != 'POST':
@@ -12291,6 +12369,8 @@ def project_timeline(request, pk):
     qs = Project.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     project = get_object_or_404(qs, pk=pk)
 
     context = _timeline_rows(project)
@@ -12310,6 +12390,8 @@ def project_task_reschedule(request, task_pk):
     qs = ProjectTask.objects.select_related('project')
     if org is not None:
         qs = qs.filter(project__organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     task = get_object_or_404(qs, pk=task_pk)
 
     if request.method != 'POST':
@@ -12361,6 +12443,8 @@ def project_task_dependency(request, task_pk):
     qs = ProjectTask.objects.select_related('project')
     if org is not None:
         qs = qs.filter(project__organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     task = get_object_or_404(qs, pk=task_pk)
 
     if request.method != 'POST':
@@ -12396,6 +12480,8 @@ def project_generate_invoice(request, pk):
     qs = Project.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
     project = get_object_or_404(_for_customer(request, qs), pk=pk)
     _require_org_perm(request, project.client_org_id or project.organization_id, 'billing_send_invoices')
 

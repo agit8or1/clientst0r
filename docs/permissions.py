@@ -244,6 +244,39 @@ def can_edit_in_org(user, organization, action='edit'):
     return has_perm_for_org(user, organization, 'docs_delete' if action == 'delete' else 'docs_edit')
 
 
+def can_edit_in_org_capability(user, organization, action='edit'):
+    """117.41: `docs_edit` / `docs_delete` as a capability at the customer
+    (any grant holding it there, whatever its record scope). Only for views
+    that then check the record itself (`can_act_on_diagram`)."""
+    if not user or not user.is_authenticated or not user.is_active:
+        return False
+    if user.is_superuser or _django_staff_without_role(user):
+        return True
+    return user_has_org_perm(user, organization, 'docs_delete' if action == 'delete' else 'docs_edit')
+
+
+def can_act_on_diagram(user, diagram, action='edit'):
+    """117.41: edit / delete this diagram: org-wide docs_edit / docs_delete at
+    its customer, or a grant limited to own / assigned records that reaches it
+    (created by the user). Global and organization-less diagrams keep the
+    org-wide rule."""
+    if not user or not user.is_authenticated or not user.is_active:
+        return False
+    if user.is_superuser or _django_staff_without_role(user):
+        return True
+    if diagram.organization_id is None:
+        return False
+    return can_act_on_record(user, diagram, 'docs_delete' if action == 'delete' else 'docs_edit')
+
+
+def diagrams_in_reach(qs, user, organization):
+    """117.4: the selected customer's diagrams the user's docs_view grant
+    reaches (org-wide, or own records for a grant limited to them), the same
+    answer as can_view_row on one diagram."""
+    from accounts.permission_utils import filter_by_org_perm
+    return filter_by_org_perm(qs.filter(organization=organization), user, 'docs_view')
+
+
 def customer_authored(document):
     author = document.created_by
     if author is None:

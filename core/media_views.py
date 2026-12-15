@@ -77,9 +77,18 @@ def _membership_org_ids(user, include_descendants=True) -> set:
 
 
 def _can_reach_org(user, org_id) -> bool:
-    """Staff reach every customer; anyone else needs a membership."""
-    if is_msp_staff(user):
+    """Staff reach the customers they may select (client scope and access
+    groups; 117.4: no longer every customer for any staff member); anyone
+    else needs a membership."""
+    if user.is_superuser:
         return True
+    if is_msp_staff(user):
+        from accounts.permission_utils import navigable_org_ids
+        reach = navigable_org_ids(user)
+        if reach is None:
+            return True
+        if org_id is not None and org_id in reach:
+            return True
     return org_id is not None and org_id in _membership_org_ids(user)
 
 
@@ -117,8 +126,10 @@ def _ticket_attachment(user, att):
     ticket = att.ticket
     if is_msp_staff(user):
         # tickets_view in the ticket's customer (a global role without it,
-        # or a restricted technician, no longer reads every attachment).
-        return _has_perm_for_org(user, ticket.organization_id, 'tickets_view')
+        # or a restricted technician, no longer reads every attachment); the
+        # ticket list's answer, record scope included (117.4).
+        from accounts.permission_utils import can_view_row
+        return can_view_row(user, ticket, 'tickets_view')
     if att.is_internal:
         return False
     if att.comment_id and att.comment.is_internal:
@@ -133,8 +144,13 @@ def _ticket_attachment(user, att):
 
 
 def _ticket_expense_receipt(user, expense):
-    """Expense receipts are MSP-internal financial records."""
-    return is_msp_staff(user)
+    """Expense receipts are MSP-internal financial records: MSP staff who
+    can see the expense's ticket (117.49: any staff member read every
+    customer's receipts)."""
+    if not is_msp_staff(user):
+        return False
+    from accounts.permission_utils import can_view_row
+    return can_view_row(user, expense.ticket, 'tickets_view')
 
 
 def _document(user, doc, *, template_preview=False):
@@ -161,7 +177,10 @@ def _document(user, doc, *, template_preview=False):
             return _has_perm_somewhere(user, 'docs_view')
         # Global KB: only every-customer reach (has_perm_for_org(None)).
         return _has_perm_for_org(user, None, 'docs_view')
-    return _has_perm_for_org(user, org_id, 'docs_view')
+    # 117.4: the document list's answer (org-wide grant, or a record the
+    # user's own / assigned-records grant reaches).
+    from accounts.permission_utils import can_view_row
+    return can_view_row(user, doc, 'docs_view')
 
 
 def _document_file(user, doc):
@@ -179,12 +198,19 @@ def _diagram(user, diagram):
     if diagram.is_global:
         # diagram_detail serves global diagrams to every customer user.
         return _has_perm_somewhere(user, 'docs_view')
-    return _has_perm_for_org(user, org_id, 'docs_view')
+    # 117.4 / 117.41: the diagram list's answer (record scope included).
+    from accounts.permission_utils import can_view_row
+    return can_view_row(user, diagram, 'docs_view')
 
 
 def _location(user, loc):
     if is_msp_staff(user):
-        return True
+        # 117.4: the location pages' rule (the owning or an associated
+        # customer within the staff member's reach), not every location for
+        # any staff member.
+        org_ids = [loc.organization_id] if loc.organization_id else []
+        org_ids += list(loc.associated_organizations.values_list('pk', flat=True))
+        return any(_can_reach_org(user, oid) for oid in org_ids)
     mine = _membership_org_ids(user)
     if loc.organization_id is not None and loc.organization_id in mine:
         return True

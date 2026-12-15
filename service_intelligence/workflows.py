@@ -658,6 +658,12 @@ def template_from_ticket(ticket, *, user, name, category='other', description=''
     template = ChecklistTemplate.objects.create(name=name, category=category,
                                                 description=(description or '')[:5000], created_by=user)
     rows = _rows_from_items(items)
+    # Templates belong to no customer: keep only global KB links (a step on
+    # this ticket may point at the customer's own article; the template step
+    # form offers global articles only). 117.49.
+    from docs.models import Document
+    global_kb = set(Document.objects.filter(
+        pk__in=[i.kb_article_id for i in items if i.kb_article_id], is_global=True).values_list('pk', flat=True))
     by_key = {}
     for n, r in enumerate(rows, 1):
         src = next(i for i in items if i.pk == r['key'])
@@ -668,7 +674,8 @@ def template_from_ticket(ticket, *, user, name, category='other', description=''
             estimated_minutes=src.estimated_minutes, requires_evidence=src.requires_evidence,
             requires_customer_ack=src.requires_customer_ack, requires_approval=src.requires_approval,
             depends_on=by_key.get(r['parent_key']), branch_on=r['branch_on'] if r['parent_key'] else '',
-            kb_article_id=src.kb_article_id, phase=src.phase, subtasks=r.get('subtasks') or [],
+            kb_article_id=src.kb_article_id if src.kb_article_id in global_kb else None,
+            phase=src.phase, subtasks=r.get('subtasks') or [],
         )
     _audit_template(user, template, f'Created template draft from ticket {ticket.ticket_number}',
                     request=request, action='create', extra={'ticket': ticket.ticket_number})

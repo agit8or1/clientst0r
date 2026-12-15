@@ -5596,19 +5596,23 @@
     "docs/views.py",
     "vault/views.py",
     "accounts/middleware.py",
-    "integrations/views.py"
+    "integrations/views.py",
+    "core/media_views.py",
+    "psa/views.py"
    ],
-   "implementation_note": "Core helpers agree between object and list checks and revocations apply to the next check; web asset, documentation and vault list/detail/edit pages apply the grant's record scope (filter_by_org_perm / can_view_row). Views that return every row for any MSP staff member outside the per-grant helpers, and other web pages without record scope, are not yet all migrated. 2026-12-15: web contact list / detail apply the grant (Global View included) and the asset warranty check refuses records outside the record scope.",
+   "implementation_note": "Core helpers agree between object and list checks and revocations apply to the next check; web asset, documentation and vault list/detail/edit pages apply the grant's record scope (filter_by_org_perm / can_view_row). Views that return every row for any MSP staff member outside the per-grant helpers, and other web pages without record scope, are not yet all migrated. 2026-12-15: web contact list / detail apply the grant (Global View included) and the asset warranty check refuses records outside the record scope. 2026-12-15 (v3.17.NEXT): diagram list/detail/edit/save/delete apply the docs_view record scope (docs.permissions.diagrams_in_reach / can_view_row); stored document files, diagram exports and ticket attachments use can_view_row; location images, expense receipts and customer logos no longer open for any staff member; psa/views.py selected-customer filters return nothing without a customer unless is_cross_tenant_user.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Remaining is_msp_staff \"every row\" branches outside core.tenancy / orgs_with_perm and web pages other than assets, contacts, documents and vault need the authorization inventory to migrate; navigation links may lag a time-based expiry by up to 30 s.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "readiness_gap": "Remaining is_msp_staff \"every row\" branches outside core.tenancy / orgs_with_perm (mostly psa/views.py) and web pages without record scope (monitoring and others) still need migrating; navigation links may lag a time-based expiry by up to 30 s.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_authz_explicit_grants.py::RevocationTests",
     "accounts/tests_authz_explicit_grants.py::HierarchyAndGroupTests",
     "accounts/tests_authz_explicit_grants.py::WebRecordScopeTests",
-    "accounts/tests_authz_explicit_grants.py::ContactRecordScopeTests"
+    "accounts/tests_authz_explicit_grants.py::ContactRecordScopeTests",
+    "accounts/tests_authz_117_49.py::DiagramRecordScopeTests",
+    "accounts/tests_authz_117_49.py::MediaRuleScopeTests"
    ],
    "testing": "automated",
    "title": "Record checks match list checks; revoked and expired access ends immediately"
@@ -5635,7 +5639,7 @@
    "title": "The Django admin-site flag no longer classifies an account as MSP staff for internal content (internal notes, internal documents); only User Type Staff does"
   },
   "117.41": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "accounts/permission_utils.py",
     "files/access.py",
@@ -5647,17 +5651,23 @@
     "integrations/views.py",
     "api/views.py",
     "monitoring/access.py",
-    "accounts/middleware.py"
+    "accounts/middleware.py",
+    "office/targets.py",
+    "office/creation.py",
+    "office/templatetags/office_tags.py",
+    "docs/views.py"
    ],
-   "implementation_note": "can_act_on_record (one grant covers customer and record scope) for existing records, user_has_org_perm for create: documents, files on a record (upload/delete/download, asset and rack file buttons), asset warranty check, REST API create/edit/delete and document publish/archive; monitoring.access.monitoring_perm (org_flag_required): create flags as a capability at the customer, record flags via can_act_on_record on the URL's record; section gate RECORD_SCOPED_VIEWS extended to asset create/delete/warranty, document create/upload/delete and the files endpoints. Other has_perm_for_org capability callers (office file targets, locations, network discovery, customer 360 sections, doc templates / diagrams, section pages outside RECORD_SCOPED_VIEWS) still need org-wide rights (fail closed).",
+   "implementation_note": "can_act_on_record (one grant covers customer and record scope) for existing records, user_has_org_perm for create: documents, files on a record (upload/delete/download, asset and rack file buttons), asset warranty check, REST API create/edit/delete and document publish/archive; monitoring.access.monitoring_perm (org_flag_required): create flags as a capability at the customer, record flags via can_act_on_record on the URL's record; section gate RECORD_SCOPED_VIEWS extended to asset create/delete/warranty, document create/upload/delete and the files endpoints. Other has_perm_for_org capability callers (office file targets, locations, network discovery, customer 360 sections, doc templates / diagrams, section pages outside RECORD_SCOPED_VIEWS) still need org-wide rights (fail closed). v3.17.NEXT: Office targets (AttachmentTarget / TicketAttachmentTarget / OfficeFileTarget can_edit/can_view, creation.can_create_attachment per record, can_create_document as a capability) and diagrams (_docs_flag(record=True) + can_act_on_diagram; diagram pages added to RECORD_SCOPED_VIEWS) apply record scope. Reviewed and kept org-wide by design: locations (no owner/assignee field: an own/assigned grant covers none), network discovery (imports write any asset; site-wide pages), Customer 360 sections (customer-wide summaries), document/diagram templates (customer-wide building blocks).",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Remaining has_perm_for_org capability callers listed in the note still refuse members limited to own / assigned records.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_authz_explicit_grants.py::RecordScopeCapabilityTests",
-    "accounts/tests_authz_explicit_grants.py::RecordScopeAssetPagesTests"
+    "accounts/tests_authz_explicit_grants.py::RecordScopeAssetPagesTests",
+    "accounts/tests_authz_117_49.py::OfficeTargetRecordScopeTests",
+    "accounts/tests_authz_117_49.py::DiagramRecordScopeTests"
    ],
    "testing": "automated",
    "title": "Members limited to their own or assigned records keep the per-customer capabilities of their role (upload, create, API access) on every page, with records limited by that scope"
@@ -5842,18 +5852,27 @@
     "vault/views.py",
     "core/authz_inventory/detector.py",
     "docs/security/authz-object-review.json",
-    "docs/views.py"
+    "docs/views.py",
+    "onboarding/access.py",
+    "psa/views.py",
+    "core/media_views.py",
+    "service_intelligence/workflows.py",
+    "core/tests/security/test_authz_inventory.py"
    ],
-   "implementation_note": "Vault Global View access-rule pickers limited to customers where the user manages access rules (all active users were listed). The 44 flagged unscoped record lookups reviewed in docs/security/authz-object-review.json (check, reviewer, date); the inventory marks them reviewed and CI fails on a new unreviewed one or a stale entry. Global document templates follow the KB audience for customer users. 290 record-id URLs with object_check \"not detected\" remain; INV B-4 / B-5 await owner decisions.",
+   "implementation_note": "Vault Global View access-rule pickers limited to customers where the user manages access rules (all active users were listed). The 44 flagged unscoped record lookups reviewed in docs/security/authz-object-review.json (check, reviewer, date); the inventory marks them reviewed and CI fails on a new unreviewed one or a stale entry. Global document templates follow the KB audience for customer users. 290 record-id URLs with object_check \"not detected\" remain; INV B-4 / B-5 await owner decisions. v3.17.NEXT: all 290 record-id URLs without a detected check reviewed: 159 admin <object_id>/ redirects reported as reading no record (detector); 131 views reviewed, 118 recorded with their check in authz-object-review.json, 13 fixed (time-entry history, project task delete/reschedule/dependency, ticket KB unlink, 5 onboarding session pages, 2 customer-group pages, media rules). CI now fails on a record-id URL without a detected or reviewed check. INV B-4 / B-5 await owner decisions.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "290 record-id URLs whose record check the detector does not recognise are not yet reviewed.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "readiness_gap": "Owner decisions INV B-4 / B-5 are open.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "vault/tests_authz_tech.py::AccessRuleGlobalViewPickerTests",
     "core/tests/security/test_authz_inventory.py::AuthzInventoryGateTests",
-    "docs/tests_kb_audience.py::TemplateAudienceTests"
+    "docs/tests_kb_audience.py::TemplateAudienceTests",
+    "accounts/tests_authz_117_49.py::PsaRecordReviewTests",
+    "accounts/tests_authz_117_49.py::OnboardingSessionCustomerTests",
+    "accounts/tests_authz_117_49.py::CustomerGroupReachTests",
+    "accounts/tests_authz_117_49.py::MediaRuleScopeTests"
    ],
    "testing": "automated",
    "title": "Remaining authorization inventory review items (vault Global View, records without a detected record check)"
