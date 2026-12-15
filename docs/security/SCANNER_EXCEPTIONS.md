@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 151 code findings and 2 dependency advisories in the register, 8 in-code suppressions, 227 reviewed gitleaks findings.
+Totals: 151 code findings and 2 dependency advisories in the register, 15 in-code suppressions, 227 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -207,6 +207,13 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | semgrep | generic.nginx.security.possible-h2c-smuggling.possible-nginx-h2c-smuggling | `docker/nginx/conf.d/clientst0r.conf:62` | only "websocket" passes the map above |
 | semgrep | python.jwt.security.jwt-hardcode.jwt-python-hardcoded-secret | `oidc_sso/tests.py:580` | test: an HS256 token must be refused |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `scripts/connect_interop/run.py:154` | owner-only private directory |
+| bandit | B404 | `vault/restore_check.py:42` | runs this application's own manage.py with a fixed argument list |
+| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:80` | owner-only private directory |
+| bandit | B603 | `vault/restore_check.py:198` | fixed argv: this interpreter and this application's manage.py |
+| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:233` | owner-only private directory |
+| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:248` | owner-only file |
+| ruff | S608 | `vault/tests_hostproof.py:277` | table names from introspection, quoted; test only |
+| ruff | S603 | `vault/tests_hostproof.py:806` | fixed argv, test only |
 
 ## Gitleaks (`.gitleaksignore`)
 

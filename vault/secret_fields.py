@@ -685,6 +685,17 @@ ACCEPTED_PLAINTEXT_FIELDS = {
         'Lease id of the runner that holds a key rotation job (151.10), not a secret: '
         'it grants nothing on its own and only lets that runner commit its next batch; '
         'the claim is re-checked by a conditional UPDATE together with the heartbeat.',
+    ('vault', 'VaultUserKeypair', 'wrapped_private_key'):
+        'High-security vault mode (151.16): already AES-256-GCM ciphertext produced in the '
+        'browser under a key derived from the user\'s vault passphrase (PBKDF2-SHA256, '
+        '600,000 rounds). The server never holds that key and never sees the private key, '
+        'so sealing it again under the server master key would add nothing an attacker '
+        'with the master key could not also read; shape and length are validated in '
+        'vault/hostproof.py.',
+    ('vault', 'VaultUserKeypair', 'recovery_wrapped_private_key'):
+        'High-security vault mode recovery copy (151.19): the user\'s private key wrapped '
+        'in the browser to the organisation recovery public key; only the holder of the '
+        'offline recovery file can open it. Same reasoning as wrapped_private_key.',
 }
 
 # Columns sealed to a key other than the vault master key, on purpose: the

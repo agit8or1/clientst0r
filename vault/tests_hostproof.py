@@ -273,7 +273,8 @@ def _all_text_in_database():
     with connection.cursor() as cur:
         tables = connection.introspection.table_names(cur)
         for table in tables:
-            cur.execute(f'SELECT * FROM "{table}"')  # noqa: S608 - table names from introspection, test only
+            quoted = connection.ops.quote_name(table)
+            cur.execute(f'SELECT * FROM {quoted}')  # noqa: S608 -- table names from introspection, quoted; test only
             for row in cur.fetchall():
                 for value in row:
                     if isinstance(value, (str, bytes)):
@@ -802,7 +803,7 @@ class NodeCryptoTests(TestCase):
             path = os.path.join(tmp, 'fixture.json')
             with open(path, 'w') as fh:
                 json.dump(fixture, fh)
-            proc = subprocess.run(  # noqa: S603 - fixed argv, test only
+            proc = subprocess.run(  # noqa: S603 -- fixed argv, test only
                 [NODE, '--test', os.path.join(django_settings.BASE_DIR, 'vault', 'tests_js', 'hpcrypto.test.js')],
                 capture_output=True, text=True, timeout=300, env={**os.environ, 'HP_INTEROP_FIXTURE': path})
         self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-2000:])

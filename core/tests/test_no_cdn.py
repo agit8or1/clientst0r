@@ -126,4 +126,8 @@ class NoCdnSmokeTests(TestCase):
             text = (root / tpl).read_text()
             self.assertNotRegex(text, CDN_HOSTS, tpl)
             self.assertIn("vendor/inter/inter.css", text, tpl)
-            self.assertIn("'Inter'" if "'Inter'" in text else '"Inter"', text, tpl)
+            # The font family may sit in the page's own stylesheet (117.74 moved
+            # <style> blocks to static/css/pages/), still self-hosted.
+            css = ''.join((Path(settings.BASE_DIR) / 'static' / m).read_text()
+                          for m in re.findall(r"static '(css/[^']+\.css)'", text))
+            self.assertRegex(text + css, r'''font-family:[^;]*['"]Inter['"]''', tpl)

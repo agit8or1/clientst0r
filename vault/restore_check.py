@@ -39,7 +39,7 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess  # nosec B404 - runs this application's own manage.py with a fixed argument list
+import subprocess  # nosec B404 -- runs this application's own manage.py with a fixed argument list
 import sys
 import tarfile
 import tempfile
@@ -195,7 +195,7 @@ def run_check(db_file: Path, key_file, *, digest_key=None, timeout=CHECK_TIMEOUT
         env[ENV_DIGEST_KEY] = digest_key.hex()   # environment, not argv: argv is visible to every local user
     manage = Path(settings.BASE_DIR) / 'manage.py'
     try:
-        proc = subprocess.run(  # nosec B603 - fixed argv: this interpreter and this application's manage.py
+        proc = subprocess.run(  # nosec B603 -- fixed argv: this interpreter and this application's manage.py
             [sys.executable, str(manage), 'vault_restore_check'], env=env, cwd=str(settings.BASE_DIR),
             capture_output=True, text=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:

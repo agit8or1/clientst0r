@@ -490,7 +490,7 @@ class AccessibilityTests(Base):
         for url in (reverse('customer360:profile_edit', args=[self.a.pk]),
                     reverse('customer360:contact_roles', args=[self.a.pk, self.ca.pk])):
             html = self.client.get(url).content.decode()
-            found = check_html(html[html.index('<form method="post" class="card"'):])
+            found = check_html(html[html.index('<form method="post" class="card'):])
             if found:
                 problems[url] = found
         self.assertEqual(problems, {}, '\n'.join(f'{k}\n{summarize(v)}' for k, v in problems.items()))
