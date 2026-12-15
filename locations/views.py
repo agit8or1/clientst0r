@@ -123,6 +123,12 @@ def location_list(request):
     if location_type:
         locations = locations.filter(location_type=location_type)
 
+    # 152.6: the dashboard map links here for sites it cannot draw.
+    coords_filter = request.GET.get('coords') == 'missing'
+    if coords_filter:
+        from django.db.models import Q
+        locations = locations.filter(Q(latitude__isnull=True) | Q(longitude__isnull=True))
+
     # Search
     search_query = request.GET.get('q')
     if search_query:
@@ -139,6 +145,7 @@ def location_list(request):
         'status_filter': status_filter,
         'location_type': location_type,
         'search_query': search_query,
+        'coords_filter': coords_filter,
     }
 
     return render(request, 'locations/location_list.html', context)

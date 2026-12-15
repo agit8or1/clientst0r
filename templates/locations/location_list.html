@@ -11,10 +11,18 @@
     </a>
 </div>
 
+{% if coords_filter %}
+<div class="alert alert-info d-flex align-items-center gap-2" role="status">
+    <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+    <span>Showing locations without map coordinates. Edit a location's address (or refresh its geocoding) to place it on the map.</span>
+    <a class="ms-auto" href="{% url 'locations:location_list' %}">Show all locations</a>
+</div>
+{% endif %}
 <!-- Filters -->
 <div class="card mb-4">
     <div class="card-body">
         <form method="get" class="row g-3">
+            {% if coords_filter %}<input type="hidden" name="coords" value="missing">{% endif %}
             <div class="col-md-4">
                 <label class="form-label">Search</label>
                 <input type="text" name="q" class="form-control" placeholder="Search locations..." value="{{ search_query }}">
@@ -149,7 +157,7 @@
             <ul class="pagination justify-content-center mt-3">
                 {% if page_obj.has_previous %}
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if location_type %}&type={{ location_type }}{% endif %}">Previous</a>
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if location_type %}&type={{ location_type }}{% endif %}{% if coords_filter %}&coords=missing{% endif %}">Previous</a>
                 </li>
                 {% endif %}
 
@@ -159,7 +167,7 @@
 
                 {% if page_obj.has_next %}
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if location_type %}&type={{ location_type }}{% endif %}">Next</a>
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if location_type %}&type={{ location_type }}{% endif %}{% if coords_filter %}&coords=missing{% endif %}">Next</a>
                 </li>
                 {% endif %}
             </ul>

@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.9%** | 1150 complete, 22 substantial, 13 partial, 1 early, 12 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.2%** | 1176 of 1198 features with test evidence; 8 implemented features awaiting tests |
-| **Production readiness** | **77.3%** | 926 of 1198 features implemented, tested and without a known gap |
+| **Development completion** | **97.8%** | 1150 complete, 23 substantial, 13 partial, 1 early, 13 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.1%** | 1177 of 1200 features with test evidence; 8 implemented features awaiting tests |
+| **Production readiness** | **77.2%** | 926 of 1200 features implemented, tested and without a known gap |
 
-1198 current features counted; 147 future and 3 withdrawn features are excluded (1348 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1200 current features counted; 147 future and 3 withdrawn features are excluded (1350 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 385 | 96.0% | 97.7% | 65.7% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 119 | 92.2% | 91.6% | 67.2% |
+| Usability | 121 | 91.3% | 90.9% | 66.1% |
 
 <!-- /generated:progress -->
 
@@ -4876,7 +4876,7 @@ integration required.
 - **152.3 Recommended default layout from the 2026-12 mockup** *(shipped v3.17.NEXT — map 14 | needs attention 10 columns, health 12 | schedule 12 below, cells taken by fallbacks or closed when a widget is unavailable; LEAD_KEYS, split_grid and the lead-panel viewport rules removed; row height fitted to the window, no page scroll at 1920x1080, 1600x900 and 1366x768 on a copy of the installation's data)* — client locations and needs attention on row 1 (about 58/42), client health and today's schedule on row 2, fitting 1920x1080 without page scrolling; Needs Attention no longer forced to dominate (LEAD_KEYS and viewport fitting reviewed)
 - **152.4 Dashboard header and daily summary** *(shipped v3.17.NEXT — title, customer context button opening the client switcher, deterministic summary from the figures' own counts (core/dashboard_summary.py), refresh, Customise and New Ticket actions, integration strip slot)* — title, customer context switcher, a deterministic personalised operational summary (greeting, critical and high tickets, SLA breaches, outages, approvals) with correct singular and plural
 - **152.5 KPI cards** *(shipped v3.17.NEXT — five defaults in both views (new Critical / high and Monitors down figures; Global View also gains assigned to me, due today and pending approvals), every figure in core/kpi_registry.py, count equal to the list it opens, order and visibility saved per view)* — five default cards (open tickets, unassigned, critical or high, SLA breached, monitors down) whose counts equal their filtered destinations; optional cards (SLA at risk, active clients, pending approvals, assigned to me, due today, RMM alerts); reorderable
-- **152.6 Client locations map widget** *(planned)* — restored as a first-class widget; permission-scoped location endpoint; per-site status from monitoring, outages, incidents, RMM alerts, backups and urgent tickets (unknown or stale never green); clustering, filters, hover and click popups with actions, fit, reset, fullscreen, remembered view, light and dark tiles
+- **152.6 Client locations map widget** *(partial — scoped map endpoint, per-site status service, remembered view and the widget module (clustering, filters, hover and popup actions, fit, reset, fullscreen, light and dark tiles) shipped v3.17.NEXT; appears on the dashboard once the layout engine (152.1) registers locations.dashboard_map; browser check scripts/ux/dashboard_map_acceptance.py passed 2026-12-15 on a copy of the installation data)* — restored as a first-class widget; permission-scoped location endpoint; per-site status from monitoring, outages, incidents, RMM alerts, backups and urgent tickets (unknown or stale never green); clustering, filters, hover and click popups with actions, fit, reset, fullscreen, remembered view, light and dark tiles
 - **152.7 Needs Attention widget** *(planned)* — compact five-row actionable list ranked by operational urgency (critical outages and P1 first), grouped duplicates, View all to the matching queue, Mine/Team/All scope menu, healthy empty state
 - **152.8 Client Health widget** *(planned)* — lowest-scoring customers first with bars from the existing health score (thresholds, unknown, stale, coverage kept), size-aware rows, links to health details
 - **152.9 Today's Schedule widget** *(planned)* — today's appointments, visits, maintenance and scheduled tasks in the user's time zone, deadlines distinguished, cancelled excluded, calendar link, size-aware rows
@@ -4887,6 +4887,8 @@ integration required.
 - **152.14 Management portal links for integrations** *(planned)* — a validated HTTPS management portal URL per connection with provider defaults and overrides; indicators open the portal in a new tab (noopener, noreferrer), else the integration's page
 - **152.15 Responsive dashboard** *(shipped v3.17.NEXT — 24 columns from 1024 px, 12 columns on tablets, one column on phones; layout changes are saved only from the 24-column grid, so a phone never overwrites the desktop layout)* — optimised for 1920x1080, 1600x900 and 1366x768, two columns on tablets, single column on phones, mobile changes never overwrite the desktop layout
 - **152.16 Visual acceptance** *(planned)* — automated browser screenshots at 1920x1080, 1600x900, 1366x768, tablet and phone in both themes against a copy of the installation's data, compared with the mockup; no console errors
+- **152.30 Align the older location map endpoints with the scoped map** *(planned)* — locations:location_map_data and locations:global_location_map_data (location pages, older dashboard dialog) check reach but not assets_view or inactive customers the way locations:dashboard_map_data does; move them onto the same scope or retire them once nothing calls them
+- **152.31 Site-linked website and service monitors** *(planned)* — website monitors have no site, so the map's site status reads WAN checks, RMM devices placed at the site, site outages, backup alerts and tickets only; an optional site on a monitor would let its result count for that site
 
 </details>
 
