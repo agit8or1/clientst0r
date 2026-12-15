@@ -21,7 +21,7 @@ This will:
 - Take a few minutes
 
 The seeded equipment shows under **Administration → General → Equipment Catalog**
-(`/assets/vendors/`) and the articles under **Knowledge & Vault → Knowledge Base**.
+(`/assets/vendors/`) and the articles under **Knowledge → Knowledge Base**.
 The commands run on the server, not from the web UI.
 
 <!-- guide-figure: guide-x4-seeding-data -->
@@ -304,7 +304,7 @@ All seed data can be safely deleted by users:
 - Delete vendors or individual models not needed
 
 **KB Articles:**
-- Navigate to Knowledge & Vault → Knowledge Base
+- Navigate to Knowledge → Knowledge Base
 - Archive or delete articles not relevant
 
 **Note:** Deleting seed data does NOT affect user-created content.

@@ -1,8 +1,8 @@
 """The primary sidebar: which sections and entries, for whom.
 
-Nine work sections (Dashboard, My Work, Service Desk, Clients, Assets &
-Network, Business, Knowledge & Vault, Security & Monitoring, Reports) and
-Administration pinned at the foot, built from core.navigation.PRIMARY /
+Eight work sections (Dashboard, My Work, Tickets, Customers, Assets,
+Projects, Schedule, Reports), a divider, three more (Business, Knowledge,
+Security; 152.12) and Administration (drawn as Settings) pinned at the foot, built from core.navigation.PRIMARY /
 ADMIN. Each entry lands on its section's first tab, the current entry's tabs
 are nested under it (core/navigation.py, tested in test_navbar_sections.py),
 and Administration is one link to the settings center, whose cards are the
@@ -33,8 +33,8 @@ TEST_MIDDLEWARE = [
 # Every module switch (Settings → Modules).
 from core.feature_gates import MODULE_SWITCHES as ALL_FLAGS  # noqa: E402
 
-GROUP_ORDER = ['dashboard', 'my_work', 'service_desk', 'clients', 'assets', 'business',
-               'knowledge', 'security', 'reports']
+GROUP_ORDER = ['dashboard', 'my_work', 'service_desk', 'clients', 'assets', 'projects',
+               'schedule', 'reports', 'business', 'knowledge', 'security']
 
 # Entry landing pages per section, for a superuser with every module on and
 # no customer selected. Dashboard ends with the default pin (Tickets).
@@ -44,9 +44,12 @@ OVERVIEW_STAFF = OVERVIEW + ['psa:my_work', 'psa:ticket_list']
 MY_WORK = ['psa:my_work', 'scheduling:my_tasks', 'psa:my_timesheet', 'psa:timesheet_approval_queue',
            'resourcing:shift_schedule', 'resourcing:my_leave', 'resourcing:my_resourcing',
            'resourcing:my_billable_target']
-OPERATIONS = ['psa:ticket_list', 'psa:dispatch_board', 'scheduling:task_list',
-              'resourcing:shift_schedule', 'psa:project_list', 'psa:service_catalog',
+# Tickets (the group keeps its key, service_desk); Projects and Schedule
+# were split out of it in 152.12.
+OPERATIONS = ['psa:ticket_list', 'psa:dispatch_board', 'psa:service_catalog',
               'processes:process_list']
+PROJECTS = ['psa:project_list']
+SCHEDULE = ['scheduling:task_list', 'resourcing:shift_schedule']
 # Client Workspace opens the selected client (these tests select one).
 CLIENTS = ['accounts:organization_list', 'CURRENT_ORG', 'onboarding:start', 'core:customer_ops_current']
 ASSETS = ['assets:asset_list', 'integrations:rmm_devices', 'assets:device_workspace_home',
@@ -170,6 +173,7 @@ class SuperuserSidebarTests(NavbarTestBase):
     def test_each_group_holds_exactly_its_entries(self):
         for key, expected in (('dashboard', OVERVIEW_STAFF), ('my_work', MY_WORK),
                               ('service_desk', OPERATIONS), ('clients', CLIENTS), ('assets', ASSETS),
+                              ('projects', PROJECTS), ('schedule', SCHEDULE),
                               ('business', BUSINESS), ('knowledge', KNOWLEDGE), ('security', TOOLS_SU),
                               ('reports', REPORTS), ('settings', SETTINGS_SU)):
             expected = [('accounts:organization_detail', self.org.id) if n == 'CURRENT_ORG' else n
@@ -201,13 +205,13 @@ class SuperuserSidebarTests(NavbarTestBase):
         self.assertIn('id="shortcutHelp"', self.html)        # ? overlay
         self.assertIn('js/app_nav.js', self.html)
         # Every entry carries filter text, nested tabs included.
-        self.assertIn('data-filter="Tickets psa helpdesk queue ai inbox Service Desk"', self.html)
+        self.assertIn('data-filter="Tickets psa helpdesk queue ai inbox service desk Tickets"', self.html)
         # Configure pages are found by the filter too (filter-only list).
-        self.assertRegex(self.html, r'<li data-filter="Canned Replies [^"]*Tickets Service Desk" hidden>')
+        self.assertRegex(self.html, r'<li data-filter="Canned Replies [^"]*Tickets Tickets" hidden>')
 
     def test_g_shortcuts(self):
         """Each group and the shortcut entries keep a `g <key>` target."""
-        for key in ('h', 'w', 't', 'c', 'd', 'b', 'k', 'a', 'r', 's'):
+        for key in ('h', 'w', 't', 'c', 'd', 'p', 'e', 'b', 'k', 'a', 'r', 's'):
             with self.subTest(key=key):
                 self.assertIn(f'data-shortcut-key="{key}"', self.html)
 
@@ -244,11 +248,12 @@ class SuperuserSidebarTests(NavbarTestBase):
         self.assertIn('Global View', self.html)
         self.assertIn('data-nav="all-clients"', self.html)
 
-    def test_sidebar_follows_the_navbar_in_the_document(self):
-        """Skip link → bar → sidebar → main."""
-        self.assertLess(self.html.index('class="navbar'), self.html.index('id="appNav"'))
-        self.assertLess(self.html.index('id="appNav"'), self.html.index('id="main-content"'))
-        self.assertLess(self.html.index('id="utilityNav"'), self.html.index('id="appNav"'))
+    def test_sidebar_then_bar_then_main_in_the_document(self):
+        """Skip link → sidebar → bar → main (152.12: the bar sits beside the
+        sidebar, above the content)."""
+        self.assertLess(self.html.index('class="skip-to-main"'), self.html.index('id="appNav"'))
+        self.assertLess(self.html.index('id="appNav"'), self.html.index('class="navbar'))
+        self.assertLess(self.html.index('id="utilityNav"'), self.html.index('id="main-content"'))
 
     def test_no_shortcut_strip_under_the_bar(self):
         """Pins live in Dashboard now; the old strip is not drawn."""
@@ -447,6 +452,9 @@ class RegistryTests(TestCase):
                             ('assets:custom_field_list', 'settings'),
                             ('psa:contract_list', 'business'),
                             ('reports:home', 'reports'),
+                            ('psa:project_list', 'projects'),
+                            ('psa:project_detail', 'projects'),
+                            ('scheduling:task_list', 'schedule'),
                             ('resourcing:my_leave', 'my_work'),
                             ('core:settings_home', 'settings'),
                             ('accounts:profile', '')):
@@ -516,7 +524,7 @@ class AddedPagesInSidebarTests(NavbarTestBase):
 
     def test_active_group_of_the_added_pages(self):
         for name, group in (('resourcing:shift_schedule', 'my_work'),
-                            ('field_ops:dispatch_geo_settings', 'service_desk'),
+                            ('field_ops:dispatch_geo_settings', 'schedule'),  # Shifts & Locations (152.12)
                             ('psa:billing_review', 'business'),
                             ('assets:serial_search', 'assets'),
                             ('ticket_routing:alerts', 'security'),

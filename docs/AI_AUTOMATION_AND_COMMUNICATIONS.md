@@ -54,13 +54,13 @@ Nothing is sent until a person clicks the feature (or, for the scheduled jobs, n
 | Analyze ticket, Compare models | A ticket | A preview shows exactly what will be sent, to which model, and the cost estimate, before you confirm. It holds the subject, description, public conversation (up to 20 comments) and a summary of the linked asset and its RMM status. |
 | AI Troubleshoot | A ticket or a device | The same kind of summary, plus device name, OS, RMM status, alerts and completed read-only diagnostic output, filtered by the customer's sharing rules (below). The session page lists what was sent and what was withheld. It never runs anything. See [AI Troubleshoot](AI_TROUBLESHOOT.md). |
 | Explain in plain English | A pricing advisor finding | Only the computed figures of the finding, each labelled verified, estimate or unknown. Customer and contract names are replaced with placeholders. Any amount in the answer that was not in the input is rejected and the plain summary is shown instead. |
-| Document assistant: generate, enhance, validate, review an import | Knowledge & Vault | The text you typed or the document you chose (title and body), plus the extra context you entered. |
+| Document assistant: generate, enhance, validate, review an import | Knowledge | The text you typed or the document you chose (title and body), plus the extra context you entered. |
 | Asset AI documentation | An asset | The asset's name, type, tag, serial number, make, model, hostname, IP and MAC address, OS, CPU, RAM, storage, notes and customer name; if an RMM device is linked, its provider, online status, last seen time, site, OS and up to 80 installed software names; and the notes you typed. |
 | Floor plan generation | A location | The building name and size, number of employees, departments and the extra requirements you typed. |
 | Receipt reading | A vehicle receipt (web) and the mobile receipt scanner | The receipt photograph. |
 
 These do **not** call any provider, even with AI on: *Workflow Suggestions* and *Asset remediation suggestions*
-are built by rules from your own ticket and asset data, and the *incident summary* in Security & Monitoring is a
+are built by rules from your own ticket and asset data, and the *incident summary* in Security is a
 local template unless your own deployment plugs a model into it. They are tagged OPTIONAL AI because the
 master switch also gates them.
 
@@ -275,7 +275,7 @@ The description under *System Update Check* may still say "every hour"; the inte
 **Administration → Automation → Workflow Templates** (`/psa/rules/templates/`) lists saved ticket rules you can
 copy onto a customer. **Workflow Suggestions** (`/psa/rules/suggestions/`, OPTIONAL AI) lists rules proposed from
 repeating ticket patterns; it appears only with the master switch on. Both are for MSP staff with the service
-desk on. They are the same pages as the tabs under Service Desk → Workflows, and are explained in
+desk on. They are the same pages as the tabs under Tickets → Workflows, and are explained in
 [Workflows](WORKFLOWS.md) and [Ticket routing](TICKET_ROUTING.md). Suggestions come from rules over the last
 30 days of your tickets: no ticket text leaves the server for them.
 

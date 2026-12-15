@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.9%** | 1151 complete, 25 substantial, 16 partial, 1 early, 10 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.3%** | 1183 of 1203 features with test evidence; 8 implemented features awaiting tests |
-| **Production readiness** | **77.0%** | 926 of 1203 features implemented, tested and without a known gap |
+| **Development completion** | **97.8%** | 1152 complete, 25 substantial, 16 partial, 1 early, 11 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.3%** | 1184 of 1205 features with test evidence; 8 implemented features awaiting tests |
+| **Production readiness** | **76.8%** | 926 of 1205 features implemented, tested and without a known gap |
 
-1203 current features counted; 147 future and 3 withdrawn features are excluded (1353 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1205 current features counted; 147 future and 3 withdrawn features are excluded (1355 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 385 | 96.0% | 97.7% | 65.7% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 124 | 92.3% | 93.5% | 64.5% |
+| Usability | 126 | 91.7% | 92.9% | 63.5% |
 
 <!-- /generated:progress -->
 
@@ -4884,7 +4884,7 @@ integration required.
 - **152.40 Needs Attention: outages without a ticket** *(planned)* — monitors down and RMM site outages that have no ticket yet shown as rows above ticket work (today only ticket-linked outages, psa.routing AlertIncident, rank as critical)
 - **152.41 Global View contracts and business overview widgets** *(planned)* — the contract renewals and billing summary widgets read the selected customer only; versions across every customer in reach for the widget library
 - **152.11 Widget refresh** *(shipped v3.17.NEXT — per-widget fragment refresh on each widget's interval and the figures row plus summary every minute (core:dashboard_kpis); paused while the tab is hidden, in edit mode or with a widget menu open; one request per widget at a time; failed refreshes keep the content and say since when it is stale)* — per-widget refresh without page reload, paused when the tab is hidden, no duplicate requests, map view and layout preserved, loading, empty, stale and error states
-- **152.12 Sidebar and top header** *(planned)* — simplified collapsible sidebar (Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule, Reports; Business, Knowledge, Security; Settings and user) with every existing page reachable through groups; top header with search, notifications, customise and New Ticket
+- **152.12 Sidebar and top header** *(shipped v3.17.NEXT — sidebar regrouped on core.navigation (Tickets, Projects and Schedule split out of Service Desk, Reports moved up, divider before Business, Knowledge and Security, one-page groups as links, brand at the top, Settings and the signed-in user at the foot, selected page in the primary colour); top bar beside the sidebar with page_header / header_actions / topbar_client_switcher blocks and a permission-gated + New Ticket; clientst0r:sidebar-toggled event; spec dark sidebar colours wait for 152.60)* — simplified collapsible sidebar (Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule, Reports; Business, Knowledge, Security; Settings and user) with every existing page reachable through groups; top header with search, notifications, customise and New Ticket
 - **152.13 Integration status strip** *(partial — strip builder, fragment, JSON refresh, preferences, retry and settings links shipped v3.17.NEXT; drawn on the dashboard once the 152.4 header includes it; browser check with 152.16 remaining)* — compact per-connection health indicators from the stored integration health records, problems first, +N overflow, tooltip and details popover, retry and settings when authorised, per-user preferences, hidden when nothing is configured
 - **152.14 Management portal links for integrations** *(shipped v3.17.NEXT — per-connection portal URL (new field, RMM and backup keep their console fields), provider defaults and instance consoles, validated editor and settings-page card, strip links)* — a validated HTTPS management portal URL per connection with provider defaults and overrides; indicators open the portal in a new tab (noopener, noreferrer), else the integration's page
 - **152.50 Portal link override for e-mail intake mailboxes and connected applications** *(planned)* — they use the provider console (Microsoft 365 mailboxes: Exchange admin center) or the peer's own address only; an override field needs psa and connect migrations
@@ -4892,6 +4892,8 @@ integration required.
 - **152.16 Visual acceptance** *(planned)* — automated browser screenshots at 1920x1080, 1600x900, 1366x768, tablet and phone in both themes against a copy of the installation's data, compared with the mockup; no console errors
 - **152.30 Align the older location map endpoints with the scoped map** *(planned)* — locations:location_map_data and locations:global_location_map_data (location pages, older dashboard dialog) check reach but not assets_view or inactive customers the way locations:dashboard_map_data does; move them onto the same scope or retire them once nothing calls them
 - **152.31 Site-linked website and service monitors** *(planned)* — website monitors have no site, so the map's site status reads WAN checks, RMM devices placed at the site, site outages, backup alerts and tickets only; an optional site on a monitor would let its result count for that site
+- **152.60 Shell dark palette tokens** *(planned)* — the owner's dark-theme values for the sidebar and top bar (sidebar #0D131D, panel #171D28, border #303B4A, primary #1683F8) as design tokens through the token process (version bump, contrast pairs, REM0TE_HANDOFF note); the sidebar uses the existing nav and action-primary tokens until then (found 2026-12-15 while building 152.12)
+- **152.61 Navigation screenshots and legends after 152.12** *(planned)* — recapture the sidebar, rail and top-bar figures (docs/screenshots.md, guide figures such as guide-x1-what-dashboard) and update their legends in scripts/guide_screenshots.json; the current images still show the 2026-11 sidebar
 
 </details>
 

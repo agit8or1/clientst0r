@@ -9,7 +9,7 @@ A support workflow takes a technician from a monitoring alert on a ticket throug
 
 Workflows are rules and data, not AI. They work the same with AI switched off.
 
-Open them from a ticket that has a monitoring alert (**Support workflows** on the ticket, `/psa/workflows/t/<ticket>/`). Manage them under **Service Desk → Workflows → Support Workflows** (also a tab on the Ticket Routing pages, `/psa/workflows/manage/`), which needs the routing *manage* permission.
+Open them from a ticket that has a monitoring alert (**Support workflows** on the ticket, `/psa/workflows/t/<ticket>/`). Manage them under **Tickets → Workflows → Support Workflows** (also a tab on the Ticket Routing pages, `/psa/workflows/manage/`), which needs the routing *manage* permission.
 
 ## Built-in workflows
 
@@ -33,7 +33,7 @@ You can turn any workflow off, edit it (your copy replaces the built-in, keeping
 The Support Workflows list shows each workflow with these controls. The numbers in the screenshot match the list under it; it is a capture against a demo database.
 
 <!-- guide-figure: guide-support-workflows-manage -->
-![The support workflow list with numbered callouts on New workflow, a built-in workflow, its alert categories and actions, and Edit and Turn off](images/guides/guide-support-workflows-manage.png "Service Desk → Workflows → Support Workflows.")
+![The support workflow list with numbered callouts on New workflow, a built-in workflow, its alert categories and actions, and Edit and Turn off](images/guides/guide-support-workflows-manage.png "Tickets → Workflows → Support Workflows.")
 
 1. Write a workflow of your own.
 2. A workflow, marked built-in, customised or off.

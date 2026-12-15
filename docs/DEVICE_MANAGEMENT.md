@@ -4,7 +4,7 @@ Clientst0r reads managed-device inventory and compliance from the MDM provider e
 puts it next to the asset, RMM and ticket data. It does not run an MDM server and it **never sends a device
 command** (lock, retire, wipe): approved device actions are a later roadmap item (106.4).
 
-Menu: **Assets & Network → Device Management** (MSP technicians with *View integrations* at a customer;
+Menu: **Assets → Device Management** (MSP technicians with *View integrations* at a customer;
 connections need *Configure integrations*). Switch the module off in **Settings → Modules** to hide every page
 and stop the sync job. Customer (portal) users never see managed-device data.
 

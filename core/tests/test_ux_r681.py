@@ -4,7 +4,7 @@
   rebuilt with reverse(); absolute, protocol-relative, scheme, query and
   dot-segment values are refused; core:open_device carries it (and the
   Device Workspace's ?ticket=) only when valid.
-* Breadcrumb trails: ticket → Service Desk › Tickets › number; client
+* Breadcrumb trails: ticket → Tickets › number (152.12); client
   workspace → Clients › client › tab; settings page → Administration ›
   category › page.
 * Settings search: keyword/synonym markup (email, 2fa / mfa, geo, llm), the
@@ -69,7 +69,7 @@ class TicketWorkflowTests(_Fixture):
 
     def test_ticket_trail(self):
         html = self.client.get(self.ticket_path).content.decode()
-        self.assertEqual(trail(html), ['Service Desk', 'Tickets', self.t_a.ticket_number])
+        self.assertEqual(trail(html), ['Tickets', self.t_a.ticket_number])
 
     def test_client_page_shows_back_to_ticket(self):
         url = reverse('accounts:organization_detail', args=[self.a.pk])

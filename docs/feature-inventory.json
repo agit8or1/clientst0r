@@ -26797,17 +26797,39 @@
    "title": "Widget refresh"
   },
   "152.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/navigation.py",
+    "core/templatetags/navigation.py",
+    "core/nav_cache.py",
+    "templates/base.html",
+    "templates/core/_primary_nav.html",
+    "templates/core/_primary_nav_group.html",
+    "static/css/navigation.css",
+    "static/js/app_nav.js",
+    "docs/navigation-map.md",
+    "core/help_views.py"
+   ],
+   "implementation_note": "v3.17.NEXT: PRIMARY regrouped (Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule, Reports; divider; Business, Knowledge, Security); Projects and Schedule split out of Service Desk, every earlier destination kept (test_nav_shell.RegistryTests); one-page groups drawn as links; brand at the top, Settings and the signed-in user (avatar or initials, name, role) at the foot; selected item on the action-primary token; top bar beside the sidebar with page_header / header_actions / topbar_client_switcher blocks and a + New Ticket gated by the dashboard's new-ticket check plus the ticket form's permission probe; topbar shortcuts dropped (same pages are the first sidebar groups); rail/expanded modes, persisted collapse state and custom menu links unchanged; window event clientst0r:sidebar-toggled after collapse/expand. Spec dark colours are 152.60; refreshed figures are 152.61.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Spec dark sidebar colours need tokens (152.60); documentation figures still show the old sidebar (152.61); mockup comparison pending (152.16).",
+   "reviewed": "2026-12-15 D5",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Sidebar and top header"
+   "test_evidence": [
+    "core/tests/test_nav_shell.py::RegistryTests",
+    "core/tests/test_nav_shell.py::SidebarShellTests",
+    "core/tests/test_nav_shell.py::NewTicketButtonTests",
+    "core/tests/test_nav_shell.py::PageHeaderBlockTests",
+    "core/tests/test_navbar_grouping.py::SuperuserSidebarTests"
+   ],
+   "testing": "automated",
+   "title": "Sidebar and top header",
+   "verification": {
+    "by": "Claude Code (headless Chromium, Playwright)",
+    "date": "2026-12-15",
+    "note": "Disposable instance on a backup-API copy of the installation database: dashboard, tickets list and settings home at 1920x1080 and 390x844 in the dark (professional) and light (default) themes, expanded and rail, mobile drawer open; no horizontal overflow; screenshots checked by eye. Not compared with the owner's mockup (none received; 152.16)."
+   }
   },
   "152.13": {
    "implementation": "substantial",
@@ -26892,6 +26914,32 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Visual acceptance"
+  },
+  "152.60": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned; the sidebar and top bar use the existing nav and action-primary tokens.",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-15 D5",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Shell dark palette tokens"
+  },
+  "152.61": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned; current figures show the 2026-11 sidebar.",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-15 D5",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Navigation screenshots and legends after 152.12"
   },
   "152.50": {
    "implementation": "not_started",

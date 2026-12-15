@@ -10,12 +10,12 @@ started. This guide goes further.
 
 ## The ticket list
 
-**Service Desk → Tickets → All Tickets** (`/psa/`). Every ticket you may see, newest first. The list
+**Tickets → All Tickets** (`/psa/`). Every ticket you may see, newest first. The list
 ignores the customer switcher: it always covers every customer you can reach. Pick a customer in the
 *Client* filter to narrow it.
 
 <!-- guide-figure: guide-ticket-list -->
-![The ticket list with numbered callouts on the view tabs, the filter bar, a ticket subject, the Next column and the New ticket button](images/guides/guide-ticket-list.png "Service Desk → Tickets → All Tickets.")
+![The ticket list with numbered callouts on the view tabs, the filter bar, a ticket subject, the Next column and the New ticket button](images/guides/guide-ticket-list.png "Tickets → All Tickets.")
 
 1. Views of the same list, under Tickets in the sidebar: All Tickets, Overview, My Queue, Unassigned, SLA, Escalated and Approvals (and AI Inbox when AI is on), then Recurring Tickets, Canned Replies, Email Ingestion and the workflow rules.
 2. Filters: search, customer, status, priority, category, queue, assignee, request type, age, SLA and sort. They are in the address, so a filtered list can be bookmarked.
@@ -58,7 +58,7 @@ for MSP technicians only; anyone else gets the plain list.
 example waiting on the customer) is *Paused*; a ticket with no deadline is *No SLA*, never given one.
 
 <!-- guide-figure: guide-ticket-unassigned -->
-![The Unassigned view with numbered callouts on the SLA column, the assignment picker and the Dispatch Board link](images/guides/guide-ticket-unassigned.png "Service Desk → Tickets → Unassigned.")
+![The Unassigned view with numbered callouts on the SLA column, the assignment picker and the Dispatch Board link](images/guides/guide-ticket-unassigned.png "Tickets → Unassigned.")
 
 1. SLA state and time left (or overdue by). The list reads soonest deadline first.
 2. Assign the ticket from the list. Shown only where you may assign it.
@@ -84,7 +84,7 @@ with a screenshot, in [My Work](MY_WORK.md).
 
 ### AI Inbox (OPTIONAL AI)
 
-**Service Desk → Tickets → AI Inbox** (`/psa/ai/inbox/`). Shown only when AI is switched on
+**Tickets → AI Inbox** (`/psa/ai/inbox/`). Shown only when AI is switched on
 (`psa_ai_enabled`) and only to MSP technicians; otherwise the page does not exist. It lists AI
 suggestions that still need a person: *Pending review* (awaiting senior approval, the default), *Drafts*
 (drafted by AI, awaiting a technician) or *All open*. Each row shows the ticket, customer, kind (reply,
@@ -284,13 +284,13 @@ The **Configure** menu on the Tickets tabs holds Recurring Tickets, Canned Repli
 
 ## Dispatch Board
 
-**Service Desk → Dispatch Board** (`/psa/dispatch/`). Technicians against a date range: who is working,
+**Tickets → Dispatch Board** (`/psa/dispatch/`). Technicians against a date range: who is working,
 what is booked, what is due and what is still waiting. It shows the customers in the customer switcher, or
 every customer you hold *view tickets* for in Global View. MSP staff only; scheduling needs the *assign
 tickets* permission for the ticket's customer.
 
 <!-- guide-figure: guide-dispatch-board -->
-![The dispatch console in Week view with numbered callouts on the view buttons, the summary strip, a technician row, an appointment, a due-date marker, the queue tabs and a queue card](images/guides/guide-dispatch-board.png "Service Desk → Dispatch Board, Week view.")
+![The dispatch console in Week view with numbered callouts on the view buttons, the summary strip, a technician row, an appointment, a due-date marker, the queue tabs and a queue card](images/guides/guide-dispatch-board.png "Tickets → Dispatch Board, Week view.")
 
 1. Day, Work week, Week, Two weeks, Month and Agenda. Previous, Today and Next step by the view; Go to jumps to a week, a date or a custom range.
 2. Unassigned, not scheduled, scheduled today, overdue, SLA at risk, available and overbooked technicians, and scheduled capacity. Click one to open that part of the queue.
@@ -326,7 +326,7 @@ that technician; changing a due date never moves an appointment.
   under Filters goes back to the defaults.
 
 <!-- guide-figure: guide-dispatch-day -->
-![The dispatch console in Day view: technicians against an hour axis, with working hours, a lunch break, a technician in another time zone, appointments and a resize handle](images/guides/guide-dispatch-day.png "Service Desk → Dispatch Board, Day view.")
+![The dispatch console in Day view: technicians against an hour axis, with working hours, a lunch break, a technician in another time zone, appointments and a resize handle](images/guides/guide-dispatch-day.png "Tickets → Dispatch Board, Day view.")
 
 1. Hours of the day. White is the technician's working time; hatched is outside it, on leave or a holiday.
 2. A break: a gap of up to three hours between two working windows (here a lunch hour). It is left out of capacity, and an appointment across it is listed as a conflict.
@@ -423,7 +423,7 @@ rest.
 <!-- /guide-figure -->
 
 <!-- guide-figure: guide-dispatch-twoweeks -->
-![The dispatch console in Two weeks view, compact density, dark theme](images/guides/guide-dispatch-twoweeks.png "Service Desk → Dispatch Board, Two weeks view, dark theme.")
+![The dispatch console in Two weeks view, compact density, dark theme](images/guides/guide-dispatch-twoweeks.png "Tickets → Dispatch Board, Two weeks view, dark theme.")
 
 1. Compact, comfortable or detailed cards; the fields on a card are chosen under Filters.
 2. Drag to widen or narrow the queue; the arrow in the queue's header folds it away.
@@ -431,7 +431,7 @@ rest.
 
 ### Routing Triage
 
-**Service Desk → Dispatch Board → Routing Triage** (`/psa/routing/triage/`). Open, unassigned tickets where
+**Tickets → Dispatch Board → Routing Triage** (`/psa/routing/triage/`). Open, unassigned tickets where
 ticket routing either fell back (nobody qualified, or the customer could not be verified) or left a
 suggestion for a dispatcher. Filter by routing result, priority, customer or text; each row shows the
 routing reason. Open the ticket to **Accept** or **Dismiss** a suggestion there. Accepting assigns the
@@ -443,7 +443,7 @@ tickets. MSP staff only. It stays empty while routing is Off. Rules, modes and f
 
 ### Load Heatmap
 
-**Service Desk → Dispatch Board → Load Heatmap** (`/psa/dispatch/heatmap/`). One row per technician and one
+**Tickets → Dispatch Board → Load Heatmap** (`/psa/dispatch/heatmap/`). One row per technician and one
 column per day, from 7 days ago to 7 days ahead (today has a blue border). Each cell counts the tickets
 assigned to that technician that are due that day, and the shade darkens as the count rises towards the
 busiest cell in the window. Use it to spot a technician with far more due on one day than the others, then
@@ -455,7 +455,7 @@ only.
 
 ## Projects
 
-**Service Desk → Projects** (`/psa/projects/`). Projects of the customer in the customer switcher; MSP staff
+**Projects** (`/psa/projects/`). Projects of the customer in the customer switcher; MSP staff
 in Global View see every project. Filter by status (Planning, Active, On Hold, Completed, Cancelled). The list
 shows the client, status, owner, due date and number of tickets, up to 200 projects.
 
@@ -465,7 +465,7 @@ and, for a fixed fee, the amount. The owner defaults to you; people allowed to a
 technician. Reusable task lists are kept under **Configure → Project Templates**.
 
 <!-- guide-figure: guide-project -->
-![A project with numbered callouts on the project facts, Ready to bill, Profitability, Budget, the task tools, a task's Ticket button and the project's tickets](images/guides/guide-project.png "Service Desk → Projects → a project.")
+![A project with numbered callouts on the project facts, Ready to bill, Profitability, Budget, the task tools, a task's Ticket button and the project's tickets](images/guides/guide-project.png "Projects → a project.")
 
 1. Customer, owner, dates, estimated hours, billable. Edit changes them.
 2. Ready to bill: what is waiting, and Create draft invoice (nothing is sent).

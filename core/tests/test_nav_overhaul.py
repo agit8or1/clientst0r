@@ -21,8 +21,10 @@ from core.tests.test_navbar_grouping import STAFF_ONLY, TEST_MIDDLEWARE, NavbarT
 
 User = get_user_model()
 
-SECTION_KEYS = ['dashboard', 'my_work', 'service_desk', 'clients', 'assets', 'business',
-                'knowledge', 'security', 'reports']
+SECTION_KEYS = ['dashboard', 'my_work', 'service_desk', 'clients', 'assets', 'projects',
+                'schedule', 'reports', 'business', 'knowledge', 'security']
+# Groups of one page: a plain link, no disclosure button (152.12).
+DIRECT_KEYS = {'projects', 'reports'}
 SUPERUSER_ONLY = ['core:settings_general', 'core:system_updates', 'core:system_status',
                   'accounts:access_management', 'accounts:user_list', 'core:settings_security',
                   'core:firewall_settings', 'core:maintenance', 'core:settings_ai',
@@ -53,10 +55,11 @@ def trail(html):
 
 class RegistryTests(TestCase):
 
-    def test_ten_sections(self):
+    def test_sections_and_settings(self):
+        # 152.12: eleven sidebar groups (eight, a divider, three) plus Settings.
         self.assertEqual([g.key for g in navigation.PRIMARY], SECTION_KEYS)
         self.assertEqual(navigation.ADMIN.key, 'settings')
-        self.assertEqual(len(navigation.PRIMARY) + 1, 10)
+        self.assertEqual(len(navigation.PRIMARY) + 1, 12)
 
     def test_link_only_tabs_point_at_a_page_with_another_home(self):
         for section in navigation.SECTIONS:
@@ -127,7 +130,8 @@ class SidebarMarkupTests(NavbarTestBase):
         aside = aside_of(self.html)
         buttons = re.findall(r'<button type="button" class="app-nav__group-btn[^"]*" id="appNavBtn-(\w+)"\s*'
                              r'aria-expanded="(true|false)" aria-controls="appNavGroup-(\w+)"', aside)
-        self.assertEqual([b[0] for b in buttons], list(sidebar(self.html))[:-1])
+        self.assertEqual([b[0] for b in buttons],
+                         [k for k in list(sidebar(self.html))[:-1] if k not in DIRECT_KEYS])
         for key, expanded, controls in buttons:
             self.assertEqual(key, controls)
             self.assertIn(f'<ul class="app-nav__entries" id="appNavGroup-{key}" aria-labelledby="appNavBtn-{key}"',
@@ -138,8 +142,11 @@ class SidebarMarkupTests(NavbarTestBase):
 
     def test_rail_tooltips_flyout_heads_and_pinned_administration(self):
         aside = aside_of(self.html)
-        self.assertIn('data-tip="Service Desk"', aside)
-        self.assertIn('<li class="app-nav__flyout-head" aria-hidden="true">Service Desk</li>', aside)
+        self.assertIn('data-tip="Tickets"', aside)
+        self.assertIn('<li class="app-nav__flyout-head" aria-hidden="true">Tickets</li>', aside)
+        # A group of one page is a link with its own tooltip.
+        self.assertRegex(aside, r'class="app-nav__link app-nav__direct[^"]*" href="%s" data-tip="Projects"'
+                         % re.escape(reverse('psa:project_list')))
         pinned = aside.split('<nav class="app-nav__pinned"', 1)
         self.assertEqual(len(pinned), 2, 'Administration is pinned below the scrolling list')
         self.assertIn('id="appNavList"', pinned[0])
@@ -166,7 +173,7 @@ class SidebarMarkupTests(NavbarTestBase):
                          % re.escape(reverse('psa:recurring_list')))
         for name in ('psa:canned_reply_list', 'psa:email_config_list', 'psa:workflow_rule_list'):
             self.assertIn(f'href="{reverse(name)}"', pills)
-        self.assertEqual(trail(self.html)[:3], ['Service Desk', 'Tickets', 'Recurring Tickets'])
+        self.assertEqual(trail(self.html)[:2], ['Tickets', 'Recurring Tickets'])
 
     def test_strip_overflows_into_more_not_a_second_row(self):
         html = self.client.get(reverse('psa:my_work')).content.decode()
@@ -226,7 +233,7 @@ class BreadcrumbTailTests(NavbarTestBase):
             '{% extends "base.html" %}{% block breadcrumb_tail %}'
             '<li class="breadcrumb-item active" aria-current="page">T-10482</li>{% endblock %}'
         ).render(RequestContext(request, {}))
-        self.assertEqual(trail(html), ['Service Desk', 'Tickets', 'All Tickets', 'T-10482'])
+        self.assertEqual(trail(html), ['Tickets', 'All Tickets', 'T-10482'])
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
@@ -313,7 +320,7 @@ class DestinationsTests(NavbarTestBase):
                      'psa:recurring_list', 'accounts:profile', 'resourcing:my_leave', 'crm:pipeline'):
             self.assertIn(reverse(name), hrefs, name)
         # A link-only shortcut is listed under its page's home.
-        self.assertEqual(hrefs[reverse('psa:kb_browse')]['group'], 'Knowledge & Vault')
+        self.assertEqual(hrefs[reverse('psa:kb_browse')]['group'], 'Knowledge')
 
     def test_plain_technician_gets_no_superuser_destinations(self):
         hrefs = {d['href'] for d in self.destinations(self.make_technician())}

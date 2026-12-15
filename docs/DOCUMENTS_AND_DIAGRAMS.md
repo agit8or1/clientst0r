@@ -1,7 +1,7 @@
 # Documents and diagrams
 
 How technicians write, organise and version a customer's documentation, keep reusable templates, and draw
-network and floor diagrams. Everything here is in **Knowledge & Vault** in the sidebar, under
+network and floor diagrams. Everything here is in **Knowledge** in the sidebar, under
 **Documentation** (*Documents* and *Office Templates*) and **Diagrams** (*Diagrams* and *Import Floor
 Plans*). The Knowledge Base, Review & Publishing and Documentation Readiness entries next to them are
 separate sections. The numbers in each screenshot match the list under it. Every screenshot is a capture of
@@ -14,7 +14,7 @@ before you create anything. Editing Word, Excel and PowerPoint files in the brow
 
 ## Documents
 
-**Knowledge & Vault → Documentation → Documents** (`/docs/`). The live documents of the selected customer
+**Knowledge → Documentation → Documents** (`/docs/`). The live documents of the selected customer
 (and of customers below it, when it is a parent organization), newest edit first, grouped under their
 category.
 
@@ -265,7 +265,7 @@ selected customer. Setting up the editor itself (providers, policies, sessions) 
 
 ## Diagrams
 
-**Knowledge & Vault → Diagrams → Diagrams** (`/docs/diagrams/`). Drawings stored per customer, edited in the
+**Knowledge → Diagrams → Diagrams** (`/docs/diagrams/`). Drawings stored per customer, edited in the
 browser with the draw.io editor.
 
 <!-- guide-figure: guide-kdoc-diagrams -->

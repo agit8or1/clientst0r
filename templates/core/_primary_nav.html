@@ -1,11 +1,14 @@
-{% load i18n navigation %}{% comment %}
+{% load i18n static navigation %}{% comment %}
 Primary navigation sidebar. Built by core.navigation.primary_nav() — every
 section, entry and nested page here already passed the same gates the server
 applies, so nothing is drawn that would answer 403.
 
-Layout: the filter and the collapse control at the top, the nine work
-sections in a scrolling list, Administration pinned at the foot (one link to
-the settings center), then the keyboard-shortcuts button.
+Layout (152.12): the brand and the collapse control at the top, then the
+filter; the work sections in a scrolling list (Dashboard, My Work, Tickets,
+Customers, Assets, Projects, Schedule, Reports, a divider, Business,
+Knowledge, Security, then custom Links); at the foot Docs and the keyboard
+shortcuts, Settings (one link to the settings center) and the signed-in user
+(avatar or initials, name, role; links to the profile).
 
 Behaviour lives in static/js/app_nav.js:
   * a section's header is a button: it expands / collapses the section and
@@ -18,18 +21,21 @@ Behaviour lives in static/js/app_nav.js:
     the default from 768px to 1199px). In the rail a section's button opens
     its pages as a flyout menu: Enter / Space / click open it, arrow keys
     move, Escape closes it and returns focus to the button;
-  * below 768px the sidebar is a drawer opened from the bar's menu button.
+  * below 768px the sidebar is a drawer opened from the bar's menu button;
+  * after the sidebar collapses or expands it fires the window event
+    'clientst0r:sidebar-toggled' (detail: {rail}) so pages can re-measure
+    (the dashboard's map and grid).
 {% endcomment %}
 <aside class="app-nav" id="appNav" aria-label="{% trans 'Primary' %}" data-search-url="{% url 'core:search' %}">
-    <div class="app-nav__head">
-        <div class="app-nav__filter">
-            <label class="visually-hidden" for="appNavFilter">{% trans "Filter navigation" %}</label>
-            <i class="fas fa-filter app-nav__filter-icon" aria-hidden="true"></i>
-            <input type="search" class="form-control form-control-sm" id="appNavFilter"
-                   placeholder="{% trans 'Jump to…' %}" autocomplete="off" spellcheck="false"
-                   maxlength="60" aria-controls="appNavList" aria-describedby="appNavFilterStatus"
-                   aria-keyshortcuts="j">
-        </div>
+    <div class="app-nav__brandrow">
+        <a class="app-nav__brand{% if not system_settings.custom_logo %} app-nav__brand--default{% endif %}" href="{% url 'home' %}" aria-label="{{ system_settings.custom_company_name|default:'Clientst0r' }} - {% trans 'home' %}">
+            {% if system_settings.custom_logo %}
+            <img class="app-nav__logo" src="{{ system_settings.custom_logo.url }}" alt="{{ system_settings.custom_company_name|default:'Clientst0r' }}">
+            {% else %}
+            <img class="app-nav__logo" src="{% static 'images/logo-light.svg' %}" alt="{{ system_settings.custom_company_name|default:'Clientst0r' }}">
+            <img class="app-nav__mark" src="{% static 'images/favicon.svg' %}" alt="">
+            {% endif %}
+        </a>
         <button type="button" class="app-nav__collapse btn btn-sm" id="appNavCollapse"
                 aria-pressed="false" aria-controls="appNav"
                 aria-label="{% trans 'Collapse navigation' %}" title="{% trans 'Collapse navigation ( [ )' %}"
@@ -40,12 +46,22 @@ Behaviour lives in static/js/app_nav.js:
             <i class="fas fa-xmark" aria-hidden="true"></i>
         </button>
     </div>
+    <div class="app-nav__head">
+        <div class="app-nav__filter">
+            <label class="visually-hidden" for="appNavFilter">{% trans "Filter navigation" %}</label>
+            <i class="fas fa-filter app-nav__filter-icon" aria-hidden="true"></i>
+            <input type="search" class="form-control form-control-sm" id="appNavFilter"
+                   placeholder="{% trans 'Jump to…' %}" autocomplete="off" spellcheck="false"
+                   maxlength="60" aria-controls="appNavList" aria-describedby="appNavFilterStatus"
+                   aria-keyshortcuts="j">
+        </div>
+    </div>
     <div id="appNavFilterStatus" class="visually-hidden" role="status" aria-live="polite"
          data-i18n-count="{% trans '__N__ matching pages' %}" data-i18n-none="{% trans 'No pages match. Press Enter to search everything.' %}"></div>
 
     <nav id="appNavList" class="app-nav__body" aria-label="{% trans 'Main menu' %}">
         <ul class="app-nav__groups">
-            {% for g in pnav.groups %}{% primary_nav_group g %}{% endfor %}
+            {% for g in pnav.groups %}{% if g.divider %}<li class="app-nav__divider" role="separator" aria-hidden="true"></li>{% endif %}{% primary_nav_group g %}{% endfor %}
             {% if pnav.links %}{% include "core/_primary_nav_links.html" %}{% endif %}
         </ul>
         {% if pnav.extra %}
@@ -61,17 +77,6 @@ Behaviour lives in static/js/app_nav.js:
             <button type="button" class="btn btn-link btn-sm p-0" data-app-nav-search>{% trans "Search records instead" %}</button>
         </p>
     </nav>
-    {% if pnav.settings %}{% with g=pnav.settings %}
-    <nav class="app-nav__pinned" aria-label="{% trans 'Administration' %}">
-        <ul class="app-nav__groups app-nav__groups--settings">
-            <li class="app-nav__group{% if g.active %} is-active{% endif %}" data-group="{{ g.key }}" data-href="{{ g.href }}" data-shortcut-key="{{ g.shortcut }}">
-                <a class="app-nav__link app-nav__admin-link{% if g.active %} active{% endif %}" href="{{ g.href }}" data-tip="{{ g.label }}"{% if g.href == request.path %} aria-current="page"{% endif %} aria-keyshortcuts="g {{ g.shortcut }}">
-                    <i class="{{ g.icon }} fa-fw" aria-hidden="true"></i><span class="app-nav__text">{{ g.label }}</span>
-                </a>
-            </li>
-        </ul>
-    </nav>
-    {% endwith %}{% endif %}
     <div class="app-nav__foot small">
         <a class="btn btn-link btn-sm p-0 app-nav__help app-nav__docs{% if request.resolver_match.view_name == 'core:guides' or request.resolver_match.view_name == 'core:guide' %} active{% endif %}" href="{% url 'core:guides' %}" data-tip="{% trans 'Clientst0r Docs' %}"{% if request.resolver_match.view_name == 'core:guides' %} aria-current="page"{% endif %}>
             <i class="fas fa-book-open" aria-hidden="true"></i><span class="app-nav__text"> {% trans "Clientst0r Docs" %}</span>
@@ -80,5 +85,27 @@ Behaviour lives in static/js/app_nav.js:
             <i class="fas fa-keyboard" aria-hidden="true"></i><span class="app-nav__text"> {% trans "Keyboard shortcuts" %} <kbd>?</kbd></span>
         </button>
     </div>
+    {% if pnav.settings %}{% with g=pnav.settings %}
+    <nav class="app-nav__pinned" aria-label="{% trans 'Administration' %}">
+        <ul class="app-nav__groups app-nav__groups--settings">
+            <li class="app-nav__group{% if g.active %} is-active{% endif %}" data-group="{{ g.key }}" data-href="{{ g.href }}" data-shortcut-key="{{ g.shortcut }}">
+                <a class="app-nav__link app-nav__admin-link{% if g.active %} active{% endif %}" href="{{ g.href }}" data-tip="{% trans 'Settings' %}"{% if g.href == request.path %} aria-current="page"{% endif %} aria-keyshortcuts="g {{ g.shortcut }}" title="{% trans 'Administration and settings' %}">
+                    <i class="{{ g.icon }} fa-fw" aria-hidden="true"></i><span class="app-nav__text">{% trans "Settings" %}</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endwith %}{% endif %}
+    {% nav_identity as me %}{% if me %}
+    <div class="app-nav__user">
+        <a class="app-nav__user-link{% if request.resolver_match.view_name == 'accounts:profile' %} active{% endif %}" href="{% url 'accounts:profile' %}" data-tip="{{ me.name }}{% if me.role %} · {{ me.role }}{% endif %}"{% if request.resolver_match.view_name == 'accounts:profile' %} aria-current="page"{% endif %}>
+            {% if me.avatar %}<img class="app-nav__avatar" src="{{ me.avatar }}" alt="">{% else %}<span class="app-nav__avatar app-nav__avatar--initials" aria-hidden="true">{{ me.initials }}</span>{% endif %}
+            <span class="app-nav__user-text">
+                <span class="app-nav__user-name">{{ me.name }}</span>
+                {% if me.role %}<span class="app-nav__user-role">{{ me.role }}</span>{% endif %}
+            </span>
+        </a>
+    </div>
+    {% endif %}
 </aside>
 <div class="app-nav-backdrop" id="appNavBackdrop" hidden></div>

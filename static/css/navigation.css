@@ -792,3 +792,267 @@ main:has(.breadcrumb:not(.app-trail__list)) .app-trail { display: none; }
 
 /* 404 search box (templates/404.html) */
 .denied__search { max-width: 18rem; }
+
+/* ==========================================================================
+   The shell (152.12): a full-height sidebar with the brand at its top, the
+   top bar beside it above the content.
+
+   Sidebar: brand + collapse, filter, Dashboard … Reports, a divider,
+   Business, Knowledge, Security (and custom Links); Docs / shortcuts,
+   Settings and the signed-in user at the foot. The selected item has the
+   primary action colour as its background (white text, AA in every theme:
+   the action-primary pair is a checked contrast pair). A group of one page
+   (Projects, Reports) is a plain link.
+
+   Top bar (from 992px, with a sidebar): the page's surface colour instead of
+   the coloured bar, since the brand now lives in the sidebar; the page's own
+   header (block page_header) on the left; + New Ticket in the primary
+   colour. Below 992px the coloured bar keeps the brand and the drawer.
+   ========================================================================== */
+.app-nav {
+    --appnav-selected-bg: var(--cs-color-action-primary-bg, #2563eb);
+    --appnav-selected-text: var(--cs-color-action-primary-text, #ffffff);
+}
+
+/* -- brand row ------------------------------------------------------------ */
+.app-nav__brandrow {
+    display: flex;
+    align-items: center;
+    gap: var(--cs-space-1, 4px);
+    min-height: var(--cs-layout-topbar-height, 56px);
+    padding: var(--cs-space-2, 8px) var(--cs-space-2, 8px) var(--cs-space-1, 4px) var(--cs-space-3, 12px);
+}
+#appNav a.app-nav__brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    border-radius: var(--cs-radius-md, 6px);
+}
+.app-nav__logo { display: block; max-height: 32px; max-width: 100%; width: auto; height: auto; }
+.app-nav__mark { display: none; width: 28px; height: 28px; }
+/* 768-991px: the coloured top bar carries the brand. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    #appNav a.app-nav__brand { visibility: hidden; }
+}
+.app-nav__head { padding-top: 2px; }
+
+/* -- sections ------------------------------------------------------------- */
+.app-nav__group-btn { min-height: 38px; font-size: var(--cs-font-size-md, 14px); }
+.app-nav__divider {
+    list-style: none;
+    height: 1px;
+    margin: var(--cs-space-2, 8px) var(--cs-space-2, 8px);
+    background: var(--appnav-border);
+}
+/* A group of one page looks like a section header and navigates. */
+.app-nav__entries--direct { padding: 0; }
+#appNav a.app-nav__link.app-nav__direct {
+    gap: 9px;
+    min-height: 38px;
+    padding: 4px 8px;
+    font-weight: 600;
+    font-size: var(--cs-font-size-md, 14px);
+}
+#appNav a.app-nav__direct .app-nav__group-icon { width: 1.1rem; }
+
+/* The selected page: primary-colour background, white text and icon. */
+#appNav a.app-nav__link.active,
+#appNav a.app-nav__sublink.active,
+#appNav a.app-nav__link.active i {
+    color: var(--appnav-selected-text) !important;
+}
+#appNav a.app-nav__link.active,
+#appNav a.app-nav__sublink.active {
+    background: var(--appnav-selected-bg);
+    box-shadow: none;
+}
+/* While one of its tabs is the page, the entry above it steps back to a tint. */
+#appNav .app-nav__entry:has(.app-nav__sublink.active) > a.app-nav__link.active {
+    background: var(--appnav-active-bg);
+    color: var(--appnav-strong) !important;
+}
+#appNav .app-nav__entry:has(.app-nav__sublink.active) > a.app-nav__link.active i { color: var(--appnav-accent) !important; }
+#appNav a.app-nav__link.active:hover,
+#appNav a.app-nav__sublink.active:hover { filter: brightness(1.08); }
+
+/* -- foot: Docs / shortcuts, Settings, the user ------------------------- */
+.app-nav__foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--cs-space-3, 12px);
+    border-top: 1px solid var(--appnav-border);
+    padding: 6px 14px 4px;
+}
+.app-nav__foot .btn-link { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+.app-nav__pinned { border-top: 0; padding-top: 2px; }
+.app-nav__user {
+    flex: 0 0 auto;
+    padding: 6px 6px 10px;
+    border-top: 1px solid var(--appnav-border);
+}
+#appNav a.app-nav__user-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: var(--cs-radius-md, 6px);
+    color: var(--appnav-text) !important;
+    text-decoration: none;
+}
+#appNav a.app-nav__user-link:hover { background: var(--appnav-hover); }
+#appNav a.app-nav__user-link.active { background: var(--appnav-active-bg); }
+.app-nav__avatar {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.app-nav__avatar--initials {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--appnav-selected-bg);
+    color: var(--appnav-selected-text);
+    font-size: var(--cs-font-size-sm, 13px);
+    font-weight: 600;
+    letter-spacing: .02em;
+}
+.app-nav__user-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.app-nav__user-name, .app-nav__user-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-nav__user-name { color: var(--appnav-strong); font-weight: 600; }
+.app-nav__user-role { color: var(--appnav-muted); font-size: var(--cs-font-size-xs, 12px); }
+
+/* -- the icon rail ---------------------------------------------------------- */
+@media (min-width: 768px) {
+    body.appnav-rail .app-nav__brandrow { flex-direction: column; padding: 8px 4px 4px; gap: 6px; }
+    body.appnav-rail #appNav a.app-nav__brand { flex: 0 0 auto; justify-content: center; }
+    body.appnav-rail .app-nav__logo { max-width: 44px; max-height: 28px; }
+    body.appnav-rail .app-nav__brand--default .app-nav__logo { display: none; }
+    body.appnav-rail .app-nav__brand--default .app-nav__mark { display: block; }
+    body.appnav-rail .app-nav__head { display: none; }
+    /* A group of one page stays visible as its icon. */
+    body.appnav-rail .app-nav__entries--direct:not(.is-flyout) { display: block !important; }
+    body.appnav-rail .app-nav__entries--direct .app-nav__sub { display: none; }
+    body.appnav-rail #appNav a.app-nav__link.app-nav__direct { justify-content: center; padding: 0; min-height: 40px; }
+    body.appnav-rail #appNav a.app-nav__direct .app-nav__group-icon { width: auto; font-size: 1rem; }
+    body.appnav-rail #appNav a.app-nav__direct > .app-nav__text,
+    body.appnav-rail .app-nav__user-text {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    body.appnav-rail .app-nav__group.is-active > .app-nav__group-btn,
+    body.appnav-rail #appNav .app-nav__group.is-active a.app-nav__direct {
+        background: var(--appnav-selected-bg);
+        color: var(--appnav-selected-text) !important;
+    }
+    body.appnav-rail .app-nav__group.is-active > .app-nav__group-btn .app-nav__group-icon,
+    body.appnav-rail #appNav .app-nav__group.is-active a.app-nav__direct i { color: var(--appnav-selected-text) !important; }
+    body.appnav-rail .app-nav__group.is-active > .app-nav__group-btn::before { display: none; }
+    body.appnav-rail .app-nav__divider { margin: 6px 4px; }
+    body.appnav-rail .app-nav__foot { flex-direction: column; align-items: center; padding: 6px 0 4px; }
+    body.appnav-rail .app-nav__user { padding: 6px 4px 10px; }
+    body.appnav-rail #appNav a.app-nav__user-link { justify-content: center; padding: 4px 0; }
+}
+@media (max-width: 767.98px) {
+    .app-nav__brandrow { padding-left: var(--cs-space-4, 16px); }
+}
+
+/* -- the top bar beside the sidebar --------------------------------------- */
+.topbar-page-head { min-width: 0; }
+.topbar-page-head:empty { display: none; }
+@media (max-width: 991.98px) {
+    /* The page's header wraps onto its own row under the brand. */
+    .app-topbar .topbar-page-head { order: 10; flex: 1 1 100%; padding: 4px 0; color: var(--sidebar-text, #fff); }
+}
+.topbar-new-ticket__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    font-weight: 600;
+    border-radius: var(--cs-radius-md, 6px);
+    background: var(--cs-color-action-primary-bg, #2563eb);
+    border-color: var(--cs-color-action-primary-bg, #2563eb);
+    color: var(--cs-color-action-primary-text, #ffffff) !important;
+}
+.topbar-new-ticket__btn:hover,
+.topbar-new-ticket__btn:focus-visible {
+    background: var(--cs-color-action-primary-bg-hover, #1d4ed8);
+    border-color: var(--cs-color-action-primary-bg-hover, #1d4ed8);
+}
+@media (max-width: 991.98px) {
+    .navbar.app-topbar .topbar-new-ticket { padding: 6px 0; }
+    .navbar.app-topbar .topbar-new-ticket__btn { width: 100%; justify-content: center; min-height: 40px; }
+}
+@media (min-width: 992px) {
+    .navbar.app-topbar .topbar-new-ticket { margin-left: 4px; }
+    .navbar.app-topbar .topbar-new-ticket__btn { height: 34px; padding: 0 12px; }
+}
+@media (min-width: 992px) and (max-width: 1279.98px) {
+    /* Icon only; the name stays for assistive tech and in the tooltip. */
+    .topbar-new-ticket__text {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+    }
+}
+
+@media (min-width: 992px) {
+    .navbar.app-topbar--shell {
+        background-color: var(--bs-body-bg) !important;
+        border-bottom: 1px solid var(--bs-border-color);
+        min-height: var(--cs-layout-topbar-height, 56px);
+    }
+    .navbar.app-topbar--shell .navbar-container { flex-wrap: nowrap; gap: 8px; }
+    .navbar.app-topbar--shell .navbar-brand { display: none; }
+    .navbar.app-topbar--shell .topbar-page-head {
+        display: flex;
+        align-items: center;
+        flex: 1 1 auto;
+        min-width: 0;
+        color: var(--bs-body-color);
+    }
+    .navbar.app-topbar--shell .navbar-collapse { flex: 0 1 auto; flex-grow: 0; }
+    .navbar.app-topbar--shell .nav-link,
+    .navbar.app-topbar--shell .navbar-nav > .nav-item > .nav-link,
+    .navbar.app-topbar--shell .topbar-cmdk {
+        color: var(--bs-body-color) !important;
+    }
+    .navbar.app-topbar--shell .navbar-nav > .nav-item > .nav-link:hover,
+    .navbar.app-topbar--shell .navbar-nav > .nav-item > .nav-link:focus-visible,
+    .navbar.app-topbar--shell .navbar-nav > .nav-item.show > .nav-link,
+    .navbar.app-topbar--shell .navbar-nav > .nav-item > .nav-link.active {
+        background: var(--bs-tertiary-bg);
+        opacity: 1;
+    }
+    .navbar.app-topbar--shell .nav-link.nav-util:focus-visible,
+    .navbar.app-topbar--shell .topbar-cmdk:focus-visible {
+        outline: 2px solid var(--bs-link-color);
+        outline-offset: -2px;
+    }
+    .navbar.app-topbar--shell .topbar-cmdk { border-color: var(--bs-border-color); }
+    .navbar.app-topbar--shell .topbar-cmdk:hover { background: var(--bs-tertiary-bg); border-color: var(--bs-border-color); }
+    .navbar.app-topbar--shell .topbar-cmdk__kbd { background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); }
+    .navbar.app-topbar--shell .nav-search__icon { color: var(--bs-secondary-color); }
+    .navbar.app-topbar--shell .nav-search .form-control {
+        color: var(--bs-body-color);
+        background: var(--bs-tertiary-bg);
+        border-color: var(--bs-border-color);
+    }
+    .navbar.app-topbar--shell .nav-search .form-control::placeholder { color: var(--bs-secondary-color); }
+    .navbar.app-topbar--shell .nav-search .form-control:focus {
+        color: var(--bs-body-color);
+        background: var(--bs-body-bg);
+        border-color: var(--bs-link-color);
+    }
+    .navbar.app-topbar--shell .org-pill-global {
+        background: var(--bs-tertiary-bg) !important;
+        color: var(--bs-body-color) !important;
+        border-color: var(--bs-border-color);
+    }
+    .navbar.app-topbar--shell .org-pill-global .org-pill-caret { color: var(--bs-secondary-color); }
+    .navbar.app-topbar--shell #nav-clock { color: var(--bs-secondary-color) !important; }
+}

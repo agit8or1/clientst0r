@@ -121,3 +121,25 @@ def return_context(context):
     except Exception:  # pragma: no cover - decoration must never take a page down
         logger.exception('return_context failed')
         return {'chip': None, 'origin': '', 'scope': ''}
+
+
+@register.simple_tag(takes_context=True)
+def nav_identity(context):
+    """`{% nav_identity as me %}` — name, initials, role and avatar of the
+    signed-in user for the sidebar's foot (core.navigation.user_identity)."""
+    try:
+        return navigation.user_identity(context)
+    except Exception:  # pragma: no cover - decoration must never take a page down
+        logger.exception('nav_identity failed')
+        return None
+
+
+@register.simple_tag(takes_context=True)
+def nav_new_ticket(context):
+    """`{% nav_new_ticket as url %}` — the "+ New Ticket" target, or '' when
+    this user may not create a ticket here (core.navigation.new_ticket_href)."""
+    try:
+        return navigation.new_ticket_href(context)
+    except Exception:  # pragma: no cover
+        logger.exception('nav_new_ticket failed')
+        return ''

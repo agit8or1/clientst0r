@@ -2,7 +2,7 @@
 
 How technicians bring a new customer on board, keep the customer's asset list, trace a serial number, import
 a network scan, and record subnets, IP addresses and VLANs. The onboarding wizard is in **Customers**; the rest
-is in **Assets & Network** in the sidebar. The numbers in each screenshot match the list under it. Every
+is in **Assets** in the sidebar. The numbers in each screenshot match the list under it. Every
 screenshot is a capture of the application against a demo database; the customers and people in it are
 invented.
 
@@ -77,11 +77,11 @@ The last step sends the draft for approval and signature. Nothing is applied dir
 
 ## All Assets
 
-**Assets & Network → All Assets** (`/assets/`). The customer's servers, workstations, network gear and other
+**Assets → All Assets** (`/assets/`). The customer's servers, workstations, network gear and other
 devices. In Global View, MSP staff see every customer's assets, with a *Customer* filter and column.
 
 <!-- guide-figure: guide-assets-list -->
-![The asset list with numbered callouts on Add Asset, the search box, the filter row, the Views bar, an asset name and the view and edit buttons](images/guides/guide-assets-list.png "Assets & Network → All Assets.")
+![The asset list with numbered callouts on Add Asset, the search box, the filter row, the Views bar, an asset name and the view and edit buttons](images/guides/guide-assets-list.png "Assets → All Assets.")
 
 1. Add an asset by hand.
 2. Search name, serial, asset tag, hostname, manufacturer and model.
@@ -110,7 +110,7 @@ needs *create assets* and a customer selected; editing needs *edit assets*, dele
 Click an asset's name. The page holds everything recorded about the device.
 
 <!-- guide-figure: guide-assets-detail -->
-![An asset page with numbered callouts on the Device workspace button, Generate Profile, Edit, the tabs and the relationships](images/guides/guide-assets-detail.png "Assets & Network → All Assets → an asset.")
+![An asset page with numbered callouts on the Device workspace button, Generate Profile, Edit, the tabs and the relationships](images/guides/guide-assets-detail.png "Assets → All Assets → an asset.")
 
 1. Device workspace: the technician's working view of this device.
 2. Generate Profile: write the asset's fields (and linked RMM data) into a document.
@@ -169,11 +169,11 @@ assets*). An asset without a serial number has no history until one is added.
 
 ## Serial Search
 
-**Assets & Network → All Assets → Serial Search** (`/assets/serials/`). Find a serial number, or part of one,
+**Assets → All Assets → Serial Search** (`/assets/serials/`). Find a serial number, or part of one,
 and see where the unit came from and what happened to it.
 
 <!-- guide-figure: guide-assets-serials -->
-![Serial History search results with numbered callouts on the search box, a serial with its latest event, the asset it belongs to and its event table](images/guides/guide-assets-serials.png "Assets & Network → All Assets → Serial Search.")
+![Serial History search results with numbered callouts on the search box, a serial with its latest event, the asset it belongs to and its event table](images/guides/guide-assets-serials.png "Assets → All Assets → Serial Search.")
 
 1. A serial number, or part of one.
 2. One serial, with its latest event.
@@ -191,7 +191,7 @@ and see where the unit came from and what happened to it.
 
 ## Scan Asset
 
-**Assets & Network → All Assets → Scan Asset** (`/assets/scan/`, MSP technicians). Find an asset from its label on
+**Assets → All Assets → Scan Asset** (`/assets/scan/`, MSP technicians). Find an asset from its label on
 a phone or tablet.
 
 - **Start camera** reads barcodes and QR codes (the browser's built-in barcode reader, or the bundled decoder where
@@ -208,7 +208,7 @@ nothing, exactly like an unknown code.
 
 ## Network Scan Import
 
-**Assets & Network → All Assets → Network Scan Import** (`/assets/network-scan/`). Turns a network scan into
+**Assets → All Assets → Network Scan Import** (`/assets/network-scan/`). Turns a network scan into
 assets. It needs a customer selected.
 
 1. Download the scanner script from the page (**Download network_scanner.py**; it needs Python 3, nmap and
@@ -225,7 +225,7 @@ found without a MAC address cannot be selected.
 
 ## IPAM: Subnets & IPs
 
-**Assets & Network → IPAM → Subnets & IPs** (`/monitoring/ipam/`). The customer's subnets, each with its
+**Assets → IPAM → Subnets & IPs** (`/monitoring/ipam/`). The customer's subnets, each with its
 network, VLAN, gateway, location, number of recorded addresses and description. The table can be searched
 and sorted. **Add Subnet** needs a customer selected.
 
@@ -233,7 +233,7 @@ A subnet has a name, network (for example `192.168.1.0/24`), description, VLAN, 
 (comma-separated) and location. Click a subnet to see its addresses.
 
 <!-- guide-figure: guide-assets-subnet -->
-![A subnet page with numbered callouts on Add IP, the address counts, the VLAN badge, the status filter and an address linked to an asset](images/guides/guide-assets-subnet.png "Assets & Network → IPAM → Subnets & IPs → a subnet.")
+![A subnet page with numbered callouts on Add IP, the address counts, the VLAN badge, the status filter and an address linked to an asset](images/guides/guide-assets-subnet.png "Assets → IPAM → Subnets & IPs → a subnet.")
 
 1. Record an address in this subnet.
 2. How many addresses are recorded, and how many are available, assigned or reserved.
@@ -249,11 +249,11 @@ A subnet has a name, network (for example `192.168.1.0/24`), description, VLAN, 
 
 ## IPAM: VLANs
 
-**Assets & Network → IPAM → VLANs** (`/monitoring/vlans/`). The customer's VLAN register. In Global View, MSP staff see the VLANs of every customer
+**Assets → IPAM → VLANs** (`/monitoring/vlans/`). The customer's VLAN register. In Global View, MSP staff see the VLANs of every customer
 they may view.
 
 <!-- guide-figure: guide-assets-vlans -->
-![The VLAN list with numbered callouts on Add VLAN, a VLAN number and name, its colour, its subnet count and the view and edit buttons](images/guides/guide-assets-vlans.png "Assets & Network → IPAM → VLANs.")
+![The VLAN list with numbered callouts on Add VLAN, a VLAN number and name, its colour, its subnet count and the view and edit buttons](images/guides/guide-assets-vlans.png "Assets → IPAM → VLANs.")
 
 1. Add a VLAN: number (1 to 4094), name, description and colour.
 2. The name opens the VLAN with the subnets on it.

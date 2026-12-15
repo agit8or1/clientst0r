@@ -95,15 +95,15 @@ approval permission stands in for timesheet approval).
 
 ## My Schedule and Shift Schedule
 
-**My Work → My Schedule** and **Service Desk → Shifts & Locations → Shift Schedule** open the same page
+**My Work → My Schedule** and **Schedule → Shifts & Locations → Shift Schedule** open the same page
 (`/resourcing/shifts/`): a week grid of who works when. Dispatch, on-call and ticket routing read it;
 a technician with no shift falls back to their working hours (see [My Resources](#my-resources)). More on
 routing is in [Ticket routing](TICKET_ROUTING.md).
 
 <!-- guide-figure: guide-shift-schedule -->
-![Shift Schedule with numbered callouts on the week navigation, the team filter, the week grid and pending leave, and the form for adding a weekly shift](images/guides/guide-shift-schedule.png "Service Desk → Shifts & Locations → Shift Schedule.")
+![Shift Schedule with numbered callouts on the week navigation, the team filter, the week grid and pending leave, and the form for adding a weekly shift](images/guides/guide-shift-schedule.png "Schedule → Shifts & Locations → Shift Schedule.")
 
-1. My Schedule in the sidebar opens this page. Managers also find it under Service Desk → Shifts & Locations, next to Location Sharing and Timeclock; Configure holds shift templates and dispatch locations.
+1. My Schedule in the sidebar opens this page. Managers also find it under Schedule → Shifts & Locations, next to Location Sharing and Timeclock; Configure holds shift templates and dispatch locations.
 2. Step a week back or forward, or return to this week.
 3. People who can see the team choose all technicians or one team.
 4. One row per technician: shifts, approved and pending leave, and holidays. A shift that clashes with leave is marked in red.
@@ -205,12 +205,12 @@ history: each target, the date it applied from, and who set it.
 
 ## Scheduling: All Tasks, My Tasks and Calendar
 
-**Service Desk → Scheduling** holds recurring and one-off jobs for the customer selected in the client
+**Schedule → Scheduling** holds recurring and one-off jobs for the customer selected in the client
 switcher: maintenance windows, restore tests, reviews. It appears when `scheduling_enabled` is on. With no
 customer selected, the lists are empty.
 
 <!-- guide-figure: guide-scheduled-tasks -->
-![Scheduled Tasks with numbered callouts on the Scheduling tabs, New Task, the filters, an overdue task and a recurring task](images/guides/guide-scheduled-tasks.png "Service Desk → Scheduling → All Tasks.")
+![Scheduled Tasks with numbered callouts on the Scheduling tabs, New Task, the filters, an overdue task and a recurring task](images/guides/guide-scheduled-tasks.png "Schedule → Scheduling → All Tasks.")
 
 1. Scheduling in the sidebar: All Tasks, My Tasks, Calendar and Wallboard.
 2. New Task: title, priority, due date, recurrence, who signs off and when to warn.

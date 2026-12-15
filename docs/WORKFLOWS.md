@@ -1,6 +1,6 @@
 # Workflows: runbooks, rule templates and suggestions
 
-The Workflows pages (**Service Desk → Workflows**) hold step-by-step runbooks your team runs for a customer, a
+The Workflows pages (**Tickets → Workflows**) hold step-by-step runbooks your team runs for a customer, a
 dashboard of the runbooks in progress, and two shortcuts into ticket automation: workflow rule templates and
 suggested rules. The fifth tab, **Support Workflows**, guides a technician from a monitoring alert to a verified
 fix and has its own guide: [Support workflows](SUPPORT_WORKFLOWS.md). The numbers in each screenshot match the list
@@ -21,7 +21,7 @@ pages. The Workflows module is switched on and off in the system settings (it is
 ## Runbooks
 
 <!-- guide-figure: guide-runbooks -->
-![The runbook list with numbered callouts on the run-as-ticket note, the filters, a runbook and New Workflow](images/guides/guide-runbooks.png "Service Desk → Workflows → Runbooks.")
+![The runbook list with numbered callouts on the run-as-ticket note, the filters, a runbook and New Workflow](images/guides/guide-runbooks.png "Tickets → Workflows → Runbooks.")
 
 1. Running a runbook opens a ticket that carries its checklist.
 2. Search by title or description, or filter by category.
@@ -99,7 +99,7 @@ workflow rule, for one customer or MSP-wide, and opens the rule editor so you ca
   list is empty and says so, with a link to Workflow Rules. The demo database has none either, so there is no
   figure.
 
-Workflow rules themselves are under **Service Desk → Tickets → Configure → Workflow Rules**.
+Workflow rules themselves are under **Tickets → Configure → Workflow Rules**.
 
 ### Editing a rule: form or canvas
 

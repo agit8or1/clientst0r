@@ -1,5 +1,40 @@
 # Navigation map: before → after
 
+## 2026-12 shell (152.12): simplified sidebar and top bar
+
+**No URL, route name, section, tab or permission check changed.** The same
+sections, entries and gates are regrouped; `core/tests/test_nav_shell.py`
+(`RegistryTests.test_no_destination_was_dropped`) pins that every sidebar
+destination before 152.12 is still an entry, and the reachability, role and
+grouping tests run unchanged in substance.
+
+| Before | After |
+|---|---|
+| Service Desk (Tickets, Dispatch Board, Scheduling, Shifts & Locations, Projects, Service Management, Workflows) | **Tickets** (Tickets, Dispatch Board, Service Management, Workflows); **Projects** (one link); **Schedule** (Scheduling, Shifts & Locations) |
+| Clients | **Customers** (unchanged entries) |
+| Assets & Network | **Assets** |
+| Business, Knowledge & Vault, Security & Monitoring after Assets; Reports last | **Reports** after Schedule; a divider; **Business**, **Knowledge**, **Security** |
+| Administration pinned at the foot | **Settings** (same link to the settings center), then the signed-in user (avatar or initials, name, role; opens the profile) |
+| Brand in the top bar | Brand at the top of the sidebar (from 992px; the coloured bar keeps it below that) |
+| Top-bar shortcuts (Dashboard, My Work, Tickets, Customers, Assets, Projects, Reports) | Removed: they are the sidebar's first sections now |
+
+* A group with one page (Projects, Reports) is a plain link instead of a
+  disclosure button with a list of one. The others still expand in place
+  (flyouts in the rail).
+* The selected page has the primary action colour as its background.
+* Keyboard: `g p` opens Projects, `g e` opens Schedule; the other `g`
+  shortcuts are unchanged (`g t` is Tickets).
+* Top bar (from 992px with a sidebar): the page surface colour; on the left
+  the page's own header (`{% block page_header %}`, empty by default); on the
+  right Go to, Favorites, Recent, search, notifications, help, the gear, the
+  client switcher (`{% block topbar_client_switcher %}`, a page may replace
+  it), page actions (`{% block header_actions %}`), **+ New Ticket** (the
+  dashboard header's check: PSA on, write access and `tickets_create` in the
+  selected customer, not switched off for the role) and the account menu.
+* `static/js/app_nav.js` fires `clientst0r:sidebar-toggled` on `window`
+  (detail `{rail}`) after the sidebar collapses or expands, once the new width
+  is laid out.
+
 ## 2026-11 overhaul: ten sections, Configure menus, settings center
 
 **No URL or route name changed and no authorization check was weakened.**

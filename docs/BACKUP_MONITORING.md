@@ -1,13 +1,13 @@
 # Backup Monitoring
 
-Backup Monitoring shows the health of your customers' backups in one place: which jobs ran, which failed or went missing, how full the repositories are, and when a restore was last actually tested. It lives under **Assets & Network > Backup Monitoring**.
+Backup Monitoring shows the health of your customers' backups in one place: which jobs ran, which failed or went missing, how full the repositories are, and when a restore was last actually tested. It lives under **Assets > Backup Monitoring**.
 
 This is not the platform's own pre-upgrade backup (that is separate and unchanged).
 
 The dashboard shows one row per customer, worst health first; it follows the customer switcher until you click *Show every customer you can see*.
 
 <!-- guide-figure: guide-stock-backup-dashboard -->
-![The Backup Monitoring dashboard with numbered callouts on the tabs, a customer, its health, newest success, repository capacity, restore test state and open alerts](images/guides/guide-stock-backup-dashboard.png "Assets & Network → Backup Monitoring → Dashboard.")
+![The Backup Monitoring dashboard with numbered callouts on the tabs, a customer, its health, newest success, repository capacity, restore test state and open alerts](images/guides/guide-stock-backup-dashboard.png "Assets → Backup Monitoring → Dashboard.")
 
 1. Dashboard, Alerts, Restore Tests and Connections (Connections needs permission to manage backup integrations).
 2. A customer. Click it for its jobs, systems, repositories and alert policy.
@@ -186,7 +186,7 @@ One live alert exists per (connection, rule key); re-evaluation updates it. Aler
 The Alerts tab lists every live alert for the customers you can see, whichever customer is selected.
 
 <!-- guide-figure: guide-stock-backup-alerts -->
-![The backup alert list with numbered callouts on the Live and All filter, an alert's rule and title, its status, when it was last seen, its ticket and the Acknowledge, Create ticket and Resolve buttons](images/guides/guide-stock-backup-alerts.png "Assets & Network → Backup Monitoring → Alerts.")
+![The backup alert list with numbered callouts on the Live and All filter, an alert's rule and title, its status, when it was last seen, its ticket and the Acknowledge, Create ticket and Resolve buttons](images/guides/guide-stock-backup-alerts.png "Assets → Backup Monitoring → Alerts.")
 
 1. Live alerts only, or all alerts including resolved ones.
 2. The rule that fired (amber for warning, red for critical) and what it found.

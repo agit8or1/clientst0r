@@ -188,7 +188,7 @@ class DispatchTechnicianTests(TestCase):
         # minimum width (scrolls sideways on a phone) and empty cells stay blank.
         r = self._login(self.dispatcher).get('/psa/dispatch/')
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, '>Service Desk</a>')
+        self.assertContains(r, '>Tickets</a>')  # the sidebar group (152.12)
         self.assertNotContains(r, '>PSA</a>')
         # Phase 114: the queue replaced the Other column; the grid keeps a minimum
         # width per day (static/css/dispatch_board.css) and scrolls inside its panel.

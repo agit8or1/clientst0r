@@ -41,12 +41,12 @@ Effective MSP operations rely on accurate, accessible documentation. Clientst0r 
 - A repair queue across clients, audited exceptions, and a broken-relationships report
 - Critical requirements, and an opt-in per standard to open an internal ticket for a client while critical documentation is missing (needs PSA; checked daily)
 
-It is under **Knowledge & Vault → Documentation Readiness** (`/readiness/`). The numbers in the screenshot
+It is under **Knowledge → Documentation Readiness** (`/readiness/`). The numbers in the screenshot
 match the list under it. Every screenshot is a capture of the application against a demo database; the
 customers and people in it are invented.
 
 <!-- guide-figure: guide-x1-msp-readiness -->
-![Documentation readiness: a score per customer, the standards in scope and the number of unmet requirements](images/guides/guide-x1-msp-readiness.png "Knowledge & Vault, Documentation Readiness.")
+![Documentation readiness: a score per customer, the standards in scope and the number of unmet requirements](images/guides/guide-x1-msp-readiness.png "Knowledge, Documentation Readiness.")
 
 1. Show the score against one standard, or all standards in force.
 2. The customer's documentation score. Open a customer for the reason behind each gap and a link to fix it.
