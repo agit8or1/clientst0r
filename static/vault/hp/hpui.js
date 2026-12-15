@@ -369,7 +369,18 @@
 
     function open() {
       status('Fetching the ciphertext…');
-      return withStepUp(function () { return api(data('fetch-url')); }).then(function (got) {
+      return withStepUp(function () { return api(data('fetch-url')); }).catch(function (err) {
+        // 151.16: an approval-gated high-security entry needs an approved
+        // "Open high-security entry" request, decided by someone else.
+        if (err.code === 'approval_required') {
+          throw new Error('This entry needs an approved request before it can be opened: on the entry page, ' +
+            'under Access, request approval for "Open high-security entry". Someone other than you must approve it.');
+        }
+        if (err.code === 'approval_already_used') {
+          throw new Error('Your approval was already used. Request a new one on the entry page to open this entry again.');
+        }
+        throw err;
+      }).then(function (got) {
         item = got;
         return HP.unwrapItemKey(got.wrapped_key, session.privateKey, session.keypair.public_key,
           session.keypair.fingerprint, entry.record_uuid, got.item_key_version, session.userId);

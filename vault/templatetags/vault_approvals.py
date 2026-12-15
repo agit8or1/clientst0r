@@ -40,6 +40,11 @@ def credential_access_card(context, password):
                                     credential=password, requester_id=0)).allowed
     single_only = approvals.single_use_only(policy)
     grant_problem = approvals.grant_refusal(policy, password)
+    # 151.16: a high-security entry is opened in the browser (hp_fetch, web
+    # only); the card offers only that binding and no break-glass.
+    host_proof = approvals.is_host_proof(password)
+    usable_action = 'hp_fetch' if host_proof else 'reveal_password'
+    request_channels = approvals.request_channels_for(password)
     out.update({
         'show': True,
         'needs': needs,
@@ -49,17 +54,18 @@ def credential_access_card(context, password):
         'holder': holder,
         'holder_is_me': holder is not None and holder.user_id == user.pk,
         'can_manage_holder': holder is not None and approvals.can_manage_grant(user, holder),
-        'usable': (approvals.find_usable(password, user, channel='web', action='reveal_password', policy=policy)
+        'host_proof': host_proof,
+        'usable': (approvals.find_usable(password, user, channel='web', action=usable_action, policy=policy)
                    if needs else None),
         'pending': list(VaultRevealRequest.objects.filter(password=password, requester=user, status='pending')
                         .order_by('-requested_at')[:5]) if needs else [],
-        'channels': [(c, approvals.CHANNEL_LABELS[c]) for c in approvals.REQUEST_CHANNELS if c != 'portal']
-                    + ([] if single_only else [('any', approvals.CHANNEL_LABELS['any'])]),
-        'actions': [(a, approvals.ACTION_LABELS[a]) for a in approvals.REQUEST_ACTIONS]
+        'channels': [(c, approvals.CHANNEL_LABELS[c]) for c in request_channels if c != 'portal']
+                    + ([] if single_only or host_proof else [('any', approvals.CHANNEL_LABELS['any'])]),
+        'actions': [(a, approvals.ACTION_LABELS[a]) for a in approvals.request_actions_for(password)]
                    + ([] if single_only else [('any', approvals.ACTION_LABELS['any'])]),
-        'break_glass_actions': [(a, approvals.ACTION_LABELS[a]) for a in approvals.REQUEST_ACTIONS
+        'break_glass_actions': [(a, approvals.ACTION_LABELS[a]) for a in approvals.request_actions_for(password)
                                 if a != 'edit_secret'],
-        'break_glass': needs and policy.break_glass_allowed,
+        'break_glass': needs and policy.break_glass_allowed and not host_proof,
         'can_checkout': holder is None and not approvals.checkout_refusal(policy),
         'checkout_hours': HOUR_CHOICES,
         'grant_hours': GRANT_HOUR_CHOICES,

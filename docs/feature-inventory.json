@@ -24982,20 +24982,28 @@
     "templates/vault/hostproof/entry.html",
     "templates/vault/hostproof/keys.html",
     "templates/vault/hostproof/new.html",
-    "vault/templatetags/vault_hostproof.py"
+    "vault/templatetags/vault_hostproof.py",
+    "vault/approvals.py",
+    "vault/templatetags/vault_approvals.py",
+    "templates/vault/access/_credential_card.html"
    ],
-   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there.",
+   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there. v3.17.NEXT: approval-gated high-security entries open after an approved hp_fetch request (web only, decided by others, single-use claim in the disclose() transaction after the audit row; break-glass refused).",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "No automated or manual real-browser run of the pages yet (only the crypto module under Node and the server side under Django tests); My Vault items, extension/mobile clients and user key-pair rotation not built; MySQL not run.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "No automated or manual real-browser run of the pages yet, including the approval-gated open (only the crypto module under Node and the server side under Django tests); My Vault items, extension/mobile clients and user key-pair rotation not built; MySQL not run.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "vault/tests_hostproof.py::EnrolTests",
     "vault/tests_hostproof.py::ProtectTests",
     "vault/tests_hostproof.py::ServerPathsRefusedTests",
     "vault/tests_hostproof.py::PagesTests",
-    "vault/tests_hostproof.py::NodeCryptoTests"
+    "vault/tests_hostproof.py::NodeCryptoTests",
+    "vault/tests_hostproof_approval.py::HappyPathTests",
+    "vault/tests_hostproof_approval.py::RefusalTests",
+    "vault/tests_hostproof_approval.py::AuditBeforeDisclosureTests",
+    "vault/tests_hostproof_approval.py::CrossCustomerTests",
+    "vault/tests_hostproof_approval.py::ConcurrentHostProofClaimTests"
    ],
    "testing": "automated",
    "title": "Host-proof vault core"
