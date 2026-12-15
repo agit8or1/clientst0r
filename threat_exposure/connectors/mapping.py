@@ -88,6 +88,115 @@ FACT_TARGETS = ('hardware_model', 'firmware_version', 'operating_system', 'softw
 ASSET_RULES = (('none', 'Do not link to documented assets'), ('hostname', 'Link by host name'),
                ('serial', 'Link by serial number'), ('hostname_or_serial', 'Serial number, then host name'))
 
+
+# --- other targets (119.20 advisory / news / threat, 119.23 scanner findings) -------------------------------
+# key -> (label, help, header aliases). The keys are the adapter SDK's canonical fields (connectors.sdk).
+ADVISORY_TARGETS = {
+    'record_id': ('Advisory id', 'The id in the source (a CVE id is used when empty); keeps re-imports stable.',
+                  ('id', 'advisory_id', 'record_id', 'bulletin_id', 'reference_id', 'advisory')),
+    'cve_ids': ('CVE ids', 'One or more CVE ids (a list, or split the cell).',
+                ('cve', 'cve_id', 'cve_ids', 'cves', 'cve_list', 'cve_number')),
+    'aliases': ('Other ids', 'Other identifiers of the same advisory.', ('aliases', 'alias', 'other_ids', 'ghsa_id')),
+    'title': ('Title', '', ('title', 'name', 'advisory_title', 'vulnerability_name', 'subject')),
+    'description': ('Description', '', ('description', 'details', 'summary', 'synopsis', 'overview')),
+    'remediation': ('Remediation', '', ('remediation', 'solution', 'fix', 'workaround', 'recommendation')),
+    'vendor': ('Vendor', '', ('vendor', 'manufacturer', 'publisher', 'vendor_name')),
+    'product': ('Product', '', ('product', 'product_name', 'software', 'application', 'affected_product')),
+    'affected_versions': ('Affected versions', 'Constraints such as ">=1.0, <1.4"; several ranges separated by ";".',
+                          ('affected_versions', 'versions', 'affected_version', 'version_range', 'affected')),
+    'fixed_version': ('Fixed version', '', ('fixed_version', 'fixed_in', 'patched_version', 'fixed', 'first_fixed')),
+    'severity': ('Severity', 'critical, high, medium or low ("Map values" turns other words into these).',
+                 ('severity', 'risk', 'priority', 'criticality', 'impact')),
+    'cvss_score': ('CVSS score', '', ('cvss', 'cvss_score', 'cvss3', 'cvss_base_score', 'base_score', 'cvss_v3')),
+    'cvss_vector': ('CVSS vector', '', ('cvss_vector', 'vector', 'cvss_vector_string')),
+    'exploited': ('Known exploited', 'true or false.', ('exploited', 'known_exploited', 'kev', 'in_the_wild',
+                                                       'actively_exploited')),
+    'status': ('Status', 'published, revised, rejected or withdrawn (empty: published).', ('status', 'state')),
+    'published_at': ('Published', 'A date ("Parse a date").', ('published', 'published_at', 'release_date',
+                                                              'published_date', 'date', 'disclosed')),
+    'modified_at': ('Updated', 'A date ("Parse a date").', ('modified', 'modified_at', 'updated', 'updated_at',
+                                                           'last_modified', 'last_updated')),
+    'references': ('References', 'http(s) links (a list, or split the cell).',
+                   ('references', 'links', 'urls', 'reference', 'url', 'link', 'see_also')),
+}
+NEWS_TARGETS = {
+    'record_id': ('Item id', 'Empty: the link identifies the item.', ('id', 'guid', 'item_id', 'record_id')),
+    'url': ('Link', 'The article link (http or https).', ('url', 'link', 'article_url', 'href')),
+    'headline': ('Headline', '', ('headline', 'title', 'subject', 'name')),
+    'summary': ('Summary', 'Shortened to a summary; the article itself is never stored.',
+                ('summary', 'description', 'abstract', 'teaser', 'excerpt')),
+    'published_at': ('Published', 'A date ("Parse a date").', ('published', 'published_at', 'date', 'pub_date',
+                                                              'pubdate')),
+    'cve_ids': ('CVE ids', '', ('cve', 'cve_ids', 'cves')),
+    'tags': ('Tags', 'A list (or split the cell).', ('tags', 'categories', 'category', 'keywords', 'labels')),
+}
+THREAT_TARGETS = {
+    'record_id': ('Threat id', 'The id in the source; empty: the threat name.', ('id', 'record_id', 'threat_id')),
+    'threat_name': ('Threat name', '', ('threat_name', 'name', 'title', 'campaign', 'threat')),
+    'threat_kind': ('Threat type', 'campaign, phishing, bec, identity, supply_chain, vendor_compromise, '
+                    'rmm_compromise, cloud_incident, vendor_breach, auth_provider_incident, browser_extension, eol, '
+                    'update_withdrawn, update_defective, config_recommendation, industry, regional or outage '
+                    '("Map values" turns other words into these).', ('threat_kind', 'kind', 'type', 'threat_type',
+                                                                     'category')),
+    'description': ('Description', '', ('description', 'details', 'summary')),
+    'industries': ('Targeted industries', 'A list (or split the cell).', ('industries', 'industry', 'sectors',
+                                                                         'sector')),
+    'regions': ('Targeted regions', 'A list (or split the cell).', ('regions', 'region', 'countries', 'country',
+                                                                   'geography')),
+    'tags': ('Tags', '', ('tags', 'labels', 'keywords')),
+    'references': ('References', 'http(s) links.', ('references', 'links', 'urls', 'url', 'link')),
+    'vendor': ('Vendor', 'A vendor the threat concerns.', ('vendor', 'manufacturer')),
+    'product': ('Product', 'A product the threat concerns.', ('product', 'product_name', 'software')),
+    'severity': ('Severity', 'critical, high, medium or low; empty: unknown (never low).', ('severity', 'risk')),
+    'published_at': ('Published', 'A date ("Parse a date").', ('published', 'published_at', 'date', 'first_seen')),
+}
+SCANNER_TARGETS = {
+    'customer': TARGETS['customer'],
+    'host': ('Host', 'Host name (or address) as the scanner reported it.',
+             ('host', 'hostname', 'host_name', 'dns', 'dns_name', 'fqdn', 'netbios', 'netbios_name', 'asset_name',
+              'asset', 'target', 'computer_name')),
+    'ip_address': ('IP address', '', ('ip', 'ip_address', 'host_ip', 'asset_ip_address', 'ipv4', 'address')),
+    'port': ('Port', '', ('port', 'service_port', 'port_protocol')),
+    'check_id': ('Check id', 'Plugin id, QID, NVT OID or vulnerability id.',
+                 ('plugin_id', 'plugin', 'qid', 'nvt_oid', 'oid', 'vulnerability_id', 'check_id', 'vuln_id', 'nasl')),
+    'title': ('Finding', '', ('name', 'plugin_name', 'title', 'vulnerability_title', 'vulnerability', 'finding',
+                              'nvt_name')),
+    'severity': ('Severity', 'critical, high, medium, low or info; a number is read as a CVSS score ("Map values" '
+                 'turns a scanner\'s own levels into these).', ('risk', 'severity', 'threat', 'risk_factor',
+                                                                   'vulnerability_severity_level', 'severity_level')),
+    'cvss_score': ('CVSS score', '', ('cvss', 'cvss_score', 'cvss_v3_base_score', 'cvss3_base_score',
+                                      'cvss_v2_base_score', 'cvss_base_score', 'vulnerability_cvss_score',
+                                      'cvss_base')),
+    'cve_ids': ('CVE ids', 'A list, or split the cell.', ('cve', 'cve_id', 'cves', 'cve_ids',
+                                                          'vulnerability_cve_ids')),
+    'solution': ('Solution', '', ('solution', 'remediation', 'fix', 'vulnerability_solution')),
+    'operating_system': ('Operating system', 'Also written to the technology inventory (one fact per host).',
+                         ('os', 'operating_system', 'asset_os', 'asset_operating_system', 'os_name', 'host_os')),
+    'observed_at': ('Last seen', 'A date ("Parse a date").', ('last_seen', 'last_detected', 'last_found',
+                                                             'scan_end', 'timestamp', 'detected', 'date_found')),
+}
+TARGET_SETS = {'inventory': TARGETS, 'advisory': ADVISORY_TARGETS, 'news': NEWS_TARGETS,
+               'threat': THREAT_TARGETS, 'scanner': SCANNER_TARGETS}
+TARGET_LABELS = (('inventory', 'Technology inventory (devices, software, firmware, updates, protection)'),
+                 ('advisory', 'Advisories (install-wide)'), ('news', 'Security news (install-wide)'),
+                 ('threat', 'Threat records without a CVE (install-wide)'),
+                 ('scanner', 'Vulnerability scanner findings'))
+CUSTOMER_TARGETS = ('inventory', 'scanner')
+LIST_FIELDS = ('cve_ids', 'aliases', 'references', 'tags', 'industries', 'regions')
+REQUIRED = {   # target -> (any of these mapped, message)
+    'advisory': ((('record_id', 'cve_ids'), 'Map the advisory id or the CVE ids.'),
+                 (('title', 'cve_ids'), 'Map the title or the CVE ids.')),
+    'news': ((('url',), 'Map the link.'), (('headline',), 'Map the headline.')),
+    'threat': ((('threat_name',), 'Map the threat name.'), (('threat_kind',), 'Map the threat type.')),
+    'scanner': ((('host', 'ip_address'), 'Map the host or the IP address.'),
+                (('check_id', 'cve_ids'), 'Map the check id (plugin, QID, NVT) or the CVE ids.')),
+}
+
+
+def targets_for(target):
+    return TARGET_SETS.get(target, TARGETS)
+
+
 _NON = re.compile(r'[^a-z0-9]+')
 
 
@@ -95,15 +204,15 @@ def norm_header(text):
     return _NON.sub('_', str(text or '').lower()).strip('_')
 
 
-def suggest(headers):
+def suggest(headers, target='inventory'):
     """{target: column} from header names: an exact alias first, then a
     header containing an alias word. Each column is suggested once; a
     suggestion is only a starting point the administrator confirms."""
     normed = {h: norm_header(h) for h in headers}
     out, used = {}, set()
     for exact in (True, False):
-        for target, (_l, _h, aliases) in TARGETS.items():
-            if target in out:
+        for key, (_l, _h, aliases) in targets_for(target).items():
+            if key in out:
                 continue
             for h, n in normed.items():
                 if h in used:
@@ -111,7 +220,7 @@ def suggest(headers):
                 hit = n in aliases if exact else any(len(a) > 3 and (n.startswith(a + '_') or n.endswith('_' + a))
                                                      for a in aliases)
                 if hit:
-                    out[target] = h
+                    out[key] = h
                     used.add(h)
                     break
     return out
@@ -119,7 +228,7 @@ def suggest(headers):
 
 # --- validation -----------------------------------------------------------------------------------
 
-def validate(mapping, headers=None):
+def validate(mapping, headers=None, target='inventory'):
     """The cleaned mapping or ValidationError (unknown targets, columns not in
     the file, transforms outside the fixed list, no key column, no fact)."""
     if not isinstance(mapping, dict):
@@ -128,24 +237,29 @@ def validate(mapping, headers=None):
     if not isinstance(fields_in, dict):
         raise ValidationError('The mapping is not valid.')
     out = {}
-    for target, spec in fields_in.items():
-        if target not in TARGETS:
-            raise ValidationError(f'Unknown field "{str(target)[:40]}".')
+    tset = targets_for(target)
+    for key, spec in fields_in.items():
+        if key not in tset:
+            raise ValidationError(f'Unknown field "{str(key)[:40]}".')
         if not isinstance(spec, dict):
-            raise ValidationError(f'{TARGETS[target][0]}: not valid.')
+            raise ValidationError(f'{tset[key][0]}: not valid.')
         source = str(spec.get('source') or '').strip()
         if not source:
             continue
         if len(source) > 200 or (headers is not None and source not in headers):
-            raise ValidationError(f'{TARGETS[target][0]}: the column "{source[:60]}" is not in the file.')
+            raise ValidationError(f'{tset[key][0]}: the column "{source[:60]}" is not in the file.')
         try:
             chain = T.validate_chain(spec.get('transforms'))
         except ValidationError as exc:
-            raise ValidationError(f'{TARGETS[target][0]}: {"; ".join(exc.messages)}') from None
-        out[target] = {'source': source, 'transforms': chain}
-    if not any(t in out for t in KEY_TARGETS):
+            raise ValidationError(f'{tset[key][0]}: {"; ".join(exc.messages)}') from None
+        out[key] = {'source': source, 'transforms': chain}
+    if target != 'inventory':
+        for any_of, message in REQUIRED.get(target, ()):
+            if not any(k in out for k in any_of):
+                raise ValidationError(message)
+    elif not any(t in out for t in KEY_TARGETS):
         raise ValidationError('Map at least one of: source record id, serial number or asset hostname.')
-    if not any(t in out for t in FACT_TARGETS):
+    if target == 'inventory' and not any(t in out for t in FACT_TARGETS):
         raise ValidationError('Map at least one technology field (hardware model, firmware, operating system, '
                               'software, updates or endpoint protection).')
     opts = mapping.get('options') or {}
@@ -226,6 +340,7 @@ class Evaluation:
     catalog: dict = field(default_factory=dict)      # {'matched': n, 'unmatched': n}
     customer_values: list = field(default_factory=list)   # distinct values of the customer column
     asset_ambiguous: int = 0
+    records: list = field(default_factory=list)       # advisory / news / threat imports: canonical records
 
     def add_error(self, row, fld, message, excerpt=''):
         self.error_count += 1
@@ -430,3 +545,169 @@ def _catalog_counts(facts_by_org):
              if f['kind'] not in ('patch_installed', 'patch_missing')]
     matched = sum(1 for m in resolver.resolve_many(items, suggest=False) if m.deterministic)
     return {'matched': matched, 'unmatched': len(items) - matched}
+
+
+# --- mapped records for the other targets (119.20 advisory / news / threat, 119.23 scanner) -----------------
+
+def _row_values(raw, fields):
+    out = {}
+    for key, spec in fields.items():
+        v = T.apply_chain(raw.get(spec['source'], ''), spec['transforms'])
+        if key in LIST_FIELDS:
+            out[key] = _as_list(v)
+        else:
+            out[key] = _scalar(v)
+    return out
+
+
+def evaluate_records(parsed, mapping, target, *, customer_rules=None, asset_rule='none', allowed_org_ids=None,
+                     now=None, scanner=''):
+    """The dry run of a non-inventory import, writing nothing.
+
+    advisory / news / threat: install-wide records, validated by the adapter
+    SDK (`ev.records`, canonical dicts). scanner: customer-scoped findings
+    (`ev.facts_by_org`, one dict per finding), customers assigned by the same
+    explicit rules as the inventory and hosts linked to a documented asset
+    only on a unique host name match inside that customer."""
+    from django.utils import timezone
+
+    from . import sdk
+    now = now or timezone.now()
+    ev = Evaluation(rows_total=len(parsed.rows))
+    fields = mapping['fields']
+    first = 2 if parsed.format in ('csv', 'xlsx') else 1
+    if target in ('advisory', 'news', 'threat'):
+        build = {'advisory': sdk.advisory_record, 'news': sdk.news_record, 'threat': sdk.threat_record}[target]
+        seen = {}
+        for i, raw in enumerate(parsed.rows, start=first):
+            values = _row_values(raw, fields)
+            try:
+                rec = build(values)
+            except sdk.RecordError as exc:
+                ev.rows_failed += 1
+                ev.add_error(i, str(exc).split(':', 1)[0], str(exc))
+                continue
+            if rec.source_record_id in seen:
+                ev.rows_duplicate += 1
+                ev.add_error(i, 'record_id', f'Same record as row {seen[rec.source_record_id]}; skipped.',
+                             rec.source_record_id)
+                continue
+            seen[rec.source_record_id] = i
+            ev.rows_ok += 1
+            ev.records.append(values)
+            if len(ev.preview) < PREVIEW_ROWS:
+                ev.preview.append({'row': i, 'organization_id': None, 'record': rec.source_record_id,
+                                   'asset_id': None, 'facts': [{'kind': target, 'product': rec.payload.get(
+                                       'title') or rec.payload.get('headline') or '', 'version': ', '.join(
+                                       rec.payload.get('cve_ids') or [])}], 'more': 0})
+        return ev
+    if target != 'scanner':
+        raise ValueError(f'unknown target {target!r}')
+    values_by_rule = customer_rules.get('values', {}) if customer_rules.get('mode') == 'column' else {}
+    resolved, seen = [], {}
+    for i, raw in enumerate(parsed.rows, start=first):
+        values = _row_values(raw, fields)
+        if customer_rules['mode'] == 'fixed':
+            org_id = customer_rules['organization_id']
+        else:
+            cv = values.get('customer', '')
+            org_id = values_by_rule.get(customer_key(cv)) if cv else None
+            if org_id is None:
+                ev.rows_failed += 1
+                ev.add_error(i, 'customer', f'The customer value "{cv[:80]}" is not mapped to a customer.'
+                             if cv else 'No customer in this row.', cv)
+                continue
+        if allowed_org_ids is not None and org_id not in allowed_org_ids:
+            ev.rows_failed += 1
+            ev.add_error(i, 'customer', 'This row belongs to a customer you cannot manage.')
+            continue
+        try:
+            f = sdk.scanner_finding(values)
+        except sdk.RecordError as exc:
+            ev.rows_failed += 1
+            ev.add_error(i, str(exc).split(':', 1)[0], str(exc))
+            continue
+        k = (org_id, f['host'], f['check_id'], f['port'])
+        if k in seen:      # exports with one row per CVE of a finding: merged into the first row
+            ev.rows_duplicate += 1
+            first_f = seen[k]
+            first_f['cve_ids'] = (first_f['cve_ids'] + [c for c in f['cve_ids'] if c not in first_f['cve_ids']])[:200]
+            continue
+        seen[k] = f
+        f['scanner'] = scanner
+        resolved.append((i, org_id, f))
+    assets = _asset_index({o for _i, o, _f in resolved}, 'hostname' if asset_rule != 'none' else 'none')
+    for i, org_id, f in resolved:
+        asset_id = None
+        if asset_rule != 'none':
+            asset_id = assets.get((org_id, 'h', f['host']))
+            if asset_id is None and '.' in f['host']:
+                asset_id = assets.get((org_id, 'h', f['host'].split('.', 1)[0]))
+            if asset_id is None and (org_id, 'h', f['host']) in assets:
+                ev.asset_ambiguous += 1
+        f['asset_id'] = asset_id
+        ev.rows_ok += 1
+        ev.facts_by_org.setdefault(org_id, []).append(f)
+        st = ev.per_org.setdefault(org_id, {'rows': 0, 'facts': 0, 'linked': 0})
+        st['rows'] += 1
+        st['facts'] += 1
+        st['linked'] += 1 if asset_id else 0
+        if len(ev.preview) < PREVIEW_ROWS:
+            ev.preview.append({'row': i, 'organization_id': org_id, 'record': f['host_label'], 'asset_id': asset_id,
+                               'facts': [{'kind': f['severity'], 'product': f['title'][:200],
+                                          'version': ', '.join(f['cve_ids'][:5]) or f['check_id']}], 'more': 0})
+    return ev
+
+
+# --- REST / webhook records (119.21 joined to this engine) -----------------------------------------------
+
+def map_record(mapping, record):
+    """(values, errors) for one JSON record of a REST or webhook connector.
+
+    `mapping = {"fields": {"<target>": "<json path>" | {"source": "<json path>",
+    "transforms": [...]}}}` (or the flat form without "fields"). Paths use the
+    fixed syntax of `connectors.rest` (`$.a.b[0]`, `a.b`, `[*]`); transforms
+    come from the fixed list `transforms.OPS`. Nothing is evaluated."""
+    from .rest import json_path
+    fields = mapping.get('fields', mapping) if isinstance(mapping, dict) else {}
+    if not isinstance(fields, dict):
+        return {}, ['The mapping is not valid.']
+    values, errors = {}, []
+    for target, spec in fields.items():
+        if isinstance(spec, str):
+            path, chain = spec, []
+        elif isinstance(spec, dict) and isinstance(spec.get('source'), str):
+            path = spec['source']
+            try:
+                chain = T.validate_chain(spec.get('transforms'))
+            except ValidationError as exc:
+                errors.append(f'{target}: {"; ".join(exc.messages)}')
+                continue
+        else:
+            errors.append(f'{target}: use a JSON path or {{"source": <path>, "transforms": [...]}} '
+                          f'(119.20 mapping).')
+            continue
+        try:
+            found = json_path(record, path)
+        except ValueError as exc:
+            errors.append(f'{target}: {exc}')
+            continue
+        if len(found) > 1 or (found and isinstance(found[0], list)):
+            items = found[0] if len(found) == 1 else found
+            if any(isinstance(x, (dict, list)) for x in items):
+                errors.append(f'{target}: the path selects objects, not values.')
+                continue
+            value = ['' if x is None else str(x) for x in items[:T.MAX_LIST]]
+        elif found:
+            if isinstance(found[0], dict):
+                errors.append(f'{target}: the path selects an object, not a value.')
+                continue
+            value = '' if found[0] is None else (('true' if found[0] else 'false') if isinstance(found[0], bool)
+                                                  else str(found[0]))
+        else:
+            value = ''
+        value = T.apply_chain(value, chain)
+        if isinstance(value, list) and target not in LIST_FIELDS:
+            value = ', '.join(v for v in value if v)
+        values[target] = value
+    return values, errors

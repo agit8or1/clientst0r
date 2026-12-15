@@ -291,11 +291,11 @@ class ScheduleTests(_Base):
         self.assertIn('1 ran', out[-1])
 
     def test_unsupported_target_fails_clearly(self):
-        self.c.target = 'advisory'
+        self.c.target = 'scanner'
         self.c.save()
         run = schedule.run_connector(self.c)
         self.assertEqual(run.status, 'failed')
-        self.assertIn('planned', run.error)
+        self.assertIn('scanner export files', run.error)
 
 
 # --- delivery -----------------------------------------------------------------------------------------
@@ -341,7 +341,7 @@ class DeliverTests(_Base):
         self.assertEqual(run.rows_duplicate, 1)
         self.assertEqual(len(write.call_args.args[2]), 1)
 
-    def test_fallback_mapping_refuses_non_path_entries(self):
+    def test_mapping_refuses_entries_that_are_not_paths_or_specs(self):
         c = make_connector(organization=self.a, mapping={'fields': {'product': {'path': 'a', 'transform': 'x'}}})
         run, _s, write = self.run_for(c, [rec()])
         write.assert_not_called()

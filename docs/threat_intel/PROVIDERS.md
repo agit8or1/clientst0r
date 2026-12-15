@@ -166,10 +166,10 @@ from Clientst0r's own DNS checks (SPF, DKIM, DMARC, MTA-STS, DNSSEC; `customer36
 
 | Vendor | Code | Could add (id) | Status |
 |---|---|---|---|
-| Tenable | none | Nessus / Tenable export file import. File format to verify from vendor docs: **API not verified** (119.23) | Planned (import) |
-| Qualys | none | XML / CSV report import (119.23), **API not verified** | Planned (import) |
-| Rapid7 | none | CSV / XML export import (119.23), **API not verified** | Planned (import) |
-| Greenbone | none | report XML import (119.23), **API not verified** | Planned (import) |
+| Tenable | none | Nessus v2 (.nessus) and Nessus / Tenable CSV export file import (119.23, synthetic fixtures); **API not verified** | Import (fixture tested) |
+| Qualys | none | CSV scan report import through a built-in template (119.23, synthetic fixtures); XML report and **API not verified** | Import (fixture tested) |
+| Rapid7 | none | CSV export import through a built-in template (119.23, synthetic fixtures); XML export and **API not verified** | Import (fixture tested) |
+| Greenbone | none | report XML import (119.23, synthetic fixtures); **API not verified** | Import (fixture tested) |
 | Microsoft Defender Vulnerability Management | none | software inventory / vulnerabilities through Graph or Defender API: **API not verified** (119.24); likely licensing-dependent (not claimed without a source) | Unsupported → Planned after verification |
 | Existing SIEM and SOC integrations | `security_alerts/models.py` `SIEMWebhookEndpoint` (CEF, JSON, syslog; endpoint token) | used as incident / alert evidence (118.13); generic connector source (119.21) | Generic connector supported · Fixture tested (`SIEMParserTests`, `SIEMWebhookReceiverTests`) |
 | Existing security vendor webhooks | `SecurityVendorConnection` (above) | — | Generic connector supported · Fixture tested |

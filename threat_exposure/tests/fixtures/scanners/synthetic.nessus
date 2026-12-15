@@ -1,0 +1,36 @@
+<?xml version="1.0" ?>
+<NessusClientData_v2>
+<Policy><policyName>Synthetic fixture</policyName></Policy>
+<Report name="Synthetic weekly scan" xmlns:cm="http://www.nessus.org/cm">
+<ReportHost name="192.0.2.10">
+<HostProperties>
+<tag name="HOST_END">Mon Dec 14 10:00:00 2026</tag>
+<tag name="operating-system">Microsoft Windows Server 2022 Standard</tag>
+<tag name="host-ip">192.0.2.10</tag>
+<tag name="host-fqdn">srv-01.example.test</tag>
+</HostProperties>
+<ReportItem port="443" svc_name="www" protocol="tcp" severity="3" pluginID="100001" pluginName="Synthetic TLS library flaw" pluginFamily="Web Servers">
+<synopsis>The remote service uses a vulnerable library.</synopsis>
+<solution>Upgrade the library to 3.0.8 or later.</solution>
+<risk_factor>High</risk_factor>
+<cvss3_base_score>7.5</cvss3_base_score>
+<cve>CVE-2026-10001</cve>
+<cve>CVE-2026-10002</cve>
+</ReportItem>
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="0" pluginID="19506" pluginName="Scan information" pluginFamily="Settings">
+<risk_factor>None</risk_factor>
+</ReportItem>
+</ReportHost>
+<ReportHost name="192.0.2.11">
+<HostProperties>
+<tag name="host-ip">192.0.2.11</tag>
+<tag name="netbios-name">PC-02</tag>
+</HostProperties>
+<ReportItem port="3389" svc_name="msrdp" protocol="tcp" severity="4" pluginID="100002" pluginName="Synthetic remote desktop flaw" pluginFamily="Windows">
+<solution>Apply the vendor update.</solution>
+<cvss_base_score>10.0</cvss_base_score>
+<cve>CVE-2026-10003</cve>
+</ReportItem>
+</ReportHost>
+</Report>
+</NessusClientData_v2>

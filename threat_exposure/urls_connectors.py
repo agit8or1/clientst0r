@@ -8,6 +8,7 @@ from . import views_connectors as v
 urlpatterns = [
     path('intel/imports/', v.import_list, name='ti_imports'),
     path('intel/imports/new/', v.import_new, name='ti_import_new'),
+    path('intel/imports/findings/', v.findings_list, name='ti_import_findings'),
     path('intel/imports/templates/', v.template_list, name='ti_import_templates'),
     path('intel/imports/templates/<int:pk>/delete/', v.template_delete, name='ti_import_template_delete'),
     path('intel/imports/sources/<int:pk>/toggle/', v.source_toggle, name='ti_import_source_toggle'),

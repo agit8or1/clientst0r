@@ -180,14 +180,14 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.68 | Email, Dns And Web Security | DNSFilter | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.69 | Email, Dns And Web Security | dope.security | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.70 | Email, Dns And Web Security | Other SWG, DNS, email and DLP providers | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; generic connector + Customer 360 documented profile |
-| 4.71 | Vulnerability And Security Management | Tenable | 119.23 | planned | export file import, fixture tested with synthetic files; API backlog |
-| 4.72 | Vulnerability And Security Management | Qualys | 119.23 | planned | export file import, fixture tested with synthetic files; API backlog |
-| 4.73 | Vulnerability And Security Management | Rapid7 | 119.23 | planned | export file import, fixture tested with synthetic files; API backlog |
-| 4.74 | Vulnerability And Security Management | Greenbone | 119.23 | planned | export file import, fixture tested with synthetic files; API backlog |
+| 4.71 | Vulnerability And Security Management | Tenable | 119.23 | partial v3.17.NEXT | export file import (Nessus v2 (.nessus) and Nessus / Tenable CSV), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
+| 4.72 | Vulnerability And Security Management | Qualys | 119.23 | partial v3.17.NEXT | export file import (Qualys scan report CSV template), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
+| 4.73 | Vulnerability And Security Management | Rapid7 | 119.23 | partial v3.17.NEXT | export file import (Rapid7 CSV export template), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
+| 4.74 | Vulnerability And Security Management | Greenbone | 119.23 | partial v3.17.NEXT | export file import (Greenbone / OpenVAS XML report), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
 | 4.75 | Vulnerability And Security Management | Microsoft Defender Vulnerability Management | 119.24 | planned | no code; API / licensing not verified |
 | 4.76 | Vulnerability And Security Management | Existing SIEM and SOC integrations | 119.21 | planned | SIEMWebhookEndpoint reused as generic ingestion |
 | 4.77 | Vulnerability And Security Management | Existing security vendor webhook integrations | 119.21 | planned | SecurityVendorConnection webhook reused |
-| 4.78 | Vulnerability And Security Management | Other authorized vulnerability assessment providers | 119.23 | planned | generic scanner import mapping |
+| 4.78 | Vulnerability And Security Management | Other authorized vulnerability assessment providers | 119.23 | done v3.17.NEXT | generic scanner import mapping: any CSV / XLSX / JSON / XML export mapped column by column to the scanner finding fields |
 | 4.79 | Infrastructure And Monitoring | VMware | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.80 | Infrastructure And Monitoring | Proxmox | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.81 | Infrastructure And Monitoring | Hyper-V | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
@@ -284,7 +284,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 5.31 |  | Do not allow arbitrary executable code in field mappings. | 119.20 | planned |  |
 | 5.32 |  | Protect generic connectors against SSRF, unsafe redirects, credential leakage, malicious files and untrusted content. | 119.21 | done v3.17.NEXT | 119.4 safe client per hop, every hop on the allowed host, credentials dropped across hosts and redacted, credential query parameters refused, JSON only, fixed path syntax, size and record caps |
 | 5.33 |  | Support explicitly authorized private management endpoints through the existing network access policies. | 119.21 | done v3.17.NEXT | private endpoints only for hosts in IntelHostAllowance (RFC 1918 / CGNAT / ULA; never loopback, link-local or metadata); plain http only for such a host |
-| 5.34 |  | Document a stable, versioned ingestion API and adapter SDK with working examples for third-party developers. | 119.22 | planned |  |
+| 5.34 |  | Document a stable, versioned ingestion API and adapter SDK with working examples for third-party developers. | 119.22 | done v3.17.NEXT | `/api/threat-intel/v1/` (`threat_exposure/api_ingest.py`), adapter SDK `connectors/sdk.py`, docs/threat_intel/INGESTION_API.md with example payloads and client exercised by `test_ti_ingest::IngestApiTests` |
 
 ## 6. Customer 360 And Internal Data Collection
 

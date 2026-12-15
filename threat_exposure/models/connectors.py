@@ -17,7 +17,7 @@ from vault.secret_fields import EncryptedTextField
 from .feeds import AUTH_MODES
 
 CONNECTOR_KINDS = (('file', 'File import'), ('rest', 'REST pull'), ('webhook', 'Webhook receiver'),
-                   ('rss', 'RSS / Atom'), ('taxii', 'TAXII'))
+                   ('rss', 'RSS / Atom'), ('taxii', 'TAXII'), ('api', 'Ingestion API'))  # api: 119.22
 CONNECTOR_TARGETS = (('inventory', 'Technology inventory'), ('advisory', 'Advisories'),
                      ('news', 'News'), ('threat', 'Threat records'), ('scanner', 'Scanner findings'))
 RUN_STATUSES = (('pending', 'Pending'), ('running', 'Running'), ('succeeded', 'Succeeded'),
@@ -142,3 +142,75 @@ class ImportRowError(models.Model):
 
     def __str__(self):
         return f'row {self.row_number}: {self.message}'
+
+
+# --- 119.22 ingestion API and 119.23 scanner findings (migration 0019_ti_ingest) -------------------------
+
+class IngestionRequest(models.Model):
+    """One accepted ingestion API call, kept for idempotency (119.22): the
+    same `Idempotency-Key` on the same source returns the stored response
+    (the same body) or is refused (a different body). Never the body itself:
+    only its SHA-256 and the response counts. Rows older than the retention
+    are removed by `prune_ingestion_requests` (ti_connectors runner)."""
+    connector = models.ForeignKey(ConnectorDefinition, on_delete=models.CASCADE, related_name='ingestion_requests')
+    api_key_id_ref = models.PositiveIntegerField(null=True, blank=True, help_text='The API key (id only).')
+    idempotency_key = models.CharField(max_length=100)
+    body_sha256 = models.CharField(max_length=64)
+    endpoint = models.CharField(max_length=20)
+    status_code = models.PositiveSmallIntegerField(default=200)
+    response = models.JSONField(default=dict, blank=True)
+    run = models.ForeignKey(ImportRun, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+        constraints = [models.UniqueConstraint(fields=['connector', 'idempotency_key'],
+                                               name='te_ingest_conn_idem')]
+        indexes = [models.Index(fields=['created_at'], name='te_ingest_created')]
+
+    def __str__(self):
+        return f'{self.connector_id} {self.idempotency_key}'
+
+
+FINDING_SEVERITIES = (('critical', 'Critical'), ('high', 'High'), ('medium', 'Medium'), ('low', 'Low'),
+                      ('info', 'Informational'))
+FINDING_STATES = (('open', 'Open'), ('resolved', 'No longer reported'))
+
+
+class ScannerFinding(models.Model):
+    """A vulnerability a scanner reported on one host of one customer
+    (119.23), imported from a scanner export file. Keyed per customer,
+    import source, host, check id and port; a later complete export of the
+    same source marks findings it no longer contains as no longer reported
+    (kept, never deleted). Findings are evidence for a technician; they do
+    not change a match or a score by themselves."""
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    connector = models.ForeignKey(ConnectorDefinition, on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='scanner_findings')
+    source_key = models.CharField(max_length=60, help_text='Import source key (findings of one source).')
+    scanner = models.CharField(max_length=40, blank=True, help_text='Export format, e.g. nessus, greenbone.')
+    asset = models.ForeignKey('assets.Asset', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    host = models.CharField(max_length=255, help_text='Host name or address as the scanner reported it.')
+    ip_address = models.CharField(max_length=64, blank=True)
+    port = models.CharField(max_length=40, blank=True)
+    check_id = models.CharField(max_length=120, help_text='Plugin / QID / NVT / vulnerability id.')
+    title = models.CharField(max_length=500)
+    severity = models.CharField(max_length=10, choices=FINDING_SEVERITIES, default='info')
+    cvss_score = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
+    cve_ids = models.JSONField(default=list, blank=True)
+    solution = models.TextField(blank=True)
+    operating_system = models.CharField(max_length=300, blank=True)
+    state = models.CharField(max_length=10, choices=FINDING_STATES, default='open')
+    first_seen_at = models.DateTimeField()
+    last_seen_at = models.DateTimeField()
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    run = models.ForeignKey(ImportRun, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        ordering = ['organization', 'state', '-cvss_score', 'host']
+        constraints = [models.UniqueConstraint(fields=['organization', 'source_key', 'host', 'check_id', 'port'],
+                                               name='te_scanfind_key')]
+        indexes = [models.Index(fields=['organization', 'state', 'severity'], name='te_scanfind_org_state')]
+
+    def __str__(self):
+        return f'{self.host}: {self.title}'

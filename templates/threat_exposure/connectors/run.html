@@ -5,7 +5,7 @@
 {% include "threat_exposure/connectors/_nav.html" with crumb=run.file_name %}
 {% page_header title=run.file_name icon="fas fa-file-import" %}
 {% ph_badges %}{% include "threat_exposure/connectors/_status.html" with run=run %}{% end_ph_badges %}
-{% ph_subtitle %}{% if run.dry_run %}Dry run: nothing has been written.{% else %}Imported into the technology inventory.{% endif %} Source {{ run.connector.name|default:"(removed)" }} · {{ run.created_at|date:"Y-m-d H:i" }} · {{ run.user|default:"—" }}.{% end_ph_subtitle %}
+{% ph_subtitle %}{% if run.dry_run %}Dry run: nothing has been written.{% else %}Imported: {{ target_label }}.{% endif %} Source {{ run.connector.name|default:"(removed)" }} · {{ run.created_at|date:"Y-m-d H:i" }} · {{ run.user|default:"—" }}.{% end_ph_subtitle %}
 {% if can_continue %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_import_map' run.pk %}">Change the mapping</a>{% endif %}
 {% if error_total %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_import_errors' run.pk %}">Download errors (CSV)</a>{% endif %}
 {% endpage_header %}
@@ -20,11 +20,13 @@
   <div class="col-6 col-md-2"><div class="card card-body text-center"><div class="fs-4">{{ summary.rows_ok }}</div><div class="small text-muted">ready</div></div></div>
   <div class="col-6 col-md-2"><div class="card card-body text-center"><div class="fs-4">{{ summary.rows_failed }}</div><div class="small text-muted">failed</div></div></div>
   <div class="col-6 col-md-2"><div class="card card-body text-center"><div class="fs-4">{{ summary.rows_duplicate }}</div><div class="small text-muted">duplicates</div></div></div>
-  <div class="col-6 col-md-2"><div class="card card-body text-center"><div class="fs-4">{{ summary.facts }}</div><div class="small text-muted">technology facts</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body text-center"><div class="fs-4">{{ summary.facts }}</div><div class="small text-muted">{% if target == 'inventory' %}technology facts{% elif target == 'scanner' %}findings{% else %}records{% endif %}</div></div></div>
   <div class="col-6 col-md-2"><div class="card card-body text-center"><div class="fs-4">{{ summary.errors }}</div><div class="small text-muted">problems</div></div></div>
 </div>
 {% if summary.catalog %}<p class="small">Catalog: {{ summary.catalog.matched }} product fact{{ summary.catalog.matched|pluralize }} identified, {{ summary.catalog.unmatched }} not identified (these go to the catalog review queue when imported and never confirm a match on their own).</p>{% endif %}
 {% if summary.asset_ambiguous %}<p class="small">{{ summary.asset_ambiguous }} row{{ summary.asset_ambiguous|pluralize }} matched more than one documented asset and were not linked.</p>{% endif %}
+{% if store %}<p class="small">{{ target_label }}: {{ store.created }} new, {{ store.updated }} updated, {{ store.unchanged }} unchanged{% if store.failed %}, {{ store.failed }} refused by the store{% endif %}.</p>{% endif %}
+{% if scanner_totals %}<p class="small">Scanner findings: {{ scanner_totals.created }} new, {{ scanner_totals.updated }} changed, {{ scanner_totals.unchanged }} unchanged, {{ scanner_totals.resolved }} no longer reported (kept), {{ scanner_totals.reopened }} reported again. <a href="{% url 'threat_exposure:ti_import_findings' %}">Scanner findings</a></p>{% endif %}
 {% if writer %}<p class="small">Inventory: {{ writer.created }} new, {{ writer.superseded }} changed (earlier values kept as history), {{ writer.refreshed }} refreshed, {{ writer.unchanged }} unchanged, {{ writer.retired }} no longer reported (kept as history).</p>{% endif %}
 {% endif %}
 
@@ -66,7 +68,7 @@
 <form method="post" action="{% url 'threat_exposure:ti_import_commit' run.pk %}" class="card card-body mb-3" aria-label="Import">
   {% csrf_token %}
   {% if previous_commit %}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="again" name="again" value="1" required><label class="form-check-label" for="again">This exact file was imported before (<a href="{% url 'threat_exposure:ti_import_run' previous_commit %}">earlier import</a>). Import it again.</label></div>{% endif %}
-  <p class="small mb-2">Importing writes {{ summary.facts }} technology fact{{ summary.facts|pluralize }} for the customers above. Facts this source reported earlier for those customers but not in this file are kept as history and no longer current. Rows with problems are skipped.</p>
+  <p class="small mb-2">{% if target == 'inventory' %}Importing writes {{ summary.facts }} technology fact{{ summary.facts|pluralize }} for the customers above. Facts this source reported earlier for those customers but not in this file are kept as history and no longer current.{% elif target == 'scanner' %}Importing writes {{ summary.facts }} finding{{ summary.facts|pluralize }} for the customers above. Findings this source reported earlier for those customers but not in this file are marked as no longer reported (kept).{% else %}Importing adds or updates {{ run.rows_created }} record{{ run.rows_created|pluralize }} shared by every customer ({{ target_label }}); a record already stored from this source is updated, never duplicated.{% endif %} Rows with problems are skipped.</p>
   <div><button class="btn btn-primary" type="submit">Import</button></div>
 </form>
 {% endif %}

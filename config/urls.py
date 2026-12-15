@@ -154,6 +154,8 @@ urlpatterns = [
     # Quick Connect: the other application's administrator's browser lands here.
     path('agit8or-connect/', include('connect.urls_qc')),
 
+    # Threat intelligence ingestion API (119.22, versioned; API keys limited to the threat_intel resource)
+    path('api/threat-intel/v1/', include('threat_exposure.urls_api_ingest')),
     # API
     path('api/', include('api.urls')),
 

@@ -1,0 +1,12 @@
+{
+  "records": [
+    {"record_id": "EXAMPLE-2026-0001", "cve_ids": ["CVE-2026-0001"],
+     "title": "Example remote code execution in Example Server",
+     "description": "A crafted request can run code on Example Server.",
+     "vendor": "Example Corp", "product": "Example Server",
+     "affected_versions": ">=2.0, <2.4.1", "fixed_version": "2.4.1",
+     "severity": "critical", "cvss_score": 9.8, "exploited": true,
+     "published_at": "2026-12-10", "references": ["https://example.com/security/EXAMPLE-2026-0001"],
+     "remediation": "Upgrade to 2.4.1 or later."}
+  ]
+}

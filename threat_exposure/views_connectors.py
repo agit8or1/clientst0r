@@ -1,7 +1,9 @@
 """119.20 Import builder pages: upload a CSV, XLSX, JSON or XML export from a
 tool Clientst0r has no adapter for, map its columns to Clientst0r fields with
 safe predefined transforms, check the dry run, then commit to the technology
-inventory.
+inventory, the advisory store, the news store or the non-CVE threat records
+(119.20), or import vulnerability scanner findings (119.23: Nessus v2 and
+Greenbone XML reports and CSV exports; scanner findings page).
 
 | Page | URL |
 |---|---|
@@ -11,6 +13,7 @@ inventory.
 | Dry run result / import result, errors | .../intel/imports/<run>/ |
 | Error report (CSV, formula-safe, audited) | .../intel/imports/<run>/errors.csv |
 | Mapping templates | .../intel/imports/templates/ |
+| Scanner findings (119.23) | .../intel/imports/findings/ |
 
 Every page: login, module on, "Threat intelligence" and "Integration
 adapters" on (404 otherwise, data kept), and "Manage integration adapters"
@@ -18,6 +21,8 @@ adapters" on (404 otherwise, data kept), and "Manage integration adapters"
 maps rows to customers where they hold it, and only sees runs whose
 customers are all theirs. Uploads, dry runs, commits, template and source
 changes are audited; nothing calls out (a file import has no connection).
+Advisory, news and threat imports are install-wide intelligence: they need
+"Manage integration adapters" for every customer.
 """
 from __future__ import annotations
 
@@ -38,8 +43,10 @@ from audit.guard import audited_change, audited_export
 from . import access, audit
 from .connectors import files as F
 from .connectors import mapping as M
+from .connectors import scanners as S
+from .connectors import sdk
 from .connectors import transforms as T
-from .models import ConnectorDefinition, ImportRowError, ImportRun, MappingTemplate
+from .models import ConnectorDefinition, ImportRowError, ImportRun, MappingTemplate, ScannerFinding
 
 PERM = 'threat_manage_integrations'
 SWITCH = 'integration_adapters_enabled'
@@ -49,6 +56,16 @@ RUNS_PER_PAGE = 25
 STALE_STAGE_HOURS = 24
 
 imports_perm = access.require_intel_perm(PERM, SWITCH)
+FINDINGS_PER_PAGE = 50
+
+
+def _target(connector):
+    return connector.target if connector is not None and connector.target in M.TARGET_SETS else 'inventory'
+
+
+def _target_allowed(user, target):
+    """Install-wide intelligence targets need the permission for every customer."""
+    return target in M.CUSTOMER_TARGETS or access.can_manage_install(user, PERM)
 
 
 def _orgs(allowed):
@@ -108,6 +125,7 @@ def import_list(request):
         'tab': 'history', 'page': page, 'rows': page.object_list, 'sources': _sources(),
         'can_manage_sources': access.can_manage_install(request.user, PERM),
         'template_count': MappingTemplate.objects.filter(kind='file').count(),
+        'target_labels': dict(M.TARGET_LABELS),
     })
 
 
@@ -125,9 +143,11 @@ def _unique_key(name):
 @imports_perm
 @audited_change(AUDIT_OP)
 def import_new(request):
-    sources = [s for s in _sources() if s.enabled]
+    sources = [s for s in _sources() if s.enabled and _target_allowed(request.user, s.target)]
     templates = list(MappingTemplate.objects.filter(kind='file').order_by('-is_builtin', 'name'))
     ctx = {'tab': 'new', 'sources': sources, 'templates': templates, 'formats': F.FORMATS,
+           'targets': [(k, l) for k, l in M.TARGET_LABELS if _target_allowed(request.user, k)],
+           'scanner_formats': S.FORMATS,
            'max_mb': F.MAX_BYTES // (1024 * 1024), 'max_rows': F.MAX_ROWS, 'values': request.POST}
     if request.method != 'POST':
         return render(request, 'threat_exposure/connectors/new.html', ctx)
@@ -153,11 +173,20 @@ def import_new(request):
         tid = request.POST.get('template') or ''
         if tid:
             template = next((t for t in templates if str(t.pk) == tid), None)
+    target = _target(source) if source is not None else (request.POST.get('target') or 'inventory')
+    if not error and (target not in M.TARGET_SETS or not _target_allowed(request.user, target)):
+        error = ('Advisories, news and threat records are install-wide: importing them needs "Manage integration '
+                 'adapters" for every customer.') if target in M.TARGET_SETS else 'Choose what the file contains.'
     options = {'records_path': (request.POST.get('records_path') or '').strip()[:200],
                'record_element': (request.POST.get('record_element') or '').strip()[:100]}
     if not error:
         data = upload.read(F.MAX_BYTES + 1)
+        if target == 'scanner':
+            options['scanner_format'] = S.detect(upload.name, data)
         try:
+            if target == 'scanner' and not options['scanner_format'] and F.file_format(upload.name) == 'xml':
+                raise F.FileRefused('This XML file is not a Nessus v2 or Greenbone report. Export the scan as '
+                                    'one of those, or as CSV.')
             parsed = F.read_upload(upload.name, data, options, getattr(upload, 'content_type', ''))
         except F.FileRefused as exc:
             error = str(exc)
@@ -166,7 +195,7 @@ def import_new(request):
         return render(request, 'threat_exposure/connectors/new.html', ctx, status=400)
     if source is None:
         source = ConnectorDefinition.objects.create(
-            key=_unique_key(new_name), name=new_name, kind='file', target='inventory', enabled=True,
+            key=_unique_key(new_name), name=new_name, kind='file', target=target, enabled=True,
             owner=request.user, mapping_template=template)
         audit.record(request.user, 'create', source, f'Import source {source.name} added',
                      event='threat_intel_import_source_added', request=request)
@@ -180,7 +209,7 @@ def import_new(request):
     audit.record(request.user, 'create', run, f'Import file uploaded for {source.name}: {run.file_name}',
                  event='threat_intel_import_uploaded', request=request,
                  extra={'format': parsed.format, 'rows': len(parsed.rows), 'sha256': parsed.sha256,
-                        'source': source.key})
+                        'source': source.key, 'target': target, 'scanner_format': options.get('scanner_format', '')})
     return redirect('threat_exposure:ti_import_map', run.pk)
 
 
@@ -202,14 +231,18 @@ def _staged(run):
 
 def _initial_mapping(run, parsed):
     cp = run.checkpoint or {}
+    tset = M.targets_for(_target(run.connector))
+    if (cp.get('options') or {}).get('scanner_format') and not cp.get('mapping'):
+        return S.identity_mapping(), False
     for candidate in (cp.get('mapping'), run.connector.mapping if run.connector else None,
                       run.template.mapping if run.template else None):
         if candidate and candidate.get('fields'):
             fields = {t: s for t, s in candidate['fields'].items()
-                      if t in M.TARGETS and s.get('source') in parsed.headers}
+                      if t in tset and s.get('source') in parsed.headers}
             if fields:
                 return {'fields': fields, 'options': dict(candidate.get('options') or {})}, False
-    return {'fields': {t: {'source': c, 'transforms': [{'op': 'trim'}]} for t, c in M.suggest(parsed.headers).items()},
+    return {'fields': {t: {'source': c, 'transforms': [{'op': 'trim'}]}
+                       for t, c in M.suggest(parsed.headers, _target(run.connector)).items()},
             'options': {}}, True
 
 
@@ -234,9 +267,9 @@ def _arg_list(op, raw):
     return [raw]
 
 
-def _mapping_from_post(post):
+def _mapping_from_post(post, tset=M.TARGETS):
     fields = {}
-    for target in M.TARGETS:
+    for target in tset:
         source = (post.get(f'src_{target}') or '').strip()
         if not source:
             continue
@@ -262,9 +295,9 @@ def _rules_from_post(post):
     return {'mode': 'fixed', 'organization_id': post.get('customer_fixed') or ''}
 
 
-def _field_rows(mapping):
+def _field_rows(mapping, tset=M.TARGETS):
     out = []
-    for target, (label, help_text, _a) in M.TARGETS.items():
+    for target, (label, help_text, _a) in tset.items():
         spec = mapping['fields'].get(target) or {}
         chain = list(spec.get('transforms') or [])
         slots = []
@@ -278,9 +311,9 @@ def _field_rows(mapping):
     return out
 
 
-def _sample(parsed, mapping, n=5):
-    """Rows of mapped values in `M.TARGETS` order (only mapped targets)."""
-    targets = [t for t in M.TARGETS if t in mapping['fields']]
+def _sample(parsed, mapping, n=5, tset=M.TARGETS):
+    """Rows of mapped values in the target set's order (only mapped targets)."""
+    targets = [t for t in tset if t in mapping['fields']]
     rows = []
     for raw in parsed.rows[:n]:
         out = []
@@ -306,17 +339,22 @@ def import_map(request, pk):
         messages.error(request, problem)
         return redirect('threat_exposure:ti_import_run', run.pk)
     allowed = request.threat_org_ids
+    target = _target(run.connector)
+    if not _target_allowed(request.user, target):
+        raise Http404('No such import.')
+    tset = M.targets_for(target)
+    per_customer = target in M.CUSTOMER_TARGETS
     errors = []
     if request.method == 'POST':
-        mapping_in = _mapping_from_post(request.POST)
-        rules_in = _rules_from_post(request.POST)
+        mapping_in = _mapping_from_post(request.POST, tset)
+        rules_in = _rules_from_post(request.POST) if per_customer else {}
         asset_rule = request.POST.get('asset_rule') if request.POST.get('asset_rule') in dict(M.ASSET_RULES) \
             else 'none'
         if request.POST.get('action') == 'preview':
             try:
                 mapping = M.validate(dict(mapping_in, options=dict((run.checkpoint or {}).get('options') or {},
-                                                                   **mapping_in['options'])), parsed.headers)
-                rules = M.validate_customer_rules(rules_in, allowed)
+                                                                   **mapping_in['options'])), parsed.headers, target)
+                rules = M.validate_customer_rules(rules_in, allowed) if per_customer else {}
             except ValidationError as exc:
                 errors = exc.messages
             else:
@@ -330,15 +368,17 @@ def import_map(request, pk):
         asset_rule = (run.checkpoint or {}).get('asset_rule') or \
             ((run.connector.asset_mapping or {}).get('match') if run.connector else None) or 'hostname_or_serial'
     customer_values = M.distinct_customer_values(parsed, {'fields': {
-        k: dict(v, transforms=_safe_chain(v.get('transforms'))) for k, v in mapping_show['fields'].items()}})
+        k: dict(v, transforms=_safe_chain(v.get('transforms'))) for k, v in mapping_show['fields'].items()}}) \
+        if per_customer else []
     by_key = (rules_show.get('values') or {})
     orgs = _orgs(allowed)
     return render(request, 'threat_exposure/connectors/map.html', {
-        'tab': 'new', 'run': run, 'headers': parsed.headers, 'fields': _field_rows(mapping_show),
+        'tab': 'new', 'run': run, 'headers': parsed.headers, 'fields': _field_rows(mapping_show, tset),
+        'target': target, 'target_label': dict(M.TARGET_LABELS)[target], 'per_customer': per_customer,
         'suggested': suggested, 'ops': T.CHOICES, 'slots': range(TRANSFORM_SLOTS),
         'sample_raw': [[', '.join(v) if isinstance(v, list) else v for v in (r.get(h, '') for h in parsed.headers)]
-                       for r in parsed.rows[:5]], 'sample_mapped': _sample(parsed, mapping_show),
-        'mapped_targets': [(t, M.TARGETS[t][0]) for t in M.TARGETS if t in mapping_show['fields']],
+                       for r in parsed.rows[:5]], 'sample_mapped': _sample(parsed, mapping_show, tset=tset),
+        'mapped_targets': [(t, tset[t][0]) for t in tset if t in mapping_show['fields']],
         'orgs': orgs, 'customer_mode': rules_show.get('mode', 'fixed'),
         'customer_fixed': str(rules_show.get('organization_id') or ''),
         'customer_values': [{'n': n, 'value': v, 'org': str(by_key.get(M.customer_key(v), by_key.get(v, '')) or '')}
@@ -369,8 +409,21 @@ def _redact(text):
     return redact(text) if ('=' in text or ':' in text) else text
 
 
+def _evaluate(run, parsed, mapping, rules, asset_rule, allowed, now=None, with_catalog=True):
+    target = _target(run.connector)
+    if target == 'inventory':
+        return M.evaluate(parsed, mapping, rules, asset_rule, allowed, now=now, with_catalog=with_catalog)
+    return M.evaluate_records(parsed, mapping, target, customer_rules=rules, asset_rule=asset_rule,
+                              allowed_org_ids=allowed, now=now,
+                              scanner=((run.checkpoint or {}).get('options') or {}).get('scanner_format') or 'csv')
+
+
+def _ready_count(ev):
+    return len(ev.records) if ev.records else sum(len(v) for v in ev.facts_by_org.values())
+
+
 def _preview(request, run, parsed, mapping, rules, asset_rule):
-    ev = M.evaluate(parsed, mapping, rules, asset_rule, request.threat_org_ids)
+    ev = _evaluate(run, parsed, mapping, rules, asset_rule, request.threat_org_ids)
     previous = ImportRun.objects.filter(kind='file', dry_run=False, connector=run.connector,
                                         file_sha256=run.file_sha256, status__in=('succeeded', 'partial')) \
         .order_by('-created_at').values_list('pk', 'created_at').first()
@@ -381,7 +434,7 @@ def _preview(request, run, parsed, mapping, rules, asset_rule):
     run.checkpoint = cp
     run.rows_total, run.rows_failed, run.rows_duplicate, run.rows_skipped = (
         ev.rows_total, ev.rows_failed, ev.rows_duplicate, ev.rows_skipped)
-    run.rows_created = sum(len(v) for v in ev.facts_by_org.values())
+    run.rows_created = _ready_count(ev)
     run.rows_updated = 0
     run.status = 'succeeded' if not ev.error_count else ('partial' if ev.rows_ok else 'failed')
     run.started_at = run.started_at or timezone.now()
@@ -391,7 +444,7 @@ def _preview(request, run, parsed, mapping, rules, asset_rule):
     tpl_name = ' '.join((request.POST.get('template_name') or '').split())[:160]
     if request.POST.get('save_template') and tpl_name:
         tpl = MappingTemplate.objects.create(
-            key=_unique_template_key(tpl_name), name=tpl_name, kind='file', target='inventory',
+            key=_unique_template_key(tpl_name), name=tpl_name, kind='file', target=_target(run.connector),
             file_format=parsed.format, mapping=mapping, created_by=request.user,
             description=f'Saved from the import of {run.file_name}'[:500])
         audit.record(request.user, 'create', tpl, f'Import mapping template {tpl.name} saved',
@@ -435,7 +488,9 @@ def import_run(request, pk):
         'can_commit': can_commit, 'commit_run': commit_run, 'previous_commit': cp.get('previous_commit'),
         'can_continue': run.dry_run and run.user_id == request.user.pk and not cp.get('committed_run')
         and bool(cp.get('stage')),
-        'kinds': dict(_kind_labels()), 'writer': cp.get('writer') or {},
+        'kinds': dict(_kind_labels()), 'writer': cp.get('writer') or {}, 'target': _target(run.connector),
+        'target_label': dict(M.TARGET_LABELS)[_target(run.connector)], 'store': cp.get('store') or {},
+        'scanner_totals': cp.get('scanner') or {},
     })
 
 
@@ -464,14 +519,21 @@ def import_commit(request, pk):
         messages.error(request, problem)
         return redirect('threat_exposure:ti_import_run', run.pk)
     allowed = request.threat_org_ids
+    target = _target(connector)
+    if not _target_allowed(request.user, target):
+        raise Http404('No such import.')
     try:
-        mapping = M.validate(cp.get('mapping') or {}, parsed.headers)
-        rules = M.validate_customer_rules(cp.get('customer_rules') or {}, allowed)
+        mapping = M.validate(cp.get('mapping') or {}, parsed.headers, target)
+        rules = M.validate_customer_rules(cp.get('customer_rules') or {}, allowed) \
+            if target in M.CUSTOMER_TARGETS else {}
     except ValidationError as exc:
         messages.error(request, '; '.join(exc.messages))
         return redirect('threat_exposure:ti_import_map', run.pk)
     now = timezone.now()
-    ev = M.evaluate(parsed, mapping, rules, cp.get('asset_rule') or 'none', allowed, now=now, with_catalog=False)
+    ev = _evaluate(run, parsed, mapping, rules, cp.get('asset_rule') or 'none', allowed, now=now,
+                   with_catalog=False)
+    if target != 'inventory':
+        return _commit_records(request, run, cp, connector, target, ev, now)
     if not ev.facts_by_org:
         messages.error(request, 'No row is ready to import. Fix the mapping and run the dry run again.')
         return redirect('threat_exposure:ti_import_map', run.pk)
@@ -529,6 +591,87 @@ def import_commit(request, pk):
     return redirect('threat_exposure:ti_import_run', result.pk)
 
 
+def _commit_records(request, run, cp, connector, target, ev, now):
+    """Commit an advisory / news / threat import (adapter SDK, install-wide)
+    or a scanner import (findings per customer)."""
+    if not (ev.records or ev.facts_by_org):
+        messages.error(request, 'No row is ready to import. Fix the mapping and run the dry run again.')
+        return redirect('threat_exposure:ti_import_map', run.pk)
+    result = ImportRun.objects.create(
+        connector=connector, template=run.template, kind='file', file_name=run.file_name,
+        file_sha256=run.file_sha256, dry_run=False, status='running', started_at=now, user=request.user,
+        organization_id=next(iter(ev.facts_by_org)) if len(ev.facts_by_org) == 1 else None,
+        rows_total=ev.rows_total, rows_failed=ev.rows_failed, rows_duplicate=ev.rows_duplicate,
+        rows_skipped=ev.rows_skipped,
+        checkpoint={'preview_run': run.pk, 'org_ids': sorted(ev.facts_by_org), 'mapping': cp.get('mapping'),
+                    'summary': ev.summary(), 'asset_rule': cp.get('asset_rule') or 'none', 'target': target})
+    extra = {}
+    failure = ''
+    try:
+        if target == 'scanner':
+            totals = {}
+            with transaction.atomic():
+                for org_id, findings in ev.facts_by_org.items():
+                    counts = sdk.write_scanner_findings(connector, org_id, findings, now=now, run=result)
+                    for k in ('created', 'updated', 'unchanged', 'resolved', 'reopened'):
+                        totals[k] = totals.get(k, 0) + counts.get(k, 0)
+                    audit.record(request.user, 'create', result,
+                                 f'Scanner findings imported from {connector.name}: {counts["created"]} new, '
+                                 f'{counts["updated"]} changed, {counts["resolved"]} no longer reported',
+                                 event='threat_intel_scanner_import_committed', request=request,
+                                 organization=_org(org_id), extra={'file_sha256': run.file_sha256,
+                                                                   **{k: v for k, v in counts.items()
+                                                                      if k != 'inventory'}})
+            result.rows_created, result.rows_updated = totals.get('created', 0), totals.get('updated', 0)
+            extra = {'scanner': totals}
+        else:
+            delivery = sdk.deliver_intel(connector, target, ev.records, now=now)
+            failure = delivery.error
+            result.rows_created, result.rows_updated = delivery.created, delivery.updated
+            result.rows_failed += delivery.failed
+            extra = {'store': {'created': delivery.created, 'updated': delivery.updated,
+                               'unchanged': delivery.unchanged, 'failed': delivery.failed}}
+            audit.record(request.user, 'create', result,
+                         f'{dict(M.TARGET_LABELS)[target]} imported from {connector.name}: {delivery.created} new, '
+                         f'{delivery.updated} updated', event='threat_intel_import_committed', request=request,
+                         extra={'file_sha256': run.file_sha256, 'target': target, **extra['store']})
+    except (sdk.DeliveryError, F.InventoryUnavailable) as exc:
+        failure = str(exc)
+        result.status = 'failed'
+    except Exception as exc:   # noqa: BLE001 - recorded on the run (redacted)
+        failure = _redact(f'{type(exc).__name__}: {exc}')[:500]
+        result.status = 'failed'
+    if result.status == 'failed':
+        result.error, result.finished_at = failure, timezone.now()
+        result.save()
+        connector.last_run_at, connector.last_error = now, failure
+        connector.save(update_fields=['last_run_at', 'last_error', 'updated_at'])
+        audit.record(request.user, 'update', result, f'Import failed: {failure}', event='threat_intel_import_failed',
+                     request=request, extra={'preview_run': run.pk, 'target': target})
+        messages.error(request, f'Nothing was imported: {failure}')
+        return redirect('threat_exposure:ti_import_run', result.pk)
+    result.status = 'partial' if (ev.error_count or failure) else 'succeeded'
+    result.error = failure
+    result.finished_at = timezone.now()
+    result.checkpoint = dict(result.checkpoint, **extra)
+    result.save()
+    _store_errors(result, ev)
+    connector.mapping = cp.get('mapping') or {}
+    if target == 'scanner':
+        connector.asset_mapping = {'match': cp.get('asset_rule') or 'none'}
+        connector.customer_mapping = _merged_rules(connector.customer_mapping or {},
+                                                   cp.get('customer_rules') or {}, request.threat_org_ids)
+    connector.last_run_at = connector.last_success_at = now
+    connector.last_error = failure
+    connector.save()
+    F.discard(cp.pop('stage', None))
+    cp['committed_run'] = result.pk
+    run.checkpoint = cp
+    run.save(update_fields=['checkpoint'])
+    messages.success(request, f'Imported {result.rows_created} new and {result.rows_updated} updated records.')
+    return redirect('threat_exposure:ti_import_run', result.pk)
+
+
 def _org(pk):
     from core.models import Organization
     return Organization.objects.filter(pk=pk).first()
@@ -564,7 +707,8 @@ def template_list(request):
     manage_all = access.can_manage_install(request.user, PERM)
     for t in rows:
         t.can_delete = not t.is_builtin and (manage_all or t.created_by_id == request.user.pk)
-        t.targets = [M.TARGETS[k][0] for k in (t.mapping or {}).get('fields', {}) if k in M.TARGETS]
+        tset = M.targets_for(t.target)
+        t.targets = [tset[k][0] for k in (t.mapping or {}).get('fields', {}) if k in tset]
     return render(request, 'threat_exposure/connectors/templates.html', {'tab': 'templates', 'rows': rows})
 
 
@@ -600,3 +744,33 @@ def source_toggle(request, pk):
                               f'Imported facts are kept either way and age into stale.')
     return redirect('threat_exposure:ti_imports')
 
+
+
+# --- scanner findings (119.23) ------------------------------------------------------------------------
+
+@imports_perm
+def findings_list(request):
+    """Scanner findings of the viewer's customers (open by default)."""
+    allowed = request.threat_org_ids
+    qs = ScannerFinding.objects.select_related('organization', 'asset', 'connector')
+    if allowed is not None:
+        qs = qs.filter(organization_id__in=allowed)
+    orgs = _orgs(allowed)
+    org = request.GET.get('customer') or ''
+    if org.isdigit() and (allowed is None or int(org) in allowed):
+        qs = qs.filter(organization_id=int(org))
+    state = request.GET.get('state') or 'open'
+    if state in ('open', 'resolved'):
+        qs = qs.filter(state=state)
+    sev = request.GET.get('severity') or ''
+    if sev in dict(ScannerFinding._meta.get_field('severity').choices):
+        qs = qs.filter(severity=sev)
+    from django.db.models import Case, IntegerField, Value, When
+    rank = Case(*[When(severity=s, then=Value(i)) for i, s in enumerate(('critical', 'high', 'medium', 'low', 'info'))],
+                output_field=IntegerField())
+    page = Paginator(qs.annotate(_rank=rank).order_by('_rank', 'organization__name', 'host', 'pk'),
+                     FINDINGS_PER_PAGE).get_page(request.GET.get('page'))
+    return render(request, 'threat_exposure/connectors/findings.html', {
+        'tab': 'findings', 'page': page, 'rows': page.object_list, 'orgs': orgs, 'customer': org, 'state': state,
+        'severity': sev, 'severities': ScannerFinding._meta.get_field('severity').choices,
+    })

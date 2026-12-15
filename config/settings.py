@@ -831,6 +831,8 @@ REST_FRAMEWORK = {
         'token': '20/hour',
         # Mobile vault reveals — mirror the web vault's 30/hour rate.
         'vault_reveal': '30/hour',
+        # Threat intelligence ingestion API (119.22), per API key.
+        'ti_ingest': '600/hour',
         # AI endpoints - cost protection
         'ai_request': '100/day',
         'ai_burst': '10/minute',

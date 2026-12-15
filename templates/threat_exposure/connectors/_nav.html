@@ -10,4 +10,5 @@
   <li class="nav-item"><a class="nav-link{% if tab == 'history' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_imports' %}">Sources and history</a></li>
   <li class="nav-item"><a class="nav-link{% if tab == 'new' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_import_new' %}">New import</a></li>
   <li class="nav-item"><a class="nav-link{% if tab == 'templates' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_import_templates' %}">Mapping templates</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'findings' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_import_findings' %}">Scanner findings</a></li>
 </ul>

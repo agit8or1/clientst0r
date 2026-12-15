@@ -1,0 +1,11 @@
+{
+  "mode": "incremental",
+  "records": [
+    {"record_id": "dev-1001", "hostname": "PC-01", "serial": "SN-1001", "kind": "os",
+     "product": "Windows 11 Pro", "version": "23H2", "build": "22631.4602",
+     "observed_at": "2026-12-14T09:30:00Z"},
+    {"record_id": "dev-1001", "hostname": "PC-01", "kind": "software",
+     "vendor": "Mozilla", "product": "Firefox", "version": "133.0"},
+    {"record_id": "dev-1001", "hostname": "PC-01", "kind": "patch_installed", "product": "KB5048685"}
+  ]
+}
