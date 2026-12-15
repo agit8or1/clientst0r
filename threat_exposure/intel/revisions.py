@@ -71,7 +71,7 @@ def canonical_affected(affected):
     """Order-independent form of the affected product list."""
     rows = []
     for a in affected or ():
-        rows.append({
+        row = {
             'vendor': (a.get('vendor') or '').strip().lower(),
             'product': (a.get('product') or '').strip().lower(),
             'cpe': (a.get('cpe') or '').strip().lower(),
@@ -81,7 +81,10 @@ def canonical_affected(affected):
             'components': _strs(a.get('components')),
             'configurations': _strs(a.get('configurations')),
             'platform': (a.get('platform') or '').strip().lower(),
-        })
+        }
+        if a.get('security_updates'):  # 119.9: only when given, so older canonical forms are unchanged
+            row['updates'] = _strs(a.get('security_updates'))
+        rows.append(row)
     return sorted(rows, key=lambda d: json.dumps(d, sort_keys=True))
 
 
@@ -136,5 +139,7 @@ def content_hash(values, affected, signals):
     doc['references'] = _strs(doc.get('references'))
     doc['aliases'] = _strs(doc.get('aliases'))
     doc.pop('modified_at', None)  # a new timestamp alone is not new content
+    if not doc.get('mitigations'):
+        doc.pop('mitigations', None)  # 119.9: records without mitigations hash as before
     body = {'v': _jsonable(doc), 'a': canonical_affected(affected), 's': _jsonable(signals or {})}
     return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()

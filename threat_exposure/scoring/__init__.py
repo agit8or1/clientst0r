@@ -16,7 +16,7 @@ from .inputs import (
 )
 from .results import (
     AssessmentResult, CategoryScore, CellScore, ChangeDirection, Comparison, ControlExplanation,
-    FindingExplanation, OverrideTrigger, Projection, ProposedChange, Recommendation, ScopeScore,
+    FindingExplanation, IntelContribution, OverrideTrigger, Projection, ProposedChange, Recommendation, ScopeScore,
 )
 
 __all__ = [
@@ -24,5 +24,5 @@ __all__ = [
     'round_score', 'inputs_fingerprint', 'apply_adjustment', 'ScoreAdjustment', 'ScoringModel', 'OverrideRule', 'DEFAULT_MODEL', 'AssessmentInputs', 'CustomerProfile', 'Scope',
     'CategoryApplicability', 'ControlResult', 'Finding', 'Incident', 'ThreatIntelMatch', 'AssessmentResult',
     'CategoryScore', 'CellScore', 'ScopeScore', 'ControlExplanation', 'FindingExplanation', 'OverrideTrigger',
-    'Recommendation', 'ChangeDirection', 'Comparison', 'ProposedChange', 'Projection',
+    'IntelContribution', 'Recommendation', 'ChangeDirection', 'Comparison', 'ProposedChange', 'Projection',
 ]

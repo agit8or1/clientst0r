@@ -180,6 +180,16 @@ def explain(result: AssessmentResult) -> dict:
             'overall_reduction': r.overall_reduction, 'category_reduction': r.category_reduction,
             'resolves_override': r.resolves_override,
         } for r in result.recommendations],
+        # 119.11: threat intelligence behind the likelihood, counted once per threat and scope.
+        'threat_intelligence': {
+            'coverage': result.intel_coverage, 'uncertain': result.intel_uncertain,
+            'contributions': [{
+                'key': x.key, 'match_id': x.match_id, 'title': x.title, 'scope_id': x.scope_id, 'status': x.status,
+                'category': x.category, 'weight': x.weight, 'likelihood_bump': x.bump,
+                'known_exploited': x.known_exploited, 'epss': x.epss, 'ransomware': x.ransomware,
+                'evidence_state': x.evidence_state, 'reasons': list(x.reasons),
+            } for x in result.intel_contributions],
+        },
         'unconfirmed_values': list(result.unconfirmed_values),
         'accepted_risks': list(result.accepted_risks),
         'unjustified_not_applicable': list(result.unjustified_not_applicable),

@@ -22,6 +22,8 @@ class Command(BaseCommand):
         if not jobs.job_allowed(intel.SWITCH):
             self.stdout.write('Threat & Exposure Assessment or Threat intelligence is off; nothing to do.')
             return
+        from threat_exposure.intel.affected import resolve_pending
+        resolve_pending()  # 119.9: affected products identified in the catalog before matching
         created, updated = intel.import_vulnerabilities()
         self.stdout.write(f'{created} advisory(ies) added and {updated} updated from asset vulnerability records.')
         if opts.get('org'):

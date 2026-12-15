@@ -129,6 +129,15 @@ class ThreatIntelMatch:
     dedup_key: str = ''
     evidence: str = ''
     remediation: str = ''
+    # 119.11 (model tea-2026.2): the threat's signals, combined by threat_exposure.ti_scoring into `weight`
+    # (a multiplier of the likelihood bump, clamped by the model), kept for the explanation.
+    weight: float = 1.0
+    epss: Optional[float] = None
+    ransomware: bool = False
+    evidence_state: str = ''          # sufficient / insufficient / conflicting / stale
+    exposure: str = ''                # internet_facing / restricted / internal / unknown
+    affected_items: int = 1           # inventory items of this threat on this scope (counted once)
+    reasons: Tuple[str, ...] = ()     # why the weight is what it is
 
     @property
     def key(self):

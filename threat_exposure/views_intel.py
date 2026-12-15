@@ -122,14 +122,14 @@ def correlate(request, org_id):
     if not intel.enabled():
         messages.error(request, 'Threat intelligence is off in the module settings.')
         return redirect('threat_exposure:intel_customer', org_id=org.pk)
-    summary = intel.correlate_org(org)
-    if summary['changed']:
-        from . import recalc
-        recalc.request(org, reason='threat intelligence matches changed', user=request.user)
-    audit.record(request.user, 'update', org, 'Threat intelligence re-correlated', event='threat_intel_correlate',
-                 organization=org, extra={k: summary[k] for k in ('created', 'updated', 'retired')})
-    messages.success(request, f"Correlated: {summary['created']} new, {summary['updated']} updated, "
-                              f"{summary['retired']} no longer matching.")
+    # 119.10 / 119.12 (audit B6): never correlate inside the request; queue the customer for the
+    # ti_correlate task (the 118.25 threat_exposure_intel task also re-correlates every customer).
+    from . import ti_reassess
+    ti_reassess.request_customer(org, 'correlation requested by a technician', force=True)
+    audit.record(request.user, 'update', org, 'Threat intelligence re-correlation queued',
+                 event='threat_intel_correlate', organization=org)
+    messages.success(request, 'Re-correlation queued: the scheduled correlation task updates this customer '
+                              'within minutes (nothing is correlated while this page loads).')
     return redirect('threat_exposure:intel_customer', org_id=org.pk)
 
 

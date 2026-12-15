@@ -4,7 +4,9 @@
 package unchanged apart from the relative imports and the withdrawn status
 (a rejected or withdrawn threat's matches show "withdrawn", manual statuses
 kept); threat_exposure.intel re-exports every public name. 119.10 replaces
-the correlation body.
+the correlation body (done: correlate_org and engine_matches delegate to
+ti_impact / ti_scoring; `evaluate` and `inventory` are the 118.25 reads the
+new correlator still uses for customers with no technology inventory yet).
 
 Defensive correlation of the local advisory store (models.Advisory) with the
 inventory Clientst0r already holds for each customer. No outbound feed is
@@ -317,79 +319,11 @@ def _threat_withdrawn(adv):
 
 def correlate_org(org, now=None):
     """Re-derive the customer's matches. Returns counts and whether anything
-    that the engine reads changed."""
-    from ..models import AdvisoryMatch
-    now = now or timezone.now()
-    advisories = _advisories_for(org)
-    items = inventory(org, now) if advisories else []
-    for item in items:
-        item['_norm'] = f' {norm(item["product"])} '
-    # 119.2: matches are keyed by threat (two advisories of one CVE never double-count); the first
-    # advisory of a threat that matches an item produces it (119.10 picks the strongest).
-    existing = {(m.threat_id, m.match_key): m for m in AdvisoryMatch.objects.filter(organization=org)}
-    seen = set()
-    created = updated = retired = 0
-    changed = False
-    with transaction.atomic():
-        for adv in advisories:
-            if adv.threat_id is None:  # 119.2: every advisory belongs to a threat
-                adv.save(update_fields=['threat'])
-            # 119.9: a withdrawn or rejected source record of a live threat no longer produces
-            # matches; on a rejected / withdrawn threat every match shows "withdrawn".
-            gone = _threat_withdrawn(adv)
-            if adv.status in ('rejected', 'withdrawn') and not gone:
-                continue
-            needle = f' {norm(adv.product)} '
-            for item in items:
-                if needle not in item['_norm']:
-                    continue
-                res = evaluate(adv, item)
-                if res is None:
-                    continue
-                status, conf, evidence = res
-                if gone:
-                    status, evidence = INTEL_WITHDRAWN, f'{evidence} The threat was rejected or withdrawn.'
-                key = (adv.threat_id, item['key'][:80])
-                if key in seen:
-                    continue
-                seen.add(key)
-                version = (item.get('version') or '')[:120]
-                fields = dict(
-                    inventory_kind=item['kind'], external_service=item.get('service'),
-                    asset_id=(item['asset'].pk if item.get('asset') is not None else item.get('asset_id')),
-                    rmm_software_id=item.get('software_id'), inventory_label=item['label'][:300],
-                    vendor_seen=(item.get('vendor') or '')[:200], product_seen=item['product'][:300],
-                    detected_version=version, scope_id=item['scope'], category=item['category'],
-                    computed_status=status, confidence=conf, evidence=evidence[:2000], source=item['source'],
-                    source_synced_at=item.get('synced_at'), source_connected=item.get('connected', True),
-                    last_correlated_at=now, is_current=True)
-                m = existing.get(key)
-                if m is None:
-                    m = AdvisoryMatch(organization=org, advisory=adv, threat_id=adv.threat_id,
-                                      match_key=item['key'][:80], **fields)
-                    m.status = status
-                    m.save()
-                    created += 1
-                    changed = True
-                    continue
-                before = (m.status, m.scope_id, m.is_current, m.category)
-                if m.manual_status and m.manual_version != version:
-                    m.manual_status, m.manual_note = '', f'{m.manual_note} (cleared: version changed)'.strip()[:2000]
-                for k, v in fields.items():
-                    setattr(m, k, v)
-                m.advisory_id = adv.pk  # 119.2: the advisory that produced the threat's match
-                # 119.9: withdrawn wins over a recorded status (which is kept in manual_*).
-                m.status = status if status == INTEL_WITHDRAWN else (m.manual_status or status)
-                m.save()
-                updated += 1
-                if before != (m.status, m.scope_id, m.is_current, m.category):
-                    changed = True
-        for key, m in existing.items():
-            if key not in seen and m.is_current:
-                AdvisoryMatch.objects.filter(pk=m.pk).update(is_current=False, last_correlated_at=now)
-                retired += 1
-                changed = True
-    return {'created': created, 'updated': updated, 'retired': retired, 'changed': changed}
+    that the engine reads changed. 119.10: the body is
+    threat_exposure.ti_impact.correlate_customer (catalog product ids, the
+    technology inventory, explanations); this name is kept for its callers."""
+    from ..ti_impact import correlate_customer
+    return correlate_customer(org, now=now)
 
 
 def customers_to_correlate():
@@ -414,26 +348,11 @@ def correlate_all(now=None, *, queue=True):
 # --- engine input -----------------------------------------------------------------------------------------------
 
 def engine_matches(org, as_of=None):
-    """ThreatIntelMatch tuples for the engine (inputs.INTEL_SOURCES), in a
-    stable order. Nothing while the module or the switch is off. Not-affected
-    matches carry no signal and are left out."""
-    if not enabled():
-        return ()
-    from ..models import AdvisoryMatch
-    from ..scoring import ThreatIntelMatch
-    rows = (AdvisoryMatch.objects.filter(organization=org, is_current=True, advisory__is_active=True)
-            .exclude(status__in=(C.INTEL_NOT_AFFECTED, INTEL_WITHDRAWN))  # 119.9: withdrawn carries no signal
-            .select_related('advisory').order_by('pk'))
-    out = []
-    for m in rows:
-        adv = m.advisory
-        out.append(ThreatIntelMatch(
-            match_id=f'advisory-match:{m.pk}', advisory_id=adv.key, scope_id=m.scope_id or None, status=m.status,
-            known_exploited=adv.exploited, severity=adv.severity, category=m.category,
-            title=f'{adv.key}: {adv.title}'[:255], dedup_key=m.engine_key, evidence=m.evidence[:500],
-            remediation=(adv.remediation or (f'Update to {adv.fixed_version} or later.' if adv.fixed_version
-                                             else ''))[:500]))
-    return tuple(out)
+    """ThreatIntelMatch tuples for the engine (inputs.INTEL_SOURCES). 119.11:
+    threat_exposure.ti_scoring.engine_matches (one per threat and scope,
+    weighted by the threat's signals). Nothing while switched off."""
+    from ..ti_scoring import engine_matches as weighted
+    return weighted(org, as_of)
 
 
 # --- technician actions -----------------------------------------------------------------------------------------

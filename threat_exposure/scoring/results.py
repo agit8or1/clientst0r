@@ -122,6 +122,24 @@ class Recommendation:
 
 
 @dataclass(frozen=True)
+class IntelContribution:
+    """119.11: one threat on one scope that raised the likelihood ("Why this score?")."""
+    key: str                      # dedup key: the threat counted once across feeds, findings and tickets
+    match_id: str
+    title: str
+    scope_id: Optional[str]
+    status: str
+    category: str
+    weight: float                 # combined signal weight (clamped)
+    bump: float                   # likelihood added on the scope
+    known_exploited: bool = False
+    epss: Optional[float] = None
+    ransomware: bool = False
+    evidence_state: str = ''
+    reasons: Tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class AssessmentResult:
     model_version: str
     as_of: Any
@@ -163,6 +181,12 @@ class AssessmentResult:
     # The exact inputs and model, kept so the assessment can be reproduced and compared.
     inputs: Any = None
     model: Any = None
+    # 119.11: threat intelligence coverage (percent of matched threats with a determinate status; None = no
+    # matches), uncertain matches, and the contributions behind the likelihood (kept apart from the four
+    # measures; customer health is unaffected).
+    intel_coverage: Optional[float] = None
+    intel_uncertain: int = 0
+    intel_contributions: Tuple[IntelContribution, ...] = ()
 
     def category(self, key):
         for c in self.categories:
