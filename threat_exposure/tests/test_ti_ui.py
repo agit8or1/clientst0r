@@ -385,12 +385,21 @@ class TIPageBudgetTests(_TIBase):
         paths = [reverse(f'threat_exposure:{n}') for n in self.PAGES]
         paths += [reverse('threat_exposure:ti_threat', args=[self.t1.pk]) + f'?tab={t}'
                   for t in ('overview', 'impact', 'assets', 'timeline', 'sources')]
+        # Caches and stamps (navigation decisions, recent page, session
+        # activity) live for a fixed time; under a loaded run one can expire
+        # between the warm visit and the counted one and add a refill query.
+        # A refill happens once per lifetime, a per-row query on every visit,
+        # so the lower of two consecutive counts is the steady cost
+        # (same method as core.tests.test_page_budgets.warm_count).
         for p in paths:
             self.client.get(p)
-            with CaptureQueriesContext(connection) as ctx:
-                r = self.client.get(p)
-            self.assertEqual(r.status_code, 200, p)
-            out[p] = len(ctx.captured_queries)
+            seen = []
+            for _ in range(2):
+                with CaptureQueriesContext(connection) as ctx:
+                    r = self.client.get(p)
+                self.assertEqual(r.status_code, 200, p)
+                seen.append(len(ctx.captured_queries))
+            out[p] = min(seen)
         return out
 
     def test_independent_of_row_count_and_within_budget(self):

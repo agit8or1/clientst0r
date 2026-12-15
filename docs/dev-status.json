@@ -1715,7 +1715,7 @@
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.898",
+      "last_activity_version": "3.17.904",
       "number": "119",
       "title": "Threat intelligence, vulnerability management and customer impact",
       "workstream": "F"
@@ -1732,7 +1732,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.903",
+  "reference_version": "3.17.904",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

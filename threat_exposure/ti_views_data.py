@@ -168,11 +168,13 @@ def overview_kpis(org_ids, *, scope='relevant', now=None):
 def severity_distribution(scope, org_ids):
     rows = dict(threats_qs(scope, org_ids).order_by().values_list('severity').annotate(n=Count('pk')))
     total = sum(rows.values()) or 0
-    out = []
+    out, offset = [], 0
     for sev in SEVERITY_ORDER + ('',):
         n = rows.get(sev, 0)
+        pct = round(100 * n / total) if total else 0
         out.append({'key': sev or 'unknown', 'label': sev.title() if sev else 'Not rated', 'count': n,
-                    'pct': round(100 * n / total) if total else 0})
+                    'pct': pct, 'offset': offset})
+        offset += pct
     return out, total
 
 

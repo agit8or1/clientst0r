@@ -21,7 +21,7 @@
     <td>{% if c.threat_id %}<a href="{{ c.threat_url }}">{{ c.threat.canonical_key }}</a>{% else %}—{% endif %}</td>
     <td>{{ c.get_priority_display }}</td><td>{{ c.deadline|date:"Y-m-d"|default:"—" }}</td><td>{{ c.get_status_display }}</td>
     <td>{{ c.progress.total }}</td>
-    <td><div class="progress" role="progressbar" aria-label="Verified or closed" aria-valuenow="{{ c.progress.verified_pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ c.progress.verified_pct }}%"></div></div>{{ c.progress.verified_pct }}%</td>
+    <td><progress class="w-100" max="100" value="{{ c.progress.verified_pct }}" aria-label="Verified or closed">{{ c.progress.verified_pct }}%</progress>{{ c.progress.verified_pct }}%</td>
     <td>{% if c.progress.sla_missed %}<span class="ui-badge ui-badge--danger">{{ c.progress.sla_missed }}</span>{% else %}0{% endif %}</td>
   </tr>{% empty %}<tr><td colspan="8">{% include "core/_empty_state.html" with compact=True title="No campaigns" text="Start a campaign from a threat that affects several customers." %}</td></tr>{% endfor %}</tbody>
 </table></div></div>

@@ -56,7 +56,7 @@
       <div class="card-header"><h2 class="h6 mb-0" id="ti-sev-h">Threats by severity <span class="small text-muted fw-normal">· {{ sev_total }}</span></h2></div>
       <div class="card-body small">
         {% if sev_total %}
-        <div class="ti-bar mb-2" role="img" aria-label="Threats by severity: {% for b in sev %}{% if b.count %}{{ b.label }} {{ b.count }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}">{% for b in sev %}{% if b.count %}<span class="ti-seg-{{ b.key }}" style="width: {{ b.pct }}%" title="{{ b.label }}: {{ b.count }}"></span>{% endif %}{% endfor %}</div>
+        <svg class="ti-bar mb-2" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="Threats by severity: {% for b in sev %}{% if b.count %}{{ b.label }} {{ b.count }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}">{% for b in sev %}{% if b.count %}<rect class="ti-seg-{{ b.key }}" x="{{ b.offset }}" y="0" width="{{ b.pct }}" height="10"><title>{{ b.label }}: {{ b.count }}</title></rect>{% endif %}{% endfor %}</svg>
         <ul class="list-inline mb-0">{% for b in sev %}<li class="list-inline-item"><a href="{{ ex }}?{% if scope == 'all' %}scope=all&amp;{% endif %}{% if b.key != 'unknown' %}severity={{ b.key }}{% endif %}">{{ b.label }}</a> {{ b.count }}</li>{% endfor %}</ul>
         {% else %}<p class="text-muted mb-0">No threats in this view.</p>{% endif %}
       </div>

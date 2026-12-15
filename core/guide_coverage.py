@@ -67,6 +67,7 @@ SECTION_GUIDES = {
     'mod_threat_exposure': 'threat-exposure',
     'ops_monitoring': 'monitoring',
     'ops_alerts': 'ticket-routing',  # 113.33: RMM alerts and alert policies (TICKET_ROUTING.md, Alert policy)
+    'mod_threat_intel': 'threat-exposure',  # 119.13: Threat Intelligence (docs/THREAT_EXPOSURE.md)
     'settings_general': 'settings-general',
     'settings_security': 'security-settings',
     'settings_ai': 'ai-automation-and-communications',

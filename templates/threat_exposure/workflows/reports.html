@@ -16,7 +16,7 @@
   <div class="col-6 col-md-2"><div class="card card-body"><div class="text-muted">Customers with incomplete information</div><div class="h4 mb-0">{{ incomplete }}</div></div></div>
 </div>
 <div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Vulnerability ageing (affected items)</h2></div><div class="card-body small">
-  {% for label, n, pct in aging %}<div class="d-flex align-items-center gap-2 mb-1"><span class="text-nowrap w-25">{{ label }}</span><div class="progress flex-grow-1" role="progressbar" aria-label="{{ label }}" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ pct }}%"></div></div><span>{{ n }}</span></div>{% endfor %}
+  {% for label, n, pct in aging %}<div class="d-flex align-items-center gap-2 mb-1"><span class="text-nowrap w-25">{{ label }}</span><progress class="flex-grow-1" max="100" value="{{ pct }}" aria-label="{{ label }}">{{ pct }}%</progress><span>{{ n }}</span></div>{% endfor %}
 </div></div>
 <div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
   <caption class="visually-hidden">Customers</caption>

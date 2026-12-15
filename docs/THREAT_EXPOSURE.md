@@ -12,8 +12,9 @@ people in it are invented.
 an improvement.
 
 This guide covers what is available today. Threat scenarios and the heatmap, the what-if remediation planner,
-the risk acceptance and customer decision workflow, customer and technical reports, integration adapters and
-threat intelligence are **planned** and appear as "available in a later release" where the pages mention them.
+the risk acceptance and customer decision workflow, customer and technical reports and integration adapters are
+**planned** and appear as "available in a later release" where the pages mention them. Threat intelligence has its
+own section, [Threat Intelligence](#threat-intelligence).
 
 ## Turning it on
 
@@ -28,8 +29,8 @@ scheduled jobs do nothing and nothing is deleted.
      module on gives a working module. Everything that reaches customers, automates an action, costs money or
      uses AI is off: *Customer questionnaires*, *Customer-facing risk visibility*, *AI assistance*,
      *AI-generated assessment drafts*, *Automated ticket creation* and *Cost recommendations* among them.
-     Some switches (threat intelligence, integration adapters, customer reports) belong to planned items and
-     have no effect yet.
+     The threat intelligence switches are described under [Threat Intelligence](#threat-intelligence); the
+     integration adapter and customer report switches belong to planned items and have no effect yet.
    - **Scoring and evidence:** how Unknown answers count, the completeness and confidence thresholds for
      *Insufficient data* and *Provisional*, how long evidence stays fresh, the reassessment interval, the
      evidence retention and the AI score adjustment mode (below).
@@ -276,6 +277,30 @@ Both are off by default.
   can answer, in plain choices (*Yes, in place*, *Partly*, *No*, *I don't know*). Answers are stored as reported
   by the customer, keep the score provisional and never replace a technician's or an integration's answer until a
   technician confirms them.
+
+## Threat Intelligence
+
+Threat intelligence matches published advisories against what each customer actually runs. It is **off by
+default**: turn on *Threat intelligence* in **Administration → Modules → Threat & Exposure**, then the parts you
+want — *Customer impact assessment*, *Risk score contribution*, *Remediation campaigns*, notifications and the
+portal page each have their own switch. While a switch is off its pages return "not found" and its scheduled tasks
+do nothing.
+
+- **Threat Intelligence** in the sidebar opens the overview: counts and charts limited to the customers you may
+  see, the security newsfeed and the CVE explorer. A threat's page shows its customer impact, affected assets,
+  exposure, remediation, tickets, timeline, evidence and sources, with triage actions.
+- **Customer impact.** Each customer's documented and synchronized technology is compared with the products an
+  advisory names. Every match says why: confirmed, potentially affected (for example a product match without a
+  version), or not affected. Missing or conflicting information is shown as such, never as safe.
+- **Documentation gaps** list what a customer's records lack for an accurate assessment (firmware or OS version,
+  patch information, endpoint protection and others), so a poorly documented customer never looks safer.
+- **Alert rules** raise alerts such as a known-exploited threat on an internet-facing service, with quiet hours,
+  escalation and acknowledgement.
+- **Remediation campaigns** track one threat across the affected customers, with a deadline, a verification
+  checklist and staff-only tickets per customer. The customer message is a draft; nothing is sent automatically.
+- **Watchlists and briefings** follow vendors, products, CVEs or customers.
+- **Reports**: threat intelligence sections for reviews and QBRs, CSV, spreadsheet and PDF exports, and an optional
+  portal page that is off by default.
 
 ## Related
 

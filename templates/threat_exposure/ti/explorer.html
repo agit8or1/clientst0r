@@ -50,7 +50,7 @@
     <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_threat' t.pk %}"><strong>{{ t.canonical_key }}</strong></a><div>{{ t.title|truncatechars:90 }}</div></th>
     <td>{% include "threat_exposure/ti/_badges.html" %}</td>
     <td>{{ t.last_material_change_at|default:t.first_seen_at|date:"Y-m-d" }}</td>
-    {% if impact_visible %}<td class="text-end">{{ t.impact.confirmed }}</td><td class="text-end">{{ t.impact.potential }}</td><td class="text-end">{{ t.impact.assets }}</td><td class="text-end">{{ t.impact.unverified }}</td><td>{% if t.impact.progress is not None %}<span class="ti-progress" role="img" aria-label="{{ t.impact.progress }}% remediated"><span style="width: {{ t.impact.progress }}%"></span></span> {{ t.impact.progress }}%{% else %}—{% endif %}</td>{% endif %}
+    {% if impact_visible %}<td class="text-end">{{ t.impact.confirmed }}</td><td class="text-end">{{ t.impact.potential }}</td><td class="text-end">{{ t.impact.assets }}</td><td class="text-end">{{ t.impact.unverified }}</td><td>{% if t.impact.progress is not None %}<progress class="ti-progress" max="100" value="{{ t.impact.progress }}" aria-label="{{ t.impact.progress }}% remediated">{{ t.impact.progress }}%</progress> {{ t.impact.progress }}%{% else %}—{% endif %}</td>{% endif %}
     <td>{{ t.assignee|default:"—" }}</td>
   </tr>
   {% empty %}

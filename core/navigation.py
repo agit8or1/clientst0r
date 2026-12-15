@@ -1799,6 +1799,8 @@ PRIMARY = (
               keywords='incidents playbooks threats mtta response'),
         Entry(_('Threat & Exposure'), section='mod_threat_exposure', icon='fa-shield-virus', nest=False,
               keywords='threat exposure risk score assessment dashboard customers mfa edr backup queries'),
+        Entry(_('Threat Intelligence'), section='mod_threat_intel', icon='fa-satellite-dish', nest=False,
+              keywords='threat intelligence advisories cve newsfeed explorer watchlists campaigns gaps alerts kev'),
         # RMM alerts; their alert policy is in the section's Configure menu (113.33).
         Entry(_('Alerts'), section='ops_alerts', icon='fa-bell', nest=False,
               keywords='monitoring rmm alerts alert policy rules auto ticket maintenance suppression'),

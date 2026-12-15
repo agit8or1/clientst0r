@@ -4,5 +4,5 @@
   <span><strong>{{ t.impact.potential }}</strong> potentially affected customer{{ t.impact.potential|pluralize }}</span>
   <span><strong>{{ t.impact.assets }}</strong> affected item{{ t.impact.assets|pluralize }}</span>
   <span><strong>{{ t.impact.unverified }}</strong> to verify</span>
-  {% if t.impact.progress is not None %}<span>Remediated <span class="ti-progress" role="img" aria-label="{{ t.impact.progress }}% remediated"><span style="width: {{ t.impact.progress }}%"></span></span> {{ t.impact.progress }}%</span>{% endif %}
+  {% if t.impact.progress is not None %}<span>Remediated <progress class="ti-progress" max="100" value="{{ t.impact.progress }}" aria-label="{{ t.impact.progress }}% remediated">{{ t.impact.progress }}%</progress> {{ t.impact.progress }}%</span>{% endif %}
 </div>{% endif %}

@@ -5,6 +5,27 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.904] - 2026-12-15
+
+Threat intelligence, Phase 119: customer impact, scoring, reassessment, the Threat Intelligence area, workflows and reports. Everything here is off until an administrator turns on threat intelligence and the individual switches in Threat & Exposure settings.
+
+### Added
+- **Customer impact correlation (119.10).** Each customer's technology inventory is matched against advisory products in the catalog, with an explanation per match (exact version, version range, product only) and confirmed, potential and not-affected states.
+- **Risk score contribution (119.11, partial).** Scoring model `tea-2026.2`: one likelihood increase per threat and scope at its strongest status, so several feeds or inventory items for the same CVE never stack. Older scores keep their original method. Off by default.
+- **Automatic reassessment (119.12).** New or revised advisories and inventory changes queue a reassessment per customer; a scheduled reconciliation catches anything missed.
+- **Threat Intelligence area (119.13, 119.14).** Overview with KPI cards limited to the viewer's customers, a live newsfeed, a CVE explorer, and a threat page with impact, affected assets, exposure, remediation, tickets, timeline, evidence and sources, plus triage actions.
+- **Customer 360 card (119.15, partial).** Current and previous threat score, trend and counts on the customer overview and the customer's Threat & Exposure page.
+- **Documentation gaps and verification queue (119.16).** Twelve rules find records missing what impact assessment needs (firmware or OS version, patch information, endpoint protection, RMM mapping and others), per customer.
+- **Intelligence alert rules (119.17, partial).** Eight conditions such as known-exploited threats on an internet-facing service or overdue remediation, with deduplication, quiet hours, escalation up to three levels, and delivery in the app, by e-mail and to configured channels.
+- **Remediation campaigns (119.18, partial).** One campaign per threat with deadline, instructions, a verification checklist and a customer message draft that is never sent automatically; staff-only tickets per customer that hold only that customer's items.
+- **Watchlists and briefings (119.19).** Private, team and shared watchlists of vendors, products, CVEs and customers, with suggested watchlists and scheduled briefings.
+- **Reports, exports and portal visibility (119.28, partial).** Nine threat intelligence report sections for reviews and QBRs, CSV, spreadsheet and PDF export (audited before they run), and a portal page that is off by default and needs customer visibility turned on.
+
+### Not yet verified
+- None of these pages has been reviewed by hand in a browser; tests use fixture data only.
+- Alert and briefing delivery has not been tested against a live mail server or channel.
+- Remaining work: business application panels on Customer 360, more alert channel kinds, PSA project links for campaigns, and chart images in PDF reports.
+
 ## [3.17.903] - 2026-12-15
 
 Security and operations hardening, optional-AI safeguards, a working NinjaOne sign-in, durable vault webhooks and Rem0te request fixes.
