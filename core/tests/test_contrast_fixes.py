@@ -75,3 +75,32 @@ class ExecutiveScorecardTests(SimpleTestCase):
         tabs = {t.url_name: t for t in section.tabs}
         self.assertIn('reports:exec_scorecard', tabs)
         self.assertIn('reports:psa_profitability_by_client', tabs['reports:home'].also)
+
+
+class SupportRatingBarTests(SimpleTestCase):
+    """The unfilled bars of the customer's Support Difficulty rating are the
+    clickable control. The 117.74 move off inline styles changed their colour
+    from #dee2e6 to --bs-border-color, which is 1.4:1 on a dark card (found by
+    the 2026-12-15 screenshot comparison); they use the strong border token,
+    in the template and in the hover/reset script alike."""
+
+    def tokens(self, selector):
+        css = (ROOT / 'static' / 'css' / 'tokens.css').read_text()
+        m = re.search(re.escape(selector) + r'\s*\{(.*?)\}', css, re.S)
+        return dict(re.findall(r'(--[\w-]+):\s*(#[0-9a-fA-F]{6})\s*;', m.group(1)))
+
+    def test_unfilled_bars_use_the_strong_border_token(self):
+        tpl = (ROOT / 'templates' / 'accounts' / 'workspace' / '_ratings.html').read_text()
+        js = (ROOT / 'templates' / 'accounts' / 'workspace' / '_ratings_js.html').read_text()
+        self.assertEqual(tpl.count('{% else %}var(--cs-color-border-strong){% endif %}'), 2)
+        self.assertNotIn('--bs-border-color', tpl)
+        self.assertIn("BAR_EMPTY = 'var(--cs-color-border-strong)'", js)
+        self.assertNotIn('#dee2e6', js)
+
+    def test_strong_border_token_is_a_visible_control_in_both_themes(self):
+        light = self.tokens(':root, [data-cs-theme="light"]')
+        dark = self.tokens('[data-cs-theme="dark"]')
+        # WCAG 2.2 non-text contrast (1.4.11) for a UI component: 3:1.
+        self.assertGreaterEqual(contrast(light['--cs-color-border-strong'], light['--cs-color-bg-surface']), 3)
+        self.assertGreaterEqual(contrast(dark['--cs-color-border-strong'], dark['--cs-color-bg-surface']), 3)
+        self.assertGreaterEqual(contrast(dark['--cs-color-border-strong'], '#151b24'), 3)

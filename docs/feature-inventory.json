@@ -6235,22 +6235,29 @@
     "scripts/security/inline_styles.py",
     "docs/security/CSP_INLINE_STYLES.md",
     "static/css/utilities.css",
-    "static/js/csp-events.js"
+    "static/js/csp-events.js",
+    "docs/security/CSP_VISUAL_CHECK_2026-12-15.md"
    ],
-   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes). v3.17.903: 72 of 105 <style> blocks moved to static/css/pages/ (linked at the same place); 33 blocks and 961 style attributes left, listed by scripts/security/inline_styles.py and docs/security/CSP_INLINE_STYLES.md, with ceilings in core/tests/test_inline_styles.py. v3.17.906: template style attributes 961 -> 0 and static/js 6 -> 0 (utility classes in static/css/utilities.css, token colours, .js-hidden / data-ui-* applied by static/js/csp-events.js via the CSSOM); <style> blocks 33 -> 13. Left: 13 template <style> blocks, core/views.py build-status pages (9 <style>, 28 attributes), locations/admin.py, Django admin / browsable API, sanitized rich text style attributes.",
+   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes). v3.17.903: 72 of 105 <style> blocks moved to static/css/pages/ (linked at the same place); 33 blocks and 961 style attributes left, listed by scripts/security/inline_styles.py and docs/security/CSP_INLINE_STYLES.md, with ceilings in core/tests/test_inline_styles.py. v3.17.906: template style attributes 961 -> 0 and static/js 6 -> 0 (utility classes in static/css/utilities.css, token colours, .js-hidden / data-ui-* applied by static/js/csp-events.js via the CSSOM); <style> blocks 33 -> 13. Left: 13 template <style> blocks, core/views.py build-status pages (9 <style>, 28 attributes), locations/admin.py, Django admin / browsable API, sanitized rich text style attributes. Browser check 2026-12-15 (v3.17.906): 66 pages, 122 before/after image pairs, one regression (Support Difficulty unrated bars in the dark theme) fixed.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "style-src still allows 'unsafe-inline' (13 template <style> blocks, the build-status pages in core/views.py, Django admin, rich-text style attributes); the converted pages have not had a browser sweep.",
+   "readiness_gap": "style-src still allows 'unsafe-inline' (13 template <style> blocks, the build-status pages in core/views.py, Django admin, rich-text style attributes); the browser comparison covered 66 pages, not every converted page, and not with an enforced policy.",
    "reviewed": "2026-12-15 v3.17.906",
    "scope": "current",
    "test_evidence": [
+    "core/tests/test_contrast_fixes.py::SupportRatingBarTests",
     "core/tests/test_contrast_fixes.py::TagBadgeTests",
     "core/tests/test_inline_styles.py::InlineStyleRatchetTests",
     "core/tests/test_web_followup_117.py::CspPolicyTests",
     "core/tests/test_web_followup_117.py::RoadmapPageImageTests"
    ],
    "testing": "automated",
-   "title": "Content Security Policy without inline styles, with a narrowed image source list and report-to"
+   "title": "Content Security Policy without inline styles, with a narrowed image source list and report-to",
+   "verification": {
+    "by": "browser screenshot comparison",
+    "date": "2026-12-15",
+    "note": "Chromium (Playwright, scripts/capture_screenshots.py) on two isolated demo instances, v3.17.905 (92b75e484) against dev/wave-e (21a50c0a6), same demo data: 64 pages in light and dark plus 8 light-only portal/public/wizard pages (122 image pairs), pixel diff with Pillow. Rack, closet, vehicle and damage diagrams, wallboard, contract and quote signature pads, Settings Snyk/Directory hidden sections (also toggled on), progress bars, tag badges and a broad sample render the same. One regression found and fixed: Support Difficulty unrated bars at 1.4:1 in the dark theme. Rendering with 'unsafe-inline' still allowed; no enforced-policy run; pages not listed in docs/security/CSP_VISUAL_CHECK_2026-12-15.md not checked."
+   }
   },
   "117.75": {
    "implementation": "complete",
@@ -7439,18 +7446,22 @@
    "title": "Optional contribution to the customer health score"
   },
   "118.28": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "docs/THREAT_EXPOSURE.md",
     "scripts/demo/seed_tea.py",
     "docs/images/guides/guide-tea-dashboard.png",
-    "README.md"
+    "README.md",
+    "docs/images/guides/guide-tea-customer-overview.png",
+    "docs/images/guides/guide-tea-wizard.png",
+    "docs/images/guides/guide-tea-portal.png",
+    "scripts/demo/seed_ti.py",
+    "scripts/guide_screenshots.json"
    ],
-   "implementation_note": "partial — user guide with the annotated MSP dashboard figure, the demo seed and the README highlight shipped; screenshots of the customer pages, wizard and portal not done (need a browser capture pass on the demo data).",
+   "implementation_note": "complete — user guide with annotated figures of the MSP dashboard, a customer's overview, the assessment wizard and the portal Security risk page (v3.17.906, captured from the demo), the demo seeds (seed_tea.py, seed_ti.py) and the README highlight.",
    "phase": "118",
-   "readiness": "not_ready",
-   "readiness_gap": "Customer page, wizard and portal screenshots not done (browser capture pass needed; not possible in the 2026-12-15 build session).",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "readiness": "ready",
+   "reviewed": "2026-12-15 v3.17.906",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_guide_coverage.py::SectionCoverageTests",
@@ -26072,13 +26083,20 @@
     "threat_exposure/management/commands/seed_threat_intel_demo.py",
     "docs/THREAT_EXPOSURE.md",
     "core/guide_coverage.py",
-    "core/guides.py"
+    "core/guides.py",
+    "scripts/demo/seed_ti.py",
+    "docs/images/guides/guide-ti-overview.png",
+    "docs/images/guides/guide-ti-newsfeed.png",
+    "docs/images/guides/guide-ti-explorer.png",
+    "docs/images/guides/guide-ti-threat.png",
+    "docs/images/guides/guide-ti-health.png",
+    "docs/images/guides/guide-ti-campaign.png"
    ],
-   "implementation_note": "substantial — synthetic demo (seven mixed-source customers, CVE-2099-0001) through the real pipeline, end-to-end mixed-vendor acceptance test (inventory, correlation, scoring, campaign, report, isolation), and the Threat Intelligence chapter of the Threat & Exposure guide. Screenshots, browser verification, separate admin/API/integration guides and the README highlight remain.",
+   "implementation_note": "substantial — synthetic demo (seven mixed-source customers, CVE-2099-0001) through the real pipeline, end-to-end mixed-vendor acceptance test, the Threat Intelligence chapter of the guide and (v3.17.906) annotated screenshots of overview, newsfeed, explorer, threat page, health and a campaign from the seeded demo. Separate admin/API/integration guides and the README highlight remain.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "No screenshots and no browser-based UI verification (2026-12-15: no browser in the build environment); administrator, API and integration setup guides and the README highlight not written; fixture testing only, no live integration.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "Administrator, API and integration setup guides and the README highlight not written; fixture testing only, no live integration; the screenshot pass rendered the pages but did not exercise their actions.",
+   "reviewed": "2026-12-15 v3.17.906",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ops.py::MixedVendorAcceptanceTests"

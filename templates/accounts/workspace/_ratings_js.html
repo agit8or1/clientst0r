@@ -1,10 +1,12 @@
 <script nonce="{{ csp_nonce }}">
 const BAR_COLORS = ['#198754','#20c997','#ffc107','#fd7e14','#dc3545'];
+// Unfilled bars: the same token the template renders (readable in light and dark themes).
+const BAR_EMPTY = 'var(--cs-color-border-strong)';
 
 function updateBars(card, val) {
     card.querySelectorAll('.rating-bar').forEach(bar => {
         const bv = parseInt(bar.dataset.val);
-        bar.style.background = bv <= val ? BAR_COLORS[bv-1] : '#dee2e6';
+        bar.style.background = bv <= val ? BAR_COLORS[bv-1] : BAR_EMPTY;
         bar.style.transform = bv === val ? 'scaleY(1.08)' : 'none';
     });
     const lbl = card.querySelector('.rating-label');
@@ -21,7 +23,7 @@ document.querySelectorAll('.rating-card').forEach(card => {
         bar.addEventListener('mouseenter', () => {
             const hv = parseInt(bar.dataset.val);
             card.querySelectorAll('.rating-bar').forEach(b => {
-                b.style.background = parseInt(b.dataset.val) <= hv ? BAR_COLORS[parseInt(b.dataset.val)-1] : '#dee2e6';
+                b.style.background = parseInt(b.dataset.val) <= hv ? BAR_COLORS[parseInt(b.dataset.val)-1] : BAR_EMPTY;
             });
         });
         bar.addEventListener('mouseleave', () => updateBars(card, current));

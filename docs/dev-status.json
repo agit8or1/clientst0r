@@ -295,20 +295,20 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 96.1,
+        "development_pct": 96.2,
         "features": 384,
         "implementation": {
-          "complete": 346,
+          "complete": 347,
           "early": 1,
           "not_started": 2,
-          "partial": 14,
+          "partial": 13,
           "substantial": 21
         },
         "implemented_untested": 4,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 65.6,
-        "ready": 252,
+        "readiness_pct": 65.9,
+        "ready": 253,
         "tested": 376,
         "tested_share_of_implemented_pct": 98.8,
         "testing_pct": 97.9
@@ -380,18 +380,18 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.7,
+      "development_pct": 98.8,
       "features": 1181,
       "implementation": {
-        "complete": 1142,
+        "complete": 1143,
         "early": 1,
         "not_started": 2,
-        "partial": 14,
+        "partial": 13,
         "substantial": 22
       },
       "implemented_untested": 8,
-      "readiness_pct": 78.3,
-      "ready": 925,
+      "readiness_pct": 78.4,
+      "ready": 926,
       "scope": {
         "current": 1181,
         "future": 147,
@@ -1703,7 +1703,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.905",
+      "last_activity_version": "3.17.906",
       "number": "118",
       "title": "Threat & Exposure Assessment",
       "workstream": "F"
