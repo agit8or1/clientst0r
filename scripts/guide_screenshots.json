@@ -7890,6 +7890,277 @@
         }
       ],
       "caption": "Security & Monitoring → Threat & Exposure."
+    },
+    {
+      "name": "guide-tea-customer-overview",
+      "guide": "docs/THREAT_EXPOSURE.md",
+      "route": "/threat-exposure/2/overview/",
+      "theme": "light",
+      "max_h": 1250,
+      "alt": "A customer's Threat & Exposure executive overview with numbered callouts on the residual score gauge, the score history and assessment dates, the finding and control counts, the top risks, risk by category and the section navigation",
+      "annotate": [
+        {
+          "selector": ".te-hero",
+          "note": "Residual risk: the final score with its band and the range it could move to once unknown and unconfirmed answers are settled."
+        },
+        {
+          "selector": ".te-kv",
+          "note": "Inherent and previous risk, the 30-day, 90-day and 12-month changes (“—” with no history) and the last and next assessment."
+        },
+        {
+          "selector": ".te-counts",
+          "note": "Open critical and high findings, overdue actions, accepted risks and the controls that are unknown or not yet verified."
+        },
+        {
+          "selector": ".te-summary__top",
+          "note": "Top risks: the items whose remediation would lower the score most."
+        },
+        {
+          "selector": "section[aria-labelledby='te-cat-h']",
+          "note": "Risk by category: residual risk per category (bar) with the inherent risk before safeguards (tick) and each category's weight."
+        },
+        {
+          "selector": "nav.te-nav",
+          "note": "One page per area, then findings, history, risk decisions, threat intelligence and reports."
+        }
+      ],
+      "caption": "Customers → a customer → Threat & Exposure."
+    },
+    {
+      "name": "guide-tea-wizard",
+      "guide": "docs/THREAT_EXPOSURE.md",
+      "route": "/threat-exposure/4/wizard/",
+      "organization": "Harbor Point Credit Union",
+      "theme": "light",
+      "max_h": 1800,
+      "alt": "The Threat & Exposure assessment wizard for a customer with numbered callouts on the progress bar, Pre-fill from records, Submit for review, the sections table and the customer questionnaire form",
+      "annotate": [
+        {
+          "selector": "section[aria-labelledby='prog-h'] .progress",
+          "note": "Share of the applicable questions answered. Unknown is a valid answer but counts as unanswered."
+        },
+        {
+          "selector": "button:has-text('Pre-fill from records')",
+          "note": "Pre-fill from records: values Clientst0r already holds (assets, RMM, Microsoft 365, domains, backups, alerts and documentation). Nothing is guessed."
+        },
+        {
+          "selector": "button:has-text('Submit for review')",
+          "note": "Submit for review: a reviewer approves the assessment or sends it back."
+        },
+        {
+          "selector": "section[aria-labelledby='sec-h']",
+          "note": "Sections: which are asked, how many questions are answered, and Confirm first where nothing is on record. Assign a section to a technician or open it."
+        },
+        {
+          "selector": "section[aria-labelledby='q-h']",
+          "note": "Customer questionnaires: send sections to a portal user. Their answers stay customer-reported until a technician confirms them."
+        }
+      ],
+      "caption": "Customers → a customer → Threat & Exposure → Assessment wizard."
+    },
+    {
+      "name": "guide-tea-portal",
+      "guide": "docs/THREAT_EXPOSURE.md",
+      "route": "/portal/security-risk/",
+      "user": "demo.dwhitfield",
+      "theme": "light",
+      "max_h": 1200,
+      "alt": "The customer portal's Security risk page with numbered callouts on the portal menu entry, the final score, the counts, risk by area and the trend",
+      "annotate": [
+        {
+          "selector": "a:has-text('Security risk')",
+          "note": "Security risk in the portal menu, while Customer-facing risk visibility is on and the portal user has View scores."
+        },
+        {
+          "selector": ".te-hero",
+          "note": "The customer's final score and band with its range. A falling score is an improvement."
+        },
+        {
+          "selector": ".te-counts",
+          "note": "Findings, overdue actions, accepted risks and controls not yet confirmed. No engine score, AI adjustment or internal notes."
+        },
+        {
+          "selector": "section[aria-labelledby='pt-cat-h']",
+          "note": "Risk by area: the category summary."
+        },
+        {
+          "selector": "section[aria-labelledby='pt-trend-h']",
+          "note": "Trend of the final scores over the last 12 months."
+        }
+      ],
+      "caption": "Customer portal → Security risk."
+    },
+    {
+      "name": "guide-ti-overview",
+      "guide": "docs/THREAT_EXPOSURE.md",
+      "route": "/threat-exposure/intel/overview/",
+      "organization": "Beacon Managed IT",
+      "theme": "light",
+      "max_h": 1100,
+      "alt": "The Threat Intelligence overview with numbered callouts on the page navigation, the key figures, the latest threats, customer impact by status, the most affected products and the source and settings links",
+      "annotate": [
+        {
+          "selector": "nav[aria-label='Threat Intelligence pages']",
+          "note": "The Threat Intelligence pages: overview, live newsfeed, CVE explorer, customer impact, health and dismissals."
+        },
+        {
+          "selector": "section[aria-labelledby='ti-kpi-h']",
+          "note": "Key figures limited to your customers. Every figure opens the matching list."
+        },
+        {
+          "selector": "section[aria-labelledby='ti-latest-h']",
+          "note": "What just happened: the latest threats with confirmed and potentially affected customers and remediation progress."
+        },
+        {
+          "selector": "section[aria-labelledby='ti-st-h']",
+          "note": "Customer impact by status: confirmed affected, potentially affected and version unknown."
+        },
+        {
+          "selector": "section[aria-labelledby='ti-prod-h']",
+          "note": "Most affected products across your customers."
+        },
+        {
+          "selector": "section[aria-labelledby='ti-adm-h']",
+          "note": "Intelligence sources, the technology catalog and inventory, the capability registry and the module settings."
+        }
+      ],
+      "caption": "Security & Monitoring → Threat Intelligence."
+    },
+    {
+      "name": "guide-ti-newsfeed",
+      "guide": "docs/THREAT_EXPOSURE.md",
+      "route": "/threat-exposure/intel/news/",
+      "organization": "Beacon Managed IT",
+      "theme": "light",
+      "max_h": 900,
+      "alt": "The live threat newsfeed with numbered callouts on the filters and a threat with its badges and customer impact",
+      "annotate": [
+        {
+          "selector": "form:has(#nf-q)",
+          "note": "Search, relevant to my customers or all intelligence, severity and known exploited only."
+        },
+        {
+          "selector": "main .card",
+          "note": "Threats by recency with their source, severity and CVSS badges, the affected products and the impact on your customers. Follow, bookmark or open each."
+        }
+      ],
+      "caption": "Security & Monitoring → Threat Intelligence → Live newsfeed."
+    },
+    {
+      "name": "guide-ti-explorer",
+      "guide": "docs/THREAT_EXPOSURE.md",
+      "route": "/threat-exposure/intel/explorer/",
+      "organization": "Beacon Managed IT",
+      "theme": "light",
+      "max_h": 900,
+      "alt": "The CVE explorer with numbered callouts on the saved views, the filters, Export CSV and the threat table",
+      "annotate": [
+        {
+          "selector": "a:has-text('Known exploited')",
+          "note": "Saved views: all threats, known exploited, critical in the last 7 days, assigned to me and overdue."
+        },
+        {
+          "selector": "form:has(#ex-q)",
+          "note": "Filters: severity, exploitation, CVSS, EPSS, first seen and sorting; More filters adds vendor, product, customer, exposure, confidence, status and more."
+        },
+        {
+          "selector": "a:has-text('Export CSV')",
+          "note": "Export CSV: the filtered list, audited."
+        },
+        {
+          "selector": "main table",
+          "note": "Each threat with confirmed and potentially affected customers, affected items, items to verify and remediation progress."
+        }
+      ],
+      "caption": "Security & Monitoring → Threat Intelligence → CVE explorer."
+    },
+    {
+      "name": "guide-ti-threat",
+      "guide": "docs/THREAT_EXPOSURE.md",
+      "route": "/threat-exposure/intel/threats/1/",
+      "organization": "Beacon Managed IT",
+      "theme": "light",
+      "max_h": 1000,
+      "alt": "A threat's page with numbered callouts on the impact summary, the section tabs, what happened, the triage actions and the triage history",
+      "annotate": [
+        {
+          "selector": "ul[aria-label='Advisory sections']",
+          "note": "Tabs: customer impact, affected assets, exposure and safeguards, remediation, tickets, timeline, evidence and sources."
+        },
+        {
+          "selector": "section[aria-labelledby='th-sum-h']",
+          "note": "What happened: the advisory summary, exploitation, ransomware use, CVSS, EPSS and whether a fix is available."
+        },
+        {
+          "selector": "section[aria-labelledby='th-act-h']",
+          "note": "Triage: follow, bookmark, acknowledge, investigate or assign, for one customer or every customer. Dismissing needs a reason and is reviewed by another technician."
+        },
+        {
+          "selector": "section[aria-labelledby='th-tri-h']",
+          "note": "The triage history of this threat."
+        }
+      ],
+      "caption": "Security & Monitoring → Threat Intelligence → a threat."
+    },
+    {
+      "name": "guide-ti-health",
+      "guide": "docs/THREAT_EXPOSURE.md",
+      "route": "/threat-exposure/intel/health/",
+      "organization": "Beacon Managed IT",
+      "theme": "light",
+      "max_h": 1500,
+      "alt": "Intelligence Health with numbered callouts on the key figures, the sources table, recent failed fetches, scheduled tasks, integration failures and retention",
+      "annotate": [
+        {
+          "selector": "section[aria-labelledby='h-kpi']",
+          "note": "Current, failing, stale and rate-limited sources, queued reassessments, pending imports and unmatched products."
+        },
+        {
+          "selector": "section[aria-labelledby='h-src']",
+          "note": "Every source with its state, last attempt, imported and updated records and the last error (stored redacted)."
+        },
+        {
+          "selector": "section[aria-labelledby='h-runs']",
+          "note": "Recent failed fetches."
+        },
+        {
+          "selector": "section[aria-labelledby='h-tasks']",
+          "note": "The Threat Intelligence scheduled tasks, whether each is enabled and when it last ran."
+        },
+        {
+          "selector": "section[aria-labelledby='h-ret']",
+          "note": "Retention periods and what the next retention run would prune."
+        }
+      ],
+      "caption": "Security & Monitoring → Threat Intelligence → Health."
+    },
+    {
+      "name": "guide-ti-campaign",
+      "guide": "docs/THREAT_EXPOSURE.md",
+      "route": "/threat-exposure/intel/campaigns/1/",
+      "organization": "Beacon Managed IT",
+      "theme": "light",
+      "max_h": 1500,
+      "alt": "A remediation campaign with numbered callouts on the instructions and checklist, the progress figures, the per-customer targets and Add newly affected customers",
+      "annotate": [
+        {
+          "selector": "main .card:has(h2:has-text('Instructions'))",
+          "note": "Instructions and the verification checklist for every customer target."
+        },
+        {
+          "selector": "main .card:has(h2:has-text('Progress'))",
+          "note": "Progress: customers, verified or closed, deadlines met or missed, overdue and average exposure."
+        },
+        {
+          "selector": "main table",
+          "note": "One target per affected customer with its status, technician, assets, ticket and timeline. Acknowledge, start, verify, assign, escalate or record an exception per customer."
+        },
+        {
+          "selector": "button:has-text('Add newly affected customers')",
+          "note": "Add customers a later correlation run found affected. Once the campaign is active, Create customer tickets opens one staff-only ticket per customer and threat, never with another customer's details. Nothing is sent to customers automatically."
+        }
+      ],
+      "caption": "Security & Monitoring → Threat Intelligence → Campaigns → a campaign."
     }
   ]
 }

@@ -18,7 +18,7 @@
                                     data-val="{{ val }}"
                                     data-label="{{ label }}"
                                     title="{{ label }}"
-                                    data-ui-height="{{ val|add:val|add:val|add:val|add:6 }}px" data-ui-bg="{% if rating and rating.rating >= val %}{% if val == 1 %}var(--bs-success){% elif val == 2 %}var(--bs-teal){% elif val == 3 %}var(--bs-warning){% elif val == 4 %}var(--bs-orange){% else %}var(--bs-danger){% endif %}{% else %}var(--bs-border-color){% endif %}">
+                                    data-ui-height="{{ val|add:val|add:val|add:val|add:6 }}px" data-ui-bg="{% if rating and rating.rating >= val %}{% if val == 1 %}var(--bs-success){% elif val == 2 %}var(--bs-teal){% elif val == 3 %}var(--bs-warning){% elif val == 4 %}var(--bs-orange){% else %}var(--bs-danger){% endif %}{% else %}var(--cs-color-border-strong){% endif %}">
                                 </div>
                                 {% endfor %}
                             </div>
@@ -35,7 +35,7 @@
                         <div class="small fw-semibold text-muted mb-2">{{ cat_label }}</div>
                         <div class="d-flex justify-content-center align-items-flex-end gap-1 u-h-40px">
                             {% for val, label in rating_choices %}
-                            <div class="u-w-14px u-radius-3px-3px-0-0" data-ui-height="{{ val|add:val|add:val|add:val|add:6 }}px" data-ui-bg="{% if rating and rating.rating >= val %}{% if val == 1 %}var(--bs-success){% elif val == 2 %}var(--bs-teal){% elif val == 3 %}var(--bs-warning){% elif val == 4 %}var(--bs-orange){% else %}var(--bs-danger){% endif %}{% else %}var(--bs-border-color){% endif %}">
+                            <div class="u-w-14px u-radius-3px-3px-0-0" data-ui-height="{{ val|add:val|add:val|add:val|add:6 }}px" data-ui-bg="{% if rating and rating.rating >= val %}{% if val == 1 %}var(--bs-success){% elif val == 2 %}var(--bs-teal){% elif val == 3 %}var(--bs-warning){% elif val == 4 %}var(--bs-orange){% else %}var(--bs-danger){% endif %}{% else %}var(--cs-color-border-strong){% endif %}">
                             </div>
                             {% endfor %}
                         </div>

@@ -159,6 +159,16 @@ data, backups, Customer 360 records), labelled with where each value came from. 
 Every item stays editable afterwards from the customer's pages. Each edit is audited with the values before and
 after, queues a recalculation and shows up in the history as a posture change.
 
+<!-- guide-figure: guide-tea-wizard -->
+![The Threat & Exposure assessment wizard for a customer with numbered callouts on the progress bar, Pre-fill from records, Submit for review, the sections table and the customer questionnaire form](images/guides/guide-tea-wizard.png "Customers → a customer → Threat & Exposure → Assessment wizard.")
+
+1. Share of the applicable questions answered. Unknown is a valid answer but counts as unanswered.
+2. Pre-fill from records: values Clientst0r already holds (assets, RMM, Microsoft 365, domains, backups, alerts and documentation). Nothing is guessed.
+3. Submit for review: a reviewer approves the assessment or sends it back.
+4. Sections: which are asked, how many questions are answered, and Confirm first where nothing is on record. Assign a section to a technician or open it.
+5. Customer questionnaires: send sections to a portal user. Their answers stay customer-reported until a technician confirms them.
+<!-- /guide-figure -->
+
 ## A customer's Threat & Exposure pages
 
 Open a customer and choose **Threat & Exposure** (Customer 360, visible to staff with *View scores* while the
@@ -178,6 +188,17 @@ Open a customer and choose **Threat & Exposure** (Customer 360, visible to staff
 - **Findings and recommendations** and **Assessment history** open their pages (below), and **Remediation
   progress** on the overview shows remediated against open findings with the overdue count.
 - Threat scenarios, the remediation roadmap, risk acceptance and reports show "available in a later release".
+
+<!-- guide-figure: guide-tea-customer-overview -->
+![A customer's Threat & Exposure executive overview with numbered callouts on the residual score gauge, the score history and assessment dates, the finding and control counts, the top risks, risk by category and the section navigation](images/guides/guide-tea-customer-overview.png "Customers → a customer → Threat & Exposure.")
+
+1. Residual risk: the final score with its band and the range it could move to once unknown and unconfirmed answers are settled.
+2. Inherent and previous risk, the 30-day, 90-day and 12-month changes (“—” with no history) and the last and next assessment.
+3. Open critical and high findings, overdue actions, accepted risks and the controls that are unknown or not yet verified.
+4. Top risks: the items whose remediation would lower the score most.
+5. Risk by category: residual risk per category (bar) with the inherent risk before safeguards (tick) and each category's weight.
+6. One page per area, then findings, history, risk decisions, threat intelligence and reports.
+<!-- /guide-figure -->
 
 ## Findings
 
@@ -331,10 +352,55 @@ In the **Threat Intelligence** section of the navigation (MSP staff with *See pu
 - **Dismissed Threats**, **Watchlists** and **My Briefings** — dismissal review and personal or team watchlists.
 - **Intelligence Health** — described below.
 
+<!-- guide-figure: guide-ti-overview -->
+![The Threat Intelligence overview with numbered callouts on the page navigation, the key figures, the latest threats, customer impact by status, the most affected products and the source and settings links](images/guides/guide-ti-overview.png "Security & Monitoring → Threat Intelligence.")
+
+1. The Threat Intelligence pages: overview, live newsfeed, CVE explorer, customer impact, health and dismissals.
+2. Key figures limited to your customers. Every figure opens the matching list.
+3. What just happened: the latest threats with confirmed and potentially affected customers and remediation progress.
+4. Customer impact by status: confirmed affected, potentially affected and version unknown.
+5. Most affected products across your customers.
+6. Intelligence sources, the technology catalog and inventory, the capability registry and the module settings.
+<!-- /guide-figure -->
+
+<!-- guide-figure: guide-ti-newsfeed -->
+![The live threat newsfeed with numbered callouts on the filters and a threat with its badges and customer impact](images/guides/guide-ti-newsfeed.png "Security & Monitoring → Threat Intelligence → Live newsfeed.")
+
+1. Search, relevant to my customers or all intelligence, severity and known exploited only.
+2. Threats by recency with their source, severity and CVSS badges, the affected products and the impact on your customers. Follow, bookmark or open each.
+<!-- /guide-figure -->
+
+<!-- guide-figure: guide-ti-explorer -->
+![The CVE explorer with numbered callouts on the saved views, the filters, Export CSV and the threat table](images/guides/guide-ti-explorer.png "Security & Monitoring → Threat Intelligence → CVE explorer.")
+
+1. Saved views: all threats, known exploited, critical in the last 7 days, assigned to me and overdue.
+2. Filters: severity, exploitation, CVSS, EPSS, first seen and sorting; More filters adds vendor, product, customer, exposure, confidence, status and more.
+3. Export CSV: the filtered list, audited.
+4. Each threat with confirmed and potentially affected customers, affected items, items to verify and remediation progress.
+<!-- /guide-figure -->
+
+<!-- guide-figure: guide-ti-threat -->
+![A threat's page with numbered callouts on the impact summary, the section tabs, what happened, the triage actions and the triage history](images/guides/guide-ti-threat.png "Security & Monitoring → Threat Intelligence → a threat.")
+
+1. Tabs: customer impact, affected assets, exposure and safeguards, remediation, tickets, timeline, evidence and sources.
+2. What happened: the advisory summary, exploitation, ransomware use, CVSS, EPSS and whether a fix is available.
+3. Triage: follow, bookmark, acknowledge, investigate or assign, for one customer or every customer. Dismissing needs a reason and is reviewed by another technician.
+4. The triage history of this threat.
+<!-- /guide-figure -->
+
 Campaigns, documentation gaps, the verification queue, intelligence alerts and intelligence reports are linked from
 the same area. A **remediation campaign** holds one target per affected customer, creates one staff-only ticket per
 customer and threat (never one per asset, never with another customer's details) and tracks verification. Its
 customer communication text is a draft: nothing is sent automatically.
+
+<!-- guide-figure: guide-ti-campaign -->
+![A remediation campaign with numbered callouts on the instructions and checklist, the progress figures, the per-customer targets and Add newly affected customers](images/guides/guide-ti-campaign.png "Security & Monitoring → Threat Intelligence → Campaigns → a campaign.")
+
+1. Instructions and the verification checklist for every customer target.
+2. Progress: customers, verified or closed, deadlines met or missed, overdue and average exposure.
+3. One target per affected customer with its status, technician, assets, ticket and timeline. Acknowledge, start, verify, assign, escalate or record an exception per customer.
+4. Add customers a later correlation run found affected. Once the campaign is active, Create customer tickets opens one staff-only ticket per customer and threat, never with another customer's details. Nothing is sent to customers automatically.
+<!-- /guide-figure -->
 
 ### Intelligence Health
 
@@ -354,6 +420,16 @@ customer communication text is a draft: nothing is sent automatically.
 
 When any source or integration is not current the page says so at the top: threats published while a source was
 down may not be matched yet, and stale inventory is treated as uncertain.
+
+<!-- guide-figure: guide-ti-health -->
+![Intelligence Health with numbered callouts on the key figures, the sources table, recent failed fetches, scheduled tasks, integration failures and retention](images/guides/guide-ti-health.png "Security & Monitoring → Threat Intelligence → Health.")
+
+1. Current, failing, stale and rate-limited sources, queued reassessments, pending imports and unmatched products.
+2. Every source with its state, last attempt, imported and updated records and the last error (stored redacted).
+3. Recent failed fetches.
+4. The Threat Intelligence scheduled tasks, whether each is enabled and when it last ran.
+5. Retention periods and what the next retention run would prune.
+<!-- /guide-figure -->
 
 ### Retention
 
@@ -445,6 +521,16 @@ Both are off by default.
   can answer, in plain choices (*Yes, in place*, *Partly*, *No*, *I don't know*). Answers are stored as reported
   by the customer, keep the score provisional and never replace a technician's or an integration's answer until a
   technician confirms them.
+
+<!-- guide-figure: guide-tea-portal -->
+![The customer portal's Security risk page with numbered callouts on the portal menu entry, the final score, the counts, risk by area and the trend](images/guides/guide-tea-portal.png "Customer portal → Security risk.")
+
+1. Security risk in the portal menu, while Customer-facing risk visibility is on and the portal user has View scores.
+2. The customer's final score and band with its range. A falling score is an improvement.
+3. Findings, overdue actions, accepted risks and controls not yet confirmed. No engine score, AI adjustment or internal notes.
+4. Risk by area: the category summary.
+5. Trend of the final scores over the last 12 months.
+<!-- /guide-figure -->
 
 ## Related
 
