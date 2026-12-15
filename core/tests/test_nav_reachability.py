@@ -28,7 +28,9 @@ BASE_HTML = {
 }
 
 ALLOWED_UNLINKED = {
-    'vault:hostproof_state': 'JSON state endpoint polled by host-proof vault pages, not a page (151.14 stub; 151.16 adds the pages)',
+    'vault:hostproof_state': 'JSON state endpoint polled by the high-security vault pages, not a page (151.14; 151.16)',
+    'vault:hp_keys': 'reached from the Password Vault list (My vault key button) and every high-security entry page (151.16)',
+    'vault:hp_recovery': 'reached from the Vault Security dashboard (High-security recovery button) and setup-guide step 10 (151.19)',
     'threat_exposure:adapters_registry': 'reached from the Threat & Exposure settings page (Integration adapters button) (118.24)',
     'threat_exposure:intel_affected': 'reached from each customer\'s Threat & Exposure "Threat intelligence" section page (All affected customers button) and the advisory store (118.25)',
     'threat_exposure:intel_advisories': 'reached from each customer\'s Threat & Exposure "Threat intelligence" section page (Advisory store button, shown with threat_manage_integrations for every customer) (118.25)',

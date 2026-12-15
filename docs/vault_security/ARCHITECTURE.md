@@ -319,6 +319,38 @@ confirmation to create/start/pause/resume; the request never runs a batch itself
 
 ## 3. Host-proof vault (Phase 3)
 
+> **Dated note 2026-12-15 (as built, 151.16 / 151.17 / 151.19, branch dev/s4-host-proof).** The owner's remediation
+> request asked for the simplest sound design with plain WebCrypto and no library, so the shipped mode deviates from
+> §3.1–§3.5 below as follows (the rest of this section is kept as the original design):
+>
+> - **Crypto stack:** browser WebCrypto only, no vendored library (`static/vault/hp/hpcrypto.js`, UMD, also run by
+>   Node's built-in test runner). Passphrase KDF **PBKDF2-SHA256, 600 000 iterations** (minimum enforced by client and
+>   server), 16-byte salt → AES-256-GCM key. User key pair **ECDH P-256** (no Ed25519 signing key). Sealing to a public
+>   key: **ECIES** = ephemeral ECDH P-256 → HKDF-SHA256 (salt = SHA-256(ephemeral SPKI ‖ recipient SPKI), info =
+>   `cs0r-hp-seal-1|<aad>`) → AES-256-GCM with the AAD. Items: random 256-bit item key, AES-256-GCM, 96-bit random
+>   IV. AAD strings: `cs0r-hp-kp-1|user|version` (private-key wrap), `cs0r-hp-item-1|org|record_uuid|item_key_version`,
+>   `cs0r-hp-ik-1|record_uuid|item_key_version|recipient|recipient_fingerprint`, `cs0r-hp-rec-1|user|version|recovery_fp`.
+>   Fingerprint = SHA-256 of the SPKI. Argon2id is not available in WebCrypto; PBKDF2 at 600k is the documented trade-off.
+> - **Data model** (vault 0034_s4_host_proof): `VaultUserKeypair`, `ProtectedSecret` (one per entry; `pending` until the
+>   browser verifies), `ProtectedSecretKey` (one per recipient and item-key version; revocation keeps the row, clears
+>   the key), `VaultRecoveryKey`. No `VaultKeyPin`, no self-signatures.
+> - **Policy:** `decide()` stage 3b refuses `reveal_*`, `totp_*`, `edit_secret`, `move`, `export`, `bulk_sync`,
+>   `server_use` on a host-proof entry on every channel (`client_side_protected`) and allows `hp_fetch` / `hp_write`
+>   on the web channel only; the model readers (`get_password`, `get_secure_notes`, `get_license_key`,
+>   `get_otp_secret`) raise `ClientSideProtectedError` as a second line. Ciphertext is delivered through `disclose()`
+>   (approval, durable audit, detection counters).
+> - **Recovery:** personal recovery kits and organisational M-of-N (Shamir) are **not** built. Instead one optional
+>   install-wide recovery key pair, generated in an administrator's browser; the private half is downloaded once as a
+>   PBKDF2-protected file and never sent; users opt in per key pair by sealing their private key to its public half.
+>   A reset (second administrator, never self) re-wraps the user's private key under a one-time passphrase in the
+>   custodian's browser and forces a new passphrase at the next unlock. No recovery = data loss, stated in the UI.
+> - **Pages and CSP:** the pages extend the normal layout (its nonce scripts), so the policy is the default CSP tightened
+>   per page (`connect-src 'self'`, no frames, `object-src`/`base-uri`/`worker-src` none, `form-action 'self'`) rather
+>   than the stand-alone §3.5 policy; page code is in `static/vault/hp/` loaded with SRI (`{% hp_script %}`).
+> - **Not built yet:** fingerprint pins and key-change warnings, user key-pair rotation that re-wraps every held item,
+>   browser-side password health checks, My Vault (PersonalVault) items, extension and mobile clients, an automated
+>   browser run (151.23).
+
 ### 3.1 Client crypto stack
 
 Chosen: **libsodium.js (sumo build)**, `libsodium-wrappers-sumo` 0.8.4 + `libsodium-sumo` 0.8.4, ISC licence,

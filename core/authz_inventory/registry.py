@@ -132,6 +132,13 @@ DECORATORS = {
     'vault.extension_auth:extension_auth_required.<locals>._wrapped': {
         'auth': 'browser extension token', 'boundary': 'token owner + selected customer'},
     'vault.views:_write_or_msp_staff.<locals>.wrapper': {'auth': SESSION, 'perm': 'write role or MSP staff'},
+    # 151.16 high-security pages / JSON endpoints: refuse anything but a browser session
+    # (no API key, mobile or extension bearer), mark responses no-store, set the tighter
+    # page CSP. Every entry decision is vault.policy.decide() inside vault.hostproof.
+    'vault.views_hostproof:host_proof_page.<locals>.wrapper': {
+        'auth': SESSION, 'gate': 'browser session only (no bearer tokens); no-store; high-security CSP'},
+    'vault.views_hostproof:json_endpoint.<locals>.wrapper': {
+        'auth': SESSION, 'gate': 'browser session only (no bearer tokens); no-store'},
 
     # --- portal / pulse / payments / health / status pages / mdm ------------------------------------
     'portal.views:portal_required.<locals>.wrapped': {

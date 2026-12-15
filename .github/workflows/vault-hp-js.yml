@@ -1,0 +1,38 @@
+name: Vault high-security crypto (JS)
+
+# Roadmap 151.16 / 151.19: node:test of the browser crypto module static/vault/hp/hpcrypto.js (plain WebCrypto:
+# PBKDF2-SHA256, ECDH P-256, HKDF-SHA256, AES-256-GCM). No packages are installed and nothing is downloaded: Node's
+# built-in test runner and WebCrypto only. The Python side (vault.tests_hostproof) runs in the Django test workflows
+# and, where node is present, also opens a fixture written by the Python implementation of the same scheme.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'static/vault/hp/**'
+      - 'vault/tests_js/**'
+      - '.github/workflows/vault-hp-js.yml'
+  pull_request:
+    paths:
+      - 'static/vault/hp/**'
+      - 'vault/tests_js/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: node --test (hpcrypto.js)
+        run: |
+          node --check static/vault/hp/hpcrypto.js
+          node --check static/vault/hp/hpui.js
+          node --test vault/tests_js/hpcrypto.test.js

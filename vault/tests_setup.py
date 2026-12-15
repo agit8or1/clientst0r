@@ -115,7 +115,7 @@ class SetupGuideTests(TestCase):
         steps = {s['key']: s for s in self.get('standard').context['steps']}
         self.assertFalse(steps['root_key']['gap'])         # optional in Standard
         self.assertIsNone(steps['hardware_keys']['gap'])
-        self.assertEqual(steps['host_proof']['status'], 'unavailable')
+        self.assertEqual(steps['host_proof']['status'], 'optional')  # 151.16: available, off by default
 
     def test_state_drives_status(self):
         from vault import lockdown as ld

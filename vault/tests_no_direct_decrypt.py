@@ -50,6 +50,8 @@ ALLOWLIST = (
     ('vault/management/commands/vault_reencrypt_bitwarden_imports.py', '*',
      'migration command (151.6 data fix): re-encrypts imported notes, operator-run on the server'),
     ('vault/management/commands/vault_keys.py', '*', 'key rotation / migration command (WP-05b), operator-run'),
+    ('vault/management/commands/vault_fix_plaintext_totp.py', '*',
+     '151.17 data fix: encrypts legacy unencrypted otpauth:// seeds and reads them back; operator-run, audited'),
     ('core/upgrade/snapshot.py', '*', 'upgrade snapshot verifies that sample ciphertexts still decrypt; values discarded'),
     ('scripts/upgrade_rehearsal/*', '*', 'upgrade rehearsal verifies decryption on a scratch copy of synthetic data'),
     ('core/securenotes_views.py', '*', 'core.SecureNote secure messages: a separate feature (get_content), not a vault entry'),

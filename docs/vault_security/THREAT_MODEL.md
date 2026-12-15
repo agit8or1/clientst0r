@@ -52,6 +52,23 @@ ships and its tests pass. Nothing here claims certification, verified zero knowl
 | AI boundary (WP-16) | T8: AI prompts are built from allowlisted serializers that never include vault secrets or metadata fields marked sensitive; protected credentials are never decrypted for scrubbing. | Secrets that users paste into ticket text or documents outside the vault (regex scrubbing remains a secondary net). |
 | Cache-control `no-store`, sensitive variables, no secrets in logs or audit text (existing + WP-02) | Browser and proxy caches, error pages, logs. | Screen capture, clipboard managers on the user's machine (T7). |
 
+## High-security mode as built (2026-12-15, 151.16 / 151.17 / 151.19)
+
+The host-proof row above was written against the libsodium design; the shipped mode uses plain WebCrypto (see
+[ARCHITECTURE.md §3, dated note](ARCHITECTURE.md#3-host-proof-vault-phase-3)). Its claims, stated plainly:
+
+| Threat | Protected? | Why / why not |
+|---|---|---|
+| T5 database or backup theft | **Yes**, for high-security entries | Only AES-256-GCM ciphertext, item keys sealed to users' P-256 public keys, and private keys wrapped under PBKDF2-SHA256 (600 000 iterations) passphrase keys are stored. Brute force is bounded by passphrase strength × PBKDF2 cost: a weak passphrase is the weak point (14-character minimum, checked in the browser only). |
+| T4 superuser / application administrator, routine server administration (including the root key file holder) | **Yes**, while they do not modify the code served to browsers | No server path decrypts: `decide()` refuses every server-side secret action (`client_side_protected`), the model readers raise, the server never receives a passphrase, a private key or an item key in clear. |
+| Recovery key holder | **No** (by design) | Whoever holds the recovery key file *and* its passphrase can open the entries of users who opted in to recovery. Opt-in is per user; resets need a second administrator and are audited. |
+| T6 active server compromise | **No** | A compromised server can serve modified JavaScript that captures the passphrase or plaintext at the next unlock. SRI on the scripts does not help (the page carrying the hashes comes from the same origin). The tighter page CSP (scripts from this server or the nonce only, network only to this server, no frames/plugins) limits injected third-party code, not the origin. |
+| T7 compromised browser or endpoint | **No** | Decrypted values exist in the page's memory and in the fields the user opens; copy-to-clipboard clears after 30 s where the browser allows. |
+| Server substitutes a recipient's public key when sharing | **Partly** | The browser checks the key against the fingerprint the server lists, which a malicious server controls too. Users must compare fingerprints out of band (shown on the key page and in the access list). Pinning with key-change warnings is not built. |
+| Removed recipient | **Partly** | The server stops delivering their wrapped key at once; cryptographic removal needs a re-key by a remaining holder (the entry is flagged until then). Anything they already saw must be changed at its source (flagged too). |
+| Old backups after protecting an existing entry | **No** | Backups taken before protection keep the server-readable values. Protect new secrets from the start (*Add high-security entry*) or rotate at the source. |
+| Metadata | **Partly** | Notes / username / URL are encrypted only when chosen; the title, type, customer, dates and who holds a key stay in clear. |
+
 ## Out of scope / accepted risks
 
 - Physical access to the server while running, cold-boot or memory forensics (T6 equivalent).

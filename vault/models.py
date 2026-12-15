@@ -193,6 +193,13 @@ class Password(EnvelopeRecordMixin, BaseModel):
     def __str__(self):
         return f"{self.title} ({self.organization.slug})"
 
+    def _refuse_if_client_side(self):
+        """151.16: a high-security entry has no server-readable secret. Every
+        server-side reader refuses it (defence in depth behind decide())."""
+        if self.protection == 'host_proof':
+            from .models_hostproof import ClientSideProtectedError
+            raise ClientSideProtectedError(self.pk)
+
     def set_password(self, plaintext_password):
         """
         Encrypt and store password using v2 encryption with AAD context.
@@ -222,6 +229,7 @@ class Password(EnvelopeRecordMixin, BaseModel):
         Decrypt and return password using v2 encryption with AAD verification.
         Falls back to v1 decryption for legacy passwords.
         """
+        self._refuse_if_client_side()
         from .crypto.envelope import open_field
         return open_field(
             self, 'password', self.encrypted_password,
@@ -247,6 +255,7 @@ class Password(EnvelopeRecordMixin, BaseModel):
                 record_type=self.SECURE_NOTES_RECORD_TYPE, record_id=None))
 
     def get_secure_notes(self):
+        self._refuse_if_client_side()
         from .crypto.envelope import open_field
         if not self.encrypted_notes:
             return ''
@@ -267,6 +276,7 @@ class Password(EnvelopeRecordMixin, BaseModel):
     def get_license_key(self):
         """The license key in clear, for any record format. Prefer this to the
         ``license_key`` attribute, which on a v3 record holds the v3 value."""
+        self._refuse_if_client_side()
         from .crypto.envelope import open_field
         value = self.license_key
         if not value:
@@ -291,6 +301,7 @@ class Password(EnvelopeRecordMixin, BaseModel):
         Decrypt and return OTP secret using TOTP-specific decryption context.
         Falls back to v1 decryption for legacy secrets, or returns plaintext if stored unencrypted.
         """
+        self._refuse_if_client_side()
         import logging
         logger = logging.getLogger('vault')
 
@@ -1263,3 +1274,7 @@ from .models_rotation import VaultKeyRotationJob, VaultLegacyCiphertext, VaultMi
 from .models_detection import VaultDetectionRule, VaultDetectionSettings, VaultKnownDevice  # noqa: E402,F401
 # Emergency lockdown recovery code and rotation workflow (roadmap 151.14).
 from .models_lockdown import VaultLockdownRecoveryCode, VaultRotationTask  # noqa: E402,F401
+# Roadmap 151.16 / 151.19: high-security (client-side encrypted) entries.
+from .models_hostproof import (  # noqa: E402,F401
+    ProtectedSecret, ProtectedSecretKey, VaultRecoveryKey, VaultUserKeypair,
+)

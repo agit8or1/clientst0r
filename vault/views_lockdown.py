@@ -15,11 +15,10 @@
 * ``recovery_code``      - POST, generate the lockdown recovery code (install-
   wide vault_security_admin, confirmed identity, typed confirmation); the
   code is shown once in that response and never again.
-* ``hostproof_state``    - GET /vault/hp/state/: stub of the host-proof unlock
-  state endpoint (ARCHITECTURE §7.2). Host-proof pages (151.16, WP-12) poll it
-  and wipe their keys when told ``locked``. WP-12 owns the final endpoint and
-  may move it to views_hostproof; the answer here already reflects lockdowns
-  and ended vault session stamps.
+* ``hostproof_lock_state`` - the lock answer of GET /vault/hp/state/ (now
+  vault.views_hostproof.state, 151.16). High-security pages poll it and wipe
+  their keys when told ``locked``; it reflects lockdowns and ended vault
+  session stamps.
 
 There is no recovery page: a lockdown is lifted only on the server console
 with the recovery code (manage.py vault_lockdown recover). Nothing here reads
@@ -37,8 +36,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
-from django.http import JsonResponse
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_POST
 
 from core.models import Organization
 
@@ -325,18 +323,14 @@ def recovery_code(request):
     return response
 
 
-@login_required
-@require_GET
-@never_cache
-def hostproof_state(request):
-    """{"state": "locked"|"unlocked", "reason": ..., "policy_generation": N}.
-
-    ``locked`` when this session's vault stamp was ended by a lockdown or its
-    recovery, or when an active lockdown covers the user on the web channel
-    without regard to a credential (install, user scope). Customer, credential
-    and classification scopes are decided per credential by decide() when a
-    host-proof page fetches ciphertext; WP-12 adds them here per open record.
-    Fails closed: an unreadable state answers ``locked``."""
+def hostproof_lock_state(request):
+    """(state, reason, policy_generation) for the high-security unlock: ``locked``
+    when this session's vault stamp was ended by a lockdown or its recovery, or
+    when an active lockdown covers the user on the web channel without regard to
+    a credential (install, user scope). Customer, credential and classification
+    scopes are decided per entry by decide() when the browser fetches
+    ciphertext (vault.hostproof.fetch). Fails closed: unreadable state is
+    ``locked``. The endpoint is vault.views_hostproof.state (151.16)."""
     from .generation import PolicyStateUnavailable
     from .policy_state import active_lockdowns_for, policy_generation
     try:
@@ -349,6 +343,4 @@ def hostproof_state(request):
             state, reason = 'unlocked', ''
     except PolicyStateUnavailable:
         generation, state, reason = None, 'locked', 'policy_unavailable'
-    response = JsonResponse({'state': state, 'reason': reason, 'policy_generation': generation})
-    response['Cache-Control'] = 'no-store'
-    return response
+    return state, reason, generation

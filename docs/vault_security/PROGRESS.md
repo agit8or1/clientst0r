@@ -19,12 +19,12 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | 0 | Review codex branch (07221b643), architecture, threat model | complete (design) | — | [CODEX_BRANCH_REVIEW.md](CODEX_BRANCH_REVIEW.md), [ARCHITECTURE.md](ARCHITECTURE.md), [THREAT_MODEL.md](THREAT_MODEL.md) |
 | 1 | Access path inventory, central policy and disclosure service, tenant isolation tests | inventory complete; WP-01 `decide()` built (dev/v-wp01); WP-02a web/My Vault/portal paths routed (dev/v-wp02a); WP-02c background/server-use/export paths, guard test and isolation matrix (dev/v-wp02c) | WP-01, WP-02a, WP-02b, WP-02c | [INVENTORY.md](INVENTORY.md): 33 confirmed gaps (4 high), 8 suspected |
 | 2 | Per-customer envelope encryption | in progress | WP-04, WP-05a, WP-05b, WP-05c | WP-04 root key store + recovery kit implemented (dev/v-wp04, 151.3): [ROOT_KEY.md](ROOT_KEY.md); WP-05a envelope v3, record UUIDs, mixed-version reads (dev/v-wp05a, 151.6), writes off by default; WP-05b rotation/re-encryption jobs with progress, pause/resume, crash recovery (dev/v-wp05b, 151.10) |
-| 3 | Host-proof high security vault | planned | WP-12, WP-13 | priority; libsodium.js sumo 0.8.4 chosen |
+| 3 | Host-proof high security vault | WP-12/WP-13 built (dev/s4-host-proof), partial | WP-12, WP-13 | plain WebCrypto (PBKDF2-SHA256 600k, ECDH P-256 ECIES, AES-256-GCM) instead of libsodium (ARCHITECTURE §3 dated note); single install recovery key instead of M-of-N; no pins, no browser run yet |
 | 4 | Security classifications | WP-06 built (dev/v-wp06), partial | WP-06 | Critical not assignable until WP-02a/b reason prompts and WP-08 two-person approval |
 | 5 | Optional hardware security keys | WP-07 built (dev/v-wp07, 151.11), partial | WP-07 | off by default; attestation (packed x5c, fido-u2f) against admin-configured roots, rules, exemptions; physical-key, platform attestation and browser-ceremony tests pending (no keys here); FIDO MDS BLOB import not built |
 | 6 | Suspicious access detection | WP-03 state built (dev/v-wp03); WP-09 built (dev/v-wp09), partial | WP-03, WP-09 | rules in monitor mode by default; device step-up and extra monitors pending (151.13) |
 | 7 | Emergency vault lockdown | WP-10 built (dev/v-wp10), partial | WP-03, WP-10 | [LOCKDOWN.md](LOCKDOWN.md); console-only recovery |
-| 8 | Encrypt sensitive metadata | planned | WP-15 | |
+| 8 | Encrypt sensitive metadata | partial (dev/s4-host-proof) | WP-15 | high-security entries move notes/username/URL into the client ciphertext (blank in clear, not searchable); `vault_crypto_report`, `vault_fix_plaintext_totp`; server-side notes encryption and blind indexes for Standard entries not built |
 | 9 | Sharing and approvals | WP-08 built (dev/v-wp08), partial | WP-08 | bound approvals, two-person approval, grants, checkout, access review, offboarding (151.12); host-proof sharing is WP-13 |
 | 10 | Auditing and tamper detection | in progress | WP-11 | WP-11 built (dev/v-wp11, 151.8): root-file audit key, §10.2 fields, Integrity page, warnings, retention |
 | 11 | AI and integration security | WP-16 built (dev/v-wp16), partial | WP-16 | G-15/G-21/G-25/S-05 oracles closed by 51.145; WP-16 adds the run-time boundary (`vault/ai_boundary.py`); integration credential least privilege with WP-05c |
@@ -237,3 +237,22 @@ OK (20 files, under 40 operations each). Still open: 151.16–151.24, MySQL, phy
   Security. Reclassified from the code: 151.1 and 151.2 complete (callers and permission checks exist; registry
   marks `vault_security_view/admin` enforced); 151.7 note updated (only the reason/ticket prompts still block
   Critical).
+
+- 2026-12-15: 151.16 / 151.17 / 151.19 on dev/s4-host-proof (base 4077adb9f, v3.17.905 merged), owner's remediation
+  request §8. Built: `static/vault/hp/hpcrypto.js` (WebCrypto only; UMD, Node-testable), `static/vault/hp/hpui.js`
+  (pages: enrol / unlock / passphrase change / recovery opt-in; protect an existing entry with fetch-back verification
+  before the server copy is cleared; create an entry encrypted from the start; open, edit, browser-side TOTP, share,
+  remove, re-key; recovery key creation and reset), `vault/models_hostproof.py` + vault `0034_s4_host_proof` (numbered
+  after the parallel 0033_s2/0033_s3; the coordinator adds the merge), `vault/hostproof.py` (shape validation incl. a
+  real P-256 key and fingerprint, policy, durable audit), `vault/views_hostproof.py` (session-only JSON, no-store,
+  tightened per-page CSP, SRI via `vault/templatetags/vault_hostproof.py`), `decide()` stage 3b
+  (`client_side_protected` for every server-side secret action on every channel; `hp_fetch`/`hp_write` web-only),
+  model readers raise `ClientSideProtectedError`, `password_reveal ?field=totp_seed` (same gate/audit as the QR, so
+  the browser can carry the seed into the ciphertext), lock badge in list and detail, setup-guide step 10 now optional
+  with counts, `vault_crypto_report`, `vault_fix_plaintext_totp`, `metadata_report.py`. Tests: `vault/tests_hostproof.py`
+  (Python reimplementation of the scheme; every server path refused; no plaintext / passphrase / private key anywhere
+  in the database after protection; sharing, revocation, re-key; recovery; CSP/SRI; report/fix commands; runs the
+  Node suite with a Python-written interop fixture when node exists), `vault/tests_js/hpcrypto.test.js` (node:test),
+  CI `.github/workflows/vault-hp-js.yml`. Not done: real-browser run of the pages (none performed), MySQL, pins and
+  key-change warnings, user key-pair rotation, M-of-N, personal recovery kit, PersonalVault items, extension/mobile
+  clients, server-side metadata encryption + blind indexes for Standard entries.

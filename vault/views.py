@@ -211,8 +211,12 @@ def password_list_datatables(request):
         </div>
         '''
 
+        # 151.16: high-security entries carry a lock; their encrypted metadata is blank here.
+        hp_badge = (' <span class="badge bg-dark" title="High-security: client-side encrypted">'
+                    '<i class="fas fa-user-shield" aria-hidden="true"></i><span class="visually-hidden">'
+                    'High-security</span></span>' if password.protection == 'host_proof' else '')
         data.append([
-            f'<a href="{detail_url}">{escape(password.title)}</a>',
+            f'<a href="{detail_url}">{escape(password.title)}</a>{hp_badge}',
             escape(password.username) if password.username else '—',
             url_html,
             # Plain text, not a badge: every row carries a type, so a coloured
@@ -318,12 +322,16 @@ REVEAL_FIELDS = {
     'password': "Password '{title}' revealed",
     'license_key': "License key of '{title}' revealed",
     'secure_notes': "Secure notes of '{title}' revealed",
+    # 151.16: the TOTP seed as text, so the browser can carry it into a
+    # high-security entry; the same gate and audit as the QR code (totp_seed).
+    'totp_seed': "TOTP seed of '{title}' revealed",
 }
 # The vault.policy action each `?field=` is (151.4).
 REVEAL_ACTIONS = {
     'password': 'reveal_password',
     'license_key': 'reveal_license_key',
     'secure_notes': 'reveal_secure_notes',
+    'totp_seed': 'totp_seed',
 }
 
 
@@ -432,12 +440,16 @@ def password_reveal(request, pk):
         return JsonResponse({'error': 'This entry has no license key'}, status=404)
     if reveal_field == 'secure_notes' and not password.has_secure_notes:
         return JsonResponse({'error': 'This entry has no secure notes'}, status=404)
+    if reveal_field == 'totp_seed' and not password.otp_secret:
+        return JsonResponse({'error': 'This entry has no TOTP seed'}, status=404)
 
     def _read():
         if reveal_field == 'license_key':
             return password.get_license_key()  # envelope-v3 aware (151.6)
         if reveal_field == 'secure_notes':
             return password.get_secure_notes()
+        if reveal_field == 'totp_seed':
+            return password.get_otp_secret() or ''
         return password.get_password()
 
     # Audit row filed under the entry's customer (not the selected one,

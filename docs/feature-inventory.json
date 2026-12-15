@@ -24925,29 +24925,55 @@
    "title": "AI and integration boundary"
   },
   "151.16": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "static/vault/hp/hpcrypto.js",
+    "static/vault/hp/hpui.js",
+    "vault/hostproof.py",
+    "vault/views_hostproof.py",
+    "vault/models_hostproof.py",
+    "vault/migrations/0034_s4_host_proof.py",
+    "vault/policy.py",
+    "templates/vault/hostproof/entry.html",
+    "templates/vault/hostproof/keys.html",
+    "templates/vault/hostproof/new.html",
+    "vault/templatetags/vault_hostproof.py"
+   ],
+   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "No automated or manual real-browser run of the pages yet (only the crypto module under Node and the server side under Django tests); My Vault items, extension/mobile clients and user key-pair rotation not built; MySQL not run.",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_hostproof.py::EnrolTests",
+    "vault/tests_hostproof.py::ProtectTests",
+    "vault/tests_hostproof.py::ServerPathsRefusedTests",
+    "vault/tests_hostproof.py::PagesTests",
+    "vault/tests_hostproof.py::NodeCryptoTests"
+   ],
+   "testing": "automated",
    "title": "Host-proof vault core"
   },
   "151.17": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "vault/hostproof.py",
+    "vault/metadata_report.py",
+    "vault/management/commands/vault_crypto_report.py",
+    "vault/management/commands/vault_fix_plaintext_totp.py"
+   ],
+   "implementation_note": "High-security entries move chosen metadata (notes, username, URL) into the client ciphertext, stored blank in clear and so never searchable; counts-only metadata report; administrator-run encryption of legacy plaintext TOTP seeds.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Standard entries: notes not encrypted by default, no blind indexes for usernames / connection details, mobile notes search not removed, credential history not encrypted.",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_hostproof.py::MetadataReportTests",
+    "vault/tests_hostproof.py::ProtectTests"
+   ],
+   "testing": "automated",
    "title": "Sensitive metadata encryption and safe search"
   },
   "151.18": {
@@ -24980,16 +25006,27 @@
    "title": "Migration tooling"
   },
   "151.19": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "vault/hostproof.py",
+    "vault/views_hostproof.py",
+    "static/vault/hp/hpcrypto.js",
+    "static/vault/hp/hpui.js",
+    "templates/vault/hostproof/recovery.html",
+    "vault/models_hostproof.py"
+   ],
+   "implementation_note": "Sharing by ECIES-wrapping the item key in the browser to recipients who may see the entry (fingerprint checked); removal stops delivery at once, keeps the record, flags re-key and rotate-at-source; re-key replaces every wrap; optional install recovery key (private half downloaded once, never on the server), per-user opt-in, resets by a second administrator with a forced passphrase change, audited.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Fingerprint pins and key-change warnings, personal recovery kits, organisational M-of-N splitting and user key-pair rotation are not built; no real-browser run.",
+   "reviewed": "2026-12-15 v3.17.905",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_hostproof.py::SharingTests",
+    "vault/tests_hostproof.py::RecoveryTests",
+    "vault/tests_hostproof.py::NodeCryptoTests"
+   ],
+   "testing": "automated",
    "title": "Host-proof sharing, rotation and recovery"
   },
   "151.20": {

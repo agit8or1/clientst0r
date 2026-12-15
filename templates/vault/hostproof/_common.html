@@ -1,0 +1,31 @@
+{# Shared parts of the high-security pages: status line, identity confirmation, unlock form. #}
+<div id="hp-status" class="alert alert-info mt-3 d-none" role="status" aria-live="polite"></div>
+<form id="hp-stepup" class="card card-body mb-3 d-none" autocomplete="off">
+    <p class="small mb-2">Confirm your sign-in to continue (this is your account password, not your vault passphrase).</p>
+    <div class="row g-2">
+        <div class="col-sm-6">
+            <label class="form-label small mb-1" for="hp-stepup-password">Account password</label>
+            <input type="password" class="form-control form-control-sm" id="hp-stepup-password" autocomplete="current-password">
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label small mb-1" for="hp-stepup-otp">Authenticator code (if enrolled)</label>
+            <input type="text" class="form-control form-control-sm" id="hp-stepup-otp" inputmode="numeric" autocomplete="one-time-code">
+        </div>
+    </div>
+    <div class="mt-2"><button type="submit" class="btn btn-sm btn-primary">Confirm</button></div>
+</form>
+<div id="hp-unlock" class="card mb-3 d-none">
+    <div class="card-body">
+        <form id="hp-unlock-form" class="row g-2 align-items-end" autocomplete="off">
+            <div class="col-sm-8">
+                <label class="form-label small mb-1" for="hp-passphrase">Vault passphrase</label>
+                <input type="password" class="form-control" id="hp-passphrase" autocomplete="off" required>
+                <small class="text-muted">Never sent to the server. The page locks itself after 5 minutes without activity.</small>
+            </div>
+            <div class="col-sm-4"><button type="submit" class="btn btn-primary w-100"><i class="fas fa-lock-open"></i> Unlock</button></div>
+        </form>
+    </div>
+</div>
+<div id="hp-not-enrolled" class="alert alert-warning d-none" role="status">
+    You have no high-security vault key yet. <a href="{% url 'vault:hp_keys' %}">Create one</a> first.
+</div>

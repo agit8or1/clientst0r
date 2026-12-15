@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load vault_hostproof %}
+{% block title %}High-security vault recovery - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div id="hp-app" data-page="recovery" data-state-url="{% url 'vault:hostproof_state' %}"
+     data-confirm-url="{% url 'vault:confirm_identity' %}" data-next-version="{{ next_version }}"
+     data-reckey-url="{% url 'vault:hp_recovery_key_create' %}" data-retire-url="{% url 'vault:hp_recovery_key_retire' %}"
+     data-recover-url="{% url 'vault:hp_recovery_user' 0 %}">
+{% csrf_token %}
+<div class="ui-page-head mb-3">
+    <h1 class="ui-page-title h3 mb-0"><i class="fas fa-life-ring"></i> High-security vault recovery</h1>
+    <p class="ui-page-sub text-muted mb-0">Optional. Off until you create a recovery key; each user then decides whether to opt in.</p>
+</div>
+<div class="alert alert-secondary small" role="note">
+    The recovery key pair is generated in this browser. Its private half is downloaded once as a file protected by a passphrase you choose, and is <strong>never sent to this server</strong>; only the public half is stored here.
+    Whoever holds that file and its passphrase can restore access for users who opted in, and could therefore also open their high-security entries: keep the file and the passphrase offline and apart.
+    Without a recovery key (or for users who did not opt in), a forgotten passphrase means their high-security entries are lost unless someone else holds a key to them.
+</div>
+{% include "vault/hostproof/_common.html" %}
+
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Recovery key</span></div>
+    <div class="card-body">
+        {% if recovery_key %}
+        <p class="small">Active: v{{ recovery_key.version }}{% if recovery_key.label %} ({{ recovery_key.label }}){% endif %}, created {{ recovery_key.created_at|date:"Y-m-d H:i" }}, fingerprint <code>{{ recovery_key.fingerprint }}</code>.</p>
+        <button type="button" id="hp-reckey-retire" class="btn btn-sm btn-outline-danger mb-3">Retire it</button>
+        {% else %}
+        <p class="small">No recovery key is active.</p>
+        {% endif %}
+        <form id="hp-reckey-form" autocomplete="off">
+            <p class="small fw-semibold mb-1">{% if recovery_key %}Replace it with a new key (v{{ next_version }}){% else %}Create a recovery key (v{{ next_version }}){% endif %}</p>
+            <div class="row g-2">
+                <div class="col-md-4"><label class="form-label small mb-1" for="hp-recfile-pass">File passphrase</label>
+                    <input type="password" class="form-control" id="hp-recfile-pass" data-hp-secret autocomplete="new-password" minlength="14" required></div>
+                <div class="col-md-4"><label class="form-label small mb-1" for="hp-recfile-pass2">Repeat it</label>
+                    <input type="password" class="form-control" id="hp-recfile-pass2" data-hp-secret autocomplete="new-password" minlength="14" required></div>
+                <div class="col-md-4"><label class="form-label small mb-1" for="hp-rec-label">Label (where it is kept)</label>
+                    <input type="text" class="form-control" id="hp-rec-label" maxlength="120"></div>
+            </div>
+            <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="hp-rec-stored">
+                <label class="form-check-label small" for="hp-rec-stored">I will store the downloaded file offline (printed or on removable media) and its passphrase separately. It cannot be downloaded again.</label></div>
+            <button type="submit" class="btn btn-sm btn-primary mt-2">Generate and download</button>
+        </form>
+        <div id="hp-download-box" class="small mt-2 d-none">Fingerprint <code id="hp-rec-fp"></code> &middot; <a id="hp-download" href="#">Download again</a> (only until you leave this page)</div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Reset a user's vault key</span></div>
+    <div class="card-body">
+        <p class="small">For a user who forgot their vault passphrase and opted in to recovery. You cannot reset your own key (another administrator has to). The user is shown the reset on their key page and must choose a new passphrase at the next unlock.</p>
+        <div class="row g-2 mb-3">
+            <div class="col-md-6"><label class="form-label small mb-1" for="hp-recfile">Recovery key file</label>
+                <input type="file" class="form-control form-control-sm" id="hp-recfile" accept="application/json,.json"></div>
+            <div class="col-md-6"><label class="form-label small mb-1" for="hp-recfile-open-pass">File passphrase</label>
+                <input type="password" class="form-control form-control-sm" id="hp-recfile-open-pass" data-hp-secret autocomplete="off"></div>
+        </div>
+        <div id="hp-onetime-box" class="alert alert-warning d-none" role="alert">One-time passphrase (shown once; give it to the user in person): <code id="hp-onetime" data-hp-secret></code></div>
+        <div class="ui-table-wrap">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th scope="col">User</th><th scope="col">Key</th><th scope="col">Recovery</th><th scope="col"></th></tr></thead>
+            <tbody>
+            {% for kp in keypairs %}
+            <tr>
+                <td>{{ kp.user.get_full_name|default:kp.user.username }}</td>
+                <td class="small">v{{ kp.version }} <code>{{ kp.fingerprint|slice:":16" }}…</code>{% if kp.must_change_passphrase %} <span class="ui-badge ui-badge--warn">reset pending</span>{% endif %}</td>
+                <td>{% if kp.recovery_wrapped_private_key %}<span class="ui-badge ui-badge--done">opted in (v{{ kp.recovery_key.version }})</span>{% else %}<span class="ui-badge ui-badge--neutral">not opted in</span>{% endif %}</td>
+                <td class="text-end">{% if kp.recovery_wrapped_private_key and kp.user_id != request.user.pk %}<button type="button" class="btn btn-sm btn-outline-warning" data-hp-recover="{{ kp.user_id }}">Reset key</button>{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-muted small">Nobody has a high-security vault key yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% hp_script "vault/hp/hpcrypto.js" %}
+{% hp_script "vault/hp/hpui.js" %}
+{% endblock %}

@@ -94,6 +94,10 @@ class DecisionMatrixTests(_PolicyBase):
                 for perm, user in users.items():
                     with self.subTest(channel=channel, action=action, holds=perm):
                         d = self.decide(user, action, self.entry, channel=channel)
+                        if action in policy.HOST_PROOF_ACTIONS and channel != 'web' and perm == needed:
+                            # 151.16: ciphertext and wrapped keys are for the web app only.
+                            self.assertEqual((d.allowed, d.code), (False, policy.CODE_CHANNEL_NOT_ALLOWED))
+                            continue
                         self.assertEqual(d.allowed, perm == needed, (d.code, d.reason))
                         if not d.allowed:
                             self.assertEqual(d.status, 403)
