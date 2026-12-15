@@ -1726,7 +1726,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.905",
+      "last_activity_version": "3.17.906",
       "number": "151",
       "title": "Vault security hardening and host-proof encryption",
       "workstream": "F"

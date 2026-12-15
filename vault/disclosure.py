@@ -184,12 +184,42 @@ def _needs_single_use(access, decision):
                 and (policy.single_use_authorization or policy.fresh_auth_seconds == 0))
 
 
+STEP_UP_CLAIM_KEEP_SECONDS = 86400
+
+
+def _claim_stamp_row(user, single_use_id) -> bool:
+    """Spend `single_use_id` in the database: one unique INSERT, so of N
+    concurrent disclosures of one session exactly one succeeds (the session
+    copy alone is read by every concurrent request before any of them saves
+    it). Runs in a savepoint of the caller's (disclosure) transaction and
+    rolls back with it. Audit 2026-12-15, item 5."""
+    import hashlib
+    from datetime import timedelta
+    from django.db import IntegrityError
+    from django.utils import timezone
+    from .models_security import VaultStepUpClaim
+    digest = hashlib.sha256(b'cs0r-stepup|' + single_use_id.encode()).hexdigest()
+    try:
+        with transaction.atomic():
+            VaultStepUpClaim.objects.create(stamp_hash=digest, user_id=getattr(user, 'pk', None) or 0)
+    except IntegrityError:
+        return False
+    # A stamp is valid for minutes; spent ids older than a day can go.
+    VaultStepUpClaim.objects.filter(
+        user_id=getattr(user, 'pk', None) or 0,
+        claimed_at__lt=timezone.now() - timedelta(seconds=STEP_UP_CLAIM_KEEP_SECONDS)).delete()
+    return True
+
+
 def _claim_single_use_stamp(request):
     from tech_access.protected import claim_single_use, fresh_auth_detail
     try:
-        return claim_single_use(request, fresh_auth_detail(request).get('single_use_id'))
+        single_use_id = fresh_auth_detail(request).get('single_use_id')
+        if not single_use_id or not claim_single_use(request, single_use_id):
+            return False
     except Exception:  # noqa: BLE001 - no session, no stamp: refuse
         return False
+    return _claim_stamp_row(request.user, single_use_id)
 
 
 _FIELD_ACTIONS = {

@@ -377,6 +377,29 @@ class VaultCustomerTouch(models.Model):
         return f'user {self.actor_id} customer {self.organization_id}@{self.bucket}'
 
 
+class VaultStepUpClaim(models.Model):
+    """A spent single-use step-up stamp (security audit 2026-12-15, item 5).
+
+    Under an "each disclosure" policy a disclosure claims the step-up's
+    single-use id. The id lives in the session, and two concurrent requests
+    of one session both read it before either saves the session, so the
+    session alone cannot make the claim single-use. The claim is therefore an
+    INSERT on a unique key (SHA-256 of the id): of N concurrent disclosures
+    exactly one inserts the row; the others get an IntegrityError and are
+    refused. The row rolls back with the disclosure's transaction (a refused
+    or failed disclosure does not burn the stamp). Holds no secret: the id is
+    a random nonce, stored hashed."""
+    stamp_hash = models.CharField(max_length=64, unique=True)
+    user_id = models.BigIntegerField()
+    claimed_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        db_table = 'vault_stepup_claim'
+
+    def __str__(self):
+        return f'step-up claim by user {self.user_id} at {self.claimed_at:%Y-%m-%d %H:%M:%S}'
+
+
 class VaultSecuritySettings(models.Model):
     """Install-wide vault security settings (one row, pk=1). Every field
     defaults to the existing behaviour (nothing enforced, nothing sent)."""

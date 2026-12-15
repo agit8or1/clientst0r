@@ -1247,7 +1247,7 @@ class WebExtensionAuthToken(models.Model):
 from .models_security import (  # noqa: E402,F401
     VaultAccessCounter, VaultCustomerTouch, VaultIncidentNote, VaultLockdown, VaultLockdownTarget,
     VaultPolicyGeneration, VaultSecurityIncident, VaultSecuritySettings, VaultSessionGeneration,
-    VaultSuspension,
+    VaultStepUpClaim, VaultSuspension,
 )
 # Root key store (roadmap 151.3): key references, recovery verifications, crypto state.
 from .models_keystore import VaultCryptoState, VaultRecoveryVerification, VaultRootKeyRef  # noqa: E402,F401
