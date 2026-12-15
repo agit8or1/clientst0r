@@ -292,6 +292,13 @@ def _check_vault_key_rotation(u, ctx):
     return can_view_vault_security(u, None)
 
 
+def _check_vault_security_dashboard(u, ctx):
+    """vault.views_dashboard.security_dashboard: vault_security_view (or _admin)
+    install-wide, or MSP staff holding it at some customers (151.20)."""
+    from vault.security_summary import viewer_scope
+    return viewer_scope(u) is not None
+
+
 def _check_vault_incidents(u, ctx):
     """vault.views_incidents.incident_list: vault_security_view (or _admin)
     install-wide or at any customer (151.13)."""
@@ -955,6 +962,9 @@ SECTIONS = (
             also=('vault:security_incident_detail', 'vault:security_detection')),
         Tab(_('Emergency Lockdown'), 'vault:lockdown_overview', 'fa-lock',
             gate=_view_check(_check_vault_lockdown), also=('vault:lockdown_detail',)),
+        # 151.20 / 151.22: the summary page; the setup guide opens from it (tab budget).
+        Tab(_('Vault Security'), 'vault:security_dashboard', 'fa-shield-halved',
+            gate=_view_check(_check_vault_security_dashboard), also=('vault:security_setup',)),
     ), configure=(
         Tab(_('Vault Access Review'), 'vault:access_review', 'fa-user-check',
             gate=_view_check(_check_vault_access_review)),

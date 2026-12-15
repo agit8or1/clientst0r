@@ -301,6 +301,8 @@ all, because their address is the link itself. Views of a secret link are in its
 
 ## Related guides
 
+- [Vault security](VAULT_SECURITY.md): the Vault Security dashboard, the setup guide, classifications, detection,
+  emergency lockdown, hardware keys and the recovery-kit and key-rotation runbooks (administrators).
 - [How Clientst0r protects client data](CLIENT_DATA_PROTECTION.md): reveal checks, encryption and the browser
   extension's offline cache.
 - [Roles and access](ROLES_AND_ACCESS.md): building roles with the vault flags.

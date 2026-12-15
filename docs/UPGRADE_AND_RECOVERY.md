@@ -374,6 +374,10 @@ on a network filesystem (NFS, SMB), where WAL does not work, set
 **The keys are in the backup on purpose.** Vault entries, secure notes, TOTP
 secrets and integration credentials are encrypted with `APP_MASTER_KEY`. A
 database restored without that key is unreadable.
+The one exception is the optional vault root key file
+(`/etc/clientst0r/vault/root.key`): snapshots skip it, and you restore it from
+its offline recovery kit. See the
+[vault security guide](VAULT_SECURITY.md#runbook-recovery-kit).
 
 **Verification** checks each of these:
 
