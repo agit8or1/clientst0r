@@ -295,6 +295,38 @@ and the site sheet for an onsite visit.
 Guide: **[docs/CUSTOMER_360.md](docs/CUSTOMER_360.md)** · Video:
 [Customer 360 tour](https://github.com/agit8or1/clientst0r/releases/download/v3.17.889/clientst0r-demo-customer-360.mp4) (MP4).
 
+## Threat & Exposure: customer risk you can explain
+
+Threat & Exposure turns what Clientst0r already knows about a customer into a **0-100 risk score that shows its
+working**. A deterministic, versioned scoring engine weighs controls across identity, email, endpoints, backup,
+external exposure and more; every number has a "Why this score?" that names the safeguards, findings and critical
+conditions behind it. Unknown is never treated as secure, stale integration data is never shown as healthy, and
+accepting a risk is a recorded business decision that never hides the technical score.
+
+[![The Threat & Exposure MSP dashboard: customers by risk band, the riskiest customers, critical conditions, freshness of the evidence and recent changes. All data is synthetic.](docs/images/guides/guide-tea-dashboard.png)](docs/THREAT_EXPOSURE.md)
+
+<details>
+<summary><b>Everything in Threat & Exposure</b></summary>
+
+- An assessment wizard and industry templates as starting points (never compliance claims), with pre-fill from RMM,
+  device management, monitoring, backup and documentation records and provenance on every answer.
+- External exposure inventory with per-service scores, safeguards and the host protection ladder of the servers
+  behind each service.
+- Findings with deduplication, tickets, projects and quotes; risk acceptance with expiry, a second approver and
+  optional customer acknowledgement in the portal.
+- Snapshots and history, threat scenarios and a what-if remediation planner that re-runs the engine, orders work by
+  risk reduction per hour and respects dependencies between remediations.
+- Threat intelligence from free sources (CISA KEV, NVD, EPSS, CSAF vendor advisories, OSV and more, all optional)
+  correlated with each customer's own inventory, including SSVC decision points and CWE weaknesses.
+- Customer-facing and technical reports, an MSP-wide dashboard and a portal summary behind its own switch.
+- Optional AI drafting and score adjustment (**OPTIONAL AI**, off unless AI is enabled), bounded and always shown
+  next to the engine score.
+
+</details>
+
+Guide: **[docs/THREAT_EXPOSURE.md](docs/THREAT_EXPOSURE.md)**. The module is off by default; turn it on in
+Settings when you are ready.
+
 ## Physical infrastructure: from the rack to the workstation
 
 Clientst0r draws each customer's physical network from a **hardware catalog with real device artwork**: front and
@@ -691,8 +723,8 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.7%** | 1123 complete, 29 substantial, 10 partial, 2 early, 13 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.3%** | 1157 of 1177 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **98.0%** | 1128 complete, 25 substantial, 12 partial, 2 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.5%** | 1159 of 1177 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **78.3%** | 922 of 1177 features implemented, tested and without a known gap |
 
 1177 current features counted; 147 future and 3 withdrawn features are excluded (1327 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
@@ -704,8 +736,8 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 380 | 93.0% | 95.8% | 65.5% |
-| Integrations | 118 | 93.2% | 96.6% | 58.5% |
+| Security | 380 | 93.8% | 96.3% | 65.5% |
+| Integrations | 118 | 94.9% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 103 | 99.8% | 99.0% | 77.7% |
 

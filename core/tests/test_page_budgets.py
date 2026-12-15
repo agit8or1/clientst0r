@@ -1323,7 +1323,7 @@ class ThreatCatalogBudgetTests(PageBudgetBase):
 # module and "Threat intelligence" on, stored rows only (no outbound call).
 # The count is fixed whatever the number of sources, runs or declarations.
 THREAT_TI_SOURCES_BUDGETS = {
-    'threat_exposure:ti_sources': (16, 19),
+    'threat_exposure:ti_sources': (17, 20),   # +1: vendor prioritisation reads the inventory vendors once (119.7)
     'threat_exposure:ti_source': (16, 19),
     'threat_exposure:ti_capabilities': (26, 29),
 }

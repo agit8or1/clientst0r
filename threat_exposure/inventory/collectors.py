@@ -16,6 +16,12 @@ shown as current).
 | `mdm` | device management devices (mapped customer only) | operating system, hardware, apps |
 | `network_controllers` | UniFi / Omada / Grandstream devices imported as assets | hardware model, firmware |
 | `netconfig` | network configuration backup targets | network operating system / firmware version |
+| `endpoint_protection` | 118.8 endpoint protection states (RMM, MDM, asset and alert records) | security product per endpoint |
+| `backup_systems` | backup monitoring protected systems confirmed to an asset | backup product protecting the asset |
+
+RMM devices that are network appliances (the RMM's network device class, or a
+known firewall / network vendor such as SonicWall or Fortinet) give a firmware
+fact, not an operating system (119.25).
 
 `stamps(now)` returns {customer id: stamp} with one or two aggregate queries
 for every customer at once; the runner skips a customer whose stamp did not
@@ -255,6 +261,47 @@ def _software_items(base, rows):
     return out
 
 
+# 119.25: network appliances reported by an RMM (NinjaOne NETWORK_DEVICE, a Datto RMM device made by SonicWall
+# ...): normalized vendor -> (vendor, firmware product). The version is the RMM's OS / firmware string with the
+# product name stripped; an empty value stays "version unknown".
+NETWORK_VENDORS = {
+    'sonicwall': ('SonicWall', 'SonicOS'), 'fortinet': ('Fortinet', 'FortiOS'),
+    'palo alto networks': ('Palo Alto Networks', 'PAN-OS'), 'watchguard': ('WatchGuard', 'Fireware'),
+    'cisco meraki': ('Cisco Meraki', 'Meraki firmware'), 'meraki': ('Cisco Meraki', 'Meraki firmware'),
+    'cisco': ('Cisco', 'Cisco IOS'), 'mikrotik': ('MikroTik', 'RouterOS'), 'netgate': ('Netgate', 'pfSense'),
+    'sophos': ('Sophos', 'Sophos Firewall OS'), 'juniper networks': ('Juniper', 'Junos'), 'juniper': ('Juniper', 'Junos'),
+    'ubiquiti': ('Ubiquiti', 'UniFi OS'), 'tp link': ('TP-Link', 'Omada firmware'), 'draytek': ('DrayTek', 'DrayOS'),
+}
+FIRMWARE_PREFIXES = ('sonicos', 'fortios', 'pan-os', 'panos', 'fireware', 'routeros', 'junos', 'ios-xe', 'ios',
+                     'pfsense', 'sfos')
+
+
+def network_firmware(device_type, manufacturer, model, os_version):
+    """(vendor, product, version) when an RMM device is a network appliance, else None."""
+    import re as _re
+    key = _re.sub(r'\s+', ' ', _re.sub(r'[^a-z0-9 ]+', ' ', (manufacturer or '').lower())).strip()
+    key = _re.sub(r'\b(inc|corp|corporation|ltd|llc|co|technologies|systems)\b', '', key).strip()
+    vendor = NETWORK_VENDORS.get(key)
+    text = (os_version or '').strip()
+    low = text.lower()
+    if vendor is None:
+        for prefix, (v, prod) in {'sonicos': ('SonicWall', 'SonicOS'), 'fortios': ('Fortinet', 'FortiOS'),
+                                  'pan-os': ('Palo Alto Networks', 'PAN-OS'), 'routeros': ('MikroTik', 'RouterOS'),
+                                  'fireware': ('WatchGuard', 'Fireware')}.items():
+            if low.startswith(prefix):
+                vendor = (v, prod)
+                break
+    if vendor is None and device_type != 'network':
+        return None
+    v, prod = vendor or (manufacturer or '', ' '.join(x for x in (manufacturer, model) if x) or 'Network device')
+    version = text
+    for prefix in FIRMWARE_PREFIXES + ((prod.lower(),) if prod else ()):
+        if version.lower().startswith(prefix):
+            version = version[len(prefix):].strip(' :-v')
+            break
+    return v, prod, version[:120]
+
+
 def _fresh_until(last_sync, observed, days):
     ref = min(x for x in (last_sync, observed) if x) if (last_sync or observed) else None
     return ref + timedelta(days=days) if ref else None
@@ -294,7 +341,7 @@ class RMMWriter(Writer):
         devices = list(RMMDevice.objects.filter(organization=org, ownership_status='resolved').order_by('pk').values(
             'pk', 'connection_id', 'device_name', 'manufacturer', 'model', 'serial_number', 'os_type', 'os_version',
             'mac_address', 'last_synced_at', 'last_seen', 'linked_asset_id', 'linked_asset__organization_id',
-            'external_id'))
+            'external_id', 'device_type'))
         conns = {c.pk: c for c in RMMConnection.objects.filter(pk__in={d['connection_id'] for d in devices})}
         state = {}
         for pk, c in conns.items():
@@ -331,7 +378,12 @@ class RMMWriter(Writer):
                         evidence_reference=_path('integrations:rmm_device_detail', d['pk']),
                         source_content_type_id=ct, source_object_id=conn.pk,
                         source_label=f'{conn.get_provider_type_display()} · {conn.name}')
-            if d['os_version'] or d['os_type']:
+            net = network_firmware(d['device_type'], d['manufacturer'], d['model'], d['os_version'])
+            if net is not None:
+                vendor, product, version = net
+                out.items.append(Item(kind='firmware', fingerprint='firmware', vendor=vendor, product=product,
+                                      version=version, **base))
+            elif d['os_version'] or d['os_type']:
                 out.items.append(Item(kind='os', fingerprint='os',
                                       product=d['os_version'] or os_labels.get(d['os_type'], d['os_type']),
                                       **base))
@@ -553,8 +605,142 @@ class NetconfigWriter(Writer):
         return out
 
 
+# --- 119.24: protection already captured by existing integrations -------------------------------------------
+
+class EndpointProtectionWriter(Writer):
+    """Security products per endpoint from the 118.8 protection states
+    (themselves read from RMM, device management, asset and security alert
+    records). A state whose source is disconnected is held: its earlier
+    observation is kept and reads stale, never current."""
+    key, label = 'endpoint_protection', 'Endpoint protection states (RMM, MDM, assets)'
+    fresh_days = 7
+
+    def stamps(self, now):
+        from ..models import EndpointProtectionState
+        return _group_stamps(EndpointProtectionState.objects.order_by().values('organization').annotate(
+            n=Count('pk'), at=Max('updated_at'), seen=Max('observed_at')))
+
+    def collect(self, org, ctx):
+        from ..models import EndpointProtectionState
+        out = Collected()
+        now = ctx['now']
+        ct = ctx['ct']('threat_exposure', 'EndpointProtectionState')
+        rows = list(EndpointProtectionState.objects.filter(organization=org).order_by('pk').values(
+            'pk', 'asset_id', 'asset__organization_id', 'rmm_device_id', 'endpoint_key', 'endpoint_name', 'product',
+            'product_kind', 'observed_at', 'updated_at', 'source_connected', 'provenance'))
+        held = 0
+        for r in rows:
+            if r['source_connected'] is False:
+                out.hold.add((ct, r['pk']))
+                held += 1
+                continue
+            asset_id = r['asset_id'] if r['asset__organization_id'] == org.pk else None
+            observed = r['observed_at'] or r['updated_at']
+            synced = r['provenance'] == 'integration_observed'
+            ident = (('asset', f'asset:{asset_id}') if asset_id else
+                     ('rmm', f'rmm-device:{r["rmm_device_id"]}') if r['rmm_device_id'] else None)
+            out.items.append(Item(
+                organization_id=org.pk, source_record_id=f'protection:{r["endpoint_key"]}', kind='protection',
+                fingerprint=fingerprint(r['product'], r['product_kind']), product=r['product'],
+                asset_id=asset_id, identity_key=ident,
+                rmm_device_id=str(r['rmm_device_id'] or ''), subject_label=r['endpoint_name'] or r['endpoint_key'],
+                source='integration' if synced else 'clientst0r_record', observed_at=observed,
+                last_sync_at=observed,
+                fresh_until=(observed + timedelta(days=self.fresh_days if synced else ctx['doc_days']))
+                if observed else None,
+                confidence=75 if synced else 60, source_content_type_id=ct, source_object_id=r['pk'],
+                source_label='Endpoint protection state'))
+        latest = max((r['observed_at'] for r in rows if r['observed_at']), default=None)
+        out.health.append({'name': 'Endpoint protection states', 'at': _iso(latest),
+                           'connected': held < len(rows) or not rows, 'stale': bool(held),
+                           'note': f'{held} state(s) from a disconnected source kept as stale' if held else ''})
+        return out
+
+
+BACKUP_PRODUCTS = {'pbs': ('Proxmox', 'Proxmox Backup Server'), 'comet': ('Comet', 'Comet Backup'),
+                   'veeam': ('Veeam', 'Veeam Backup & Replication'), 'restic': ('restic', 'restic'),
+                   'borg': ('BorgBackup', 'BorgBackup'), 'kopia': ('Kopia', 'Kopia')}
+
+
+class BackupSystemsWriter(Writer):
+    """The backup product protecting each asset, from backup monitoring
+    systems a technician confirmed to an asset (a suggestion never counts).
+    The providers do not report agent versions, so the version stays unknown."""
+    key, label = 'backup_systems', 'Backup monitoring (protected systems)'
+    fresh_days = 7
+
+    @staticmethod
+    def _installed():
+        from django.apps import apps
+        return apps.is_installed('backup_monitoring')
+
+    def stamps(self, now):
+        if not self._installed():
+            return {}
+        from backup_monitoring.models import ProtectedSystem
+        out = {}
+        for row in (ProtectedSystem.objects.filter(match_state='confirmed', asset__isnull=False).order_by()
+                    .values('asset__organization', 'connection', 'connection__active', 'connection__last_poll_status',
+                            'connection__last_poll_at', 'connection__last_ingest_at').annotate(n=Count('pk'))):
+            org = row.pop('asset__organization')
+            if org is not None:
+                out.setdefault(org, []).append(tuple(str(row[k]) for k in sorted(row)))
+        return {k: tuple(sorted(v)) for k, v in out.items()}
+
+    @staticmethod
+    def state(conn, now, fresh_days):
+        last = max((x for x in (conn.last_poll_at, conn.last_ingest_at) if x), default=None)
+        failed = (not conn.active) or (conn.last_poll_status or '').lower() == 'error'
+        stale = failed or last is None or last < now - timedelta(days=fresh_days)
+        note = ('connection disabled' if not conn.active else 'last poll failed' if failed
+                else 'never reported' if last is None else
+                f'no report for more than {fresh_days} days' if stale else '')
+        return (not failed), stale, last, note
+
+    def collect(self, org, ctx):
+        out = Collected()
+        if not self._installed():
+            return out
+        from backup_monitoring.models import ProtectedSystem
+        now = ctx['now']
+        ct = ctx['ct']('backup_monitoring', 'BackupConnection')
+        systems = list(ProtectedSystem.objects.filter(match_state='confirmed', asset__organization=org)
+                       .select_related('connection', 'asset').order_by('pk'))
+        conns = {}
+        for s_ in systems:
+            c = s_.connection
+            if c.pk in conns:
+                continue
+            connected, stale, last, note = self.state(c, now, self.fresh_days)
+            conns[c.pk] = (connected, last)
+            if not connected:
+                out.hold.add((ct, c.pk))
+            out.health.append({'name': f'{c.get_provider_display()} · {c.name}', 'at': _iso(last),
+                               'connected': connected, 'stale': stale, 'note': note})
+        for s_ in systems:
+            c = s_.connection
+            # Never across customers: the system's own mapping, else the connection's pinned customer.
+            owner = s_.customer_id or c.customer_id or c.organization_id
+            if owner not in (None, org.pk):
+                continue
+            connected, last = conns[c.pk]
+            if not connected:
+                continue
+            vendor, product = BACKUP_PRODUCTS.get(c.provider, ('', c.get_provider_display()))
+            out.items.append(Item(
+                organization_id=org.pk, source_record_id=f'backup-system:{s_.pk}', kind='protection',
+                fingerprint=fingerprint('backup', c.provider), vendor=vendor, product=product, edition='Backup',
+                asset_id=s_.asset_id, identity_key=('asset', f'asset:{s_.asset_id}'), subject_label=s_.asset.name,
+                source='integration', observed_at=last, last_sync_at=last,
+                fresh_until=(last + timedelta(days=self.fresh_days)) if last else None, confidence=80,
+                evidence_reference=_path('assets:asset_detail', s_.asset_id), source_content_type_id=ct,
+                source_object_id=c.pk, source_label=f'{c.get_provider_display()} · {c.name}'))
+        return out
+
+
 WRITERS = (AssetsWriter(), ExternalServicesWriter(), BusinessAppsWriter(), CloudServicesWriter(), RMMWriter(),
-           MDMWriter(), NetworkControllersWriter(), NetconfigWriter())
+           MDMWriter(), NetworkControllersWriter(), NetconfigWriter(), EndpointProtectionWriter(),
+           BackupSystemsWriter())
 BY_KEY = {w.key: w for w in WRITERS}
 IDENTITY_WRITERS = tuple(w.key for w in WRITERS if w.identity)
 

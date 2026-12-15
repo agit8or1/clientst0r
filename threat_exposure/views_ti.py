@@ -410,6 +410,10 @@ def threat_detail(request, pk):
     elif tab == 'sources':
         ctx['advisories'] = list(t.advisories.select_related('intel_source').order_by('pk'))
         ctx['linked'] = list(t.linked_advisories.select_related('intel_source').exclude(threat=t).order_by('pk')[:50])
+    # 119.6: NVD's terms ask for its notice wherever its data is shown.
+    if any(str(src).startswith('nvd') for src in ((t.provenance or {}).get('sources') or ())):
+        from .sources.builtin import NVD_NOTICE
+        ctx['nvd_notice'] = NVD_NOTICE
     return render(request, 'threat_exposure/ti/threat.html', ctx)
 
 

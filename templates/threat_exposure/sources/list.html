@@ -26,6 +26,7 @@
     <tbody>{% for r in rows %}<tr>
       <th scope="row" class="fw-normal">{% if r.source %}<a href="{% url 'threat_exposure:ti_source' r.source.pk %}">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}
         {% if r.recommended %}<span class="ui-badge ui-badge--info">Recommended</span>{% endif %}
+        {% if r.inventory_vendor %}<span class="ui-badge ui-badge--info" title="Runs ahead of other sources of the same priority">{{ r.inventory_vendor.0 }} in customer inventories ({{ r.inventory_vendor.1 }}){% if not r.source or not r.source.enabled %}: enable recommended{% endif %}</span>{% endif %}
         {% if r.source and not r.source.is_builtin %}<span class="ui-badge ui-badge--neutral">Custom</span>{% endif %}</th>
       <td>{{ r.kind_label }}</td>
       <td>{{ r.supplies|join:", "|default:"—" }}</td>

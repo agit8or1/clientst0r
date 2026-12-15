@@ -173,6 +173,10 @@ def refresh_area(request, org_id, area):
         text += f' {summary["candidates"]} new finding candidate(s), {summary["cleared"]} cleared.'
     if summary.get('secure_scores'):
         text += f' Secure Score stored for {summary["secure_scores"]} tenant(s).'
+    if summary.get('services'):
+        text += f' Host protection carried onto {summary["services"]} external service(s).'
+        from . import recalc
+        recalc.request(org, 'host protection carried onto services', request.user)
     messages.success(request, text)
     return redirect('threat_exposure:area', org_id=org.pk, area=area.slug)
 

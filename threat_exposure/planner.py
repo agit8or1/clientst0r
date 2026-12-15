@@ -5,6 +5,7 @@
     project(org, ids) -> projection dict             the pure engine on the stored inputs, changes applied
     save_plan(user, org, name, ids, notes='') -> RemediationPlan (projected; audited)
     convert(plan, kind, user) -> (linked, skipped)   tickets / projects / quotes through remediation.py
+    set_dependency(user, plan, item, prereq, add=True) dependencies between a plan's remediations (audited)
     latest_plan(org) -> RemediationPlan | None
 
 The projection re-runs the deterministic engine (threat_exposure.scoring.planner) on the inputs stored with the
@@ -162,15 +163,17 @@ def recommended_ids(cands):
     return [c['id'] for c in cands if c['recommended']]
 
 
-def _plan_items(rows):
+def _plan_items(rows, deps=None):
     from .scoring.planner import PlanItem
+    deps = deps or {}
     items = []
     for r in rows:
         kind = r['kind'] if r['kind'] in ('control', 'finding') else 'tracked'
         scope = '*' if r['kind'] == 'control' and (r['scope_id'] == '*') else r['scope_id']
         items.append(PlanItem(item_id=r['id'], kind=kind, ref=r['ref'] or '', scope_id=scope, label=r['label'],
                               labor_hours=r.get('labor_hours'), one_time_cost=r.get('one_time_cost'),
-                              monthly_cost=r.get('monthly_cost')))
+                              monthly_cost=r.get('monthly_cost'),
+                              depends_on=tuple(deps.get(r['id']) or r.get('depends_on') or ())))
     return items
 
 
@@ -277,6 +280,89 @@ def convert(plan, kind, user, *, request=None):
                  f'finding(s), {len(skipped)} skipped', event='threat_plan_converted', request=request,
                  extra={'kind': kind, 'created': sum(1 for r in linked if r['created']), 'linked': len(linked)})
     return linked, skipped
+
+
+# --- dependencies between remediations ----------------------------------------------------------------------
+
+class DependencyError(ValueError):
+    pass
+
+
+def plan_dependencies(plan):
+    """{item id: [item ids it waits for]} of a saved plan."""
+    return {it['id']: list(it.get('depends_on') or []) for it in plan.items if it.get('depends_on')}
+
+
+def _reproject(plan):
+    """Re-run the projection of a saved plan on the inputs it was made from
+    (its based_on result), so the order and the per-step risk follow the
+    dependencies. When those inputs are gone, only the order is recomputed."""
+    from .models import ScoreEngineData
+    from .scoring.planner import dependency_order, plan as run_plan
+    deps = plan_dependencies(plan)
+    data = (ScoreEngineData.objects.filter(organization_id=plan.organization_id, result_id=plan.based_on_id).first()
+            if plan.based_on_id else None)
+    if data is not None:
+        projection = run_plan(data.engine_inputs(), _plan_items(plan.items, deps), data.engine_model())
+        projection['based_on'] = plan.based_on_id
+        projection['tracked'] = [it['id'] for it in plan.items if it.get('kind') not in ('control', 'finding')]
+        return projection
+    projection = dict(plan.projection or {})
+    ids = {it['id'] for it in plan.items}
+    order, cyclic = dependency_order(projection.get('order') or [], deps)
+    rows = []
+    for r in projection.get('items') or []:
+        ds = deps.get(r['id']) or []
+        rows.append(dict(r, depends_on=[d for d in ds if d in ids], missing_prerequisites=[d for d in ds
+                                                                                      if d not in ids],
+                         in_cycle=r['id'] in cyclic))
+    projection.update(items=rows, order=order, dependencies=deps, dependency_cycles=cyclic, steps=[])
+    return projection
+
+
+def set_dependency(user, plan, item_id, prereq_id, *, add=True, request=None):
+    """Record (or remove) that `item_id` waits for `prereq_id` in a saved
+    plan. Both must be items of the plan; a dependency that would close a
+    cycle is refused. The projection is re-run so the order respects it."""
+    if not access.has_perm(user, plan.organization_id, SAVE_PERM):
+        raise PermissionDenied(f'This needs the {SAVE_PERM} permission for this customer.')
+    from .models import RemediationPlan
+    from .scoring.planner import dependency_order
+    with transaction.atomic():
+        locked = RemediationPlan.objects.select_for_update().get(pk=plan.pk)
+        labels = {it['id']: it.get('label') or it['id'] for it in locked.items}
+        if item_id not in labels or prereq_id not in labels:
+            raise DependencyError('Both remediations must be part of this plan.')
+        if item_id == prereq_id:
+            raise DependencyError('A remediation cannot wait for itself.')
+        items = [dict(it) for it in locked.items]
+        for it in items:
+            if it['id'] != item_id:
+                continue
+            current = list(it.get('depends_on') or [])
+            if add and prereq_id not in current:
+                current.append(prereq_id)
+            elif not add and prereq_id in current:
+                current.remove(prereq_id)
+            else:
+                return False
+            it['depends_on'] = current
+        deps = {it['id']: it.get('depends_on') or [] for it in items}
+        if add:
+            _order, cyclic = dependency_order(list(labels), deps)
+            if cyclic:
+                raise DependencyError(f'"{labels[prereq_id]}" already waits for "{labels[item_id]}" '
+                                      '(directly or through others): that would be a cycle.')
+        locked.items = items
+        locked.projection = _reproject(locked)
+        locked.updated_by = user
+        locked.save(update_fields=['items', 'projection', 'updated_by', 'updated_at'])
+        plan.items, plan.projection = locked.items, locked.projection
+    verb = 'waits for' if add else 'no longer waits for'
+    audit.record(user, 'update', plan, f'Remediation plan "{plan.name}": "{labels[item_id]}" {verb} '
+                 f'"{labels[prereq_id]}"', event='threat_plan_dependency', request=request,
+                 extra={'item': item_id, 'prerequisite': prereq_id, 'added': add})
+    return True
 
 
 def latest_plan(org):

@@ -126,6 +126,13 @@ class Threat(models.Model):
     exploitation_status = models.CharField(max_length=12, choices=EXPLOITATION_STATUSES, default='unknown')
     exploitation_at = models.DateTimeField(null=True, blank=True)
     patch_available = models.BooleanField(null=True, blank=True, help_text='Empty = not known.')
+    # 119.6: SSVC decision points (CISA Vulnrichment) and CWE ids, merged from the sources.
+    ssvc_automatable = models.CharField(max_length=4, blank=True, choices=(('yes', 'Yes'), ('no', 'No')),
+                                        help_text='SSVC Automatable; empty = not stated by any source.')
+    ssvc_technical_impact = models.CharField(max_length=8, blank=True,
+                                             choices=(('partial', 'Partial'), ('total', 'Total')),
+                                             help_text='SSVC Technical Impact; empty = not stated by any source.')
+    cwe_ids = models.JSONField(default=list, blank=True, help_text='CWE ids, e.g. ["CWE-79"].')
     rejected = models.BooleanField(default=False)
     withdrawn = models.BooleanField(default=False)
     first_seen_at = models.DateTimeField(auto_now_add=True)

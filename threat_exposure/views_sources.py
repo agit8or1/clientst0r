@@ -149,6 +149,8 @@ class LiveTestForm(forms.Form):
 # --- intelligence sources -------------------------------------------------------------------------------
 
 def _definition_rows(now):
+    from .sources import vendor_priority
+    boosted = vendor_priority.boosted_sources()   # 119.7 / 8.17: vendors in customer inventories
     rows = {s.key: s for s in IntelSource.objects.all()}
     fetcher_keys = set(registry.fetchers())
     kinds = dict(IntelSource._meta.get_field('kind').choices)
@@ -157,14 +159,14 @@ def _definition_rows(now):
         src = rows.pop(spec['key'], None)
         out.append({'spec': spec, 'source': src, 'key': spec['key'], 'label': spec['label'],
                     'kind': spec['kind'], 'kind_label': kinds.get(spec['kind'], spec['kind']), 'owner': spec['owner'], 'supplies': spec['supplies'],
-                    'recommended': spec['recommended'],
+                    'recommended': spec['recommended'], 'inventory_vendor': boosted.get(spec['key']),
                     'has_fetcher': spec['key'] in fetcher_keys,
                     'health': health.source_health(src, now, has_fetcher=spec['key'] in fetcher_keys)
                     if src is not None else None})
     for src in sorted(rows.values(), key=lambda s: (s.priority, s.label)):
         has = registry.fetcher_for(src) is not None
         out.append({'spec': None, 'source': src, 'key': src.key, 'label': src.label, 'kind': src.kind,
-                    'kind_label': kinds.get(src.kind, src.kind), 'owner': '', 'supplies': (), 'recommended': False, 'has_fetcher': has,
+                    'kind_label': kinds.get(src.kind, src.kind), 'owner': '', 'supplies': (), 'recommended': False, 'inventory_vendor': None, 'has_fetcher': has,
                     'health': health.source_health(src, now, has_fetcher=has)})
     return out
 

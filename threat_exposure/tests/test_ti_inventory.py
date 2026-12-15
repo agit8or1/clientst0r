@@ -419,7 +419,9 @@ class RunnerTests(RunnerBase):
         # 119.16: the inventory runner, then documentation gap detection.
         self.assertEqual(jobs.TI_RUNNERS['ti_inventory'], 'threat_exposure.workflows.gaps:run_with_inventory')
         self.assertEqual(set(collectors.BY_KEY), {'assets', 'external_services', 'business_apps', 'cloud_services',
-                                                  'rmm', 'mdm', 'network_controllers', 'netconfig'})
+                                                  'rmm', 'mdm', 'network_controllers', 'netconfig',
+                                                  # 119.24: protection already stored by existing integrations.
+                                                  'endpoint_protection', 'backup_systems'})
 
 
 class ManualTests(RunnerBase):

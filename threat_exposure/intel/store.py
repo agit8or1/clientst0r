@@ -41,7 +41,9 @@ kind "advisory"
     withdrawn); revision; published_at; modified_at; references (http(s));
     kev_listed, kev_date_added, kev_due_date, kev_ransomware, epss_probability,
     epss_percentile, epss_date, exploitation_status, exploitation_at,
-    patch_available (the source's threat facts, kept in Advisory.signals);
+    patch_available, ssvc_automatable (yes / no), ssvc_technical_impact
+    (partial / total), cwe_ids (the source's threat facts, kept in
+    Advisory.signals);
     affected: [{vendor, product, cpe, purl, version_ranges: [{scheme,
     introduced, fixed, last_affected, limit}], fixed_versions, components,
     configurations, platform}].
@@ -76,6 +78,8 @@ SEVERITIES = ('critical', 'high', 'medium', 'low')
 SIGNAL_KEYS = ('kev_listed', 'kev_date_added', 'kev_due_date', 'kev_ransomware', 'epss_probability',
                'epss_percentile', 'epss_date', 'exploitation_status', 'exploitation_at', 'patch_available')
 EXPLOITATION = ('unknown', 'none', 'poc', 'active', 'widespread')
+SSVC_AUTOMATABLE = ('yes', 'no')
+SSVC_TECHNICAL_IMPACT = ('partial', 'total')
 ADVISORY_FIELDS = ('key', 'title', 'description', 'vendor', 'product', 'affected_versions', 'fixed_version',
                    'severity', 'exploited', 'published_on', 'patch_available_on', 'references', 'remediation',
                    'revision', 'status', 'cve_ids', 'cvss_score', 'cvss_version', 'cvss_vector', 'published_at',
@@ -269,6 +273,20 @@ def _signals(payload):
     pa = _bool_or_none(payload.get('patch_available'))
     if pa is not None:
         sig['patch_available'] = pa
+    # 119.6: SSVC decision points (CISA ADP) and CWE ids; present only when the source states them, so the
+    # content hash of records without them is unchanged.
+    auto = str(payload.get('ssvc_automatable') or '').strip().lower()
+    if auto in SSVC_AUTOMATABLE:
+        sig['ssvc_automatable'] = auto
+    impact = str(payload.get('ssvc_technical_impact') or '').strip().lower()
+    if impact in SSVC_TECHNICAL_IMPACT:
+        sig['ssvc_technical_impact'] = impact
+    if payload.get('cwe_ids'):
+        from ..feeds.advisory_parse import cwe_list
+        cwes = cwe_list(payload.get('cwe_ids') if isinstance(payload.get('cwe_ids'), (list, tuple))
+                        else [payload.get('cwe_ids')])
+        if cwes:
+            sig['cwe_ids'] = cwes
     return sig
 
 

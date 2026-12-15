@@ -1,10 +1,10 @@
 # Phase 119 — requirement checklist
 
-One row per individually testable requirement of the owner specification (`REQUIREMENTS.md`, sections 2-27),
+One row per individually testable requirement of the owner specification (`REQUIREMENTS.md`, sections 2-29),
 with the Phase 119 roadmap id that delivers it. Agents update only their own rows, in the same commit as the code:
 `planned`, `partial vX — what is missing`, or `done vX` (done only with code and tests; fixture-tested and
-live-tested are told apart in the note). Section 1 (review) is AUDIT.md; sections 28-29 (documentation and
-process) are owned by 119.1 / 119.30 and checked by every id.
+live-tested are told apart in the note). Section 1 (review) is AUDIT.md; the rows of sections 28-29 (documentation
+and process) are owned by 119.1 / 119.30 and checked by every id.
 
 Status values: **planned** · **partial** · **done**. Every row starts **planned**.
 
@@ -93,39 +93,21 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.03 | Rmm Platforms | NinjaOne | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
 | 4.04 | Rmm Platforms | Datto RMM | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
 | 4.05 | Rmm Platforms | ConnectWise Automate | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
-| 4.06 | Rmm Platforms | ConnectWise RMM | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.07 | Rmm Platforms | Atera | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
-| 4.08 | Rmm Platforms | Syncro | 119.24 | planned | PSA client exists; RMM assets API not verified |
-| 4.09 | Rmm Platforms | N-able N-central | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.10 | Rmm Platforms | N-able N-sight | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.11 | Rmm Platforms | Tactical RMM | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
-| 4.12 | Rmm Platforms | Kaseya VSA | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.13 | Rmm Platforms | Pulseway | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.14 | Rmm Platforms | Action1 | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.15 | Rmm Platforms | ManageEngine Endpoint Central | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.16 | Rmm Platforms | Level.io | 119.20 | planned | no client; generic import / REST connector; native adapter only after API verification |
-| 4.17 | Rmm Platforms | rem0te | 119.5 | partial v3.17.NEXT | stored computers and OS consumed (rmm writer); software inventory contract-gated (119.26); fixture-tested (test_ti_inventory), not live tested |
-| 4.18 | Rmm Platforms | Other RMM platforms | 119.20 | planned | generic connector (119.20 / 119.21) |
-| 4.01 |  | Audit every existing integration in clientst0r and consume all relevant data that is actually available. | 119.5 | planned |  |
-| 4.02 |  | Implement support through native adapters, existing integrations, documented APIs, standardized imports or generic connectors. | 119.5 | planned |  |
-| 4.03 | Rmm Platforms | NinjaOne | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
-| 4.04 | Rmm Platforms | Datto RMM | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
-| 4.05 | Rmm Platforms | ConnectWise Automate | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
 | 4.06 | Rmm Platforms | ConnectWise RMM | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
-| 4.07 | Rmm Platforms | Atera | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
+| 4.07 | Rmm Platforms | Atera | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
 | 4.08 | Rmm Platforms | Syncro | 119.24 | planned | PSA client exists; RMM assets API not verified |
 | 4.09 | Rmm Platforms | N-able N-central | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
 | 4.10 | Rmm Platforms | N-able N-sight | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
-| 4.11 | Rmm Platforms | Tactical RMM | 119.5 | planned | existing API client; consume stored data (PROVIDERS.md); fixture tested only |
+| 4.11 | Rmm Platforms | Tactical RMM | 119.5 | partial v3.17.NEXT | stored devices, OS, hardware and software consumed (rmm writer); patch and protection facts 119.24; fixture-tested (test_ti_inventory), not live tested |
 | 4.12 | Rmm Platforms | Kaseya VSA | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
 | 4.13 | Rmm Platforms | Pulseway | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
 | 4.14 | Rmm Platforms | Action1 | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
 | 4.15 | Rmm Platforms | ManageEngine Endpoint Central | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
 | 4.16 | Rmm Platforms | Level.io | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
-| 4.17 | Rmm Platforms | rem0te | 119.5 | planned | existing RMM client (inventory, alerts); security findings contract-gated (119.26) |
+| 4.17 | Rmm Platforms | rem0te | 119.5 | partial v3.17.NEXT | stored computers and OS consumed (rmm writer); software inventory contract-gated (119.26); fixture-tested (test_ti_inventory), not live tested |
 | 4.18 | Rmm Platforms | Other RMM platforms | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; generic connector (119.20 / 119.21) |
-| 4.19 | Firewalls And Network Management | Fortinet FortiGate and FortiManager | 119.25 | planned | FortiGate SSH collector exists (firmware); FortiManager no code, API not verified |
-| 4.20 | Firewalls And Network Management | SonicWall and NSM | 119.25 | planned | webhook choice only; firmware/API not verified |
+| 4.19 | Firewalls And Network Management | Fortinet FortiGate and FortiManager | 119.25 | partial v3.17.NEXT | firmware from the FortiGate SSH configuration backup (netconfig writer) and from RMM-reported Fortinet devices (119.25); FortiManager API not verified |
+| 4.20 | Firewalls And Network Management | SonicWall and NSM | 119.25 | partial v3.17.NEXT | firmware from RMM-reported SonicWall devices and documented assets (119.25); NSM API not verified |
 | 4.21 | Firewalls And Network Management | Sophos Firewall and Sophos Central | 119.25 | planned | webhook choice only; firmware/API not verified |
 | 4.22 | Firewalls And Network Management | Palo Alto and Panorama | 119.25 | planned | webhook choice only; firmware/API not verified |
 | 4.23 | Firewalls And Network Management | WatchGuard | 119.25 | planned | no client; API not verified; generic connector meanwhile |
@@ -139,37 +121,33 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.31 | Firewalls And Network Management | OPNsense | 119.25 | planned | no client; API not verified; generic connector meanwhile |
 | 4.32 | Firewalls And Network Management | OPNMGR | 119.26 | planned | no code; Agit8or Connect capability not in catalog; contract-gated |
 | 4.33 | Firewalls And Network Management | Other firewall and network management platforms | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; netconfig generic SSH + generic connector |
-| 4.34 | Endpoint Security | SentinelOne | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
+| 4.34 | Endpoint Security | SentinelOne | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
 | 4.35 | Endpoint Security | Microsoft Defender | 119.24 | planned | alerts via M365 Graph sync; security_alerts adapter is a stub |
-| 4.36 | Endpoint Security | CrowdStrike | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
-| 4.37 | Endpoint Security | Huntress | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
-| 4.38 | Endpoint Security | ThreatLocker | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
-| 4.39 | Endpoint Security | Sophos | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
-| 4.40 | Endpoint Security | Bitdefender | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
-| 4.41 | Endpoint Security | ESET | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
-| 4.42 | Endpoint Security | Malwarebytes | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
-| 4.43 | Endpoint Security | Webroot | 119.24 | planned | generic webhook + RMM software match today; native API not verified |
+| 4.36 | Endpoint Security | CrowdStrike | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.37 | Endpoint Security | Huntress | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.38 | Endpoint Security | ThreatLocker | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.39 | Endpoint Security | Sophos | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.40 | Endpoint Security | Bitdefender | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.41 | Endpoint Security | ESET | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.42 | Endpoint Security | Malwarebytes | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.43 | Endpoint Security | Webroot | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
 | 4.44 | Endpoint Security | Other EDR, MDR, XDR and antivirus platforms | 119.21 | partial v3.17.NEXT | generic REST / signed webhook connectors into the inventory (protection kind); no vendor-specific mapping |
 | 4.45 | Identity, Cloud And Device Management | Microsoft 365 | 119.24 | planned | existing Graph client; full sync manual only (AUDIT G4) |
 | 4.46 | Identity, Cloud And Device Management | Microsoft Entra | 119.24 | planned | existing (CA policies, device compliance) |
 | 4.47 | Identity, Cloud And Device Management | Microsoft Intune | 119.5 | partial v3.17.NEXT | Intune devices, OS and hardware (mdm writer); detected apps not fetched (119.24); fixture-tested (test_ti_inventory), not live tested |
 | 4.48 | Identity, Cloud And Device Management | Microsoft Defender for Cloud | 119.24 | planned | no code; API / licensing not verified |
 | 4.49 | Identity, Cloud And Device Management | Google Workspace | 119.24 | planned | licences only today; security data API not verified |
-| 4.50 | Identity, Cloud And Device Management | Okta | 119.20 | planned | no code; generic connector; API not verified |
-| 4.51 | Identity, Cloud And Device Management | Duo | 119.20 | planned | no code; generic connector; API not verified |
-| 4.52 | Identity, Cloud And Device Management | JumpCloud | 119.20 | planned | no code; generic connector; API not verified |
-| 4.53 | Identity, Cloud And Device Management | Other identity and MDM providers | 119.5 | partial v3.17.NEXT | Jamf, Kandji, Android Enterprise devices and apps as stored (mdm writer); fixture-tested (test_ti_inventory), not live tested |
 | 4.50 | Identity, Cloud And Device Management | Okta | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.51 | Identity, Cloud And Device Management | Duo | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.52 | Identity, Cloud And Device Management | JumpCloud | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
-| 4.53 | Identity, Cloud And Device Management | Other identity and MDM providers | 119.5 | planned | Jamf, Kandji, ABM, Android Enterprise clients exist |
-| 4.54 | Backup And Disaster Recovery | Veeam | 119.24 | planned | existing backup client; product version observation |
+| 4.53 | Identity, Cloud And Device Management | Other identity and MDM providers | 119.5 | partial v3.17.NEXT | Jamf, Kandji, Android Enterprise devices and apps as stored (mdm writer); fixture-tested (test_ti_inventory), not live tested |
+| 4.54 | Backup And Disaster Recovery | Veeam | 119.24 | partial v3.17.NEXT | backup product per confirmed protected system (backup_systems writer, 119.24); the client stores no product version |
 | 4.55 | Backup And Disaster Recovery | Datto | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.56 | Backup And Disaster Recovery | Acronis | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.57 | Backup And Disaster Recovery | Cove | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.58 | Backup And Disaster Recovery | Dropsuite | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.59 | Backup And Disaster Recovery | Synology | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; hardware catalog only; generic connector |
-| 4.60 | Backup And Disaster Recovery | Other backup providers | 119.24 | planned | PBS, Comet, restic/Borg/Kopia push exist |
+| 4.60 | Backup And Disaster Recovery | Other backup providers | 119.24 | partial v3.17.NEXT | PBS, Comet, restic, Borg and Kopia protected systems confirmed to an asset written as protection observations (119.24); versions not reported by the providers |
 | 4.61 | Email, Dns And Web Security | Check Point | 119.25 | planned | no client; API not verified; generic connector meanwhile |
 | 4.62 | Email, Dns And Web Security | Microsoft Defender for Office 365 | 119.24 | planned | alerts via M365 Graph only |
 | 4.63 | Email, Dns And Web Security | Proofpoint | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
@@ -196,10 +174,8 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.84 | Infrastructure And Monitoring | Zabbix | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.85 | Infrastructure And Monitoring | PRTG | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.86 | Infrastructure And Monitoring | m0nitor | 119.26 | planned | no code; planned Connect app; contract-gated |
-| 4.87 | Infrastructure And Monitoring | Other monitoring and infrastructure platforms | 119.20 | planned | generic connector |
-| 4.88 |  | These lists are coverage targets, not an exhaustive list or an assumption that every vendor offers an accessible API. | 119.5 | done v3.17.NEXT | PROVIDERS.md lists coverage targets with honest statuses |
 | 4.87 | Infrastructure And Monitoring | Other monitoring and infrastructure platforms | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; generic connector |
-| 4.88 |  | These lists are coverage targets, not an exhaustive list or an assumption that every vendor offers an accessible API. | 119.5 | planned |  |
+| 4.88 |  | These lists are coverage targets, not an exhaustive list or an assumption that every vendor offers an accessible API. | 119.5 | done v3.17.NEXT | PROVIDERS.md lists coverage targets with honest statuses |
 | 4.89 |  | Verify actual API support, authentication requirements, licensing dependencies and permissions using current official vendor documentation. | 119.5 | planned |  |
 | 4.90 |  | Implement existing and accessible integrations first. | 119.5 | done v3.17.NEXT | writers consume the existing stored integration data first |
 | 4.91 |  | Do not fabricate API endpoints, credentials, successful connections, observations or integration support. | 119.5 | done v3.17.NEXT | writers read only rows the existing syncs store; nothing claimed live tested |
@@ -220,21 +196,21 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 |---|---|---|---|---|---|
 | 5.01 |  | This is a critical requirement. | 119.20 | done v3.17.NEXT | import builder pages, readers and mapping (`threat_exposure/connectors/`); commit via the 119.5 writer; framing: the builder is a release blocker for vendor independence |
 | 5.02 |  | Administrators must have a way to integrate products that clientst0r does not have a native adapter for. | 119.20 | done v3.17.NEXT | any tool that exports CSV / XLSX / JSON / XML: `views_connectors.py` |
-| 5.03 | Create a user-friendly generic integration builder supporting | Read-only REST APIs | 119.21 | planned |  |
+| 5.03 | Create a user-friendly generic integration builder supporting | Read-only REST APIs | 119.21 | done v3.17.NEXT | connectors/rest.py: endpoint, auth, pagination, JSON path, schedule; pages under intel/connectors/rest/ |
 | 5.04 | Create a user-friendly generic integration builder supporting | JSON imports | 119.20 | done v3.17.NEXT | `connectors/files._read_json` (records path, depth limit, flattening) |
 | 5.05 | Create a user-friendly generic integration builder supporting | CSV imports | 119.20 | done v3.17.NEXT | `imports.services.tabular` with the 10 MB / 20 000-record cap (`connectors/files.py`) |
 | 5.06 | Create a user-friendly generic integration builder supporting | XLSX imports | 119.20 | done v3.17.NEXT | .xlsx only, macros and external links refused, stored values only (`files.check_xlsx_archive`) |
 | 5.07 | Create a user-friendly generic integration builder supporting | XML imports | 119.20 | done v3.17.NEXT | defusedxml, DTD / entities refused (`files._read_xml`) |
-| 5.08 | Create a user-friendly generic integration builder supporting | Authenticated webhooks | 119.21 | planned |  |
-| 5.09 | Create a user-friendly generic integration builder supporting | Existing SIEM ingestion | 119.21 | planned |  |
-| 5.10 | Create a user-friendly generic integration builder supporting | Scheduled imports | 119.21 | planned |  |
-| 5.11 | Create a user-friendly generic integration builder supporting | RSS and Atom feeds | 119.21 | planned |  |
+| 5.08 | Create a user-friendly generic integration builder supporting | Authenticated webhooks | 119.21 | done v3.17.NEXT | connectors/webhook.py: hashed URL token, HMAC-SHA256 over timestamp and body, replay window, size cap, rate limit |
+| 5.09 | Create a user-friendly generic integration builder supporting | Existing SIEM ingestion | 119.21 | planned | SIEMWebhookEndpoint / SecurityVendorConnection deliveries as connector sources not wired yet; the generic signed receiver (5.08) covers new senders |
+| 5.10 | Create a user-friendly generic integration builder supporting | Scheduled imports | 119.21 | done v3.17.NEXT | REST connectors on a schedule (ti_connectors, backoff, run requests); file imports on a schedule follow with 119.20 |
+| 5.11 | Create a user-friendly generic integration builder supporting | RSS and Atom feeds | 119.21 | planned | RSS / Atom parser is 119.8 (feeds/rss.py); a connector kind for it is not wired |
 | 5.12 | Create a user-friendly generic integration builder supporting | STIX/TAXII where supported | 119.8 | done v3.17.NEXT | feeds/taxii.py: read-only TAXII 2.1 client (collection objects with added_after and next cursor, or a static STIX bundle), credentials in headers, page / object caps, TLP AMBER / RED skipped (`test_ti_news::TaxiiTests`; fixture tests). CISA AIS needs an agreement (SOURCES.md) |
 | 5.13 | Create a user-friendly generic integration builder supporting | Existing integration framework capabilities | 119.4 | partial v3.17.NEXT | connectors reuse the registry and the safe client; builder 119.20 / 119.21 |
-| 5.14 |  | Support common authentication options using the existing secure credential storage architecture. | 119.21 | planned | vault/secret_fields EncryptedTextField / SealedTextField |
+| 5.14 |  | Support common authentication options using the existing secure credential storage architecture. | 119.21 | done v3.17.NEXT | none / API key header / bearer / basic in the encrypted credential field; write-only, headers only, never in a URL or log |
 | 5.15 |  | Provide a visual field mapping wizard. | 119.20 | done v3.17.NEXT | `/threat-exposure/intel/imports/<run>/map/` (column, transforms, mapped sample, customers, assets) |
 | 5.16 |  | Third-party field         clientst0r field ------------------------------------------------ customer_name             Customer device_hostname           Asset hostname manufacturer              Manufacturer product_model             Hardware model firmware                  Firmware version operating_system          Operating system build_number              OS build installed_apps            Software inventory patch_status              Patch status security_status           Endpoint protection | 119.20 | done v3.17.NEXT | built-in template `generic-device-inventory` (migration 0015_import_builder) and `test_ti_imports` fixture; the example mapping is a seeded mapping template and a test fixture |
-| 5.17 | Provide | Connection test | 119.21 | planned | file imports have no connection; REST / webhook test in 119.21 |
+| 5.17 | Provide | Connection test | 119.21 | done v3.17.NEXT | POST connection test: one bounded GET of the first page, nothing stored, 10/h per user, audited |
 | 5.18 | Provide | Sample data preview | 119.20 | done v3.17.NEXT | first records and the mapped sample on the mapping page; preview rows on the dry run |
 | 5.19 | Provide | Automatic field mapping suggestions | 119.20 | done v3.17.NEXT | `mapping.suggest` (header aliases); confirmed by the administrator |
 | 5.20 | Provide | Customer mapping | 119.20 | done v3.17.NEXT | explicit: one customer or value by value, never guessed, only the importer's customers |
@@ -246,42 +222,9 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 5.26 | Provide | Import results | 119.20 | done v3.17.NEXT | run page: counts, per customer, inventory writer summary |
 | 5.27 | Provide | Error reporting | 119.20 | done v3.17.NEXT | `ImportRowError` rows, formula-safe audited CSV |
 | 5.28 | Provide | Reusable mapping templates | 119.20 | done v3.17.NEXT | `MappingTemplate` save / reuse / delete; templates never hold customers |
-| 5.29 | Provide | Scheduled synchronization | 119.21 | planned |  |
+| 5.29 | Provide | Scheduled synchronization | 119.21 | done v3.17.NEXT | connectors/schedule.py |
 | 5.30 | Provide | Import history | 119.20 | done v3.17.NEXT | `ImportRun` history scoped by customer |
 | 5.31 |  | Do not allow arbitrary executable code in field mappings. | 119.20 | done v3.17.NEXT | no expression language, no user regex: `transforms.validate_chain` |
-| 5.32 |  | Protect generic connectors against SSRF, unsafe redirects, credential leakage, malicious files and untrusted content. | 119.21 | planned |  |
-| 5.33 |  | Support explicitly authorized private management endpoints through the existing network access policies. | 119.21 | planned |  |
-| 5.01 |  | This is a critical requirement. | 119.20 | planned | framing: the builder is a release blocker for vendor independence |
-| 5.02 |  | Administrators must have a way to integrate products that clientst0r does not have a native adapter for. | 119.20 | planned |  |
-| 5.03 | Create a user-friendly generic integration builder supporting | Read-only REST APIs | 119.21 | done v3.17.NEXT | connectors/rest.py: endpoint, auth, pagination, JSON path, schedule; pages under intel/connectors/rest/ |
-| 5.04 | Create a user-friendly generic integration builder supporting | JSON imports | 119.20 | planned |  |
-| 5.05 | Create a user-friendly generic integration builder supporting | CSV imports | 119.20 | planned |  |
-| 5.06 | Create a user-friendly generic integration builder supporting | XLSX imports | 119.20 | planned |  |
-| 5.07 | Create a user-friendly generic integration builder supporting | XML imports | 119.20 | planned |  |
-| 5.08 | Create a user-friendly generic integration builder supporting | Authenticated webhooks | 119.21 | done v3.17.NEXT | connectors/webhook.py: hashed URL token, HMAC-SHA256 over timestamp and body, replay window, size cap, rate limit |
-| 5.09 | Create a user-friendly generic integration builder supporting | Existing SIEM ingestion | 119.21 | planned | SIEMWebhookEndpoint / SecurityVendorConnection deliveries as connector sources not wired yet; the generic signed receiver (5.08) covers new senders |
-| 5.10 | Create a user-friendly generic integration builder supporting | Scheduled imports | 119.21 | done v3.17.NEXT | REST connectors on a schedule (ti_connectors, backoff, run requests); file imports on a schedule follow with 119.20 |
-| 5.11 | Create a user-friendly generic integration builder supporting | RSS and Atom feeds | 119.21 | planned | RSS / Atom parser is 119.8 (feeds/rss.py); a connector kind for it is not wired |
-| 5.12 | Create a user-friendly generic integration builder supporting | STIX/TAXII where supported | 119.8 | planned | generic TAXII 2.1 client in feeds/taxii.py; CISA AIS needs an agreement (SOURCES.md) |
-| 5.13 | Create a user-friendly generic integration builder supporting | Existing integration framework capabilities | 119.4 | partial v3.17.NEXT | connectors reuse the registry and the safe client; builder 119.20 / 119.21 |
-| 5.14 |  | Support common authentication options using the existing secure credential storage architecture. | 119.21 | done v3.17.NEXT | none / API key header / bearer / basic in the encrypted credential field; write-only, headers only, never in a URL or log |
-| 5.15 |  | Provide a visual field mapping wizard. | 119.20 | planned |  |
-| 5.16 |  | Third-party field         clientst0r field ------------------------------------------------ customer_name             Customer device_hostname           Asset hostname manufacturer              Manufacturer product_model             Hardware model firmware                  Firmware version operating_system          Operating system build_number              OS build installed_apps            Software inventory patch_status              Patch status security_status           Endpoint protection | 119.20 | planned | the example mapping is a seeded mapping template and a test fixture |
-| 5.17 | Provide | Connection test | 119.21 | done v3.17.NEXT | POST connection test: one bounded GET of the first page, nothing stored, 10/h per user, audited |
-| 5.18 | Provide | Sample data preview | 119.20 | planned |  |
-| 5.19 | Provide | Automatic field mapping suggestions | 119.20 | planned |  |
-| 5.20 | Provide | Customer mapping | 119.20 | planned |  |
-| 5.21 | Provide | Asset mapping | 119.20 | planned |  |
-| 5.22 | Provide | Data transformation using safe predefined operations | 119.20 | planned |  |
-| 5.23 | Provide | Validation | 119.20 | planned |  |
-| 5.24 | Provide | Duplicate detection | 119.20 | planned |  |
-| 5.25 | Provide | Dry run | 119.20 | planned |  |
-| 5.26 | Provide | Import results | 119.20 | planned |  |
-| 5.27 | Provide | Error reporting | 119.20 | planned |  |
-| 5.28 | Provide | Reusable mapping templates | 119.20 | planned |  |
-| 5.29 | Provide | Scheduled synchronization | 119.21 | done v3.17.NEXT | connectors/schedule.py |
-| 5.30 | Provide | Import history | 119.20 | planned |  |
-| 5.31 |  | Do not allow arbitrary executable code in field mappings. | 119.20 | planned |  |
 | 5.32 |  | Protect generic connectors against SSRF, unsafe redirects, credential leakage, malicious files and untrusted content. | 119.21 | done v3.17.NEXT | 119.4 safe client per hop, every hop on the allowed host, credentials dropped across hosts and redacted, credential query parameters refused, JSON only, fixed path syntax, size and record caps |
 | 5.33 |  | Support explicitly authorized private management endpoints through the existing network access policies. | 119.21 | done v3.17.NEXT | private endpoints only for hosts in IntelHostAllowance (RFC 1918 / CGNAT / ULA; never loopback, link-local or metadata); plain http only for such a host |
 | 5.34 |  | Document a stable, versioned ingestion API and adapter SDK with working examples for third-party developers. | 119.22 | done v3.17.NEXT | `/api/threat-intel/v1/` (`threat_exposure/api_ingest.py`), adapter SDK `connectors/sdk.py`, docs/threat_intel/INGESTION_API.md with example payloads and client exercised by `test_ti_ingest::IngestApiTests` |
@@ -396,24 +339,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 8.05 | Core Vulnerability Sources | NIST National Vulnerability Database | 119.6 | done v3.17.NEXT | fixture-tested; NVD API 2.0 backfill + 120-day incremental windows, apiKey header, notice shown (`test_ti_core_feeds::NvdFeedTests`); not live tested |
 | 8.06 | Core Vulnerability Sources | Official CVE List | 119.6 | done v3.17.NEXT | fixture-tested; CVE JSON 5 delta log queue, CNA container (`test_ti_core_feeds::CveListFeedTests`); no baseline archive import; not live tested |
 | 8.07 | Core Vulnerability Sources | FIRST EPSS | 119.6 | done v3.17.NEXT | fixture-tested; daily bulk file, scores only CVEs with a threat (`test_ti_core_feeds::EpssFeedTests`); not live tested |
-| 8.08 | Core Vulnerability Sources | CISA Vulnrichment | 119.6 | done v3.17.NEXT | fixture-tested; CISA ADP container (SSVC exploitation, KEV, CVSS) (`test_ti_core_feeds::VulnrichmentFeedTests`); SSVC automatable / technical impact not stored; not live tested |
-| 8.09 | Core Vulnerability Sources | Microsoft Security Response Center | 119.7 | planned |  |
-| 8.10 | Core Vulnerability Sources | CERT-EU | 119.7 | planned |  |
-| 8.11 | Core Vulnerability Sources | CERT/CC | 119.7 | planned |  |
-| 8.12 | Core Vulnerability Sources | OSV | 119.7 | planned |  |
-| 8.13 | Core Vulnerability Sources | GitHub Security Advisories | 119.7 | planned |  |
-| 8.14 | Core Vulnerability Sources | Vendor-issued security advisories | 119.7 | planned |  |
-| 8.15 | Core Vulnerability Sources | CSAF and VEX documents where available | 119.7 | planned |  |
-| 8.16 |  | Include available advisories for all supported hardware, software, security, cloud, RMM, firewall, backup and infrastructure vendors. | 119.7 | planned |  |
-| 8.17 |  | Prioritize vendors represented in customer inventories. | 119.7 | planned |  |
-| 8.01 |  | Implement an extensible threat intelligence source registry. | 119.6 | planned |  |
-| 8.02 |  | Support all relevant publicly accessible and appropriately licensed sources, including additional administrator-defined sources. | 119.6 | planned |  |
-| 8.03 |  | Prioritize free and open intelligence sources. | 119.6 | planned |  |
-| 8.04 | Core Vulnerability Sources | CISA Known Exploited Vulnerabilities | 119.6 | planned |  |
-| 8.05 | Core Vulnerability Sources | NIST National Vulnerability Database | 119.6 | planned |  |
-| 8.06 | Core Vulnerability Sources | Official CVE List | 119.6 | planned |  |
-| 8.07 | Core Vulnerability Sources | FIRST EPSS | 119.6 | planned |  |
-| 8.08 | Core Vulnerability Sources | CISA Vulnrichment | 119.6 | planned |  |
+| 8.08 | Core Vulnerability Sources | CISA Vulnrichment | 119.6 | done v3.17.NEXT | fixture-tested; CISA ADP container (SSVC exploitation, automatable, technical impact, KEV, CVSS, CWE) stored and merged onto the threat (`test_ti_core_feeds::VulnrichmentFeedTests`, `threat_exposure/tests/test_tea_gaps.py::SsvcCweTests`); not live tested |
 | 8.09 | Core Vulnerability Sources | Microsoft Security Response Center | 119.7 | done v3.17.NEXT | feeds/msrc.py: MSRC CSAF advisories through the shared CSAF parser (KB vendor fixes, fixed builds, Exploited:Yes) and CVRF v3 update supersedence into PatchSupersedence (MsrcTests; fixture tests) |
 | 8.10 | Core Vulnerability Sources | CERT-EU | 119.7 | done v3.17.NEXT | feeds/certeu.py: CERT-EU RSS as metadata-only advisories with CVE ids, defusedxml, ETag (CertTests; fixture tests) |
 | 8.11 | Core Vulnerability Sources | CERT/CC | 119.7 | done v3.17.NEXT | feeds/certcc.py: monthly summaries, notes and vendor status (as text, never product ranges) (CertTests.test_certcc_notes; fixture tests) |
@@ -422,29 +348,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 8.14 | Core Vulnerability Sources | Vendor-issued security advisories | 119.7 | partial | Red Hat and Siemens CSAF, MSRC, FortiGuard PSIRT and CISA advisories RSS (metadata) built in; other vendors through a custom CSAF or advisory RSS source. Remaining: more built-in vendor PSIRT definitions, each verified first |
 | 8.15 | Core Vulnerability Sources | CSAF and VEX documents where available | 119.7 | done v3.17.NEXT | feeds/csaf.py: provider-metadata discovery (directory changes.csv and ROLIE), product tree with relationships, VEX statuses (known not affected never listed), TLP AMBER/RED skipped, same-host documents only (CsafParseTests, CsafFetchTests). Not done: OpenPGP / sha256 checks |
 | 8.16 |  | Include available advisories for all supported hardware, software, security, cloud, RMM, firewall, backup and infrastructure vendors. | 119.7 | partial | any CSAF provider or advisory RSS feed can be added as a custom source (fetcher csaf / advisory_rss). Remaining: built-in definitions for every supported vendor |
-| 8.17 |  | Prioritize vendors represented in customer inventories. | 119.7 | planned | not built: CSAF document selection is by change time, not by vendors in customer inventories (needs 119.5 inventory) |
-| 8.18 | Support appropriate feeds from | BleepingComputer | 119.8 | planned | metadata only |
-| 8.19 | Support appropriate feeds from | The Hacker News | 119.8 | planned | metadata only |
-| 8.20 | Support appropriate feeds from | SecurityWeek | 119.8 | planned | metadata only |
-| 8.21 | Support appropriate feeds from | KrebsOnSecurity | 119.8 | planned | metadata only |
-| 8.22 | Support appropriate feeds from | SANS Internet Storm Center | 119.8 | planned | metadata only |
-| 8.23 | Support appropriate feeds from | Microsoft Threat Intelligence | 119.8 | planned | metadata only |
-| 8.24 | Support appropriate feeds from | Google Threat Intelligence | 119.8 | planned | metadata only |
-| 8.25 | Support appropriate feeds from | Cisco Talos | 119.8 | planned | metadata only |
-| 8.26 | Support appropriate feeds from | Palo Alto Unit 42 | 119.8 | planned | metadata only |
-| 8.27 | Support appropriate feeds from | FortiGuard Labs | 119.8 | planned | metadata only |
-| 8.28 | Support appropriate feeds from | Sophos X-Ops | 119.8 | planned | metadata only |
-| 8.29 | Support appropriate feeds from | SentinelLabs | 119.8 | planned | metadata only |
-| 8.30 | Support appropriate feeds from | CrowdStrike | 119.8 | planned | metadata only |
-| 8.31 | Support appropriate feeds from | Mandiant | 119.8 | planned | metadata only |
-| 8.32 | Support appropriate feeds from | CERT organizations | 119.8 | planned | metadata only |
-| 8.33 | Support appropriate feeds from | Other reputable security publications | 119.8 | planned | metadata only |
-| 8.34 |  | Support custom feeds and optional authenticated intelligence providers. | 119.8 | planned | metadata only |
-| 8.35 |  | Verify current source availability and usage terms. | 119.6 | partial | endpoints, formats and the NVD apiKey header re-checked 2026-12-13 from this host (SOURCES.md); some terms pages still unverified (marked there) |
-| 8.36 |  | Respect licensing, attribution, rate limits and redistribution restrictions. | 119.6 | done v3.17.NEXT | attribution and licence per source on the source pages, NVD notice on the sources pages, NVD pacing to its documented limits, per-host token bucket, conditional requests; news metadata rule is 119.8 |
-| 8.37 |  | For news sources, store permitted metadata, headlines, short summaries, publication dates and links to original articles rather than unnecessarily copying entire articles. | 119.8 | planned | metadata only |
-| 8.38 |  | Support configurable source categories, trust levels, polling frequencies and source priority. | 119.6 | done v3.17.NEXT | category, trust level, priority and poll interval editable per source; a built-in refresh keeps them (`test_ti_core_feeds::FeedPageTests`) |
-| 8.39 |  | Allow administrators to enable or disable individual feeds. | 119.6 | done v3.17.NEXT | enable / disable per source (119.4 page); every source starts disabled (`test_ti_core_feeds::FeedJobTests`) |
+| 8.17 |  | Prioritize vendors represented in customer inventories. | 119.7 | done v3.17.NEXT | `sources/vendor_priority.py`: vendor sources whose vendor appears in the 119.5 inventory run ahead of their configured priority and are flagged on the source page (`threat_exposure/tests/test_tea_gaps.py::VendorPriorityTests`); inventory never leaves the install |
 | 8.18 | Support appropriate feeds from | BleepingComputer | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
 | 8.19 | Support appropriate feeds from | The Hacker News | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
 | 8.20 | Support appropriate feeds from | SecurityWeek | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
@@ -462,11 +366,11 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 8.32 | Support appropriate feeds from | CERT organizations | 119.8 | done v3.17.NEXT | CERT-EU, CERT/CC and CISA advisories are 119.7 advisory fetchers; any CERT news feed can be a custom `news_rss` source; `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
 | 8.33 | Support appropriate feeds from | Other reputable security publications | 119.8 | done v3.17.NEXT | any RSS / Atom feed as a custom source (`checkpoint.fetcher = news_rss`), metadata only; `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
 | 8.34 |  | Support custom feeds and optional authenticated intelligence providers. | 119.8 | partial v3.17.NEXT | fetchers for custom news feeds (`news_rss`) and authenticated TAXII collections (`taxii`, basic / bearer / API key credential, encrypted) exist (`test_ti_news::TaxiiTests`, `RegistrationTests`). Remaining: the form to add a custom source is the 119.6 registry page |
-| 8.35 |  | Verify current source availability and usage terms. | 119.6 | planned |  |
-| 8.36 |  | Respect licensing, attribution, rate limits and redistribution restrictions. | 119.6 | planned |  |
+| 8.35 |  | Verify current source availability and usage terms. | 119.6 | partial | endpoints, formats and the NVD apiKey header re-checked 2026-12-13 from this host (SOURCES.md); some terms pages still unverified (marked there) |
+| 8.36 |  | Respect licensing, attribution, rate limits and redistribution restrictions. | 119.6 | done v3.17.NEXT | attribution and licence per source on the source pages, NVD notice on the sources pages, NVD pacing to its documented limits, per-host token bucket, conditional requests; news metadata rule is 119.8 |
 | 8.37 |  | For news sources, store permitted metadata, headlines, short summaries, publication dates and links to original articles rather than unnecessarily copying entire articles. | 119.8 | done v3.17.NEXT | NewsItem keeps headline, the feed excerpt as sanitized text (at most 500 characters; content:encoded / Atom content never read), dates, link without tracking parameters, categories (`test_ti_news::NewsParseTests`, `NewsStoreTests`); duplicate stories share a cluster key and never add risk twice |
-| 8.38 |  | Support configurable source categories, trust levels, polling frequencies and source priority. | 119.6 | planned |  |
-| 8.39 |  | Allow administrators to enable or disable individual feeds. | 119.6 | planned |  |
+| 8.38 |  | Support configurable source categories, trust levels, polling frequencies and source priority. | 119.6 | done v3.17.NEXT | category, trust level, priority and poll interval editable per source; a built-in refresh keeps them (`test_ti_core_feeds::FeedPageTests`) |
+| 8.39 |  | Allow administrators to enable or disable individual feeds. | 119.6 | done v3.17.NEXT | enable / disable per source (119.4 page); every source starts disabled (`test_ti_core_feeds::FeedJobTests`) |
 | 8.40 |  | Automatically deduplicate stories and advisories covering the same vulnerability or threat while preserving all supporting sources. | 119.9 | done v3.17.NEXT | fixture-tested; advisories of several sources for one CVE share one threat, no-CVE ones join by alias or merge on CVE assignment; every source row kept (`test_ti_advisory_processing::CveAssignmentTests`, `MultiCveTests`); story clustering is 119.8 |
 | 8.41 |  | Do not require a paid subscription for the core functionality. | 119.6 | done v3.17.NEXT | no core feed needs a paid subscription |
 
@@ -1020,21 +924,15 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 25.07 | Include | SSRF protection | 119.4 | done v3.17.NEXT | connect-time IP pinning, redirects re-checked, private hosts only by `IntelHostAllowance`, metadata always refused |
 | 25.08 | Include | Secure webhook authentication | 119.21 | done v3.17.NEXT | connectors/webhook.py (HMAC-SHA256, constant-time compare, required timestamp) |
 | 25.09 | Include | Replay protection where supported | 119.21 | done v3.17.NEXT | api_access.webhook_guard claim (timestamp window + digest), duplicates acknowledged, not processed |
-| 25.10 | Include | Import validation | 119.20 | planned |  |
-| 25.11 | Include | File size limits | 119.20 | planned |  |
-| 25.12 | Include | Safe XML parsing | 119.20 | planned |  |
-| 25.13 | Include | HTML sanitization | 119.8 | done v3.17.NEXT | intel/sanitize.py: rebuilt from tokens, allowlist tags, http(s) links only with rel=noopener, scripts / styles / frames / SVG removed with content, images removed (no tracking pixels), text mode for stored summaries (`test_ti_news::SanitizeTests`) |
 | 25.10 | Include | Import validation | 119.20 | done v3.17.NEXT | `connectors/mapping.validate` and per-row validation (119.20) |
 | 25.11 | Include | File size limits | 119.20 | done v3.17.NEXT | 10 MB, 20 000 records, 200 columns, 4 000 characters per value (`connectors/files.py`) |
 | 25.12 | Include | Safe XML parsing | 119.20 | done v3.17.NEXT | defusedxml with forbid_dtd / forbid_entities / forbid_external for XML imports (119.20) |
-| 25.13 | Include | HTML sanitization | 119.8 | planned |  |
+| 25.13 | Include | HTML sanitization | 119.8 | done v3.17.NEXT | intel/sanitize.py: rebuilt from tokens, allowlist tags, http(s) links only with rel=noopener, scripts / styles / frames / SVG removed with content, images removed (no tracking pixels), text mode for stored summaries (`test_ti_news::SanitizeTests`) |
 | 25.14 | Include | Secure outbound requests | 119.4 | done v3.17.NEXT | generic User-Agent `Clientst0r/<version>`, credentials in headers, dropped on cross-host redirects |
 | 25.15 | Include | Audit logging | 119.2 | planned |  |
 | 25.16 | Include | Data retention controls | 119.29 | done v3.17.NEXT | retention periods in module settings; customer evidence never pruned (`test_ti_ops::RetentionTests`) |
 | 25.17 | Include | Secrets excluded from logs | 119.4 | done v3.17.NEXT | credentials never logged (`test_ti_sources::HttpClientTests`) |
 | 25.18 | Include | Protection against malicious feed content | 119.8 | done v3.17.NEXT | defusedxml (no DTD, entities or external references), body and item caps, wrong shapes fail the run visibly and keep the last good data, URLs re-validated in the store, STIX strings sanitized and truncated (`test_ti_news::NewsParseTests`, `NewsStoreTests`, `TaxiiTests`) |
-| 25.19 | Include | Protection against spreadsheet formula injection | 119.20 | planned | core/csv_safe; XLSX exports need a safe writer (AUDIT G12, 119.28); dashboard CSV bug B3 |
-| 25.18 | Include | Protection against malicious feed content | 119.8 | planned |  |
 | 25.19 | Include | Protection against spreadsheet formula injection | 119.20 | partial v3.17.NEXT | import error report through core/csv_safe (119.20); core/csv_safe; XLSX exports need a safe writer (AUDIT G12, 119.28); dashboard CSV bug B3 |
 | 25.20 |  | Do not introduce external telemetry or mandatory cloud dependencies. | 119.2 | planned |  |
 | 25.21 |  | Use authorized, read-only information sources. | 119.2 | planned |  |
@@ -1080,8 +978,8 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 27.01 |  | Create automated tests and realistic synthetic demonstration data. | 119.30 | done v3.17.NEXT | `seed_threat_intel_demo` (threat_exposure/demo_intel.py) and the fixture tests |
 | 27.02 | Test at minimum | Customer with no integrations. | 119.5 | done v3.17.NEXT | test_customer_with_no_integrations_uses_documentation (fixture data) |
 | 27.03 | Test at minimum | Customer with manual documentation only. | 119.5 | done v3.17.NEXT | ManualTests + documentation writers (fixture data) |
-| 27.04 | Test at minimum | Customer with NinjaOne and Fortinet. | 119.25 | planned | fixture data; firewall half from 119.25, RMM half from 119.5 |
-| 27.05 | Test at minimum | Customer with Datto RMM and SonicWall. | 119.25 | planned | fixture data; firewall half from 119.25, RMM half from 119.5 |
+| 27.04 | Test at minimum | Customer with NinjaOne and Fortinet. | 119.25 | partial v3.17.NEXT | fixture: NinjaOne network device by Fortinet gives a FortiOS firmware observation through the rmm writer (`threat_exposure/tests/test_tea_gaps.py::InventoryEnrichmentTests`); FortiManager API not built (not verified) |
+| 27.05 | Test at minimum | Customer with Datto RMM and SonicWall. | 119.25 | partial v3.17.NEXT | fixture: Datto RMM device by SonicWall gives a SonicOS firmware observation (`threat_exposure/tests/test_tea_gaps.py::InventoryEnrichmentTests`); SonicWall NSM API not built (not verified) |
 | 27.06 | Test at minimum | Customer with rem0te and OPNMGR data. | 119.26 | planned | OPNMGR half blocked on Connect contract |
 | 27.07 | Test at minimum | Customer using generic imported inventory. | 119.5 | done v3.17.NEXT | test_customer_with_imported_inventory_is_a_first_class_source (writer path; 119.20 builds the import) (fixture data) |
 | 27.08 | Test at minimum | Multiple RMM providers for one customer. | 119.5 | done v3.17.NEXT | test_multiple_providers_one_customer_consolidate_and_conflict (fixture data) |
@@ -1092,16 +990,6 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 27.13 | Test at minimum | Missing patch information. | 119.5 | done v3.17.NEXT | test_missing_firmware_and_patch_information_are_gaps (fixture data) |
 | 27.14 | Test at minimum | Stale RMM data. | 119.5 | done v3.17.NEXT | test_stale_rmm_data_is_stale_never_current (fixture data) |
 | 27.15 | Test at minimum | Disconnected firewall management. | 119.5 | done v3.17.NEXT | test_network_controller_and_disconnected_firewall_management (fixture data) |
-| 27.16 | Test at minimum | Failed intelligence feeds. | 119.6 | planned |  |
-| 27.07 | Test at minimum | Customer using generic imported inventory. | 119.5 | planned |  |
-| 27.08 | Test at minimum | Multiple RMM providers for one customer. | 119.5 | planned |  |
-| 27.09 | Test at minimum | Different providers across customers. | 119.5 | planned |  |
-| 27.10 | Test at minimum | Duplicate devices reported by multiple providers. | 119.5 | planned |  |
-| 27.11 | Test at minimum | Conflicting software versions. | 119.5 | planned |  |
-| 27.12 | Test at minimum | Missing firmware information. | 119.5 | planned |  |
-| 27.13 | Test at minimum | Missing patch information. | 119.5 | planned |  |
-| 27.14 | Test at minimum | Stale RMM data. | 119.5 | planned |  |
-| 27.15 | Test at minimum | Disconnected firewall management. | 119.5 | planned |  |
 | 27.16 | Test at minimum | Failed intelligence feeds. | 119.6 | done v3.17.NEXT | fixture-tested: invalid feed, rate limit, store failure keep the checkpoint and show the failure (`test_ti_core_feeds::KevFeedTests`, `NvdFeedTests`, `FeedJobTests`) |
 | 27.17 | Test at minimum | Duplicate CVE advisories. | 119.9 | done v3.17.NEXT | fixture-tested; `test_ti_advisory_processing::IdempotencyTests`, `MultiCveTests`, `CveAssignmentTests` |
 | 27.18 | Test at minimum | Revised advisories. | 119.9 | done v3.17.NEXT | fixture-tested; `test_ti_advisory_processing::RevisionTests` |
@@ -1130,4 +1018,42 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 27.41 |  | Do not mark a feature complete solely because a database model, placeholder page or provider dropdown exists. | 119.30 | done v3.17.NEXT | the acceptance test drives the real pipeline, not models or placeholders |
 | 27.42 |  | Clearly distinguish automated fixture testing from verified live integration testing. | 119.30 | done v3.17.NEXT | docs and roadmap say fixture-tested; no live integration test is claimed |
 
-Rows: 880.
+## 28. Documentation And Development Process
+
+| # | Group | Requirement | Id | Status | Note |
+|---|---|---|---|---|---|
+| 28.01 | Update | README | 119.30 | partial v3.17.NEXT | Threat & Exposure highlight in README (118.28); threat intelligence paragraph and screenshots with 119.30 |
+| 28.02 | Update | Roadmap | 119.1 | done v3.17.NEXT | Phase 119 bullets 119.1-119.30 in docs/ROADMAP.md, one feature-inventory entry each |
+| 28.03 | Update | Implementation checklist | 119.1 | done v3.17.NEXT | this file: one row per testable requirement, duplicate rows from branch merges removed 2026-12-15 |
+| 28.04 | Update | Architecture documentation | 119.1 | done v3.17.NEXT | AUDIT.md (existing implementation, reuse map), docs/threat_exposure/ARCHITECTURE.md |
+| 28.05 | Update | User documentation | 119.30 | partial v3.17.NEXT | docs/THREAT_EXPOSURE.md covers Phase 118; the Threat Intelligence area guide is 119.30 |
+| 28.06 | Update | Administrator documentation | 119.30 | planned | source enablement, switches and retention for administrators |
+| 28.07 | Update | Integration setup guides | 119.30 | planned | per provider, only for verified APIs |
+| 28.08 | Update | API documentation | 119.30 | planned | webhook connector endpoints (119.21) and JSON feeds |
+| 28.09 | Update | Developer adapter documentation | 119.30 | partial v3.17.NEXT | connector SDK described in sources/connector.py and PROVIDERS.md; a how-to page is 119.30 |
+| 28.10 | Update | Permissions documentation | 119.30 | partial v3.17.NEXT | docs/THREAT_EXPOSURE.md "Who sees what" covers Phase 118 permissions; the intelligence permissions are 119.30 |
+| 28.11 | Update | Scoring documentation | 119.11 | done v3.17.NEXT | docs/threat_exposure/SCORING.md |
+| 28.12 | Update | Troubleshooting documentation | 119.30 | planned |  |
+| 28.13 | Update | Release notes | 119.30 | done v3.17.NEXT | every release through CHANGELOG.md and the GitHub release (project process) |
+| 28.14 | Update | Changelog | 119.30 | done v3.17.NEXT | CHANGELOG.md per release (project process) |
+| 28.15 | Update | Existing feature completion tracking | 119.1 | done v3.17.NEXT | docs/feature-inventory.json and the generated dev-status (scripts/roadmap_dashboard.py) |
+| 28.16 |  | Provide an integration compatibility matrix. | 119.1 | done v3.17.NEXT | PROVIDERS.md |
+| 28.17 |  | Provide a threat intelligence source matrix. | 119.1 | done v3.17.NEXT | SOURCES.md (licences, terms, rate limits) |
+| 28.18 |  | Document how additional vendors and intelligence feeds can be added. | 119.30 | partial v3.17.NEXT | custom sources and the connector builder exist (119.6 / 119.20); written how-to is 119.30 |
+| 28.19 |  | Create realistic screenshots and walkthroughs using synthetic demonstration data. | 119.30 | partial v3.17.NEXT | 118.28 seed and the dashboard figure; customer, wizard and portal screenshots need a browser pass |
+| 28.20 |  | Include this as a major differentiating feature on the GitHub project page once functional. | 118.28 | partial v3.17.NEXT | README highlight added 2026-12-15; threat intelligence screenshots pending |
+| 28.21 |  | Use the existing project versioning and release process. | 119.1 | done v3.17.NEXT | releases through config/version.py, CHANGELOG.md and the roadmap (CLAUDE.md) |
+
+## 29. Execution
+
+| # | Group | Requirement | Id | Status | Note |
+|---|---|---|---|---|---|
+| 29.01 |  | Review the current implementation and roadmap first. | 119.1 | done v3.17.NEXT | AUDIT.md, 2026-12-12 |
+| 29.02 |  | Create a detailed implementation checklist with individual trackable tasks. | 119.1 | done v3.17.NEXT | this file |
+| 29.03 |  | Identify existing functionality, missing functionality, dependencies and reuse. | 119.1 | done v3.17.NEXT | AUDIT.md reuse map and the numbered gaps |
+| 29.04 |  | Calculate progress from completed, verified requirements; never inflate. | 119.1 | done v3.17.NEXT | status per row here; feature inventory separates implementation, tests and readiness |
+| 29.05 |  | Do not claim universal vendor support when connectors remain incomplete. | 119.1 | done v3.17.NEXT | rows for unverified vendor APIs stay planned / partial with the reason |
+| 29.06 |  | Keep an accurate backlog of what cannot be implemented or verified (APIs, credentials, licensing). | 119.1 | done v3.17.NEXT | planned rows name the blocker; PROVIDERS.md marks unverified APIs |
+| 29.07 |  | The core platform stays self-hosted, vendor independent and usable without paid feeds, external AI or another Agit8or product. | 119.4 | done v3.17.NEXT | 2.09; every feed optional and free sources first |
+
+Rows: 908 (done 637, partial 126, planned 145; recounted 2026-12-15 after removing 112 duplicate rows left by branch merges).

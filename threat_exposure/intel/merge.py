@@ -54,7 +54,7 @@ MATERIAL_THREAT_FIELDS = ('severity', 'kev_listed', 'exploitation_status', 'patc
 THREAT_FIELDS = ('title', 'summary', 'severity', 'cvss_score', 'cvss_version', 'cvss_vector', 'epss_probability',
                  'epss_percentile', 'epss_date', 'kev_listed', 'kev_date_added', 'kev_due_date', 'kev_ransomware',
                  'exploitation_status', 'exploitation_at', 'patch_available', 'rejected', 'withdrawn', 'aliases',
-                 'provenance')
+                 'ssvc_automatable', 'ssvc_technical_impact', 'cwe_ids', 'provenance')
 GONE = ('rejected', 'withdrawn')
 
 
@@ -248,6 +248,20 @@ def effective(threat, advisories):
         fields['epss_percentile'] = pick.signals.get('epss_percentile')
         fields['epss_date'] = _parse_date(pick.signals.get('epss_date'))
         prov['epss'] = _origin(pick, pick.signals.get('epss_probability'))
+
+    # 119.6: SSVC decision points from the highest-ranked source stating them (CISA ADP is an exploitation
+    # / catalog source); CWE ids are the union over the live sources (vendor first, at most 20).
+    for key in ('ssvc_automatable', 'ssvc_technical_impact'):
+        stating = [a for a in _ranked(live, 'kev') if (a.signals or {}).get(key)]
+        fields[key] = stating[0].signals[key] if stating else ''
+        if stating:
+            prov[key] = _origin(stating[0], fields[key])
+    cwes = []
+    for a in _ranked(live, 'affected'):
+        for c in (a.signals or {}).get('cwe_ids') or ():
+            if c not in cwes:
+                cwes.append(c)
+    fields['cwe_ids'] = cwes[:20]
 
     aliases = set()
     for a in live:

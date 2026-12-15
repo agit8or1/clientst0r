@@ -12,6 +12,20 @@
 {% if plan.notes %}<p class="small">{{ plan.notes|linebreaksbr }}</p>{% endif %}
 {% if projection %}{% include "threat_exposure/planner/_projection.html" with p=projection %}{% endif %}
 
+<section class="card mb-3" aria-labelledby="dep-h">
+  <div class="card-header"><h2 class="h6 mb-0" id="dep-h">Dependencies between remediations</h2></div>
+  <div class="card-body small">
+    {% if dependencies %}<ul class="te-list">{% for i, il, d, dl in dependencies %}<li><span class="te-list__main">{{ il }} <span class="te-sub">waits for</span> {{ dl }}</span>{% if can_save %}<form method="post" action="{% url 'threat_exposure:plan_dependency' org.pk plan.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="op" value="remove"><input type="hidden" name="item" value="{{ i }}"><input type="hidden" name="prerequisite" value="{{ d }}"><button class="btn btn-sm btn-link p-0">Remove</button></form>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="te-empty"><i class="fas fa-circle-info" aria-hidden="true"></i><span>No dependencies recorded.</span></p>{% endif %}
+    {% if can_save and plan_items|length > 1 %}
+    <form method="post" action="{% url 'threat_exposure:plan_dependency' org.pk plan.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+      <div class="col-md-5"><label class="form-label mb-0" for="dep-item">Remediation</label><select class="form-select form-select-sm" id="dep-item" name="item">{% for k, l in plan_items %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-md-5"><label class="form-label mb-0" for="dep-pre">waits for</label><select class="form-select form-select-sm" id="dep-pre" name="prerequisite">{% for k, l in plan_items %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100" type="submit">Add</button></div>
+    </form>{% endif %}
+  </div>
+</section>
+
 <section class="card" aria-labelledby="cv-h">
   <div class="card-header"><h2 class="h6 mb-0" id="cv-h">Tickets, projects and quotes</h2></div>
   <div class="card-body small">

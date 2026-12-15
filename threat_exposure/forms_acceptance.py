@@ -41,6 +41,8 @@ class DecisionRequestForm(forms.Form):
                                                    required=False)
     transferred_to = forms.CharField(label='Transferred to (insurer or third party)', max_length=200,
                                      required=False)
+    external_service = forms.ModelChoiceField(label='External service', required=False, queryset=None,
+                                              help_text='Filled from the finding or control when left empty.')
     affected_assets = forms.ModelMultipleChoiceField(required=False, queryset=None)
     supporting_documents = forms.ModelMultipleChoiceField(required=False, queryset=None)
     correspondence = forms.CharField(label='Associated correspondence', required=False,
@@ -53,6 +55,9 @@ class DecisionRequestForm(forms.Form):
         self.fields['customer_representative'].queryset = Contact.objects.filter(
             organization=organization).order_by('last_name', 'first_name')
         self.fields['affected_assets'].queryset = Asset.objects.filter(organization=organization).order_by('name')
+        from .models import ExternalService
+        self.fields['external_service'].queryset = ExternalService.objects.filter(
+            organization=organization, is_archived=False).order_by('name')
         self.fields['supporting_documents'].queryset = Document.objects.filter(
             organization=organization).order_by('title')
         if not show_costs:

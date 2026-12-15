@@ -29,13 +29,24 @@ ranges; fixed versions become `fixed_versions`; known not affected and
 under investigation are never listed as affected), CVSS (highest base
 score), aggregate severity, exploitation flags (`Exploited:Yes` in an
 exploit_status threat), remediations (vendor fix, mitigation, workaround)
-and revision. Not done: OpenPGP signature and `.sha256` checks (no new
-dependency; documents are fetched over HTTPS from the provider's own host).
+and revision.
+
+Integrity (119.7): every document's checksum is checked where the provider
+publishes one: the hash links of a ROLIE entry, else `<document>.sha256` and
+then `<document>.sha512` next to it (CSAF requirement 18/19). A mismatch, or
+an unreadable checksum file, rejects the document (counted as failed, the
+stored advisory is kept); a provider that publishes no checksum is accepted
+over HTTPS from its own host and counted as unverified in the checkpoint
+(`integrity`). OpenPGP signatures (`.asc`) are not verified: no OpenPGP
+library is in the dependency set (adding one is an owner decision).
 """
 from __future__ import annotations
 
 import csv
+import hashlib
+import hmac
 import io
+import re
 import posixpath
 from datetime import datetime, timedelta, timezone as dt_timezone
 from urllib.parse import unquote, urljoin, urlsplit
@@ -58,6 +69,10 @@ SEVERITY_WORDS = {'critical': 'critical', 'important': 'high', 'high': 'high', '
 REMEDIATION_LABELS = {'vendor_fix': 'Vendor fix', 'mitigation': 'Mitigation', 'workaround': 'Workaround',
                       'none_available': 'No fix available', 'no_fix_planned': 'No fix planned',
                       'optional_patch': 'Optional patch'}
+HASH_MAX_BYTES = 4096
+HASH_RE = re.compile(r'^\s*([0-9a-fA-F]{64}|[0-9a-fA-F]{128})(?:\s|$)')
+JSON_TYPES = frozenset({'application/json', 'text/json', 'text/plain', 'application/octet-stream'})
+HASH_TYPES = frozenset({'text/plain', 'application/octet-stream', 'application/json'})
 AFFECTED_STATUSES = ('known_affected', 'first_affected', 'last_affected')
 FIXED_STATUSES = ('fixed', 'first_fixed')
 
@@ -341,6 +356,18 @@ def _affected(products, affected_ids, fixed_ids, category, vendor_hint):
     return out
 
 
+def parse_checksum(body):
+    """The hex digest of a `.sha256` / `.sha512` file ("<hex>  <file name>")."""
+    try:
+        text = (body or b'').decode('ascii')
+    except UnicodeDecodeError:
+        raise P.ParseError('checksum file is not ASCII') from None
+    m = HASH_RE.match(text)
+    if not m:
+        raise P.ParseError('checksum file unreadable')
+    return m.group(1)
+
+
 # --- discovery and fetching -------------------------------------------------------------------------------------
 
 class CsafConnector(FeedConnector):
@@ -417,19 +444,56 @@ class CsafConnector(FeedConnector):
             return ''
         return urljoin(directory, norm)
 
-    def _rolie(self, source, feed_url, wait):
+    def _rolie(self, source, feed_url, wait, hash_links=None):
         data, _res = self.get_json(source, feed_url, max_bytes=INDEX_MAX_BYTES, conditional=False, rate_wait=wait)
         rows = []
         for e in P.as_list(P.dget(data, 'feed', 'entry'), 500000):
             e = P.as_dict(e)
             url = P.text(P.dget(e, 'content', 'src'), 500)
+            links = [P.as_dict(link) for link in P.as_list(e.get('link'), 20)]
             if not url:
-                url = next((P.text(P.as_dict(link).get('href'), 500) for link in P.as_list(e.get('link'), 20)
-                            if P.as_dict(link).get('rel') == 'self'), '')
+                url = next((P.text(link.get('href'), 500) for link in links if link.get('rel') == 'self'), '')
             ts = utc_key(e.get('updated') or e.get('published'))
             if url and ts and url.endswith('.json') and self._same_host(source, url):
                 rows.append((ts, url, url))
+                if hash_links is not None:
+                    hashes = [P.text(link.get('href'), 500) for link in links if link.get('rel') == 'hash']
+                    hashes = [h for h in hashes if h and self._same_host(source, h)
+                              and h.lower().endswith(('.sha256', '.sha512'))]
+                    if hashes:
+                        hash_links[url] = hashes
         return rows
+
+    def _checksum(self, source, url, wait):
+        """(algorithm, hex digest) the provider publishes for `url`, or
+        (None, None) when it publishes none (404). Raises ParseError on an
+        unreadable checksum file."""
+        for ext in ('.sha256', '.sha512'):
+            try:
+                body, _r = self.get_bytes(source, url + ext, max_bytes=HASH_MAX_BYTES, conditional=False,
+                                          rate_wait=wait, allowed_types=HASH_TYPES)
+            except safe_http.DownloadError as exc:
+                if getattr(exc, 'status_code', None) in (403, 404, 410):
+                    continue
+                raise
+            return ext[1:], parse_checksum(body)
+        return None, None
+
+    def _verify(self, source, url, body, hash_urls, wait):
+        """'verified' or 'unverified' (nothing published); ParseError on a mismatch."""
+        if hash_urls:
+            href = hash_urls[0]
+            body_h, _r = self.get_bytes(source, href, max_bytes=HASH_MAX_BYTES, conditional=False,
+                                        rate_wait=wait, allowed_types=HASH_TYPES)
+            algo, digest = ('sha512' if href.lower().endswith('.sha512') else 'sha256'), parse_checksum(body_h)
+        else:
+            algo, digest = self._checksum(source, url, wait)
+        if algo is None:
+            return 'unverified'
+        actual = hashlib.new(algo, body).hexdigest()
+        if not hmac.compare_digest(actual, digest.lower()):
+            raise P.ParseError(f'{algo} checksum mismatch: the document was not stored')
+        return 'verified'
 
     def fetch(self, source, checkpoint):
         cp = dict(checkpoint or {})
@@ -439,6 +503,8 @@ class CsafConnector(FeedConnector):
                                       rate_wait=wait)
         result.http_status = res.status_code
         dirs, feeds, skipped = self.distributions(source, metadata)
+        hash_links = {}
+        integrity = {'verified': 0, 'unverified': 0, 'rejected': 0}
         if skipped:
             result.errors.append(f'{len(skipped)} distribution(s) on another host were not followed.')
         since_map = dict(cp.get('since') or {})
@@ -446,7 +512,8 @@ class CsafConnector(FeedConnector):
         pending = []   # (ts, path, url, distribution)
         for dist in dirs + feeds:
             try:
-                rows = self._changes(source, dist, wait) if dist in dirs else self._rolie(source, dist, wait)
+                rows = (self._changes(source, dist, wait) if dist in dirs
+                        else self._rolie(source, dist, wait, hash_links))
             except P.ParseError as exc:
                 result.errors.append(f'{urlsplit(dist).path}: {exc}')
                 continue
@@ -461,8 +528,16 @@ class CsafConnector(FeedConnector):
         budget = int(cp.get('max_documents') or MAX_DOCUMENTS_PER_RUN)
         for ts, path, url, dist in pending[:budget]:
             try:
-                doc, _r = self.get_json(source, url, max_bytes=DOCUMENT_MAX_BYTES, conditional=False, rate_wait=wait)
-                rec = parse_document(doc, doc_url=url, vendor_hint=self.vendor_hint)
+                body, _r = self.get_bytes(source, url, max_bytes=DOCUMENT_MAX_BYTES, conditional=False,
+                                          rate_wait=wait, allowed_types=JSON_TYPES)
+                try:
+                    state = self._verify(source, url, body, hash_links.get(url), wait)
+                except P.ParseError:
+                    integrity['rejected'] += 1
+                    raise
+                integrity[state] += 1
+                rec = parse_document(P.load_json(body, max_bytes=DOCUMENT_MAX_BYTES), doc_url=url,
+                                     vendor_hint=self.vendor_hint)
             except (P.ParseError, safe_http.DownloadError) as exc:
                 if isinstance(exc, safe_http.RateLimitedError):
                     break   # keep the checkpoint at the last document read; the rest waits for the next run
@@ -477,4 +552,7 @@ class CsafConnector(FeedConnector):
         if len(pending) > budget:
             result.errors.append(f'{len(pending) - budget} more document(s) wait for the next run.')
         cp['since'] = since_map
+        cp['integrity'] = integrity   # the last run's checksum results
+        if integrity['rejected']:
+            result.errors.append(f'{integrity["rejected"]} document(s) failed the checksum check.')
         return result

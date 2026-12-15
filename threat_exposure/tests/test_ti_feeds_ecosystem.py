@@ -48,6 +48,13 @@ def make_zip(members):
     return buf.getvalue()
 
 
+class _ChecksumRoutes(dict):
+    def __missing__(self, url):
+        if url.endswith(('.sha256', '.sha512')):
+            return (404, {'Content-Type': 'text/plain'}, b'')
+        raise KeyError(url)
+
+
 class _FeedBase(_Base):
     def setUp(self):
         super().setUp()
@@ -76,7 +83,8 @@ class _FeedBase(_Base):
         return src
 
     def run_with(self, src, routes):
-        adapter, patch = fake_http(routes)
+        # 119.7: CSAF documents are checksum-checked; a provider without checksum files answers 404.
+        adapter, patch = fake_http(_ChecksumRoutes(routes))
         with patch:
             run = runner.run_source(src)
         src.refresh_from_db()
@@ -363,6 +371,70 @@ class CsafFetchTests(_FeedBase):
         run, _a = self.run_with(src, {self.RH + 'provider-metadata.json': (200, JSON, b'{"role": "x"}')})
         self.assertFalse(run.ok)
         self.assertEqual(src.checkpoint, {'since': {'x': ['a', 'b']}})
+
+
+class CsafIntegrityTests(_FeedBase):
+    """119.7: checksums published next to a CSAF document are verified; a mismatch rejects the document."""
+    RH = CsafFetchTests.RH
+    DOC = RH + 'advisories/2026/rhsa-2026_1234.json'
+
+    def routes(self, **extra):
+        r = {self.RH + 'provider-metadata.json': (200, JSON, fx('csaf_provider_redhat.json')),
+             self.RH + 'advisories/changes.csv': (200, CSV, fx('csaf_changes.csv')),
+             self.RH + 'advisories/2026/rhsa-2026_1000.json': (404, JSON, b'{}'),
+             self.DOC: (200, JSON, fx('csaf_rhsa.json'))}
+        r.update(extra)
+        return r
+
+    def test_matching_sha256_is_verified(self):
+        import hashlib
+        digest = hashlib.sha256(fx('csaf_rhsa.json')).hexdigest()
+        src = self.source('csaf_redhat')
+        run, adapter = self.run_with(src, self.routes(**{
+            self.DOC + '.sha256': (200, {'Content-Type': 'text/plain'}, f'{digest}  rhsa-2026_1234.json\n'.encode())}))
+        self.assertTrue(run.ok, run.error)
+        self.assertIn(self.DOC + '.sha256', [u for u, _h in adapter.seen])
+        self.assertTrue(Advisory.objects.filter(intel_source=src, source_advisory_id='RHSA-2026:1234').exists())
+        self.assertEqual(src.checkpoint['integrity'], {'verified': 1, 'unverified': 0, 'rejected': 0})
+
+    def test_mismatch_rejects_the_document(self):
+        src = self.source('csaf_redhat')
+        run, _a = self.run_with(src, self.routes(**{
+            self.DOC + '.sha256': (200, {'Content-Type': 'text/plain'}, ('0' * 64 + '  x.json').encode())}))
+        self.assertFalse(Advisory.objects.filter(intel_source=src, source_advisory_id='RHSA-2026:1234').exists())
+        self.assertIn('checksum', run.error)
+        self.assertEqual(src.checkpoint['integrity']['rejected'], 1)
+
+    def test_sha512_fallback_and_unreadable_file(self):
+        import hashlib
+        digest = hashlib.sha512(fx('csaf_rhsa.json')).hexdigest()
+        src = self.source('csaf_redhat')
+        run, _a = self.run_with(src, self.routes(**{
+            self.DOC + '.sha512': (200, {'Content-Type': 'text/plain'}, digest.encode())}))
+        self.assertTrue(run.ok, run.error)
+        self.assertEqual(src.checkpoint['integrity']['verified'], 1)
+        src2 = self.source('csaf_siemens')
+        base = 'https://cert-portal.siemens.com/productcert/csaf/'
+        rolie = json.loads(fx('csaf_rolie.json'))
+        rolie['feed']['entry'][0]['link'].append({'rel': 'hash', 'href': base + 'ssa-000001.json.sha256'})
+        run, _a = self.run_with(src2, {
+            base + 'provider-metadata.json': (200, JSON, fx('csaf_provider_siemens.json')),
+            base + 'ssa-feed-tlp-white.json': (200, JSON, json.dumps(rolie).encode()),
+            base + 'ssa-000001.json': (200, JSON, fx('csaf_siemens_doc.json')),
+            base + 'ssa-000001.json.sha256': (200, {'Content-Type': 'text/plain'}, b'not a checksum')})
+        self.assertFalse(Advisory.objects.filter(intel_source=src2).exists())
+        self.assertEqual(src2.checkpoint['integrity']['rejected'], 1)
+
+    def test_no_checksum_published_is_accepted_unverified(self):
+        src = self.source('csaf_redhat')
+        run, _a = self.run_with(src, self.routes())
+        self.assertTrue(run.ok, run.error)
+        self.assertEqual(src.checkpoint['integrity'], {'verified': 0, 'unverified': 1, 'rejected': 0})
+
+    def test_parse_checksum(self):
+        self.assertEqual(csaf.parse_checksum(b'A' * 64 + b'  f.json'), 'A' * 64)
+        with self.assertRaises(P.ParseError):
+            csaf.parse_checksum(b'xyz')
 
 
 # --- MSRC -----------------------------------------------------------------------------------------------------

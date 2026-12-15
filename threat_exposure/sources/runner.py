@@ -161,8 +161,16 @@ def run_due(kinds=None, now=None, write=None):
     qs = IntelSource.objects.filter(enabled=True).order_by('priority', 'pk')
     if kinds:
         qs = qs.filter(kind__in=kinds)
+    # 119.7 / 8.17: vendor sources for vendors in customer inventories run first among their peers.
+    from . import vendor_priority
+    try:
+        boosted = vendor_priority.boosted_sources()
+    except Exception:   # noqa: BLE001 - the order is a preference; the inventory never blocks the feeds
+        log.exception('vendor prioritisation unavailable')
+        boosted = {}
+    sources = sorted(qs, key=lambda s: (vendor_priority.effective_priority(s, boosted), s.key not in boosted, s.pk))
     out = {'ran': 0, 'skipped': 0, 'failed': 0}
-    for source in qs:
+    for source in sources:
         if not due(source, now) or registry.fetcher_for(source) is None:
             out['skipped'] += 1
             continue
