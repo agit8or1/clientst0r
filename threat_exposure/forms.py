@@ -26,6 +26,9 @@ class SettingsForm(forms.ModelForm):
             'insufficient_completeness', 'insufficient_confidence', 'provisional_completeness',
             'provisional_confidence', 'default_freshness_days', 'reassessment_interval_days',
             'evidence_retention_days',
+            # 119.29 intelligence retention (threat_exposure.ti_retention)
+            'intel_fetch_run_retention_days', 'intel_revision_retention_days', 'intel_news_retention_days',
+            'intel_import_run_retention_days',
         ]
         labels = {f: label for f, label, _d in FEATURE_SWITCHES}
         labels.update({
@@ -38,6 +41,10 @@ class SettingsForm(forms.ModelForm):
             'default_freshness_days': 'Evidence freshness (days)',
             'reassessment_interval_days': 'Reassessment interval (days)',
             'evidence_retention_days': 'Evidence retention (days)',
+            'intel_fetch_run_retention_days': 'Intelligence fetch run retention (days)',
+            'intel_revision_retention_days': 'Superseded advisory revision retention (days)',
+            'intel_news_retention_days': 'News item retention (days)',
+            'intel_import_run_retention_days': 'Import run retention (days)',
         })
 
     def switch_fields(self):

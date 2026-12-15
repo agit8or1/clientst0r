@@ -367,6 +367,8 @@ def threat_detail(request, pk):
         ctx['providers'] = sorted((t.provenance or {}).get('sources', []) if isinstance(t.provenance, dict)
                                   else [], key=str)[:10]
     elif tab == 'impact' and impact_ok:
+        from .ai import intel_assists   # 119.27 OPTIONAL AI: link only while an intelligence AI switch is on
+        ctx['ti_ai_on'] = intel_assists.any_on()
         ctx['impact_rows'] = list(matches.order_by().values('organization_id', 'organization__name').annotate(
             confirmed=Count('pk', filter=Q(status='confirmed_affected')),
             potential=Count('pk', filter=Q(status='potentially_affected')),

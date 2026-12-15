@@ -104,3 +104,4 @@ def run_ti_task(task, write, **options):
     result = getattr(import_module(module), func)(write, **options)
     return result or ''
 TI_RUNNERS['ti_briefings'] = 'threat_exposure.watchlists:run_briefings'  # 119.19
+TI_RUNNERS['ti_retention'] = 'threat_exposure.ti_retention:run'  # 119.29

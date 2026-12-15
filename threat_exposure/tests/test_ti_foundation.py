@@ -353,13 +353,17 @@ class SchedulerTests(_Base):
     def test_registered_runner_is_called(self):
         settings_on(threat_intel_enabled=True)
         calls = []
+        before = jobs.TI_RUNNERS.get('ti_retention')   # 119.29 registers the real runner: restore it
         jobs.TI_RUNNERS['ti_retention'] = 'threat_exposure.tests.test_ti_foundation:_runner'
         try:
             _RUNNER_CALLS.clear()
             call_command('threat_intel_retention', stdout=StringIO())
             calls = list(_RUNNER_CALLS)
         finally:
-            jobs.TI_RUNNERS.pop('ti_retention', None)
+            if before:
+                jobs.TI_RUNNERS['ti_retention'] = before
+            else:
+                jobs.TI_RUNNERS.pop('ti_retention', None)
         self.assertEqual(calls, ['ran'])
 
 

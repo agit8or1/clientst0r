@@ -340,7 +340,8 @@ class AdvisoryRevision(models.Model):
 
     class Meta:
         ordering = ['-at', '-pk']
-        indexes = [models.Index(fields=['advisory', '-at'], name='te_advrev_adv_time')]
+        indexes = [models.Index(fields=['advisory', '-at'], name='te_advrev_adv_time'),
+                   models.Index(fields=['at'], name='te_advrev_at')]  # 119.29 retention
 
     def __str__(self):
         return f'{self.advisory_id} {self.revision or self.at}'

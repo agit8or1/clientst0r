@@ -455,7 +455,8 @@ class SettingsPageTests(_Base):
         for f in ['ai_adjustment_mode', 'ai_adjustment_max_points', 'unknown_treatment',
                   'insufficient_completeness', 'insufficient_confidence', 'provisional_completeness',
                   'provisional_confidence', 'default_freshness_days', 'reassessment_interval_days',
-                  'evidence_retention_days']:
+                  'evidence_retention_days', 'intel_fetch_run_retention_days', 'intel_revision_retention_days',
+                  'intel_news_retention_days', 'intel_import_run_retention_days']:
             data[f's-{f}'] = getattr(st, f)
         for f, _l, _d in FEATURE_SWITCHES:
             if getattr(st, f):

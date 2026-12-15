@@ -25748,16 +25748,25 @@
    "title": "Optional Agit8or peers: Rem0te, OPNMGR and m0nitor"
   },
   "119.27": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "threat_exposure/ai/intel_assists.py",
+    "threat_exposure/views_ti_ops.py",
+    "threat_exposure/urls_ti_ops.py",
+    "templates/threat_exposure/ti_ops/ai.html",
+    "threat_exposure/models/wizard.py",
+    "threat_exposure/migrations/0019_ti_ops.py"
+   ],
+   "implementation_note": "partial — five OPTIONAL AI draft assists per threat and customer: summary and explanations and a remediation and verification checklist (public advisory text only, intel_public_ai_enabled), customer impact summary, missing information and customer notification draft (one customer's matches, intel_ai_enabled); gated by psa_ai_enabled and AI assistance, existing AI policy layer, citations checked, POST only, audited, drafts only. Product mapping and category suggestions, executive summaries, weekly briefings and related advisories remain.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Product mapping and category suggestions, executive summaries, weekly briefings and related advisories not built; not verified against a live AI provider or by hand in a browser.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_ops.py::AIAssistTests"
+   ],
+   "testing": "automated",
    "title": "OPTIONAL AI threat intelligence assists"
   },
   "119.28": {
@@ -25790,29 +25799,52 @@
    "title": "Threat intelligence reports, QBR sections, exports and portal visibility"
   },
   "119.29": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/ti_health.py",
+    "threat_exposure/ti_retention.py",
+    "threat_exposure/views_ti_ops.py",
+    "templates/threat_exposure/ti_ops/health.html",
+    "threat_exposure/management/commands/threat_intel_retention.py",
+    "threat_exposure/jobs.py",
+    "threat_exposure/models/config.py",
+    "threat_exposure/migrations/0019_ti_ops.py",
+    "core/navigation.py"
+   ],
+   "implementation_note": "substantial — intelligence health page from stored rows (source states, updates, records, API errors, rate limits, stale sources, backlog, tasks, customer-scoped integration failures, unmatched products, retention, never-implies-unaffected banner); configurable bounded retention task; retention indexes; page budget and large-inventory correlation test. Cached dashboard results and configurable concurrency remain.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Cached dashboard results and configurable concurrency not built; health page not reviewed by hand in a browser; scale measured at 3000 items on the test database only.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_ops.py::RetentionTests",
+    "threat_exposure/tests/test_ti_ops.py::HealthPageTests",
+    "threat_exposure/tests/test_ti_ops.py::LargeInventoryPerformanceTests",
+    "core/tests/test_page_budgets.py::ThreatIntelHealthBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Intelligence health, retention and performance"
   },
   "119.30": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/demo_intel.py",
+    "threat_exposure/management/commands/seed_threat_intel_demo.py",
+    "docs/THREAT_EXPOSURE.md",
+    "core/guide_coverage.py",
+    "core/guides.py"
+   ],
+   "implementation_note": "substantial — synthetic demo (seven mixed-source customers, CVE-2099-0001) through the real pipeline, end-to-end mixed-vendor acceptance test (inventory, correlation, scoring, campaign, report, isolation), and the Threat Intelligence chapter of the Threat & Exposure guide. Screenshots, browser verification, separate admin/API/integration guides and the README highlight remain.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "No screenshots and no browser-based UI verification (2026-12-15: no browser in the build environment); administrator, API and integration setup guides and the README highlight not written; fixture testing only, no live integration.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_ops.py::MixedVendorAcceptanceTests"
+   ],
+   "testing": "automated",
    "title": "Demo data, mixed-vendor acceptance test, documentation and screenshots"
   },
   "51.110": {

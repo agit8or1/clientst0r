@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load static page_header %}
+{% block title %}Intelligence health{% endblock %}
+{% block extra_css %}<link href="{% static 'css/dashboard.css' %}" rel="stylesheet">{% include "threat_exposure/dashboard/_style.html" %}{% include "threat_exposure/ti/_style.html" %}{% endblock %}
+{% block content %}
+{# 119.29: intelligence health from stored rows only (threat_exposure.ti_health); never shown as current when stale. #}
+{% page_header title="Intelligence health" icon="fas fa-heart-pulse" %}
+{% ph_subtitle %}Sources, processing backlog, scheduled tasks, integration failures and retention. Stored data as of {{ now|date:"Y-m-d H:i" }}; nothing is fetched while this page loads.{% end_ph_subtitle %}
+  {% if can_sources %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_sources' %}">Intelligence sources</a>{% endif %}
+{% endpage_header %}
+<div class="te-dash ti">
+{% include "threat_exposure/ti/_nav.html" %}
+{% if sources.problems or integrations.customers %}
+<div class="alert alert-warning" role="status" data-health="degraded"><strong>Some intelligence is not current.</strong> A failed, stale or rate-limited source, or a disconnected integration, never means that a customer is unaffected: threats published while a source was down may not be matched yet, and stale inventory is treated as uncertain.</div>
+{% elif not sources.enabled %}
+<div class="alert alert-info" role="status" data-health="none">No intelligence source is enabled. Without sources no new threat is matched, so customers are not known to be unaffected.</div>
+{% endif %}
+<section aria-labelledby="h-kpi">
+  <h2 class="visually-hidden" id="h-kpi">Key figures</h2>
+  <div class="dash dash-kpis">
+    <div class="dash-kpi dash-tone-{% if sources.problems %}danger{% else %}success{% endif %}"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="healthy">{{ sources.healthy }}</span><span class="dash-kpi-label">Current sources <span class="dash-kpi-sub">· of {{ sources.enabled }} enabled</span></span></span></span></div>
+    <div class="dash-kpi dash-tone-danger"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="failing">{{ sources.counts.failing }}</span><span class="dash-kpi-label">Failing sources</span></span></span></div>
+    <div class="dash-kpi dash-tone-warning"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="stale">{{ sources.counts.stale }}</span><span class="dash-kpi-label">Stale sources <span class="dash-kpi-sub">· no success in three poll intervals</span></span></span></span></div>
+    <div class="dash-kpi dash-tone-warning"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="rate_limited">{{ sources.counts.rate_limited }}</span><span class="dash-kpi-label">Rate limited</span></span></span></div>
+    <div class="dash-kpi dash-tone-neutral"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="backlog">{{ backlog.reassessments }}</span><span class="dash-kpi-label">Queued reassessments{% if backlog.reassessments_oldest %} <span class="dash-kpi-sub">· oldest {{ backlog.reassessments_oldest|date:"Y-m-d H:i" }}</span>{% endif %}</span></span></span></div>
+    <div class="dash-kpi dash-tone-neutral"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="imports">{{ backlog.imports }}</span><span class="dash-kpi-label">Imports pending or running</span></span></span></div>
+    <div class="dash-kpi dash-tone-{% if integrations.customers %}warning{% else %}success{% endif %}"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="integration_customers">{{ integrations.customers }}</span><span class="dash-kpi-label">Customers with integration failures</span></span></span></div>
+    <div class="dash-kpi dash-tone-neutral"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="unmatched">{{ backlog.unmatched }}</span><span class="dash-kpi-label">Unmatched products <span class="dash-kpi-sub">· catalog review queue</span></span></span></span></div>
+  </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="h-src">
+  <div class="card-header"><h2 class="h6 mb-0" id="h-src">Sources</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Intelligence sources and their health</caption>
+    <thead><tr><th scope="col">Source</th><th scope="col">State</th><th scope="col">Last attempt</th><th scope="col" class="text-end">Imported</th><th scope="col" class="text-end">Updated</th><th scope="col" class="text-end">Failed records</th><th scope="col" class="text-end">Runs / failed ({{ recent_days }} days)</th><th scope="col">Last error</th></tr></thead>
+    <tbody>{% for s in sources.rows %}<tr data-source="{{ s.key }}" data-state="{{ s.health.state }}">
+      <th scope="row" class="fw-normal">{% if can_sources %}<a href="{% url 'threat_exposure:ti_source' s.pk %}">{{ s.label }}</a>{% else %}{{ s.label }}{% endif %}<div class="text-muted">{{ s.get_kind_display }}</div></th>
+      <td>{% include "threat_exposure/sources/_health.html" with h=s.health %}</td>
+      <td>{{ s.last_attempt_at|date:"Y-m-d H:i"|default:"—" }}{% if s.consecutive_failures %}<div class="text-muted">{{ s.consecutive_failures }} failure{{ s.consecutive_failures|pluralize }} in a row</div>{% endif %}</td>
+      <td class="text-end">{{ s.imported_count }}</td><td class="text-end">{{ s.updated_count }}</td><td class="text-end">{{ s.failed_count }}</td>
+      <td class="text-end">{{ s.runs_recent }} / {{ s.runs_failed }}</td>
+      <td>{{ s.last_error|truncatechars:140|default:"—" }}</td></tr>
+    {% empty %}<tr><td colspan="8" class="text-muted">No intelligence source has been added.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="card-footer small text-muted">Totals: {{ sources.records_imported }} imported, {{ sources.records_updated }} updated, {{ sources.records_failed }} failed records. Errors are stored redacted.</div>
+</section>
+
+<div class="row g-3">
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="h-runs">
+      <div class="card-header"><h2 class="h6 mb-0" id="h-runs">Recent failed fetches (API errors)</h2></div>
+      <ul class="list-group list-group-flush small">{% for r in failed_runs %}<li class="list-group-item"><strong>{{ r.source.label }}</strong> · {{ r.started_at|date:"Y-m-d H:i" }}{% if r.http_status %} · HTTP {{ r.http_status }}{% endif %}{% if r.rate_limited_until %} · rate limited until {{ r.rate_limited_until|date:"Y-m-d H:i" }}{% endif %}<div class="text-muted">{{ r.error|truncatechars:200|default:"No detail recorded." }}</div></li>
+      {% empty %}<li class="list-group-item text-muted">No failed fetch is recorded.</li>{% endfor %}</ul>
+    </section>
+  </div>
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="h-tasks">
+      <div class="card-header"><h2 class="h6 mb-0" id="h-tasks">Scheduled tasks</h2></div>
+      <div class="table-responsive"><table class="table table-sm mb-0 small">
+        <caption class="visually-hidden">Threat intelligence scheduled tasks</caption>
+        <thead><tr><th scope="col">Task</th><th scope="col">Enabled</th><th scope="col">Last run</th><th scope="col">Status</th></tr></thead>
+        <tbody>{% for row in tasks %}<tr><th scope="row" class="fw-normal">{{ row.label }}</th><td>{% if row.task and row.task.enabled %}Yes{% else %}No{% endif %}</td><td>{{ row.task.last_run_at|date:"Y-m-d H:i"|default:"Never" }}</td><td>{{ row.task.last_status|default:"—" }}{% if row.task.last_error %}<div class="text-muted">{{ row.task.last_error|truncatechars:120 }}</div>{% endif %}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+  </div>
+</div>
+
+<section class="card my-3" aria-labelledby="h-int">
+  <div class="card-header"><h2 class="h6 mb-0" id="h-int">Integration failures</h2></div>
+  <ul class="list-group list-group-flush small">{% for row in integrations.rows %}<li class="list-group-item"><strong>{{ row.org.name }}</strong> · {{ row.run.adapter_key }} · {{ row.run.ran_at|date:"Y-m-d H:i" }}{% if row.error %}<div class="text-muted">{{ row.error|truncatechars:200 }}</div>{% endif %}{% for s in row.sources %}<div>{{ s.label }}: {% if not s.connected %}<span class="ui-badge ui-badge--danger">Disconnected</span>{% else %}<span class="ui-badge ui-badge--warn">Stale</span>{% endif %}{% if s.at %} · last synchronized {{ s.at }}{% endif %}{% if s.note %} · {{ s.note }}{% endif %}</div>{% endfor %}</li>
+  {% empty %}{% if not integrations.connectors %}<li class="list-group-item text-muted">No failed, disconnected or stale integration{% if not impact_visible %} you can see{% endif %}.</li>{% endif %}{% endfor %}
+  {% for c in integrations.connectors %}<li class="list-group-item"><strong>{{ c.name }}</strong> · connector{% if c.consecutive_failures %} · {{ c.consecutive_failures }} failure{{ c.consecutive_failures|pluralize }} in a row{% endif %} · last success {{ c.last_success_at|date:"Y-m-d H:i"|default:"never" }}<div class="text-muted">{{ c.last_error|truncatechars:200 }}</div></li>{% endfor %}</ul>
+</section>
+
+<section class="card mb-3" aria-labelledby="h-ret">
+  <div class="card-header"><h2 class="h6 mb-0" id="h-ret">Retention</h2></div>
+  <div class="card-body small">
+    <ul class="mb-2">{% for label, days in retention.periods %}<li>{{ label }}: {{ days }} days</li>{% endfor %}</ul>
+    {% if retention.eligible %}<p class="mb-1">The next runs would prune: {% for label, n in retention.eligible %}{{ label|lower }} {{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    <p class="text-muted mb-0">Applied by the "Apply intelligence retention" task in bounded batches. Advisories, threats, customer matches, inventory, campaigns, tickets and audit records are never pruned.{% if retention.can_manage %} Periods are set in <a href="{% url 'threat_exposure:settings' %}">module settings</a>.{% endif %}</p>
+  </div>
+</section>
+</div>
+{% endblock %}

@@ -144,6 +144,20 @@ class ThreatExposureSettings(models.Model):
         default=1095, validators=[MinValueValidator(30)],
         help_text='Superseded observations older than this may be pruned. Assessment snapshots older than this are '
                   'pruned too, except each customer\'s newest and those linked to an incident record.')
+    # 119.29 intelligence retention (threat_exposure.ti_retention, task ti_retention): bounded batches;
+    # the newest fetch runs of each source and the newest revision of each advisory are always kept.
+    intel_fetch_run_retention_days = models.PositiveIntegerField(
+        default=90, validators=[MinValueValidator(7), MaxValueValidator(3650)],
+        help_text='Finished intelligence fetch runs older than this are pruned (the newest 20 per source are kept).')
+    intel_revision_retention_days = models.PositiveIntegerField(
+        default=730, validators=[MinValueValidator(90), MaxValueValidator(3650)],
+        help_text='Superseded advisory revisions older than this are pruned (the newest per advisory is kept).')
+    intel_news_retention_days = models.PositiveIntegerField(
+        default=365, validators=[MinValueValidator(30), MaxValueValidator(3650)],
+        help_text='News items (metadata only) published and fetched before this are pruned.')
+    intel_import_run_retention_days = models.PositiveIntegerField(
+        default=180, validators=[MinValueValidator(30), MaxValueValidator(3650)],
+        help_text='Finished import runs and their redacted row errors older than this are pruned.')
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')

@@ -123,7 +123,8 @@ class ImportRun(models.Model):
     class Meta:
         ordering = ['-created_at', '-pk']
         indexes = [models.Index(fields=['connector', '-created_at'], name='te_imprun_conn_time'),
-                   models.Index(fields=['file_sha256'], name='te_imprun_sha')]
+                   models.Index(fields=['file_sha256'], name='te_imprun_sha'),
+                   models.Index(fields=['status', 'created_at'], name='te_imprun_status_time')]  # 119.29
 
     def __str__(self):
         return f'{self.kind} {self.file_name or self.connector_id} {self.status}'
