@@ -875,6 +875,22 @@ with owners on pricing, operations, margins and service delivery. **Optional man
 are offered separately for teams that would rather not run it themselves. None of that is required to use
 Clientst0r; paying for hosting or support buys time and infrastructure, not access to features.
 
+
+## MSP Zero ecosystem
+
+This project is part of [MSP Zero](https://mspzero.com/), an independent collection of six free, self-hosted tools built from 24 years of MSP operations. Each product stands on its own; connections between products are optional. See [all products, current status and installation guides](https://mspzero.com/).
+
+| Project | What it does |
+|---|---|
+| [Clientst0r](https://github.com/agit8or1/clientst0r) | MSP operations, PSA, service desk and customer documentation |
+| [Rem0te](https://github.com/agit8or1/rem0te) | Self-hosted RMM and remote support |
+| [OPNMGR](https://github.com/agit8or1/OPNMGR) | OPNsense firewall fleet management |
+| [Depl0y](https://github.com/agit8or1/Depl0y) | Proxmox infrastructure and hardware management |
+| [St0r](https://github.com/agit8or1/St0r) | UrBackup administration and recovery verification |
+| [m0nitor](https://github.com/agit8or1/m0nitor) | Network traffic visibility and security monitoring |
+
+Directory: [Open Source Alternative](https://opensourcealternative.dev/).
+
 ---
 
 <div align="center">
