@@ -60,7 +60,8 @@
  *                                data-ui-vars="--name: value; --other: value"
  *                                (custom properties; numbers, lengths, colours);
  *   data-ui-url-var="--stock" data-ui-url="/path"   sets that custom property
- *                                to url("/path"), for a same-origin path only.
+ *                                to url("/path"), for a same-origin path only;
+ *   data-ui-bg-image="/path"     sets background-image to url("/path") (same rule).
  * Values that do not match are ignored, so data from the server cannot add any
  * other style (no url(), no expressions).
  */
@@ -260,7 +261,7 @@
         'data-ui-color': ['color', COLOUR], 'data-ui-border-color': ['border-color', COLOUR]
     };
     var UI_NAMES = Object.keys(UI_PROPS);
-    var UI_SELECTOR = '.js-hidden,.js-hidden-important,[data-ui-hidden],[data-ui-vars],[data-ui-url-var],[' + UI_NAMES.join('],[') + ']';
+    var UI_SELECTOR = '.js-hidden,.js-hidden-important,[data-ui-hidden],[data-ui-vars],[data-ui-url-var],[data-ui-bg-image],[' + UI_NAMES.join('],[') + ']';
 
     function applyUiStyle(el) {
         // A value a script already set on the element wins (the observer runs
@@ -286,6 +287,10 @@
             if (spec[1].test(v) && !/url\s*\(|expression|javascript:/i.test(v)) el.style.setProperty(spec[0], v);
         }
         if (el.hasAttribute('data-ui-url-var')) applyUiUrl(el);
+        var image = (el.getAttribute('data-ui-bg-image') || '').trim();
+        if (image && LOCAL_PATH.test(image) && !el.style.backgroundImage) {
+            el.style.backgroundImage = 'url("' + image + '")';
+        }
         var vars = el.getAttribute('data-ui-vars');
         if (vars) {
             vars.split(';').forEach(function (decl) {
@@ -300,10 +305,12 @@
         }
     }
 
+    var LOCAL_PATH = /^\/(?![\/\\])[^\s"'()\\]*$/;
+
     function applyUiUrl(el) {
         var name = el.getAttribute('data-ui-url-var');
         var path = (el.getAttribute('data-ui-url') || '').trim();
-        if (/^--[a-z0-9-]+$/i.test(name || '') && /^\/(?![\/\\])[^\s"'()\\]*$/.test(path)) {
+        if (/^--[a-z0-9-]+$/i.test(name || '') && LOCAL_PATH.test(path)) {
             el.style.setProperty(name, 'url("' + path + '")');
         }
     }

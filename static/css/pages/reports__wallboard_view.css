@@ -38,3 +38,6 @@
     font-size: 0.8rem;
     word-break: break-word;
 }
+
+/* Widget size from its layout (was a style attribute, 117.74; set by csp-events.js from data-ui-vars). */
+.wallboard-cell[data-wb-span] { grid-column: var(--wb-col, auto); grid-row: var(--wb-row, auto); }

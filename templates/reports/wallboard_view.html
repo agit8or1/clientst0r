@@ -51,7 +51,7 @@
          data-widget-id="{{ entry.widget.pk }}"
          data-widget-type="{{ w.widget_type }}"
          data-data-url="{% url 'reports:wallboard_widget_data' entry.widget.pk %}"
-         {% if w.position.width %}style="grid-column: span {{ w.position.width }}; {% if w.position.height %}grid-row: span {{ w.position.height }};{% endif %}"{% endif %}>
+         {% if w.position.width %}data-wb-span data-ui-vars="--wb-col: span {{ w.position.width }}{% if w.position.height %}; --wb-row: span {{ w.position.height }}{% endif %}"{% endif %}>
         <div class="card-header py-1 small text-muted d-flex justify-content-between align-items-center gap-2">
             <span class="text-truncate">{{ w.title }}</span>
             {% if entry.categories %}

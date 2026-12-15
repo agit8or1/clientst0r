@@ -27,8 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 STYLE = re.compile(r'<style\b[^>]*>(.*?)</style>', re.S | re.I)
-ATTR = re.compile(r'\sstyle\s*=\s*["\']')
-JS_ATTR = re.compile(r'\sstyle\s*=\s*\\?["\']|setAttribute\(\s*["\']style["\']|\.attr\(\s*["\']style["\']\s*,')
+ATTR = re.compile(r'(?<![\w.-])style\s*=\s*["\']')
+JS_ATTR = re.compile(r'(?<![\w.-])style\s*=\s*\\?["\']|setAttribute\(\s*["\']style["\']|\.attr\(\s*["\']style["\']\s*,')
 
 
 def template_dirs(root: Path = ROOT):

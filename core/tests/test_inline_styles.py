@@ -68,7 +68,7 @@ class InlineStyleRatchetTests(SimpleTestCase):
     def test_data_ui_attributes_used_are_handled_by_csp_events(self):
         js = (ROOT / 'static' / 'js' / 'csp-events.js').read_text()
         handled = set(re.findall(r"'(data-ui-[a-z-]+)'", js)) | {'data-ui-vars', 'data-ui-url', 'data-ui-url-var',
-                                                                'data-ui-hidden'}
+                                                                'data-ui-hidden', 'data-ui-bg-image'}
         used = set()
         for base in inline_styles.template_dirs(ROOT):
             for p in base.rglob('*.html'):

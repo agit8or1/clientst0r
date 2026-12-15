@@ -34,7 +34,7 @@
                     </div>
                     {% endif %}
 
-                    <div id="ldapSettings" {% if not settings.ldap_enabled %}style="display:none"{% endif %}>
+                    <div id="ldapSettings" {% if not settings.ldap_enabled %}data-ui-hidden{% endif %}>
                         <div class="alert alert-info small">
                             <i class="fas fa-info-circle"></i>
                             Directory users sign in on the normal login page with their directory username and password.
@@ -204,7 +204,7 @@
                         </label>
                     </div>
 
-                    <div id="azureSettings" {% if not settings.azure_ad_enabled %}style="display:none"{% endif %}>
+                    <div id="azureSettings" {% if not settings.azure_ad_enabled %}data-ui-hidden{% endif %}>
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle"></i> <strong>Azure AD SSO Setup Instructions</strong>
                             <hr>

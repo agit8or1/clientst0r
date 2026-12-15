@@ -180,7 +180,7 @@
                         <div class="form-text">Enable automatic vulnerability scanning of dependencies and code</div>
                     </div>
 
-                    <div id="snykSettings" {% if not settings.snyk_enabled %}style="display:none"{% endif %}>
+                    <div id="snykSettings" {% if not settings.snyk_enabled %}data-ui-hidden{% endif %}>
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle"></i> <strong>Setup Instructions</strong>
                             <hr>
