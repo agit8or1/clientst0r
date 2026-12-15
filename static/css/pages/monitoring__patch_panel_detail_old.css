@@ -99,3 +99,9 @@
         background: #f39c12;
         border-color: #f1c40f;
     }
+
+/* Port legend swatches (were style attributes, roadmap 117.74). */
+.pp-legend-swatch { width: 20px; height: 20px; border: 2px solid; border-radius: 4px; }
+.pp-legend-swatch--in-use { background: var(--bs-success-bg-subtle); border-color: var(--bs-success); }
+.pp-legend-swatch--available { background: var(--bs-tertiary-bg); border-color: var(--bs-border-color); }
+.pp-legend-swatch--reserved { background: var(--bs-warning-bg-subtle); border-color: var(--bs-warning); }

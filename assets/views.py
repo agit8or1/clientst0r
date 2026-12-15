@@ -709,7 +709,7 @@ def asset_generate_profile(request, pk):
     def row(label, value):
         if not value:
             return ''
-        return f'<tr><th style="width:35%">{label}</th><td>{value}</td></tr>'
+        return f'<tr><th class="u-w-35pct">{label}</th><td>{value}</td></tr>'
 
     # Identity section
     identity_rows = (
@@ -811,7 +811,7 @@ def asset_generate_profile(request, pk):
         notes_section = f'''
 <div class="card mb-3">
   <div class="card-header"><i class="fas fa-sticky-note me-2"></i>Notes</div>
-  <div class="card-body"><p class="mb-0" style="white-space:pre-wrap">{html_lib.escape(asset.notes)}</p></div>
+  <div class="card-body"><p class="mb-0 u-ws-pre-wrap">{html_lib.escape(asset.notes)}</p></div>
 </div>'''
 
     online_badge = ''

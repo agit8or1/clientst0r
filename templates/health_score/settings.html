@@ -25,7 +25,7 @@
     <div class="card mb-3">
         <div class="card-header d-flex align-items-center gap-2"><strong class="me-auto">{{ d.label }}</strong>
             <label class="small" for="dim_{{ d.key }}">Dimension weight</label>
-            <input class="form-control form-control-sm w-auto" style="width:6rem" id="dim_{{ d.key }}" name="dim_{{ d.key }}" type="number" step="any" min="0" value="{{ d.weight|floatformat:'-2' }}"></div>
+            <input class="form-control form-control-sm w-auto" data-ui-width="6rem" id="dim_{{ d.key }}" name="dim_{{ d.key }}" type="number" step="any" min="0" value="{{ d.weight|floatformat:'-2' }}"></div>
         <ul class="list-group list-group-flush">
         {% for s in d.signals %}
             <li class="list-group-item d-flex align-items-center gap-2"><span class="me-auto">{{ s.label }}<br><span class="small text-body-secondary">{{ s.description }}</span></span>

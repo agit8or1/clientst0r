@@ -16,7 +16,7 @@
         <link rel="stylesheet" href="{% static 'css/pages/assets__asset_detail.css' %}">
         {% else %}
         <a href="{{ asset.image_url }}" target="_blank" rel="noopener" id="asset-header-image" data-image-kind="{{ kind }}" title="{% if kind == 'photo' %}Photo{% else %}Hardware artwork{% endif %}">
-            <img src="{{ asset.image_url }}" alt="{{ asset.name }}" class="rounded border {% if kind == 'artwork' %}bg-dark p-1{% endif %}" style="max-height: 96px; max-width: 220px; object-fit: contain;">
+            <img src="{{ asset.image_url }}" alt="{{ asset.name }}" class="rounded border {% if kind == 'artwork' %}bg-dark p-1{% endif %} u-maxh-96px u-maxw-220px object-fit-contain">
         </a>
         {% endif %}
         {% endwith %}
@@ -66,9 +66,8 @@
                     {% for image in asset_images|slice:":5" %}
                     <div class="carousel-item {% if forloop.first %}active{% endif %}">
                         <img src="{% url 'files:serve_attachment' image.id %}"
-                             class="d-block w-100"
+                             class="d-block w-100 u-h-300px object-fit-cover u-cursor-pointer"
                              alt="{{ image.original_filename }}"
-                             style="height: 300px; object-fit: cover; cursor: pointer;"
                              data-action="viewImage" data-args='["{% url 'files:serve_attachment' image.id %}", "{{ image.original_filename|escapejs }}"]'>
                     </div>
                     {% endfor %}
@@ -291,7 +290,7 @@
                         <h6 class="text-muted text-uppercase small mb-2"><i class="fas fa-tags me-1"></i>Tags</h6>
                         <div>
                             {% for tag in asset.tags.all %}
-                            <span class="badge" style="{{ tag.badge_style }}">{{ tag.name }}</span>
+                            <span class="badge" data-ui-bg="{{ tag.badge_bg }}" data-ui-color="{{ tag.badge_fg }}">{{ tag.name }}</span>
                             {% endfor %}
                         </div>
                         {% endif %}
@@ -628,9 +627,8 @@
                             <div class="col-md-4 col-lg-3">
                                 <div class="card h-100">
                                     <img src="{% url 'files:serve_attachment' image.id %}"
-                                         class="card-img-top"
+                                         class="card-img-top u-h-180px object-fit-cover u-cursor-pointer"
                                          alt="{{ image.original_filename }}"
-                                         style="height: 180px; object-fit: cover; cursor: pointer;"
                                          data-action="viewImage" data-args='["{% url 'files:serve_attachment' image.id %}", "{{ image.original_filename|escapejs }}"]'>
                                     <div class="card-body p-2">
                                         <p class="card-text small mb-1" title="{{ image.original_filename }}">
@@ -726,7 +724,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body text-center">
-                <img id="imageViewerImg" src="" alt="" style="max-width: 100%; height: auto;">
+                <img id="imageViewerImg" src="" alt="" class="mw-100" data-ui-height="auto">
             </div>
         </div>
     </div>

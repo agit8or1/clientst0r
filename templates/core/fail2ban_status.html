@@ -233,7 +233,7 @@ document.getElementById('startFail2banForm').addEventListener('submit', function
                             <code>{{ ip }}</code>
                         </td>
                         <td>
-                            <form method="post" action="{% url 'core:fail2ban_unban_ip' %}" style="display:inline;">
+                            <form method="post" action="{% url 'core:fail2ban_unban_ip' %}" class="u-d-inline">
                                 {% csrf_token %}
                                 <input type="hidden" name="ip_address" value="{{ ip }}">
                                 <input type="hidden" name="jail_name" value="{{ jail.name }}">
@@ -251,7 +251,7 @@ document.getElementById('startFail2banForm').addEventListener('submit', function
 
         {% if jail.currently_banned > 1 %}
         <div class="text-end">
-            <form method="post" action="{% url 'core:fail2ban_unban_all' %}" style="display:inline;">
+            <form method="post" action="{% url 'core:fail2ban_unban_all' %}" class="u-d-inline">
                 {% csrf_token %}
                 <input type="hidden" name="jail_name" value="{{ jail.name }}">
                 <button type="submit" class="btn btn-sm btn-danger"

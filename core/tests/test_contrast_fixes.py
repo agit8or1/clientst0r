@@ -38,6 +38,14 @@ class TagBadgeTests(SimpleTestCase):
 
     def test_text_colour_follows_the_fill(self):
         self.assertEqual(badge_style_for('#fd7e14'), 'background-color:#fd7e14;color:#000;')
+
+    def test_badge_colours_for_templates(self):
+        # Templates set these with data-ui-bg / data-ui-color (no style attribute, 117.74).
+        from core.models import Tag, badge_colours_for
+        self.assertEqual(badge_colours_for('#fd7e14'), ('#fd7e14', '#000'))
+        self.assertEqual(badge_colours_for('red;background:url(x)'), ('#6c757d', '#fff'))
+        tag = Tag(name='t', color='#0d6efd')
+        self.assertEqual((tag.badge_bg, tag.badge_fg), badge_colours_for('#0d6efd'))
         self.assertEqual(badge_style_for('#ffc107'), 'background-color:#ffc107;color:#000;')
         self.assertEqual(badge_style_for('#0d47a1'), 'background-color:#0d47a1;color:#fff;')
         self.assertEqual(badge_style_for('#6c757d'), 'background-color:#6c757d;color:#fff;')

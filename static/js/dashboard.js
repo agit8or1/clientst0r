@@ -534,7 +534,7 @@
     function locationIcon(color) {
         return L.divIcon({
             className: 'custom-map-marker',
-            html: '<div style="background-color:' + color + ';width:25px;height:25px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.3);"><div style="transform:rotate(45deg);margin-top:4px;margin-left:7px;"><i class="fas fa-building" style="font-size:10px;color:#fff;"></i></div></div>',
+            html: '<div class="dash-map-pin" data-ui-bg="' + color + '"><div class="dash-map-pin__inner"><i class="fas fa-building"></i></div></div>',
             iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34]
         });
     }
@@ -543,7 +543,7 @@
         var color = online ? '#28a745' : '#dc3545';
         return L.divIcon({
             className: 'custom-map-marker-device',
-            html: '<div style="background-color:' + color + ';width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;"><i class="fas fa-laptop" style="font-size:8px;color:#fff;"></i></div>',
+            html: '<div class="dash-map-dot" data-ui-bg="' + color + '"><i class="fas fa-laptop"></i></div>',
             iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -10]
         });
     }

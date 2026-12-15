@@ -52,7 +52,7 @@
                         <td>{{ lr.end_date|date:"Y-m-d" }}</td>
                         <td>{{ lr.total_days }}{% if lr.is_half_day %} <small class="text-muted">(half)</small>{% endif %}</td>
                         <td class="text-end">
-                            <form method="post" action="{% url 'resourcing:leave_request_cancel' lr.pk %}" style="display:inline;">
+                            <form method="post" action="{% url 'resourcing:leave_request_cancel' lr.pk %}" class="u-d-inline">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Cancel this leave request?">
                                     <i class="fas fa-times"></i> Cancel

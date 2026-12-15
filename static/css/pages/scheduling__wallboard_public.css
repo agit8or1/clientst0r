@@ -1,0 +1,26 @@
+/* Moved from templates/scheduling/wallboard_public.html (roadmap 117.74: no inline <style> blocks). */
+        :root { color-scheme: dark; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 2vh 2vw;
+            background: #10131a; color: #f2f5fa;
+            font: 500 1.6vw/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        header { display: flex; justify-content: space-between; align-items: baseline;
+                 border-bottom: 2px solid #2a3242; padding-bottom: 1vh; margin-bottom: 2vh; }
+        h1 { font-size: 2.6vw; margin: 0; letter-spacing: -0.02em; }
+        .clock { font-size: 1.4vw; color: #8b97ad; }
+        h2 { font-size: 1.7vw; margin: 3vh 0 1vh; color: #7fb2ff; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 1.1vh 0.8vw; border-bottom: 1px solid #222a38; vertical-align: top; }
+        .time { width: 9vw; color: #9fd0ff; font-variant-numeric: tabular-nums; }
+        .who  { width: 16vw; color: #b9c4d6; }
+        .client { color: #8b97ad; font-size: 1.25vw; }
+        .pri-urgent, .pri-high { border-left: 0.4vw solid #ff6b6b; padding-left: 0.6vw; }
+        /* v3.17.535 — a task inside its warning window. Readable across a
+           room, which rules out anything subtle. */
+        .alerting .time { color: #ffc857; font-weight: 700; }
+        .bell { color: #ffc857; }
+        .empty { color: #6c7688; padding: 6vh 0; text-align: center; font-size: 1.8vw; }
+        footer { margin-top: 3vh; color: #55607a; font-size: 1vw; }
+    

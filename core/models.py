@@ -446,15 +446,22 @@ class SupportRating(models.Model):
 _HEX_COLOUR = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 
-def badge_style_for(colour, fallback='#6c757d'):
-    """`background-color:<colour>;color:<#000 or #fff>` for a user-chosen hex
-    colour; anything that is not #rrggbb uses the fallback."""
+def badge_colours_for(colour, fallback='#6c757d'):
+    """(fill, text) for a user-chosen hex colour: the text is #000 or #fff, whichever
+    contrasts more; anything that is not #rrggbb uses the fallback. Templates set
+    them with data-ui-bg / data-ui-color (no style attribute, roadmap 117.74)."""
     colour = colour if isinstance(colour, str) and _HEX_COLOUR.match(colour) else fallback
     r, g, b = (int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
     lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
     lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
     text = '#000' if (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) else '#fff'
-    return f'background-color:{colour};color:{text};'
+    return colour, text
+
+
+def badge_style_for(colour, fallback='#6c757d'):
+    """`background-color:<colour>;color:<#000 or #fff>` (see badge_colours_for)."""
+    fill, text = badge_colours_for(colour, fallback)
+    return f'background-color:{fill};color:{text};'
 
 
 class Tag(models.Model):
@@ -480,6 +487,14 @@ class Tag(models.Model):
         """Inline style for the tag's badge: its colour, with black or white
         text, whichever contrasts more (white on orange or yellow does not read)."""
         return badge_style_for(self.color)
+
+    @property
+    def badge_bg(self):
+        return badge_colours_for(self.color)[0]
+
+    @property
+    def badge_fg(self):
+        return badge_colours_for(self.color)[1]
 
     def save(self, *args, **kwargs):
         if not self.slug:

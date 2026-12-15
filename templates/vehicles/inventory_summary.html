@@ -63,15 +63,15 @@
                     {{ item.old_quantity }} → {{ item.new_quantity }}
                 </div>
                 {% if item.new_quantity > item.old_quantity %}
-                    <span class="change-badge" style="background: #198754; color: white;">
+                    <span class="change-badge text-bg-success">
                         <i class="fas fa-arrow-up"></i> +{{ item.new_quantity|add:"-"|add:item.old_quantity }}
                     </span>
                 {% elif item.new_quantity < item.old_quantity %}
-                    <span class="change-badge" style="background: #dc3545; color: white;">
+                    <span class="change-badge text-bg-danger">
                         <i class="fas fa-arrow-down"></i> -{{ item.old_quantity|add:"-"|add:item.new_quantity }}
                     </span>
                 {% else %}
-                    <span class="change-badge" style="background: #6c757d; color: white;">
+                    <span class="change-badge text-bg-secondary">
                         <i class="fas fa-equals"></i> No Change
                     </span>
                 {% endif %}

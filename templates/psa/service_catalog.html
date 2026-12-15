@@ -40,7 +40,7 @@
     {% for item in items %}
     <div class="col-md-6 col-lg-4">
         <div class="card h-100 {% if not item.is_active %}opacity-50{% endif %}">
-            <a href="{% url 'psa:ticket_create' %}?from_catalog={{ item.slug }}" class="card-body text-decoration-none text-body" style="cursor: pointer;">
+            <a href="{% url 'psa:ticket_create' %}?from_catalog={{ item.slug }}" class="card-body text-decoration-none text-body u-cursor-pointer">
                 <div class="d-flex align-items-center gap-2 mb-2">
                     {% if item.icon %}<i class="{{ item.icon }} fa-lg text-primary"></i>{% endif %}
                     <strong>{{ item.name }}</strong>

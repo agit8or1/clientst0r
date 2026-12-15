@@ -74,8 +74,8 @@
                 <form id="rating-form">
                     <div class="d-flex gap-1 mb-2" id="star-row">
                         {% for i in "12345" %}
-                        <i class="fa-star fs-4 star-btn {% if avg_rating and avg_rating >= forloop.counter %}fas text-warning{% else %}far text-muted{% endif %}"
-                            data-val="{{ forloop.counter }}" style="cursor:pointer;"></i>
+                        <i class="fa-star fs-4 star-btn {% if avg_rating and avg_rating >= forloop.counter %}fas text-warning{% else %}far text-muted{% endif %} u-cursor-pointer"
+                            data-val="{{ forloop.counter }}"></i>
                         {% endfor %}
                     </div>
                     <div id="star-label" class="small text-muted mb-2">Click a star to rate</div>
@@ -91,13 +91,13 @@
                 {% if ratings %}
                 <hr class="my-3">
                 <div class="small fw-semibold text-muted mb-2">Previous Feedback</div>
-                <div id="ratings-list" style="max-height:280px;overflow-y:auto;">
+                <div id="ratings-list" class="u-maxh-280px overflow-y-auto">
                     {% for r in ratings %}
                     <div class="border rounded p-2 mb-2 bg-light">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 {% for i in "12345" %}
-                                <i class="fas fa-star {% if r.rating >= forloop.counter %}text-warning{% else %}text-muted opacity-25{% endif %}" style="font-size:.75rem;"></i>
+                                <i class="fas fa-star {% if r.rating >= forloop.counter %}text-warning{% else %}text-muted opacity-25{% endif %} u-fs-0_75rem"></i>
                                 {% endfor %}
                             </div>
                             <div class="text-muted u-fs-0_75rem">
@@ -217,7 +217,7 @@ const CSRF        = () => document.querySelector('[name=csrfmiddlewaretoken]')?.
 const STAR_LABELS = ['','Terrible','Poor','OK','Good','Excellent'];
 
 // ── hidden CSRF form ──────────────────────────────────────────
-document.body.insertAdjacentHTML('beforeend','<form id="global-csrf" style="display:none">{% csrf_token %}</form>');
+document.body.insertAdjacentHTML('beforeend','<form id="global-csrf" class="d-none">{% csrf_token %}</form>');
 
 // ── Stars ─────────────────────────────────────────────────────
 let selectedRating = 0;
@@ -262,11 +262,11 @@ document.getElementById('rating-form').addEventListener('submit', e => {
         document.getElementById('avg-badge').className = 'badge bg-warning text-dark fs-6';
         document.getElementById('avg-badge').innerHTML = `${data.avg} / 5 <small class="fw-normal opacity-75">(${data.count})</small>`;
         // Prepend new rating card
-        const stars = Array.from({length:5},(_,i)=>`<i class="fas fa-star ${i<data.rating?'text-warning':'text-muted opacity-25'}" style="font-size:.75rem;"></i>`).join('');
+        const stars = Array.from({length:5},(_,i)=>`<i class="fas fa-star ${i<data.rating?'text-warning':'text-muted opacity-25'} u-fs-0_75rem"></i>`).join('');
         const card = `<div class="border rounded p-2 mb-2 bg-light">
             <div class="d-flex justify-content-between align-items-center">
                 <div>${stars}</div>
-                <div class="text-muted" style="font-size:.75rem;">${data.by} &middot; ${data.created}</div>
+                <div class="text-muted u-fs-0_75rem">${data.by} &middot; ${data.created}</div>
             </div>
             ${data.feedback ? `<div class="mt-1 small">${data.feedback}</div>` : ''}
         </div>`;

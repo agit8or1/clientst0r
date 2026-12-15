@@ -511,3 +511,6 @@ body.portal-body {
 .portal-body .badge.bg-info, .portal-body .badge.bg-warning { color: #000; }
 .portal-body .btn-outline-secondary { --bs-btn-color: var(--portal-muted); --bs-btn-border-color: var(--portal-border);
     --bs-btn-hover-color: var(--portal-text); --bs-btn-hover-bg: var(--portal-surface-2); --bs-btn-hover-border-color: var(--portal-muted); }
+
+/* Signature pad (was a style attribute, 117.74). The canvas stays white: the signature is drawn in black. */
+.sig-pad-canvas { border: 1px solid var(--bs-border-color); border-radius: 6px; touch-action: none; max-width: 100%; background: var(--bs-white); }

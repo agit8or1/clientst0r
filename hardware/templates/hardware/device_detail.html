@@ -56,7 +56,7 @@
   <div class="card-header d-flex flex-wrap gap-2 align-items-center">
     <div class="btn-group btn-group-sm" role="group" aria-label="Overlay">
       <span class="input-group-text py-0">Overlay</span>
-      <select class="form-select form-select-sm" id="hw-overlay" style="width:auto">
+      <select class="form-select form-select-sm" id="hw-overlay" data-ui-width="auto">
         <option value="vlan">VLANs</option><option value="connected">Connected / unconnected</option>
         <option value="poe">PoE</option><option value="usage">Documented usage</option><option value="none">None</option>
       </select>
@@ -297,7 +297,7 @@
     <div class="modal-body">
       <label class="form-label" for="cx-q">Far end — search this client's free ports</label>
       <input class="form-control" id="cx-q" placeholder="e.g. PP-01 12, Office 104, workstation" autocomplete="off">
-      <div class="list-group mt-2" id="cx-results" style="max-height:240px;overflow:auto"></div>
+      <div class="list-group mt-2 u-maxh-240px overflow-auto" id="cx-results"></div>
       <div class="mt-2 small" id="cx-chosen"></div>
       <div class="row g-2 mt-2">
         <div class="col-md-4"><label class="form-label" for="cx-label">Cable ID</label><input class="form-control form-control-sm" id="cx-label" maxlength="60"></div>

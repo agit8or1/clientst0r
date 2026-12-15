@@ -277,13 +277,13 @@
                                 {{ form.artwork_model }}
                                 <label class="form-label" for="artwork-model-search">Hardware model</label>
                                 <div class="d-flex align-items-center gap-3 mb-2" id="artwork-current">
-                                    <img id="artwork-preview" alt="" class="rounded border bg-dark p-1{% if not form.instance.artwork_model %} d-none{% endif %}" style="max-height: 70px; max-width: 220px;"
+                                    <img id="artwork-preview" alt="" class="rounded border bg-dark p-1{% if not form.instance.artwork_model %} d-none{% endif %} u-maxh-70px u-maxw-220px"
                                          src="{% if form.instance.artwork_model %}{% url 'hardware:model_art' form.instance.artwork_model.pk 'front' %}?v=thumb{% endif %}">
                                     <span id="artwork-label" class="small">{% if form.instance.artwork_model %}{{ form.instance.artwork_model }}{% else %}<span class="text-muted">No model picked</span>{% endif %}</span>
                                 </div>
                                 <input type="search" id="artwork-model-search" class="form-control" placeholder="Search the hardware catalog, e.g. FortiGate 60F" autocomplete="off"
                                        data-url="{% url 'hardware:api_models' %}">
-                                <div id="artwork-results" class="list-group mt-1" style="max-height: 260px; overflow-y: auto;"></div>
+                                <div id="artwork-results" class="list-group mt-1 u-maxh-260px overflow-y-auto"></div>
                                 <div class="mt-2 u-maxw-200px">
                                     <label class="form-label small" for="{{ form.artwork_face.id_for_label }}">{{ form.artwork_face.label }}</label>
                                     {{ form.artwork_face }}

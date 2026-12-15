@@ -16,3 +16,6 @@
 .scan-log .log-done  { color: #56d364; }
 .scan-log .log-error { color: #f85149; }
 .scan-log .log-info  { color: #79c0ff; }
+
+/* Was a style attribute (117.74). Scripts replace the background while a scan runs. */
+#scanPanelHeader { background: linear-gradient(135deg, var(--bs-primary), var(--bs-primary-text-emphasis)); color: var(--bs-white); }

@@ -188,3 +188,10 @@
 .rack-port-legend { font-size:.75rem; color:#94a3b8; }
 .rack-port-legend-item { display:flex; align-items:center; gap:5px; }
 .rack-port-legend-item span { display:inline-block; width:12px; height:12px; border-radius:2px; flex-shrink:0; }
+
+/* Were style attributes (roadmap 117.74). */
+.nc-device-colour { border-left: 4px solid var(--device-colour, var(--bs-border-color)); padding-left: 8px; }
+.nc-legend-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.nc-legend-dot--patched { background: var(--bs-primary); }
+.nc-legend-dot--empty { background: var(--bs-gray-800); }
+#board-hint-bar { font-size: 0.72rem; padding: 5px 10px; margin-bottom: 6px; background: rgba(var(--bs-black-rgb), 0.35); border-radius: 4px; color: var(--bs-gray-300); }

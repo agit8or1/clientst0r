@@ -8,7 +8,7 @@
     {% if not is_closed %}
     <div class="card-body small">
         {# Always rendered: ticket_timer_inline.js shows/hides it so it follows the inline timer. #}
-        <form method="post" action="{% url 'psa:timer_stop' ticket.ticket_number %}" class="d-flex flex-wrap gap-2 align-items-center mb-2" data-card-timer-stop{% if not running_timer %} hidden style="display:none !important"{% endif %}>
+        <form method="post" action="{% url 'psa:timer_stop' ticket.ticket_number %}" class="d-flex flex-wrap gap-2 align-items-center mb-2" data-card-timer-stop{% if not running_timer %} hidden data-ui-hidden="important"{% endif %}>
             {% csrf_token %}
             <span class="badge text-bg-success"><i class="fas fa-circle me-1" aria-hidden="true"></i>Running</span>
             <small class="text-muted">{% if running_timer %}started {{ running_timer.started_at|timesince }} ago{% if running_timer.classification %} · {{ running_timer.get_classification_display }}{% endif %}{% else %}started just now{% endif %}</small>

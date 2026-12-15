@@ -31,14 +31,14 @@
                 {% if r.event %}
                 <td colspan="2" class="small text-muted">Each event</td>
                 {% else %}
-                <td><input class="form-control form-control-sm" type="number" min="1" name="{{ r.key }}-threshold" value="{{ r.config.threshold }}" aria-label="{{ r.def.label }} threshold ({{ r.def.unit }})" style="max-width:6rem" {% if not can_admin %}disabled{% endif %}></td>
-                <td><input class="form-control form-control-sm" type="number" min="1" name="{{ r.key }}-window" value="{{ r.window_minutes }}" aria-label="{{ r.def.label }} window in minutes" style="max-width:6rem" {% if not can_admin %}disabled{% endif %}></td>
+                <td><input class="form-control form-control-sm u-maxw-6rem" type="number" min="1" name="{{ r.key }}-threshold" value="{{ r.config.threshold }}" aria-label="{{ r.def.label }} threshold ({{ r.def.unit }})" {% if not can_admin %}disabled{% endif %}></td>
+                <td><input class="form-control form-control-sm u-maxw-6rem" type="number" min="1" name="{{ r.key }}-window" value="{{ r.window_minutes }}" aria-label="{{ r.def.label }} window in minutes" {% if not can_admin %}disabled{% endif %}></td>
                 {% endif %}
                 {% if r.def.enforceable %}
                 <td><select class="form-select form-select-sm" name="{{ r.key }}-mode" aria-label="{{ r.def.label }} mode" {% if not can_admin %}disabled{% endif %}>
                     {% for v, l in mode_choices %}<option value="{{ v }}" {% if r.config.mode == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
                 </select></td>
-                <td><input class="form-control form-control-sm" type="number" min="1" name="{{ r.key }}-suspend" value="{{ r.suspend_minutes }}" aria-label="{{ r.def.label }} suspension in minutes" style="max-width:6rem" {% if not can_admin %}disabled{% endif %}></td>
+                <td><input class="form-control form-control-sm u-maxw-6rem" type="number" min="1" name="{{ r.key }}-suspend" value="{{ r.suspend_minutes }}" aria-label="{{ r.def.label }} suspension in minutes" {% if not can_admin %}disabled{% endif %}></td>
                 {% else %}
                 <td colspan="2" class="small text-muted">Notify only</td>
                 {% endif %}

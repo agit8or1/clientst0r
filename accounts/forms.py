@@ -340,8 +340,7 @@ class UserProfileForm(forms.ModelForm):
             }),
             'background_color': forms.TextInput(attrs={
                 'type': 'color',
-                'class': 'form-control form-control-color',
-                'style': 'width: 100px;'
+                'class': 'form-control form-control-color u-w-100px',
             }),
             'preset_background': forms.Select(attrs={
                 'class': 'form-select',

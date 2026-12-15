@@ -109,8 +109,7 @@
      FULL SCAN PROGRESS PANEL  (hidden until scan starts)
 ════════════════════════════════════════════════════════════ -->
 <div id="fullScanPanel" class="card mb-4 border-primary js-hidden">
-    <div class="card-header d-flex justify-content-between align-items-center py-2" id="scanPanelHeader"
-         style="background: linear-gradient(135deg,#0d6efd,#0a58ca); color:#fff;">
+    <div class="card-header d-flex justify-content-between align-items-center py-2" id="scanPanelHeader">
         <span>
             <i id="scanHeaderIcon" class="fas fa-spinner fa-spin me-2"></i>
             <strong id="scanHeaderText">Full Security Scan Running</strong>
@@ -123,8 +122,8 @@
 
     <!-- Overall progress bar -->
     <div class="progress u-h-4px rounded-0">
-        <div id="scanProgressBar" class="progress-bar bg-success progress-bar-striped progress-bar-animated"
-             style="width:0%; transition:width .5s;"></div>
+        <div id="scanProgressBar" class="progress-bar bg-success progress-bar-striped progress-bar-animated u-transition-width-0_5s"
+             data-ui-width="0%"></div>
     </div>
 
     <div class="card-body pt-3">
@@ -198,7 +197,7 @@
         </div>
 
         <!-- Done alert -->
-        <div id="scanDoneAlert" class="alert alert-success mt-3 mb-0 d-flex align-items-center gap-2" style="display:none !important;">
+        <div id="scanDoneAlert" class="alert alert-success mt-3 mb-0 d-flex align-items-center gap-2 js-hidden-important">
             <i class="fas fa-check-circle fa-lg"></i>
             <div>
                 <strong>All scans complete.</strong>
@@ -244,7 +243,7 @@
                     </div>
                     <div class="col">
                         <div class="vuln-stat high">
-                            <div class="fs-3 fw-bold lh-1" style="color:#fd7e14">{{ high_vulns }}</div>
+                            <div class="fs-3 fw-bold lh-1 u-color-orange">{{ high_vulns }}</div>
                             <small class="text-muted">High</small>
                         </div>
                     </div>
@@ -416,7 +415,7 @@
                     <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" role="switch"
                                id="autoScanToggle" {% if auto_scan_task.enabled %}checked{% endif %}
-                               style="width:3rem; height:1.5rem; cursor:pointer;">
+                               data-ui-width="3rem" data-ui-height="1.5rem">
                         <label class="form-check-label fw-semibold ms-2" for="autoScanToggle">
                             <span id="autoScanStatus">{% if auto_scan_task.enabled %}Enabled{% else %}Disabled{% endif %}</span>
                         </label>
@@ -504,9 +503,9 @@
                     <td><span class="badge {{ scan.get_status_badge_class }} u-fs-0_7rem">{{ scan.get_status_display }}</span></td>
                     <td class="text-end fw-semibold">{{ scan.total_vulnerabilities }}</td>
                     <td class="text-end"><span class="text-danger fw-semibold small">{{ scan.critical_count }}</span></td>
-                    <td class="text-end"><span class="fw-semibold small" style="color:#d96b00">{{ scan.high_count }}</span></td>
-                    <td class="text-end"><span class="fw-semibold small" style="color:#b38600">{{ scan.medium_count }}</span></td>
-                    <td class="text-end"><span class="small" style="color:#0077a8">{{ scan.low_count }}</span></td>
+                    <td class="text-end"><span class="fw-semibold small u-color-warning-graphic">{{ scan.high_count }}</span></td>
+                    <td class="text-end"><span class="fw-semibold small u-color-warning-text">{{ scan.medium_count }}</span></td>
+                    <td class="text-end"><span class="small u-color-info-text">{{ scan.low_count }}</span></td>
                     <td class="text-end text-muted small">{{ scan.duration_seconds }}s</td>
                     <td class="text-end">
                         <a href="{% url 'core:snyk_scan_detail' scan.id %}" class="btn btn-sm btn-outline-primary py-0 px-2">

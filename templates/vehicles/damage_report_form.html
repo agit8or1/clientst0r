@@ -5,6 +5,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/pages/vehicles__damage_report_form.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/vehicles___diagram.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -143,7 +144,7 @@
                     </div>
 
                     <!-- Diagram panels -->
-                    <div id="diagram-container" style="background:#1e293b;border-radius:8px;padding:12px;">
+                    <div id="diagram-container" class="bg-dark rounded-3 u-p-12px">
                         {% if vehicle.diagram_type == 'pickup_truck' %}
                         <div class="view-pane active" data-pane="driver">{% include 'vehicles/pickup_diagram.html' %}</div>
                         <div class="view-pane" data-pane="passenger">{% include 'vehicles/pickup_diagram_passenger.html' %}</div>

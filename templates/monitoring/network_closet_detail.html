@@ -26,7 +26,7 @@
 <div class="modal fade" id="closetDeviceEditModal" tabindex="-1" data-bs-backdrop="false" data-bs-keyboard="true">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
-      <div class="modal-header" style="background:#1e293b;color:#e2e8f0;">
+      <div class="modal-header bg-dark text-light">
         <h5 class="modal-title" id="closetEditModalTitle"><i class="fas fa-edit me-2"></i>Edit Device</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
@@ -71,7 +71,7 @@
             </div>
             <div class="mb-3">
               <label class="form-label fw-semibold">Color</label>
-              <input type="color" id="closetEditColor" class="form-control form-control-color" style="height:38px;width:60px;">
+              <input type="color" id="closetEditColor" class="form-control form-control-color" data-ui-height="38px" data-ui-width="60px">
             </div>
             <div class="mb-3">
               <label class="form-label fw-semibold">Linked Asset</label>
@@ -258,7 +258,7 @@
                                 <tr>
                                     <td><span class="badge bg-secondary">U{{ device.start_unit }}{% if device.units > 1 %}-U{{ device.end_unit }}{% endif %}</span></td>
                                     <td>
-                                        <div style="border-left: 4px solid {{ device.color }}; padding-left: 8px;">
+                                        <div class="nc-device-colour" data-ui-vars="--device-colour: {{ device.color }}">
                                             {% if device.asset %}{% asset_type_icon device.asset.asset_type "me-1" %}{% else %}<i class="fas fa-box text-muted me-1"></i>{% endif %}<strong>{{ device.name }}</strong>
                                         </div>
                                     </td>
@@ -325,8 +325,8 @@
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="mb-0"><i class="fas fa-th"></i> Patch Panel Port Map</h6>
                     <div class="port-legend-inline u-d-flex u-gap-12px u-fs-0_78rem">
-                        <span><span class="port-legend-dot" style="background:#0d6efd;display:inline-block;width:12px;height:12px;border-radius:3px;"></span> Patched</span>
-                        <span><span class="port-legend-dot" style="background:#343a40;display:inline-block;width:12px;height:12px;border-radius:3px;"></span> Empty</span>
+                        <span><span class="port-legend-dot nc-legend-dot nc-legend-dot--patched"></span> Patched</span>
+                        <span><span class="port-legend-dot nc-legend-dot nc-legend-dot--empty"></span> Empty</span>
                     </div>
                 </div>
                 <div class="card-body">
@@ -376,7 +376,7 @@
                     <div class="d-flex justify-content-end align-items-center mb-2">
                         <button class="btn btn-sm btn-outline-secondary" data-action="loadClosetBoardDevices"><i class="fas fa-sync-alt me-1"></i>Refresh</button>
                     </div>
-                    <div id="board-hint-bar" style="display:none;font-size:0.72rem;padding:5px 10px;margin-bottom:6px;background:rgba(0,0,0,0.35);border-radius:4px;color:#e2e8f0;">
+                    <div id="board-hint-bar" class="js-hidden">
                         <i class="fas fa-arrows-alt me-1"></i>Drag to reposition
                         &nbsp;·&nbsp;
                         <i class="fas fa-expand-alt me-1"></i>Corner to resize
@@ -646,7 +646,7 @@ function loadClosetBoardDevices() {
         _boardDevices = (data.devices || []).filter(d => d.board_position_x !== null && d.board_position_x !== undefined);
         const hintBar = document.getElementById('board-hint-bar');
         if (_boardDevices.length === 0) {
-            canvas.innerHTML = '<div class="text-center text-muted py-5" style="pointer-events:none;"><i class="fas fa-arrows-alt fa-2x mb-2 d-block"></i>Drag an asset from the sidebar to place it here</div>';
+            canvas.innerHTML = '<div class="text-center text-muted py-5 pe-none"><i class="fas fa-arrows-alt fa-2x mb-2 d-block"></i>Drag an asset from the sidebar to place it here</div>';
             if (hintBar) hintBar.style.display = 'none';
         } else {
             _boardDevices.forEach(item => createBoardDevice(item));
@@ -920,7 +920,7 @@ function renderClosetPortsPanel(deviceInfo, ports) {
         const color = statusColors[port.status] || '#475569';
         squares += `<div class="rack-port-square" data-port="${RackElevation.esc(port.port_number)}"
             title="Port ${RackElevation.esc(port.port_number)}${port.description ? ': '+RackElevation.esc(port.description) : ''}"
-            style="background:${color};" data-action="selectClosetPort" data-args='[${Number(port.port_number)}]'>${RackElevation.esc(port.port_number)}</div>`;
+            data-ui-bg="${color}" data-action="selectClosetPort" data-args='[${Number(port.port_number)}]'>${RackElevation.esc(port.port_number)}</div>`;
     });
     container.innerHTML = `
       <div class="rack-port-faceplate mb-3">
@@ -928,10 +928,10 @@ function renderClosetPortsPanel(deviceInfo, ports) {
         <div class="rack-port-grid">${squares}</div>
       </div>
       <div class="rack-port-legend mb-3 d-flex gap-3 flex-wrap">
-        <span class="rack-port-legend-item"><span style="background:#22c55e"></span> Active</span>
-        <span class="rack-port-legend-item"><span style="background:#f59e0b"></span> In Use</span>
-        <span class="rack-port-legend-item"><span style="background:#475569"></span> Inactive</span>
-        <span class="rack-port-legend-item"><span style="background:#ef4444"></span> Error</span>
+        <span class="rack-port-legend-item"><span data-ui-bg="${statusColors['active']}"></span> Active</span>
+        <span class="rack-port-legend-item"><span data-ui-bg="${statusColors['in-use']}"></span> In Use</span>
+        <span class="rack-port-legend-item"><span data-ui-bg="${statusColors['inactive']}"></span> Inactive</span>
+        <span class="rack-port-legend-item"><span data-ui-bg="${statusColors['error']}"></span> Error</span>
       </div>
       <div id="closetPortEditSection" class="d-none">
         <hr class="my-2">

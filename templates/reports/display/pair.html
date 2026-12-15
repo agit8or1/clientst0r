@@ -1,13 +1,8 @@
 {% extends "reports/display/base.html" %}
+{% load static %}
 {% block title %}Pair this display{% endblock %}
 {% block style %}
-<style>
-    .code { font: 800 clamp(48px, 11vw, 220px)/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-            letter-spacing: 0.08em; color: var(--text); padding: 2vh 3vw;
-            border: 3px solid var(--line); border-radius: 16px; background: var(--panel); }
-    ol { text-align: left; font-size: clamp(16px, 1.5vw, 30px); color: var(--muted); margin: 0; }
-    #pair-status { font-size: clamp(14px, 1.2vw, 24px); }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/reports__display__pair.css' %}">
 {% endblock %}
 {% block body %}
 <main class="center">

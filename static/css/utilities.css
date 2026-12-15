@@ -7,7 +7,7 @@
  * Exception: display (and .js-hidden) stay normal, because scripts show and hide those elements
  * with element.style.display and an !important rule would win over that.
  *
- *   .js-hidden   was style="display:none". static/js/csp-events.js turns it back into
+ *   .js-hidden   was style="display:none" (.js-hidden-important: "display:none !important"). static/js/csp-events.js turns it back into
  *                element.style.display = 'none' as the element is parsed (CSSOM is not
  *                restricted by the policy), so scripts that show the element with
  *                style.display = '' or test style.display === 'none' keep working.
@@ -16,15 +16,33 @@
  * Prefer a Bootstrap utility or a ui.css class when one exists; colours only from tokens.css.
  */
 .js-hidden { display: none; }
+.js-hidden-important { display: none !important; }
+[data-ui-hidden] { display: none; }
+[data-ui-hidden="important"] { display: none !important; }
+
+/* Components that had a style attribute. */
+[data-scope-banner] { border-left: 4px solid var(--bs-success) !important; }
+[data-ticket-ai-header] { background: rgba(var(--bs-primary-rgb), .08); }
+[data-shift-colour] { border-left: 3px solid var(--shift-colour, currentColor) !important; padding-left: 4px !important; }
+
+/* Single-property utilities. */
 .u-delay-0_1s { animation-delay: 0.1s !important; }
 .u-delay-0_2s { animation-delay: 0.2s !important; }
 .u-delay-0_3s { animation-delay: 0.3s !important; }
+.u-bg-border { background-color: var(--bs-border-color) !important; }
+.u-radius-10px { border-radius: 10px !important; }
 .u-radius-2px { border-radius: 2px !important; }
 .u-radius-3px-3px-0-0 { border-radius: 3px 3px 0 0 !important; }
+.u-color-info-text { color: var(--cs-color-status-info-text) !important; }
+.u-color-orange { color: var(--bs-orange) !important; }
+.u-color-purple { color: var(--bs-purple) !important; }
+.u-color-warning-graphic { color: var(--cs-color-status-warning-graphic) !important; }
+.u-color-warning-text { color: var(--cs-color-status-warning-text) !important; }
 .u-cursor-grab { cursor: grab !important; }
 .u-cursor-pointer { cursor: pointer !important; }
 .u-cursor-zoom-in { cursor: zoom-in !important; }
 .u-d-flex { display: flex; }
+.u-d-inline { display: inline; }
 .u-d-inline-block { display: inline-block; }
 .u-ff-courier-new-monospace { font-family: 'Courier New', monospace !important; }
 .u-ff-inherit { font-family: inherit !important; }
@@ -43,20 +61,23 @@
 .u-fs-0_8rem { font-size: 0.8rem !important; }
 .u-fs-0_9em { font-size: 0.9em !important; }
 .u-fs-12_5px { font-size: 12.5px !important; }
+.u-fs-14px { font-size: 14px !important; }
+.u-fs-16px { font-size: 16px !important; }
 .u-fs-1_2em { font-size: 1.2em !important; }
 .u-fs-1rem { font-size: 1rem !important; }
 .u-fs-2em { font-size: 2em !important; }
 .u-fs-2rem { font-size: 2rem !important; }
-.u-fs-3rem { font-size: 3rem !important; }
 .u-fs-48px { font-size: 48px !important; }
 .u-fs-4rem { font-size: 4rem !important; }
 .u-gap-12px { gap: 12px !important; }
 .u-h-0_4rem { height: .4rem !important; }
 .u-h-0_5rem { height: .5rem !important; }
 .u-h-10px { height: 10px !important; }
+.u-h-120px { height: 120px !important; }
 .u-h-12px { height: 12px !important; }
 .u-h-150px { height: 150px !important; }
 .u-h-160px { height: 160px !important; }
+.u-h-180px { height: 180px !important; }
 .u-h-1em { height: 1em !important; }
 .u-h-1rem { height: 1rem !important; }
 .u-h-200px { height: 200px !important; }
@@ -64,6 +85,7 @@
 .u-h-240px { height: 240px !important; }
 .u-h-25px { height: 25px !important; }
 .u-h-280px { height: 280px !important; }
+.u-h-300px { height: 300px !important; }
 .u-h-30px { height: 30px !important; }
 .u-h-31px { height: 31px !important; }
 .u-h-320px { height: 320px !important; }
@@ -85,8 +107,12 @@
 .u-maxh-18rem { max-height: 18rem !important; }
 .u-maxh-200px { max-height: 200px !important; }
 .u-maxh-20rem { max-height: 20rem !important; }
+.u-maxh-220px { max-height: 220px !important; }
+.u-maxh-240px { max-height: 240px !important; }
 .u-maxh-24rem { max-height: 24rem !important; }
 .u-maxh-250px { max-height: 250px !important; }
+.u-maxh-260px { max-height: 260px !important; }
+.u-maxh-280px { max-height: 280px !important; }
 .u-maxh-28rem { max-height: 28rem !important; }
 .u-maxh-300px { max-height: 300px !important; }
 .u-maxh-32rem { max-height: 32rem !important; }
@@ -98,15 +124,18 @@
 .u-maxh-600px { max-height: 600px !important; }
 .u-maxh-60px { max-height: 60px !important; }
 .u-maxh-60vh { max-height: 60vh !important; }
+.u-maxh-70px { max-height: 70px !important; }
 .u-maxh-70vh { max-height: 70vh !important; }
 .u-maxh-800px { max-height: 800px !important; }
 .u-maxh-90px { max-height: 90px !important; }
+.u-maxh-96px { max-height: 96px !important; }
 .u-maxw-1100px { max-width: 1100px !important; }
 .u-maxw-11rem { max-width: 11rem !important; }
 .u-maxw-120px { max-width: 120px !important; }
 .u-maxw-12rem { max-width: 12rem !important; }
 .u-maxw-1300px { max-width: 1300px !important; }
 .u-maxw-14rem { max-width: 14rem !important; }
+.u-maxw-150px { max-width: 150px !important; }
 .u-maxw-160px { max-width: 160px !important; }
 .u-maxw-16rem { max-width: 16rem !important; }
 .u-maxw-200px { max-width: 200px !important; }
@@ -131,7 +160,9 @@
 .u-maxw-46rem { max-width: 46rem !important; }
 .u-maxw-48rem { max-width: 48rem !important; }
 .u-maxw-4_2em { max-width: 4.2em !important; }
+.u-maxw-500px { max-width: 500px !important; }
 .u-maxw-52rem { max-width: 52rem !important; }
+.u-maxw-560px { max-width: 560px !important; }
 .u-maxw-600px { max-width: 600px !important; }
 .u-maxw-640px { max-width: 640px !important; }
 .u-maxw-6rem { max-width: 6rem !important; }
@@ -143,6 +174,7 @@
 .u-maxw-90px { max-width: 90px !important; }
 .u-maxw-9rem { max-width: 9rem !important; }
 .u-minh-1_2em { min-height: 1.2em !important; }
+.u-minh-200px { min-height: 200px !important; }
 .u-minh-6rem { min-height: 6rem !important; }
 .u-minw-0 { min-width: 0 !important; }
 .u-minw-100px { min-width: 100px !important; }
@@ -166,12 +198,17 @@
 .u-minw-9rem { min-width: 9rem !important; }
 .u-opacity-0_9 { opacity: 0.9 !important; }
 .u-p-10px { padding: 10px !important; }
+.u-p-12px { padding: 12px !important; }
+.u-p-2px { padding: 2px !important; }
+.u-p-40px { padding: 40px !important; }
 .u-top-20px { top: 20px !important; }
 .u-top-64px { top: 64px !important; }
 .u-tf-rotate-n90deg { transform: rotate(-90deg) !important; }
 .u-tf-translate-n50pct-n50pct { transform: translate(-50%,-50%) !important; }
+.u-transition-all-0_3s { transition: all 0.3s !important; }
 .u-transition-background-0_2s-transform-0_1s { transition: background .2s,transform .1s !important; }
 .u-transition-transform-0_2s { transition: transform 0.2s !important; }
+.u-transition-width-0_5s { transition: width .5s !important; }
 .u-va-n2px { vertical-align: -2px !important; }
 .u-ws-pre-line { white-space: pre-line !important; }
 .u-ws-pre-wrap { white-space: pre-wrap !important; }
@@ -234,3 +271,4 @@
 .u-ww-break-word { word-wrap: break-word !important; }
 .u-z-10 { z-index: 10 !important; }
 .u-z-1020 { z-index: 1020 !important; }
+.u-z-9999 { z-index: 9999 !important; }

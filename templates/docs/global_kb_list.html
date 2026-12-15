@@ -100,7 +100,7 @@
                     </td>
                     <td>
                         {% for tag in doc.tags.all %}
-                        <span class="badge" style="{{ tag.badge_style }}">{{ tag.name }}</span>
+                        <span class="badge" data-ui-bg="{{ tag.badge_bg }}" data-ui-color="{{ tag.badge_fg }}">{{ tag.name }}</span>
                         {% endfor %}
                     </td>
                     <td>{{ doc.updated_at|date:"Y-m-d H:i" }}</td>

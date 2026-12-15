@@ -53,7 +53,7 @@
 
 {% if can_correct %}
 <h5>Change this approved entry</h5>
-<form method="post" action="{% url 'psa:time_entry_correct' entry.pk %}" class="card card-body small" style="max-width: 560px;">
+<form method="post" action="{% url 'psa:time_entry_correct' entry.pk %}" class="card card-body small u-maxw-560px">
     {% csrf_token %}
     <label class="form-label">Minutes
         <input type="number" min="0" name="duration_minutes" value="{{ entry.duration_minutes }}" class="form-control form-control-sm">

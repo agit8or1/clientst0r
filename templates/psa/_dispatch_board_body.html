@@ -118,7 +118,7 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
                     {% if prefs.density != 'compact' %}{% for b in c.break_labels %}<div class="dispatch-break" title="Break {{ b }}"><i class="fas fa-mug-hot" aria-hidden="true"></i><span class="visually-hidden">Break</span> {{ b }}</div>{% endfor %}{% endif %}
                     {% for a in c.appointments %}{% include "psa/_dispatch_card.html" with a=a t=a.ticket %}{% endfor %}
                     {% for t in c.due %}<div class="dispatch-due" draggable="{% if can_assign %}true{% else %}false{% endif %}" tabindex="0" role="button" data-ticket="{{ t.ticket_number }}" title="{{ t.subject }} — due date (deadline), no appointment yet"><i class="fas fa-flag" aria-hidden="true"></i> {{ t.ticket_number }} <span>due {{ t.resolution_due_at|default:t.first_response_due_at|date:'H:i' }}</span>{% if prefs.density != 'compact' %}<div class="dc-subject">{{ t.subject }}</div>{% endif %}</div>{% endfor %}
-                    {% if row.is_tech and c.capacity %}<div class="dc-load" title="{{ c.scheduled_h }} of {{ c.capacity_h }} h scheduled"><span style="width: {{ c.load_pct }}%"{% if c.overbooked %} class="is-over"{% endif %}></span></div>{% endif %}
+                    {% if row.is_tech and c.capacity %}<div class="dc-load" title="{{ c.scheduled_h }} of {{ c.capacity_h }} h scheduled"><span data-ui-width="{{ c.load_pct }}%"{% if c.overbooked %} class="is-over"{% endif %}></span></div>{% endif %}
                 </td>
                 {% endfor %}
                 {% endif %}

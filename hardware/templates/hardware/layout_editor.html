@@ -12,11 +12,11 @@
 <div class="row g-3">
   <div class="col-xl-9">
     <div class="d-flex gap-2 align-items-center mb-2 flex-wrap">
-      <select class="form-select form-select-sm" style="width:auto" id="ed-face" aria-label="Face"></select>
+      <select class="form-select form-select-sm" data-ui-width="auto" id="ed-face" aria-label="Face"></select>
       <button class="btn btn-sm btn-outline-secondary" id="ed-add-face">Add face…</button>
-      <label class="small">W <input class="form-control form-control-sm d-inline-block" style="width:6em" id="ed-fw"> mm</label>
-      <label class="small">H <input class="form-control form-control-sm d-inline-block" style="width:6em" id="ed-fh"> mm</label>
-      <label class="small">Accuracy <select class="form-select form-select-sm d-inline-block" style="width:auto" id="ed-facc"><option value="verified">Verified</option><option value="approximate">Approximate</option><option value="generic">Generic</option></select></label>
+      <label class="small">W <input class="form-control form-control-sm d-inline-block" data-ui-width="6em" id="ed-fw"> mm</label>
+      <label class="small">H <input class="form-control form-control-sm d-inline-block" data-ui-width="6em" id="ed-fh"> mm</label>
+      <label class="small">Accuracy <select class="form-select form-select-sm d-inline-block" data-ui-width="auto" id="ed-facc"><option value="verified">Verified</option><option value="approximate">Approximate</option><option value="generic">Generic</option></select></label>
       <div class="btn-group btn-group-sm ms-auto"><button class="btn btn-outline-secondary" id="ed-zin">+</button><button class="btn btn-outline-secondary" id="ed-zout">−</button></div>
     </div>
     <div class="hw-editor-canvas"><svg id="ed-canvas" xmlns="http://www.w3.org/2000/svg"></svg></div>
@@ -38,7 +38,7 @@
       </div>
       <button class="btn btn-sm btn-outline-primary mt-2" id="ar-apply">Arrange from first selected</button>
     </div>
-    <div class="card card-body small mb-3"><strong>Unplaced components</strong><div id="ed-unplaced" style="max-height:220px;overflow:auto"></div></div>
+    <div class="card card-body small mb-3"><strong>Unplaced components</strong><div id="ed-unplaced" class="u-maxh-220px overflow-auto"></div></div>
     <div class="card card-body small"><strong>Source</strong>
       <label class="mt-1">Document checked against (required for verified)<input class="form-control form-control-sm" id="ed-src"></label>
       <label class="mt-1">What was verified / what remains uncertain<textarea class="form-control form-control-sm" id="ed-notes" rows="5"></textarea></label>

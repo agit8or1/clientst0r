@@ -244,12 +244,12 @@ form.addEventListener('submit', function(e) {
     overlay.id = 'generationOverlay';
     overlay.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; display: flex; align-items: center; justify-content: center;';
     overlay.innerHTML = `
-        <div style="background: white; padding: 40px; border-radius: 10px; text-align: center; max-width: 500px; color: #212529;">
-            <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
-            <h4 style="color: #212529; margin-bottom: 1rem;">Generating Floor Plan with AI...</h4>
-            <p style="color: #212529; margin-bottom: 0.5rem;">Claude is analyzing your building specifications and designing an optimal layout.</p>
-            <p style="color: #6c757d; font-size: 0.875rem; margin-bottom: 0;">This may take 30-90 seconds for typical buildings, up to 3 minutes for complex layouts. Please wait...</p>
-            <p id="timeoutWarning" style="color: #dc3545; font-size: 0.875rem; margin-top: 1rem; display: none;">Taking longer than expected... Large or complex buildings may take up to 3 minutes. If this times out, please try again with a smaller building or fewer options.</p>
+        <div class="bg-white u-p-40px u-radius-10px text-center u-maxw-500px text-dark">
+            <div class="spinner-border text-primary mb-3" role="status" data-ui-width="3rem" data-ui-height="3rem"></div>
+            <h4 class="text-dark mb-3">Generating Floor Plan with AI...</h4>
+            <p class="text-dark mb-2">Claude is analyzing your building specifications and designing an optimal layout.</p>
+            <p class="text-secondary u-fs-0_875rem mb-0">This may take 30-90 seconds for typical buildings, up to 3 minutes for complex layouts. Please wait...</p>
+            <p id="timeoutWarning" class="text-danger u-fs-0_875rem mt-3 js-hidden">Taking longer than expected... Large or complex buildings may take up to 3 minutes. If this times out, please try again with a smaller building or fewer options.</p>
         </div>
     `;
     document.body.appendChild(overlay);

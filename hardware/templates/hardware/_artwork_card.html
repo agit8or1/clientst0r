@@ -15,7 +15,7 @@
     {% if art %}
       {% for f in art.faces %}
         <div class="small text-uppercase text-muted fw-semibold mt-1">{{ f.name }}</div>
-        <div style="background:radial-gradient(ellipse at top,#3a4048 0%,#22262b 70%);border-radius:.5rem;padding:14px;overflow:auto" class="hw-art-inline">{{ f.svg|safe }}</div>
+        <div class="hw-art-inline">{{ f.svg|safe }}</div>
       {% endfor %}
       {% if art.generic %}<p class="small text-muted mt-2 mb-0">The hardware catalog has no exact match for this model, so a generic {{ art.hm.get_category_display|lower }} is shown. <a href="{% url 'hardware:catalog' %}?q={{ search_q|urlencode }}">Search the catalog</a>{% if user.is_authenticated %} or <a href="{% url 'hardware:model_request' %}?manufacturer={{ request_mfr|urlencode }}&model={{ request_model|urlencode }}">request the model</a>{% endif %}.</p>
       {% else %}<p class="small text-muted mt-2 mb-0">Generated from the catalog's component layout ({{ art.hm }}); not a photograph.</p>{% endif %}

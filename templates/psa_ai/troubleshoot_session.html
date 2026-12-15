@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}AI Troubleshoot{% endblock %}
 {% block content %}
-<div class="container-fluid" style="max-width: 1100px" data-ai-troubleshoot-session="{{ session.id }}"
+<div class="container-fluid u-maxw-1100px" data-ai-troubleshoot-session="{{ session.id }}"
      data-status-url="{% url 'psa_ai:troubleshoot_status' session.id %}" data-terminal="{{ terminal|yesno:'1,0' }}">
     <div class="d-flex align-items-center mb-2">
         <h4 class="mb-0">AI Troubleshoot</h4>

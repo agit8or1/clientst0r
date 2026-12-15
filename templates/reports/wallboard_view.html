@@ -56,7 +56,6 @@
             <span class="text-truncate">{{ w.title }}</span>
             {% if entry.categories %}
             <select class="form-select form-select-sm wb-category w-auto u-minw-8rem"
-                   
                     data-widget-id="{{ entry.widget.pk }}">
                 {% for c in entry.categories %}
                 <option value="{{ c.value }}" {% if c.value == entry.active_category %}selected{% endif %}>{{ c.label }}</option>
@@ -229,7 +228,7 @@
         }
         if (widgetType === 'chart_line' || widgetType === 'chart_bar' || widgetType === 'chart_pie') {
             body.innerHTML =
-                '<div style="position:relative;height:100%;min-height:6rem;">' +
+                '<div class="position-relative h-100 u-minh-6rem">' +
                 '<canvas id="wb-chart-' + widgetId + '" data-widget-type="' + escapeHtml(widgetType) + '"></canvas></div>';
             var canvas = document.getElementById('wb-chart-' + widgetId);
             if (canvas && typeof Chart !== 'undefined') {

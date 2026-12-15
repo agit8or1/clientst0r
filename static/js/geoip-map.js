@@ -68,7 +68,7 @@
       var legend = wrap.querySelector('.geoip-map-legend');
       if (!legend) { return; }
       legend.innerHTML = lists.map(function (list) {
-        return '<span class="me-3"><span class="geoip-swatch" style="background:' +
+        return '<span class="me-3"><span class="geoip-swatch" data-ui-bg="' +
           list.color + '"></span>' + list.label + ': <strong>' +
           list.codes.length + '</strong></span>';
       }).join('');
@@ -114,7 +114,7 @@
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'btn btn-outline-secondary' + (i === 0 ? ' active' : '');
-          btn.innerHTML = '<span class="geoip-swatch" style="background:' + list.color + '"></span>' + list.label;
+          btn.innerHTML = '<span class="geoip-swatch" data-ui-bg="' + list.color + '"></span>' + list.label;
           btn.addEventListener('click', function () {
             active = i;
             modes.querySelectorAll('.btn').forEach(function (b) { b.classList.remove('active'); });

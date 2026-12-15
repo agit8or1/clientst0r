@@ -47,6 +47,7 @@
     <link href="{% static 'css/a11y.css' %}" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/utilities.css' %}">
     {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/pages/base.css' %}">
     <script src="{% static 'js/csp-events.js' %}"></script>
 </head>
 <body class="{% block body_class %}{% endblock %}{% if user_background_url or user_background_color %} has-background{% endif %}"{% if user.is_authenticated %} data-org-context="{{ current_organization.pk|default_if_none:'' }}" data-switch-url="{% url 'accounts:switch_organization' 0 %}" data-global-view-url="{% url 'accounts:switch_to_global_view' %}"{% endif %} {% if user_background_url %}style="background-image: url('{{ user_background_url }}');"{% elif user_background_color %}style="background-color: {{ user_background_color }};"{% endif %}>
@@ -291,90 +292,6 @@
     </div>{# .app-layout #}
     {% if user.is_authenticated %}{% include "core/_shortcut_help.html" %}{% endif %}
 
-    <style>
-        /* ── Client / Org pill ─────────────────────────────────────── */
-        .org-pill {
-            border-radius: 999px;
-            padding: .3rem .65rem !important;
-            max-width: 200px;
-            min-width: 0;
-            overflow: hidden;
-            font-size: 13px;
-            /* pill is a flex container — children must not force expansion */
-            flex-shrink: 1 !important;
-        }
-
-        /* Amber means "you are working inside one client"; the subtle outline
-           below means "global view, every tenant". Flattened in v3.17.559 —
-           the gradient, glow and lift were carrying no information. */
-        .org-pill-active {
-            background: #f0a020 !important;
-            color: #1f2933 !important;
-            border: 1px solid #d98c12;
-        }
-        .org-pill-active .org-pill-caret { color: rgba(0,0,0,.45); font-size: .6rem; }
-        /* hide Bootstrap caret */
-        .org-pill-active.dropdown-toggle::after,
-        .org-pill-global.dropdown-toggle::after { display: none; }
-
-        /* Global view — subtle outline pill */
-        .org-pill-global {
-            background: rgba(255,255,255,.08) !important;
-            color: rgba(255,255,255,.8) !important;
-            border: 1px solid rgba(255,255,255,.18);
-        }
-        .org-pill-global .org-pill-caret { color: rgba(255,255,255,.4); font-size: .6rem; }
-
-        /* Name — single line with hard truncation */
-        .org-pill-name {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            min-width: 0;
-            /* Natural width up to the pill's max-width, then an ellipsis. A
-               zero basis made the pill shrink-wrap to its padding and caret,
-               so only the first few letters of the client ever showed. */
-            flex: 0 1 auto;
-            font-weight: 600;
-            font-size: 13px;
-            line-height: 1.2;
-        }
-
-        /* Pulsing green dot */
-        .org-pulse-dot {
-            width: 7px; height: 7px;
-            border-radius: 50%;
-            background: #22c55e;
-            flex-shrink: 0;
-            box-shadow: 0 0 0 0 rgba(34,197,94,.7);
-            animation: org-pulse 2.2s ease-in-out infinite;
-        }
-        @keyframes org-pulse {
-            0%   { box-shadow: 0 0 0 0 rgba(34,197,94,.7); }
-            50%  { box-shadow: 0 0 0 5px rgba(34,197,94,0); }
-            100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
-        }
-
-        /* The pulse and the heartbeat are decoration; anyone who has asked
-           the system for less motion gets the still dot. */
-        @media (prefers-reduced-motion: reduce) {
-            .org-pulse-dot { animation: none; box-shadow: none; }
-            [style*="heartbeat"] { animation: none !important; }
-        }
-
-        /* Heartbeat animation for Support This Project link */
-        @keyframes heartbeat {
-            0%, 100% {
-                transform: scale(1);
-            }
-            10%, 30% {
-                transform: scale(1.1);
-            }
-            20%, 40% {
-                transform: scale(1);
-            }
-        }
-    </style>
 
     <script src="{% static 'vendor/bootstrap/5.3.0/js/bootstrap.bundle.min.js' %}"></script>
     <!-- "Help Us Grow" modal: native share sheet + clipboard, with fallbacks.

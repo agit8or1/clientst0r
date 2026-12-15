@@ -2713,7 +2713,7 @@ def unifi_sync(request, pk):
             if probe:
                 probe_rows = ''.join(
                     f"<tr><td class='font-monospace small'>{html_lib.escape(p)}</td>"
-                    f"<td class='small text-truncate' style='max-width:400px'>{html_lib.escape(b[:120])}</td></tr>"
+                    f"<td class='small text-truncate u-maxw-400px'>{html_lib.escape(b[:120])}</td></tr>"
                     for p, b in probe.items()
                 )
                 probe_section = f'''
@@ -3648,8 +3648,8 @@ def m365_sync(request, pk):
       <span class="text-muted">/ {maximum:.0f} points &nbsp;({pct:.1f}%)</span>
       <span class="ms-auto text-muted small">as of {score_date}</span>
     </div>
-    <div class="progress" style="height:12px">
-      <div class="progress-bar {bar_colour}" style="width:{min(pct,100):.1f}%"></div>
+    <div class="progress u-h-12px">
+      <div class="progress-bar {bar_colour}" data-ui-width="{min(pct,100):.1f}%"></div>
     </div>
   </div>
 </div>'''
@@ -3675,7 +3675,7 @@ def m365_sync(request, pk):
                     used_gb = round(used_bytes / 1024, 2)
                     alloc_gb = round(alloc_bytes / 1024, 2) if alloc_bytes else 0
                 pct = round(used_gb / alloc_gb * 100, 1) if alloc_gb else 0
-                bar = f'<div class="progress" style="height:6px;min-width:60px"><div class="progress-bar {"bg-danger" if pct>85 else "bg-warning" if pct>60 else "bg-success"}" style="width:{min(pct,100):.1f}%"></div></div>'
+                bar = f'<div class="progress u-h-6px u-minw-60px"><div class="progress-bar {"bg-danger" if pct>85 else "bg-warning" if pct>60 else "bg-success"}" data-ui-width="{min(pct,100):.1f}%"></div></div>'
                 sp_rows += f'<tr><td class="small">{sname}</td><td class="small">{owner}</td><td class="small">{used_gb:.2f} GB</td><td class="small">{alloc_gb:.2f} GB</td><td>{bar} {pct:.1f}%</td></tr>'
             return f'''<div class="card mb-3">
   <div class="card-header"><i class="fas fa-chart-pie me-2"></i>SharePoint Storage Usage ({len(sp_usage)} sites)</div>
@@ -3700,7 +3700,7 @@ def m365_sync(request, pk):
                 used_gb = round(used_bytes / 1_073_741_824, 2) if used_bytes > 1_000_000 else round(used_bytes / 1024, 2)
                 alloc_gb = round(alloc_bytes / 1_073_741_824, 2) if alloc_bytes > 1_000_000 else round(alloc_bytes / 1024, 2)
                 pct = round(used_gb / alloc_gb * 100, 1) if alloc_gb else 0
-                bar = f'<div class="progress" style="height:6px;min-width:60px"><div class="progress-bar {"bg-danger" if pct>85 else "bg-warning" if pct>60 else "bg-success"}" style="width:{min(pct,100):.1f}%"></div></div>'
+                bar = f'<div class="progress u-h-6px u-minw-60px"><div class="progress-bar {"bg-danger" if pct>85 else "bg-warning" if pct>60 else "bg-success"}" data-ui-width="{min(pct,100):.1f}%"></div></div>'
                 od_rows += f'<tr><td class="small">{uname}</td><td class="small text-muted">{upn}</td><td class="small">{used_gb:.2f} GB</td><td class="small">{alloc_gb:.2f} GB</td><td>{bar} {pct:.1f}%</td><td class="small">{file_count:,}</td><td class="small">{last_act}</td></tr>'
             if not od_rows:
                 return '<div class="card mb-3"><div class="card-header"><i class="fas fa-cloud me-2"></i>OneDrive Storage</div><div class="card-body"><p class="text-muted mb-0">No OneDrive activity found in the last 30 days.</p></div></div>'

@@ -475,7 +475,7 @@
                     {% endif %}
                 </div>
                 <div id="osUpdateOutput" class="mt-2 js-hidden">
-                    <div class="upd-cmd" style="max-height: 300px; overflow-y: auto;" id="osOutputLog"></div>
+                    <div class="upd-cmd u-maxh-300px overflow-y-auto" id="osOutputLog"></div>
                 </div>
                 <div id="osUpdateResult" class="mt-2 js-hidden"></div>
             </div>
@@ -547,7 +547,7 @@
             </div>
             <div class="modal-body" id="updateProgress">
                 <div class="progress u-h-8px">
-                    <div id="updateProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"></div>
+                    <div id="updateProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" data-ui-width="0%"></div>
                 </div>
                 <div class="small mt-2" id="updateProgressText" aria-live="polite">Starting&hellip;</div>
                 <div id="backupDetail" class="small upd-muted js-hidden" aria-live="polite">
@@ -569,7 +569,7 @@
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-reload>Reload</button>
                 </div>
                 <details class="mt-2 small"><summary>Log</summary>
-                    <pre id="updateLog" class="upd-cmd" style="max-height: 240px; overflow-y: auto;"></pre>
+                    <pre id="updateLog" class="upd-cmd u-maxh-240px overflow-y-auto"></pre>
                 </details>
             </div>
         </div>
@@ -1101,13 +1101,13 @@ function waitForServerThenReload() {
             +   '<strong>Server is restarting</strong>'
             +   '<span class="ms-auto small text-muted" id="serverWaitElapsed">0s</span>'
             + '</div>'
-            + '<div class="progress" style="height: 6px;">'
-            +   '<div id="serverWaitBar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" style="width: 0%;"></div>'
+            + '<div class="progress u-h-6px">'
+            +   '<div id="serverWaitBar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" data-ui-width="0%"></div>'
             + '</div>'
             + '<div class="small text-muted mt-2" id="serverWaitCountdown">'
             +   'Waiting for the upstream to come back online…'
             + '</div>'
-            + '<button type="button" id="serverWaitManual" class="btn btn-sm btn-outline-secondary mt-3" style="display:none;">'
+            + '<button type="button" id="serverWaitManual" class="btn btn-sm btn-outline-secondary mt-3 js-hidden">'
             +   '<i class="fas fa-redo me-1"></i> Reload now'
             + '</button>';
         completeEl.appendChild(wait);

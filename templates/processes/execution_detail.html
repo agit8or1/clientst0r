@@ -19,7 +19,7 @@
         </a>
         {% endif %}
         {% if user.is_superuser %}
-        <form method="post" action="{% url 'processes:execution_delete' execution.pk %}" style="display: inline;" data-confirm="Are you sure you want to delete this workflow execution?
+        <form method="post" action="{% url 'processes:execution_delete' execution.pk %}" class="u-d-inline" data-confirm="Are you sure you want to delete this workflow execution?
 
 This will permanently delete:
 - Execution record

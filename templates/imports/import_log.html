@@ -49,7 +49,7 @@
                 </div>
                 <div class="card-body p-0">
                     {% if job.import_log %}
-                    <div class="log-viewer" style="background-color: #1e1e1e; color: #d4d4d4; font-family: 'Courier New', monospace; font-size: 14px; padding: 20px; max-height: 600px; overflow-y: auto;">
+                    <div class="log-viewer log-viewer--dark bg-dark text-light font-monospace">
                         <pre class="m-0 u-ws-pre-wrap u-ww-break-word">{{ job.import_log }}</pre>
                     </div>
                     {% else %}

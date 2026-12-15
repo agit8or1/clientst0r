@@ -622,3 +622,12 @@
     border-radius: 2px;
     flex-shrink: 0;
 }
+
+/* Device hover tooltip (was a style attribute, roadmap 117.74). Scripts set display, left and top. */
+#rack-device-tooltip { position: fixed; z-index: 9999; pointer-events: none; background: var(--bs-dark); color: var(--bs-gray-300);
+  border: 1px solid var(--bs-gray-600); border-radius: 8px; padding: 10px 13px; min-width: 200px; max-width: 280px;
+  font-size: 0.82rem; box-shadow: 0 4px 20px rgba(var(--bs-black-rgb), 0.45); }
+#rack-device-tooltip .rt-title { font-weight: 700; margin-bottom: 5px; border-bottom: 1px solid var(--bs-gray-600); padding-bottom: 4px; }
+#rack-device-tooltip .rt-muted { color: var(--bs-gray-500); }
+#rack-device-tooltip .rt-small { font-size: 0.75rem; }
+#rack-device-tooltip .rt-note { margin-top: 4px; color: var(--bs-gray-400); font-style: italic; }

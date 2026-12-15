@@ -29,7 +29,7 @@
                     {% for tag in tags %}
                     <tr>
                         <td>
-                            <span class="badge" style="{{ tag.badge_style }}">
+                            <span class="badge" data-ui-bg="{{ tag.badge_bg }}" data-ui-color="{{ tag.badge_fg }}">
                                 {{ tag.name }}
                             </span>
                         </td>

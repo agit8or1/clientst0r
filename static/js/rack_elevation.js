@@ -191,7 +191,7 @@
         const rows = [];
         const row = (label, val, mono) => {
             if (val == null || val === '') return;
-            rows.push(`<tr><th scope="row" class="text-muted fw-normal" style="width:35%">${esc(label)}</th>` +
+            rows.push(`<tr><th scope="row" class="text-muted fw-normal u-w-35pct">${esc(label)}</th>` +
                       `<td>${mono ? `<code>${esc(val)}</code>` : esc(val)}</td></tr>`);
         };
         row('Model', art.model || '—');

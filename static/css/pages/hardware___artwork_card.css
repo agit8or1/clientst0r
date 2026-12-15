@@ -1,2 +1,4 @@
 /* Moved from hardware/templates/hardware/_artwork_card.html (roadmap 117.74: no inline <style> blocks). */
 .hw-art-inline svg{display:block;width:auto;max-width:100%;max-height:300px;height:auto;margin:0 auto}
+/* Dark stage behind the artwork (was a style attribute, 117.74). */
+.hw-art-inline{background:radial-gradient(ellipse at top,var(--bs-gray-700) 0%,var(--bs-gray-900) 70%);border-radius:.5rem;padding:14px;overflow:auto}

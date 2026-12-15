@@ -45,6 +45,12 @@
  *   class="js-hidden"            becomes element.style.display = 'none' (the
  *                                class hides it until then), so scripts that
  *                                show it with style.display = '' still work.
+ *   data-ui-hidden               the same as class="js-hidden" (for a tag whose
+ *                                hiding is conditional: {% if %}data-ui-hidden{% endif %});
+ *                                data-ui-hidden="important" as js-hidden-important.
+ *   class="js-hidden-important"  the same with priority important (was
+ *                                style="display:none !important", for elements
+ *                                with a d-flex or similar !important class).
  *   data-ui-width="40%"          sets that property: data-ui-width, -height,
  *   (and the others below)       -min-width, -max-width, -left, -top,
  *                                -margin-left, -padding-left (a length or
@@ -254,18 +260,29 @@
         'data-ui-color': ['color', COLOUR], 'data-ui-border-color': ['border-color', COLOUR]
     };
     var UI_NAMES = Object.keys(UI_PROPS);
-    var UI_SELECTOR = '.js-hidden,[data-ui-vars],[data-ui-url-var],[' + UI_NAMES.join('],[') + ']';
+    var UI_SELECTOR = '.js-hidden,.js-hidden-important,[data-ui-hidden],[data-ui-vars],[data-ui-url-var],[' + UI_NAMES.join('],[') + ']';
 
     function applyUiStyle(el) {
+        // A value a script already set on the element wins (the observer runs
+        // after the inserting script, which may have changed it already).
         if (el.classList.contains('js-hidden')) {
-            el.style.display = 'none';
+            if (!el.style.display) el.style.display = 'none';
             el.classList.remove('js-hidden');
+        }
+        if (el.hasAttribute('data-ui-hidden')) {
+            if (!el.style.display) el.style.setProperty('display', 'none', el.getAttribute('data-ui-hidden') === 'important' ? 'important' : '');
+            el.removeAttribute('data-ui-hidden');
+        }
+        if (el.classList.contains('js-hidden-important')) {
+            if (!el.style.display) el.style.setProperty('display', 'none', 'important');
+            el.classList.remove('js-hidden-important');
         }
         for (var i = 0; i < UI_NAMES.length; i++) {
             var v = el.getAttribute(UI_NAMES[i]);
             if (v === null) continue;
             v = v.trim();
             var spec = UI_PROPS[UI_NAMES[i]];
+            if (el.style.getPropertyValue(spec[0])) continue;
             if (spec[1].test(v) && !/url\s*\(|expression|javascript:/i.test(v)) el.style.setProperty(spec[0], v);
         }
         if (el.hasAttribute('data-ui-url-var')) applyUiUrl(el);

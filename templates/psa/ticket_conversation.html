@@ -80,7 +80,7 @@
             {% if em.body_html %}
             <details>
                 <summary class="text-muted small">Show HTML body (rendered in sandboxed iframe)</summary>
-                <iframe sandbox="" class="mt-2 border rounded" style="width: 100%; min-height: 200px; background: white;"
+                <iframe sandbox="" class="mt-2 border rounded w-100 u-minh-200px bg-white"
                         srcdoc="{{ em.body_html }}" title="Email body for {{ em.message_id }}">
                 </iframe>
             </details>

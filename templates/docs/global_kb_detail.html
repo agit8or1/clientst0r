@@ -58,7 +58,7 @@
                     <dt>Tags:</dt>
                     <dd>
                         {% for tag in document.tags.all %}
-                        <span class="badge" style="{{ tag.badge_style }}">{{ tag.name }}</span>
+                        <span class="badge" data-ui-bg="{{ tag.badge_bg }}" data-ui-color="{{ tag.badge_fg }}">{{ tag.name }}</span>
                         {% empty %}—{% endfor %}
                     </dd>
 
