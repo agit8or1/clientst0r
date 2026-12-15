@@ -92,7 +92,7 @@
                 <td>#{{ job.pk }} {{ job.get_kind_display }}{% if job.dry_run %} <span class="ui-badge ui-badge--neutral">dry run</span>{% endif %}</td>
                 <td>{{ job.scope_label }}</td>
                 <td>{{ job.get_status_display }}{% if job.detail %}<small class="text-muted d-block">{{ job.detail }}</small>{% endif %}</td>
-                <td style="min-width: 9rem;"><div class="progress" role="progressbar" aria-label="Job {{ job.pk }} progress" aria-valuenow="{{ row.progress.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ row.progress.percent }}%"></div></div>
+                <td class="u-minw-9rem"><div class="progress" role="progressbar" aria-label="Job {{ job.pk }} progress" aria-valuenow="{{ row.progress.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" data-ui-width="{{ row.progress.percent }}%"></div></div>
                     <small class="text-muted">{{ job.processed }} / {{ job.total }}{% if job.failed_count %} &middot; <span class="text-danger">{{ job.failed_count }} failed</span>{% endif %}</small></td>
             </tr>
         {% endwith %}{% endfor %}
