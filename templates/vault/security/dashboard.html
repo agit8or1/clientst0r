@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Security - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-shield-halved"></i> Vault security</h1>
+        <p class="ui-page-sub text-muted mb-0">The state of the vault's security controls in one place. Counts and states only: no credential value, ciphertext or key material is shown. Changes are made on the linked pages, with their own checks.</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if install %}<a class="btn btn-sm btn-outline-primary" href="{% url 'vault:security_setup' %}"><i class="fas fa-list-check"></i> Setup guide</a>{% endif %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:security_dashboard' %}"><i class="fas fa-arrows-rotate"></i> Refresh</a>
+    </div>
+</div>
+
+{% if not install %}
+<div class="alert alert-info small" role="status">Showing the {{ s.customer_count }} customer{{ s.customer_count|pluralize }} where you hold the vault security permission. Install-wide figures (keys, audit chain, hardware keys, rotation jobs, detection rules, multi-factor coverage) need the permission for every customer.</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+    {% if install %}
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-2 d-flex justify-content-between"><span class="ui-section-title mb-0">Encryption keys</span><a class="small" href="{% url 'vault:key_rotation' %}">Key rotation</a></div>
+            <div class="card-body small" data-section="keystore">
+            {% with k=s.keystore %}
+            {% if k.unknown %}<span class="ui-badge ui-badge--warn">unknown</span> The key store state could not be read.
+            {% else %}
+                <p class="mb-2">Mode:
+                {% if k.mode == 'legacy' %}<span class="ui-badge ui-badge--neutral">legacy</span> entries are encrypted with the application master key only; no root key file is set up.
+                {% elif k.mode == 'ready' %}<span class="ui-badge ui-badge--done">root key</span> active key <strong>{{ k.active_kid }}</strong>, {{ k.key_count }} key{{ k.key_count|pluralize }} in the file.
+                {% elif k.mode == 'error' %}<span class="ui-badge ui-badge--danger">error</span>
+                {% else %}<span class="ui-badge ui-badge--warn">unknown</span>{% endif %}</p>
+                {% if k.mode != 'legacy' %}
+                <p class="mb-2">Recovery kit:
+                {% if k.kit_state == 'current' %}<span class="ui-badge ui-badge--done">verified, covers current keys</span>
+                {% elif k.kit_state == 'outdated' %}<span class="ui-badge ui-badge--warn">outdated</span>
+                {% else %}<span class="ui-badge ui-badge--warn">never verified</span>{% endif %}
+                {% if k.kit_verified_at %}<span class="text-muted">last verified {{ k.kit_verified_at|date:"Y-m-d H:i" }}</span>{% endif %}</p>
+                {% endif %}
+                <p class="mb-0">Envelope encryption for new entries: {% if k.envelope_writes is True %}<span class="ui-badge ui-badge--done">on</span>{% elif k.envelope_writes is False %}<span class="ui-badge ui-badge--neutral">off</span>{% else %}<span class="ui-badge ui-badge--warn">unknown</span>{% endif %}</p>
+                {% if k.problems %}<ul class="mt-2 mb-0 text-danger">{% for p in k.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+            {% endif %}
+            {% endwith %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-2"><span class="ui-section-title mb-0">Stored entries by encryption format</span></div>
+            <div class="card-body small" data-section="encryption">
+            {% with e=s.encryption %}
+            {% if e.unknown %}<span class="ui-badge ui-badge--warn">unknown</span>
+            {% else %}
+                <table class="table table-sm mb-0">
+                    <thead><tr><th scope="col">Entries</th><th scope="col" class="text-end">Total</th><th scope="col" class="text-end">Legacy (v2)</th><th scope="col" class="text-end">Envelope (v3)</th></tr></thead>
+                    <tbody>
+                        <tr><td>Customer vault</td><td class="text-end">{{ e.entries_total }}</td><td class="text-end">{{ e.entries_legacy }}</td><td class="text-end">{{ e.entries_v3 }}</td></tr>
+                        {% if install %}<tr><td>My Vault (personal)</td><td class="text-end">{{ e.personal_total }}</td><td class="text-end">{{ e.personal_legacy }}</td><td class="text-end">{{ e.personal_v3 }}</td></tr>{% endif %}
+                    </tbody>
+                </table>
+                <p class="text-muted mt-2 mb-0">Entries are never moved between formats automatically. Host-proof (browser-side) protection: <span class="ui-badge ui-badge--neutral">not available yet</span></p>
+            {% endif %}
+            {% endwith %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-2 d-flex justify-content-between"><span class="ui-section-title mb-0">Classifications</span><a class="small" href="{% url 'vault:classification_policy' %}">Classifications</a></div>
+            <div class="card-body small" data-section="classifications">
+            {% with c=s.classifications %}
+            {% if c.unknown %}<span class="ui-badge ui-badge--warn">unknown</span>
+            {% else %}
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="ui-badge ui-badge--neutral">{{ c.standard }} standard</span>
+                    <span class="ui-badge ui-badge--info">{{ c.sensitive }} sensitive</span>
+                    <span class="ui-badge ui-badge--warn">{{ c.privileged }} privileged</span>
+                    <span class="ui-badge ui-badge--danger">{{ c.critical }} critical</span>
+                </div>
+                <p class="mb-0">{{ c.service }} service / integration credential{{ c.service|pluralize }} &middot; {{ c.approval_flag }} requiring reveal approval &middot; policy rows: {{ c.global_rows }} install-wide, {{ c.customer_rows }} customer</p>
+            {% endif %}
+            {% endwith %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-2 d-flex justify-content-between"><span class="ui-section-title mb-0">Approvals, grants and checkouts</span><a class="small" href="{% url 'vault:reveal_request_list' %}">Reveal requests</a></div>
+            <div class="card-body small" data-section="approvals">
+            {% with a=s.approvals %}
+            {% if a.unknown %}<span class="ui-badge ui-badge--warn">unknown</span>
+            {% else %}
+                <p class="mb-0"><span class="ui-badge {% if a.pending_requests %}ui-badge--warn{% else %}ui-badge--neutral{% endif %}">{{ a.pending_requests }} pending request{{ a.pending_requests|pluralize }}</span>
+                <span class="ui-badge ui-badge--neutral">{{ a.active_grants }} active grant{{ a.active_grants|pluralize }}</span>
+                <span class="ui-badge ui-badge--neutral">{{ a.active_checkouts }} checkout{{ a.active_checkouts|pluralize }}</span>
+                {% if a.overdue_checkouts %}<span class="ui-badge ui-badge--danger">{{ a.overdue_checkouts }} overdue</span>{% endif %}</p>
+            {% endif %}
+            {% endwith %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-2 d-flex justify-content-between"><span class="ui-section-title mb-0">Detection and incidents</span><a class="small" href="{% url 'vault:security_incidents' %}">Incidents</a></div>
+            <div class="card-body small" data-section="detection">
+            {% with d=s.detection %}
+            {% if d.unknown %}<span class="ui-badge ui-badge--warn">unknown</span>
+            {% else %}
+                <p class="mb-2"><span class="ui-badge {% if d.open %}ui-badge--warn{% else %}ui-badge--neutral{% endif %}">{{ d.open }} open or acknowledged</span>
+                {% if d.open_high %}<span class="ui-badge ui-badge--danger">{{ d.open_high }} high or critical</span>{% endif %}
+                {% if install %}<span class="ui-badge {% if d.suspensions %}ui-badge--warn{% else %}ui-badge--neutral{% endif %}">{{ d.suspensions }} active suspension{{ d.suspensions|pluralize }}</span>{% endif %}</p>
+                {% if install %}<p class="mb-0">Rules: {{ d.rules_enforcing }} enforcing, {{ d.rules_monitor }} monitor only, {{ d.rules_disabled }} off <a href="{% url 'vault:security_detection' %}">(detection rules)</a></p>{% endif %}
+            {% endif %}
+            {% endwith %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-2 d-flex justify-content-between"><span class="ui-section-title mb-0">Emergency lockdown</span><a class="small" href="{% url 'vault:lockdown_overview' %}">Lockdown</a></div>
+            <div class="card-body small" data-section="lockdowns">
+            {% with l=s.lockdowns %}
+            {% if l.unknown %}<span class="ui-badge ui-badge--warn">unknown</span>
+            {% else %}
+                <p class="mb-2">{% if l.active %}<span class="ui-badge ui-badge--danger">{{ l.active }} active lockdown{{ l.active|pluralize }}</span>
+                {% for label, n in l.by_scope %} <span class="text-muted">{{ label }}: {{ n }}</span>{% endfor %}
+                {% else %}<span class="ui-badge ui-badge--done">no active lockdown</span>{% endif %}</p>
+                {% if install %}<p class="mb-0">Recovery code: {% if l.recovery_code_configured %}<span class="ui-badge ui-badge--done">set</span>{% else %}<span class="ui-badge ui-badge--warn">not set</span>{% endif %}
+                &middot; {{ l.open_rotation_tasks }} open post-lockdown rotation task{{ l.open_rotation_tasks|pluralize }}</p>{% endif %}
+            {% endif %}
+            {% endwith %}
+            </div>
+        </div>
+    </div>
+    {% if install %}
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-2 d-flex justify-content-between"><span class="ui-section-title mb-0">Sign-in factors and hardware keys</span><a class="small" href="{% url 'accounts:security_keys_admin' %}">Security keys</a></div>
+            <div class="card-body small" data-section="hardware_keys">
+            {% with h=s.hardware_keys m=s.mfa %}
+                {% if m.unknown %}<p class="mb-2"><span class="ui-badge ui-badge--warn">unknown</span> multi-factor coverage</p>
+                {% else %}<p class="mb-2">Staff without an authenticator app or passkey: <span class="ui-badge {% if m.without_mfa %}ui-badge--warn{% else %}ui-badge--done{% endif %}">{{ m.without_mfa }} of {{ m.staff }}</span></p>{% endif %}
+                {% if h.unknown %}<p class="mb-0"><span class="ui-badge ui-badge--warn">unknown</span> hardware key mode</p>
+                {% else %}<p class="mb-0">Hardware key mode: <span class="ui-badge {% if h.mode == 'disabled' %}ui-badge--neutral{% else %}ui-badge--info{% endif %}">{{ h.mode }}</span> &middot; {{ h.approved_models }} approved model{{ h.approved_models|pluralize }} &middot; {{ h.keys }} key{{ h.keys|pluralize }} registered by {{ h.users }} user{{ h.users|pluralize }} ({{ h.attested }} attested)</p>{% endif %}
+            {% endwith %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-2 d-flex justify-content-between"><span class="ui-section-title mb-0">Audit chain and rotation jobs</span><a class="small" href="{% url 'audit:integrity' %}">Audit integrity</a></div>
+            <div class="card-body small" data-section="audit_chain">
+            {% with a=s.audit_chain r=s.rotation %}
+                {% if a.unknown %}<p class="mb-2"><span class="ui-badge ui-badge--warn">unknown</span> audit chain</p>
+                {% else %}<p class="mb-2">Audit chain:
+                {% if a.state == 'ok' %}<span class="ui-badge ui-badge--done">verified</span>
+                {% elif a.state == 'broken' %}<span class="ui-badge ui-badge--danger">verification failed</span>{% if a.first_broken_seq %} at entry {{ a.first_broken_seq }}{% endif %}
+                {% elif a.state == 'stale' %}<span class="ui-badge ui-badge--warn">not checked for 48 hours</span>
+                {% elif a.state == 'never_verified' %}<span class="ui-badge ui-badge--warn">never verified</span>
+                {% else %}<span class="ui-badge ui-badge--neutral">not started</span>{% endif %}
+                {% if a.verified_at %}<span class="text-muted">last check {{ a.verified_at|date:"Y-m-d H:i" }}, {{ a.head_seq }} entries sealed{% if a.root_key_required %}, sealed with the root key's audit key{% endif %}</span>{% endif %}</p>{% endif %}
+                {% if r.unknown %}<p class="mb-0"><span class="ui-badge ui-badge--warn">unknown</span> rotation jobs</p>
+                {% else %}<p class="mb-0">Key rotation jobs: {{ r.active }} in progress, {{ r.complete }} complete{% if r.failed %}, <span class="ui-badge ui-badge--danger">{{ r.failed }} failed</span>{% endif %}
+                {% if r.last_complete %}&middot; <span class="text-muted">last completed {{ r.last_complete.finished_at|date:"Y-m-d H:i" }} (#{{ r.last_complete.pk }})</span>{% else %}&middot; <span class="text-muted">no completed rotation</span>{% endif %}</p>{% endif %}
+            {% endwith %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<p class="small text-muted mb-0">Not measured on this page yet: a 0&ndash;100 vault security score, password health (weak, reused, expired and stale entries) and filters by customer, technician and date. Breach results stay on each entry and in the vault list.</p>
+{% endblock %}
