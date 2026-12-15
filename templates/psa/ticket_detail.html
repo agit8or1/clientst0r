@@ -1302,6 +1302,7 @@
                         <strong>{{ s.action_type }}</strong>
                         {% if s.suggested_body %}<div class="text-muted small mt-1">{{ s.suggested_body }}</div>{% endif %}
                         {% if s.action_payload %}<pre class="small mt-1 mb-0">{{ s.action_payload }}</pre>{% endif %}
+                        {% if s.first_approver_id %}<div class="small mt-1" data-testid="ai-first-approval"><i class="fas fa-user-check me-1" aria-hidden="true"></i>First approval by {{ s.first_approver.get_full_name|default:s.first_approver.username }} {{ s.first_approved_at|timesince }} ago — a different person must give the second approval before it runs.</div>{% endif %}
                     </div>
                     {% else %}
                         {% if s.suggested_body %}
@@ -1321,7 +1322,7 @@
                             <form method="post" action="{% url 'psa_ai:suggestion_apply' s.id %}" class="d-inline">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-sm btn-success">
-                                    <i class="fas fa-bolt me-1"></i>Apply
+                                    <i class="fas fa-bolt me-1"></i>{% if s.first_approver_id %}Give second approval and apply{% else %}Apply{% endif %}
                                 </button>
                             </form>
                         {% endif %}

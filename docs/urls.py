@@ -13,6 +13,10 @@ urlpatterns = [
     # Issue #140 — import DOCX/PDF/TXT/MD as editable docs + optional AI review.
     path('import/', views.document_import, name='document_import'),
     path('ai/review-import/', views.ai_review_import, name='ai_review_import'),
+    # 117.65 OPTIONAL AI: the review result is a draft to compare and accept.
+    path('ai/drafts/<int:pk>/', views.ai_draft_review, name='ai_draft_review'),
+    path('ai/drafts/<int:pk>/accept/', views.ai_draft_accept, name='ai_draft_accept'),
+    path('ai/drafts/<int:pk>/discard/', views.ai_draft_discard, name='ai_draft_discard'),
     # Issue #144 — export docs back out as Markdown / print-ready HTML / DOCX / PDF.
     # Bulk archive first: two literal segments, so it can never shadow a slug.
     path('export/<str:fmt>/', views.document_export_bulk, name='document_export_bulk'),

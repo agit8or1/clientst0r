@@ -41,8 +41,11 @@ sandbox run.
 | Archived records | Not imported by default | Switch "Archived records" to import on the mapping page |
 
 Imported tickets do not start workflows, notifications, routing, SLA clocks or customer
-surveys: they are history. Technician assignment is not carried over (the technician's
-name stays on their replies and time entries).
+surveys: they are history. Technicians are matched by e-mail address: when exactly one active
+Clientst0r technician has the ITFlow user's address, the ticket is assigned to them and their time
+entries are recorded as theirs. Otherwise the ticket stays unassigned, the plan says why, and the
+technician's name stays on their replies and time entries. Add the technicians in Clientst0r with the
+same e-mail addresses before you build the plan.
 
 ## Making the export bundle
 
@@ -167,4 +170,4 @@ checks open the right records with the right contact, asset, comments and attach
 - One client per migration; a whole-export run across all clients is planned (95.9).
 - Invoices and payments stay in ITFlow (95.8).
 - Imported open tickets have no SLA due dates (they were not running in Clientst0r).
-- Technicians are not matched to Clientst0r users.
+- Technicians are matched by e-mail address only; customer (portal) users are never matched.

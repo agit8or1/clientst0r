@@ -276,14 +276,14 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 99.9,
+        "development_pct": 100.0,
         "features": 184,
         "implementation": {
-          "complete": 183,
+          "complete": 184,
           "early": 0,
           "not_started": 0,
           "partial": 0,
-          "substantial": 1
+          "substantial": 0
         },
         "implemented_untested": 0,
         "key": "documentation",
@@ -314,13 +314,13 @@
         "testing_pct": 88.4
       },
       {
-        "development_pct": 79.0,
+        "development_pct": 80.7,
         "features": 118,
         "implementation": {
-          "complete": 85,
+          "complete": 88,
           "early": 0,
-          "not_started": 21,
-          "partial": 3,
+          "not_started": 20,
+          "partial": 1,
           "substantial": 9
         },
         "implemented_untested": 0,
@@ -328,9 +328,9 @@
         "label": "Integrations",
         "readiness_pct": 58.5,
         "ready": 69,
-        "tested": 97,
+        "tested": 98,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 82.2
+        "testing_pct": 83.1
       },
       {
         "development_pct": 100.0,

@@ -65,16 +65,16 @@
 <text class="tx" x="816" y="437" font-size="13" text-anchor="end">100.0% · 100.0% · 58.8% (17)</text>
 <text class="tx" x="24" y="463" font-size="13">Documentation</text>
 <rect class="track" x="144" y="452" width="442" height="12" rx="3"/>
-<rect class="c-completed" x="144" y="452" width="442" height="12" rx="3"><title>Documentation development: 99.9%</title></rect>
-<text class="tx" x="816" y="463" font-size="13" text-anchor="end">99.9% · 100.0% · 87.5% (184)</text>
+<rect class="c-completed" x="144" y="452" width="442" height="12" rx="3"><title>Documentation development: 100.0%</title></rect>
+<text class="tx" x="816" y="463" font-size="13" text-anchor="end">100.0% · 100.0% · 87.5% (184)</text>
 <text class="tx" x="24" y="489" font-size="13">Security</text>
 <rect class="track" x="144" y="478" width="442" height="12" rx="3"/>
 <rect class="c-completed" x="144" y="478" width="380" height="12" rx="3"><title>Security development: 86.0%</title></rect>
 <text class="tx" x="816" y="489" font-size="13" text-anchor="end">86.0% · 88.4% · 63.4% (380)</text>
 <text class="tx" x="24" y="515" font-size="13">Integrations</text>
 <rect class="track" x="144" y="504" width="442" height="12" rx="3"/>
-<rect class="c-completed" x="144" y="504" width="349" height="12" rx="3"><title>Integrations development: 79.0%</title></rect>
-<text class="tx" x="816" y="515" font-size="13" text-anchor="end">79.0% · 82.2% · 58.5% (118)</text>
+<rect class="c-completed" x="144" y="504" width="357" height="12" rx="3"><title>Integrations development: 80.7%</title></rect>
+<text class="tx" x="816" y="515" font-size="13" text-anchor="end">80.7% · 83.1% · 58.5% (118)</text>
 <text class="tx" x="24" y="541" font-size="13">Reporting</text>
 <rect class="track" x="144" y="530" width="442" height="12" rx="3"/>
 <rect class="c-completed" x="144" y="530" width="442" height="12" rx="3"><title>Reporting development: 100.0%</title></rect>

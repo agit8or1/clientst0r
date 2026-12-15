@@ -32,9 +32,37 @@ class InvalidPayload(Exception):
     pass
 
 
+def second_approval_required(suggestion) -> bool:
+    """117.66: a high-impact action (start a workflow, escalate) needs a second
+    approval by a different person when the installation turns it on."""
+    if getattr(suggestion, 'kind', '') != 'action' or suggestion.action_type not in HIGH_RISK:
+        return False
+    from psa_ai.models import AIInstallationSettings
+    return bool(AIInstallationSettings.objects.filter(pk=1, high_impact_second_approver=True).exists())
+
+
+def second_approval_missing(suggestion, actor) -> str:
+    """'' when the action may run for `actor`, else the reason. Checked again
+    here, below the views, so no other caller can run a high-impact action on
+    one approval."""
+    if not second_approval_required(suggestion):
+        return ''
+    if not suggestion.first_approver_id:
+        return 'needs a first approval before the second'
+    if actor is None or suggestion.first_approver_id == actor.pk:
+        return 'the second approval must come from a different person'
+    return ''
+
+
 def apply_suggestion(suggestion, *, actor):
     """Dispatch on suggestion.action_type. Returns AIActionLog row."""
     from psa_ai.models import AIActionLog
+    missing = second_approval_missing(suggestion, actor)
+    if missing:
+        return AIActionLog.objects.create(
+            suggestion=suggestion, organization=suggestion.organization,
+            actor=actor, success=False, error=f'Second approval required: {missing}.',
+        )
     handler = _HANDLERS.get(suggestion.action_type)
     if handler is None:
         return AIActionLog.objects.create(

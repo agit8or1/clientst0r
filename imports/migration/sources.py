@@ -530,6 +530,9 @@ class ITFlowStager(Stager):
         plaintext = str((b.manifest or {}).get('credentials', '')).lower() == 'plaintext'
         users = {str(u.get('user_id')): str(u.get('user_name') or u.get('user_email') or '')
                  for u in (b.rows('users') if b.has('users') else [])}
+        # 95.2: technicians are matched to Clientst0r staff by e-mail address.
+        user_emails = {str(u.get('user_id')): str(u.get('user_email') or '').strip()
+                       for u in (b.rows('users') if b.has('users') else [])}
         self.heartbeat('reading the export')
 
         simple = (('location', 'locations', 'location_client_id', 'location_id', 'location_name'),
@@ -575,6 +578,7 @@ class ITFlowStager(Stager):
             raw = dict(r, id=str(r.get('ticket_id')))
             st = str(r.get('ticket_status') or '')
             raw['_status_name'] = statuses.get(st, st)
+            raw['_assignee_email'] = user_emails.get(str(r.get('ticket_assigned_to') or ''), '')
             billable[raw['id']] = str(r.get('ticket_billable')) in ('1', 'True', 'true')
             self.put('ticket', raw, name=f"{r.get('ticket_prefix') or ''}{r.get('ticket_number') or ''} "
                                          f"{r.get('ticket_subject') or ''}")
@@ -589,6 +593,8 @@ class ITFlowStager(Stager):
                 continue
             raw = dict(r, id=str(r.get('ticket_reply_id')))
             raw['_by_name'] = users.get(str(r.get('ticket_reply_by') or ''), '') \
+                if str(r.get('ticket_reply_type') or '').lower() != 'client' else ''
+            raw['_by_email'] = user_emails.get(str(r.get('ticket_reply_by') or ''), '') \
                 if str(r.get('ticket_reply_type') or '').lower() != 'client' else ''
             if str(r.get('ticket_reply_type') or '').lower() == 'internal':
                 internal_replies.add(raw['id'])

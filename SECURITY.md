@@ -331,11 +331,10 @@ Open items from the 2026-12 review, tracked in [docs/ROADMAP.md](docs/ROADMAP.md
 | The Django admin-site flag still classifies an account as MSP staff for internal content (internal notes, internal documents) | 117.40 |
 | Record-id URLs whose record check the authorization inventory does not recognise (reviewed lookups are listed in `docs/security/authz-object-review.json`) | 117.49 |
 | Application dependencies are not installed from a hash-locked constraints file | 117.55 |
-| Container images are not signed, and the preview update channel installs main-branch commits without a signature check (release and pre-release tags are verified) | 117.56 |
-| The web and worker services are not yet sandboxed with systemd hardening options | 117.57 |
+| Container images are signed in CI (keyless) and verified there; requiring signed preview-channel commits is available but off by default, pending an owner decision on key management | 117.56 |
+| The web, scheduler and auto-update services keep a light systemd sandbox (private /tmp, no realtime, locked personality) because they use the root helper through sudo; the sync and monitor services are fully sandboxed | 117.57 |
 | Semgrep blocks on a limited rule set; wider rule sets are being triaged | 117.58 |
-| OPTIONAL AI document import review replaces the document after a click, without a draft step | 117.65 |
-| OPTIONAL AI high-impact suggested actions need one human approval; a second approver is not yet available | 117.66 |
+| OPTIONAL AI high-impact suggested actions need one human approval unless the installation turns on the second approver (off by default) | 117.66 |
 | Some settings and integration pages insert server error text as markup (mitigated by the enforced CSP) | 117.71 |
 | A single-use vault reveal approval is not yet claimed atomically before the secret is returned | 117.72 |
 | Mobile sign-in second-factor tokens are held per worker process | 117.73 |

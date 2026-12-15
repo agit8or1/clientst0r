@@ -40,9 +40,9 @@
                         <dt class="col-5 col-md-3 fw-normal text-muted">Last failure</dt>
                         <dd class="col-7 col-md-9 mb-1">{% if r.last_failure_at %}{{ r.last_failure_at|date:"Y-m-d H:i" }}{% if r.last_failure_error %} — <span class="text-danger-emphasis" data-testid="failure-message">{{ r.last_failure_error }}</span>{% endif %}{% else %}none recorded{% endif %}</dd>
                         <dt class="col-5 col-md-3 fw-normal text-muted">Duplicates</dt>
-                        <dd class="col-7 col-md-3 mb-1">{% if r.duplicates is None %}<span class="text-muted">not tracked</span>{% elif r.duplicates %}<span class="ui-badge ui-badge--warn">{{ r.duplicates }} share a serial number</span>{% else %}none{% endif %}</dd>
+                        <dd class="col-7 col-md-3 mb-1">{% if r.duplicates is None %}<span class="text-muted">not tracked</span>{% elif r.duplicates %}<span class="ui-badge ui-badge--warn">{{ r.duplicates }} {{ r.duplicates_label }}</span>{% else %}none{% endif %}</dd>
                         <dt class="col-5 col-md-3 fw-normal text-muted">Unmatched</dt>
-                        <dd class="col-7 col-md-3 mb-1">{% if r.unmatched is None %}<span class="text-muted">not tracked</span>{% elif r.unmatched %}{% if r.unmatched_url %}<a href="{{ r.unmatched_url }}">{{ r.unmatched }} to review</a>{% else %}{{ r.unmatched }}{% endif %}{% else %}none{% endif %}</dd>
+                        <dd class="col-7 col-md-3 mb-1">{% if r.unmatched is None %}<span class="text-muted">not tracked</span>{% elif r.unmatched %}{% if r.unmatched_url %}<a href="{{ r.unmatched_url }}">{{ r.unmatched }} {{ r.unmatched_label }}</a>{% else %}{{ r.unmatched }} {{ r.unmatched_label }}{% endif %}{% else %}none{% endif %}</dd>
                     </dl>
                     {% if r.action and r.state != 'ok' %}<div class="mt-1"><i class="fas fa-wrench me-1" aria-hidden="true"></i>{{ r.action }}</div>{% endif %}
                     {% if r.note %}<div class="text-muted mt-1">{{ r.note }}</div>{% endif %}

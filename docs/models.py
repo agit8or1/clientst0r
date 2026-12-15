@@ -542,6 +542,59 @@ class DocumentVersion(BaseModel):
         return f"{self.document.title} v{self.version_number}"
 
 
+class DocumentAIDraft(models.Model):
+    """117.65 OPTIONAL AI: the result of an AI review of an imported document,
+    kept as a draft beside the document. Nothing in the document changes
+    until a person with edit rights on it opens the draft, compares it and
+    accepts it; accepting writes a normal version, so it can be rolled back.
+
+    `base_hash` is the SHA-256 of the body the review read: a draft whose
+    document was edited since is refused on accept instead of silently
+    discarding the newer edit."""
+    STATE_PENDING = 'pending'
+    STATE_ACCEPTED = 'accepted'
+    STATE_DISCARDED = 'discarded'
+    STATE_SUPERSEDED = 'superseded'
+    STATE_CHOICES = [
+        (STATE_PENDING, 'Waiting for review'),
+        (STATE_ACCEPTED, 'Accepted'),
+        (STATE_DISCARDED, 'Discarded'),
+        (STATE_SUPERSEDED, 'Replaced by a newer review'),
+    ]
+
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name='ai_drafts')
+    body = models.TextField()
+    content_type = models.CharField(max_length=20, default='html')
+    standard = models.CharField(max_length=50, blank=True)
+    gaps = models.JSONField(default=list, blank=True)
+    base_hash = models.CharField(max_length=64)
+    state = models.CharField(max_length=12, choices=STATE_CHOICES, default=STATE_PENDING)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'document_ai_drafts'
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['document', 'state'])]
+
+    def __str__(self):
+        return f'AI draft #{self.pk} for {self.document_id} ({self.state})'
+
+    @staticmethod
+    def hash_body(body) -> str:
+        import hashlib
+        return hashlib.sha256((body or '').encode('utf-8')).hexdigest()
+
+    def document_changed(self) -> bool:
+        return self.hash_body(self.document.body) != self.base_hash
+
+    def render_proposed(self):
+        """The proposed body through the document's own sanitizer."""
+        return Document(body=self.body, content_type=self.content_type).render_content()
+
+
 class SearchQueryLog(models.Model):
     """
     Searches that found nothing, kept for 90 days so staff can see what

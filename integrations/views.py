@@ -944,6 +944,12 @@ def rmm_edit(request, pk):
                 connection = form.save()
                 audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
                                          'integrations.RMMConnection')
+                if getattr(form, 'cleared_ninja_refresh', False):
+                    # 63.20: the change is recorded, never the token.
+                    _audit_rmm(request, connection, 'update',
+                               f'Cleared the stored NinjaOne refresh token of "{connection.name}" '
+                               '(signs in with client credentials)',
+                               {'credential': 'refresh_token', 'cleared': True})
                 if connection.is_active != was_active:
                     _audit_rmm(request, connection, 'update',
                                f'{"Enabled" if connection.is_active else "Disabled"} RMM connection '

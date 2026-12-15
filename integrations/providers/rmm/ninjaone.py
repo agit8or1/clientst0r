@@ -2,7 +2,7 @@
 NinjaOne RMM Provider
 
 API Documentation: https://app.ninjarmm.com/apidocs
-Authentication: OAuth 2.0 Bearer Token
+Authentication: OAuth 2.0 (client credentials or refresh token grant) -> Bearer token
 """
 import logging
 from datetime import datetime
@@ -44,23 +44,105 @@ class NinjaOneProvider(BaseRMMProvider):
         'HYPERV_GUEST': 'virtual',
     }
 
+    # OAuth 2.0 token endpoint of the connection's region (public API docs:
+    # POST {region}/ws/oauth/token, form-encoded). A client app with the
+    # "API Services (machine-to-machine)" platform uses the client
+    # credentials grant; an app set up for the authorization code flow
+    # gives a refresh token, which is exchanged with the refresh token grant.
+    TOKEN_PATH = '/ws/oauth/token'
+    # Read-only: device inventory, alerts, software, dashboard links.
+    TOKEN_SCOPE = 'monitoring'
+    # Renew this long before the token says it expires.
+    TOKEN_MARGIN_SECONDS = 60
+
+    _access_token = None
+    _token_expires_at = 0.0
+
     def _get_auth_headers(self) -> Dict[str, str]:
         """
-        OAuth 2.0 Bearer token authentication.
+        OAuth 2.0 Bearer token for the API, exchanged from the stored client
+        ID and secret (client credentials grant, or the refresh token grant
+        when a refresh token is stored) and renewed before it expires. The
+        token lives only in this provider instance, never in the database.
 
-        Credentials should contain:
-        - access_token: OAuth access token
+        A connection stored with only an access token (before 63.20) keeps
+        working until that token expires.
         """
-        credentials = self.connection.get_credentials()
-
-        if not credentials.get('access_token'):
-            raise AuthenticationError('NinjaOne access_token not configured')
-
         return {
-            'Authorization': f'Bearer {credentials["access_token"]}',
+            'Authorization': f'Bearer {self._token()}',
             'Content-Type': 'application/json',
             'Accept': 'application/json',
         }
+
+    def _token(self) -> str:
+        import time
+        if self._access_token and time.monotonic() < self._token_expires_at:
+            return self._access_token
+        credentials = self.connection.get_credentials() or {}
+        client_id = (credentials.get('client_id') or '').strip()
+        client_secret = credentials.get('client_secret') or ''
+        if client_id and client_secret:
+            self._exchange_token(client_id, client_secret, credentials)
+            return self._access_token
+        if credentials.get('access_token'):
+            return credentials['access_token']
+        raise AuthenticationError('NinjaOne client ID and client secret are not configured')
+
+    def _exchange_token(self, client_id, client_secret, credentials):
+        """POST the token request through the guarded session (same SSRF
+        policy and timeouts as every other call). Raises AuthenticationError
+        with NinjaOne's error code, never the secret or the response body."""
+        import time
+        import requests
+        refresh_token = (credentials.get('refresh_token') or '').strip()
+        if refresh_token:
+            data = {'grant_type': 'refresh_token', 'client_id': client_id,
+                    'client_secret': client_secret, 'refresh_token': refresh_token}
+        else:
+            data = {'grant_type': 'client_credentials', 'client_id': client_id,
+                    'client_secret': client_secret, 'scope': self.TOKEN_SCOPE}
+        try:
+            response = self.session.post(
+                f'{self.base_url}{self.TOKEN_PATH}', data=data, allow_redirects=False,
+                headers={'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'},
+                timeout=self._timeout())
+        except requests.exceptions.RequestException as e:
+            raise ProviderError(f'NinjaOne token request failed: {type(e).__name__}') from None
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        token = body.get('access_token')
+        if response.status_code != 200 or not token:
+            code = str(body.get('error') or f'HTTP {response.status_code}')[:60]
+            grant = 'refresh token' if refresh_token else 'client credentials'
+            raise AuthenticationError(f'NinjaOne refused the {grant} sign-in ({code}). Check the client ID, '
+                                      'secret and region URL, and that the client app allows this grant '
+                                      f'and the "{self.TOKEN_SCOPE}" scope.')
+        try:
+            lifetime = max(int(body.get('expires_in') or 3600), 0)
+        except (TypeError, ValueError):
+            lifetime = 3600
+        self._access_token = token
+        self._token_expires_at = time.monotonic() + max(lifetime - self.TOKEN_MARGIN_SECONDS, 0)
+        new_refresh = body.get('refresh_token')
+        if refresh_token and new_refresh and new_refresh != refresh_token:
+            self._store_refresh_token(credentials, new_refresh)
+
+    def _store_refresh_token(self, credentials, new_refresh):
+        """NinjaOne may rotate the refresh token: keep the new one (sealed
+        with the rest of the credentials) so the next sync can sign in."""
+        try:
+            updated = dict(credentials, refresh_token=new_refresh)
+            updated.pop('access_token', None)
+            self.connection.set_credentials(updated)
+            if getattr(self.connection, 'pk', None):
+                self.connection.save(update_fields=['encrypted_credentials'])
+            self.credentials = updated
+        except Exception as e:  # the sync goes on with the token it has
+            logger.error(f'NinjaOne: could not store the rotated refresh token ({type(e).__name__})')
 
     def test_connection(self) -> bool:
         """

@@ -309,8 +309,23 @@ def document_detail(request, slug):
         'has_write_permission': has_write_permission,
         'in_global_view': in_global_view,
         'pending_proposals': _pending_proposals(request, document),
+        'pending_ai_draft': _pending_ai_draft(request, document),
         **_lifecycle_context(request, document),
     })
+
+
+def _pending_ai_draft(request, document):
+    """117.65: the newest AI review draft waiting on this document, for
+    people who may edit it while AI is on; None otherwise."""
+    from core.ai_gate import ai_features_enabled
+    from .models import DocumentAIDraft
+    if document.is_global or not ai_features_enabled():
+        return None
+    draft = (DocumentAIDraft.objects.filter(document=document, state=DocumentAIDraft.STATE_PENDING)
+             .only('pk').first())
+    if draft is None or not can_edit(request.user, document):
+        return None
+    return draft
 
 
 def _pending_proposals(request, document):
@@ -878,7 +893,8 @@ def document_import(request):
 def ai_review_import(request):
     """
     Run AI review on a single imported document: reformat it to the chosen
-    standard and return the list of gaps found. Saves the improved body.
+    standard and return the list of gaps found. The improved body is saved
+    as a draft to compare and accept (117.65); the document is unchanged.
 
     Issue #140. Called once per document from the import results page so each
     LLM call is its own short request (never a multi-doc request that would
@@ -932,23 +948,135 @@ def ai_review_import(request):
         content = result['content']
         content_type = 'html' if _looks_like_html(content) else 'markdown'
 
-        document.body = content
-        document.content_type = content_type
-        document.last_modified_by = request.user
-        # Approval-gated documents go back to draft, as for any edit.
-        apply_publish_rules(document, request.user, requested_publish=None, was_live=was_live)
-        document.save()
+        # 117.65: the result is a draft beside the document. The document is
+        # not changed until someone compares the draft and accepts it.
+        from django.db import transaction
+        from django.urls import reverse
+        from .models import DocumentAIDraft
+        gaps = [str(g)[:500] for g in (result.get('gaps') or [])][:50]
+        with transaction.atomic():
+            DocumentAIDraft.objects.filter(document=document, state=DocumentAIDraft.STATE_PENDING).update(
+                state=DocumentAIDraft.STATE_SUPERSEDED)
+            draft = DocumentAIDraft.objects.create(
+                document=document, body=content, content_type=content_type, standard=str(standard)[:50],
+                gaps=gaps, base_hash=DocumentAIDraft.hash_body(document.body), created_by=request.user)
+        _audit_ai_draft(request, draft, 'create', 'AI review draft saved for review (document unchanged)')
 
         return JsonResponse({
             'success': True,
             'slug': document.slug,
             'content_type': content_type,
-            'gaps': result.get('gaps', []),
+            'gaps': gaps,
+            'draft_id': draft.pk,
+            'review_url': reverse('docs:ai_draft_review', args=[draft.pk]),
         })
 
     except Exception as e:
         return JsonResponse({'success': False, 'error': public_error(
             e, 'AI review failed', log=logging.getLogger('docs'))}, status=500)
+
+
+def _audit_ai_draft(request, draft, action, description, success=True):
+    from audit.models import AuditLog
+    doc = draft.document
+    AuditLog.log(user=request.user, action=action, organization=doc.organization,
+                 object_type='docs.DocumentAIDraft', object_id=draft.pk,
+                 object_repr=f'AI review draft #{draft.pk} of {doc.title}'[:255],
+                 description=description, success=success, path=request.path,
+                 extra_data={'document_id': doc.pk, 'standard': draft.standard, 'state': draft.state})
+
+
+def _ai_draft_for(request, pk):
+    """The draft, if this user may edit its document; 404 otherwise (the
+    same checks the review itself used). AI switched off: 404."""
+    from core.ai_gate import ai_features_enabled
+    from .models import DocumentAIDraft
+    if not ai_features_enabled():
+        raise Http404
+    org = get_request_organization(request)
+    draft = (DocumentAIDraft.objects.select_related('document', 'created_by', 'decided_by')
+             .filter(pk=pk, document__organization=org).first() if org else None)
+    if draft is None:
+        raise Http404
+    document = draft.document
+    if not (customer_may_see(request.user, document) and may_see_full_source(request.user, document)
+            and can_edit(request.user, document)):
+        raise Http404
+    return draft
+
+
+@login_required
+@require_write
+def ai_draft_review(request, pk):
+    """117.65 OPTIONAL AI: compare an AI review draft with the document."""
+    draft = _ai_draft_for(request, pk)
+    return render(request, 'docs/ai_draft_review.html', {
+        'draft': draft,
+        'document': draft.document,
+        'current_html': draft.document.render_content(),
+        'proposed_html': draft.render_proposed(),
+        'changed_since': draft.document_changed(),
+    })
+
+
+@login_required
+@require_write
+@require_http_methods(["POST"])
+def ai_draft_accept(request, pk):
+    """Accept the draft: the document takes the proposed body as a normal
+    edit (a version is kept; approval-gated documents go back to draft).
+    Refused when the draft was decided already or the document changed
+    since the review read it."""
+    from django.db import transaction
+    from django.utils import timezone
+    from .models import DocumentAIDraft
+    draft = _ai_draft_for(request, pk)
+    with transaction.atomic():
+        document = Document.objects.select_for_update().get(pk=draft.document_id)
+        if draft.state != DocumentAIDraft.STATE_PENDING:
+            messages.info(request, 'This draft was already decided.')
+            return redirect('docs:ai_draft_review', pk=draft.pk)
+        if DocumentAIDraft.hash_body(document.body) != draft.base_hash:
+            _audit_ai_draft(request, draft, 'update', 'AI review draft not accepted: document changed since the '
+                                                      'review', success=False)
+            messages.error(request, 'The document was edited after this review, so the draft was not applied. '
+                                    'Run the AI review again, or copy what you need into the editor.')
+            return redirect('docs:ai_draft_review', pk=draft.pk)
+        claimed = DocumentAIDraft.objects.filter(pk=draft.pk, state=DocumentAIDraft.STATE_PENDING).update(
+            state=DocumentAIDraft.STATE_ACCEPTED, decided_by=request.user, decided_at=timezone.now())
+        if not claimed:
+            messages.info(request, 'This draft was already decided.')
+            return redirect('docs:ai_draft_review', pk=draft.pk)
+        was_live = document.is_live
+        document.body = draft.body
+        document.content_type = draft.content_type
+        document.last_modified_by = request.user
+        note = apply_publish_rules(document, request.user, requested_publish=None, was_live=was_live)
+        document.save()
+        draft.refresh_from_db()
+        _audit_ai_draft(request, draft, 'update', 'AI review draft accepted into the document')
+    messages.success(request, 'AI review accepted. The previous text is kept in the version history.'
+                     + (f' {note}' if isinstance(note, str) and note else ''))
+    return redirect('docs:document_detail', slug=document.slug)
+
+
+@login_required
+@require_write
+@require_http_methods(["POST"])
+def ai_draft_discard(request, pk):
+    """Discard the draft; the document stays as it is."""
+    from django.utils import timezone
+    from .models import DocumentAIDraft
+    draft = _ai_draft_for(request, pk)
+    claimed = DocumentAIDraft.objects.filter(pk=draft.pk, state=DocumentAIDraft.STATE_PENDING).update(
+        state=DocumentAIDraft.STATE_DISCARDED, decided_by=request.user, decided_at=timezone.now())
+    if claimed:
+        draft.refresh_from_db()
+        _audit_ai_draft(request, draft, 'update', 'AI review draft discarded')
+        messages.success(request, 'AI review draft discarded. The document is unchanged.')
+    else:
+        messages.info(request, 'This draft was already decided.')
+    return redirect('docs:document_detail', slug=draft.document.slug)
 
 
 # ============================================================================

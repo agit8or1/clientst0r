@@ -607,9 +607,18 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Your OAuth2 client secret'})
     )
     ninja_refresh_token = forms.CharField(
-        label='Refresh Token',
+        label='Refresh Token (optional)',
         required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your refresh token'})
+        help_text='Only for a client app set up for the authorization code flow. Leave blank for an '
+                  'API Services (machine-to-machine) app: Clientst0r then signs in with the client ID and secret.',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Blank for machine-to-machine apps'})
+    )
+    ninja_clear_refresh_token = forms.BooleanField(
+        label='Clear stored refresh token (use client credentials)',
+        required=False,
+        help_text='Removes the stored refresh token so Clientst0r signs in with the client ID and secret '
+                  '(machine-to-machine). The token itself is never shown.',
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
     )
 
     # Datto RMM credentials
@@ -760,6 +769,7 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
             provider = self.instance.provider_type
 
             if provider == 'ninjaone':
+                self.has_stored_ninja_refresh = bool(creds.get('refresh_token'))
                 self.fields['ninja_client_id'].initial = creds.get('client_id', '')
                 self.fields['ninja_client_secret'].initial = creds.get('client_secret', '')
                 self.fields['ninja_refresh_token'].initial = creds.get('refresh_token', '')
@@ -779,11 +789,24 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
 
         self._protect_secret_fields()
         self._apply_provider_spec(spec)
+        # Offered only when there is a stored NinjaOne refresh token to clear.
+        if not getattr(self, 'has_stored_ninja_refresh', False):
+            self.fields.pop('ninja_clear_refresh_token', None)
 
     def clean(self):
         cleaned_data = super().clean()
         provider_type = cleaned_data.get('provider_type')
+        # A new refresh token typed in with "clear" ticked is contradictory.
+        new_refresh = cleaned_data.get('ninja_refresh_token')
         self._fill_blank_secrets_from_storage(cleaned_data)
+        self.cleared_ninja_refresh = False
+        if provider_type == 'ninjaone' and cleaned_data.get('ninja_clear_refresh_token'):
+            if new_refresh:
+                self.add_error('ninja_refresh_token', 'Leave this blank to clear the stored refresh token, '
+                                                      'or untick "Clear stored refresh token".')
+            else:
+                cleaned_data['ninja_refresh_token'] = ''
+                self.cleared_ninja_refresh = True
 
         # A platform-owned RMM serves many customers: each device's customer
         # comes from the RMM's own customer identity, never from an owner.
@@ -796,7 +819,9 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
 
         # Validate that required credentials are provided for selected provider
         if provider_type == 'ninjaone':
-            required_fields = ['ninja_client_id', 'ninja_client_secret', 'ninja_refresh_token']
+            # The refresh token is optional (63.20): without one the provider
+            # signs in with the client credentials grant.
+            required_fields = ['ninja_client_id', 'ninja_client_secret']
             for field in required_fields:
                 if not cleaned_data.get(field):
                     self.add_error(field, 'This field is required for NinjaOne')

@@ -127,8 +127,11 @@ class InstallationForm(forms.ModelForm):
     and AI Troubleshoot's read-only command allowlist."""
     class Meta:
         model = AIInstallationSettings
-        fields = ['monthly_budget_cents', 'command_allowlist']
+        fields = ['monthly_budget_cents', 'docs_ai_daily_requests', 'high_impact_second_approver',
+                  'command_allowlist']
         labels = {'monthly_budget_cents': 'Installation-wide monthly AI budget (cents)',
+                  'docs_ai_daily_requests': 'Documentation AI requests per customer per day',
+                  'high_impact_second_approver': 'Second approver for high-impact AI actions',
                   'command_allowlist': 'Read-only command allowlist (AI Troubleshoot)'}
         widgets = {'command_allowlist': forms.Textarea(attrs={'rows': 6, 'class': 'form-control font-monospace',
                                                               'placeholder': 'Get-Service *\nipconfig /all\n'
@@ -136,7 +139,9 @@ class InstallationForm(forms.ModelForm):
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
-        self.fields['monthly_budget_cents'].widget.attrs.setdefault('class', 'form-control')
+        for name in ('monthly_budget_cents', 'docs_ai_daily_requests'):
+            self.fields[name].widget.attrs.setdefault('class', 'form-control')
+        self.fields['high_impact_second_approver'].widget.attrs.setdefault('class', 'form-check-input')
 
     def clean_command_allowlist(self):
         from .services.troubleshoot_result import allowlist_errors
@@ -205,9 +210,12 @@ def profiles(request):
         form = ProfileForm(instance=edit)
     settings_row = AIInstallationSettings.load()
     if request.method == 'POST' and request.POST.get('action') == 'installation':
+        # Read before binding: validating the form writes the new values to the row.
+        before = settings_row.monthly_budget_cents
+        before_docs = settings_row.docs_ai_daily_requests
+        before_second = settings_row.high_impact_second_approver
         install_form = InstallationForm(request.POST, instance=settings_row)
         if install_form.is_valid():
-            before = settings_row.monthly_budget_cents
             row = install_form.save(commit=False)
             row.updated_by = request.user
             row.save()
@@ -216,7 +224,11 @@ def profiles(request):
                          object_id=row.pk, object_repr='AI installation settings',
                          description='Installation-wide AI settings saved',
                          extra_data={'monthly_budget_cents': row.monthly_budget_cents, 'before': before,
-                                     'allowlist_patterns': len(parse_allowlist(row.command_allowlist))})
+                                     'allowlist_patterns': len(parse_allowlist(row.command_allowlist)),
+                                     'docs_ai_daily_requests': row.docs_ai_daily_requests,
+                                     'docs_ai_daily_requests_before': before_docs,
+                                     'high_impact_second_approver': row.high_impact_second_approver,
+                                     'high_impact_second_approver_before': before_second})
             messages.success(request, 'Installation-wide AI settings saved.')
             return redirect_to_current_path(request)
     else:

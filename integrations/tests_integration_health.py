@@ -151,3 +151,79 @@ class IntegrationHealthTests(TestCase):
         self.client.force_login(self.admin)
         html = self.client.get(reverse('integrations:integration_list')).content.decode()
         self.assertIn(reverse('integrations:health'), html)
+
+
+class IntegrationCountsTests(TestCase):
+    """63.22: duplicate and unmatched counts for the connection types that
+    showed "not tracked" before: network controllers, Microsoft 365,
+    accounting and distributors."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.org = Organization.objects.create(name='Count Co', slug='count-co')
+        cls.other = Organization.objects.create(name='Other Co', slug='other-co')
+
+    def test_network_counts_from_cached_devices_and_links(self):
+        from assets.models import Asset
+        from integrations.models import NetworkAssetLink, UnifiConnection
+        never = UnifiConnection.objects.create(organization=self.org, name='Not imported',
+                                               host='https://unifi.example.invalid')
+        conn = UnifiConnection.objects.create(
+            organization=self.org, name='HQ', host='https://unifi.example.invalid',
+            last_asset_sync_at=timezone.now(),
+            cached_data={'sites': [{'name': 'HQ', 'devices': [
+                {'mac': 'AA:BB:CC:00:00:01'}, {'mac': 'aa-bb-cc-00-00-02'},
+                {'serial': 'SER-3'}, {'name': 'no key'}]}]})
+        shared = Asset.objects.create(organization=self.org, name='AP', asset_type='wireless_ap')
+        NetworkAssetLink.objects.create(source='unifi', connection_id=conn.pk, device_key='mac:aa:bb:cc:00:00:01',
+                                        asset=shared, organization=self.org)
+        NetworkAssetLink.objects.create(source='unifi', connection_id=conn.pk, device_key='mac:aa:bb:cc:00:00:02',
+                                        asset=shared, organization=self.org)
+        counts = health_overview._network_counts('UnifiConnection', 'unifi')([conn.pk, never.pk])
+        # SER-3 has no link, the keyless device can never be imported.
+        self.assertEqual(counts[conn.pk], {'unmatched': 2, 'duplicates': 2})
+        self.assertEqual(counts[never.pk], {'unmatched': None, 'duplicates': None})
+
+    def test_m365_counts_users_against_contacts(self):
+        from assets.models import Contact
+        from integrations.models import M365Connection
+        Contact.objects.create(organization=self.org, first_name='Ann', last_name='A', email='ann@count.test')
+        Contact.objects.create(organization=self.org, first_name='Bob', last_name='B', email='bob@count.test')
+        Contact.objects.create(organization=self.org, first_name='Bob', last_name='Two', email='BOB@count.test')
+        Contact.objects.create(organization=self.other, first_name='Cy', last_name='C', email='cy@count.test')
+        conn = M365Connection.objects.create(
+            organization=self.org, name='Tenant', tenant_id='t', last_sync_at=timezone.now(),
+            cached_data={'users': [
+                {'userPrincipalName': 'ann@count.test', 'accountEnabled': True},
+                {'mail': 'bob@count.test', 'accountEnabled': True},
+                {'mail': 'cy@count.test', 'accountEnabled': True},       # other customer's contact
+                {'mail': 'gone@count.test', 'accountEnabled': False}]})  # disabled: ignored
+        counts = health_overview._m365_counts([conn.pk])
+        self.assertEqual(counts[conn.pk], {'unmatched': 1, 'duplicates': 1})
+
+    def test_accounting_counts_unlinked_billed_customers(self):
+        from datetime import date
+        from integrations.models import AccountingConnection, AccountingCustomerLink
+        from psa.models import Invoice
+        conn = AccountingConnection.objects.create(organization=None, provider_type='xero', name='Books')
+        for client, status in ((self.org, 'sent'), (self.other, 'paid')):
+            Invoice.objects.create(organization=client, client_org=client, title='Work',
+                                   invoice_date=date.today(), status=status, currency='USD', tax_rate=0)
+        third = Organization.objects.create(name='Draft Only', slug='draft-only')
+        Invoice.objects.create(organization=third, client_org=third, title='Draft', invoice_date=date.today(),
+                               status='draft', currency='USD', tax_rate=0)
+        AccountingCustomerLink.objects.create(connection=conn, client_org=self.org, provider_customer_id='1',
+                                              display_name='Count Co')
+        AccountingCustomerLink.objects.create(connection=conn, client_org=third, provider_customer_id='2',
+                                              display_name='count co')
+        counts = health_overview._accounting_counts([conn.pk])
+        self.assertEqual(counts[conn.pk], {'unmatched': 1, 'duplicates': 2})
+
+    def test_distributor_counts_unapplied_events(self):
+        from integrations.models import DistributorConnection, DistributorWebhookEvent
+        conn = DistributorConnection.objects.create(organization=None, provider_type='pax8', name='p8')
+        DistributorWebhookEvent.objects.create(connection=conn, processed=False, process_error='no such order')
+        DistributorWebhookEvent.objects.create(connection=conn, processed=True)
+        DistributorWebhookEvent.objects.create(connection=conn, processed=False)  # not yet processed
+        counts = health_overview._distributor_counts([conn.pk])
+        self.assertEqual(counts[conn.pk], {'unmatched': 1, 'duplicates': 0})

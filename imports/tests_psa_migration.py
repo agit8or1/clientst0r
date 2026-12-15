@@ -474,3 +474,41 @@ class WizardViewTests(PSAMigrationBase):
         self.assertTrue(name.startswith('imports/staging/bundles/'))
         resp = self.client.get('/media/' + name)
         self.assertIn(resp.status_code, (403, 404))
+
+
+class TechnicianMatchTests(PSAMigrationBase):
+    """95.2: ITFlow technicians are matched to Clientst0r technicians by
+    e-mail address: the ticket's assignee and the technician on time entries.
+    No single active technician with that address: left unassigned, noted."""
+
+    def _tech(self, username, email):
+        from psa.tests._base import _make_msp_tech
+        return _make_msp_tech(User.objects.create_user(username, email, 'pw'))
+
+    def test_ticket_and_time_go_to_the_matching_technician(self):
+        alex = self._tech('alex', 'Alex@MSP.example')
+        plan, counts = self.run_full()
+        self.assertEqual(counts['failed'], 0)
+        t = Ticket.objects.get(organization=self.org, subject='Server fan alarm')
+        self.assertEqual(t.assigned_to, alex)
+        self.assertTrue(t.time_entries.exists())
+        self.assertIn(alex.pk, set(t.time_entries.values_list('user_id', flat=True)))
+
+    def test_no_match_leaves_unassigned_with_a_note(self):
+        plan, counts = self.run_full()
+        self.assertEqual(counts['failed'], 0)
+        t = Ticket.objects.get(organization=self.org, subject='Server fan alarm')
+        self.assertIsNone(t.assigned_to)
+        item = self.item(plan, 'ticket', 901)
+        self.assertTrue(any('alex@msp.example' in f for f in item.skipped_fields), item.skipped_fields)
+
+    def test_customer_user_or_duplicate_address_is_never_guessed(self):
+        User.objects.create_user('alex-portal', 'alex@msp.example', 'pw')  # not MSP staff
+        plan, _ = self.run_full()
+        self.assertIsNone(Ticket.objects.get(organization=self.org, subject='Server fan alarm').assigned_to)
+
+    def test_two_technicians_with_the_address_is_not_guessed(self):
+        self._tech('alex1', 'alex@msp.example')
+        self._tech('alex2', 'ALEX@msp.example')
+        plan, _ = self.run_full()
+        self.assertIsNone(Ticket.objects.get(organization=self.org, subject='Server fan alarm').assigned_to)
