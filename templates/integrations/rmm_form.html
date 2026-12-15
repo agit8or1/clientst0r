@@ -61,6 +61,13 @@
 
                     <p class="text-muted small">Secrets are write-only: on an existing connection leave a secret blank to keep the stored value.</p>
                     {% include "integrations/_provider_form_fields.html" %}
+                    {% if 'ninja_clear_refresh_token' in form.fields %}{# 63.20: only on an edit with a stored refresh token #}
+                    <div class="form-check mb-3">
+                        {{ form.ninja_clear_refresh_token }}
+                        <label class="form-check-label" for="{{ form.ninja_clear_refresh_token.id_for_label }}">{{ form.ninja_clear_refresh_token.label }}</label>
+                        <div class="form-text">{{ form.ninja_clear_refresh_token.help_text }}</div>
+                    </div>
+                    {% endif %}
 
                     {# Any provider: shown for every RMM, not only Rem0te. #}
                     <fieldset class="border rounded p-3 mb-3 mt-3" id="ticket-rmm-pairing">

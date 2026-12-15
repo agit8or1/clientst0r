@@ -5,7 +5,7 @@ NinjaOne's public API documentation, and sends it as a Bearer token. No real
 NinjaOne tenant is called: the token endpoint and the API are mocked."""
 from unittest import mock
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from core.models import Organization
 
@@ -145,3 +145,80 @@ class NinjaOneFormTests(TestCase):
         self.assertNotIn('ninja_refresh_token', spec.required)
         self.assertIn('ninja_client_id', spec.required)
         self.assertIn('ninja_client_secret', spec.required)
+
+
+@override_settings(MIDDLEWARE=[m for m in __import__('django.conf', fromlist=['settings']).settings.MIDDLEWARE
+                               if 'Enforce2FAMiddleware' not in m and 'AxesMiddleware' not in m],
+                   SECURE_SSL_REDIRECT=False)
+class NinjaOneClearRefreshTokenTests(TestCase):
+    """The edit screen can clear a stored refresh token so the connection signs
+    in with client credentials. Audited; the token is never echoed or logged."""
+    REFRESH = 'stored-refresh-token-value-9876'
+
+    @classmethod
+    def setUpTestData(cls):
+        from django.contrib.auth.models import User
+        cls.admin = User.objects.create_superuser('ninja-admin', 'n@x.test', 'pw')
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+        s = self.client.session
+        s['global_view_mode'] = True
+        s.save()
+        self.conn = RMMConnection(organization=None, provider_type='ninjaone', name='Ninja',
+                                  base_url='https://ninja.example.test',
+                                  customer_scope=RMMConnection.CUSTOMER_SCOPE_MULTI)
+        self.conn.set_credentials({'client_id': 'cid', 'client_secret': 'csecret',
+                                   'refresh_token': self.REFRESH})
+        self.conn.save()
+        from django.urls import reverse
+        self.url = reverse('integrations:rmm_edit', args=[self.conn.pk])
+
+    def _post(self, **over):
+        data = {'name': 'Ninja', 'base_url': 'https://ninja.example.test', 'owner': '',
+                'customer_scope': RMMConnection.CUSTOMER_SCOPE_MULTI, 'sync_interval_minutes': 60,
+                'provider_type': 'ninjaone', 'ninja_client_id': 'cid', 'ninja_client_secret': '',
+                'ninja_refresh_token': ''}
+        data.update(over)
+        return self.client.post(self.url, data)
+
+    def test_checkbox_offered_without_echoing_the_token(self):
+        r = self.client.get(self.url)
+        self.assertContains(r, 'name="ninja_clear_refresh_token"')
+        self.assertNotContains(r, self.REFRESH)
+
+    def test_not_offered_without_a_stored_token(self):
+        self.conn.set_credentials({'client_id': 'cid', 'client_secret': 'csecret'})
+        self.conn.save()
+        self.assertNotContains(self.client.get(self.url), 'ninja_clear_refresh_token')
+
+    def test_blank_keeps_the_stored_token(self):
+        r = self._post()
+        self.assertEqual(r.status_code, 302, r.content.decode()[:600])
+        self.conn.refresh_from_db()
+        self.assertEqual(self.conn.get_credentials()['refresh_token'], self.REFRESH)
+
+    def test_clear_removes_token_keeps_secret_and_audits(self):
+        from audit.models import AuditLog
+        r = self._post(ninja_clear_refresh_token='on')
+        self.assertEqual(r.status_code, 302, r.content.decode()[:600])
+        self.conn.refresh_from_db()
+        creds = self.conn.get_credentials()
+        self.assertEqual((creds['refresh_token'], creds['client_secret']), ('', 'csecret'))
+        entry = AuditLog.objects.filter(object_type='rmm_connection', object_id=self.conn.pk,
+                                        description__icontains='refresh token').latest('id')
+        self.assertEqual(entry.extra_data.get('cleared'), True)
+        self.assertNotIn(self.REFRESH, str(entry.description) + str(entry.extra_data))
+        # The provider now uses the client credentials grant.
+        p = NinjaOneProvider(self.conn)
+        p.session.post = mock.Mock(return_value=_Resp(200, {'access_token': 't', 'expires_in': 3600}))
+        p.session.request = mock.Mock(return_value=_Resp(200, []))
+        p._make_request('GET', '/v2/devices')
+        self.assertEqual(p.session.post.call_args.kwargs['data']['grant_type'], 'client_credentials')
+
+    def test_clear_with_a_new_token_is_refused(self):
+        r = self._post(ninja_clear_refresh_token='on', ninja_refresh_token='brand-new')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Clear stored refresh token')
+        self.conn.refresh_from_db()
+        self.assertEqual(self.conn.get_credentials()['refresh_token'], self.REFRESH)

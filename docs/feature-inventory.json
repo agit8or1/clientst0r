@@ -18047,9 +18047,11 @@
    "implementation_evidence": [
     "integrations/providers/rmm/ninjaone.py",
     "integrations/forms.py",
-    "integrations/provider_catalog.py"
+    "integrations/provider_catalog.py",
+    "integrations/views.py",
+    "templates/integrations/rmm_form.html"
    ],
-   "implementation_note": "NinjaOneProvider exchanges client_id/client_secret at {base_url}/ws/oauth/token (client_credentials with scope monitoring, or refresh_token grant when stored; rotated refresh token re-sealed) through the guarded session (no redirects, interactive/background timeouts), caches the token in memory until 60 s before expiry; a legacy stored access_token still works; refusals carry the OAuth error code only. Refresh token optional on the form.",
+   "implementation_note": "NinjaOneProvider exchanges client_id/client_secret at {base_url}/ws/oauth/token (client_credentials with scope monitoring, or refresh_token grant when stored; rotated refresh token re-sealed) through the guarded session (no redirects, interactive/background timeouts), caches the token in memory until 60 s before expiry; a legacy stored access_token still works; refusals carry the OAuth error code only. Refresh token optional on the form. The edit screen offers \"Clear stored refresh token (use client credentials)\" when one is stored; audited without the value.",
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "Not verified against a NinjaOne tenant (no tenant or credentials available, 2026-12-15).",
@@ -18057,7 +18059,8 @@
    "scope": "current",
    "test_evidence": [
     "integrations/tests_ninjaone_auth.py::NinjaOneTokenTests",
-    "integrations/tests_ninjaone_auth.py::NinjaOneFormTests"
+    "integrations/tests_ninjaone_auth.py::NinjaOneFormTests",
+    "integrations/tests_ninjaone_auth.py::NinjaOneClearRefreshTokenTests"
    ],
    "testing": "automated",
    "title": "NinjaOne sign-in that works"
