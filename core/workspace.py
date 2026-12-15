@@ -534,6 +534,20 @@ SAVED_VIEW_LISTS = {
         'params': ('query', 'q', 'band', 'industry', 'change', 'assessed', 'tech', 'sort'),
         'presets': (),
     },
+    # 119.13: the Threat Intelligence CVE explorer. Each viewer's rows and
+    # customer filters come from their own customer scope (threat_exposure.views_ti).
+    'ti_explorer': {
+        'view': 'threat_exposure:ti_explorer', 'label': 'threats',
+        'params': ('q', 'scope', 'severity', 'exploited', 'cvss', 'epss', 'vendor', 'product', 'kind', 'customer',
+                   'industry', 'exposure', 'confidence', 'tech', 'sla', 'published', 'status', 'source', 'origin',
+                   'sort'),
+        'presets': (
+            ('Known exploited', 'exploited=yes&sort=-kev'),
+            ('Critical, last 7 days', 'severity=critical&published=7'),
+            ('Assigned to me', 'tech=me'),
+            ('Overdue', 'sla=overdue'),
+        ),
+    },
     'timesheets': {
         'view': 'psa:timesheet_approval_queue', 'label': 'timesheets',
         'params': ('tech', 'decision'),

@@ -26,6 +26,8 @@ so a number never points at a page the user cannot open:
 * uses of a break-glass account not yet acknowledged (superusers;
   accounts.break_glass) and overdue access reviews (reviewers;
   accounts.access_reviews);
+* unread threat intelligence briefings (threat_exposure, 119.19: the
+  module, Threat intelligence and Watchlists on, threat_view_intel);
 * a newer release found by the scheduled update check (superusers).
 
 Counts are cached per user and customer for a minute, so a page costs one
@@ -147,6 +149,18 @@ def _vault_incidents(user, ctx):
     return bell_count(user, ctx)
 
 
+def _ti_briefings(user, ctx):
+    """119.19: unread threat briefings delivered to the bell (threat_exposure
+    watch gate: the module, Threat intelligence, Watchlists and briefings,
+    threat_view_intel). None hides the row."""
+    from threat_exposure import access
+    if not access.intel_feature_enabled('intel_watchlists_enabled') or not access.holds_anywhere(
+            user, access.INTEL_VIEW_PERM):
+        return None
+    from threat_exposure.models import ThreatBriefing
+    return ThreatBriefing.objects.filter(user=user, read_at__isnull=True).count()
+
+
 def _connected_apps(user, ctx):
     from connect.alerts import bell_count
     return bell_count(user, ctx)
@@ -173,6 +187,7 @@ SOURCES = (
      _access_reviews),
     ('vault_incidents', _('Open vault security incidents'), 'fa-user-shield', 'vault:security_incidents',
      _vault_incidents),
+    ('ti_briefings', _('Unread threat briefings'), 'fa-newspaper', 'threat_exposure:ti_briefings', _ti_briefings),
 )
 
 

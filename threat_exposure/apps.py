@@ -35,3 +35,5 @@ class ThreatExposureConfig(AppConfig):
         from .feeds.rss import register as register_news_feeds; register_news_feeds()  # noqa: E702
         # 119.12: reassessment triggers (record saves, the advisory ingest's material-change hook).
         from .ti_reassess import connect as connect_reassessment; connect_reassessment()  # noqa: E702
+        # 119.14: a material change of a threat reopens its acknowledgements and dismissals.
+        from .triage import register as register_triage; register_triage()  # noqa: E702

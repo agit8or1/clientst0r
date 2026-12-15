@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% load asset_tags page_header %}
-{% load office_tags m365docs_tags %}
+{% load office_tags m365docs_tags threat_exposure_tags %}
 
 {% block title %}{{ asset.name }}{% endblock %}
 
@@ -679,6 +679,9 @@
         </div>
     </div>
 </div>
+
+{# 119.15 threats matched with this asset (staff with threat_view_details; module and Threat intelligence on). #}
+{% threat_intel_record_panel asset %}
 
 <!-- Upload Modal -->
 <div class="modal fade" id="uploadImageModal" tabindex="-1" aria-labelledby="uploadImageModalLabel" aria-hidden="true">

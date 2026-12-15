@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static page_header %}
+{% block title %}Threat Intelligence{% endblock %}
+{% block extra_css %}<link href="{% static 'css/dashboard.css' %}" rel="stylesheet">{% include "threat_exposure/dashboard/_style.html" %}{% include "threat_exposure/ti/_style.html" %}{% endblock %}
+{% block content %}
+{% page_header title="Threat Intelligence" icon="fas fa-satellite-dish" %}
+{% ph_subtitle %}{% if scope == 'all' %}All intelligence{% else %}Threats relevant to your customers{% endif %} · customer figures cover {% if all_customers %}every customer{% else %}the {{ customer_count }} customer{{ customer_count|pluralize }} you can see{% endif %}. Stored data as of {{ now|date:"Y-m-d H:i" }}{% if k.last_feed %}; last successful feed update {{ k.last_feed|date:"Y-m-d H:i" }}{% else %}; no feed has updated yet{% endif %}.{% end_ph_subtitle %}
+  {% if scope == 'all' %}<a class="btn btn-outline-secondary" href="?">Relevant to my customers</a>{% else %}<a class="btn btn-outline-secondary" href="?scope=all">All intelligence</a>{% endif %}
+  <a class="btn btn-primary" href="{% url 'threat_exposure:ti_explorer' %}{% if scope == 'all' %}?scope=all{% endif %}">CVE explorer</a>
+{% endpage_header %}
+<div class="te-dash ti">
+{% include "threat_exposure/ti/_nav.html" %}
+{% url 'threat_exposure:ti_explorer' as ex %}
+<section aria-labelledby="ti-kpi-h">
+  <h2 class="visually-hidden" id="ti-kpi-h">Key figures</h2>
+  <div class="dash dash-kpis">
+    <div class="dash-kpi dash-tone-danger"><a class="dash-kpi-link" href="{{ ex }}?{% if scope == 'all' %}scope=all&amp;{% endif %}severity=critical&amp;published={{ new_days }}"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="new_critical">{{ k.new_critical }}</span><span class="dash-kpi-label">New critical threats <span class="dash-kpi-sub">· {{ new_days }} days</span></span></span></a></div>
+    <div class="dash-kpi dash-tone-danger"><a class="dash-kpi-link" href="{{ ex }}?{% if scope == 'all' %}scope=all&amp;{% endif %}severity=high&amp;published={{ new_days }}"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="new_high">{{ k.new_high }}</span><span class="dash-kpi-label">New high-severity threats <span class="dash-kpi-sub">· {{ new_days }} days</span></span></span></a></div>
+    <div class="dash-kpi dash-tone-danger"><a class="dash-kpi-link" href="{{ ex }}?{% if scope == 'all' %}scope=all&amp;{% endif %}exploited=yes&amp;sort=-kev"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="exploited">{{ k.exploited }}</span><span class="dash-kpi-label">Known exploited</span></span></a></div>
+    {% if impact_visible %}
+    <div class="dash-kpi dash-tone-warning"><a class="dash-kpi-link" href="{% url 'threat_exposure:intel_affected' %}?status=potentially_affected"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="potential_customers">{{ k.potential_customers }}</span><span class="dash-kpi-label">Potentially affected customers</span></span></a></div>
+    <div class="dash-kpi dash-tone-danger"><a class="dash-kpi-link" href="{% url 'threat_exposure:intel_affected' %}?status=confirmed_affected"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="confirmed_customers">{{ k.confirmed_customers }}</span><span class="dash-kpi-label">Confirmed affected customers</span></span></a></div>
+    <div class="dash-kpi dash-tone-warning"><a class="dash-kpi-link" href="{% url 'threat_exposure:intel_affected' %}"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="assets">{{ k.assets }}</span><span class="dash-kpi-label">Affected assets and services</span></span></a></div>
+    <div class="dash-kpi dash-tone-danger"><a class="dash-kpi-link" href="{{ ex }}?exposure=internet_facing&amp;status=confirmed_affected"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="internet">{{ k.internet }}</span><span class="dash-kpi-label">Internet-facing affected</span></span></a></div>
+    <div class="dash-kpi dash-tone-danger"><a class="dash-kpi-link" href="{{ ex }}?severity=critical&amp;status=confirmed_affected"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="missing_patches">{{ k.missing_patches }}</span><span class="dash-kpi-label">Missing critical patches <span class="dash-kpi-sub">· a fix is available</span></span></span></a></div>
+    <div class="dash-kpi dash-tone-neutral"><a class="dash-kpi-link" href="{% url 'threat_exposure:intel_affected' %}?status=requires_verification"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="unverified">{{ k.unverified }}</span><span class="dash-kpi-label">Unverified items <span class="dash-kpi-sub">· version or patch unknown</span></span></span></a></div>
+    <div class="dash-kpi dash-tone-warning"><a class="dash-kpi-link" href="{{ ex }}?sla=overdue"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="overdue">{{ k.overdue }}</span><span class="dash-kpi-label">Overdue remediation</span></span></a></div>
+    <div class="dash-kpi dash-tone-success"><a class="dash-kpi-link" href="{{ ex }}?status=remediated"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="remediated">{{ k.remediated }}</span><span class="dash-kpi-label">Remediated threats</span></span></a></div>
+    <div class="dash-kpi dash-tone-neutral"><a class="dash-kpi-link" href="{% url 'threat_exposure:intel_affected' %}?status=version_unknown"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="insufficient_customers">{{ k.insufficient_customers }}</span><span class="dash-kpi-label">Customers with insufficient information</span></span></a></div>
+    <div class="dash-kpi dash-tone-warning"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="stale_customers">{{ k.stale_customers }}</span><span class="dash-kpi-label">Customers with stale integrations <span class="dash-kpi-sub">· disconnected or not synced</span></span></span></span></div>
+    {% endif %}
+    <div class="dash-kpi dash-tone-{% if k.failed_feeds %}danger{% else %}success{% endif %}">{% if can_sources %}<a class="dash-kpi-link" href="{% url 'threat_exposure:ti_sources' %}">{% else %}<span class="dash-kpi-link">{% endif %}<span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="failed_feeds">{{ k.failed_feeds }}</span><span class="dash-kpi-label">Failed intelligence feeds <span class="dash-kpi-sub">· of {{ k.enabled_feeds }} enabled</span></span></span>{% if can_sources %}</a>{% else %}</span>{% endif %}</div>
+  </div>
+  {% if not impact_visible %}<p class="small text-muted">Customer impact figures need the "View customer impact" permission at a customer.</p>{% endif %}
+</section>
+
+<div class="row g-3">
+  <div class="col-12 col-xl-7">
+    <section class="card h-100" aria-labelledby="ti-latest-h">
+      <div class="card-header d-flex justify-content-between align-items-center"><h2 class="h6 mb-0" id="ti-latest-h">What just happened</h2><a class="small" href="{% url 'threat_exposure:ti_news' %}{% if scope == 'all' %}?scope=all{% endif %}">Live newsfeed</a></div>
+      <div class="card-body py-1">
+        {% for t in latest %}
+        <article class="ti-entry">
+          <h3><a href="{% url 'threat_exposure:ti_threat' t.pk %}">{{ t.canonical_key }}</a> <span class="fw-normal">{{ t.title|truncatechars:110 }}</span></h3>
+          <div class="small">{% include "threat_exposure/ti/_badges.html" %} <span class="ti-meta">· changed {{ t.last_material_change_at|default:t.first_seen_at|date:"Y-m-d H:i" }}</span></div>
+          {% include "threat_exposure/ti/_impact.html" %}
+        </article>
+        {% empty %}
+        {% include "core/_empty_state.html" with compact=True title="Nothing yet" text="Threats appear here once an intelligence source has been enabled and fetched, and, in the relevant view, once a customer's inventory matches one." %}
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-xl-5">
+    <section class="card mb-3" aria-labelledby="ti-sev-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ti-sev-h">Threats by severity <span class="small text-muted fw-normal">· {{ sev_total }}</span></h2></div>
+      <div class="card-body small">
+        {% if sev_total %}
+        <div class="ti-bar mb-2" role="img" aria-label="Threats by severity: {% for b in sev %}{% if b.count %}{{ b.label }} {{ b.count }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}">{% for b in sev %}{% if b.count %}<span class="ti-seg-{{ b.key }}" style="width: {{ b.pct }}%" title="{{ b.label }}: {{ b.count }}"></span>{% endif %}{% endfor %}</div>
+        <ul class="list-inline mb-0">{% for b in sev %}<li class="list-inline-item"><a href="{{ ex }}?{% if scope == 'all' %}scope=all&amp;{% endif %}{% if b.key != 'unknown' %}severity={{ b.key }}{% endif %}">{{ b.label }}</a> {{ b.count }}</li>{% endfor %}</ul>
+        {% else %}<p class="text-muted mb-0">No threats in this view.</p>{% endif %}
+      </div>
+    </section>
+    {% if impact_visible %}
+    <section class="card mb-3" aria-labelledby="ti-st-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ti-st-h">Customer impact by status <span class="small text-muted fw-normal">· {{ status_total }} item{{ status_total|pluralize }}</span></h2></div>
+      <div class="card-body small">
+        <table class="table table-sm mb-0"><caption class="visually-hidden">Matched inventory items by status</caption>
+          <thead><tr><th scope="col">Status</th><th scope="col" class="text-end">Items</th><th scope="col" class="text-end">Share</th></tr></thead>
+          <tbody>{% for s in statuses %}<tr><th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:intel_affected' %}?status={{ s.key }}">{{ s.label }}</a></th><td class="text-end">{{ s.count }}</td><td class="text-end">{{ s.pct }}%</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No matched inventory yet.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="ti-ex-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ti-ex-h">Active exploitation</h2></div>
+      <div class="card-body small">
+        <table class="table table-sm mb-0"><caption class="visually-hidden">Known exploited threats, newest first</caption>
+          <thead><tr><th scope="col">Threat</th><th scope="col">Added</th>{% if impact_visible %}<th scope="col" class="text-end">Customers</th>{% endif %}</tr></thead>
+          <tbody>{% for t in exploited %}<tr><th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_threat' t.pk %}">{{ t.canonical_key }}</a> {{ t.title|truncatechars:60 }}{% if t.kev_due_date %}<div class="ti-meta">due {{ t.kev_due_date|date:"Y-m-d" }}</div>{% endif %}</th><td>{{ t.kev_date_added|date:"Y-m-d"|default:"—" }}</td>{% if impact_visible %}<td class="text-end">{{ t.impact.confirmed }} / {{ t.impact.potential }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="3" class="text-muted">No known exploited threats in this view.</td></tr>{% endfor %}</tbody>
+        </table>
+        {% if impact_visible %}<p class="ti-meta mb-0 mt-1">Customers: confirmed / potentially affected.</p>{% endif %}
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="ti-prod-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ti-prod-h">Most affected products</h2></div>
+      <div class="card-body small">
+        {% if impact_visible %}
+        <table class="table table-sm mb-0"><caption class="visually-hidden">Products with open matches in your customers</caption>
+          <thead><tr><th scope="col">Product</th><th scope="col" class="text-end">Customers</th><th scope="col" class="text-end">Items</th><th scope="col" class="text-end">Threats</th></tr></thead>
+          <tbody>{% for p in products %}<tr><th scope="row" class="fw-normal"><a href="{{ ex }}?product={{ p.product_seen|urlencode }}">{{ p.product_seen }}</a></th><td class="text-end">{{ p.customers }}</td><td class="text-end">{{ p.items }}</td><td class="text-end">{{ p.threats }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No affected products.</td></tr>{% endfor %}</tbody>
+        </table>
+        {% else %}<p class="text-muted mb-0">Needs the "View customer impact" permission.</p>{% endif %}
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="ti-fol-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ti-fol-h">Followed and bookmarked</h2></div>
+      <div class="card-body small">
+        <ul class="list-unstyled mb-0">{% for t in followed %}<li><a href="{% url 'threat_exposure:ti_threat' t.pk %}">{{ t.canonical_key }}</a> {{ t.title|truncatechars:80 }}</li>{% empty %}<li class="text-muted">Follow or bookmark a threat to keep it here.</li>{% endfor %}</ul>
+      </div>
+    </section>
+  </div>
+  {% if admin_links %}
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="ti-adm-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ti-adm-h">Sources, integrations and settings</h2></div>
+      <div class="card-body small"><ul class="list-inline mb-0">{% for label, url in admin_links %}<li class="list-inline-item"><a href="{% url url %}">{{ label }}</a></li>{% endfor %}</ul></div>
+    </section>
+  </div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{# 119.13 local navigation of the Threat Intelligence area. #}
+<nav class="mb-3" aria-label="Threat Intelligence pages">
+  <ul class="nav nav-pills small flex-wrap">
+    <li class="nav-item"><a class="nav-link{% if active == 'overview' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_overview' %}">Overview</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'news' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_news' %}">Live newsfeed</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'explorer' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_explorer' %}">CVE explorer</a></li>
+    {% if impact_visible %}<li class="nav-item"><a class="nav-link" href="{% url 'threat_exposure:intel_affected' %}">Customer impact</a></li>{% endif %}
+    <li class="nav-item"><a class="nav-link{% if active == 'dismissals' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_dismissals' %}">Dismissals</a></li>
+    {% if watch_on %}<li class="nav-item"><a class="nav-link{% if active == 'watchlists' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_watchlists' %}">Watchlists</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'briefings' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:ti_briefings' %}">My briefings</a></li>{% endif %}
+  </ul>
+</nav>

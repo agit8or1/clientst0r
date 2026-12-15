@@ -1,0 +1,7 @@
+{# Severity, exploitation and ransomware badges of one threat `t` (text labels, never colour alone). #}
+{% if t.severity %}<span class="ui-badge ui-badge--{% if t.severity == 'critical' or t.severity == 'high' %}danger{% elif t.severity == 'medium' %}warn{% else %}neutral{% endif %}">{{ t.get_severity_display }}</span>{% else %}<span class="ui-badge ui-badge--neutral">Not rated</span>{% endif %}
+{% if t.cvss_score is not None %}<span class="ui-badge ui-badge--neutral">CVSS {{ t.cvss_score }}</span>{% endif %}
+{% if t.epss_probability is not None %}<span class="ui-badge ui-badge--neutral" title="Exploit prediction (EPSS) probability">EPSS {% widthratio t.epss_probability 1 100 %}%</span>{% endif %}
+{% if t.kev_listed or t.exploitation_status == 'active' %}<span class="ui-badge ui-badge--danger">Known exploited</span>{% endif %}
+{% if t.kev_ransomware == 'known' %}<span class="ui-badge ui-badge--danger">Ransomware use</span>{% endif %}
+{% if t.rejected or t.withdrawn %}<span class="ui-badge ui-badge--neutral">{% if t.rejected %}Rejected{% else %}Withdrawn{% endif %}</span>{% endif %}

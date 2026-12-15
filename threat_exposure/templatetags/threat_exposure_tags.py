@@ -56,3 +56,42 @@ def te_portal_decisions(request):
         return portal_decisions_visible(request)
     except Exception:  # noqa: BLE001 - a portal link never breaks the page
         return False
+
+
+def _ti_visible(request, org_id):
+    """119.15: MSP staff with threat_view_details at the customer, the module
+    and "Threat intelligence" on. Fails closed."""
+    from threat_exposure import access
+    try:
+        if request is None or org_id is None or not access.intel_feature_enabled():
+            return False
+        user = request.user
+        return access.is_msp_staff(user) and access.has_perm(user, org_id, access.INTEL_IMPACT_PERM)
+    except Exception:  # noqa: BLE001 - a panel never breaks the page
+        return False
+
+
+@register.inclusion_tag('threat_exposure/ti/_c360_card.html', takes_context=True)
+def threat_intel_summary(context, organization):
+    """119.15: compact Threat Intelligence summary on the Customer 360
+    overview, from stored matches and scores only."""
+    request = context.get('request')
+    if organization is None or not _ti_visible(request, organization.pk):
+        return {'show': False}
+    from threat_exposure import ti_views_data as data
+    return {'show': True, 'org': organization, 's': data.customer_summary(organization)}
+
+
+@register.inclusion_tag('threat_exposure/ti/_record_panel.html', takes_context=True)
+def threat_intel_record_panel(context, record, kind='asset'):
+    """119.15: threats matched with one asset or external service."""
+    request = context.get('request')
+    if record is None or not _ti_visible(request, getattr(record, 'organization_id', None)):
+        return {'show': False}
+    from threat_exposure import intel
+    from threat_exposure import ti_views_data as data
+    rows = data.record_matches(**{('service' if kind == 'service' else 'asset'): record})
+    for m in rows:
+        m.tone = intel.STATUS_TONE.get(m.status, 'neutral')
+        m.why = data.match_explanation(m)
+    return {'show': True, 'rows': rows, 'record': record, 'org_id': record.organization_id}

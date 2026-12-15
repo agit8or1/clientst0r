@@ -1,0 +1,7 @@
+{# Briefing subscription form; `wl` optional (general briefing otherwise). #}
+<form method="post" action="{% url 'threat_exposure:ti_briefing_subscribe' %}" class="d-flex flex-wrap gap-1 align-items-end small">{% csrf_token %}
+  {% if wl %}<input type="hidden" name="watchlist" value="{{ wl.pk }}"><input type="hidden" name="next" value="watchlist">{% endif %}
+  <div><label class="form-label mb-0" for="sb-f{{ wl.pk }}">How often</label><select class="form-select form-select-sm" id="sb-f{{ wl.pk }}" name="frequency">{% for k, l in frequencies %}<option value="{{ k }}"{% if k == 'daily' %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label class="form-label mb-0" for="sb-c{{ wl.pk }}">By</label><select class="form-select form-select-sm" id="sb-c{{ wl.pk }}" name="channel">{% for k, l in channels %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+  <button class="btn btn-sm btn-outline-secondary" type="submit">Subscribe</button>
+</form>

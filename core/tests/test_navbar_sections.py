@@ -63,6 +63,12 @@ class EveryTabOpensTests(NavbarTestBase):
         super().setUp()
         self.flags(psa_ai_enabled=True)  # so the AI Inbox tab and page exist
         self.flags(threat_exposure_enabled=True)  # off for a new install (Phase 118)
+        # 119.13: the Threat Intelligence section's pages need "Threat intelligence" and
+        # "Watchlists and briefings" (both off for a new install).
+        from threat_exposure.models import ThreatExposureSettings
+        st = ThreatExposureSettings.get()
+        st.threat_intel_enabled = st.intel_watchlists_enabled = True
+        st.save()
         self.su = self.make_superuser()
         self.client.force_login(self.su)
         s = self.client.session

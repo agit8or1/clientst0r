@@ -1,0 +1,13 @@
+{# One match row `m` on the advisory page (assets / exposure / evidence tabs). #}
+<tr>
+  <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:intel_customer' m.organization_id %}">{{ m.organization.name }}</a></th>
+  <td>{% if m.asset_id %}<a href="{% url 'assets:asset_detail' m.asset_id %}">{{ m.inventory_label }}</a>{% elif m.external_service_id %}<a href="{% url 'threat_exposure:service_detail' m.organization_id m.external_service_id %}">{{ m.inventory_label }}</a>{% else %}{{ m.inventory_label }}{% endif %}
+    <div class="ti-meta">{{ m.get_inventory_kind_display }} · version {{ m.detected_version|default:"not recorded" }}{% if m.source == 'rmm' %} · RMM, synced {{ m.source_synced_at|date:"Y-m-d"|default:"never" }}{% if not m.source_connected %} <span class="ui-badge ui-badge--warn">source disconnected</span>{% endif %}{% endif %}</div>
+    {% if m.needs_info %}<div>{% if m.asset_id %}<a href="{% url 'assets:asset_edit' m.asset_id %}">Add the missing version</a>{% elif m.external_service_id %}<a href="{% url 'threat_exposure:service_edit' m.organization_id m.external_service_id %}">Add the missing version</a>{% else %}<a href="{% url 'threat_exposure:intel_customer' m.organization_id %}">Record a status</a>{% endif %}</div>{% endif %}</td>
+  <td>{% include "threat_exposure/intel/_status.html" %}<div class="ti-meta">confidence {{ m.get_confidence_display|lower }}{% if m.match_basis %} · {{ m.get_match_basis_display|lower }}{% endif %}{% if m.evidence_state %} · {{ m.get_evidence_state_display|lower }}{% endif %}</div></td>
+  {% if tab == 'exposure' %}<td>{{ m.get_exposure_display }}{% if m.protections is not None %}<div class="ti-meta">{{ m.protections }} safeguard{{ m.protections|pluralize }} recorded on the service</div>{% endif %}{% for s in m.safeguards|slice:":5" %}<div class="ti-meta">{{ s.label|default:s }}</div>{% endfor %}<div class="ti-meta">A safeguard lowers exposure; it is not a remediation.</div></td>{% endif %}
+  <td><details{% if tab == 'evidence' %} open{% endif %}><summary>Why flagged</summary><ul class="ti-why mb-0 ps-3">{% for w in m.why %}<li data-kind="{{ w.kind }}">{{ w.text }}</li>{% endfor %}</ul>
+    {% if tab == 'evidence' %}{% if m.show_raw and m.evidence %}<div class="ti-meta mt-1">Recorded evidence: {{ m.evidence|truncatechars:600 }}</div>{% elif m.evidence %}<div class="ti-meta mt-1">Detailed evidence needs the "View restricted technical evidence" permission.</div>{% endif %}
+    {% for o in m.inventory_observations.all|slice:":5" %}<div class="ti-meta">Inventory record: {{ o.get_kind_display }} {{ o.product_reported }} {{ o.version_reported }} ({{ o.get_source_display }}, observed {{ o.observed_at|date:"Y-m-d" }})</div>{% endfor %}{% endif %}
+  </details></td>
+</tr>
