@@ -11,7 +11,7 @@ down.
 - v3.17.903: the CSS of 72 `<style>` blocks moved to `static/css/pages/<template>.css`, linked with `{% static %}` at
   the same place, so the cascade order is unchanged. A test checks every file there is linked and every link has
   its file.
-- v3.17.NEXT: all 961 `style=""` attributes in the templates and the 6 in `static/js` are gone, and 20 more `<style>`
+- v3.17.906: all 961 `style=""` attributes in the templates and the 6 in `static/js` are gone, and 20 more `<style>`
   blocks moved (33 → 13):
   - Fixed values became classes. `static/css/utilities.css` (linked from every shell template) has one class per
     property and value, `u-<property>-<value>` (e.g. `u-maxw-1100px`, `u-ws-pre-wrap`), generated from the

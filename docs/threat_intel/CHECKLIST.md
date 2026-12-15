@@ -14,9 +14,9 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 |---|---|---|---|---|---|
 | 2.01 |  | clientst0r must work independently of any specific RMM, firewall management platform, EDR, security provider, monitoring system, backup platform or other application. | 119.4 | partial v3.17.NEXT | registry and client are vendor independent; acceptance per stack is 119.30 |
 | 2.02 |  | An MSP may use any combination of products. | 119.4 | partial v3.17.NEXT | several providers per customer declared and discovered; inventory consolidation 119.5 |
-| 2.03 | MSP A | MSP A stack (NinjaOne, SentinelOne, FortiManager, Microsoft 365, Veeam) can use threat intelligence and customer impact assessment | 119.30 | partial v3.17.NEXT | NinjaOne path in the acceptance fixture; SentinelOne, FortiManager, Microsoft 365 and Veeam inventory not covered |
-| 2.04 | MSP B | MSP B stack (Datto RMM, CrowdStrike, SonicWall, Google Workspace, Datto Backup) can use threat intelligence and customer impact assessment | 119.30 | partial v3.17.NEXT | Datto RMM path in the acceptance fixture; CrowdStrike, SonicWall, Google Workspace and Datto Backup not covered |
-| 2.05 | MSP C | MSP C stack (rem0te, OPNMGR, m0nitor, Microsoft Defender, Proxmox) can use threat intelligence and customer impact assessment | 119.30 | partial v3.17.NEXT | Rem0te path in the acceptance fixture; OPNMGR and m0nitor need the Connect capability (119.26) |
+| 2.03 | MSP A | MSP A stack (NinjaOne, SentinelOne, FortiManager, Microsoft 365, Veeam) can use threat intelligence and customer impact assessment | 119.30 | partial v3.17.905 | NinjaOne path in the acceptance fixture; SentinelOne, FortiManager, Microsoft 365 and Veeam inventory not covered |
+| 2.04 | MSP B | MSP B stack (Datto RMM, CrowdStrike, SonicWall, Google Workspace, Datto Backup) can use threat intelligence and customer impact assessment | 119.30 | partial v3.17.905 | Datto RMM path in the acceptance fixture; CrowdStrike, SonicWall, Google Workspace and Datto Backup not covered |
+| 2.05 | MSP C | MSP C stack (rem0te, OPNMGR, m0nitor, Microsoft Defender, Proxmox) can use threat intelligence and customer impact assessment | 119.30 | partial v3.17.905 | Rem0te path in the acceptance fixture; OPNMGR and m0nitor need the Connect capability (119.26) |
 | 2.06 | MSP D | MSP D stack (No RMM, No firewall management integration, Manually documented Customer 360 information, Imported asset inventory) can use threat intelligence and customer impact assessment | 119.5 | done v3.17.NEXT | documentation, manual facts and generic imports write the same inventory; no integration needed |
 | 2.07 |  | All four environments must be capable of using the threat intelligence and customer impact assessment functionality. | 119.4 | partial v3.17.NEXT | registry ready for all four stacks; acceptance 119.30 |
 | 2.08 |  | Different customers belonging to the same MSP may also use completely different technology stacks. | 119.4 | partial v3.17.NEXT | per-connection declarations supported; inventory writers 119.5 |
@@ -106,8 +106,8 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.16 | Rmm Platforms | Level.io | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no client; generic import / REST connector; native adapter only after API verification |
 | 4.17 | Rmm Platforms | rem0te | 119.5 | partial v3.17.NEXT | stored computers and OS consumed (rmm writer); software inventory contract-gated (119.26); fixture-tested (test_ti_inventory), not live tested |
 | 4.18 | Rmm Platforms | Other RMM platforms | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; generic connector (119.20 / 119.21) |
-| 4.19 | Firewalls And Network Management | Fortinet FortiGate and FortiManager | 119.25 | partial v3.17.NEXT | firmware from the FortiGate SSH configuration backup (netconfig writer) and from RMM-reported Fortinet devices (119.25); FortiManager API not verified |
-| 4.20 | Firewalls And Network Management | SonicWall and NSM | 119.25 | partial v3.17.NEXT | firmware from RMM-reported SonicWall devices and documented assets (119.25); NSM API not verified |
+| 4.19 | Firewalls And Network Management | Fortinet FortiGate and FortiManager | 119.25 | partial v3.17.905 | firmware from the FortiGate SSH configuration backup (netconfig writer) and from RMM-reported Fortinet devices (119.25); FortiManager API not verified |
+| 4.20 | Firewalls And Network Management | SonicWall and NSM | 119.25 | partial v3.17.905 | firmware from RMM-reported SonicWall devices and documented assets (119.25); NSM API not verified |
 | 4.21 | Firewalls And Network Management | Sophos Firewall and Sophos Central | 119.25 | planned | webhook choice only; firmware/API not verified |
 | 4.22 | Firewalls And Network Management | Palo Alto and Panorama | 119.25 | planned | webhook choice only; firmware/API not verified |
 | 4.23 | Firewalls And Network Management | WatchGuard | 119.25 | planned | no client; API not verified; generic connector meanwhile |
@@ -121,16 +121,16 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.31 | Firewalls And Network Management | OPNsense | 119.25 | planned | no client; API not verified; generic connector meanwhile |
 | 4.32 | Firewalls And Network Management | OPNMGR | 119.26 | planned | no code; Agit8or Connect capability not in catalog; contract-gated |
 | 4.33 | Firewalls And Network Management | Other firewall and network management platforms | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; netconfig generic SSH + generic connector |
-| 4.34 | Endpoint Security | SentinelOne | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.34 | Endpoint Security | SentinelOne | 119.24 | partial v3.17.905 | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
 | 4.35 | Endpoint Security | Microsoft Defender | 119.24 | planned | alerts via M365 Graph sync; security_alerts adapter is a stub |
-| 4.36 | Endpoint Security | CrowdStrike | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
-| 4.37 | Endpoint Security | Huntress | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
-| 4.38 | Endpoint Security | ThreatLocker | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
-| 4.39 | Endpoint Security | Sophos | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
-| 4.40 | Endpoint Security | Bitdefender | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
-| 4.41 | Endpoint Security | ESET | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
-| 4.42 | Endpoint Security | Malwarebytes | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
-| 4.43 | Endpoint Security | Webroot | 119.24 | partial v3.17.NEXT | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.36 | Endpoint Security | CrowdStrike | 119.24 | partial v3.17.905 | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.37 | Endpoint Security | Huntress | 119.24 | partial v3.17.905 | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.38 | Endpoint Security | ThreatLocker | 119.24 | partial v3.17.905 | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.39 | Endpoint Security | Sophos | 119.24 | partial v3.17.905 | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.40 | Endpoint Security | Bitdefender | 119.24 | partial v3.17.905 | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.41 | Endpoint Security | ESET | 119.24 | partial v3.17.905 | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.42 | Endpoint Security | Malwarebytes | 119.24 | partial v3.17.905 | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
+| 4.43 | Endpoint Security | Webroot | 119.24 | partial v3.17.905 | product per endpoint from the 118.8 protection states (RMM / MDM / asset / alert records) written as protection observations (endpoint_protection writer, 119.24); native API not verified |
 | 4.44 | Endpoint Security | Other EDR, MDR, XDR and antivirus platforms | 119.21 | partial v3.17.NEXT | generic REST / signed webhook connectors into the inventory (protection kind); no vendor-specific mapping |
 | 4.45 | Identity, Cloud And Device Management | Microsoft 365 | 119.24 | planned | existing Graph client; full sync manual only (AUDIT G4) |
 | 4.46 | Identity, Cloud And Device Management | Microsoft Entra | 119.24 | planned | existing (CA policies, device compliance) |
@@ -141,13 +141,13 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.51 | Identity, Cloud And Device Management | Duo | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.52 | Identity, Cloud And Device Management | JumpCloud | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.53 | Identity, Cloud And Device Management | Other identity and MDM providers | 119.5 | partial v3.17.NEXT | Jamf, Kandji, Android Enterprise devices and apps as stored (mdm writer); fixture-tested (test_ti_inventory), not live tested |
-| 4.54 | Backup And Disaster Recovery | Veeam | 119.24 | partial v3.17.NEXT | backup product per confirmed protected system (backup_systems writer, 119.24); the client stores no product version |
+| 4.54 | Backup And Disaster Recovery | Veeam | 119.24 | partial v3.17.905 | backup product per confirmed protected system (backup_systems writer, 119.24); the client stores no product version |
 | 4.55 | Backup And Disaster Recovery | Datto | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.56 | Backup And Disaster Recovery | Acronis | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.57 | Backup And Disaster Recovery | Cove | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.58 | Backup And Disaster Recovery | Dropsuite | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.59 | Backup And Disaster Recovery | Synology | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; hardware catalog only; generic connector |
-| 4.60 | Backup And Disaster Recovery | Other backup providers | 119.24 | partial v3.17.NEXT | PBS, Comet, restic, Borg and Kopia protected systems confirmed to an asset written as protection observations (119.24); versions not reported by the providers |
+| 4.60 | Backup And Disaster Recovery | Other backup providers | 119.24 | partial v3.17.905 | PBS, Comet, restic, Borg and Kopia protected systems confirmed to an asset written as protection observations (119.24); versions not reported by the providers |
 | 4.61 | Email, Dns And Web Security | Check Point | 119.25 | planned | no client; API not verified; generic connector meanwhile |
 | 4.62 | Email, Dns And Web Security | Microsoft Defender for Office 365 | 119.24 | planned | alerts via M365 Graph only |
 | 4.63 | Email, Dns And Web Security | Proofpoint | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
@@ -158,14 +158,14 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.68 | Email, Dns And Web Security | DNSFilter | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.69 | Email, Dns And Web Security | dope.security | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.70 | Email, Dns And Web Security | Other SWG, DNS, email and DLP providers | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; generic connector + Customer 360 documented profile |
-| 4.71 | Vulnerability And Security Management | Tenable | 119.23 | partial v3.17.NEXT | export file import (Nessus v2 (.nessus) and Nessus / Tenable CSV), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
-| 4.72 | Vulnerability And Security Management | Qualys | 119.23 | partial v3.17.NEXT | export file import (Qualys scan report CSV template), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
-| 4.73 | Vulnerability And Security Management | Rapid7 | 119.23 | partial v3.17.NEXT | export file import (Rapid7 CSV export template), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
-| 4.74 | Vulnerability And Security Management | Greenbone | 119.23 | partial v3.17.NEXT | export file import (Greenbone / OpenVAS XML report), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
+| 4.71 | Vulnerability And Security Management | Tenable | 119.23 | partial v3.17.905 | export file import (Nessus v2 (.nessus) and Nessus / Tenable CSV), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
+| 4.72 | Vulnerability And Security Management | Qualys | 119.23 | partial v3.17.905 | export file import (Qualys scan report CSV template), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
+| 4.73 | Vulnerability And Security Management | Rapid7 | 119.23 | partial v3.17.905 | export file import (Rapid7 CSV export template), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
+| 4.74 | Vulnerability And Security Management | Greenbone | 119.23 | partial v3.17.905 | export file import (Greenbone / OpenVAS XML report), fixture tested with synthetic files (`test_ti_ingest::ScannerParserTests` / `ScannerImportTests`); native API blocked on vendor credentials |
 | 4.75 | Vulnerability And Security Management | Microsoft Defender Vulnerability Management | 119.24 | planned | no code; API / licensing not verified |
 | 4.76 | Vulnerability And Security Management | Existing SIEM and SOC integrations | 119.21 | planned | SIEMWebhookEndpoint reused as generic ingestion |
 | 4.77 | Vulnerability And Security Management | Existing security vendor webhook integrations | 119.21 | planned | SecurityVendorConnection webhook reused |
-| 4.78 | Vulnerability And Security Management | Other authorized vulnerability assessment providers | 119.23 | done v3.17.NEXT | generic scanner import mapping: any CSV / XLSX / JSON / XML export mapped column by column to the scanner finding fields |
+| 4.78 | Vulnerability And Security Management | Other authorized vulnerability assessment providers | 119.23 | done v3.17.905 | generic scanner import mapping: any CSV / XLSX / JSON / XML export mapped column by column to the scanner finding fields |
 | 4.79 | Infrastructure And Monitoring | VMware | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.80 | Infrastructure And Monitoring | Proxmox | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
 | 4.81 | Infrastructure And Monitoring | Hyper-V | 119.20 | partial v3.17.NEXT | generic file import (119.20) available; no code; generic connector; API not verified |
@@ -227,7 +227,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 5.31 |  | Do not allow arbitrary executable code in field mappings. | 119.20 | done v3.17.NEXT | no expression language, no user regex: `transforms.validate_chain` |
 | 5.32 |  | Protect generic connectors against SSRF, unsafe redirects, credential leakage, malicious files and untrusted content. | 119.21 | done v3.17.NEXT | 119.4 safe client per hop, every hop on the allowed host, credentials dropped across hosts and redacted, credential query parameters refused, JSON only, fixed path syntax, size and record caps |
 | 5.33 |  | Support explicitly authorized private management endpoints through the existing network access policies. | 119.21 | done v3.17.NEXT | private endpoints only for hosts in IntelHostAllowance (RFC 1918 / CGNAT / ULA; never loopback, link-local or metadata); plain http only for such a host |
-| 5.34 |  | Document a stable, versioned ingestion API and adapter SDK with working examples for third-party developers. | 119.22 | done v3.17.NEXT | `/api/threat-intel/v1/` (`threat_exposure/api_ingest.py`), adapter SDK `connectors/sdk.py`, docs/threat_intel/INGESTION_API.md with example payloads and client exercised by `test_ti_ingest::IngestApiTests` |
+| 5.34 |  | Document a stable, versioned ingestion API and adapter SDK with working examples for third-party developers. | 119.22 | done v3.17.905 | `/api/threat-intel/v1/` (`threat_exposure/api_ingest.py`), adapter SDK `connectors/sdk.py`, docs/threat_intel/INGESTION_API.md with example payloads and client exercised by `test_ti_ingest::IngestApiTests` |
 
 ## 6. Customer 360 And Internal Data Collection
 
@@ -339,7 +339,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 8.05 | Core Vulnerability Sources | NIST National Vulnerability Database | 119.6 | done v3.17.NEXT | fixture-tested; NVD API 2.0 backfill + 120-day incremental windows, apiKey header, notice shown (`test_ti_core_feeds::NvdFeedTests`); not live tested |
 | 8.06 | Core Vulnerability Sources | Official CVE List | 119.6 | done v3.17.NEXT | fixture-tested; CVE JSON 5 delta log queue, CNA container (`test_ti_core_feeds::CveListFeedTests`); no baseline archive import; not live tested |
 | 8.07 | Core Vulnerability Sources | FIRST EPSS | 119.6 | done v3.17.NEXT | fixture-tested; daily bulk file, scores only CVEs with a threat (`test_ti_core_feeds::EpssFeedTests`); not live tested |
-| 8.08 | Core Vulnerability Sources | CISA Vulnrichment | 119.6 | done v3.17.NEXT | fixture-tested; CISA ADP container (SSVC exploitation, automatable, technical impact, KEV, CVSS, CWE) stored and merged onto the threat (`test_ti_core_feeds::VulnrichmentFeedTests`, `threat_exposure/tests/test_tea_gaps.py::SsvcCweTests`); not live tested |
+| 8.08 | Core Vulnerability Sources | CISA Vulnrichment | 119.6 | done v3.17.905 | fixture-tested; CISA ADP container (SSVC exploitation, automatable, technical impact, KEV, CVSS, CWE) stored and merged onto the threat (`test_ti_core_feeds::VulnrichmentFeedTests`, `threat_exposure/tests/test_tea_gaps.py::SsvcCweTests`); not live tested |
 | 8.09 | Core Vulnerability Sources | Microsoft Security Response Center | 119.7 | done v3.17.NEXT | feeds/msrc.py: MSRC CSAF advisories through the shared CSAF parser (KB vendor fixes, fixed builds, Exploited:Yes) and CVRF v3 update supersedence into PatchSupersedence (MsrcTests; fixture tests) |
 | 8.10 | Core Vulnerability Sources | CERT-EU | 119.7 | done v3.17.NEXT | feeds/certeu.py: CERT-EU RSS as metadata-only advisories with CVE ids, defusedxml, ETag (CertTests; fixture tests) |
 | 8.11 | Core Vulnerability Sources | CERT/CC | 119.7 | done v3.17.NEXT | feeds/certcc.py: monthly summaries, notes and vendor status (as text, never product ranges) (CertTests.test_certcc_notes; fixture tests) |
@@ -348,7 +348,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 8.14 | Core Vulnerability Sources | Vendor-issued security advisories | 119.7 | partial | Red Hat and Siemens CSAF, MSRC, FortiGuard PSIRT and CISA advisories RSS (metadata) built in; other vendors through a custom CSAF or advisory RSS source. Remaining: more built-in vendor PSIRT definitions, each verified first |
 | 8.15 | Core Vulnerability Sources | CSAF and VEX documents where available | 119.7 | done v3.17.NEXT | feeds/csaf.py: provider-metadata discovery (directory changes.csv and ROLIE), product tree with relationships, VEX statuses (known not affected never listed), TLP AMBER/RED skipped, same-host documents only (CsafParseTests, CsafFetchTests). Not done: OpenPGP / sha256 checks |
 | 8.16 |  | Include available advisories for all supported hardware, software, security, cloud, RMM, firewall, backup and infrastructure vendors. | 119.7 | partial | any CSAF provider or advisory RSS feed can be added as a custom source (fetcher csaf / advisory_rss). Remaining: built-in definitions for every supported vendor |
-| 8.17 |  | Prioritize vendors represented in customer inventories. | 119.7 | done v3.17.NEXT | `sources/vendor_priority.py`: vendor sources whose vendor appears in the 119.5 inventory run ahead of their configured priority and are flagged on the source page (`threat_exposure/tests/test_tea_gaps.py::VendorPriorityTests`); inventory never leaves the install |
+| 8.17 |  | Prioritize vendors represented in customer inventories. | 119.7 | done v3.17.905 | `sources/vendor_priority.py`: vendor sources whose vendor appears in the 119.5 inventory run ahead of their configured priority and are flagged on the source page (`threat_exposure/tests/test_tea_gaps.py::VendorPriorityTests`); inventory never leaves the install |
 | 8.18 | Support appropriate feeds from | BleepingComputer | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
 | 8.19 | Support appropriate feeds from | The Hacker News | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
 | 8.20 | Support appropriate feeds from | SecurityWeek | 119.8 | done v3.17.NEXT | built-in news source (disabled until enabled), metadata only; terms unverified (SOURCES.md); `test_ti_news::NewsStoreTests`, `RegistrationTests`; fixture tests, not live tested |
@@ -601,8 +601,8 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 14.16 | Display | Intelligence coverage | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
 | 14.17 | Display | Evidence freshness | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
 | 14.18 | Display | Last assessment date | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
-| 14.19 |  | Provide drill-downs into affected hardware, software, services, locations and vendors. | 119.15 | done v3.17.NEXT | drill-down by customer, product, vendor, hardware / software and service through the explorer; by location: "Threats by location" on the customer section and the explorer location filter; `threat_exposure/tests/test_ti_remainders.py::ApplicationAndLocationTests` |
-| 14.20 |  | Every relevant asset, external service and application detail page should show associated threat intelligence. | 119.15 | done v3.17.NEXT | asset, external service and business application pages (`threat_intel_record_panel` kind application); `threat_exposure/tests/test_ti_remainders.py::ApplicationAndLocationTests` |
+| 14.19 |  | Provide drill-downs into affected hardware, software, services, locations and vendors. | 119.15 | done v3.17.906 | drill-down by customer, product, vendor, hardware / software and service through the explorer; by location: "Threats by location" on the customer section and the explorer location filter; `threat_exposure/tests/test_ti_remainders.py::ApplicationAndLocationTests` |
+| 14.20 |  | Every relevant asset, external service and application detail page should show associated threat intelligence. | 119.15 | done v3.17.906 | asset, external service and business application pages (`threat_intel_record_panel` kind application); `threat_exposure/tests/test_ti_remainders.py::ApplicationAndLocationTests` |
 | 14.21 |  | Add customer-specific intelligence timelines. | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
 | 14.22 |  | Allow a technician to see exactly why a customer was flagged and why their risk score changed. | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
 
@@ -621,15 +621,15 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 15.09 | Consider | External accessibility | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.10 | Consider | Authentication requirements | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.11 | Consider | Business criticality | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
-| 15.12 | Consider | Sensitive information | 119.11 | done v3.17.NEXT | scope criticality and business profile weights, plus the scope data sensitivity factor of model tea-2026.3; `threat_exposure/tests/test_ti_remainders.py::ContextScoringTests` |
+| 15.12 | Consider | Sensitive information | 119.11 | done v3.17.906 | scope criticality and business profile weights, plus the scope data sensitivity factor of model tea-2026.3; `threat_exposure/tests/test_ti_remainders.py::ContextScoringTests` |
 | 15.13 | Consider | Applicable security controls | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.14 | Consider | Verified mitigation | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.15 | Consider | Patch availability | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.16 | Consider | Patch age | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.17 | Consider | Evidence confidence | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.18 | Consider | Evidence freshness | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
-| 15.19 | Consider | Number and importance of affected assets | 119.11 | done v3.17.NEXT | affected item count scales the weight (+5 % per item, six steps, tea-2026.3); `threat_exposure/tests/test_ti_remainders.py::ContextScoringTests` |
-| 15.20 | Consider | Existing security incidents | 119.11 | done v3.17.NEXT | unresolved security incidents on the scope or customer-wide scale the weight (tea-2026.3); `threat_exposure/tests/test_ti_remainders.py::ContextScoringTests` |
+| 15.19 | Consider | Number and importance of affected assets | 119.11 | done v3.17.906 | affected item count scales the weight (+5 % per item, six steps, tea-2026.3); `threat_exposure/tests/test_ti_remainders.py::ContextScoringTests` |
+| 15.20 | Consider | Existing security incidents | 119.11 | done v3.17.906 | unresolved security incidents on the scope or customer-wide scale the weight (tea-2026.3); `threat_exposure/tests/test_ti_remainders.py::ContextScoringTests` |
 | 15.21 |  | Avoid double-counting the same threat from multiple feeds, integrations, findings and tickets. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.22 |  | Do not allow duplicate news stories to increase risk. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 | 15.23 | Maintain separate measures for | Inherent risk | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
@@ -688,13 +688,13 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 17.14 | Include | Microsoft Teams | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.15 | Include | Slack | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.16 | Include | Webhooks | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
-| 17.17 | Include | Other configured notification channels | 119.17 | done v3.17.NEXT | Teams, Slack and signed webhook channels plus push (browser and mobile) and SMS through the configured provider; `threat_exposure/tests/test_ti_remainders.py::SuppressionTests` |
+| 17.17 | Include | Other configured notification channels | 119.17 | done v3.17.906 | Teams, Slack and signed webhook channels plus push (browser and mobile) and SMS through the configured provider; `threat_exposure/tests/test_ti_remainders.py::SuppressionTests` |
 | 17.18 | Implement | Acknowledgement | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.19 | Implement | Escalation | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.20 | Implement | Deduplication | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.21 | Implement | Cooldowns | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.22 | Implement | Maintenance windows | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
-| 17.23 | Implement | Suppression rules | 119.17 | done v3.17.NEXT | suppression-rule list (IntelAlertSuppression) besides maintenance windows, minimum severity, deduplication and cooldowns; `threat_exposure/tests/test_ti_remainders.py::SuppressionTests` |
+| 17.23 | Implement | Suppression rules | 119.17 | done v3.17.906 | suppression-rule list (IntelAlertSuppression) besides maintenance windows, minimum severity, deduplication and cooldowns; `threat_exposure/tests/test_ti_remainders.py::SuppressionTests` |
 | 17.24 | Implement | Quiet hours | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.25 | Implement | Emergency overrides | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
 | 17.26 | Implement | Notification history | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
@@ -722,7 +722,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 18.14 | Each campaign must support | Exceptions | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
 | 18.15 | Each campaign must support | Escalations | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
 | 18.16 | Each campaign must support | Completion evidence | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
-| 18.17 |  | Reuse existing PSA ticketing and project functionality. | 119.18 | done v3.17.NEXT | tickets through the PSA ticket service and per-customer PSA projects (campaigns.create_project); `threat_exposure/tests/test_ti_remainders.py::CampaignProjectTests` |
+| 18.17 |  | Reuse existing PSA ticketing and project functionality. | 119.18 | done v3.17.906 | tickets through the PSA ticket service and per-customer PSA projects (campaigns.create_project); `threat_exposure/tests/test_ti_remainders.py::CampaignProjectTests` |
 | 18.18 |  | Prevent duplicate tickets for the same active issue. | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
 | 18.19 |  | Verify customer isolation throughout the existing vulnerability ticket creation process. | 119.18 | done v3.17.NEXT | AUDIT B1: assets.Vulnerability.create_remediation_ticket lists every customer's assets; fixed upstream (assets.Vulnerability.create_remediation_ticket per customer); test_ti_workflows::LegacyVulnerabilityTicketTests |
 | 18.20 |  | Never include another customer's names, assets or evidence in a customer-specific ticket. | 119.18 | done v3.17.NEXT | existing assets.Vulnerability.create_remediation_ticket lists every customer's assets (AUDIT B1); test_ti_workflows::CampaignTests, test_ti_workflows::LegacyVulnerabilityTicketTests |
@@ -764,29 +764,29 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 20.01 |  | Integrate with the existing clientst0r AI provider architecture. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.02 |  | All AI functionality must be optional. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.03 | Support | Threat summaries | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.04 | Support | Plain-English explanations | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.05 | Support | Technical explanations | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.06 | Support | Customer-specific impact summaries | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.07 | Support | Suggested product mappings | 119.27 | planned | not built in v3.17.NEXT (119.27 partial) |
-| 20.08 | Support | Suggested advisory categorization | 119.27 | planned | not built in v3.17.NEXT (119.27 partial) |
-| 20.09 | Support | Suggested remediation checklists | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.10 | Support | Suggested verification procedures | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.11 | Support | Missing information identification | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.12 | Support | Customer notification drafts | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.13 | Support | Executive summaries | 119.27 | planned | not built in v3.17.NEXT (119.27 partial) |
-| 20.14 | Support | Weekly threat briefings | 119.27 | planned | not built in v3.17.NEXT (119.27 partial) |
-| 20.15 | Support | Related advisory identification | 119.27 | planned | not built in v3.17.NEXT (119.27 partial) |
-| 20.16 |  | Allow administrators to select configured AI providers. | 119.27 | done v3.17.NEXT | the customer AI policy's model profile (psa_ai profiles), as for every AI feature |
-| 20.17 |  | Use existing AI permissions, privacy controls, redaction, customer isolation and usage tracking. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.18 |  | Do not transmit private customer inventories or configuration information to external providers by default. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.19 |  | Treat external advisory text, RSS articles, imported data and AI responses as untrusted content. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.20 |  | Prevent prompt injection from influencing system actions. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.21 |  | AI may suggest matches and recommendations. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.22 |  | AI may not independently confirm vulnerabilities, close findings, execute changes or override authoritative evidence. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
-| 20.23 |  | Everything essential must continue working without AI. | 119.27 | done v3.17.NEXT | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.01 |  | Integrate with the existing clientst0r AI provider architecture. | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.02 |  | All AI functionality must be optional. | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.03 | Support | Threat summaries | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.04 | Support | Plain-English explanations | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.05 | Support | Technical explanations | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.06 | Support | Customer-specific impact summaries | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.07 | Support | Suggested product mappings | 119.27 | planned | not built in v3.17.905 (119.27 partial) |
+| 20.08 | Support | Suggested advisory categorization | 119.27 | planned | not built in v3.17.905 (119.27 partial) |
+| 20.09 | Support | Suggested remediation checklists | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.10 | Support | Suggested verification procedures | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.11 | Support | Missing information identification | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.12 | Support | Customer notification drafts | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.13 | Support | Executive summaries | 119.27 | planned | not built in v3.17.905 (119.27 partial) |
+| 20.14 | Support | Weekly threat briefings | 119.27 | planned | not built in v3.17.905 (119.27 partial) |
+| 20.15 | Support | Related advisory identification | 119.27 | planned | not built in v3.17.905 (119.27 partial) |
+| 20.16 |  | Allow administrators to select configured AI providers. | 119.27 | done v3.17.905 | the customer AI policy's model profile (psa_ai profiles), as for every AI feature |
+| 20.17 |  | Use existing AI permissions, privacy controls, redaction, customer isolation and usage tracking. | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.18 |  | Do not transmit private customer inventories or configuration information to external providers by default. | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.19 |  | Treat external advisory text, RSS articles, imported data and AI responses as untrusted content. | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.20 |  | Prevent prompt injection from influencing system actions. | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.21 |  | AI may suggest matches and recommendations. | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.22 |  | AI may not independently confirm vulnerabilities, close findings, execute changes or override authoritative evidence. | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
+| 20.23 |  | Everything essential must continue working without AI. | 119.27 | done v3.17.905 | `threat_exposure/ai/intel_assists.py`; `test_ti_ops::AIAssistTests` (AI client mocked) |
 
 ## 21. Watchlists And Subscriptions
 
@@ -825,7 +825,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 22.13 | Create professional reports for | Documentation gaps | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
 | 22.14 | Create professional reports for | Risk improvement | 119.28 | done v3.17.NEXT | before-and-after history section (new versus closed over 90 days) |
 | 22.15 |  | Integrate into existing customer reports and quarterly business reviews. | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
-| 22.16 |  | Include charts, trends, remediation timelines and before-and-after comparisons. | 119.28 | done v3.17.NEXT | ageing distribution bars and remediation timelines on pages, before-and-after section, bar chart images in the PDF reports; `threat_exposure/tests/test_ti_remainders.py::ReportChartTests` |
+| 22.16 |  | Include charts, trends, remediation timelines and before-and-after comparisons. | 119.28 | done v3.17.906 | ageing distribution bars and remediation timelines on pages, before-and-after section, bar chart images in the PDF reports; `threat_exposure/tests/test_ti_remainders.py::ReportChartTests` |
 | 22.17 |  | Provide appropriate PDF, CSV and spreadsheet exports. | 119.28 | done v3.17.NEXT | PDF through the report builder, CSV and spreadsheet exports audited (audit.guard.audited_export); test_ti_workflows::PageTests |
 | 22.18 |  | Separate technical reports from customer-facing executive reports. | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
 | 22.19 |  | Never expose another customer's information or restricted internal technical evidence. | 119.28 | done v3.17.NEXT | customer audience drops inventory labels and evidence; exports scoped to export and view permissions; test_ti_workflows::ReportTests, test_ti_workflows::PageTests |
@@ -878,38 +878,38 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 24.01 |  | Design this for small MSPs through large MSPs with thousands of customers and hundreds of thousands of assets. | 119.29 | partial v3.17.NEXT | flat query counts verified at 3000 inventory items (`test_ti_ops::LargeInventoryPerformanceTests`); hundreds of thousands of assets not measured |
-| 24.02 | Use | Indexed normalized product identifiers | 119.29 | done v3.17.NEXT | product-id indexes from 119.2 exercised by `test_ti_ops::LargeInventoryPerformanceTests` |
-| 24.03 | Use | Incremental intelligence updates | 119.29 | done v3.17.NEXT | checkpointed incremental feeds (119.6 / 119.9) and the incremental inventory run (119.5) |
-| 24.04 | Use | Background workers | 119.29 | done v3.17.NEXT | scheduler tasks only (`jobs.TI_TASKS`); pages read stored rows |
-| 24.05 | Use | Batched correlation | 119.29 | done v3.17.NEXT | per-customer correlation with a flat query count (`test_ti_ops::LargeInventoryPerformanceTests`) |
+| 24.01 |  | Design this for small MSPs through large MSPs with thousands of customers and hundreds of thousands of assets. | 119.29 | partial v3.17.905 | flat query counts verified at 3000 inventory items (`test_ti_ops::LargeInventoryPerformanceTests`); hundreds of thousands of assets not measured |
+| 24.02 | Use | Indexed normalized product identifiers | 119.29 | done v3.17.905 | product-id indexes from 119.2 exercised by `test_ti_ops::LargeInventoryPerformanceTests` |
+| 24.03 | Use | Incremental intelligence updates | 119.29 | done v3.17.905 | checkpointed incremental feeds (119.6 / 119.9) and the incremental inventory run (119.5) |
+| 24.04 | Use | Background workers | 119.29 | done v3.17.905 | scheduler tasks only (`jobs.TI_TASKS`); pages read stored rows |
+| 24.05 | Use | Batched correlation | 119.29 | done v3.17.905 | per-customer correlation with a flat query count (`test_ti_ops::LargeInventoryPerformanceTests`) |
 | 24.06 | Use | Cached dashboard results | 119.29 | planned | not cached yet: pages read pre-computed rows with fixed query counts; a result cache is outstanding |
-| 24.07 | Use | Efficient database queries | 119.29 | done v3.17.NEXT | fixed query counts: `core/tests/test_page_budgets.py::ThreatIntelHealthBudgetTests` and the TI page budget tests |
-| 24.08 | Use | Idempotent processing | 119.29 | done v3.17.NEXT | idempotent ingest, correlation and retention (`test_ti_ops::RetentionTests`, `MixedVendorAcceptanceTests`) |
-| 24.09 | Use | Deduplication | 119.29 | done v3.17.NEXT | one threat per CVE, one ticket per customer and threat (119.9 / 119.18) |
+| 24.07 | Use | Efficient database queries | 119.29 | done v3.17.905 | fixed query counts: `core/tests/test_page_budgets.py::ThreatIntelHealthBudgetTests` and the TI page budget tests |
+| 24.08 | Use | Idempotent processing | 119.29 | done v3.17.905 | idempotent ingest, correlation and retention (`test_ti_ops::RetentionTests`, `MixedVendorAcceptanceTests`) |
+| 24.09 | Use | Deduplication | 119.29 | done v3.17.905 | one threat per CVE, one ticket per customer and threat (119.9 / 119.18) |
 | 24.10 | Use | Configurable concurrency | 119.29 | planned | one scheduler worker per task; configurable concurrency not built |
 | 24.11 | Use | API rate limiting | 119.4 | done v3.17.NEXT | per-host token bucket in `core.safe_http`, per-source rate limit |
 | 24.12 | Use | Retry with exponential backoff | 119.4 | done v3.17.NEXT | retry pattern of `providers/base._create_session` in `download_to_file` |
 | 24.13 | Use | Checkpointed imports | 119.4 | done v3.17.NEXT | `runner.run_source` checkpoint before / after; failed run never advances it |
-| 24.14 | Use | Scheduled reconciliation | 119.29 | done v3.17.NEXT | `ti_reconcile` (119.12) |
-| 24.15 | Use | Configurable retention | 119.29 | done v3.17.NEXT | `ti_retention` with four configurable periods (`test_ti_ops::RetentionTests`) |
+| 24.14 | Use | Scheduled reconciliation | 119.29 | done v3.17.905 | `ti_reconcile` (119.12) |
+| 24.15 | Use | Configurable retention | 119.29 | done v3.17.905 | `ti_retention` with four configurable periods (`test_ti_ops::RetentionTests`) |
 | 24.16 | Use | Source-specific synchronization schedules | 119.4 | done v3.17.NEXT | per-source poll interval and failure backoff (`runner.due`) |
 | 24.17 |  | Do not download the entire vulnerability database for every customer. | 119.10 | planned |  |
 | 24.18 |  | Maintain shared public intelligence records and isolated customer-specific matching evidence. | 119.10 | planned |  |
 | 24.19 |  | Download intelligence locally and perform customer matching locally wherever possible. | 119.10 | planned |  |
 | 24.20 |  | Avoid sending customer inventories to public intelligence providers. | 119.10 | planned |  |
-| 24.21 | Include an intelligence health dashboard showing | Last successful update | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.22 | Include an intelligence health dashboard showing | Last attempted update | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.23 | Include an intelligence health dashboard showing | Records imported | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.24 | Include an intelligence health dashboard showing | Records updated | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.25 | Include an intelligence health dashboard showing | Failed records | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.26 | Include an intelligence health dashboard showing | API errors | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.27 | Include an intelligence health dashboard showing | Rate limit status | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.28 | Include an intelligence health dashboard showing | Stale sources | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.29 | Include an intelligence health dashboard showing | Processing backlog | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.30 | Include an intelligence health dashboard showing | Integration failures | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.31 | Include an intelligence health dashboard showing | Unmatched product count | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
-| 24.32 |  | A failed source must never silently imply a secure customer environment. | 119.29 | done v3.17.NEXT | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.21 | Include an intelligence health dashboard showing | Last successful update | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.22 | Include an intelligence health dashboard showing | Last attempted update | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.23 | Include an intelligence health dashboard showing | Records imported | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.24 | Include an intelligence health dashboard showing | Records updated | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.25 | Include an intelligence health dashboard showing | Failed records | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.26 | Include an intelligence health dashboard showing | API errors | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.27 | Include an intelligence health dashboard showing | Rate limit status | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.28 | Include an intelligence health dashboard showing | Stale sources | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.29 | Include an intelligence health dashboard showing | Processing backlog | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.30 | Include an intelligence health dashboard showing | Integration failures | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.31 | Include an intelligence health dashboard showing | Unmatched product count | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
+| 24.32 |  | A failed source must never silently imply a secure customer environment. | 119.29 | done v3.17.905 | intelligence health page (`threat_exposure/ti_health.py`; `test_ti_ops::HealthPageTests`) |
 
 ## 25. Security And Privacy
 
@@ -930,7 +930,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 25.13 | Include | HTML sanitization | 119.8 | done v3.17.NEXT | intel/sanitize.py: rebuilt from tokens, allowlist tags, http(s) links only with rel=noopener, scripts / styles / frames / SVG removed with content, images removed (no tracking pixels), text mode for stored summaries (`test_ti_news::SanitizeTests`) |
 | 25.14 | Include | Secure outbound requests | 119.4 | done v3.17.NEXT | generic User-Agent `Clientst0r/<version>`, credentials in headers, dropped on cross-host redirects |
 | 25.15 | Include | Audit logging | 119.2 | planned |  |
-| 25.16 | Include | Data retention controls | 119.29 | done v3.17.NEXT | retention periods in module settings; customer evidence never pruned (`test_ti_ops::RetentionTests`) |
+| 25.16 | Include | Data retention controls | 119.29 | done v3.17.905 | retention periods in module settings; customer evidence never pruned (`test_ti_ops::RetentionTests`) |
 | 25.17 | Include | Secrets excluded from logs | 119.4 | done v3.17.NEXT | credentials never logged (`test_ti_sources::HttpClientTests`) |
 | 25.18 | Include | Protection against malicious feed content | 119.8 | done v3.17.NEXT | defusedxml (no DTD, entities or external references), body and item caps, wrong shapes fail the run visibly and keep the last good data, URLs re-validated in the store, STIX strings sanitized and truncated (`test_ti_news::NewsParseTests`, `NewsStoreTests`, `TaxiiTests`) |
 | 25.19 | Include | Protection against spreadsheet formula injection | 119.20 | partial v3.17.NEXT | import error report through core/csv_safe (119.20); core/csv_safe; XLSX exports need a safe writer (AUDIT G12, 119.28); dashboard CSV bug B3 |
@@ -975,11 +975,11 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 27.01 |  | Create automated tests and realistic synthetic demonstration data. | 119.30 | done v3.17.NEXT | `seed_threat_intel_demo` (threat_exposure/demo_intel.py) and the fixture tests |
+| 27.01 |  | Create automated tests and realistic synthetic demonstration data. | 119.30 | done v3.17.905 | `seed_threat_intel_demo` (threat_exposure/demo_intel.py) and the fixture tests |
 | 27.02 | Test at minimum | Customer with no integrations. | 119.5 | done v3.17.NEXT | test_customer_with_no_integrations_uses_documentation (fixture data) |
 | 27.03 | Test at minimum | Customer with manual documentation only. | 119.5 | done v3.17.NEXT | ManualTests + documentation writers (fixture data) |
-| 27.04 | Test at minimum | Customer with NinjaOne and Fortinet. | 119.25 | partial v3.17.NEXT | fixture: NinjaOne network device by Fortinet gives a FortiOS firmware observation through the rmm writer (`threat_exposure/tests/test_tea_gaps.py::InventoryEnrichmentTests`); FortiManager API not built (not verified) |
-| 27.05 | Test at minimum | Customer with Datto RMM and SonicWall. | 119.25 | partial v3.17.NEXT | fixture: Datto RMM device by SonicWall gives a SonicOS firmware observation (`threat_exposure/tests/test_tea_gaps.py::InventoryEnrichmentTests`); SonicWall NSM API not built (not verified) |
+| 27.04 | Test at minimum | Customer with NinjaOne and Fortinet. | 119.25 | partial v3.17.905 | fixture: NinjaOne network device by Fortinet gives a FortiOS firmware observation through the rmm writer (`threat_exposure/tests/test_tea_gaps.py::InventoryEnrichmentTests`); FortiManager API not built (not verified) |
+| 27.05 | Test at minimum | Customer with Datto RMM and SonicWall. | 119.25 | partial v3.17.905 | fixture: Datto RMM device by SonicWall gives a SonicOS firmware observation (`threat_exposure/tests/test_tea_gaps.py::InventoryEnrichmentTests`); SonicWall NSM API not built (not verified) |
 | 27.06 | Test at minimum | Customer with rem0te and OPNMGR data. | 119.26 | planned | OPNMGR half blocked on Connect contract |
 | 27.07 | Test at minimum | Customer using generic imported inventory. | 119.5 | done v3.17.NEXT | test_customer_with_imported_inventory_is_a_first_class_source (writer path; 119.20 builds the import) (fixture data) |
 | 27.08 | Test at minimum | Multiple RMM providers for one customer. | 119.5 | done v3.17.NEXT | test_multiple_providers_one_customer_consolidate_and_conflict (fixture data) |
@@ -1003,57 +1003,57 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 27.26 | Test at minimum | New customer onboarding against existing intelligence. | 119.12 | planned |  |
 | 27.27 | Test at minimum | Ransomware campaign targeting a specific industry. | 119.10 | planned | non-CVE threat records from 119.8 |
 | 27.28 | Test at minimum | Vendor supply-chain incident. | 119.10 | planned | non-CVE threat records from 119.8 |
-| 27.29 | Test at minimum | AI disabled. | 119.27 | done v3.17.NEXT | AI off hides and refuses every assist (`test_ti_ops::AIAssistTests`); everything else runs without AI |
+| 27.29 | Test at minimum | AI disabled. | 119.27 | done v3.17.905 | AI off hides and refuses every assist (`test_ti_ops::AIAssistTests`); everything else runs without AI |
 | 27.30 | Test at minimum | Restricted technician permissions. | 119.2 | planned | each UI/API id adds its own isolation test |
 | 27.31 | Test at minimum | Cross-customer isolation. | 119.2 | planned | each UI/API id adds its own isolation test |
 | 27.32 | Test at minimum | Unauthorized API access. | 119.2 | planned | each UI/API id adds its own isolation test |
 | 27.33 | Test at minimum | Duplicate ticket prevention. | 119.18 | planned |  |
 | 27.34 | Test at minimum | Remediation verification. | 119.18 | planned |  |
 | 27.35 | Test at minimum | Module disabled. | 119.2 | partial v3.17.NEXT — every task idle while the module or its switch is off (`test_ti_foundation::SchedulerTests`); pages tested by their ids |  |
-| 27.36 | Test at minimum | Large inventory performance. | 119.29 | done v3.17.NEXT | `test_ti_ops::LargeInventoryPerformanceTests` (fixture data) |
-| 27.37 |  | Include an end-to-end mixed-vendor acceptance test. | 119.30 | done v3.17.NEXT | `test_ti_ops::MixedVendorAcceptanceTests` (fixture data) |
-| 27.38 |  | Customer 1 has a manually documented external IIS service. Customer 2 has relevant inventory through NinjaOne. Customer 3 has relevant inventory through Datto RMM. Customer 4 has relevant inventory through rem0te. Customer 5 has relevant inventory through CSV import. Customer 6 uses an unaffected product. Customer 7 has insufficient information. | 119.30 | done v3.17.NEXT | the seven customers of demo_intel.CUSTOMERS (`test_ti_ops::MixedVendorAcceptanceTests`) |
-| 27.39 |  | Import a synthetic advisory and demonstrate that all relevant customers are identified regardless of data source, with correct confidence levels, evidence and isolation. | 119.30 | done v3.17.NEXT | synthetic CVE-2099-0001 through the ingest API; statuses, evidence and isolation asserted |
+| 27.36 | Test at minimum | Large inventory performance. | 119.29 | done v3.17.905 | `test_ti_ops::LargeInventoryPerformanceTests` (fixture data) |
+| 27.37 |  | Include an end-to-end mixed-vendor acceptance test. | 119.30 | done v3.17.905 | `test_ti_ops::MixedVendorAcceptanceTests` (fixture data) |
+| 27.38 |  | Customer 1 has a manually documented external IIS service. Customer 2 has relevant inventory through NinjaOne. Customer 3 has relevant inventory through Datto RMM. Customer 4 has relevant inventory through rem0te. Customer 5 has relevant inventory through CSV import. Customer 6 uses an unaffected product. Customer 7 has insufficient information. | 119.30 | done v3.17.905 | the seven customers of demo_intel.CUSTOMERS (`test_ti_ops::MixedVendorAcceptanceTests`) |
+| 27.39 |  | Import a synthetic advisory and demonstrate that all relevant customers are identified regardless of data source, with correct confidence levels, evidence and isolation. | 119.30 | done v3.17.905 | synthetic CVE-2099-0001 through the ingest API; statuses, evidence and isolation asserted |
 | 27.40 |  | Verify the actual UI with browser-based testing where available. | 119.30 | planned | no browser-based UI verification yet (2026-12-15: no browser in the build environment) |
-| 27.41 |  | Do not mark a feature complete solely because a database model, placeholder page or provider dropdown exists. | 119.30 | done v3.17.NEXT | the acceptance test drives the real pipeline, not models or placeholders |
-| 27.42 |  | Clearly distinguish automated fixture testing from verified live integration testing. | 119.30 | done v3.17.NEXT | docs and roadmap say fixture-tested; no live integration test is claimed |
+| 27.41 |  | Do not mark a feature complete solely because a database model, placeholder page or provider dropdown exists. | 119.30 | done v3.17.905 | the acceptance test drives the real pipeline, not models or placeholders |
+| 27.42 |  | Clearly distinguish automated fixture testing from verified live integration testing. | 119.30 | done v3.17.905 | docs and roadmap say fixture-tested; no live integration test is claimed |
 
 ## 28. Documentation And Development Process
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 28.01 | Update | README | 119.30 | partial v3.17.NEXT | Threat & Exposure highlight in README (118.28); threat intelligence paragraph and screenshots with 119.30 |
-| 28.02 | Update | Roadmap | 119.1 | done v3.17.NEXT | Phase 119 bullets 119.1-119.30 in docs/ROADMAP.md, one feature-inventory entry each |
-| 28.03 | Update | Implementation checklist | 119.1 | done v3.17.NEXT | this file: one row per testable requirement, duplicate rows from branch merges removed 2026-12-15 |
-| 28.04 | Update | Architecture documentation | 119.1 | done v3.17.NEXT | AUDIT.md (existing implementation, reuse map), docs/threat_exposure/ARCHITECTURE.md |
-| 28.05 | Update | User documentation | 119.30 | partial v3.17.NEXT | docs/THREAT_EXPOSURE.md covers Phase 118; the Threat Intelligence area guide is 119.30 |
+| 28.01 | Update | README | 119.30 | partial v3.17.905 | Threat & Exposure highlight in README (118.28); threat intelligence paragraph and screenshots with 119.30 |
+| 28.02 | Update | Roadmap | 119.1 | done v3.17.905 | Phase 119 bullets 119.1-119.30 in docs/ROADMAP.md, one feature-inventory entry each |
+| 28.03 | Update | Implementation checklist | 119.1 | done v3.17.905 | this file: one row per testable requirement, duplicate rows from branch merges removed 2026-12-15 |
+| 28.04 | Update | Architecture documentation | 119.1 | done v3.17.905 | AUDIT.md (existing implementation, reuse map), docs/threat_exposure/ARCHITECTURE.md |
+| 28.05 | Update | User documentation | 119.30 | partial v3.17.905 | docs/THREAT_EXPOSURE.md covers Phase 118; the Threat Intelligence area guide is 119.30 |
 | 28.06 | Update | Administrator documentation | 119.30 | planned | source enablement, switches and retention for administrators |
 | 28.07 | Update | Integration setup guides | 119.30 | planned | per provider, only for verified APIs |
 | 28.08 | Update | API documentation | 119.30 | planned | webhook connector endpoints (119.21) and JSON feeds |
-| 28.09 | Update | Developer adapter documentation | 119.30 | partial v3.17.NEXT | connector SDK described in sources/connector.py and PROVIDERS.md; a how-to page is 119.30 |
-| 28.10 | Update | Permissions documentation | 119.30 | partial v3.17.NEXT | docs/THREAT_EXPOSURE.md "Who sees what" covers Phase 118 permissions; the intelligence permissions are 119.30 |
-| 28.11 | Update | Scoring documentation | 119.11 | done v3.17.NEXT | docs/threat_exposure/SCORING.md |
+| 28.09 | Update | Developer adapter documentation | 119.30 | partial v3.17.905 | connector SDK described in sources/connector.py and PROVIDERS.md; a how-to page is 119.30 |
+| 28.10 | Update | Permissions documentation | 119.30 | partial v3.17.905 | docs/THREAT_EXPOSURE.md "Who sees what" covers Phase 118 permissions; the intelligence permissions are 119.30 |
+| 28.11 | Update | Scoring documentation | 119.11 | done v3.17.905 | docs/threat_exposure/SCORING.md |
 | 28.12 | Update | Troubleshooting documentation | 119.30 | planned |  |
-| 28.13 | Update | Release notes | 119.30 | done v3.17.NEXT | every release through CHANGELOG.md and the GitHub release (project process) |
-| 28.14 | Update | Changelog | 119.30 | done v3.17.NEXT | CHANGELOG.md per release (project process) |
-| 28.15 | Update | Existing feature completion tracking | 119.1 | done v3.17.NEXT | docs/feature-inventory.json and the generated dev-status (scripts/roadmap_dashboard.py) |
-| 28.16 |  | Provide an integration compatibility matrix. | 119.1 | done v3.17.NEXT | PROVIDERS.md |
-| 28.17 |  | Provide a threat intelligence source matrix. | 119.1 | done v3.17.NEXT | SOURCES.md (licences, terms, rate limits) |
-| 28.18 |  | Document how additional vendors and intelligence feeds can be added. | 119.30 | partial v3.17.NEXT | custom sources and the connector builder exist (119.6 / 119.20); written how-to is 119.30 |
-| 28.19 |  | Create realistic screenshots and walkthroughs using synthetic demonstration data. | 119.30 | partial v3.17.NEXT | 118.28 seed and the dashboard figure; customer, wizard and portal screenshots need a browser pass |
-| 28.20 |  | Include this as a major differentiating feature on the GitHub project page once functional. | 118.28 | partial v3.17.NEXT | README highlight added 2026-12-15; threat intelligence screenshots pending |
-| 28.21 |  | Use the existing project versioning and release process. | 119.1 | done v3.17.NEXT | releases through config/version.py, CHANGELOG.md and the roadmap (CLAUDE.md) |
+| 28.13 | Update | Release notes | 119.30 | done v3.17.905 | every release through CHANGELOG.md and the GitHub release (project process) |
+| 28.14 | Update | Changelog | 119.30 | done v3.17.905 | CHANGELOG.md per release (project process) |
+| 28.15 | Update | Existing feature completion tracking | 119.1 | done v3.17.905 | docs/feature-inventory.json and the generated dev-status (scripts/roadmap_dashboard.py) |
+| 28.16 |  | Provide an integration compatibility matrix. | 119.1 | done v3.17.905 | PROVIDERS.md |
+| 28.17 |  | Provide a threat intelligence source matrix. | 119.1 | done v3.17.905 | SOURCES.md (licences, terms, rate limits) |
+| 28.18 |  | Document how additional vendors and intelligence feeds can be added. | 119.30 | partial v3.17.905 | custom sources and the connector builder exist (119.6 / 119.20); written how-to is 119.30 |
+| 28.19 |  | Create realistic screenshots and walkthroughs using synthetic demonstration data. | 119.30 | partial v3.17.905 | 118.28 seed and the dashboard figure; customer, wizard and portal screenshots need a browser pass |
+| 28.20 |  | Include this as a major differentiating feature on the GitHub project page once functional. | 118.28 | partial v3.17.905 | README highlight added 2026-12-15; threat intelligence screenshots pending |
+| 28.21 |  | Use the existing project versioning and release process. | 119.1 | done v3.17.905 | releases through config/version.py, CHANGELOG.md and the roadmap (CLAUDE.md) |
 
 ## 29. Execution
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 29.01 |  | Review the current implementation and roadmap first. | 119.1 | done v3.17.NEXT | AUDIT.md, 2026-12-12 |
-| 29.02 |  | Create a detailed implementation checklist with individual trackable tasks. | 119.1 | done v3.17.NEXT | this file |
-| 29.03 |  | Identify existing functionality, missing functionality, dependencies and reuse. | 119.1 | done v3.17.NEXT | AUDIT.md reuse map and the numbered gaps |
-| 29.04 |  | Calculate progress from completed, verified requirements; never inflate. | 119.1 | done v3.17.NEXT | status per row here; feature inventory separates implementation, tests and readiness |
-| 29.05 |  | Do not claim universal vendor support when connectors remain incomplete. | 119.1 | done v3.17.NEXT | rows for unverified vendor APIs stay planned / partial with the reason |
-| 29.06 |  | Keep an accurate backlog of what cannot be implemented or verified (APIs, credentials, licensing). | 119.1 | done v3.17.NEXT | planned rows name the blocker; PROVIDERS.md marks unverified APIs |
-| 29.07 |  | The core platform stays self-hosted, vendor independent and usable without paid feeds, external AI or another Agit8or product. | 119.4 | done v3.17.NEXT | 2.09; every feed optional and free sources first |
+| 29.01 |  | Review the current implementation and roadmap first. | 119.1 | done v3.17.905 | AUDIT.md, 2026-12-12 |
+| 29.02 |  | Create a detailed implementation checklist with individual trackable tasks. | 119.1 | done v3.17.905 | this file |
+| 29.03 |  | Identify existing functionality, missing functionality, dependencies and reuse. | 119.1 | done v3.17.905 | AUDIT.md reuse map and the numbered gaps |
+| 29.04 |  | Calculate progress from completed, verified requirements; never inflate. | 119.1 | done v3.17.905 | status per row here; feature inventory separates implementation, tests and readiness |
+| 29.05 |  | Do not claim universal vendor support when connectors remain incomplete. | 119.1 | done v3.17.905 | rows for unverified vendor APIs stay planned / partial with the reason |
+| 29.06 |  | Keep an accurate backlog of what cannot be implemented or verified (APIs, credentials, licensing). | 119.1 | done v3.17.905 | planned rows name the blocker; PROVIDERS.md marks unverified APIs |
+| 29.07 |  | The core platform stays self-hosted, vendor independent and usable without paid feeds, external AI or another Agit8or product. | 119.4 | done v3.17.905 | 2.09; every feed optional and free sources first |
 
 Rows: 908 (done 637, partial 126, planned 145; recounted 2026-12-15 after removing 112 duplicate rows left by branch merges).
