@@ -292,19 +292,21 @@ _cached = {'index': None}
 
 
 def _stamp():
-    """One query: row count, latest change and highest id of every catalog table."""
-    from django.db import connection
+    """One query: row count, latest change and highest id of every catalog table.
+
+    Built with the ORM (a UNION ALL of one whole-table aggregate per model): the
+    constant table number is not a GROUP BY column, so every part is exactly
+    one row, also for an empty table."""
+    from django.db.models import Count, IntegerField, Max, Value
 
     from threat_exposure.models import (Manufacturer, ManufacturerAlias, Product, ProductAlias, ProductEdition,
                                         ProductIdentifier)
-    q = connection.ops.quote_name
-    sql = ' UNION ALL '.join(
-        f'SELECT {i}, COUNT(*), MAX({q("updated_at")}), MAX({q("id")}) FROM {q(m._meta.db_table)}'
-        for i, m in enumerate((Manufacturer, ManufacturerAlias, Product, ProductAlias, ProductIdentifier,
-                               ProductEdition)))
-    with connection.cursor() as cur:
-        cur.execute(sql)
-        return tuple(tuple(str(x) for x in row) for row in sorted(cur.fetchall()))
+    parts = [(m._base_manager.order_by().annotate(_t=Value(i, output_field=IntegerField())).values('_t')
+              .annotate(_n=Count('pk'), _u=Max('updated_at'), _m=Max('pk')).values_list('_t', '_n', '_u', '_m'))
+             for i, m in enumerate((Manufacturer, ManufacturerAlias, Product, ProductAlias, ProductIdentifier,
+                                    ProductEdition))]
+    rows = parts[0].union(*parts[1:], all=True)
+    return tuple(tuple(str(x) for x in row) for row in sorted(rows, key=lambda r: r[0]))
 
 
 def get_index():

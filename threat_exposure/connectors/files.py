@@ -404,20 +404,29 @@ def _items_for(writer, org_id, facts, now, label):
     119.5 convention (vendor and name; plus the version when one record
     reports the same product twice)."""
     from datetime import datetime
+    from ..inventory import fingerprints as FP
+    legacy_fn = getattr(writer, 'legacy_fingerprint', None)   # SHA-1 keys of rows written before (transition)
     items, seen = [], set()
     for f in facts:
         kind = f['kind']
+        lfp = ''
         if kind in ('software', 'protection'):
-            fp = writer.fingerprint(f.get('vendor', ''), f.get('product', ''))
+            parts = (f.get('vendor', ''), f.get('product', ''))
+            fp = writer.fingerprint(*parts)
+            if legacy_fn is not None:
+                lfp = legacy_fn(*parts)
             if kind == 'protection':
-                fp = f'prot:{fp[:15]}'
+                fp = FP.protection(fp)
+                lfp = FP.legacy_protection(lfp) if lfp else ''
             if (f['record'], kind, fp) in seen:
-                fp = f'{fp[:11]}:{writer.fingerprint(f.get("version", ""))[:8]}'
+                fp = FP.with_version(fp, f.get('version', ''))
+                lfp = FP.legacy_with_version(lfp, f.get('version', '')) if lfp else ''
         elif kind in ('patch_installed', 'patch_missing'):
             fp = f'kb:{f.get("product", "")}'[:64]
         else:
             fp = kind
         seen.add((f['record'], kind, fp))
+        extra = {'legacy_fingerprint': lfp} if lfp else {}
         observed = None
         if f.get('observed_at'):
             try:
@@ -429,7 +438,7 @@ def _items_for(writer, org_id, facts, now, label):
             vendor=f.get('vendor', ''), product=f.get('product', ''), version=f.get('version', ''),
             build=f.get('build', ''), asset_id=f.get('asset_id'), subject_label=f.get('subject', ''),
             source='import', observed_at=observed or now, last_sync_at=now, fresh_until=f['fresh_until'],
-            confidence=60, evidence_reference=f.get('evidence', ''), source_label=label))
+            confidence=60, evidence_reference=f.get('evidence', ''), source_label=label, **extra))
     return items
 
 

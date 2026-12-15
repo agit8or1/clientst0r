@@ -56,9 +56,16 @@ INDEXES = {
 # Every name above is interpolated into SQL as an identifier (FTS5 table,
 # source table, columns, trigger names); only search words are bound as
 # parameters. Refuse anything that is not a plain identifier.
-_IDENTIFIER = re.compile(r'^[a-z_][a-z0-9_]*$')
+_IDENTIFIER = re.compile(r'^[a-z_][a-z0-9_]*\Z')
+
+
+def is_identifier(name) -> bool:
+    """Whether `name` is a plain lower-case SQL identifier (the INDEXES rule)."""
+    return isinstance(name, str) and bool(_IDENTIFIER.match(name))
+
+
 for _fts, _table, _cols in INDEXES.values():
-    if not all(_IDENTIFIER.match(n) for n in (_fts, _table, *_cols)):
+    if not all(is_identifier(n) for n in (_fts, _table, *_cols)):
         raise ImproperlyConfigured(f'search_fulltext: not a plain SQL identifier in {_fts!r}')
 
 _available: dict[str, bool] = {}

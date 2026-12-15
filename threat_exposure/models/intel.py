@@ -357,6 +357,9 @@ class AdvisoryRevision(models.Model):
 class AdvisoryMatch(CustomerScoped):
     advisory = models.ForeignKey(Advisory, on_delete=models.CASCADE, related_name='matches')
     match_key = models.CharField(max_length=80, help_text='The inventory item, e.g. service:4:app or software:9.')
+    legacy_match_key = models.CharField(max_length=80, null=True, blank=True, editable=False,
+                                        help_text='Earlier SHA-1 inventory key (inv:...), kept until the re-keying '
+                                                  'is final (audit 2026-12-15).')
     inventory_kind = models.CharField(max_length=10, choices=INVENTORY_KINDS)
     external_service = models.ForeignKey('threat_exposure.ExternalService', on_delete=models.SET_NULL, null=True,
                                          blank=True, related_name='+')

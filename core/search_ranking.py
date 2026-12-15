@@ -22,7 +22,8 @@ read alphabetically or newest first, as before.
 """
 from __future__ import annotations
 
-from django.db.models import Case, IntegerField, Q, Value, When
+from django.db import NotSupportedError
+from django.db.models import Case, F, FloatField, Func, IntegerField, Q, Value, When
 
 RANK_FIELD = '_match_rank'
 
@@ -71,6 +72,41 @@ TITLE_WEIGHT = 10.0
 NO_SCORE = 1e9
 
 
+class Bm25Relevance(Func):
+    """bm25() of the outer row in the FTS5 index `fts_key`, as a correlated
+    scalar subquery (SQLite only). Built with the expression API rather than
+    RawSQL: the identifiers (FTS5 table, the source table's rowid) come only
+    from core.search_fulltext.INDEXES — an unknown key is refused — and are
+    quoted with the connection's quote_name; the MATCH text is always a bound
+    parameter; the outer row is the compiled primary-key column of the
+    queryset, so table aliases are respected."""
+    output_field = FloatField()
+    template = ('(SELECT bm25(%(fts)s, %(weights)s) FROM %(fts)s '
+                'WHERE %(fts)s MATCH %%s AND %(fts)s.rowid = %(expressions)s)')
+
+    def __init__(self, fts_key, match, ncols):
+        from core import search_fulltext as sf
+        if fts_key not in sf.INDEXES:
+            raise ValueError('unknown full-text index')
+        if not isinstance(match, str) or not match:
+            raise ValueError('empty MATCH expression')
+        super().__init__(F('pk'))
+        self.fts_key, self.match = fts_key, match
+        self.weights = tuple(float(w) for w in ([TITLE_WEIGHT] + [1.0] * (int(ncols) - 1)))
+
+    def as_sql(self, compiler, connection, **extra_context):
+        from core import search_fulltext as sf
+        if connection.vendor != 'sqlite':
+            raise NotSupportedError('bm25() relevance needs SQLite FTS5')
+        fts = sf.INDEXES[self.fts_key][0]
+        if not sf.is_identifier(fts):
+            raise ValueError('not a plain SQL identifier')
+        extra_context['fts'] = connection.ops.quote_name(fts)
+        extra_context['weights'] = ', '.join(repr(w) for w in self.weights)
+        sql, params = super().as_sql(compiler, connection, **extra_context)
+        return sql, (self.match, *params)
+
+
 def relevance_expression(qs, fts_key, query, field):
     """Lower is better. Inside one tier, how relevant the record is to the
     words of the query (113.30), so body-only matches are no longer simply
@@ -84,8 +120,6 @@ def relevance_expression(qs, fts_key, query, field):
     * Elsewhere (MariaDB, PostgreSQL, SQLite without FTS5): how many of the
       query's words (or an alias of each) the title holds, most first.
     """
-    from django.db.models import FloatField
-    from django.db.models.expressions import RawSQL
     from django.db.models.functions import Coalesce
 
     from core import search_fulltext as sf
@@ -97,13 +131,10 @@ def relevance_expression(qs, fts_key, query, field):
         expr = sf.match_expression(query)
         if not expr:
             return None
-        fts, table, cols = sf.INDEXES[fts_key]
+        _fts, table, cols = sf.INDEXES[fts_key]
         if qs.model._meta.db_table != table:
             return None
-        weights = ', '.join([str(TITLE_WEIGHT)] + ['1.0'] * (len(cols) - 1))
-        raw = RawSQL(f'SELECT bm25({fts}, {weights}) FROM {fts} WHERE {fts} MATCH %s AND {fts}.rowid = "{table}"."id"',
-                     [expr], output_field=FloatField())
-        return Coalesce(raw, Value(NO_SCORE), output_field=FloatField())
+        return Coalesce(Bm25Relevance(fts_key, expr, len(cols)), Value(NO_SCORE), output_field=FloatField())
     hits = None
     for alts in variants[:8]:
         cond = Q()

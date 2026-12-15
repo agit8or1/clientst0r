@@ -8,7 +8,10 @@ one customer and makes the stored current rows say the same, in batches:
   sets `product` (`match_basis='exact'`); a fuzzy suggestion or an ambiguous
   name leaves the product empty, lowers the confidence and goes to the review
   queue (`review.record_unmatched`). Fuzzy matches never confirm (audit B7).
-* rows are keyed by (customer, writer, source record, kind, fingerprint). A new
+* rows are keyed by (customer, writer, source record, kind, fingerprint) —
+  SHA-256 fingerprints (inventory.fingerprints); a current row still keyed by
+  the fact's earlier SHA-1 fingerprint (`Item.legacy_fingerprint`) is re-keyed
+  in place, or merged when both exist, never duplicated. A new
   key appends a row. Changed values append a row and supersede the old one
   (`is_current=False`, `superseded_by`); history is never deleted. Unchanged
   values only refresh the freshness and link fields in place.
@@ -26,7 +29,6 @@ whatever the number of facts (`test_ti_inventory.WriterTests`).
 """
 from __future__ import annotations
 
-import hashlib
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -63,10 +65,16 @@ def clean(text, limit):
 
 
 def fingerprint(*parts):
-    """A stable short key of a fact inside its source record."""
-    from ..catalog import normalize as N
-    raw = '|'.join(N.norm(str(p or '')) for p in parts)
-    return hashlib.sha1(raw.encode('utf-8')).hexdigest()[:20]
+    """A stable short key of a fact inside its source record (SHA-256; see
+    inventory.fingerprints for the formats and the transition)."""
+    from . import fingerprints
+    return fingerprints.fingerprint(*parts)
+
+
+def legacy_fingerprint(*parts):
+    """The SHA-1 key the same parts were written under before; lookup only."""
+    from . import fingerprints
+    return fingerprints.legacy_fingerprint(*parts)
 
 
 @dataclass
@@ -97,6 +105,7 @@ class Item:
     source_content_type_id: int | None = None
     source_object_id: int | None = None
     source_label: str = ''
+    legacy_fingerprint: str = ''   # the SHA-1 key of the same fact, while rows may still carry it
 
 
 def _values(item, match, identity_map, now):
@@ -145,11 +154,15 @@ def apply(org_id, adapter_key, items, *, now=None, hold_connections=(), index=No
                'held': 0, 'unmatched': 0}
     idx = index or resolver.get_index()
     by_key = {}
+    legacy_of = {}
     for it in items:
         if it.organization_id != org_id:   # never mix customers
             raise ValueError('an inventory item of another customer was passed to the writer')
         key = (clean(it.source_record_id, 200), it.kind, clean(it.fingerprint, 64))
         by_key[key] = it                    # the same fact twice: the last wins
+        lfp = clean(it.legacy_fingerprint, 64)
+        if lfp and lfp != key[2]:
+            legacy_of[key] = (key[0], key[1], lfp)
     matches = resolver.resolve_many([(it.vendor, it.product, it.version) for it in by_key.values()], index=idx)
     wanted = {key: _values(it, m, identity_map, now) for (key, it), m in zip(by_key.items(), matches)}
     match_for = dict(zip(by_key, matches))
@@ -159,6 +172,20 @@ def apply(org_id, adapter_key, items, *, now=None, hold_connections=(), index=No
     for row in (IO.objects.filter(organization_id=org_id, adapter_key=adapter_key, is_current=True)
                 .exclude(source_record_id='').values(*fields).iterator(chunk_size=2000)):
         existing[(row['source_record_id'], row['kind'], row['fingerprint'])] = row
+
+    # SHA-1 -> SHA-256 transition: a fact found only under its legacy key keeps its row (re-keyed in place);
+    # when both keys have a current row, the legacy one is merged into the other.
+    rekey, merge = [], []
+    for key, lkey in legacy_of.items():
+        if lkey not in existing or lkey in wanted:
+            continue
+        if key in existing:
+            merge.append((existing.pop(lkey)['pk'], existing[key]['pk']))
+        else:
+            row = existing.pop(lkey)
+            existing[key] = row
+            rekey.append(IO(pk=row['pk'], fingerprint=key[2], legacy_fingerprint=lkey[2]))
+            row['fingerprint'] = key[2]
 
     create, refresh, supersede_old, retire = [], [], [], []
     for key, vals in wanted.items():
@@ -186,6 +213,12 @@ def apply(org_id, adapter_key, items, *, now=None, hold_connections=(), index=No
             retire.append(row['pk'])
 
     with transaction.atomic():
+        if rekey or merge:
+            from . import fingerprints
+            for pk, keep in merge:
+                fingerprints.merge_observation(pk, keep, now)
+            if rekey:
+                IO.objects.bulk_update(rekey, ['fingerprint', 'legacy_fingerprint'], batch_size=CHUNK)
         old_pks = [pk for pk, _o in supersede_old] + retire
         for i in range(0, len(old_pks), CHUNK):
             IO.objects.filter(pk__in=old_pks[i:i + CHUNK]).update(is_current=False, updated_at=now)
@@ -208,6 +241,8 @@ def apply(org_id, adapter_key, items, *, now=None, hold_connections=(), index=No
     summary['superseded'] = len(supersede_old)
     summary['refreshed'] = len(refresh)
     summary['retired'] = len(retire)
+    summary['rekeyed'] = len(rekey)
+    summary['merged'] = len(merge)
 
     unmatched = [{'vendor': o.vendor_reported, 'product': o.product_reported, 'kind': o.kind,
                   'source': adapter_key, 'organization_id': org_id,

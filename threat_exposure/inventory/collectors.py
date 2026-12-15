@@ -42,7 +42,8 @@ from datetime import timedelta
 from django.db.models import Count, F, Max, OuterRef, Q, Subquery
 from django.urls import NoReverseMatch, reverse
 
-from .writer import Item, fingerprint
+from . import fingerprints as FP
+from .writer import Item, fingerprint, legacy_fingerprint
 
 FAILED_STATUSES = ('failed', 'error', 'auth_failed', 'unauthorized')
 
@@ -252,11 +253,12 @@ def _software_items(base, rows):
     for vendor, name, version, observed in rows:
         if not name:
             continue
-        fp = fingerprint(vendor, name)
+        fp, lfp = fingerprint(vendor, name), legacy_fingerprint(vendor, name)
         if fp in seen:
-            fp = f'{fp[:11]}:{fingerprint(version)[:8]}'
+            fp, lfp = FP.with_version(fp, version), FP.legacy_with_version(lfp, version)
         seen.add(fp)
-        out.append(Item(kind='software', fingerprint=fp, vendor=vendor or '', product=name, version=version or '',
+        out.append(Item(kind='software', fingerprint=fp, legacy_fingerprint=lfp, vendor=vendor or '', product=name,
+                        version=version or '',
                         **dict(base, observed_at=observed or base['observed_at'])))
     return out
 
@@ -623,7 +625,6 @@ class EndpointProtectionWriter(Writer):
     def collect(self, org, ctx):
         from ..models import EndpointProtectionState
         out = Collected()
-        now = ctx['now']
         ct = ctx['ct']('threat_exposure', 'EndpointProtectionState')
         rows = list(EndpointProtectionState.objects.filter(organization=org).order_by('pk').values(
             'pk', 'asset_id', 'asset__organization_id', 'rmm_device_id', 'endpoint_key', 'endpoint_name', 'product',
@@ -641,7 +642,8 @@ class EndpointProtectionWriter(Writer):
                      ('rmm', f'rmm-device:{r["rmm_device_id"]}') if r['rmm_device_id'] else None)
             out.items.append(Item(
                 organization_id=org.pk, source_record_id=f'protection:{r["endpoint_key"]}', kind='protection',
-                fingerprint=fingerprint(r['product'], r['product_kind']), product=r['product'],
+                fingerprint=fingerprint(r['product'], r['product_kind']),
+                legacy_fingerprint=legacy_fingerprint(r['product'], r['product_kind']), product=r['product'],
                 asset_id=asset_id, identity_key=ident,
                 rmm_device_id=str(r['rmm_device_id'] or ''), subject_label=r['endpoint_name'] or r['endpoint_key'],
                 source='integration' if synced else 'clientst0r_record', observed_at=observed,
@@ -729,7 +731,9 @@ class BackupSystemsWriter(Writer):
             vendor, product = BACKUP_PRODUCTS.get(c.provider, ('', c.get_provider_display()))
             out.items.append(Item(
                 organization_id=org.pk, source_record_id=f'backup-system:{s_.pk}', kind='protection',
-                fingerprint=fingerprint('backup', c.provider), vendor=vendor, product=product, edition='Backup',
+                fingerprint=fingerprint('backup', c.provider),
+                legacy_fingerprint=legacy_fingerprint('backup', c.provider),
+                vendor=vendor, product=product, edition='Backup',
                 asset_id=s_.asset_id, identity_key=('asset', f'asset:{s_.asset_id}'), subject_label=s_.asset.name,
                 source='integration', observed_at=last, last_sync_at=last,
                 fresh_until=(last + timedelta(days=self.fresh_days)) if last else None, confidence=80,
