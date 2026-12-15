@@ -40,8 +40,8 @@
         {% if a.frequency %}<dt class="col-sm-4">Billed</dt><dd class="col-sm-8">{{ a.frequency }}{% if a.amount %}, {{ a.amount }} per period{% endif %}{% if a.next_billing_date %}; next invoice {{ a.next_billing_date|date:"Y-m-d" }}{% endif %}</dd>{% endif %}
         {% if a.payment_terms_days is not None %}<dt class="col-sm-4">Payment terms</dt><dd class="col-sm-8">Due {{ a.payment_terms_days }} days after the invoice date</dd>{% endif %}
         {% if a.included_hours %}<dt class="col-sm-4">Support hours</dt><dd class="col-sm-8">{{ a.included_hours }} included{% if a.hours_remaining is not None %}, {{ a.hours_remaining }} remaining{% endif %}</dd>{% endif %}
-        {% if a.inclusions %}<dt class="col-sm-4">Included</dt><dd class="col-sm-8" style="white-space:pre-line">{{ a.inclusions }}</dd>{% endif %}
-        {% if a.exclusions %}<dt class="col-sm-4">Not included</dt><dd class="col-sm-8" style="white-space:pre-line">{{ a.exclusions }}</dd>{% endif %}
+        {% if a.inclusions %}<dt class="col-sm-4">Included</dt><dd class="col-sm-8 u-ws-pre-line">{{ a.inclusions }}</dd>{% endif %}
+        {% if a.exclusions %}<dt class="col-sm-4">Not included</dt><dd class="col-sm-8 u-ws-pre-line">{{ a.exclusions }}</dd>{% endif %}
       </dl>
       {% if a.services %}
       <div class="table-responsive"><table class="table table-sm mb-0 mt-1">

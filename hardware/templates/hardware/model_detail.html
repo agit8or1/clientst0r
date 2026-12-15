@@ -20,7 +20,7 @@
 {% for f in faces %}<div class="mt-3"><div class="d-flex justify-content-between"><div class="small text-uppercase text-muted fw-semibold">{{ f }}</div>{% accuracy_badge face_accuracy|get_item:f %}</div><div class="hw-art-wrap mt-1">{{ art|get_item:f|safe }}</div></div>{% endfor %}
 {% if unplaced %}<div class="alert alert-light border small mt-2">Not drawn ({{ unplaced|length }}): {% for c in unplaced %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %} — e.g. backplane interfaces, or components without a placed position.</div>{% endif %}
 <div class="row g-3 mt-1">
-  <div class="col-lg-7"><div class="card"><div class="card-header">Components</div><div class="card-body p-0" style="max-height:520px;overflow:auto">
+  <div class="col-lg-7"><div class="card"><div class="card-header">Components</div><div class="card-body p-0 u-maxh-520px overflow-auto">
     <table class="table table-sm mb-0 small"><thead><tr><th>Class</th><th>Name</th><th>Label</th><th>Type</th><th>Connector</th><th>PoE</th><th>Other</th></tr></thead><tbody>
     {% for cls, comps in by_class.items %}{% for c in comps %}<tr><td class="text-muted">{{ cls }}</td><td>{{ c.name }}</td><td>{{ c.label }}</td><td class="hw-mono">{{ c.type }}</td><td>{{ c.get_connector_display }}</td><td>{{ c.poe_mode }}{% if c.poe_type %} {{ c.poe_type }}{% endif %}</td>
       <td>{% if c.mgmt_only %}mgmt {% endif %}{% if c.positions > 1 %}{{ c.positions }} pos {% endif %}{% if c.combo_group %}combo {{ c.combo_group }} {% endif %}{% if c.bay_position %}pos {{ c.bay_position }} {% endif %}{% if c.origin == 'local' %}<span class="badge bg-primary">local</span>{% endif %}</td></tr>{% endfor %}{% empty %}<tr><td colspan="7" class="text-muted">No components defined.</td></tr>{% endfor %}
@@ -31,17 +31,17 @@
     <div class="card"><div class="card-header">Source &amp; provenance</div><div class="card-body small">
       <div><strong>Specification:</strong> {{ hm.get_spec_provenance_display }}</div>
       {% if hm.spec_source_url %}<div><a href="{{ hm.spec_source_url }}" target="_blank" rel="noopener noreferrer">Specification source</a></div>{% endif %}
-      {% if hm.spec_notes %}<div class="mt-1" style="white-space:pre-line">{{ hm.spec_notes }}</div>{% endif %}
+      {% if hm.spec_notes %}<div class="mt-1 u-ws-pre-line">{{ hm.spec_notes }}</div>{% endif %}
       {% if hm.upstream_path %}<hr><div><strong>Upstream:</strong> <a href="{{ hm.upstream_url }}" target="_blank" rel="noopener noreferrer" class="hw-mono">{{ hm.upstream_path }}</a></div>
         <div>Revision <code>{{ hm.upstream_revision|slice:":12" }}</code> · imported {{ hm.imported_at|date:"Y-m-d" }} · {{ hm.source.license_name }}</div>
         {% if hm.unsupported_fields %}<div class="mt-1">Fields kept but not modelled: {% for f in hm.unsupported_fields %}<code>{{ f }}</code> {% endfor %}</div>{% endif %}{% endif %}
       <hr><div><strong>Layout:</strong> v{{ layout.version }} · {{ layout.get_accuracy_display }}{% if layout.auto_generated %} · generated automatically{% endif %}</div>
       {% if layout.source_url %}<div><a href="{{ layout.source_url }}" target="_blank" rel="noopener noreferrer">Layout source</a></div>{% endif %}
-      {% if layout.source_notes %}<div class="mt-1" style="white-space:pre-line">{{ layout.source_notes }}</div>{% endif %}
+      {% if layout.source_notes %}<div class="mt-1 u-ws-pre-line">{{ layout.source_notes }}</div>{% endif %}
       <hr><div>Installed at clients: {{ device_count }} device{{ device_count|pluralize }}</div>
       {% if revisions %}<div class="mt-1">Snapshots: {% for r in revisions %}r{{ r.number }} ({{ r.reason }}){% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
     </div></div>
-    {% if upstream_json %}<details class="card mt-3"><summary class="card-header">Upstream definition as imported</summary><pre class="small p-2 mb-0" style="max-height:360px;overflow:auto">{{ upstream_json }}</pre></details>{% endif %}
+    {% if upstream_json %}<details class="card mt-3"><summary class="card-header">Upstream definition as imported</summary><pre class="small p-2 mb-0 u-maxh-360px overflow-auto">{{ upstream_json }}</pre></details>{% endif %}
   </div>
 </div>
 </div>{% endblock %}

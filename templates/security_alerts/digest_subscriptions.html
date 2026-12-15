@@ -14,7 +14,7 @@
 
 <form method="get" class="mb-3 d-flex gap-2 align-items-center">
     <label for="digest-org" class="small">Customer</label>
-    <select id="digest-org" name="org" class="form-select form-select-sm" style="max-width: 320px;" data-autosubmit>
+    <select id="digest-org" name="org" class="form-select form-select-sm u-maxw-320px" data-autosubmit>
         <option value="">Choose a customer…</option>
         {% for o in orgs %}<option value="{{ o.pk }}" {% if org and o.pk == org.pk %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
     </select>
@@ -50,8 +50,8 @@
             {% if can_manage %}
             <form method="post" class="card-body border-top d-flex gap-2 flex-wrap small">{% csrf_token %}
                 <input type="hidden" name="org" value="{{ org.pk }}"><input type="hidden" name="action" value="add">
-                <input type="email" name="email" class="form-control form-control-sm" style="max-width: 240px;" placeholder="name@customer.example" aria-label="E-mail">
-                {% if contacts %}<select name="contact" class="form-select form-select-sm" style="max-width: 220px;" aria-label="Or a contact">
+                <input type="email" name="email" class="form-control form-control-sm u-maxw-240px" placeholder="name@customer.example" aria-label="E-mail">
+                {% if contacts %}<select name="contact" class="form-select form-select-sm u-maxw-220px" aria-label="Or a contact">
                     <option value="">…or a contact</option>
                     {% for c in contacts %}<option value="{{ c.pk }}">{{ c.full_name }} ({{ c.email }})</option>{% endfor %}
                 </select>{% endif %}
@@ -66,7 +66,7 @@
             <div class="card-body small">
                 {% if preview %}
                 <div class="fw-semibold mb-1">{{ preview.0 }}</div>
-                <pre class="mb-0" style="white-space: pre-wrap;">{{ preview.1 }}</pre>
+                <pre class="mb-0 u-ws-pre-wrap">{{ preview.1 }}</pre>
                 {% else %}
                 <p class="text-muted mb-0">Nothing unresolved, so no digest would be sent this week.</p>
                 {% endif %}

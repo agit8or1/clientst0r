@@ -237,7 +237,7 @@
         {% if alerts.state != 'not_configured' %}
         <div class="so-sub">Alert volume, last {{ response.trend_days }} days</div>
         <div class="so-trend" role="img" aria-label="Security alerts per day: {% for d in response.trend.series %}{{ d.date|date:'M j' }} {{ d.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">
-            {% for d in response.trend.series %}<span class="so-trend__bar{% if not d.count %} is-zero{% endif %}" style="height: {% if d.count %}{{ d.pct }}%{% else %}1px{% endif %}" title="{{ d.date|date:'D M j' }}: {{ d.count }}"></span>{% endfor %}
+            {% for d in response.trend.series %}<span class="so-trend__bar{% if not d.count %} is-zero{% endif %}" data-ui-height="{% if d.count %}{{ d.pct }}%{% else %}1px{% endif %}" title="{{ d.date|date:'D M j' }}: {{ d.count }}"></span>{% endfor %}
         </div>
         <div class="so-trend__axis"><span>{{ response.trend.series.0.date|date:"M j" }}</span><span>peak {{ response.trend.peak }}/day</span><span>Today</span></div>
         <p class="so-note">Past 7 days: {{ response.trend.week_a }} · prior 7 days: {{ response.trend.week_b }}{% if response.trend.wow_pct is not None %} ({% if response.trend.wow_pct > 0 %}+{% endif %}{{ response.trend.wow_pct }}%){% endif %}</p>

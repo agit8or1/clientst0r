@@ -16,7 +16,7 @@
         <a href="{% url 'vehicles:receipt_create' vehicle.pk %}"
            class="card text-decoration-none h-100 border-0 shadow-sm vehicle-pick-card">
             <div class="card-body d-flex align-items-center gap-3 py-3">
-                <div class="text-primary" style="font-size:2rem; min-width:2.5rem; text-align:center;">
+                <div class="text-primary u-fs-2rem u-minw-2_5rem text-center">
                     {% if vehicle.vehicle_type == 'van' or vehicle.vehicle_type == 'cargo_van' %}
                     <i class="fas fa-shuttle-van"></i>
                     {% elif vehicle.vehicle_type == 'truck' or vehicle.vehicle_type == 'pickup' %}

@@ -5,7 +5,7 @@
 {% block content %}
 <h1 class="h3 mb-0"><i class="fas {{ section.icon }}" aria-hidden="true"></i> {{ section.title }}</h1>
 <p class="text-muted"><a href="{{ cancel_url }}">{{ organization.name }}</a>{% if section.description %} · {{ section.description }}{% endif %}</p>
-<form method="post" class="card" style="max-width: 44rem;" data-c360-custom-form>
+<form method="post" class="card u-maxw-44rem" data-c360-custom-form>
     {% csrf_token %}
     <div class="card-body">
         {% if hidden_credentials %}<p class="small text-muted">A linked vault entry you may not see is kept as it is.</p>{% endif %}

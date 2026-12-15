@@ -9,7 +9,7 @@
     <li>
         <a href="{{ w.more_url }}" class="dash-bar-row">
             <span class="dash-bar-label">{{ r.label }}</span>
-            <span class="dash-bar-track" aria-hidden="true"><span class="dash-bar-fill dash-fill-{{ r.tone }}" style="width: {{ r.pct }}%"></span></span>
+            <span class="dash-bar-track" aria-hidden="true"><span class="dash-bar-fill dash-fill-{{ r.tone }}" data-ui-width="{{ r.pct }}%"></span></span>
             <strong class="dash-bar-value">{{ r.count }}</strong>
         </a>
     </li>

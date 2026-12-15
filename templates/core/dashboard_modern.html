@@ -52,7 +52,7 @@
     {% for b in banners %}{% include b.widget.template with w=b.ctx widget=b.widget %}{% endfor %}
 
     {% if kpis %}
-    <section class="dash-kpis" aria-label="Key figures" style="--dash-kpi-count: {{ kpis|length }}">
+    <section class="dash-kpis" aria-label="Key figures" data-ui-vars="--dash-kpi-count: {{ kpis|length }}">
         {% for k in kpis %}{% if k.widget.lazy %}<span class="dash-kpi dash-tone-secondary is-loading" data-kpi="{{ k.key }}" data-dash-lazy aria-busy="true">
             <span class="dash-kpi-link">
                 <span class="dash-kpi-icon" aria-hidden="true"><i class="fas {{ k.widget.icon }}"></i></span>
@@ -68,7 +68,7 @@
         {% if lead %}
         {% for p in lead %}{% include "core/dashboard/_panel.html" with p=p is_lead=True %}{% endfor %}
         {% if bottom %}
-        <div class="dash-bottom{% if bottom_cols %} has-cols{% endif %}" data-count="{{ bottom|length }}"{% if bottom_cols %} style="--dash-bottom-cols: {{ bottom_cols }}"{% endif %}>
+        <div class="dash-bottom{% if bottom_cols %} has-cols{% endif %}" data-count="{{ bottom|length }}"{% if bottom_cols %} data-ui-vars="--dash-bottom-cols: {{ bottom_cols }}"{% endif %}>
             {% for p in bottom %}{% include "core/dashboard/_panel.html" with p=p is_lead=False %}{% endfor %}
         </div>
         {% endif %}

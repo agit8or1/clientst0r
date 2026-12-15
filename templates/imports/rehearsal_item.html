@@ -66,7 +66,7 @@
         <div class="col-xl-5">
             <div class="card mb-3">
                 <div class="card-header"><h5 class="mb-0">Source record (secrets removed)</h5></div>
-                <div class="card-body"><pre class="small mb-0" style="max-height: 600px; overflow: auto;">{{ source_json }}</pre></div>
+                <div class="card-body"><pre class="small mb-0 u-maxh-600px overflow-auto">{{ source_json }}</pre></div>
             </div>
             {% if item.outcome != 'pending' %}
             <div class="card mb-3"><div class="card-body small">Outcome: <strong>{{ item.outcome }}</strong>{% if item.result_target_id %} &rarr; #{{ item.result_target_id }}{% endif %}{% if item.outcome_message %}<br>{{ item.outcome_message }}{% endif %}</div></div>

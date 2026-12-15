@@ -10,7 +10,7 @@
     credentials and one audit trail over them.
 </div>
 
-<form method="post" class="card" style="max-width: 760px;">
+<form method="post" class="card u-maxw-760px">
     {% csrf_token %}
     <div class="card-body">
         <div class="form-check form-switch mb-3">
@@ -107,7 +107,7 @@
 </form>
 
 {% if target %}
-<div class="card mt-4" style="max-width: 760px;" id="host-key">
+<div class="card mt-4 u-maxw-760px" id="host-key">
     <div class="card-header"><strong><i class="fas fa-fingerprint"></i> Trusted SSH host key</strong></div>
     <div class="card-body">
         <p class="small text-muted">The device must prove it holds this key before the vault password is sent.

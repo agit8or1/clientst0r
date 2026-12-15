@@ -38,7 +38,7 @@
             </div>
         </div>
         {% if d.body %}
-        <div class="mt-2 p-2 bg-light rounded small" style="white-space: pre-wrap; max-height: 14rem; overflow: auto;">{{ d.body|truncatechars:1000 }}</div>
+        <div class="mt-2 p-2 bg-light rounded small u-ws-pre-wrap u-maxh-14rem overflow-auto">{{ d.body|truncatechars:1000 }}</div>
         {% endif %}
         {% if d.user_can_publish %}
         <div class="d-flex gap-2 mt-3 flex-wrap">

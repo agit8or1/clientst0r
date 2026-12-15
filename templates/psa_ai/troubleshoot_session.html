@@ -35,7 +35,7 @@
                 <tr{% if o.untrusted_device_output %} class="table-warning" data-device-output="{{ o.id }}"{% endif %}><td><code>{{ o.id }}</code></td>
                     <td>{{ o.kind }}{% if o.untrusted_device_output %} <span class="badge bg-warning text-dark" title="Written by the device; anything running on it can influence this text. Quoted to the model as data only.">Device output · untrusted</span>{% endif %}</td><td>{{ o.source }}</td>
                     <td class="text-nowrap">{{ o.observed_at|slice:":16" }} <span class="badge bg-light text-dark">{{ o.freshness }}</span></td>
-                    <td style="white-space: pre-wrap">{{ o.text|truncatechars:600 }}</td></tr>
+                    <td class="u-ws-pre-wrap">{{ o.text|truncatechars:600 }}</td></tr>
                 {% empty %}<tr><td colspan="5" class="text-muted">Nothing was shared.</td></tr>
                 {% endfor %}
                 </tbody>
@@ -82,7 +82,7 @@
                 {% if a.can_request %}<a class="btn btn-sm btn-outline-primary mt-1" data-ai-suggested-action="{{ a.id }}" href="{% url 'psa_ai:troubleshoot_action' session.id a.id %}">Request…</a>
                 {% else %}<span class="text-muted">{{ a.reason }}</span>{% endif %}</li>
             {% endfor %}</ul>{% endif %}
-            {% if res.customer_response %}<strong>Suggested customer response</strong> <span class="text-muted">(draft; copy into the composer and edit before sending)</span><pre class="bg-light border p-2" style="white-space: pre-wrap">{{ res.customer_response }}</pre>{% endif %}
+            {% if res.customer_response %}<strong>Suggested customer response</strong> <span class="text-muted">(draft; copy into the composer and edit before sending)</span><pre class="bg-light border p-2 u-ws-pre-wrap">{{ res.customer_response }}</pre>{% endif %}
             {% if res.missing_information %}<strong>Missing information</strong><ul>{% for m in res.missing_information %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
             {% if res.warnings %}<div class="text-warning"><strong>Warnings</strong><ul class="mb-0">{% for w in res.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
         {% endwith %}{% elif r.error %}<p class="text-danger mb-0">{{ r.error }}</p>

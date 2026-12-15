@@ -78,7 +78,7 @@
       <div><strong>{{ items|length }}</strong> label{{ items|length|pluralize }} — preview (first page)</div>
       <a class="btn btn-primary" target="_blank" href="{% url 'hardware:labels_pdf' %}?{{ request.GET.urlencode }}{% if not request.GET.template %}&template={{ tpl.pk }}{% endif %}"><i class="fas fa-file-pdf"></i> PDF at actual size</a>
     </div>
-    <div class="border rounded p-2 bg-body-tertiary" style="overflow:auto">{{ preview|safe }}</div>
+    <div class="border rounded p-2 bg-body-tertiary overflow-auto">{{ preview|safe }}</div>
     <p class="small text-muted mt-2">The preview is approximate on screen. The PDF is drawn in millimetres; print it at 100 % with page scaling off. QR codes open the record's page for signed-in users with access to {{ org.name }} only, and contain no credentials.</p>
     <details class="small"><summary>Label text</summary><ol>{% for it in items %}<li>{{ it.lines|join:" — " }}{% if it.cells %}: {{ it.cells|join:" | " }}{% endif %}</li>{% endfor %}</ol></details>
     {% else %}

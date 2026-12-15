@@ -37,7 +37,7 @@
             {% elif template.png_export %}
             <img src="{{ template.png_export.url }}" class="card-img-top" alt="{{ template.title }}" style="height: 200px; object-fit: contain; background: #f8f9fa;">
             {% else %}
-            <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px;">
+            <div class="card-img-top d-flex align-items-center justify-content-center bg-light u-h-200px">
                 <div class="text-center">
                     <i class="fas fa-th-large fa-4x text-muted mb-2"></i>
                     <div class="small text-muted">{{ template.get_diagram_type_display }}</div>

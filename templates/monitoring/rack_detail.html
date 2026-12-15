@@ -143,9 +143,9 @@
                 {% if rack.power_capacity_watts %}
                 <tr><td class="border-0 px-0"><small>Power</small></td><td class="border-0 px-0 text-end"><small>{{ rack.power_allocated_watts }}/{{ rack.power_capacity_watts }}W</small></td></tr>
                 <tr><td colspan="2" class="border-0 px-0">
-                    <div class="progress" style="height: 6px;">
+                    <div class="progress u-h-6px">
                         <div class="progress-bar {% if rack.power_utilization_percent > 80 %}bg-danger{% elif rack.power_utilization_percent > 60 %}bg-warning{% else %}bg-success{% endif %}"
-                             style="width: {{ rack.power_utilization_percent }}%"></div>
+                             data-ui-width="{{ rack.power_utilization_percent }}%"></div>
                     </div>
                 </td></tr>
                 {% endif %}
@@ -271,7 +271,7 @@
                                     {% for device in devices %}
                                     <tr>
                                         <td>
-                                            <span class="badge" style="background-color: {{ device.color }};">▊</span>
+                                            <span class="badge" data-ui-bg="{{ device.color }}">▊</span>
                                             {% if device.asset %}{% asset_type_icon device.asset.asset_type "me-1" %}{% else %}<i class="fas fa-box text-muted me-1"></i>{% endif %}{{ device.name }}
                                             {% if device.asset %}
                                             <br><small class="text-muted"><i class="fas fa-link"></i> <a href="{% url 'assets:asset_detail' device.asset.pk %}">{{ device.asset.name }}</a></small>

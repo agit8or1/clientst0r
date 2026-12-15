@@ -39,7 +39,7 @@
       <div class="card-body small">
         {% if d.total %}
         <div class="te-dist mb-2" role="img" aria-label="Customers by risk band: {% for b in d.distribution %}{% if b.count %}{{ b.label }} {{ b.count }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}">
-          {% for b in d.distribution %}{% if b.count %}<span class="te-seg-{{ b.band }}" style="width: {{ b.pct }}%" title="{{ b.label }}: {{ b.count }}"></span>{% endif %}{% endfor %}
+          {% for b in d.distribution %}{% if b.count %}<span class="te-seg-{{ b.band }}" data-ui-width="{{ b.pct }}%" title="{{ b.label }}: {{ b.count }}"></span>{% endif %}{% endfor %}
         </div>
         <table class="table table-sm mb-0">
           <caption class="visually-hidden">Customers by risk band, highest risk first</caption>

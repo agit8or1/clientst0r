@@ -97,7 +97,7 @@
                 {% if can_move_kb %}
                 <div class="d-flex flex-wrap align-items-center gap-2 small">
                     <label for="kb-move-target" class="mb-0"><i class="fas fa-arrows-alt me-1"></i>Move selected to:</label>
-                    <select name="target_category_id" id="kb-move-target" class="form-select form-select-sm" style="max-width: 320px;">
+                    <select name="target_category_id" id="kb-move-target" class="form-select form-select-sm u-maxw-320px">
                         <option value="">— Uncategorized —</option>
                         {% for c, depth in flat_categories %}
                         <option value="{{ c.id }}">{% for i in ""|ljust:depth %}&nbsp;&nbsp;{% endfor %}{{ c.name }}</option>
@@ -155,7 +155,7 @@
                     <div class="collapse" id="kb-move-org-panel">
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                             <label for="kb-move-org" class="mb-0">Move out of the global KB to:</label>
-                            <select name="move_org" id="kb-move-org" class="form-select form-select-sm" style="max-width: 320px;">
+                            <select name="move_org" id="kb-move-org" class="form-select form-select-sm u-maxw-320px">
                                 <option value="">— choose a customer —</option>
                                 {% for o in share_orgs %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}
                             </select>
@@ -173,13 +173,13 @@
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
-                            {% if can_bulk_kb %}<th style="width: 32px;"><input type="checkbox" id="kb-select-all" form="kb-move-form" aria-label="Select all"></th>{% endif %}
+                            {% if can_bulk_kb %}<th class="u-w-32px"><input type="checkbox" id="kb-select-all" form="kb-move-form" aria-label="Select all"></th>{% endif %}
                             <th>Title</th>
                             <th>Audience</th>
                             <th>Category</th>
                             <th>Updated</th>
                             <th>Author</th>
-                            {% if can_edit_kb or can_move_kb %}<th style="width: 180px;">Actions</th>{% endif %}
+                            {% if can_edit_kb or can_move_kb %}<th class="u-w-180px">Actions</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody>

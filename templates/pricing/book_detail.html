@@ -14,7 +14,7 @@
 {% endpage_header %}
 <p class="small text-muted">{{ book.organization.name|default:"Applies to every customer" }} · {{ book.currency }} · {% if book.is_active %}active{% else %}inactive{% endif %}{% if book.description %} · {{ book.description }}{% endif %}</p>
 <form method="get" class="mb-2" role="search">
-  <div class="input-group input-group-sm" style="max-width:24rem">
+  <div class="input-group input-group-sm u-maxw-24rem">
     <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search SKU, name or category" aria-label="Search items">
     <button class="btn btn-outline-secondary" type="submit">Search</button>
   </div>

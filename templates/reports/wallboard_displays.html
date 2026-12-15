@@ -120,7 +120,7 @@
                     <td>
                         <form method="post" action="{% url 'reports:wallboard_display_rename' wallboard.pk r.d.pk %}" class="d-flex gap-1">
                             {% csrf_token %}
-                            <input class="form-control form-control-sm" name="name" value="{{ r.d.name }}" maxlength="120" aria-label="Display name" style="min-width:9rem">
+                            <input class="form-control form-control-sm u-minw-9rem" name="name" value="{{ r.d.name }}" maxlength="120" aria-label="Display name">
                             <button class="btn btn-sm btn-outline-secondary" type="submit" title="Rename"><i class="fas fa-pen"></i><span class="visually-hidden">Rename</span></button>
                         </form>
                     </td>

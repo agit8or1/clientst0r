@@ -123,7 +123,7 @@
                         <i class="fas fa-history"></i> View Scan History
                     </a>
                 </div>
-                <div id="scanProgress" class="alert" style="display: none;"></div>
+                <div id="scanProgress" class="alert js-hidden"></div>
                 {% endif %}
 
                 <!-- Snyk CLI Version and Update -->
@@ -157,12 +157,12 @@
                                 <button type="button" class="btn btn-success btn-sm" id="upgradeSnykBtn" data-version="{{ settings.snyk_cli_latest_version }}"{% if not snyk_cli_update_available %} style="display: none;"{% endif %}>
                                     <i class="fas fa-arrow-up"></i> Upgrade Snyk CLI
                                 </button>
-                                <button type="button" class="btn btn-primary btn-sm" id="installNodejsBtn" style="display: none;">
+                                <button type="button" class="btn btn-primary btn-sm js-hidden" id="installNodejsBtn">
                                     <i class="fas fa-download"></i> Install All Dependencies
                                 </button>
                             </div>
                         </div>
-                        <div id="snykVersionStatus" class="mt-2" style="display: none;"></div>
+                        <div id="snykVersionStatus" class="mt-2 js-hidden"></div>
                     </div>
                 </div>
 
@@ -239,7 +239,7 @@
                             <div class="form-text">
                                 Get your token at <a href="https://app.snyk.io/account" target="_blank">app.snyk.io/account</a>
                             </div>
-                            <div id="testResult" class="mt-2" style="display: none;"></div>
+                            <div id="testResult" class="mt-2 js-hidden"></div>
                         </div>
 
                         <div class="mb-3">

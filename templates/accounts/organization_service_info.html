@@ -42,11 +42,11 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="fw-semibold small">{{ pw.title }}</div>
-                            {% if pw.username %}<div class="text-muted" style="font-size:.8em;">{{ pw.username }}</div>{% endif %}
+                            {% if pw.username %}<div class="text-muted u-fs-0_8em">{{ pw.username }}</div>{% endif %}
                         </div>
                         <span class="badge bg-light text-dark border small">{{ pw.get_password_type_display }}</span>
                     </div>
-                    {% if pw.url %}<div class="text-muted" style="font-size:.75em;">{{ pw.url|truncatechars:50 }}</div>{% endif %}
+                    {% if pw.url %}<div class="text-muted u-fs-0_75em">{{ pw.url|truncatechars:50 }}</div>{% endif %}
                 </a>
                 {% endfor %}
             </div>
@@ -76,8 +76,8 @@
                 {% for doc in documents %}
                 <a href="{% url 'docs:document_detail' doc.slug %}" class="list-group-item list-group-item-action py-2">
                     <div class="fw-semibold small">{{ doc.title }}</div>
-                    {% if doc.category %}<span class="badge bg-light text-dark border" style="font-size:.75em;">{{ doc.category.name }}</span>{% endif %}
-                    {% for tag in doc.tags.all %}<span class="badge bg-secondary ms-1" style="font-size:.7em;">{{ tag.name }}</span>{% endfor %}
+                    {% if doc.category %}<span class="badge bg-light text-dark border u-fs-0_75em">{{ doc.category.name }}</span>{% endif %}
+                    {% for tag in doc.tags.all %}<span class="badge bg-secondary ms-1 u-fs-0_7em">{{ tag.name }}</span>{% endfor %}
                 </a>
                 {% endfor %}
             </div>
@@ -110,7 +110,7 @@
                         <div class="fw-semibold small">{{ asset.name }}</div>
                         {% if asset.asset_type %}<span class="badge bg-light text-dark border small">{{ asset.get_asset_type_display }}</span>{% endif %}
                     </div>
-                    {% if asset.ip_address %}<div class="text-muted" style="font-size:.8em;"><code>{{ asset.ip_address }}</code></div>{% endif %}
+                    {% if asset.ip_address %}<div class="text-muted u-fs-0_8em"><code>{{ asset.ip_address }}</code></div>{% endif %}
                 </a>
                 {% endfor %}
             </div>

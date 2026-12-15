@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / 'scripts' / 'security'))
 import inline_styles  # noqa: E402
 
 MAX_STYLE_BLOCKS = 33
-MAX_STYLE_ATTRIBUTES = 961
+MAX_STYLE_ATTRIBUTES = 223
 
 
 class InlineStyleRatchetTests(SimpleTestCase):

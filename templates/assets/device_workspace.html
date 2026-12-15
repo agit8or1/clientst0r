@@ -192,7 +192,7 @@ current, "none" or "no".
             <ul class="small">{% for s in sel.recent_software %}<li>{{ s.name }} {{ s.version }} — {{ s.install_date|date:"Y-m-d" }}</li>{% endfor %}</ul>
             {% endif %}
             {% if sel.software %}
-            <div style="max-height: 28rem; overflow-y: auto;">
+            <div class="u-maxh-28rem overflow-y-auto">
             <table class="table table-sm table-striped"><thead class="sticky-top"><tr><th>Name</th><th>Version</th><th>Vendor</th><th>Installed</th></tr></thead><tbody>
                 {% for s in sel.software %}<tr><td>{{ s.name }}</td><td>{{ s.version|default:"—" }}</td><td>{{ s.vendor|default:"—" }}</td><td>{{ s.install_date|date:"Y-m-d"|default:"—" }}</td></tr>{% endfor %}
             </tbody></table></div>

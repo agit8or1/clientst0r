@@ -182,7 +182,7 @@ list's ?queue= filter, so every count below equals the list its link opens.
                     <div class="d-flex justify-content-between align-items-start">
                         <div class="me-2 ui-wrap">
                             <span class="small">{{ a.task.title }}</span>
-                            {% if a.task.organization_id %}<div class="text-muted" style="font-size:.75rem;">{{ a.task.organization.name }}</div>{% endif %}
+                            {% if a.task.organization_id %}<div class="text-muted u-fs-0_75rem">{{ a.task.organization.name }}</div>{% endif %}
                         </div>
                         <small class="text-nowrap {% if a.bucket == 'overdue' %}text-danger fw-semibold{% else %}text-muted{% endif %}">
                             {% if a.bucket == 'overdue' %}Overdue{% elif a.bucket == 'today' %}Today {{ a.due|date:"H:i" }}{% else %}{{ a.due|date:"D j M H:i" }}{% endif %}

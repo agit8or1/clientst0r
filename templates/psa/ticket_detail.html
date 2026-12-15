@@ -186,7 +186,7 @@
 <div class="alert alert-success mb-3">
     <strong><i class="fas fa-check-circle me-1"></i>Resolved
     {% if ticket.closure_category %}— {{ ticket.get_closure_category_display }}{% endif %}</strong>
-    <pre class="mb-0 mt-2" style="white-space: pre-wrap; font-family: inherit;">{{ ticket.resolution_summary }}</pre>
+    <pre class="mb-0 mt-2 u-ws-pre-wrap u-ff-inherit">{{ ticket.resolution_summary }}</pre>
     {% if is_msp_staff %}<a class="small" href="{% url 'customer360:doc_proposal_create' ticket.ticket_number %}"><i class="fas fa-file-pen me-1" aria-hidden="true"></i>Propose documentation update</a>{% endif %}
 </div>
 {% endif %}
@@ -1047,11 +1047,11 @@
                             <span class="text-muted">·</span>
                             <span>{{ total }} stage{{ total|pluralize }}</span>
                         </span>
-                        <div class="progress flex-grow-1" style="height: 8px;" role="progressbar"
+                        <div class="progress flex-grow-1 u-h-8px" role="progressbar"
                              aria-valuenow="{{ ex.completion_percentage }}" aria-valuemin="0" aria-valuemax="100">
                             <div class="progress-bar workflow-progress"
                                  data-execution-id="{{ ex.pk }}"
-                                 style="width: {{ ex.completion_percentage }}%;"></div>
+                                 data-ui-width="{{ ex.completion_percentage }}%"></div>
                         </div>
                     </div>
                     {% endwith %}
@@ -1123,7 +1123,7 @@
                     {# Inline sign-off / audit timeline #}
                     {% if ex.recent_audit_logs %}
                     <details class="mt-2 workflow-audit-timeline">
-                        <summary class="small text-muted" style="cursor: pointer;">
+                        <summary class="small text-muted u-cursor-pointer">
                             <i class="fas fa-history me-1"></i>Sign-off history
                             <span class="text-muted">({{ ex.recent_audit_logs|length }} event{{ ex.recent_audit_logs|length|pluralize }})</span>
                         </summary>
@@ -1141,7 +1141,7 @@
                                 {% if log.stage_title %} — <span class="text-muted">{{ log.stage_title }}</span>{% endif %}
                                 <span class="text-muted">· {{ log.created_at|timesince }} ago</span>
                                 {% if log.description %}
-                                <div class="text-muted ms-3" style="font-size:.78rem;">{{ log.description }}</div>
+                                <div class="text-muted ms-3 u-fs-0_78rem">{{ log.description }}</div>
                                 {% endif %}
                             </li>
                             {% endfor %}
@@ -1224,7 +1224,7 @@
                         </div>
                     </div>
                     {% if s.suggested_body %}
-                    <div class="mt-2 mb-2 p-3 bg-light rounded ai-triage-body" style="white-space: pre-wrap; font-family: inherit;">{{ s.suggested_body }}</div>
+                    <div class="mt-2 mb-2 p-3 bg-light rounded ai-triage-body u-ws-pre-wrap u-ff-inherit">{{ s.suggested_body }}</div>
                     {% else %}
                     <em class="text-muted d-block mt-2">No body — see audit log for the reason.</em>
                     {% endif %}
@@ -1240,7 +1240,7 @@
                         <form method="post" action="{% url 'psa_ai:triage_feedback' s.id %}" class="d-inline d-flex gap-1">
                             {% csrf_token %}
                             <input type="hidden" name="verdict" value="reject">
-                            <input type="text" name="reviewer_note" class="form-control form-control-sm" placeholder="Why not useful? (logged as feedback)" maxlength="200" style="width: 240px;">
+                            <input type="text" name="reviewer_note" class="form-control form-control-sm u-w-240px" placeholder="Why not useful? (logged as feedback)" maxlength="200">
                             <button type="submit" class="btn btn-sm btn-outline-secondary">
                                 <i class="fas fa-thumbs-down me-1"></i>Not useful
                             </button>
@@ -1275,7 +1275,7 @@
                         <strong>AI-generated triage suggestion.</strong> Advisory only — verify against vendor docs / your KB / the customer's actual environment before acting.
                     </div>
                     {% if s.suggested_body %}
-                    <div class="mt-2 mb-2 p-2 bg-light rounded" style="white-space: pre-wrap; font-family: inherit;">{{ s.suggested_body }}</div>
+                    <div class="mt-2 mb-2 p-2 bg-light rounded u-ws-pre-wrap u-ff-inherit">{{ s.suggested_body }}</div>
                     {% else %}
                     <em class="text-muted d-block mt-2">No body — see audit log for the reason.</em>
                     {% endif %}
@@ -1306,7 +1306,7 @@
                     </div>
                     {% else %}
                         {% if s.suggested_body %}
-                        <pre class="mt-2 mb-2 p-2 bg-light rounded" style="white-space: pre-wrap; font-family: inherit;">{{ s.suggested_body }}</pre>
+                        <pre class="mt-2 mb-2 p-2 bg-light rounded u-ws-pre-wrap u-ff-inherit">{{ s.suggested_body }}</pre>
                         {% else %}
                         <em class="text-muted d-block mt-2">No body — see audit log for the reason.</em>
                         {% endif %}
@@ -1335,7 +1335,7 @@
                         </form>
                         <form method="post" action="{% url 'psa_ai:suggestion_reject' s.id %}" class="d-inline d-flex gap-1 ms-auto">
                             {% csrf_token %}
-                            <input type="text" name="reviewer_note" class="form-control form-control-sm" placeholder="Why reject? (logged as feedback)" maxlength="200" style="width: 240px;">
+                            <input type="text" name="reviewer_note" class="form-control form-control-sm u-w-240px" placeholder="Why reject? (logged as feedback)" maxlength="200">
                             <button type="submit" class="btn btn-sm btn-outline-secondary">Reject</button>
                         </form>
                     </div>

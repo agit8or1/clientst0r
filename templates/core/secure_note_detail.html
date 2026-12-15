@@ -25,7 +25,7 @@
                     {% if note.expires_at %}| <strong>Expires:</strong> {{ note.expires_at|localtime|date:"M d, Y g:i A" }}{% endif %}
                 </div>
 
-                <div class="bg-light p-3 rounded" style="white-space: pre-wrap;">{{ content }}</div>
+                <div class="bg-light p-3 rounded u-ws-pre-wrap">{{ content }}</div>
 
                 {% if note.read_once %}
                 <div class="alert alert-warning mt-3">

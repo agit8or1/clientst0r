@@ -29,7 +29,7 @@
     </div></div>
     {% if event.raw %}
     <details class="card"><summary class="card-header py-2">Raw payload (stored copy, size-capped)</summary>
-      <pre class="card-body small mb-0" style="max-height:24rem;overflow:auto">{{ event.raw|pprint }}</pre>
+      <pre class="card-body small mb-0 u-maxh-24rem overflow-auto">{{ event.raw|pprint }}</pre>
     </details>
     {% endif %}
   </div>
@@ -52,8 +52,8 @@
       </ul>
       {% if can_act %}
       <form method="post" action="{% url 'events:link' event.pk %}" class="card-body d-flex flex-wrap gap-2">{% csrf_token %}
-        <input name="ticket" class="form-control form-control-sm" style="max-width:12rem" placeholder="Ticket number">
-        <input name="incident" class="form-control form-control-sm" style="max-width:9rem" placeholder="Incident #">
+        <input name="ticket" class="form-control form-control-sm u-maxw-12rem" placeholder="Ticket number">
+        <input name="incident" class="form-control form-control-sm u-maxw-9rem" placeholder="Incident #">
         <button class="btn btn-sm btn-outline-primary">Link</button>
       </form>
       {% endif %}

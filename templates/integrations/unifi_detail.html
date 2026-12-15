@@ -31,7 +31,7 @@
             <div class="card-header">Connection Details</div>
             <div class="card-body">
                 <table class="table table-sm">
-                    <tr><th style="width:40%">Host</th><td>{{ connection.host }}</td></tr>
+                    <tr><th class="u-w-40pct">Host</th><td>{{ connection.host }}</td></tr>
                     <tr><th>Mode</th><td>{{ connection.get_mode_display }}</td></tr>
                     <tr><th>SSL Verify</th><td>{{ connection.verify_ssl|yesno:"Yes,No" }}</td></tr>
                     <tr><th>Active</th><td>{{ connection.is_active|yesno:"Yes,No" }}</td></tr>
@@ -112,7 +112,7 @@
                     <td>{{ site.devices|length }}</td>
                     <td>
                         {% if available_orgs %}
-                        <select class="form-select form-select-sm site-org-select" style="min-width:160px;max-width:260px;"
+                        <select class="form-select form-select-sm site-org-select u-minw-160px u-maxw-260px"
                                 data-site="{{ site.map_key }}" title="Customer for this site" aria-label="Customer for site {{ site.name }}">
                             <option value="">— Not mapped (skipped) —</option>
                             {% for o in available_orgs %}<option value="{{ o.id }}"{% if site.assigned_org_id == o.id %} selected{% endif %}>{{ o.name }}</option>{% endfor %}

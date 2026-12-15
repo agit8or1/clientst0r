@@ -16,7 +16,7 @@
     {% if s.kv %}<dl class="te-kv mb-3">{% for row in s.kv %}<dt>{{ row.0 }}</dt><dd>{% include "threat_exposure/reports/_cell.html" with cell=row.1 %}</dd>{% endfor %}</dl>{% endif %}
     {% if s.bars %}<h3 class="h6">Risk by area</h3><ul class="te-bars mb-3">{% for b in s.bars %}
       <li class="te-bar te-b--{{ b.band }}"><span class="te-bar__label">{{ b.label }}</span>
-        <span class="te-bar__track" role="img" aria-label="{{ b.label }}: {% if b.value is not None %}{{ b.value }}, {% endif %}{{ b.band_label }}">{% if b.value is not None %}<span class="te-bar__fill" style="width: {{ b.value }}%"></span>{% endif %}</span>
+        <span class="te-bar__track" role="img" aria-label="{{ b.label }}: {% if b.value is not None %}{{ b.value }}, {% endif %}{{ b.band_label }}">{% if b.value is not None %}<span class="te-bar__fill" data-ui-width="{{ b.value }}%"></span>{% endif %}</span>
         <span class="te-bar__val">{% if b.value is not None %}<span class="te-num fw-semibold">{{ b.value }}</span>{% endif %}<span class="te-badge te-b--{{ b.band }}">{{ b.band_label }}</span></span></li>{% endfor %}</ul>{% endif %}
     {% for t in s.tables %}
       {% if t.heading %}<h3 class="h6">{{ t.heading }}</h3>{% endif %}

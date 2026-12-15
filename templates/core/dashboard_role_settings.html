@@ -120,7 +120,7 @@
             <tbody>
             {% for r in roles %}
             <tr>
-                <td class="text-truncate" style="max-width: 22rem" title="{{ r.role.name }}">{{ r.role.name }}{% if r.role.seed_key %} <span class="badge text-bg-secondary">built-in</span>{% endif %}</td>
+                <td class="text-truncate u-maxw-22rem" title="{{ r.role.name }}">{{ r.role.name }}{% if r.role.seed_key %} <span class="badge text-bg-secondary">built-in</span>{% endif %}</td>
                 <td class="small text-muted">{{ r.builtin }}</td>
                 <td>
                     <label class="visually-hidden" for="rd-role-{{ r.role.pk }}">Dashboard for {{ r.role.name }}</label>

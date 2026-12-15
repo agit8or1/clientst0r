@@ -223,7 +223,7 @@
                     </div>
                     <div id="rawOutput" class="collapse">
                         <div class="card-body">
-                            <pre class="bg-dark text-light p-3" style="max-height: 400px; overflow-y: auto;"><code>{{ scan.scan_output }}</code></pre>
+                            <pre class="bg-dark text-light p-3 u-maxh-400px overflow-y-auto"><code>{{ scan.scan_output }}</code></pre>
                         </div>
                     </div>
                 </div>
@@ -252,7 +252,7 @@
                         <strong>Current Version:</strong> <code id="vulnCurrentVersion"></code><br>
                         <strong>Severity:</strong> <span id="vulnSeverity" class="badge"></span>
                     </p>
-                    <p class="mb-0" id="vulnCVEContainer" style="display: none;">
+                    <p class="mb-0 js-hidden" id="vulnCVEContainer">
                         <strong>CVE:</strong> <span id="vulnCVE"></span>
                     </p>
                 </div>
@@ -293,7 +293,7 @@
                 </div>
 
                 <!-- Results -->
-                <div id="remediateResults" style="display: none;"></div>
+                <div id="remediateResults" class="js-hidden"></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>

@@ -11,7 +11,7 @@
     <div class="alert alert-{{ a.severity }} alert-dismissible fade show" role="alert"
          data-announcement-id="{{ a.pk }}">
         <strong>{{ a.title }}</strong>
-        {% if a.body %}<div class="mt-1" style="white-space: pre-wrap;">{{ a.body }}</div>{% endif %}
+        {% if a.body %}<div class="mt-1 u-ws-pre-wrap">{{ a.body }}</div>{% endif %}
         {% if a.is_dismissable %}
         <button type="button" class="btn-close js-dismiss-announcement"
                 data-bs-dismiss="alert" aria-label="Dismiss"

@@ -101,10 +101,10 @@
                             </span>
                         </td>
                         <td>
-                            <div class="progress" style="height: 20px; min-width: 100px;">
+                            <div class="progress u-h-20px u-minw-100px">
                                 <div class="progress-bar {% if execution.completion_percentage == 100 %}bg-success{% else %}bg-primary{% endif %}"
                                      role="progressbar"
-                                     style="width: {{ execution.completion_percentage }}%;"
+                                     data-ui-width="{{ execution.completion_percentage }}%"
                                      aria-valuenow="{{ execution.completion_percentage }}"
                                      aria-valuemin="0"
                                      aria-valuemax="100">

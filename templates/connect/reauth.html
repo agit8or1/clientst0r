@@ -6,7 +6,7 @@
 <h1 class="h4">Confirm it's you</h1>
 <p class="small text-muted">Your password for this Clientst0r, {{ request.user.get_username }}. It is checked here and never sent to another application.</p>
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-<form method="post" class="w-auto" style="max-width:24rem">{% csrf_token %}
+<form method="post" class="w-auto u-maxw-24rem">{% csrf_token %}
 <input type="hidden" name="next" value="{{ next }}">
 <label class="form-label" for="password">Password</label>
 <input class="form-control mb-2" type="password" id="password" name="password" autocomplete="current-password" required>

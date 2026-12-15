@@ -4,7 +4,7 @@
     <li>
         <a href="{{ r.url|default:r.tickets_url }}" class="dash-bar-row" title="{{ r.name }}: {{ r.count }} open ticket{{ r.count|pluralize }}">
             <span class="dash-bar-label">{{ r.name }}</span>
-            <span class="dash-bar-track" aria-hidden="true"><span class="dash-bar-fill" style="width: {{ r.pct }}%"></span></span>
+            <span class="dash-bar-track" aria-hidden="true"><span class="dash-bar-fill" data-ui-width="{{ r.pct }}%"></span></span>
             <strong class="dash-bar-value text-nowrap">{{ r.count }}</strong>
         </a>
     </li>

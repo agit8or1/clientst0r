@@ -6,7 +6,7 @@
 {% page_header title=draft.get_kind_display icon="fas fa-wand-magic-sparkles" %}
 {% ph_subtitle %}AI draft (OPTIONAL AI) for review — {{ draft.get_status_display }}, {{ draft.created_at|date:"Y-m-d H:i" }}, {{ draft.model_label }}. Nothing was changed or sent.{% end_ph_subtitle %}
 {% endpage_header %}
-{% if draft.text %}<section class="card mb-3"><div class="card-body" style="white-space: pre-wrap">{{ draft.text }}</div></section>{% endif %}
+{% if draft.text %}<section class="card mb-3"><div class="card-body u-ws-pre-wrap">{{ draft.text }}</div></section>{% endif %}
 {% if draft.cited_records %}<section class="card mb-3" aria-labelledby="ref-h"><div class="card-body small"><h2 class="h6" id="ref-h">Based on these records</h2><ul class="mb-0">{% for r in draft.cited_records %}<li>{{ r.label|default:r.type }} <span class="text-muted">({{ r.type }}:{{ r.id }})</span></li>{% endfor %}</ul></div></section>{% endif %}
 {% if draft.detail %}<section class="card mb-3" aria-labelledby="det-h"><div class="card-body small"><h2 class="h6" id="det-h">Details</h2>
   {% if draft.detail.written %}<p class="mb-1">Drafted: {{ draft.detail.written|length }} value(s), marked AI suggested.</p>{% endif %}

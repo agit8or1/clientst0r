@@ -14,7 +14,7 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
     <span class="ds-item ds-static" title="Scheduled hours of the technicians' working hours in this range"><strong>{{ summary.capacity_pct }}%</strong> capacity scheduled ({{ summary.scheduled_hours }} of {{ summary.capacity_hours }} h)</span>
 </div>
 
-<div class="dispatch-layout{% if not prefs.queue_open %} queue-collapsed{% endif %}" style="--queue-width: {{ prefs.queue_width }}px">
+<div class="dispatch-layout{% if not prefs.queue_open %} queue-collapsed{% endif %}" data-ui-vars="--queue-width: {{ prefs.queue_width }}px">
 <section class="dispatch-calendar" aria-label="Schedule, {{ range.label }}">
 {% if range.view == 'month' %}
     <table class="dispatch-month">
@@ -57,7 +57,7 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
             <tr>
                 <th scope="col" class="dispatch-tech-col">Technician</th>
                 {% if range.view == 'day' %}
-                <th scope="col" class="dispatch-axis-head"><div class="dispatch-axis">{% for h in axis_hours %}<span style="left: calc(100% * {{ forloop.counter0 }} / {{ axis_hours|length }})">{{ h|stringformat:"02d" }}:00</span>{% endfor %}</div></th>
+                <th scope="col" class="dispatch-axis-head"><div class="dispatch-axis">{% for h in axis_hours %}<span data-ui-left="calc(100% * {{ forloop.counter0 }} / {{ axis_hours|length }})">{{ h|stringformat:"02d" }}:00</span>{% endfor %}</div></th>
                 {% else %}
                 {% for d in range.days %}<th scope="col" class="dispatch-day-head{% if d == board.today %} is-today{% endif %}{% if d.weekday >= 5 %} is-weekend{% endif %}"><a href="?view=day&amp;date={{ d|date:'Y-m-d' }}">{{ d|date:'D' }} <span>{{ d|date:'M j' }}</span></a></th>{% endfor %}
                 {% endif %}
@@ -86,7 +86,7 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
                         <span title="Remaining working hours"{% if row.remaining < 0 %} class="dc-danger"{% endif %}>{{ row.remaining_h }} h left</span>
                         <span title="Open tickets assigned">{{ row.open_tickets }} tickets</span>
                     </div>
-                    <div class="dr-util" title="Utilization {{ row.utilization }}%"><span style="width: {% if row.utilization > 100 %}100{% else %}{{ row.utilization }}{% endif %}%" class="{% if row.utilization > 100 %}is-over{% elif row.utilization >= 85 %}is-high{% endif %}"></span></div>
+                    <div class="dr-util" title="Utilization {{ row.utilization }}%"><span data-ui-width="{% if row.utilization > 100 %}100{% else %}{{ row.utilization }}{% endif %}%" class="{% if row.utilization > 100 %}is-over{% elif row.utilization >= 85 %}is-high{% endif %}"></span></div>
                     {% if row.shift_now %}<div><span class="badge text-bg-success" title="On shift now (Resourcing → Shift schedule)"><i class="fas fa-user-clock me-1" aria-hidden="true"></i>{{ row.shift_now }}</span></div>{% endif %}
                     {% if row.leave_days %}<div><span class="badge text-bg-secondary"><i class="fas fa-umbrella-beach me-1" aria-hidden="true"></i>Leave {{ row.leave_days|length }} day{{ row.leave_days|length|pluralize }}</span></div>{% endif %}
                     {% if row.position %}<div class="small text-muted dispatch-position" title="Last shared position, {{ row.position.source_label }}"><i class="fas fa-location-dot me-1" aria-hidden="true"></i>{{ row.position.age_minutes }} min ago</div>{% endif %}
@@ -96,11 +96,11 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
                 {% if range.view == 'day' %}
                 {% with c=row.cells.0 %}
                 <td class="dispatch-cell{% if not row.is_tech %} dispatch-cell-locked{% endif %}{% if c.nonworking %} is-off{% endif %}{% if c.overbooked %} is-over{% endif %}"{% if row.is_tech %} data-tech="{{ row.tech.id }}" data-day="{{ c.day|date:'Y-m-d' }}" data-timeline{% endif %}>
-                    <div class="dispatch-timeline" style="--hours: {{ axis_hours|length }}">
-                        {% for w in c.free %}<span class="dt-free" style="left: {{ w.left }}%; width: {{ w.width }}%"></span>{% endfor %}
-                        {% for b in c.break_blocks %}<span class="dt-break" style="left: {{ b.left }}%; width: {{ b.width }}%" title="Break {{ b.label }}"><span>Break</span><span class="visually-hidden"> {{ b.label }}</span></span>{% endfor %}
+                    <div class="dispatch-timeline" data-ui-vars="--hours: {{ axis_hours|length }}">
+                        {% for w in c.free %}<span class="dt-free" data-ui-left="{{ w.left }}%" data-ui-width="{{ w.width }}%"></span>{% endfor %}
+                        {% for b in c.break_blocks %}<span class="dt-break" data-ui-left="{{ b.left }}%" data-ui-width="{{ b.width }}%" title="Break {{ b.label }}"><span>Break</span><span class="visually-hidden"> {{ b.label }}</span></span>{% endfor %}
                         {% if c.leave or c.holiday %}<span class="dt-label">{% if c.holiday %}<i class="fas fa-calendar-xmark" aria-hidden="true"></i> {{ c.holiday }}{% else %}<i class="fas fa-umbrella-beach" aria-hidden="true"></i> {{ c.leave }}{% endif %}</span>{% endif %}
-                        {% for b in c.blocks %}<div class="dt-block" style="left: {{ b.left }}%; width: {{ b.width }}%">{% include "psa/_dispatch_card.html" with a=b.a t=b.a.ticket %}</div>{% endfor %}
+                        {% for b in c.blocks %}<div class="dt-block" data-ui-left="{{ b.left }}%" data-ui-width="{{ b.width }}%">{% include "psa/_dispatch_card.html" with a=b.a t=b.a.ticket %}</div>{% endfor %}
                     </div>
                     {% if c.shifts or c.conflict or c.due %}<div class="dt-notes">
                         {% for s in c.shifts %}<span class="dispatch-shift"><i class="fas fa-user-clock" aria-hidden="true"></i> {{ s }}</span>{% endfor %}

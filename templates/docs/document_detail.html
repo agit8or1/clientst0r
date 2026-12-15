@@ -52,7 +52,7 @@
                     {% if document.file_type and 'image' in document.file_type %}
                         <!-- Display image -->
                         <div class="mb-3">
-                            <img src="{{ document.file.url }}" alt="{{ document.title }}" class="img-fluid rounded shadow-sm" style="max-width: 100%; max-height: 800px; cursor: zoom-in;" data-open-url="{{ document.file.url }}">
+                            <img src="{{ document.file.url }}" alt="{{ document.title }}" class="img-fluid rounded shadow-sm mw-100 u-maxh-800px u-cursor-zoom-in" data-open-url="{{ document.file.url }}">
                         </div>
                         <div class="text-muted">
                             <small>{{ document.file_type }} • {{ document.file_size|filesizeformat }} • Click image to view full size</small>

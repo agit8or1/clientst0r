@@ -14,7 +14,7 @@
         <form method="get" class="d-flex gap-2 align-items-center">
             <label class="small mb-0 text-muted">Window (days)</label>
             <input type="number" min="1" max="365" name="days" value="{{ summary.days }}"
-                   class="form-control form-control-sm" style="width: 100px;">
+                   class="form-control form-control-sm u-w-100px">
             <button class="btn btn-sm btn-outline-primary" type="submit">Apply</button>
         </form>
         {% if can_export_reports %}

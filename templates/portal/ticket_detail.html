@@ -40,7 +40,7 @@
            psa_portal_escalation_enabled (v3.17.243). {% endcomment %}
         {% if escalation_enabled and not ticket.status.is_terminal %}
         <details class="mb-2">
-            <summary class="text-danger small" style="cursor: pointer;">
+            <summary class="text-danger small u-cursor-pointer">
                 <i class="fas fa-exclamation-triangle"></i>
                 {% if ticket.escalated_at %}Update escalation reason{% else %}Escalate this ticket{% endif %}
             </summary>

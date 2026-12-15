@@ -1,0 +1,236 @@
+/*
+ * Single-purpose classes for what used to be style="" attributes (roadmap 117.74), so the
+ * Content-Security-Policy can drop 'unsafe-inline' from style-src. Generated from the attributes
+ * they replace: one class per property and value, u-<property>-<value>.
+ *
+ * Inline styles beat every stylesheet rule, so these use !important to keep the same result.
+ * Exception: display (and .js-hidden) stay normal, because scripts show and hide those elements
+ * with element.style.display and an !important rule would win over that.
+ *
+ *   .js-hidden   was style="display:none". static/js/csp-events.js turns it back into
+ *                element.style.display = 'none' as the element is parsed (CSSOM is not
+ *                restricted by the policy), so scripts that show the element with
+ *                style.display = '' or test style.display === 'none' keep working.
+ *
+ * Values that come from data use data-ui-* attributes instead (csp-events.js, "Inline styles").
+ * Prefer a Bootstrap utility or a ui.css class when one exists; colours only from tokens.css.
+ */
+.js-hidden { display: none; }
+.u-delay-0_1s { animation-delay: 0.1s !important; }
+.u-delay-0_2s { animation-delay: 0.2s !important; }
+.u-delay-0_3s { animation-delay: 0.3s !important; }
+.u-radius-2px { border-radius: 2px !important; }
+.u-radius-3px-3px-0-0 { border-radius: 3px 3px 0 0 !important; }
+.u-cursor-grab { cursor: grab !important; }
+.u-cursor-pointer { cursor: pointer !important; }
+.u-cursor-zoom-in { cursor: zoom-in !important; }
+.u-d-flex { display: flex; }
+.u-d-inline-block { display: inline-block; }
+.u-ff-courier-new-monospace { font-family: 'Courier New', monospace !important; }
+.u-ff-inherit { font-family: inherit !important; }
+.u-ff-monospace { font-family: monospace !important; }
+.u-fs-0_65rem { font-size: 0.65rem !important; }
+.u-fs-0_6rem { font-size: .6rem !important; }
+.u-fs-0_72rem { font-size: .72rem !important; }
+.u-fs-0_75em { font-size: .75em !important; }
+.u-fs-0_75rem { font-size: .75rem !important; }
+.u-fs-0_78rem { font-size: .78rem !important; }
+.u-fs-0_7em { font-size: .7em !important; }
+.u-fs-0_7rem { font-size: 0.7rem !important; }
+.u-fs-0_85rem { font-size: 0.85rem !important; }
+.u-fs-0_875rem { font-size: 0.875rem !important; }
+.u-fs-0_8em { font-size: .8em !important; }
+.u-fs-0_8rem { font-size: 0.8rem !important; }
+.u-fs-0_9em { font-size: 0.9em !important; }
+.u-fs-12_5px { font-size: 12.5px !important; }
+.u-fs-1_2em { font-size: 1.2em !important; }
+.u-fs-1rem { font-size: 1rem !important; }
+.u-fs-2em { font-size: 2em !important; }
+.u-fs-2rem { font-size: 2rem !important; }
+.u-fs-3rem { font-size: 3rem !important; }
+.u-fs-48px { font-size: 48px !important; }
+.u-fs-4rem { font-size: 4rem !important; }
+.u-gap-12px { gap: 12px !important; }
+.u-h-0_4rem { height: .4rem !important; }
+.u-h-0_5rem { height: .5rem !important; }
+.u-h-10px { height: 10px !important; }
+.u-h-12px { height: 12px !important; }
+.u-h-150px { height: 150px !important; }
+.u-h-160px { height: 160px !important; }
+.u-h-1em { height: 1em !important; }
+.u-h-1rem { height: 1rem !important; }
+.u-h-200px { height: 200px !important; }
+.u-h-20px { height: 20px !important; }
+.u-h-240px { height: 240px !important; }
+.u-h-25px { height: 25px !important; }
+.u-h-280px { height: 280px !important; }
+.u-h-30px { height: 30px !important; }
+.u-h-31px { height: 31px !important; }
+.u-h-320px { height: 320px !important; }
+.u-h-32px { height: 32px !important; }
+.u-h-3px { height: 3px !important; }
+.u-h-40px { height: 40px !important; }
+.u-h-4px { height: 4px !important; }
+.u-h-6px { height: 6px !important; }
+.u-h-72px { height: 72px !important; }
+.u-h-8px { height: 8px !important; }
+.u-ls-0_2em { letter-spacing: 0.2em !important; }
+.u-ls-0_5em { letter-spacing: 0.5em !important; }
+.u-m-0-auto { margin: 0 auto !important; }
+.u-m-auto { margin: auto !important; }
+.u-ml-130px { margin-left: 130px !important; }
+.u-maxh-100px { max-height: 100px !important; }
+.u-maxh-120px { max-height: 120px !important; }
+.u-maxh-14rem { max-height: 14rem !important; }
+.u-maxh-18rem { max-height: 18rem !important; }
+.u-maxh-200px { max-height: 200px !important; }
+.u-maxh-20rem { max-height: 20rem !important; }
+.u-maxh-24rem { max-height: 24rem !important; }
+.u-maxh-250px { max-height: 250px !important; }
+.u-maxh-28rem { max-height: 28rem !important; }
+.u-maxh-300px { max-height: 300px !important; }
+.u-maxh-32rem { max-height: 32rem !important; }
+.u-maxh-360px { max-height: 360px !important; }
+.u-maxh-400px { max-height: 400px !important; }
+.u-maxh-520px { max-height: 520px !important; }
+.u-maxh-540px { max-height: 540px !important; }
+.u-maxh-56px { max-height: 56px !important; }
+.u-maxh-600px { max-height: 600px !important; }
+.u-maxh-60px { max-height: 60px !important; }
+.u-maxh-60vh { max-height: 60vh !important; }
+.u-maxh-70vh { max-height: 70vh !important; }
+.u-maxh-800px { max-height: 800px !important; }
+.u-maxh-90px { max-height: 90px !important; }
+.u-maxw-1100px { max-width: 1100px !important; }
+.u-maxw-11rem { max-width: 11rem !important; }
+.u-maxw-120px { max-width: 120px !important; }
+.u-maxw-12rem { max-width: 12rem !important; }
+.u-maxw-1300px { max-width: 1300px !important; }
+.u-maxw-14rem { max-width: 14rem !important; }
+.u-maxw-160px { max-width: 160px !important; }
+.u-maxw-16rem { max-width: 16rem !important; }
+.u-maxw-200px { max-width: 200px !important; }
+.u-maxw-20rem { max-width: 20rem !important; }
+.u-maxw-220px { max-width: 220px !important; }
+.u-maxw-22rem { max-width: 22rem !important; }
+.u-maxw-240px { max-width: 240px !important; }
+.u-maxw-24rem { max-width: 24rem !important; }
+.u-maxw-260px { max-width: 260px !important; }
+.u-maxw-26rem { max-width: 26rem !important; }
+.u-maxw-28rem { max-width: 28rem !important; }
+.u-maxw-300px { max-width: 300px !important; }
+.u-maxw-30rem { max-width: 30rem !important; }
+.u-maxw-320px { max-width: 320px !important; }
+.u-maxw-32rem { max-width: 32rem !important; }
+.u-maxw-360px { max-width: 360px !important; }
+.u-maxw-36rem { max-width: 36rem !important; }
+.u-maxw-400px { max-width: 400px !important; }
+.u-maxw-40rem { max-width: 40rem !important; }
+.u-maxw-420px { max-width: 420px !important; }
+.u-maxw-44rem { max-width: 44rem !important; }
+.u-maxw-46rem { max-width: 46rem !important; }
+.u-maxw-48rem { max-width: 48rem !important; }
+.u-maxw-4_2em { max-width: 4.2em !important; }
+.u-maxw-52rem { max-width: 52rem !important; }
+.u-maxw-600px { max-width: 600px !important; }
+.u-maxw-640px { max-width: 640px !important; }
+.u-maxw-6rem { max-width: 6rem !important; }
+.u-maxw-720px { max-width: 720px !important; }
+.u-maxw-760px { max-width: 760px !important; }
+.u-maxw-800px { max-width: 800px !important; }
+.u-maxw-860px { max-width: 860px !important; }
+.u-maxw-900px { max-width: 900px !important; }
+.u-maxw-90px { max-width: 90px !important; }
+.u-maxw-9rem { max-width: 9rem !important; }
+.u-minh-1_2em { min-height: 1.2em !important; }
+.u-minh-6rem { min-height: 6rem !important; }
+.u-minw-0 { min-width: 0 !important; }
+.u-minw-100px { min-width: 100px !important; }
+.u-minw-110px { min-width: 110px !important; }
+.u-minw-11rem { min-width: 11rem !important; }
+.u-minw-120px { min-width: 120px !important; }
+.u-minw-12rem { min-width: 12rem !important; }
+.u-minw-14rem { min-width: 14rem !important; }
+.u-minw-160px { min-width: 160px !important; }
+.u-minw-16rem { min-width: 16rem !important; }
+.u-minw-170px { min-width: 170px !important; }
+.u-minw-180px { min-width: 180px !important; }
+.u-minw-200px { min-width: 200px !important; }
+.u-minw-220px { min-width: 220px !important; }
+.u-minw-260px { min-width: 260px !important; }
+.u-minw-2_5rem { min-width: 2.5rem !important; }
+.u-minw-4rem { min-width: 4rem !important; }
+.u-minw-60px { min-width: 60px !important; }
+.u-minw-6rem { min-width: 6rem !important; }
+.u-minw-8rem { min-width: 8rem !important; }
+.u-minw-9rem { min-width: 9rem !important; }
+.u-opacity-0_9 { opacity: 0.9 !important; }
+.u-p-10px { padding: 10px !important; }
+.u-top-20px { top: 20px !important; }
+.u-top-64px { top: 64px !important; }
+.u-tf-rotate-n90deg { transform: rotate(-90deg) !important; }
+.u-tf-translate-n50pct-n50pct { transform: translate(-50%,-50%) !important; }
+.u-transition-background-0_2s-transform-0_1s { transition: background .2s,transform .1s !important; }
+.u-transition-transform-0_2s { transition: transform 0.2s !important; }
+.u-va-n2px { vertical-align: -2px !important; }
+.u-ws-pre-line { white-space: pre-line !important; }
+.u-ws-pre-wrap { white-space: pre-wrap !important; }
+.u-w-100px { width: 100px !important; }
+.u-w-10pct { width: 10% !important; }
+.u-w-110px { width: 110px !important; }
+.u-w-11rem { width: 11rem !important; }
+.u-w-120px { width: 120px !important; }
+.u-w-12pct { width: 12% !important; }
+.u-w-12px { width: 12px !important; }
+.u-w-12rem { width: 12rem !important; }
+.u-w-130px { width: 130px !important; }
+.u-w-140px { width: 140px !important; }
+.u-w-14pct { width: 14% !important; }
+.u-w-14px { width: 14px !important; }
+.u-w-150px { width: 150px !important; }
+.u-w-15pct { width: 15% !important; }
+.u-w-160px { width: 160px !important; }
+.u-w-180px { width: 180px !important; }
+.u-w-18pct { width: 18% !important; }
+.u-w-1_5rem { width: 1.5rem !important; }
+.u-w-1em { width: 1em !important; }
+.u-w-1pct { width: 1% !important; }
+.u-w-200px { width: 200px !important; }
+.u-w-20pct { width: 20% !important; }
+.u-w-216px { width: 216px !important; }
+.u-w-220px { width: 220px !important; }
+.u-w-240px { width: 240px !important; }
+.u-w-280px { width: 280px !important; }
+.u-w-28pct { width: 28% !important; }
+.u-w-2em { width: 2em !important; }
+.u-w-30pct { width: 30% !important; }
+.u-w-30px { width: 30px !important; }
+.u-w-32px { width: 32px !important; }
+.u-w-35pct { width: 35% !important; }
+.u-w-38pct { width: 38% !important; }
+.u-w-40pct { width: 40% !important; }
+.u-w-40px { width: 40px !important; }
+.u-w-41pct { width: 41% !important; }
+.u-w-45pct { width: 45% !important; }
+.u-w-48pct { width: 48% !important; }
+.u-w-50px { width: 50px !important; }
+.u-w-55pct { width: 55% !important; }
+.u-w-56px { width: 56px !important; }
+.u-w-5rem { width: 5rem !important; }
+.u-w-60pct { width: 60% !important; }
+.u-w-60px { width: 60px !important; }
+.u-w-6pct { width: 6% !important; }
+.u-w-6rem { width: 6rem !important; }
+.u-w-70px { width: 70px !important; }
+.u-w-72pct { width: 72% !important; }
+.u-w-72px { width: 72px !important; }
+.u-w-7rem { width: 7rem !important; }
+.u-w-80px { width: 80px !important; }
+.u-w-82pct { width: 82% !important; }
+.u-w-90px { width: 90px !important; }
+.u-w-9rem { width: 9rem !important; }
+.u-wb-break-all { word-break: break-all !important; }
+.u-wb-break-word { word-break: break-word !important; }
+.u-ww-break-word { word-wrap: break-word !important; }
+.u-z-10 { z-index: 10 !important; }
+.u-z-1020 { z-index: 1020 !important; }

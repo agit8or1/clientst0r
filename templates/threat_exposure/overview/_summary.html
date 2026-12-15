@@ -57,12 +57,12 @@ Higher score = more risk. No completed assessment never shows 0.
       <div>
         <div class="te-meter mb-1" title="Share of the applicable controls that have an answer. Higher is better; this is not a risk score.">
           <span class="te-sub te-meter__l">Assessment complete</span>
-          <span class="te-meter__track" role="img" aria-label="Assessment completeness {{ s.completeness|floatformat:0 }} percent"><span class="te-meter__fill" style="width: {{ s.completeness|default:0|floatformat:0 }}%"></span></span>
+          <span class="te-meter__track" role="img" aria-label="Assessment completeness {{ s.completeness|floatformat:0 }} percent"><span class="te-meter__fill" data-ui-width="{{ s.completeness|default:0|floatformat:0 }}%"></span></span>
           <span class="te-meter__v">{{ s.completeness|floatformat:0 }}%</span>
         </div>
         <div class="te-meter mb-2" title="How well the answers are backed by fresh, verified evidence. Self-reported, AI-suggested and stale answers lower it. Higher is better.">
           <span class="te-sub te-meter__l">Evidence confidence</span>
-          <span class="te-meter__track" role="img" aria-label="Evidence confidence {{ s.confidence|floatformat:0 }} percent"><span class="te-meter__fill" style="width: {{ s.confidence|default:0|floatformat:0 }}%"></span></span>
+          <span class="te-meter__track" role="img" aria-label="Evidence confidence {{ s.confidence|floatformat:0 }} percent"><span class="te-meter__fill" data-ui-width="{{ s.confidence|default:0|floatformat:0 }}%"></span></span>
           <span class="te-meter__v">{{ s.confidence|floatformat:0 }}%</span>
         </div>
         <div class="te-counts">

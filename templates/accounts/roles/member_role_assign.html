@@ -203,7 +203,7 @@
             {% endif %}
 
             <h5 class="mb-2">Record scope</h5>
-            <div class="mb-4" style="max-width: 32rem">
+            <div class="mb-4 u-maxw-32rem">
                 <select class="form-select" name="record_scope" aria-label="Record scope">
                     {% for value, label in scope_choices %}<option value="{{ value }}" {% if value == user_membership.record_scope %}selected{% endif %}>{{ label }}</option>{% endfor %}
                 </select>

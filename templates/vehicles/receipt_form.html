@@ -26,7 +26,7 @@
         </div>
         <div class="card-body">
             <!-- Image preview -->
-            <div id="imagePreviewContainer" class="mb-3 text-center" style="display:none;">
+            <div id="imagePreviewContainer" class="mb-3 text-center js-hidden">
                 <img id="imagePreview" src="#" alt="Receipt preview"
                      style="max-width:100%; max-height:280px; border-radius:8px; border:1px solid #dee2e6;">
             </div>
@@ -41,7 +41,7 @@
             </div>
 
             <!-- AI Extract button — shown after image selected -->
-            <div id="aiExtractSection" style="display:none;" class="mt-3">
+            <div id="aiExtractSection" class="mt-3 js-hidden">
                 {% if system_settings.psa_ai_enabled %}
                 <button type="button" id="aiExtractBtn" class="btn btn-success w-100 btn-lg">
                     <i class="fas fa-magic"></i> AI Extract Receipt Data
@@ -52,7 +52,7 @@
                         <i class="fas fa-cog"></i> Configure AI key
                     </a>
                 </div>
-                <div id="aiStatus" class="mt-2 text-center" style="display:none;">
+                <div id="aiStatus" class="mt-2 text-center js-hidden">
                     <div class="d-inline-flex align-items-center gap-2 text-muted">
                         <div class="spinner-border spinner-border-sm"></div>
                         <span>Analyzing receipt with AI…</span>
@@ -64,7 +64,7 @@
                     or turn on AI features in Settings.
                 </div>
                 {% endif %}
-                <div id="aiDuplicateAlert" class="alert alert-danger mt-2" style="display:none;">
+                <div id="aiDuplicateAlert" class="alert alert-danger mt-2 js-hidden">
                     <i class="fas fa-ban"></i> <strong>Duplicate detected:</strong>
                     <span id="aiDuplicateMsg"></span>
                 </div>
@@ -84,7 +84,7 @@
             <h6 class="mb-0"><i class="fas fa-file-invoice-dollar"></i> Step 2 — Receipt Details</h6>
         </div>
         <div class="card-body">
-            <div id="aiConfidenceBanner" class="alert alert-success py-2 mb-3" style="display:none;">
+            <div id="aiConfidenceBanner" class="alert alert-success py-2 mb-3 js-hidden">
                 <i class="fas fa-robot"></i> <strong>AI extracted</strong> — confidence: <span id="aiConfidenceText" class="fw-semibold"></span>.
                 Please review the fields below and correct any errors before saving.
             </div>

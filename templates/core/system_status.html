@@ -65,9 +65,9 @@
                     {% if not cpu_info.error %}
                     <div class="col-md-4 mb-2">
                         <small class="text-muted">CPU ({{ cpu_info.count }} cores)</small>
-                        <div class="progress" style="height: 20px;">
+                        <div class="progress u-h-20px">
                             <div class="progress-bar {% if cpu_info.percent > 80 %}bg-danger{% elif cpu_info.percent > 60 %}bg-warning{% else %}bg-success{% endif %}"
-                                 style="width: {{ cpu_info.percent }}%">{{ cpu_info.percent }}%</div>
+                                 data-ui-width="{{ cpu_info.percent }}%">{{ cpu_info.percent }}%</div>
                         </div>
                         <small class="text-muted">Load: {{ cpu_info.load_1 }}, {{ cpu_info.load_5 }}, {{ cpu_info.load_15 }}</small>
                     </div>
@@ -75,9 +75,9 @@
                     {% if not memory_info.error %}
                     <div class="col-md-4 mb-2">
                         <small class="text-muted">Memory ({{ memory_info.used_gb }} / {{ memory_info.total_gb }} GB)</small>
-                        <div class="progress" style="height: 20px;">
+                        <div class="progress u-h-20px">
                             <div class="progress-bar {% if memory_info.percent > 80 %}bg-danger{% elif memory_info.percent > 60 %}bg-warning{% else %}bg-info{% endif %}"
-                                 style="width: {{ memory_info.percent }}%">{{ memory_info.percent }}%</div>
+                                 data-ui-width="{{ memory_info.percent }}%">{{ memory_info.percent }}%</div>
                         </div>
                         <small class="text-muted">Available: {{ memory_info.available_gb }} GB</small>
                     </div>
@@ -85,9 +85,9 @@
                     {% if not disk_usage.error %}
                     <div class="col-md-4 mb-2">
                         <small class="text-muted">Disk ({{ disk_usage.used_gb }} / {{ disk_usage.total_gb }} GB)</small>
-                        <div class="progress" style="height: 20px;">
+                        <div class="progress u-h-20px">
                             <div class="progress-bar {% if disk_usage.percent > 80 %}bg-danger{% elif disk_usage.percent > 60 %}bg-warning{% else %}bg-primary{% endif %}"
-                                 style="width: {{ disk_usage.percent }}%">{{ disk_usage.percent }}%</div>
+                                 data-ui-width="{{ disk_usage.percent }}%">{{ disk_usage.percent }}%</div>
                         </div>
                         <small class="text-muted">Free: {{ disk_usage.free_gb }} GB</small>
                     </div>
@@ -106,9 +106,9 @@
                                 </div>
                             </div>
                             <div class="flex-grow-1">
-                                <div class="progress mb-1" style="height: 25px;">
+                                <div class="progress mb-1 u-h-25px">
                                     <div class="progress-bar {% if capacity.status == 'healthy' %}bg-success{% elif capacity.status == 'moderate' %}bg-warning{% else %}bg-danger{% endif %}"
-                                         style="width: {{ capacity.overall_score }}%">{{ capacity.status_text }}</div>
+                                         data-ui-width="{{ capacity.overall_score }}%">{{ capacity.status_text }}</div>
                                 </div>
                                 <div class="row g-1">
                                     {% for component, score in capacity.score_breakdown %}
@@ -167,10 +167,10 @@
                     <table class="table table-sm table-hover mb-0">
                         <thead style="background-color: #dee2e6;">
                             <tr>
-                                <th style="font-weight: 600;">Task</th>
-                                <th style="font-weight: 600;">Status</th>
-                                <th style="font-weight: 600;">Last Run</th>
-                                <th style="font-weight: 600;">Next Run</th>
+                                <th class="fw-semibold">Task</th>
+                                <th class="fw-semibold">Status</th>
+                                <th class="fw-semibold">Last Run</th>
+                                <th class="fw-semibold">Next Run</th>
                             </tr>
                         </thead>
                         <tbody>

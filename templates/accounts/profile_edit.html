@@ -245,7 +245,7 @@
                         {% endif %}
                         {% if user.profile.background_image %}
                         <div class="mt-2">
-                            <img src="{{ user.profile.background_image.url }}" alt="Current background" style="max-width: 200px; max-height: 100px; object-fit: cover;" class="rounded">
+                            <img src="{{ user.profile.background_image.url }}" alt="Current background" class="rounded u-maxw-200px u-maxh-100px object-fit-cover">
                             <small class="d-block text-muted mt-1">{% trans "Current background image" %}</small>
                         </div>
                         {% endif %}

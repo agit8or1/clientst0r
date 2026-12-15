@@ -93,7 +93,7 @@
             <form method="post" action="{% url 'contracts:attachment_remove' a.pk %}" data-confirm="Remove {{ a.name }} from this draft?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Remove</button></form></li>
     {% empty %}<li class="list-group-item text-body-secondary small">No attachments. Exhibits are listed in the contract with their SHA-256 and signers can download them.</li>{% endfor %}</ul>
     <div class="card-body"><form method="post" enctype="multipart/form-data" action="{% url 'contracts:attachment_upload' c.pk %}" class="d-flex flex-wrap gap-2" data-unsaved-guard="off">{% csrf_token %}
-        <label class="visually-hidden" for="att-file">File</label><input class="form-control form-control-sm" style="max-width: 22rem" type="file" id="att-file" name="file" accept=".pdf,.png,.jpg,.jpeg,.txt,.csv,.docx,.xlsx" required>
+        <label class="visually-hidden" for="att-file">File</label><input class="form-control form-control-sm u-maxw-22rem" type="file" id="att-file" name="file" accept=".pdf,.png,.jpg,.jpeg,.txt,.csv,.docx,.xlsx" required>
         <button class="btn btn-sm btn-outline-primary">Upload (save your edits first)</button></form></div>
 </div>
 </div></div>

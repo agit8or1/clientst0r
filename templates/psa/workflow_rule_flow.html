@@ -100,7 +100,7 @@
             {% if run.reentry_blocked %}<div class="small text-muted mb-1">Re-run prevented {{ run.reentry_blocked }} time{{ run.reentry_blocked|pluralize }} (the rule's own changes re-fired its trigger).</div>{% endif %}
             <ol class="small mb-0">
             {% for step in run.actions %}
-                <li style="margin-left: {% widthratio step.depth 1 20 %}px">
+                <li data-ui-margin-left="{% widthratio step.depth 1 20 %}px">
                     <code>{{ step.type }}</code>{% if step.summary %} <span class="text-muted">{{ step.summary }}</span>{% endif %}
                     {% if step.result == 'ok' %}<span class="badge text-bg-success">ok</span>{% elif step.result == 'refused' %}<span class="badge text-bg-warning">refused</span>{% elif step.result == 'held' %}<span class="badge text-bg-info">awaiting approval</span>{% elif step.result == 'skip' %}<span class="badge text-bg-secondary">skipped</span>{% else %}<span class="badge text-bg-danger">error</span>{% endif %}
                     {% if step.message %}<span>{{ step.message }}</span>{% endif %}

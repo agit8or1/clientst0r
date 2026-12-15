@@ -247,7 +247,7 @@
                     <label class="me-3"><input type="checkbox" name="enabled" {% if detection.enabled %}checked{% endif %}> Enabled</label>
                     <label><input type="checkbox" name="notify_customers" {% if detection.notify_customers %}checked{% endif %}> Send affected customers a short report</label>
                     <table class="table table-sm w-auto mt-2"><thead><tr><th>Limit</th><th>1 hour</th><th>24 hours</th></tr></thead><tbody>
-                        {% for rule, ws in thresholds.items %}<tr><td>{{ rule }}</td>{% for w, v in ws.items %}<td><input type="number" min="1" name="t_{{ rule }}_{{ w }}" aria-label="{{ rule }}, {{ w }} limit" value="{{ v }}" class="form-control form-control-sm" style="width:9rem"></td>{% endfor %}</tr>{% endfor %}
+                        {% for rule, ws in thresholds.items %}<tr><td>{{ rule }}</td>{% for w, v in ws.items %}<td><input type="number" min="1" name="t_{{ rule }}_{{ w }}" aria-label="{{ rule }}, {{ w }} limit" value="{{ v }}" class="form-control form-control-sm u-w-9rem"></td>{% endfor %}</tr>{% endfor %}
                     </tbody></table>
                     <div class="mb-2">On a breach: {% for lvl, mode in containment_modes.items %}
                         <label class="me-2">{% if lvl == '0' %}no level{% else %}L{{ lvl }}{% endif %} <select name="c_{{ lvl }}" class="form-select form-select-sm d-inline w-auto"><option value="contain" {% if mode == 'contain' %}selected{% endif %}>contain</option><option value="alert" {% if mode == 'alert' %}selected{% endif %}>alert only</option></select></label>{% endfor %}</div>

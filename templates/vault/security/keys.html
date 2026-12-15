@@ -78,8 +78,8 @@
                 <td>{{ job.scope_label }}</td>
                 <td>{% if job.status == 'complete' %}<span class="ui-badge ui-badge--done">{{ job.get_status_display }}</span>{% elif job.status == 'failed' %}<span class="ui-badge ui-badge--danger">{{ job.get_status_display }}</span>{% elif job.status == 'running' or job.status == 'verifying' %}<span class="ui-badge ui-badge--info">{{ job.get_status_display }}</span>{% else %}<span class="ui-badge ui-badge--neutral">{{ job.get_status_display }}</span>{% endif %}
                     {% if job.verified_at %}<small class="text-muted d-block">verified {{ job.verified_at|date:"Y-m-d H:i" }}</small>{% endif %}</td>
-                <td style="min-width: 9rem;">
-                    <div class="progress" role="progressbar" aria-label="Job {{ job.pk }} progress" aria-valuenow="{{ row.progress.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ row.progress.percent }}%"></div></div>
+                <td class="u-minw-9rem">
+                    <div class="progress" role="progressbar" aria-label="Job {{ job.pk }} progress" aria-valuenow="{{ row.progress.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" data-ui-width="{{ row.progress.percent }}%"></div></div>
                     <small class="text-muted">{{ job.processed }} / {{ job.total }}{% if job.failed_count %} &middot; <span class="text-danger">{{ job.failed_count }} failed</span>{% endif %}{% if row.progress.rate_per_s %} &middot; {{ row.progress.rate_per_s }}/s{% endif %}{% if row.progress.eta_seconds and job.status == 'running' %} &middot; ~{{ row.progress.eta_seconds }} s left{% endif %}</small>
                 </td>
                 <td class="d-none d-md-table-cell small">
@@ -97,7 +97,7 @@
                     {% if job.status == 'pending' or job.status == 'paused' or job.status == 'failed' or job.status == 'running' or job.status == 'verifying' %}
                     <details class="d-inline-block text-start">
                         <summary class="btn btn-sm btn-outline-secondary">{% if job.status == 'pending' %}Start{% elif job.status == 'running' or job.status == 'verifying' %}Pause{% elif job.status == 'failed' %}Retry failed{% else %}Resume{% endif %}</summary>
-                        <form method="post" class="mt-2" style="min-width: 16rem;">
+                        <form method="post" class="mt-2 u-minw-16rem">
                             {% csrf_token %}
                             <input type="hidden" name="job" value="{{ job.pk }}">
                             <input type="hidden" name="action" value="{% if job.status == 'pending' %}start{% elif job.status == 'running' or job.status == 'verifying' %}pause{% else %}resume{% endif %}">

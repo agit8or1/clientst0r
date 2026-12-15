@@ -54,7 +54,7 @@
                                 {{ form.recurrence }}
                             </div>
                         </div>
-                        <div class="col-md-6" id="recurrence-interval-field" style="display: none;">
+                        <div class="col-md-6 js-hidden" id="recurrence-interval-field">
                             <div class="mb-3">
                                 <label for="{{ form.recurrence_interval_days.id_for_label }}" class="form-label">Interval (days)</label>
                                 {{ form.recurrence_interval_days }}
@@ -78,7 +78,7 @@
                 <div class="card-header"><h5 class="mb-0"><i class="fas fa-users"></i> Assign To</h5></div>
                 <div class="card-body">
                     {% if assign_form.users.field.queryset.exists %}
-                    <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                    <div class="list-group list-group-flush u-maxh-300px overflow-y-auto">
                         {% for choice in assign_form.users %}
                         <label class="list-group-item list-group-item-action">
                             {{ choice.tag }}

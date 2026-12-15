@@ -77,7 +77,7 @@
         {% else %}
         <ol class="small">
         {% for step in result.steps %}
-            <li class="mb-1" style="margin-left: {% widthratio step.depth 1 24 %}px">
+            <li class="mb-1" data-ui-margin-left="{% widthratio step.depth 1 24 %}px">
                 {% if step.status == 'would' %}<span class="badge text-bg-primary">would</span>
                 {% elif step.status == 'noop' %}<span class="badge text-bg-light">no change</span>
                 {% elif step.status == 'skipped' %}<span class="badge text-bg-warning">skipped</span>

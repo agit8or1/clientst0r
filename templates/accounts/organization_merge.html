@@ -37,7 +37,7 @@
 
                         <div class="mb-4">
                             <label class="form-label"><strong>Step 2: Select Source Customers (Will Be Merged & Deleted)</strong></label>
-                            <div class="border rounded p-3" style="max-height: 300px; overflow-y: auto;">
+                            <div class="border rounded p-3 u-maxh-300px overflow-y-auto">
                                 {% for org in organizations %}
                                 <div class="form-check">
                                     <input class="form-check-input source-org-checkbox" type="checkbox" name="source_orgs" value="{{ org.id }}" id="source_{{ org.id }}">

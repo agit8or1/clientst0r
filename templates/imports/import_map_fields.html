@@ -61,8 +61,8 @@
                             <table class="table table-hover mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th style="width:35%">CSV Column</th>
-                                        <th style="width:35%">Import As</th>
+                                        <th class="u-w-35pct">CSV Column</th>
+                                        <th class="u-w-35pct">Import As</th>
                                         <th>Sample Value</th>
                                     </tr>
                                 </thead>
@@ -92,17 +92,17 @@
             <div class="col-lg-4">
                 <div class="card mb-3">
                     <div class="card-header"><h6 class="mb-0"><i class="fas fa-table"></i> Data Preview (first 5 rows)</h6></div>
-                    <div class="card-body p-0" style="overflow-x:auto; max-height:250px">
+                    <div class="card-body p-0 overflow-x-auto u-maxh-250px">
                         {% if preview_table %}
                         <table class="table table-sm table-bordered mb-0 small">
                             <thead class="table-light sticky-top">
-                                <tr>{% for h in headers %}<th class="text-truncate" style="max-width:90px" title="{{ h }}">{{ h }}</th>{% endfor %}</tr>
+                                <tr>{% for h in headers %}<th class="text-truncate u-maxw-90px" title="{{ h }}">{{ h }}</th>{% endfor %}</tr>
                             </thead>
                             <tbody>
                                 {% for row in preview_table %}
                                 <tr>
                                     {% for cell in row %}
-                                    <td class="text-truncate" style="max-width:90px" title="{{ cell }}">{{ cell|default:"" }}</td>
+                                    <td class="text-truncate u-maxw-90px" title="{{ cell }}">{{ cell|default:"" }}</td>
                                     {% endfor %}
                                 </tr>
                                 {% endfor %}

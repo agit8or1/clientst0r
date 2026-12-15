@@ -52,7 +52,7 @@
                         </div>
 
                         <!-- File upload (CSV / MagicPlan) -->
-                        <div id="fileField" class="mb-3" style="display:none">
+                        <div id="fileField" class="mb-3 js-hidden">
                             <label class="form-label">Upload File <span class="text-danger">*</span></label>
                             {{ form.source_file }}
                             {% if form.source_file.errors %}<div class="text-danger">{{ form.source_file.errors }}</div>{% endif %}
@@ -151,18 +151,18 @@
                         <p>Full migration from IT Glue. Supports assets, passwords, documents, contacts, and locations.</p>
                         <p><strong>API URL:</strong> <code>https://api.itglue.com</code></p>
                     </div>
-                    <div id="info-hudu" style="display:none">
+                    <div id="info-hudu" class="js-hidden">
                         <h6>Hudu</h6>
                         <p>Full migration from Hudu. Supports assets, passwords, articles, and companies.</p>
                         <p><strong>API URL:</strong> <code>https://your-hudu.com</code></p>
                     </div>
-                    <div id="info-csv" style="display:none">
+                    <div id="info-csv" class="js-hidden">
                         <h6>CSV / Spreadsheet</h6>
                         <p>Import any data from a CSV or TSV file. After uploading you'll map each column to the target field.</p>
                         <p>Supports: <strong>Assets, Passwords, Contacts, Documents</strong></p>
                         <p class="text-muted">Export from Excel as CSV (UTF-8) for best results.</p>
                     </div>
-                    <div id="info-magicplan" style="display:none">
+                    <div id="info-magicplan" class="js-hidden">
                         <h6>MagicPlan</h6>
                         <p>Import floor plans from a MagicPlan JSON export file.</p>
                     </div>

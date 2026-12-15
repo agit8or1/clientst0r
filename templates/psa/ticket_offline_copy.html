@@ -21,7 +21,7 @@ attachments, time entries, billing or AI panels, and only this technician's own 
 <div class="col-lg-8">
     <div class="card mb-3">
         <div class="card-header py-2"><h2 class="h6 mb-0">Description</h2></div>
-        <div class="card-body small" style="white-space: pre-wrap">{{ ticket.description|default:"No description." }}</div>
+        <div class="card-body small u-ws-pre-wrap">{{ ticket.description|default:"No description." }}</div>
     </div>
     <div class="card mb-3">
         <div class="card-header py-2"><h2 class="h6 mb-0">Conversation</h2></div>
@@ -32,7 +32,7 @@ attachments, time entries, billing or AI panels, and only this technician's own 
                     <strong>{{ c.author.get_full_name|default:c.author.username|default:c.author_name|default:"Requester" }}</strong>
                     <span class="text-muted">{% if c.is_internal %}<span class="badge bg-warning text-dark me-1">Your internal note</span>{% endif %}{{ c.created_at|date:"M j, H:i" }}</span>
                 </div>
-                <div style="white-space: pre-wrap">{{ c.body }}</div>
+                <div class="u-ws-pre-wrap">{{ c.body }}</div>
             </li>
             {% empty %}
             <li class="list-group-item small text-muted">No replies yet.</li>

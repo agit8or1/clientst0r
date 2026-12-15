@@ -10,13 +10,14 @@
 <style>
 body { background: #f7f8fa; font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 .csat-card { max-width: 560px; margin: 60px auto; }
+.csat-icon { font-size: 3rem; }
 </style>
 </head>
 <body>
 <div class="csat-card">
     <div class="card shadow-sm">
         <div class="card-body p-4 text-center">
-            <i class="fas fa-circle-check text-success" style="font-size: 3rem;"></i>
+            <i class="fas fa-circle-check text-success csat-icon"></i>
             <h1 class="h3 mt-3 mb-1">Thanks for your feedback!</h1>
             <p class="text-muted mb-2">
                 {{ survey.ticket.organization.name }} —

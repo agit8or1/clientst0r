@@ -46,14 +46,14 @@
         {% endif %}
 
         <div class="action-buttons">
-            <form method="post" style="margin:0">
+            <form method="post" class="m-0">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="decrement">
                 <button type="submit" class="action-btn decrement w-100" {% if item.quantity == 0 %}disabled{% endif %}>
                     <i class="fas fa-minus"></i>
                 </button>
             </form>
-            <form method="post" style="margin:0">
+            <form method="post" class="m-0">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="increment">
                 <button type="submit" class="action-btn increment w-100">

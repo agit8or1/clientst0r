@@ -6,7 +6,7 @@
 {% page_header title="Contact roles" icon="fas fa-user-tag" %}
 {% ph_subtitle %}{{ contact.first_name }} {{ contact.last_name }}{% if contact.title %} · {{ contact.title }}{% endif %} · {{ organization.name }}{% end_ph_subtitle %}
 {% endpage_header %}
-<form method="post" class="card" style="max-width: 40rem;">
+<form method="post" class="card u-maxw-40rem">
     {% csrf_token %}
     <div class="card-body">
         {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}

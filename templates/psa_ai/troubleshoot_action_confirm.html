@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Request suggested action{% endblock %}
 {% block content %}
-<div class="container" style="max-width: 720px">
+<div class="container u-maxw-720px">
     <h4>Request a suggested action <span class="badge bg-warning text-dark">Optional AI</span></h4>
     <dl class="row small">
         <dt class="col-sm-3">Action</dt><dd class="col-sm-9">{{ action.label }}{% if action.kind == 'diagnostic' %} (read-only diagnostic){% endif %}</dd>

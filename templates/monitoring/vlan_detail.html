@@ -8,7 +8,7 @@
         <i class="fas fa-network-wired"></i>
         VLAN {{ vlan.vlan_id }} - {{ vlan.name }}
         {% if vlan.color %}
-        <span class="badge" style="background-color: {{ vlan.color }}; font-size: 0.8rem;">&nbsp;&nbsp;&nbsp;</span>
+        <span class="badge u-fs-0_8rem" data-ui-bg="{{ vlan.color }}">&nbsp;&nbsp;&nbsp;</span>
         {% endif %}
     </h1>
     <div>
@@ -41,7 +41,7 @@
                     <dt class="col-sm-4">Color:</dt>
                     <dd class="col-sm-8">
                         {% if vlan.color %}
-                        <span class="badge" style="background-color: {{ vlan.color }}; width: 100px; padding: 10px;">&nbsp;</span>
+                        <span class="badge u-w-100px u-p-10px" data-ui-bg="{{ vlan.color }}">&nbsp;</span>
                         <span class="text-muted ms-2">{{ vlan.color }}</span>
                         {% else %}
                         —

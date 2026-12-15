@@ -17,7 +17,7 @@
 {% else %}
 <div class="card mb-3 border-success"><div class="card-header"><strong>Verify identity</strong></div><div class="card-body">
   <table class="table table-sm mb-0">
-    <tr><th style="width:35%">Application</th><td>{{ info.display_name|default:"(no name)" }} — <code>{{ info.app_type }}</code> {{ info.app_version }}</td></tr>
+    <tr><th class="u-w-35pct">Application</th><td>{{ info.display_name|default:"(no name)" }} — <code>{{ info.app_type }}</code> {{ info.app_version }}</td></tr>
     <tr><th>Installation</th><td><code>{{ info.installation_id }}</code></td></tr>
     <tr><th>Protocol</th><td>agit8or-connect/{{ info.version }}</td></tr>
     <tr><th>Address checked</th><td><code>{{ info.url }}</code> (TLS verified)</td></tr>
@@ -29,7 +29,7 @@
   {% include "connect/_scopes.html" with name="scopes" checked=defaults %}
   <h3 class="h6 mt-3">Customers to offer</h3>
   <p class="small text-muted">Only the customers you tick are named to the other application, so its administrator can map them. Nothing is reachable until both sides approve.</p>
-  <div style="max-height:14rem;overflow:auto" class="border rounded p-2 mb-3">{% for o in organizations %}
+  <div class="border rounded p-2 mb-3 u-maxh-14rem overflow-auto">{% for o in organizations %}
     <div class="form-check"><input class="form-check-input" type="checkbox" name="orgs" value="{{ o.pk }}" id="org-{{ o.pk }}"><label class="form-check-label" for="org-{{ o.pk }}">{{ o.name }}</label></div>
   {% empty %}<span class="text-muted">No customers.</span>{% endfor %}</div>
   <label class="form-label" for="pairing_secret">Pairing code from {{ app.name }}</label>

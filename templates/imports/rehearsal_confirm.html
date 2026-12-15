@@ -11,7 +11,7 @@
         <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_detail' plan.pk %}">#{{ plan.pk }}</a></li>
         <li class="breadcrumb-item active">{% if action == 'apply' %}Apply{% else %}Roll back{% endif %}</li>
     </ol></nav>
-    <div class="card mb-3" style="max-width: 860px;">
+    <div class="card mb-3 u-maxw-860px">
         <div class="card-body">
             <p><strong>{{ job.get_source_type_display }}</strong> {{ plan.source_account }} &mdash;
                 {{ plan.source_organization_name|default:plan.source_organization_id }} &rarr; customer <strong>{{ job.target_organization.name }}</strong></p>

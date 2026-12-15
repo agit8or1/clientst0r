@@ -5,9 +5,9 @@
         <span class="{% if progress.step >= 1 %}fw-semibold text-body{% endif %}"><i class="fas fa-person-digging me-1"></i>In progress</span>
         <span class="{% if progress.step >= 2 %}fw-semibold text-body{% endif %}"><i class="fas fa-circle-check me-1"></i>Resolved</span>
     </div>
-    <div class="progress mb-2" style="height: 6px;" role="progressbar" aria-label="Request progress"
+    <div class="progress mb-2 u-h-6px" role="progressbar" aria-label="Request progress"
          aria-valuenow="{{ progress.step }}" aria-valuemin="0" aria-valuemax="2">
-        <div class="progress-bar bg-{{ progress.badge }}" style="width: {% if progress.step == 0 %}15{% elif progress.step == 1 %}55{% else %}100{% endif %}%"></div>
+        <div class="progress-bar bg-{{ progress.badge }}" data-ui-width="{% if progress.step == 0 %}15{% elif progress.step == 1 %}55{% else %}100{% endif %}%"></div>
     </div>
     <div><strong>{{ progress.label }}</strong> — {{ progress.description }}</div>
 

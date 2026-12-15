@@ -5,7 +5,7 @@
         <button type="button" class="btn btn-sm btn-outline-secondary" data-handoff-toggle aria-expanded="false" aria-controls="handoffBody">Show</button>
     </div>
     <div class="card-body" id="handoffBody" hidden>
-        <pre class="small mb-2" style="white-space:pre-wrap;" data-handoff-text>{{ handoff_text }}</pre>
+        <pre class="small mb-2 u-ws-pre-wrap" data-handoff-text>{{ handoff_text }}</pre>
         <button type="button" class="btn btn-sm btn-primary" data-handoff-copy>Copy</button>
         <span class="small text-muted ms-2" data-handoff-status role="status"></span>
         <div class="small text-muted mt-2">Includes internal notes. Technicians only; do not paste into customer messages.</div>
@@ -18,7 +18,7 @@
         </div>
         {% if handoff_ai %}
             {% if handoff_ai.review_state == 'draft' %}
-            <pre class="small mb-1" style="white-space:pre-wrap;">{{ handoff_ai.suggested_body }}</pre>
+            <pre class="small mb-1 u-ws-pre-wrap">{{ handoff_ai.suggested_body }}</pre>
             {% else %}
             <p class="small text-muted mb-1">The last attempt {% if handoff_ai.review_state == 'blocked' %}was blocked by the safety filter{% else %}failed{% endif %}.</p>
             {% endif %}

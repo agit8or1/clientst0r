@@ -21,7 +21,7 @@ No inline scripts or on* handlers (CSP).
             <span>{% if path == 'advanced' %}{% trans "Advanced path" %}{% else %}{% trans "Basic path (essentials only)" %}{% endif %}</span>
         </div>
         <div class="progress" role="progressbar" aria-label="{% trans 'Setup progress' %}" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-            <div class="progress-bar" style="width: {{ progress.percent }}%"></div>
+            <div class="progress-bar" data-ui-width="{{ progress.percent }}%"></div>
         </div>
     </div>
 

@@ -60,7 +60,7 @@ The other application's administrator sees a code for this request. It must be i
 <div class="col-lg-6">
 <div class="card mb-3"><div class="card-header"><strong>Status</strong></div><div class="card-body small">
 <table class="table table-sm mb-0">
-<tr><th style="width:40%">Other application</th><td>{{ conn.remote_app_type }} {{ conn.remote_app_version }} — <code>{{ conn.remote_installation_id }}</code></td></tr>
+<tr><th class="u-w-40pct">Other application</th><td>{{ conn.remote_app_type }} {{ conn.remote_app_version }} — <code>{{ conn.remote_installation_id }}</code></td></tr>
 <tr><th>Address</th><td><code>{{ conn.base_url }}</code>{% if conn.allow_private_network %} <span class="badge bg-secondary">private network</span>{% endif %}{% if conn.tls_ca_bundle %} <span class="badge bg-secondary">private CA</span>{% endif %}</td></tr>
 <tr><th>Direction</th><td>{{ conn.get_direction_display }}</td></tr>
 <tr><th>Last successful contact</th><td>{{ conn.last_success_at|date:"Y-m-d H:i:s"|default:"—" }}</td></tr>

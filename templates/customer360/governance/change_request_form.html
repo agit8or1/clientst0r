@@ -4,7 +4,7 @@
 {% block content %}
 <h1 class="h3 mb-0"><i class="fas fa-code-pull-request" aria-hidden="true"></i> Request a change</h1>
 <p class="text-muted">{{ record_label }} · change the values below; an approver reviews the request and applying it changes the record. Links to other records and vault entries change on the record's own page.</p>
-<form method="post" class="card" style="max-width: 48rem;">
+<form method="post" class="card u-maxw-48rem">
     {% csrf_token %}
     <div class="card-body">
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}

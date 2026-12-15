@@ -25,7 +25,7 @@
                 <div></div>
                 <div class="gantt-months">
                     {% for m in months %}
-                        <div class="gantt-month" style="left: {{ m.left_percent }}%">{{ m.label }}</div>
+                        <div class="gantt-month" data-ui-left="{{ m.left_percent }}%">{{ m.label }}</div>
                     {% endfor %}
                 </div>
             </div>
@@ -40,7 +40,7 @@
                                 {% if row.task.is_milestone %}milestone{% endif %}
                                 {% if row.task.status == 'done' %}done{% endif %}
                                 {% if row.is_blocked %}blocked{% endif %}"
-                         style="left: {{ row.left_percent }}%; width: {{ row.width_percent }}%;"
+                         data-ui-left="{{ row.left_percent }}%" data-ui-width="{{ row.width_percent }}%"
                          data-task-id="{{ row.task.pk }}"
                          data-start="{{ row.task.bar_start|date:'Y-m-d' }}"
                          data-end="{{ row.task.bar_end|date:'Y-m-d' }}"
@@ -75,10 +75,10 @@
                         <form method="post" action="{% url 'psa:project_task_reschedule' row.task.pk %}"
                               class="d-flex gap-1 align-items-center">
                             {% csrf_token %}
-                            <input type="date" name="start_date" class="form-control form-control-sm"
-                                   style="width: auto;" value="{{ row.task.start_date|date:'Y-m-d' }}">
-                            <input type="date" name="due_date" class="form-control form-control-sm"
-                                   style="width: auto;" value="{{ row.task.due_date|date:'Y-m-d' }}">
+                            <input type="date" name="start_date" class="form-control form-control-sm w-auto"
+                                   value="{{ row.task.start_date|date:'Y-m-d' }}">
+                            <input type="date" name="due_date" class="form-control form-control-sm w-auto"
+                                   value="{{ row.task.due_date|date:'Y-m-d' }}">
                             <button type="submit" class="btn btn-outline-secondary btn-sm">Set</button>
                         </form>
                     </td>
@@ -98,7 +98,7 @@
                         <form method="post" action="{% url 'psa:project_task_dependency' row.task.pk %}"
                               class="d-flex gap-1">
                             {% csrf_token %}
-                            <select name="depends_on" class="form-select form-select-sm" style="width: auto;">
+                            <select name="depends_on" class="form-select form-select-sm w-auto">
                                 {% for other in rows %}
                                     {% if other.task.pk != row.task.pk %}
                                         <option value="{{ other.task.pk }}">{{ other.task.title }}</option>

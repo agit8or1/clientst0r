@@ -194,7 +194,7 @@
                     {% endif %}
                 </div>
 
-                <div class="col-md-6" id="rack-units-field" style="display: none;">
+                <div class="col-md-6 js-hidden" id="rack-units-field">
                     <label class="form-label" for="{{ form.rack_units.id_for_label }}">{{ form.rack_units.label }}</label>
                     {{ form.rack_units }}
                     <small class="form-text text-muted">Height in rack units (1U, 2U, etc.)</small>
@@ -204,14 +204,14 @@
                 </div>
 
                 <!-- Port Configuration - Only for network equipment -->
-                <div class="col-md-6" id="port-count-field" style="display: none;">
+                <div class="col-md-6 js-hidden" id="port-count-field">
                     <label class="form-label" for="{{ form.port_count.id_for_label }}">{{ form.port_count.label }}</label>
                     {{ form.port_count }}
                     <small class="form-text text-muted d-block">{{ form.port_count.help_text }}</small>
                     {% if form.port_count.errors %}
                         <div class="text-danger small">{{ form.port_count.errors }}</div>
                     {% endif %}
-                    <div id="port-count-info" class="mt-2" style="display: none;">
+                    <div id="port-count-info" class="mt-2 js-hidden">
                         <div class="alert alert-info alert-sm mb-0 py-2">
                             <i class="fas fa-info-circle"></i> <span id="port-count-message"></span>
                         </div>
@@ -222,7 +222,7 @@
                 {% if form.tags.field.queryset %}
                 <div class="col-12">
                     <label class="form-label" for="{{ form.tags.id_for_label }}">{{ form.tags.label }}</label>
-                    <div class="border rounded p-2" style="max-height: 120px; overflow-y: auto;">
+                    <div class="border rounded p-2 u-maxh-120px overflow-y-auto">
                         {{ form.tags }}
                     </div>
                     {% if form.tags.errors %}
@@ -258,7 +258,7 @@
                             <div class="picture-option" data-source="photo">
                                 {% if asset and asset.photo %}
                                 <div class="d-flex align-items-center gap-3 mb-2">
-                                    <img src="{{ asset.photo.url }}" alt="Current photo" class="rounded border" style="max-height: 90px; max-width: 160px; object-fit: contain;">
+                                    <img src="{{ asset.photo.url }}" alt="Current photo" class="rounded border u-maxh-90px u-maxw-160px object-fit-contain">
                                     <div class="form-check">
                                         {{ form.remove_photo }}
                                         <label class="form-check-label" for="{{ form.remove_photo.id_for_label }}">{{ form.remove_photo.label }}</label>
@@ -284,7 +284,7 @@
                                 <input type="search" id="artwork-model-search" class="form-control" placeholder="Search the hardware catalog, e.g. FortiGate 60F" autocomplete="off"
                                        data-url="{% url 'hardware:api_models' %}">
                                 <div id="artwork-results" class="list-group mt-1" style="max-height: 260px; overflow-y: auto;"></div>
-                                <div class="mt-2" style="max-width: 200px;">
+                                <div class="mt-2 u-maxw-200px">
                                     <label class="form-label small" for="{{ form.artwork_face.id_for_label }}">{{ form.artwork_face.label }}</label>
                                     {{ form.artwork_face }}
                                 </div>

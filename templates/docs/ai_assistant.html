@@ -132,7 +132,7 @@ Example: Our environment has 3 domain controllers, uses Azure AD Connect for syn
                     </form>
 
                     <!-- Loading indicator -->
-                    <div id="loading-indicator" class="text-center mt-4" style="display: none;">
+                    <div id="loading-indicator" class="text-center mt-4 js-hidden">
                         <div class="spinner-border text-primary" role="status">
                             <span class="visually-hidden">Generating...</span>
                         </div>
@@ -140,7 +140,7 @@ Example: Our environment has 3 domain controllers, uses Azure AD Connect for syn
                     </div>
 
                     <!-- Results -->
-                    <div id="results-container" class="mt-4" style="display: none;">
+                    <div id="results-container" class="mt-4 js-hidden">
                         <div class="alert alert-success">
                             <i class="fas fa-check-circle"></i> Documentation generated successfully!
                         </div>
@@ -169,7 +169,7 @@ Example: Our environment has 3 domain controllers, uses Azure AD Connect for syn
                     </div>
 
                     <!-- Error display -->
-                    <div id="error-container" class="alert alert-danger mt-4" style="display: none;">
+                    <div id="error-container" class="alert alert-danger mt-4 js-hidden">
                         <i class="fas fa-exclamation-circle"></i> <span id="error-message"></span>
                     </div>
                 </div>

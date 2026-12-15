@@ -17,8 +17,8 @@
         <h2 class="mb-0"><i class="fas fa-truck"></i> {{ vehicle.display_name }}</h2>
         <!-- Vehicle health badge -->
         <div class="text-center">
-            <div style="position:relative; width:72px; height:72px;">
-                <svg viewBox="0 0 36 36" style="width:72px;height:72px;transform:rotate(-90deg);">
+            <div class="position-relative u-w-72px u-h-72px">
+                <svg viewBox="0 0 36 36" class="u-w-72px u-h-72px u-tf-rotate-n90deg">
                     <circle cx="18" cy="18" r="15.9" fill="none" stroke="#dee2e6" stroke-width="3"/>
                     <circle cx="18" cy="18" r="15.9" fill="none"
                         stroke="{% if vehicle_health_color == 'success' %}#198754{% elif vehicle_health_color == 'primary' %}#0d6efd{% elif vehicle_health_color == 'warning' %}#ffc107{% else %}#dc3545{% endif %}"
@@ -26,8 +26,8 @@
                         stroke-dasharray="{{ vehicle_health_score }} {{ vehicle_health_remainder }}"
                         stroke-linecap="round"/>
                 </svg>
-                <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;line-height:1;">
-                    <div style="font-size:1rem;font-weight:700;color:{% if vehicle_health_color == 'success' %}#198754{% elif vehicle_health_color == 'primary' %}#0d6efd{% elif vehicle_health_color == 'warning' %}#ffc107{% else %}#dc3545{% endif %};">{{ vehicle_health_score }}</div>
+                <div class="position-absolute top-50 start-50 u-tf-translate-n50pct-n50pct text-center lh-1">
+                    <div class="u-fs-1rem fw-bold" data-ui-color="{% if vehicle_health_color == 'success' %}#198754{% elif vehicle_health_color == 'primary' %}#0d6efd{% elif vehicle_health_color == 'warning' %}#ffc107{% else %}#dc3545{% endif %}">{{ vehicle_health_score }}</div>
                 </div>
             </div>
             <div><small class="fw-semibold text-{{ vehicle_health_color }}">{{ vehicle_health_label }}</small></div>
@@ -210,15 +210,15 @@
                         </td>
                         <td>{{ item.category|default:"Uncategorized" }}</td>
                         <td>
-                            <div class="d-flex align-items-center gap-2" style="min-width:120px;">
-                                <div class="progress flex-grow-1" style="height:8px;"
+                            <div class="d-flex align-items-center gap-2 u-minw-120px">
+                                <div class="progress flex-grow-1 u-h-8px"
                                      data-qty="{{ item.quantity }}"
                                      data-min="{{ item.min_quantity|default:0 }}">
                                     <div class="progress-bar stock-bar" role="progressbar"></div>
                                 </div>
                                 <span class="text-nowrap">{{ item.quantity }} {{ item.unit }}</span>
                             </div>
-                            {% if item.is_low_stock %}<span class="badge bg-danger ms-1" style="font-size:0.7rem;">Low</span>{% endif %}
+                            {% if item.is_low_stock %}<span class="badge bg-danger ms-1 u-fs-0_7rem">Low</span>{% endif %}
                         </td>
                         <td>{{ item.location_in_vehicle|default:"N/A" }}</td>
                         <td>{% if item.total_value %}${{ item.total_value|floatformat:2 }}{% else %}N/A{% endif %}</td>
@@ -264,16 +264,16 @@
                 <div id="damage-diagram-container" style="max-width:720px;margin:0 auto;position:relative;">
                     {% if vehicle.diagram_type == 'pickup_truck' %}
                     <div class="damage-view-pane" data-pane="driver">{% include 'vehicles/pickup_diagram.html' %}</div>
-                    <div class="damage-view-pane" data-pane="passenger" style="display:none;">{% include 'vehicles/pickup_diagram_passenger.html' %}</div>
-                    <div class="damage-view-pane" data-pane="front" style="display:none;">{% include 'vehicles/pickup_diagram_front.html' %}</div>
-                    <div class="damage-view-pane" data-pane="rear" style="display:none;">{% include 'vehicles/pickup_diagram_rear.html' %}</div>
-                    <div class="damage-view-pane" data-pane="top" style="display:none;">{% include 'vehicles/pickup_diagram_top.html' %}</div>
+                    <div class="damage-view-pane js-hidden" data-pane="passenger">{% include 'vehicles/pickup_diagram_passenger.html' %}</div>
+                    <div class="damage-view-pane js-hidden" data-pane="front">{% include 'vehicles/pickup_diagram_front.html' %}</div>
+                    <div class="damage-view-pane js-hidden" data-pane="rear">{% include 'vehicles/pickup_diagram_rear.html' %}</div>
+                    <div class="damage-view-pane js-hidden" data-pane="top">{% include 'vehicles/pickup_diagram_top.html' %}</div>
                     {% else %}
                     <div class="damage-view-pane" data-pane="driver">{% include 'vehicles/van_diagram.html' %}</div>
-                    <div class="damage-view-pane" data-pane="passenger" style="display:none;">{% include 'vehicles/van_diagram_passenger.html' %}</div>
-                    <div class="damage-view-pane" data-pane="front" style="display:none;">{% include 'vehicles/van_diagram_front.html' %}</div>
-                    <div class="damage-view-pane" data-pane="rear" style="display:none;">{% include 'vehicles/van_diagram_rear.html' %}</div>
-                    <div class="damage-view-pane" data-pane="top" style="display:none;">{% include 'vehicles/van_diagram_top.html' %}</div>
+                    <div class="damage-view-pane js-hidden" data-pane="passenger">{% include 'vehicles/van_diagram_passenger.html' %}</div>
+                    <div class="damage-view-pane js-hidden" data-pane="front">{% include 'vehicles/van_diagram_front.html' %}</div>
+                    <div class="damage-view-pane js-hidden" data-pane="rear">{% include 'vehicles/van_diagram_rear.html' %}</div>
+                    <div class="damage-view-pane js-hidden" data-pane="top">{% include 'vehicles/van_diagram_top.html' %}</div>
                     {% endif %}
                 </div>
                 <div class="mt-3 text-center">
@@ -575,7 +575,7 @@
             <button class="btn btn-primary btn-sm" data-click="#photoUploadInput">
                 <i class="fas fa-upload"></i> Upload Photos
             </button>
-            <input type="file" id="photoUploadInput" accept="image/*" multiple style="display:none;" data-on-change="uploadVehiclePhotos" data-args='["$files"]'>
+            <input type="file" id="photoUploadInput" accept="image/*" multiple class="js-hidden" data-on-change="uploadVehiclePhotos" data-args='["$files"]'>
             {% endif %}
         </div>
 
@@ -588,15 +588,15 @@
                 {% for photo in vehicle_photos %}
                 <div class="col-6 col-md-4 col-lg-3" id="photo-card-{{ photo.id }}">
                     <div class="card h-100" style="background:#1e293b;border:1px solid #334155;">
-                        <a href="{{ photo.file.url }}" target="_blank" class="d-block overflow-hidden" style="height:160px;">
+                        <a href="{{ photo.file.url }}" target="_blank" class="d-block overflow-hidden u-h-160px">
                             <img src="{{ photo.file.url }}" alt="{{ photo.original_filename }}"
-                                 class="card-img-top hover-scale-lg" style="object-fit:cover;height:160px;width:100%;transition:transform 0.2s;">
+                                 class="card-img-top hover-scale-lg object-fit-cover u-h-160px w-100 u-transition-transform-0_2s">
                         </a>
                         <div class="card-body p-2">
                             <p class="card-text text-truncate mb-1" style="color:#e2e8f0;font-size:0.78rem;" title="{{ photo.original_filename }}">{{ photo.original_filename }}</p>
                             <div class="d-flex justify-content-between align-items-center">
                                 <small style="color:#64748b;">{{ photo.file_size|filesizeformat }}</small>
-                                {% if can_delete_files %}<button class="btn btn-outline-danger btn-sm py-0 px-1" style="font-size:0.7rem;" data-action="deleteVehiclePhoto" data-args='[{{ photo.id }}]'>
+                                {% if can_delete_files %}<button class="btn btn-outline-danger btn-sm py-0 px-1 u-fs-0_7rem" data-action="deleteVehiclePhoto" data-args='[{{ photo.id }}]'>
                                     <i class="fas fa-trash"></i>
                                 </button>{% endif %}
                             </div>

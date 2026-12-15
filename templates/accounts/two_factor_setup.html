@@ -121,14 +121,14 @@
 
                 <div class="text-center my-4">
                     <!-- Drawn on this server: the code carries the secret. -->
-                    <div class="d-inline-block border rounded p-2 bg-white totp-qr" role="img" aria-label="QR code for your authenticator app" style="width:216px">{{ totp_qr_svg|safe }}</div>
+                    <div class="d-inline-block border rounded p-2 bg-white totp-qr u-w-216px" role="img" aria-label="QR code for your authenticator app">{{ totp_qr_svg|safe }}</div>
                 </div>
 
                 <div class="alert alert-secondary">
                     <strong>Can't scan the QR code?</strong><br>
                     Enter this code manually in your authenticator app:
                     <div class="mt-2">
-                        <code class="user-select-all" style="font-size: 1.2em; letter-spacing: 0.2em;">{{ secret }}</code>
+                        <code class="user-select-all u-fs-1_2em u-ls-0_2em">{{ secret }}</code>
                     </div>
                 </div>
 
@@ -146,7 +146,7 @@
                     <div class="mb-3">
                         <label for="code" class="form-label">Verification Code</label>
                         <input type="text"
-                               class="form-control form-control-lg text-center"
+                               class="form-control form-control-lg text-center u-fs-2em u-ls-0_5em"
                                id="code"
                                name="code"
                                placeholder="000000"
@@ -154,7 +154,7 @@
                                maxlength="6"
                                autofocus
                                required
-                               style="font-size: 2em; letter-spacing: 0.5em;">
+                              >
                         <small class="form-text text-muted">Enter the 6-digit code from your authenticator app</small>
                     </div>
 

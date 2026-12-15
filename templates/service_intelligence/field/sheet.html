@@ -87,7 +87,7 @@
         <span class="small" data-progress-text><strong>{{ progress.done }} of {{ progress.total }}</strong> settled</span>
     </div>
     <div class="progress mb-3" role="progressbar" aria-label="Visit steps progress" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100" data-progress-bar>
-        <div class="progress-bar" style="width: {{ progress.percent }}%"></div>
+        <div class="progress-bar" data-ui-width="{{ progress.percent }}%"></div>
     </div>
     {% for g in groups %}
     <h3 class="h6 vs-phase mt-3" id="phase-{{ g.key }}"><i class="fas {{ g.icon }} me-1" aria-hidden="true"></i>{{ g.title }}</h3>

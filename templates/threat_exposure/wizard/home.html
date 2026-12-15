@@ -23,14 +23,14 @@
       {% if ai_draft_available %}<form method="post" action="{% url 'threat_exposure:ai_generate' org.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" title="Drafts answers marked AI suggested until a technician confirms them">Generate assessment with AI</button></form>{% endif %}
       {% if unconfirmed %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:wizard_confirm' org.pk %}">Review {{ unconfirmed }} unconfirmed value{{ unconfirmed|pluralize }}</a>{% endif %}
     </div>
-    <div class="progress" role="progressbar" aria-label="Questions answered" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ percent }}%">{{ percent }}%</div></div>
+    <div class="progress" role="progressbar" aria-label="Questions answered" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" data-ui-width="{{ percent }}%">{{ percent }}%</div></div>
     <p class="small text-muted mt-1 mb-0">{{ percent }}% of the questions that apply are answered. Unknown is a valid answer but counts as unanswered. Saved after every section; leave and resume at any time.</p>
     <div class="d-flex flex-wrap gap-2 mt-2">
       {% if can_edit and assessment.status == 'in_progress' or can_edit and assessment.status == 'draft' %}
       <form method="post" action="{% url 'threat_exposure:wizard_status' org.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" name="action" value="submit">Submit for review</button></form>{% endif %}
       {% if can_verify and assessment.status == 'in_review' %}
       <form method="post" action="{% url 'threat_exposure:wizard_status' org.pk %}" class="d-flex flex-wrap gap-2">{% csrf_token %}
-        <label class="visually-hidden" for="review-note">Review note</label><input class="form-control form-control-sm" id="review-note" name="note" placeholder="Review note (optional)" style="max-width:20rem">
+        <label class="visually-hidden" for="review-note">Review note</label><input class="form-control form-control-sm u-maxw-20rem" id="review-note" name="note" placeholder="Review note (optional)">
         <button class="btn btn-sm btn-primary" name="action" value="approve">Approve</button>
         <button class="btn btn-sm btn-outline-secondary" name="action" value="return">Send back</button>
       </form>{% endif %}

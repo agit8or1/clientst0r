@@ -8,7 +8,7 @@
     <div class="dash-chart" role="img" aria-label="Hours logged per day this week">
         {% for d in w.days %}
         <div class="dash-chart-col" title="{{ d.day|date:'D j M' }}: {{ d.hours }} h">
-            <div class="dash-chart-bars"><span class="dash-chart-bar dash-chart-opened" style="height: {{ d.pct }}%"></span></div>
+            <div class="dash-chart-bars"><span class="dash-chart-bar dash-chart-opened" data-ui-height="{{ d.pct }}%"></span></div>
             <div class="dash-chart-label{% if d.is_today %} fw-bold{% endif %}">{{ d.day|date:"D"|slice:":2" }}</div>
         </div>
         {% endfor %}

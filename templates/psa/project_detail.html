@@ -166,9 +166,9 @@
                                 {% if budget.hours_percent %}<span class="text-muted">({{ budget.hours_percent }}%)</span>{% endif %}
                             </span>
                         </div>
-                        <div class="progress mt-1" style="height: 6px;">
+                        <div class="progress mt-1 u-h-6px">
                             <div class="progress-bar {% if budget.state == 'over' %}bg-danger{% elif budget.state == 'warning' %}bg-warning{% endif %}"
-                                 style="width: {% if budget.hours_percent %}{% if budget.hours_percent > 100 %}100{% else %}{{ budget.hours_percent }}{% endif %}{% else %}0{% endif %}%"></div>
+                                 data-ui-width="{% if budget.hours_percent %}{% if budget.hours_percent > 100 %}100{% else %}{{ budget.hours_percent }}{% endif %}{% else %}0{% endif %}%"></div>
                         </div>
                         <div class="text-muted mt-1">{{ budget.hours_billable }} h billable</div>
                     </div>
@@ -209,7 +209,7 @@
                 <form method="post" action="{% url 'psa:project_apply_template' item.pk %}"
                       class="d-flex gap-2 align-items-center">
                     {% csrf_token %}
-                    <select name="template" class="form-select form-select-sm" style="width: auto;">
+                    <select name="template" class="form-select form-select-sm w-auto">
                         {% for t in project_templates %}
                             <option value="{{ t.pk }}">{{ t.name }} ({{ t.task_count }})</option>
                         {% endfor %}
@@ -257,7 +257,7 @@
                             {% if can_assign and eligible_assignees %}
                             <form method="post" action="{% url 'psa:project_task_update' t.pk %}" class="d-inline">
                                 {% csrf_token %}
-                                <select name="assigned_to" class="form-select form-select-sm" data-autosubmit style="width:auto;" title="Reassign task" aria-label="Reassign {{ t.title }}">
+                                <select name="assigned_to" class="form-select form-select-sm w-auto" data-autosubmit title="Reassign task" aria-label="Reassign {{ t.title }}">
                                     <option value="">— Unassigned —</option>
                                     {% for u in eligible_assignees %}
                                     <option value="{{ u.id }}" {% if t.assigned_to_id == u.id %}selected{% endif %}>{{ u.username }}</option>
@@ -267,7 +267,7 @@
                             {% endif %}
                             <form method="post" action="{% url 'psa:project_task_update' t.pk %}" class="d-inline">
                                 {% csrf_token %}
-                                <select name="status" aria-label="Status of {{ t.title }}" class="form-select form-select-sm" data-autosubmit style="width:auto;">
+                                <select name="status" aria-label="Status of {{ t.title }}" class="form-select form-select-sm w-auto" data-autosubmit>
                                     {% for code, label in task_status_choices %}
                                     <option value="{{ code }}" {% if t.status == code %}selected{% endif %}>{{ label }}</option>
                                     {% endfor %}

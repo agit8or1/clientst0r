@@ -11,12 +11,12 @@
     </a></li>
     <li><a href="{{ w.status_url }}" class="dash-sys-row">
         <span class="dash-sys-k"><i class="fas fa-hard-drive" aria-hidden="true"></i> <span class="dash-sys-kt">Disk</span></span>
-        {% if w.disk != None %}<span class="dash-meter dash-meter-{{ w.disk_tone }}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ w.disk }}" aria-label="Disk used"><span style="width: {{ w.disk }}%"></span></span>
+        {% if w.disk != None %}<span class="dash-meter dash-meter-{{ w.disk_tone }}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ w.disk }}" aria-label="Disk used"><span data-ui-width="{{ w.disk }}%"></span></span>
         <strong class="dash-sys-pct{% if w.disk_tone != 'success' %} dash-sub-{{ w.disk_tone }}{% endif %}">{{ w.disk }}%</strong>{% else %}<span class="dash-sys-muted">not available</span>{% endif %}
     </a></li>
     <li><a href="{{ w.status_url }}" class="dash-sys-row">
         <span class="dash-sys-k"><i class="fas fa-memory" aria-hidden="true"></i> <span class="dash-sys-kt">Memory</span></span>
-        {% if w.mem != None %}<span class="dash-meter dash-meter-{{ w.mem_tone }}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ w.mem }}" aria-label="Memory used"><span style="width: {{ w.mem }}%"></span></span>
+        {% if w.mem != None %}<span class="dash-meter dash-meter-{{ w.mem_tone }}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ w.mem }}" aria-label="Memory used"><span data-ui-width="{{ w.mem }}%"></span></span>
         <strong class="dash-sys-pct{% if w.mem_tone != 'success' %} dash-sub-{{ w.mem_tone }}{% endif %}">{{ w.mem }}%</strong>{% else %}<span class="dash-sys-muted">not available</span>{% endif %}
     </a></li>
 </ul>

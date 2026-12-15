@@ -145,7 +145,7 @@
                         <form method="post" action="{% url 'psa:mileage_edit' m.pk %}" class="d-flex gap-1 m-0">
                             {% csrf_token %}
                             <label class="visually-hidden" for="mlEdit{{ m.pk }}">Miles</label>
-                            <input type="number" step="0.01" min="0.01" max="2000" class="form-control form-control-sm" style="max-width:6rem" id="mlEdit{{ m.pk }}" name="miles" value="{{ m.miles }}">
+                            <input type="number" step="0.01" min="0.01" max="2000" class="form-control form-control-sm u-maxw-6rem" id="mlEdit{{ m.pk }}" name="miles" value="{{ m.miles }}">
                             <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
                         </form>
                     </td>

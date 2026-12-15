@@ -93,7 +93,7 @@
                 </div>
                 <div class="card-body">
                     {% if has_buckets %}
-                        <div style="position:relative; height:280px;">
+                        <div class="position-relative u-h-280px">
                             <canvas id="response-chart"></canvas>
                         </div>
                     {% else %}
@@ -108,7 +108,7 @@
                 </div>
                 <div class="card-body">
                     {% if has_buckets %}
-                        <div style="position:relative; height:280px;">
+                        <div class="position-relative u-h-280px">
                             <canvas id="resolution-chart"></canvas>
                         </div>
                     {% else %}
@@ -185,7 +185,7 @@
                         <tbody>
                             {% for r in top_clients %}
                             <tr>
-                                <td class="text-truncate" style="max-width: 200px;" title="{{ r.client_name }}">{{ r.client_name }}</td>
+                                <td class="text-truncate u-maxw-200px" title="{{ r.client_name }}">{{ r.client_name }}</td>
                                 <td class="text-end">{{ r.tickets }}</td>
                                 <td class="text-end">
                                     {% if r.response_pct >= 25 %}

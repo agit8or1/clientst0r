@@ -6,7 +6,7 @@
 {% page_header title="Customer profile" icon="fas fa-id-card" %}
 {% ph_subtitle %}{{ organization.name }}{% end_ph_subtitle %}
 {% endpage_header %}
-<form method="post" class="card" style="max-width: 48rem;">
+<form method="post" class="card u-maxw-48rem">
     {% csrf_token %}
     <div class="card-body">
         {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}

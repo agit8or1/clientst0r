@@ -17,8 +17,8 @@ Higher score = more risk; band colours always carry a text label.
         <li class="te-bar te-b--{{ c.band.css }}{% if not c.applicable %} te-bar--na{% endif %}">
           <span class="te-bar__label">{% if can_details %}<a href="{{ c.url }}">{{ c.label }}</a>{% else %}{{ c.label }}{% endif %} <small>{{ c.weight }}%</small></span>
           <span class="te-bar__track" role="img" aria-label="{{ c.label }}: {% if c.residual is not None %}residual {{ c.residual|floatformat:0 }}, inherent {{ c.inherent|floatformat:0 }}, {{ c.band.label }}{% else %}{{ c.band.label }}{% endif %}">
-            {% if c.residual is not None %}<span class="te-bar__fill" style="width: {{ c.residual|floatformat:0 }}%"></span>{% endif %}
-            {% if c.inherent is not None %}<span class="te-bar__inh" style="left: {{ c.inherent|floatformat:0 }}%" title="Inherent {{ c.inherent|floatformat:0 }}"></span>{% endif %}
+            {% if c.residual is not None %}<span class="te-bar__fill" data-ui-width="{{ c.residual|floatformat:0 }}%"></span>{% endif %}
+            {% if c.inherent is not None %}<span class="te-bar__inh" data-ui-left="{{ c.inherent|floatformat:0 }}%" title="Inherent {{ c.inherent|floatformat:0 }}"></span>{% endif %}
           </span>
           <span class="te-bar__val">{% if c.residual is not None %}<span class="te-num fw-semibold">{{ c.residual|floatformat:0 }}</span>{% endif %}{% include "threat_exposure/overview/_badge.html" with band=c.band %}</span>
         </li>
@@ -37,7 +37,7 @@ Higher score = more risk; band colours always carry a text label.
     <div class="card-body">
       {% if d.severity and d.severity.total %}
         <div class="te-stack" role="img" aria-label="{% for r in d.severity.rows %}{{ r.label }} {{ r.n }}{% if not forloop.last %}, {% endif %}{% endfor %}">
-          {% for r in d.severity.rows %}{% if r.n %}<span class="te-b--{{ r.css }}" style="flex: {{ r.n }} 0 0" title="{{ r.label }}: {{ r.n }}"></span>{% endif %}{% endfor %}
+          {% for r in d.severity.rows %}{% if r.n %}<span class="te-b--{{ r.css }}" data-ui-flex="{{ r.n }} 0 0" title="{{ r.label }}: {{ r.n }}"></span>{% endif %}{% endfor %}
         </div>
         <ul class="te-legend">{% for r in d.severity.rows %}<li><span class="te-swatch te-b--{{ r.css }}" aria-hidden="true"></span>{{ r.label }} <strong class="te-num">{{ r.n }}</strong></li>{% endfor %}</ul>
       {% elif d.severity %}
@@ -49,7 +49,7 @@ Higher score = more risk; band colours always carry a text label.
       <h4 class="te-eyebrow">Remediation progress</h4>
       {% if d.remediation and d.remediation.total %}
         <div class="te-meter" role="img" aria-label="{{ d.remediation.remediated }} of {{ d.remediation.total }} findings remediated">
-          <span class="te-meter__track"><span class="te-meter__fill" style="width: {{ d.remediation.pct|stringformat:'.1f' }}%"></span></span>
+          <span class="te-meter__track"><span class="te-meter__fill" data-ui-width="{{ d.remediation.pct|stringformat:'.1f' }}%"></span></span>
           <span class="te-meter__v">{{ d.remediation.pct|floatformat:0 }}%</span>
         </div>
         <p class="te-sub mb-0"><strong class="te-num">{{ d.remediation.remediated }}</strong> of {{ d.remediation.total }} remediated · {{ d.remediation.open }} open{% if d.remediation.overdue %} · <strong>{{ d.remediation.overdue }} overdue</strong>{% endif %}</p>
@@ -89,14 +89,14 @@ Higher score = more risk; band colours always carry a text label.
   <section class="card te-panel te-panel--4" aria-labelledby="te-ev-h">
     <div class="card-header"><h3 id="te-ev-h">Completeness and evidence</h3></div>
     <div class="card-body">
-      <div class="te-meter mb-1" title="Answered applicable controls."><span class="te-meter__l">Assessment complete</span><span class="te-meter__track" aria-hidden="true"><span class="te-meter__fill" style="width: {{ d.completeness|default:0|floatformat:0 }}%"></span></span><span class="te-meter__v">{{ d.completeness|floatformat:0 }}%</span></div>
-      <div class="te-meter mb-2" title="Fresh, verified evidence behind the answers."><span class="te-meter__l">Evidence confidence</span><span class="te-meter__track" aria-hidden="true"><span class="te-meter__fill" style="width: {{ d.confidence|default:0|floatformat:0 }}%"></span></span><span class="te-meter__v">{{ d.confidence|floatformat:0 }}%</span></div>
+      <div class="te-meter mb-1" title="Answered applicable controls."><span class="te-meter__l">Assessment complete</span><span class="te-meter__track" aria-hidden="true"><span class="te-meter__fill" data-ui-width="{{ d.completeness|default:0|floatformat:0 }}%"></span></span><span class="te-meter__v">{{ d.completeness|floatformat:0 }}%</span></div>
+      <div class="te-meter mb-2" title="Fresh, verified evidence behind the answers."><span class="te-meter__l">Evidence confidence</span><span class="te-meter__track" aria-hidden="true"><span class="te-meter__fill" data-ui-width="{{ d.confidence|default:0|floatformat:0 }}%"></span></span><span class="te-meter__v">{{ d.confidence|floatformat:0 }}%</span></div>
       {% if d.freshness and d.freshness.total %}
       <h4 class="te-eyebrow">Evidence freshness</h4>
       <div class="te-stack" role="img" aria-label="Fresh {{ d.freshness.fresh }}, stale {{ d.freshness.stale }}, unknown {{ d.freshness.unknown }}">
-        {% if d.freshness.fresh %}<span class="te-b--minimal" style="flex: {{ d.freshness.fresh }} 0 0" title="Fresh: {{ d.freshness.fresh }}"></span>{% endif %}
-        {% if d.freshness.stale %}<span class="te-b--elevated" style="flex: {{ d.freshness.stale }} 0 0" title="Stale: {{ d.freshness.stale }}"></span>{% endif %}
-        {% if d.freshness.unknown %}<span class="te-b--unknown" style="flex: {{ d.freshness.unknown }} 0 0" title="No answer: {{ d.freshness.unknown }}"></span>{% endif %}
+        {% if d.freshness.fresh %}<span class="te-b--minimal" data-ui-flex="{{ d.freshness.fresh }} 0 0" title="Fresh: {{ d.freshness.fresh }}"></span>{% endif %}
+        {% if d.freshness.stale %}<span class="te-b--elevated" data-ui-flex="{{ d.freshness.stale }} 0 0" title="Stale: {{ d.freshness.stale }}"></span>{% endif %}
+        {% if d.freshness.unknown %}<span class="te-b--unknown" data-ui-flex="{{ d.freshness.unknown }} 0 0" title="No answer: {{ d.freshness.unknown }}"></span>{% endif %}
       </div>
       <ul class="te-legend"><li><span class="te-swatch te-b--minimal" aria-hidden="true"></span>Fresh <strong class="te-num">{{ d.freshness.fresh }}</strong></li><li><span class="te-swatch te-b--elevated" aria-hidden="true"></span>Stale <strong class="te-num">{{ d.freshness.stale }}</strong></li><li><span class="te-swatch te-b--unknown" aria-hidden="true"></span>No answer <strong class="te-num">{{ d.freshness.unknown }}</strong></li></ul>
       <p class="te-sub mt-1 mb-0">Stale evidence is never read as healthy; a disconnected source adds nothing.</p>
@@ -118,7 +118,7 @@ Higher score = more risk; band colours always carry a text label.
           {% for cell in r.cells %}
             {% if cell.value is None %}<td class="te-cell--none" title="{{ cell.title }}: {% if r.applicable %}insufficient data{% else %}not applicable{% endif %}">{% if r.applicable %}—{% else %}N/A{% endif %}</td>
             {% elif cell.kind == 'risk' %}<td class="te-cell--risk te-b--{{ cell.band.css }}" title="{{ cell.title }}: {{ cell.value|floatformat:0 }} ({{ cell.band.label }})">{{ cell.value|floatformat:0 }} <span class="visually-hidden">{{ cell.band.label }}</span></td>
-            {% else %}<td class="te-cell--pct" style="--lvl: {{ cell.level }}" title="{{ cell.title }}: {{ cell.value|floatformat:0 }}%">{{ cell.value|floatformat:0 }}%</td>{% endif %}
+            {% else %}<td class="te-cell--pct" data-ui-vars="--lvl: {{ cell.level }}" title="{{ cell.title }}: {{ cell.value|floatformat:0 }}%">{{ cell.value|floatformat:0 }}%</td>{% endif %}
           {% endfor %}
         </tr>
         {% endfor %}
@@ -134,7 +134,7 @@ Higher score = more risk; band colours always carry a text label.
       {% if can_details %}<a class="small te-noprint" href="{% url 'threat_exposure:network_matrix' org.pk %}">Network coverage matrix</a>{% endif %}</div>
     <div class="card-body p-2">
       <div class="te-stack mb-1" role="img" aria-label="{% for s in d.coverage_totals %}{{ s.label }} {{ s.n }}{% if not forloop.last %}, {% endif %}{% endfor %}">
-        {% for s in d.coverage_totals %}{% if s.n %}<span class="te-b--{{ s.css }}" style="flex: {{ s.n }} 0 0" title="{{ s.label }}: {{ s.n }}"></span>{% endif %}{% endfor %}
+        {% for s in d.coverage_totals %}{% if s.n %}<span class="te-b--{{ s.css }}" data-ui-flex="{{ s.n }} 0 0" title="{{ s.label }}: {{ s.n }}"></span>{% endif %}{% endfor %}
       </div>
       <ul class="te-legend mb-2">{% for s in d.coverage_totals %}<li><span class="te-swatch te-b--{{ s.css }}" aria-hidden="true"></span>{{ s.label }} <strong class="te-num">{{ s.n }}</strong></li>{% endfor %}</ul>
       <details class="te-noprint" open><summary class="te-sub">Per category</summary>
@@ -142,7 +142,7 @@ Higher score = more risk; band colours always carry a text label.
         <caption class="visually-hidden">Control answers per category</caption>
         <thead><tr><th scope="col">Category</th><th scope="col" class="te-cov__bar"><span class="visually-hidden">Distribution</span></th><th scope="col" title="Effective">Eff.</th><th scope="col" title="Partial">Part.</th><th scope="col" title="Missing or failed">Miss.</th><th scope="col" title="Stale evidence">Stale</th><th scope="col" title="Unknown">Unk.</th></tr></thead>
         <tbody>{% for c in d.categories %}<tr><td>{{ c.label }}</td>
-          <td class="te-cov__bar"><div class="te-stack te-stack--sm" aria-hidden="true">{% for s in c.segments %}<span class="te-b--{{ s.css }}" style="flex: {{ s.n }} 0 0" title="{{ s.label }}: {{ s.n }}"></span>{% endfor %}</div></td>
+          <td class="te-cov__bar"><div class="te-stack te-stack--sm" aria-hidden="true">{% for s in c.segments %}<span class="te-b--{{ s.css }}" data-ui-flex="{{ s.n }} 0 0" title="{{ s.label }}: {{ s.n }}"></span>{% endfor %}</div></td>
           <td>{{ c.counts.effective|add:c.counts.compensating }}</td><td>{{ c.counts.partial }}</td><td>{{ c.counts.missing }}</td><td>{{ c.counts.stale }}</td><td>{{ c.counts.unknown }}</td></tr>{% endfor %}</tbody>
       </table></div>
       </details>

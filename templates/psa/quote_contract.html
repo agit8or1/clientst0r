@@ -43,8 +43,8 @@
             {% if t.overage_rate %}<dt class="col-sm-3">Overage rate</dt><dd class="col-sm-9">{{ t.overage_rate }}</dd>{% endif %}
             {% if t.payment_terms_days is not None %}<dt class="col-sm-3">Payment terms</dt><dd class="col-sm-9">{{ t.payment_terms_days }} days</dd>{% endif %}
             {% if t.sla_matrix %}<dt class="col-sm-3">SLA</dt><dd class="col-sm-9">{{ t.sla_matrix|length }} priority override(s)</dd>{% endif %}
-            {% if t.inclusions %}<dt class="col-sm-3">Inclusions</dt><dd class="col-sm-9" style="white-space:pre-line">{{ t.inclusions }}</dd>{% endif %}
-            {% if t.exclusions %}<dt class="col-sm-3">Exclusions</dt><dd class="col-sm-9" style="white-space:pre-line">{{ t.exclusions }}</dd>{% endif %}
+            {% if t.inclusions %}<dt class="col-sm-3">Inclusions</dt><dd class="col-sm-9 u-ws-pre-line">{{ t.inclusions }}</dd>{% endif %}
+            {% if t.exclusions %}<dt class="col-sm-3">Exclusions</dt><dd class="col-sm-9 u-ws-pre-line">{{ t.exclusions }}</dd>{% endif %}
         </dl>
         {% else %}<div class="text-body-secondary">No plan or contract terms were set on this quote; hours, rates and SLA start empty.</div>{% endif %}
     </div></div>

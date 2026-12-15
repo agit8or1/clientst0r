@@ -29,7 +29,7 @@
         <ul class="list-group list-group-flush">
         {% for s in d.signals %}
             <li class="list-group-item d-flex align-items-center gap-2"><span class="me-auto">{{ s.label }}<br><span class="small text-body-secondary">{{ s.description }}</span></span>
-                <input class="form-control form-control-sm" style="width:6rem" aria-label="Weight for {{ s.label }}" name="sig_{{ s.key }}" type="number" step="any" min="0" value="{{ s.weight|floatformat:'-2' }}"></li>
+                <input class="form-control form-control-sm u-w-6rem" aria-label="Weight for {{ s.label }}" name="sig_{{ s.key }}" type="number" step="any" min="0" value="{{ s.weight|floatformat:'-2' }}"></li>
         {% endfor %}
         </ul>
     </div>

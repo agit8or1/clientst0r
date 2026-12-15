@@ -97,7 +97,7 @@
 
 {% if org_docs %}
 <div class="ui-toolbar">
-    <span class="ui-page-sub" style="margin:0">Showing {{ org_docs|length }} document{{ org_docs|length|pluralize }}</span>
+    <span class="ui-page-sub m-0">Showing {{ org_docs|length }} document{{ org_docs|length|pluralize }}</span>
     <span class="ui-toolbar__spacer"></span>
     <div class="btn-group btn-group-sm" role="group" aria-label="Result layout">
         <button type="button" class="btn btn-outline-secondary" id="cardViewBtn"><i class="fas fa-th"></i> Card</button>
@@ -106,7 +106,7 @@
 </div>
 
 <!-- Card View -->
-<div id="cardView" class="row" style="display: none;">
+<div id="cardView" class="row js-hidden">
     {% for doc in org_docs %}
     {% ifchanged doc.cat_index %}<div class="col-12"><h6 class="text-muted border-bottom pb-1 mt-2 mb-0"><i class="fas fa-folder-open me-1"></i>{{ doc.cat_label }}</h6></div>{% endifchanged %}
     <div class="col-md-3 col-lg-2 mb-3">
@@ -143,7 +143,7 @@
                         </div>
                     {% endif %}
                 {% elif doc.preview_image %}
-                    <img src="{{ doc.preview_image.url }}" class="w-100 h-100" style="object-fit: cover;" alt="{{ doc.title }}">
+                    <img src="{{ doc.preview_image.url }}" class="w-100 h-100 object-fit-cover" alt="{{ doc.title }}">
                 {% else %}
                     <div class="d-flex align-items-center justify-content-center h-100">
                         <i class="fas fa-file-alt fa-5x text-primary"></i>
@@ -162,13 +162,13 @@
             </div>
 
             <div class="card-body p-2">
-                <h6 class="card-title mb-1" style="font-size: 0.85rem;">
+                <h6 class="card-title mb-1 u-fs-0_85rem">
                     <a href="{% url 'docs:document_detail' doc.slug %}{% if in_global_view and doc.organization_id %}?org={{ doc.organization_id }}{% endif %}" class="text-decoration-none">{{ doc.title|truncatechars:30 }}</a>
                 </h6>
                 {% if doc.content_type == 'file' and doc.file_size %}
-                <p class="small text-muted mb-1" style="font-size: 0.7rem;"><i class="fas fa-hdd"></i> {{ doc.file_size|filesizeformat }}</p>
+                <p class="small text-muted mb-1 u-fs-0_7rem"><i class="fas fa-hdd"></i> {{ doc.file_size|filesizeformat }}</p>
                 {% endif %}
-                <p class="small text-muted mb-0" style="font-size: 0.7rem;">
+                <p class="small text-muted mb-0 u-fs-0_7rem">
                     <i class="far fa-clock"></i> {{ doc.updated_at|date:"M d" }}
                 </p>
             </div>
@@ -178,7 +178,7 @@
                     <a href="{% url 'docs:document_detail' doc.slug %}{% if in_global_view and doc.organization_id %}?org={{ doc.organization_id }}{% endif %}" class="btn btn-outline-primary btn-sm py-0" style="font-size: 0.7rem;"><i class="fas fa-eye"></i></a>
                     {% if has_write_permission %}
                     <a href="{% url 'docs:document_edit' doc.slug %}{% if in_global_view and doc.organization_id %}?org={{ doc.organization_id }}{% endif %}" class="btn btn-outline-secondary btn-sm py-0" style="font-size: 0.7rem;"><i class="fas fa-edit"></i></a>
-                    <button type="button" class="btn btn-outline-danger btn-sm py-0" style="font-size: 0.7rem;" data-action="deleteDocument" data-args='["{{ doc.slug|escapejs }}", "{{ doc.title|escapejs }}"]'><i class="fas fa-trash"></i></button>
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0 u-fs-0_7rem" data-action="deleteDocument" data-args='["{{ doc.slug|escapejs }}", "{{ doc.title|escapejs }}"]'><i class="fas fa-trash"></i></button>
                     {% endif %}
                 </div>
             </div>
@@ -213,7 +213,7 @@
                 <table id="orgDocsTable" class="table table-hover">
                     <thead>
                         <tr>
-                            {% if can_make_global %}<th data-orderable="false" style="width: 32px;"><input type="checkbox" id="docSelectAll" class="form-check-input" aria-label="Select all"></th>{% endif %}
+                            {% if can_make_global %}<th data-orderable="false" class="u-w-32px"><input type="checkbox" id="docSelectAll" class="form-check-input" aria-label="Select all"></th>{% endif %}
                             <th>Title</th>
                             <th>Type</th>
                             <th>Category</th>
@@ -338,7 +338,7 @@
                     </div>
 
                     <!-- File List -->
-                    <div id="fileList" class="mb-3" style="display: none;">
+                    <div id="fileList" class="mb-3 js-hidden">
                         <h6>Selected Files:</h6>
                         <ul id="fileListItems" class="list-group"></ul>
                     </div>
@@ -355,7 +355,7 @@
                     </div>
 
                     <!-- Upload Progress -->
-                    <div id="uploadProgress" style="display: none;">
+                    <div id="uploadProgress" class="js-hidden">
                         <div class="progress">
                             <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
                         </div>

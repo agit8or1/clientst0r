@@ -35,7 +35,7 @@
                     <td><a href="{% url 'inventory:item_detail' item.pk %}">{{ item.name }}</a></td>
                     <td>
                         {% if item.category %}
-                        <span class="badge" style="background-color: {{ item.category.color }}">{{ item.category.name }}</span>
+                        <span class="badge" data-ui-bg="{{ item.category.color }}">{{ item.category.name }}</span>
                         {% else %}—{% endif %}
                     </td>
                     <td>{{ item.storage_location.name|default:"—" }}</td>

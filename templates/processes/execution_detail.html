@@ -75,10 +75,10 @@ This action cannot be undone.">
         <!-- Progress Bar -->
         <div class="mt-3">
             <label class="form-label"><strong>Progress: {{ execution.completion_percentage }}%</strong></label>
-            <div class="progress" style="height: 25px;">
+            <div class="progress u-h-25px">
                 <div class="progress-bar {% if execution.completion_percentage == 100 %}bg-success{% else %}bg-primary{% endif %}"
                      role="progressbar"
-                     style="width: {{ execution.completion_percentage }}%;"
+                     data-ui-width="{{ execution.completion_percentage }}%"
                      aria-valuenow="{{ execution.completion_percentage }}"
                      aria-valuemin="0"
                      aria-valuemax="100">

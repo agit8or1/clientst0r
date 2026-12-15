@@ -26,7 +26,7 @@
         <tbody>{% for s in signatures %}
         <tr><td>{{ s.signed_by_name }}{% if s.signed_by_title %}, {{ s.signed_by_title }}{% endif %}<div class="text-muted">{{ s.signed_by_email }} · account {{ s.username }}</div></td>
             <td>{{ s.signed_at|date:"Y-m-d H:i:s" }}</td>
-            <td>{{ s.ip_address|default:"—" }}<div class="text-muted text-truncate" style="max-width:20rem">{{ s.user_agent }}</div></td>
+            <td>{{ s.ip_address|default:"—" }}<div class="text-muted text-truncate u-maxw-20rem">{{ s.user_agent }}</div></td>
             <td>{% if s.verified %}<span class="badge bg-success">hashes verified</span>{% else %}<span class="badge bg-danger">verification failed</span>{% endif %}
                 <a href="{% url 'docs:agreement_evidence' s.pk %}">download</a></td></tr>
         {% empty %}<tr><td colspan="4" class="text-muted">None for this version.</td></tr>{% endfor %}</tbody>

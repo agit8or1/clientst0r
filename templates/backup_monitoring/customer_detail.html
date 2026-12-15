@@ -21,7 +21,7 @@
     {% for r in s.repos %}
       <div class="d-flex justify-content-between small"><span>{{ r.name }} <span class="text-muted">({{ r.connection.name }})</span></span>
         <span>{% if r.used_pct is not None %}{{ r.used_pct }}%{% else %}n/a{% endif %}{% if not r.available %} <span class="badge bg-danger">unavailable</span>{% endif %}</span></div>
-      {% if r.used_pct is not None %}<div class="progress mb-2" style="height:10px"><div class="progress-bar {{ r.bar_class }}" style="width:{{ r.used_pct }}%"></div></div>{% endif %}
+      {% if r.used_pct is not None %}<div class="progress mb-2 u-h-10px"><div class="progress-bar {{ r.bar_class }}" data-ui-width="{{ r.used_pct }}%"></div></div>{% endif %}
       <div class="text-muted small mb-2">Checked {{ r.last_checked_at|timesince }} ago{% if r.freshness != 'fresh' %} <span class="badge bg-warning text-dark">stale</span>{% endif %}</div>
     {% empty %}<p class="text-muted small mb-0">No repositories reported.</p>{% endfor %}
   </div></div></div>

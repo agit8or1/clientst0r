@@ -3,7 +3,7 @@
 {% for node in nodes %}
 <a href="?category={{ node.slug }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}"
    class="list-group-item list-group-item-action d-flex justify-content-between align-items-center{% if selected_cat and selected_cat.id == node.id %} active{% endif %}">
-    <span style="padding-left: {{ depth }}rem;">
+    <span data-ui-padding-left="{{ depth }}rem">
         <i class="fas {{ node.icon|default:'fa-folder' }} me-1 text-muted"></i>
         {{ node.name }}
     </span>

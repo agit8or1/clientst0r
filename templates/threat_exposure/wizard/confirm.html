@@ -19,7 +19,7 @@
   {% endfor %}</tbody>
 </table></div>
 {% if can_confirm %}
-<label class="form-label small" for="c-note">Note</label><input class="form-control form-control-sm mb-2" id="c-note" name="note" style="max-width:30rem">
+<label class="form-label small" for="c-note">Note</label><input class="form-control form-control-sm mb-2 u-maxw-30rem" id="c-note" name="note">
 <div class="d-flex gap-2"><button class="btn btn-sm btn-primary" name="action" value="confirm">Confirm selected</button><button class="btn btn-sm btn-outline-secondary" name="action" value="reject">Reject selected AI suggestions</button></div>
 {% else %}<p class="small text-muted">Confirming needs the "Confirm AI suggestions" permission.</p>{% endif %}
 </form>

@@ -23,24 +23,24 @@
 
 <form method="get" class="d-flex flex-wrap gap-2 mb-3">
   <input type="hidden" name="source" value="{{ filters.source }}">
-  <select name="severity" class="form-select form-select-sm" style="width:auto" data-autosubmit>
+  <select name="severity" class="form-select form-select-sm w-auto" data-autosubmit>
     <option value="">Any severity</option>
     {% for v, l in severities %}<option value="{{ v }}" {% if filters.severity == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
   </select>
-  <select name="status" class="form-select form-select-sm" style="width:auto" data-autosubmit>
+  <select name="status" class="form-select form-select-sm w-auto" data-autosubmit>
     <option value="">Open and acknowledged</option>
     {% for v, l in statuses %}<option value="{{ v }}" {% if filters.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
     <option value="all" {% if filters.status == 'all' %}selected{% endif %}>All</option>
   </select>
-  <select name="customer" class="form-select form-select-sm" style="width:auto" data-autosubmit>
+  <select name="customer" class="form-select form-select-sm w-auto" data-autosubmit>
     <option value="">All customers</option>
     {% for id, name in customers %}<option value="{{ id }}" {% if filters.customer == id|stringformat:'s' %}selected{% endif %}>{{ name }}</option>{% endfor %}
   </select>
-  <select name="late" class="form-select form-select-sm" style="width:auto" aria-label="Delivery" data-autosubmit>
+  <select name="late" class="form-select form-select-sm w-auto" aria-label="Delivery" data-autosubmit>
     <option value="">Any delivery</option>
     <option value="1" {% if filters.late == '1' %}selected{% endif %}>Delivered late only</option>
   </select>
-  <input type="search" name="q" value="{{ filters.q }}" class="form-control form-control-sm" style="width:auto" placeholder="Title, host or vendor id">
+  <input type="search" name="q" value="{{ filters.q }}" class="form-control form-control-sm w-auto" placeholder="Title, host or vendor id">
   <button class="btn btn-sm btn-outline-primary">Filter</button>
 </form>
 

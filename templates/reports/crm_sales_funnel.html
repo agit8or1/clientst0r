@@ -67,12 +67,12 @@
                 {% if forloop.first %}
                     {% with first_count=stage.count %}
                     <div class="d-flex align-items-center mb-2">
-                        <div style="width: 130px;"><strong>{{ stage.name }}</strong></div>
+                        <div class="u-w-130px"><strong>{{ stage.name }}</strong></div>
                         <div class="flex-grow-1">
-                            <div class="progress" style="height: 32px;">
-                                <div class="progress-bar bg-primary"
+                            <div class="progress u-h-32px">
+                                <div class="progress-bar bg-primary w-100"
                                      role="progressbar"
-                                     style="width: 100%;"
+                                    
                                      aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
                                     {{ stage.count }}{% if stage.value %} — ${{ stage.value|floatformat:0|intcomma }}{% endif %}
                                 </div>
@@ -84,13 +84,13 @@
                     {% comment %} Compute width as percentage of stage[0].count
                        Fall-through approach: use raw stage.count and let div size show shrinkage. {% endcomment %}
                     <div class="d-flex align-items-center mb-2">
-                        <div style="width: 130px;"><strong>{{ stage.name }}</strong></div>
+                        <div class="u-w-130px"><strong>{{ stage.name }}</strong></div>
                         <div class="flex-grow-1">
-                            <div class="progress" style="height: 32px;">
+                            <div class="progress u-h-32px">
                                 <div class="progress-bar bg-{% if forloop.last %}success{% elif forloop.counter0 == 1 %}info{% elif forloop.counter0 == 2 %}primary{% else %}warning{% endif %}"
                                      role="progressbar"
                                      data-stage-count="{{ stage.count }}"
-                                     style="width: {% widthratio stage.count stages.0.count 100 %}%;">
+                                     data-ui-width="{% widthratio stage.count stages.0.count 100 %}%">
                                     {{ stage.count }}{% if stage.value %} — ${{ stage.value|floatformat:0|intcomma }}{% endif %}
                                 </div>
                             </div>
@@ -100,7 +100,7 @@
 
                 {# Conversion-rate chip between stages #}
                 {% if not forloop.last %}
-                    <div class="text-center text-muted mb-2" style="margin-left: 130px;">
+                    <div class="text-center text-muted mb-2 u-ml-130px">
                         <small>
                             <i class="fas fa-arrow-down"></i>
                             {% if forloop.counter0 == 0 %}

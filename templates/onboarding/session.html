@@ -13,7 +13,7 @@
         {% if session.is_open %}<a class="btn btn-sm btn-primary" href="{% url 'onboarding:step' session.pk session.current_step %}">Continue</a>{% endif %}
     </div>
 </div>
-<div class="progress mb-3" role="progressbar" aria-label="Progress" aria-valuenow="{{ counts.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ counts.percent }}%"></div></div>
+<div class="progress mb-3" role="progressbar" aria-label="Progress" aria-valuenow="{{ counts.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" data-ui-width="{{ counts.percent }}%"></div></div>
 <div class="row g-3">
     <div class="col-lg-8">{% include "onboarding/_checklist.html" %}</div>
     <div class="col-lg-4">
