@@ -203,7 +203,7 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | semgrep | python.flask.security.audit.directly-returned-format-string.directly-returned-format-string | `connect/identity.py:87` | a URL for other code, not an HTTP response |
 | semgrep | python.django.security.injection.csv-writer-injection.csv-writer-injection | `core/csv_safe.py:55` | every cell goes through safe_cell |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `core/offhost_backup/archive.py:356` | owner-only private directory |
-| semgrep | python.django.security.django-using-request-post-after-is-valid.django-using-request-post-after-is-valid | `customer360/views.py:242` | next is not a form field; _safe_next allows same-site URLs only |
+| semgrep | python.django.security.django-using-request-post-after-is-valid.django-using-request-post-after-is-valid | `customer360/views.py:243` | next is not a form field; _safe_next allows same-site URLs only |
 | semgrep | generic.nginx.security.possible-h2c-smuggling.possible-nginx-h2c-smuggling | `docker/nginx/conf.d/clientst0r.conf:62` | only "websocket" passes the map above |
 | semgrep | python.jwt.security.jwt-hardcode.jwt-python-hardcoded-secret | `oidc_sso/tests.py:580` | test: an HS256 token must be refused |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `scripts/connect_interop/run.py:154` | owner-only private directory |
