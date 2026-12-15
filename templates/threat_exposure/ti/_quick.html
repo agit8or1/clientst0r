@@ -1,0 +1,6 @@
+{# Quick actions on threat `t` (personal follow / bookmark); `next` names the page to return to. #}
+<span class="ti-actions">
+  <form method="post" action="{% url 'threat_exposure:ti_threat_triage' t.pk %}">{% csrf_token %}<input type="hidden" name="action" value="follow"><input type="hidden" name="next" value="{{ next }}"><button class="btn btn-sm btn-link p-0" type="submit">{% if 'follow' in t.mine %}Unfollow{% else %}Follow{% endif %}</button></form> ·
+  <form method="post" action="{% url 'threat_exposure:ti_threat_triage' t.pk %}">{% csrf_token %}<input type="hidden" name="action" value="bookmark"><input type="hidden" name="next" value="{{ next }}"><button class="btn btn-sm btn-link p-0" type="submit">{% if 'bookmark' in t.mine %}Remove bookmark{% else %}Bookmark{% endif %}</button></form> ·
+  <a class="btn btn-sm btn-link p-0" href="{% url 'threat_exposure:ti_threat' t.pk %}">Open</a>
+</span>

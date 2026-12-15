@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ wl.name }} · Watchlists{% endblock %}
+{% block extra_css %}{% include "threat_exposure/ti/_style.html" %}{% endblock %}
+{% block content %}
+{% page_header title=wl.name icon="fas fa-binoculars" %}
+{% ph_subtitle %}{{ wl.get_visibility_display }} watchlist{% if wl.owner_id %} of {{ wl.owner.get_username }}{% endif %} · {{ page.paginator.count }} matching threat{{ page.paginator.count|pluralize }}.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_watchlists' %}">All watchlists</a>
+{% endpage_header %}
+<div class="ti">
+{% include "threat_exposure/ti/_nav.html" %}
+<div class="row g-3">
+  <div class="col-12 col-xl-7">
+    <section class="card" aria-labelledby="wm-h"><div class="card-header"><h2 class="h6 mb-0" id="wm-h">Matching threats</h2></div>
+      <div class="card-body py-1">
+        {% for t in rows %}<article class="ti-entry"><h3><a href="{% url 'threat_exposure:ti_threat' t.pk %}">{{ t.canonical_key }}</a> <span class="fw-normal">{{ t.title|truncatechars:110 }}</span></h3><div class="small">{% include "threat_exposure/ti/_badges.html" %}</div>{% include "threat_exposure/ti/_impact.html" %}</article>
+        {% empty %}{% include "core/_empty_state.html" with compact=True title="Nothing matches yet" text="Threats matching any entry appear here as the feeds deliver them." %}{% endfor %}
+      </div>
+    </section>
+    {% include "threat_exposure/intel/_pages.html" %}
+  </div>
+  <div class="col-12 col-xl-5">
+    <section class="card mb-3" aria-labelledby="we-h"><div class="card-header"><h2 class="h6 mb-0" id="we-h">Watching</h2></div>
+      <div class="card-body small">
+        <ul class="list-unstyled">{% for e in entries %}<li>{{ e.get_kind_display }}: <strong>{% if e.manufacturer_id %}{{ e.manufacturer.name }}{% elif e.product_id %}{{ e.product.name }}{% elif e.organization_id %}{{ e.organization.name }}{% elif e.threat_id %}{{ e.threat.canonical_key }}{% else %}{{ e.value }}{% endif %}</strong>
+          {% if can_edit %}<form method="post" action="{% url 'threat_exposure:ti_watchlist_entry' wl.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="remove" value="{{ e.pk }}"><button class="btn btn-sm btn-link p-0" type="submit">Remove</button></form>{% endif %}</li>{% empty %}<li class="text-muted">Nothing yet.</li>{% endfor %}</ul>
+        {% if can_edit %}
+        <form method="post" action="{% url 'threat_exposure:ti_watchlist_entry' wl.pk %}" class="row g-1 align-items-end border-top pt-2">{% csrf_token %}
+          <div class="col-6"><label class="form-label mb-0" for="we-kind">Watch</label><select class="form-select form-select-sm" id="we-kind" name="kind">{% for k, l in kinds %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+          <div class="col-6"><label class="form-label mb-0" for="we-val">Value</label><input class="form-control form-control-sm" id="we-val" name="value" maxlength="200" placeholder="CVE id, keyword, category, industry…"></div>
+          <div class="col-12"><label class="form-label mb-0" for="we-ref">Record (manufacturer, product or customer)</label><select class="form-select form-select-sm" id="we-ref" name="ref"><option value="">—</option>
+            {% if manufacturers %}<optgroup label="Manufacturers">{% for pk, name in manufacturers %}<option value="{{ pk }}">{{ name }}</option>{% endfor %}</optgroup>{% endif %}
+            {% if products %}<optgroup label="Products">{% for pk, maker, name in products %}<option value="{{ pk }}">{{ maker }} {{ name }}</option>{% endfor %}</optgroup>{% endif %}
+            {% if customers %}<optgroup label="Customers (private watchlists only)">{% for pk, name in customers %}<option value="{{ pk }}">{{ name }}</option>{% endfor %}</optgroup>{% endif %}
+          </select></div>
+          <div class="col-12"><button class="btn btn-sm btn-primary" type="submit">Add</button> <span class="ti-meta">A technology stack is several products separated by commas.</span></div>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+    <section class="card mb-3" aria-labelledby="wb-h"><div class="card-header"><h2 class="h6 mb-0" id="wb-h">Briefing</h2></div>
+      <div class="card-body small">{% if subscribed %}<p class="mb-1">You receive a briefing for this watchlist (manage it under Watchlists).</p>{% endif %}{% include "threat_exposure/ti/_subscribe.html" %}</div>
+    </section>
+    {% if can_edit %}
+    <section class="card" aria-labelledby="wx-h"><div class="card-header"><h2 class="h6 mb-0" id="wx-h">Settings</h2></div>
+      <div class="card-body small">
+        <form method="post" action="{% url 'threat_exposure:ti_watchlist_edit' wl.pk %}" class="row g-1 align-items-end">{% csrf_token %}
+          <div class="col-6"><label class="form-label mb-0" for="wx-name">Name</label><input class="form-control form-control-sm" id="wx-name" name="name" value="{{ wl.name }}" required maxlength="160"></div>
+          <div class="col-6"><label class="form-label mb-0" for="wx-vis">Visible to</label><select class="form-select form-select-sm" id="wx-vis" name="visibility">{% for k, l in visibilities %}{% if k == 'private' or can_share %}<option value="{{ k }}"{% if wl.visibility == k %} selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}</select></div>
+          {% if can_share and teams %}<div class="col-6"><label class="form-label mb-0" for="wx-team">Team</label><select class="form-select form-select-sm" id="wx-team" name="team"><option value="">—</option>{% for pk, name in teams %}<option value="{{ pk }}"{% if wl.team_id == pk %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>{% endif %}
+          <div class="col-12"><label class="form-label mb-0" for="wx-desc">Description</label><input class="form-control form-control-sm" id="wx-desc" name="description" value="{{ wl.description }}" maxlength="2000"></div>
+          <div class="col-12"><button class="btn btn-sm btn-primary" type="submit">Save</button></div>
+        </form>
+        <form method="post" action="{% url 'threat_exposure:ti_watchlist_edit' wl.pk %}" class="mt-2" data-confirm="Delete the watchlist {{ wl.name }}?">{% csrf_token %}<input type="hidden" name="delete" value="1"><button class="btn btn-sm btn-outline-danger" type="submit">Delete watchlist</button></form>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+</div>
+{% endblock %}

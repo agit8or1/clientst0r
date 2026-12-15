@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Dismissals · Threat Intelligence{% endblock %}
+{% block extra_css %}{% include "threat_exposure/ti/_style.html" %}{% endblock %}
+{% block content %}
+{% page_header title="Dismissed threats" icon="fas fa-eye-slash" %}
+{% ph_subtitle %}Every dismissal is audited and reviewed by a technician other than the one who dismissed it. A new revision or a change in exploitation reopens it. Only dismissals for your customers and for every customer are listed.{% end_ph_subtitle %}
+{% endpage_header %}
+<div class="ti">
+{% include "threat_exposure/ti/_nav.html" %}
+<div class="d-flex flex-wrap gap-1 mb-3 small">
+  <a class="btn btn-sm {% if state == 'review' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?state=review">To review</a>
+  <a class="btn btn-sm {% if state == 'reviewed' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?state=reviewed">Reviewed</a>
+  <a class="btn btn-sm {% if state == 'reopened' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?state=reopened">Reopened</a>
+  <a class="btn btn-sm {% if state == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?state=all">All</a>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Dismissals, {{ page.paginator.count }} listed</caption>
+  <thead><tr><th scope="col">Threat</th><th scope="col">For</th><th scope="col">Dismissed by</th><th scope="col">Reason</th><th scope="col">Review</th><th scope="col">Actions</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_threat' r.threat_id %}">{{ r.threat.canonical_key }}</a><div>{{ r.threat.title|truncatechars:70 }}</div></th>
+    <td>{% if r.organization_id %}{{ r.organization.name }}{% else %}Every customer{% endif %}</td>
+    <td>{{ r.user.get_username|default:"team" }}<div class="ti-meta">{{ r.created_at|date:"Y-m-d H:i" }}</div></td>
+    <td>{{ r.reason|truncatechars:200 }}</td>
+    <td>{% if r.reopened_at %}<span class="ui-badge ui-badge--warn">Reopened</span><div class="ti-meta">{{ r.reopen_reason }}</div>{% elif not r.is_active %}<span class="ui-badge ui-badge--neutral">Withdrawn</span>{% elif r.reviewed_at %}<span class="ui-badge ui-badge--active">Reviewed</span><div class="ti-meta">{{ r.reviewed_by.get_username }}, {{ r.reviewed_at|date:"Y-m-d" }}</div>{% else %}<span class="ui-badge ui-badge--info">Awaiting review</span>{% endif %}</td>
+    <td>{% if r.can_review %}<form method="post" action="{% url 'threat_exposure:ti_triage_row' r.pk 'review' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Mark reviewed</button></form>{% endif %}
+        {% if r.can_withdraw %}<form method="post" action="{% url 'threat_exposure:ti_triage_row' r.pk 'withdraw' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-link" type="submit">Withdraw</button></form>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="6">{% include "core/_empty_state.html" with compact=True title="Nothing here" text="No dismissal in this state." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "threat_exposure/intel/_pages.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{# 119.15 compact Threat Intelligence summary on the Customer 360 overview (stored rows only). #}
+{% if show %}
+<section class="card mb-3 ti-c360" aria-labelledby="ti-c360-h">
+  <div class="card-header d-flex justify-content-between align-items-center"><h2 class="h6 mb-0" id="ti-c360-h"><i class="fas fa-satellite-dish" aria-hidden="true"></i> Threat intelligence</h2><a class="small" href="{% url 'threat_exposure:intel_customer' org.pk %}">Open</a></div>
+  <div class="card-body small">
+    <div class="d-flex flex-wrap gap-3">
+      <span>Risk score <strong>{% if s.current and s.current.final_score is not None %}{{ s.current.final_score }}{% else %}—{% endif %}</strong>{% if s.previous and s.previous.final_score is not None %} <span class="text-muted">(previous {{ s.previous.final_score }}{% if s.trend %}, {% if s.trend > 0 %}+{% endif %}{{ s.trend }}{% endif %})</span>{% endif %}</span>
+      <a href="{% url 'threat_exposure:intel_customer' org.pk %}?status=confirmed_affected"><strong>{{ s.confirmed }}</strong> confirmed</a>
+      <a href="{% url 'threat_exposure:intel_customer' org.pk %}?status=potentially_affected"><strong>{{ s.potential }}</strong> potential</a>
+      <span><strong>{{ s.exploited }}</strong> known exploited</span>
+      <span><strong>{{ s.new_threats }}</strong> new (30 days)</span>
+      <span><strong>{{ s.services }}</strong> service{{ s.services|pluralize }}, <strong>{{ s.assets }}</strong> asset{{ s.assets|pluralize }} affected</span>
+      <span><strong>{{ s.missing_patches }}</strong> missing critical patch{{ s.missing_patches|pluralize:"es" }}</span>
+      <a href="{% url 'threat_exposure:intel_customer' org.pk %}?status=version_unknown"><strong>{{ s.missing_inventory }}</strong> missing inventory detail{{ s.missing_inventory|pluralize }}</a>
+      <span><strong>{{ s.findings_open_tickets }}</strong> open ticket{{ s.findings_open_tickets|pluralize }}, <strong>{{ s.findings_overdue }}</strong> overdue</span>
+      <span>Coverage {% if s.coverage is not None %}<strong>{{ s.coverage }}%</strong>{% else %}not known{% endif %}</span>
+      <span>Evidence {% if s.freshness %}from {{ s.freshness|date:"Y-m-d" }}{% if s.stale %} <span class="ui-badge ui-badge--warn">stale</span>{% endif %}{% else %}none yet{% endif %}</span>
+      <span>Last assessment {{ s.current.computed_at|date:"Y-m-d"|default:"—" }}</span>
+    </div>
+  </div>
+</section>
+{% endif %}

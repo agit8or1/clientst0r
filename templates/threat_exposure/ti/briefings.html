@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}My briefings · Threat Intelligence{% endblock %}
+{% block extra_css %}{% include "threat_exposure/ti/_style.html" %}{% endblock %}
+{% block content %}
+{% page_header title="My threat briefings" icon="fas fa-newspaper" %}
+{% ph_subtitle %}Briefings delivered to you. Counts cover only the customers you could see when each was written.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_watchlists' %}">Manage briefings</a>
+{% endpage_header %}
+<div class="ti">
+{% include "threat_exposure/ti/_nav.html" %}
+{% for b in rows %}
+<section class="card mb-2" aria-labelledby="b-{{ b.pk }}"><div class="card-header"><h2 class="h6 mb-0" id="b-{{ b.pk }}">{{ b.title }} <span class="small text-muted fw-normal">· {{ b.created_at|date:"Y-m-d H:i" }}{% if b.pk in unread %} · new{% endif %}</span></h2></div>
+  <div class="card-body small py-1"><ul class="list-unstyled mb-0">{% for i in b.items %}<li><a href="{% url 'threat_exposure:ti_threat' i.pk %}">{{ i.key }}</a> {{ i.title|truncatechars:100 }}{% if i.severity %} <span class="ui-badge ui-badge--neutral">{{ i.severity|title }}</span>{% endif %}{% if i.exploited %} <span class="ui-badge ui-badge--danger">Known exploited</span>{% endif %}{% if i.confirmed or i.potential %} <span class="ti-meta">{{ i.confirmed }} confirmed, {{ i.potential }} potentially affected</span>{% endif %}</li>{% endfor %}</ul></div>
+</section>
+{% empty %}{% include "core/_empty_state.html" with compact=True title="No briefings yet" text="Subscribe to a daily, weekly or immediate briefing under Watchlists." %}{% endfor %}
+{% include "threat_exposure/intel/_pages.html" %}
+</div>
+{% endblock %}

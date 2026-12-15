@@ -461,6 +461,21 @@ def _check_threat_dashboard(u, ctx):
     return allowed is None or bool(allowed)
 
 
+def _check_threat_intel(u, ctx):
+    """threat_exposure.views_ti.view_gate: access.require_intel_perm(threat_view_intel)
+    (the module, "Threat intelligence" and the permission at one customer or more)."""
+    from threat_exposure import access
+    return access.intel_feature_enabled() and access.holds_anywhere(u, access.INTEL_VIEW_PERM)
+
+
+def _check_threat_intel_watch(u, ctx):
+    """threat_exposure.views_ti.watch_gate: as above plus "Watchlists and briefings"."""
+    from threat_exposure import access
+    return access.intel_feature_enabled('intel_watchlists_enabled') and access.holds_anywhere(
+        u, access.INTEL_VIEW_PERM)
+
+
+
 def _check_timesheet_approver(u, ctx):
     """psa.views._may_approve_timesheets."""
     if u.is_superuser:
@@ -524,6 +539,8 @@ _office_templates = _view_check(_check_office_templates)
 _field_ops_admin = _view_check(_check_field_ops_admin)
 _threat_exposure_admin = _view_check(_check_threat_exposure_admin)
 _threat_dashboard = _view_check(_check_threat_dashboard)
+_threat_intel = _view_check(_check_threat_intel)
+_threat_intel_watch = _view_check(_check_threat_intel_watch)
 _timesheet_approver = _view_check(_check_timesheet_approver)
 _payroll_reader = _view_check(_check_payroll_reader)
 _fleet_reader = _view_check(_check_fleet_reader)
@@ -1007,6 +1024,20 @@ SECTIONS = (
             gate=_all(_msp_staff, _threat_exposure_on, _threat_dashboard), render_tabs=False, tabs=(
         Tab(_('Threat & Exposure Dashboard'), 'threat_exposure:dashboard', 'fa-shield-virus',
             also=('threat_exposure:dashboard_customers', 'threat_exposure:dashboard_export')),
+    )),
+    # Threat Intelligence (Phase 119, 119.13): MSP staff with threat_view_intel while the module
+    # and "Threat intelligence" are on. The pages carry their own local tabs (ti/_nav.html).
+    Section('mod_threat_intel', 'modules', _('Threat Intelligence'),
+            gate=_all(_msp_staff, _threat_exposure_on, _threat_intel), render_tabs=False, tabs=(
+        Tab(_('Intelligence Overview'), 'threat_exposure:ti_overview', 'fa-satellite-dish',
+            keywords='threat intelligence cve kev vulnerabilities'),
+        Tab(_('Threat Newsfeed'), 'threat_exposure:ti_news', 'fa-rss', keywords='security news advisories'),
+        Tab(_('CVE Explorer'), 'threat_exposure:ti_explorer', 'fa-magnifying-glass',
+            also=('threat_exposure:ti_explorer_export', 'threat_exposure:ti_threat')),
+        Tab(_('Dismissed Threats'), 'threat_exposure:ti_dismissals', 'fa-eye-slash'),
+        Tab(_('Watchlists'), 'threat_exposure:ti_watchlists', 'fa-binoculars', gate=_threat_intel_watch,
+            also=('threat_exposure:ti_watchlist',)),
+        Tab(_('My Briefings'), 'threat_exposure:ti_briefings', 'fa-newspaper', gate=_threat_intel_watch),
     )),
     Section('ops_monitoring', 'ops', _('Monitoring'), gate=_flag('monitoring_enabled'), tabs=(
         Tab(_('Website Monitors'), 'monitoring:website_monitor_list', 'fa-globe'),

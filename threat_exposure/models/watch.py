@@ -10,8 +10,12 @@ from django.db.models import Q
 WATCH_VISIBILITY = (('private', 'Only me'), ('team', 'My team'), ('everyone', 'Every technician'))
 WATCH_ENTRY_KINDS = (('manufacturer', 'Manufacturer'), ('product', 'Product'), ('cve', 'CVE'),
                      ('threat', 'Threat'), ('keyword', 'Keyword'), ('customer', 'Customer'),
-                     ('category', 'Threat category'))
-BRIEFING_FREQUENCIES = (('daily', 'Daily'), ('weekly', 'Weekly'))
+                     ('category', 'Threat category'),
+                     # 119.19: value-matched kinds (spec section 21).
+                     ('os', 'Operating system'), ('hardware', 'Hardware model'), ('industry', 'Industry'),
+                     ('service', 'Critical business service'), ('stack', 'Technology stack'),
+                     ('customer_group', 'Customer group (a customer and its child customers)'))
+BRIEFING_FREQUENCIES = (('immediate', 'Immediate (next hourly run)'), ('daily', 'Daily'), ('weekly', 'Weekly'))
 BRIEFING_CHANNELS = (('email', 'E-mail'), ('bell', 'Notification bell'))
 
 
@@ -38,7 +42,7 @@ class Watchlist(models.Model):
 
 class WatchlistEntry(models.Model):
     watchlist = models.ForeignKey(Watchlist, on_delete=models.CASCADE, related_name='entries')
-    kind = models.CharField(max_length=12, choices=WATCH_ENTRY_KINDS)
+    kind = models.CharField(max_length=16, choices=WATCH_ENTRY_KINDS)
     manufacturer = models.ForeignKey('threat_exposure.Manufacturer', on_delete=models.CASCADE, null=True,
                                      blank=True, related_name='+')
     product = models.ForeignKey('threat_exposure.Product', on_delete=models.CASCADE, null=True, blank=True,
@@ -59,7 +63,7 @@ class WatchlistEntry(models.Model):
         return f'{self.kind}: {self.value or self.product_id or self.manufacturer_id or self.threat_id}'
 
     REQUIRED = {'manufacturer': 'manufacturer', 'product': 'product', 'threat': 'threat',
-                'customer': 'organization'}
+                'customer': 'organization', 'customer_group': 'organization'}
 
     def clean(self):
         field = self.REQUIRED.get(self.kind)
@@ -73,7 +77,7 @@ class BriefingSubscription(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
     watchlist = models.ForeignKey(Watchlist, on_delete=models.CASCADE, null=True, blank=True,
                                   related_name='subscriptions', help_text='Empty = the general briefing.')
-    frequency = models.CharField(max_length=8, choices=BRIEFING_FREQUENCIES, default='daily')
+    frequency = models.CharField(max_length=10, choices=BRIEFING_FREQUENCIES, default='daily')
     channel = models.CharField(max_length=8, choices=BRIEFING_CHANNELS, default='email')
     enabled = models.BooleanField(default=True)
     last_sent_at = models.DateTimeField(null=True, blank=True)
@@ -86,3 +90,26 @@ class BriefingSubscription(models.Model):
 
     def __str__(self):
         return f'{self.user_id} {self.frequency}'
+
+
+class ThreatBriefing(models.Model):
+    """One delivered briefing (119.19): kept for the notification bell channel
+    and the "My briefings" page. `items` holds public threat data and counts
+    limited to the recipient's customers when it was built; never another
+    customer's name or asset."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    subscription = models.ForeignKey(BriefingSubscription, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='briefings')
+    frequency = models.CharField(max_length=10, choices=BRIEFING_FREQUENCIES)
+    channel = models.CharField(max_length=8, choices=BRIEFING_CHANNELS)
+    title = models.CharField(max_length=200)
+    items = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+        indexes = [models.Index(fields=['user', 'read_at'], name='te_briefing_user_read')]
+
+    def __str__(self):
+        return self.title

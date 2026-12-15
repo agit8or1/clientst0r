@@ -1,0 +1,24 @@
+{# 119.13 Threat Intelligence styles: semantic tokens only (static/css/tokens.css), dark and light follow the theme. #}
+<style>
+.ti .ti-meta { color: var(--cs-color-text-muted); }
+.ti .ti-entry { border-bottom: 1px solid var(--cs-color-border-subtle, var(--cs-color-border-strong)); padding: var(--cs-space-2, 8px) 0; }
+.ti .ti-entry:last-child { border-bottom: 0; }
+.ti .ti-entry h3 { font-size: 0.95rem; margin: 0; }
+.ti .ti-counts { display: flex; flex-wrap: wrap; gap: var(--cs-space-3, 12px); }
+.ti .ti-counts span strong { font-variant-numeric: tabular-nums; }
+.ti .ti-bar { display: flex; height: 14px; border-radius: var(--cs-radius-md, 6px); overflow: hidden;
+  border: 1px solid var(--cs-color-border-strong, currentColor); }
+.ti .ti-bar span { display: block; min-width: 2px; }
+.ti .ti-seg-critical { background: var(--cs-color-status-danger-solid); }
+.ti .ti-seg-high { background: var(--cs-color-status-danger-graphic); }
+.ti .ti-seg-medium { background: var(--cs-color-status-warning-solid); }
+.ti .ti-seg-low { background: var(--cs-color-status-info-graphic); }
+.ti .ti-seg-unknown { background: var(--cs-color-status-neutral-graphic); }
+.ti .ti-progress { display: inline-block; width: 70px; height: 8px; border-radius: 4px; vertical-align: middle;
+  background: var(--cs-color-status-neutral-graphic); overflow: hidden; }
+.ti .ti-progress > span { display: block; height: 100%; background: var(--cs-color-status-success-graphic); }
+.ti details > summary { cursor: pointer; }
+.ti .ti-why li[data-kind="verify"] { color: var(--cs-color-status-warning-text); }
+.ti .ti-actions form { display: inline; }
+.ti .ti-filter .form-control, .ti .ti-filter .form-select { min-width: 8rem; }
+</style>

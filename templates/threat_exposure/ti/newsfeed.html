@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Live threat newsfeed{% endblock %}
+{% block extra_css %}{% include "threat_exposure/ti/_style.html" %}{% endblock %}
+{% block content %}
+{% page_header title="Live threat newsfeed" icon="fas fa-rss" %}
+{% ph_subtitle %}{% if view == 'news' %}Security news headlines from the enabled feeds (the feed's own excerpt only){% elif scope == 'all' %}Every threat, newest change first{% else %}Threats affecting your customers, newest change first{% endif %} · updated by the scheduled feed runs; as of {{ now|date:"Y-m-d H:i" }}.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="?{% if view == 'news' %}{% else %}view=news{% endif %}">{% if view == 'news' %}Threats{% else %}News headlines{% endif %}</a>
+{% endpage_header %}
+<div class="ti">
+{% include "threat_exposure/ti/_nav.html" %}
+<form method="get" class="ti-filter d-flex flex-wrap gap-2 align-items-end mb-3 small" aria-label="Filter the newsfeed">
+  {% if view == 'news' %}<input type="hidden" name="view" value="news">{% endif %}
+  <div><label class="form-label mb-0" for="nf-q">Search</label><input class="form-control form-control-sm" id="nf-q" name="q" value="{{ q }}" placeholder="CVE, headline"></div>
+  {% if view != 'news' %}
+  <div><label class="form-label mb-0" for="nf-scope">Show</label><select class="form-select form-select-sm" id="nf-scope" name="scope"><option value="">Relevant to my customers</option><option value="all"{% if scope == 'all' %} selected{% endif %}>All intelligence</option></select></div>
+  <div><label class="form-label mb-0" for="nf-sev">Severity</label><select class="form-select form-select-sm" id="nf-sev" name="severity"><option value="">Any</option>{% for s in severities %}<option value="{{ s }}"{% if severity == s %} selected{% endif %}>{{ s|title }}</option>{% endfor %}</select></div>
+  <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="nf-ex" name="exploited" value="1"{% if exploited_only %} checked{% endif %}><label class="form-check-label" for="nf-ex">Known exploited only</label></div>
+  {% endif %}
+  <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+</form>
+
+<div class="card"><div class="card-body py-1">
+{% if view == 'news' %}
+  {% for n in rows %}
+  <article class="ti-entry">
+    <h3><a href="{{ n.url }}" rel="noopener noreferrer" target="_blank">{{ n.headline }}</a></h3>
+    <div class="small ti-meta">{{ n.source.label }} · published {{ n.published_at|date:"Y-m-d H:i"|default:"—" }}{% if n.source_updated_at %} · updated {{ n.source_updated_at|date:"Y-m-d H:i" }}{% endif %}{% if n.cve_ids %} · {{ n.cve_ids|join:", "|truncatechars:120 }}{% endif %}</div>
+    {% if n.summary %}<p class="small mb-1">{{ n.summary|truncatechars:300 }}</p>{% endif %}
+    {% if n.threat_id %}<div class="small"><a href="{% url 'threat_exposure:ti_threat' n.threat_id %}">Open the threat {{ n.threat.canonical_key }}</a></div>{% endif %}
+  </article>
+  {% empty %}{% include "core/_empty_state.html" with compact=True title="No news" text="Enable a security news source under Intelligence sources; headlines appear after its first scheduled run." %}{% endfor %}
+{% else %}
+  {% for t in rows %}
+  <article class="ti-entry">
+    <h3><a href="{% url 'threat_exposure:ti_threat' t.pk %}">{{ t.canonical_key }}</a> <span class="fw-normal">{{ t.title|truncatechars:140 }}</span></h3>
+    <div class="small">{% include "threat_exposure/ti/_badges.html" %}
+      <span class="ti-meta">· first seen {{ t.first_seen_at|date:"Y-m-d H:i" }}{% if t.last_material_change_at %} · updated {{ t.last_material_change_at|date:"Y-m-d H:i" }}{% endif %}{% if t.sources %} · {{ t.sources|join:", " }}{% endif %}</span></div>
+    {% if t.products %}<div class="small">Affected products: {{ t.products|join:"; " }}</div>{% endif %}
+    {% include "threat_exposure/ti/_impact.html" %}
+    {% for n in t.headlines %}<div class="small ti-meta"><i class="fas fa-newspaper" aria-hidden="true"></i> <a href="{{ n.url }}" rel="noopener noreferrer" target="_blank">{{ n.headline|truncatechars:120 }}</a> ({{ n.source.label }})</div>{% endfor %}
+    <div class="small">{% if t.assignee %}Assigned to {{ t.assignee }} · {% endif %}{% include "threat_exposure/ti/_quick.html" with next="news" %}</div>
+  </article>
+  {% empty %}{% include "core/_empty_state.html" with compact=True title="No threats in this view" text="In the relevant view a threat appears once a customer's inventory matches it. Choose All intelligence to see every stored threat." %}{% endfor %}
+{% endif %}
+</div></div>
+{% include "threat_exposure/intel/_pages.html" %}
+</div>
+{% endblock %}

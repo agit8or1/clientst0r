@@ -589,118 +589,118 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 12.01 |  | Add a polished Threat Intelligence area under Security. | 119.13 | planned |  |
-| 12.02 | Include | Threat Intelligence Overview | 119.13 | planned |  |
-| 12.03 | Include | Live Threat Newsfeed | 119.13 | planned |  |
-| 12.04 | Include | CVE Explorer | 119.13 | planned |  |
-| 12.05 | Include | Customer Impact | 119.13 | planned |  |
-| 12.06 | Include | Affected Assets | 119.13 | planned |  |
-| 12.07 | Include | Active Exploitation | 119.13 | planned |  |
-| 12.08 | Include | Remediation Campaigns | 119.13 | planned |  |
-| 12.09 | Include | Verification Queue | 119.13 | planned |  |
-| 12.10 | Include | Documentation Gaps | 119.13 | planned |  |
-| 12.11 | Include | Watchlists | 119.13 | planned |  |
-| 12.12 | Include | Intelligence Sources | 119.13 | planned |  |
-| 12.13 | Include | Integration Health | 119.13 | planned |  |
-| 12.14 | Include | Reports | 119.13 | planned |  |
-| 12.15 | Include | Settings | 119.13 | planned |  |
-| 12.16 | Display compact KPI cards for | New critical threats | 119.13 | planned |  |
-| 12.17 | Display compact KPI cards for | New high-severity threats | 119.13 | planned |  |
-| 12.18 | Display compact KPI cards for | Known exploited vulnerabilities | 119.13 | planned |  |
-| 12.19 | Display compact KPI cards for | Potentially affected customers | 119.13 | planned |  |
-| 12.20 | Display compact KPI cards for | Confirmed affected customers | 119.13 | planned |  |
-| 12.21 | Display compact KPI cards for | Affected assets | 119.13 | planned |  |
-| 12.22 | Display compact KPI cards for | Internet-facing affected services | 119.13 | planned |  |
-| 12.23 | Display compact KPI cards for | Missing critical patches | 119.13 | planned |  |
-| 12.24 | Display compact KPI cards for | Unverified assets | 119.13 | planned |  |
-| 12.25 | Display compact KPI cards for | Overdue remediation | 119.13 | planned |  |
-| 12.26 | Display compact KPI cards for | Remediated threats | 119.13 | planned |  |
-| 12.27 | Display compact KPI cards for | Customers with insufficient information | 119.13 | planned |  |
-| 12.28 | Display compact KPI cards for | Failed intelligence feeds | 119.13 | planned |  |
-| 12.29 | Display compact KPI cards for | Stale integrations | 119.13 | planned |  |
-| 12.30 |  | Make every KPI clickable and drillable. | 119.13 | planned |  |
-| 12.31 |  | Default view should prioritize threats relevant to the MSP's customers. | 119.13 | planned |  |
-| 12.32 |  | Provide an option to view all intelligence. | 119.13 | planned |  |
-| 12.33 | Support filtering by | Customer | 119.13 | planned |  |
-| 12.34 | Support filtering by | Vendor | 119.13 | planned |  |
-| 12.35 | Support filtering by | Product | 119.13 | planned |  |
-| 12.36 | Support filtering by | Hardware | 119.13 | planned |  |
-| 12.37 | Support filtering by | Software | 119.13 | planned |  |
-| 12.38 | Support filtering by | Severity | 119.13 | planned |  |
-| 12.39 | Support filtering by | Exploitation status | 119.13 | planned |  |
-| 12.40 | Support filtering by | CVSS | 119.13 | planned |  |
-| 12.41 | Support filtering by | EPSS | 119.13 | planned |  |
-| 12.42 | Support filtering by | Industry | 119.13 | planned |  |
-| 12.43 | Support filtering by | Internet exposure | 119.13 | planned |  |
-| 12.44 | Support filtering by | Confidence | 119.13 | planned |  |
-| 12.45 | Support filtering by | Assigned technician | 119.13 | planned |  |
-| 12.46 | Support filtering by | SLA status | 119.13 | planned |  |
-| 12.47 | Support filtering by | Publication date | 119.13 | planned |  |
-| 12.48 | Support filtering by | Remediation status | 119.13 | planned |  |
-| 12.49 | Support filtering by | Integration source | 119.13 | planned |  |
-| 12.50 |  | Support saved views, persistent filters, sorting, search, pagination and exports. | 119.13 | planned |  |
+| 12.01 |  | Add a polished Threat Intelligence area under Security. | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.02 | Include | Threat Intelligence Overview | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.03 | Include | Live Threat Newsfeed | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.04 | Include | CVE Explorer | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.05 | Include | Customer Impact | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.06 | Include | Affected Assets | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.07 | Include | Active Exploitation | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.08 | Include | Remediation Campaigns | 119.13 | partial v3.17.NEXT — campaign pages come with 119.18 and are linked from the area then |  |
+| 12.09 | Include | Verification Queue | 119.13 | partial v3.17.NEXT — the verification queue page comes with 119.16 |  |
+| 12.10 | Include | Documentation Gaps | 119.13 | partial v3.17.NEXT — the documentation gaps page comes with 119.16 |  |
+| 12.11 | Include | Watchlists | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.12 | Include | Intelligence Sources | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.13 | Include | Integration Health | 119.13 | partial v3.17.NEXT — feed health KPI and the capability registry link; the health page is 119.29 |  |
+| 12.14 | Include | Reports | 119.13 | partial v3.17.NEXT — reports come with 119.28 |  |
+| 12.15 | Include | Settings | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.16 | Display compact KPI cards for | New critical threats | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.17 | Display compact KPI cards for | New high-severity threats | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.18 | Display compact KPI cards for | Known exploited vulnerabilities | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.19 | Display compact KPI cards for | Potentially affected customers | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.20 | Display compact KPI cards for | Confirmed affected customers | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.21 | Display compact KPI cards for | Affected assets | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.22 | Display compact KPI cards for | Internet-facing affected services | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.23 | Display compact KPI cards for | Missing critical patches | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.24 | Display compact KPI cards for | Unverified assets | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.25 | Display compact KPI cards for | Overdue remediation | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.26 | Display compact KPI cards for | Remediated threats | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.27 | Display compact KPI cards for | Customers with insufficient information | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.28 | Display compact KPI cards for | Failed intelligence feeds | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.29 | Display compact KPI cards for | Stale integrations | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.30 |  | Make every KPI clickable and drillable. | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.31 |  | Default view should prioritize threats relevant to the MSP's customers. | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.32 |  | Provide an option to view all intelligence. | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.33 | Support filtering by | Customer | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.34 | Support filtering by | Vendor | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.35 | Support filtering by | Product | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.36 | Support filtering by | Hardware | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.37 | Support filtering by | Software | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.38 | Support filtering by | Severity | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.39 | Support filtering by | Exploitation status | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.40 | Support filtering by | CVSS | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.41 | Support filtering by | EPSS | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.42 | Support filtering by | Industry | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.43 | Support filtering by | Internet exposure | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.44 | Support filtering by | Confidence | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.45 | Support filtering by | Assigned technician | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.46 | Support filtering by | SLA status | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.47 | Support filtering by | Publication date | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.48 | Support filtering by | Remediation status | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.49 | Support filtering by | Integration source | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
+| 12.50 |  | Support saved views, persistent filters, sorting, search, pagination and exports. | 119.13 | done v3.17.NEXT | `views_ti` overview / news / explorer; `threat_exposure/tests/test_ti_ui.py::OverviewTests`, `ExplorerTests`, `NewsfeedTests` |
 
 ## 13. Live Threat Newsfeed
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 13.01 |  | Create a professional, compact, continuously updated security intelligence feed. | 119.13 | planned |  |
-| 13.02 | Each entry should display | Headline | 119.13 | planned |  |
-| 13.03 | Each entry should display | Severity | 119.13 | planned |  |
-| 13.04 | Each entry should display | Publication date and time | 119.13 | planned |  |
-| 13.05 | Each entry should display | Last update | 119.13 | planned |  |
-| 13.06 | Each entry should display | Source | 119.13 | planned |  |
-| 13.07 | Each entry should display | CVE identifiers | 119.13 | planned |  |
-| 13.08 | Each entry should display | Known exploitation badge | 119.13 | planned |  |
-| 13.09 | Each entry should display | Ransomware association | 119.13 | planned |  |
-| 13.10 | Each entry should display | Affected products | 119.13 | planned |  |
-| 13.11 | Each entry should display | Number of potentially affected customers | 119.13 | planned |  |
-| 13.12 | Each entry should display | Number of confirmed affected customers | 119.13 | planned |  |
-| 13.13 | Each entry should display | Number of affected assets | 119.13 | planned |  |
-| 13.14 | Each entry should display | Number of unresolved verification items | 119.13 | planned |  |
-| 13.15 | Each entry should display | Remediation progress | 119.13 | planned |  |
-| 13.16 | Each entry should display | Assigned technician | 119.13 | planned |  |
-| 13.17 | Each entry should display | Quick actions | 119.13 | planned |  |
-| 13.18 |  | Clicking an entry must open a detailed advisory view. | 119.14 | planned |  |
-| 13.19 | Include tabs for | Overview | 119.14 | planned |  |
-| 13.20 | Include tabs for | Customer Impact | 119.14 | planned |  |
-| 13.21 | Include tabs for | Affected Assets | 119.14 | planned |  |
-| 13.22 | Include tabs for | Exposure and Safeguards | 119.14 | planned |  |
-| 13.23 | Include tabs for | Remediation | 119.14 | planned |  |
-| 13.24 | Include tabs for | Tickets | 119.14 | planned |  |
-| 13.25 | Include tabs for | Timeline | 119.14 | planned |  |
-| 13.26 | Include tabs for | Evidence | 119.14 | planned |  |
-| 13.27 | Include tabs for | Sources | 119.14 | planned |  |
-| 13.28 |  | Allow technicians to follow, acknowledge, assign, investigate, bookmark and dismiss advisories with appropriate permissions. | 119.14 | planned |  |
-| 13.29 |  | Dismissals must be audited, scoped and reviewable. | 119.14 | planned |  |
-| 13.30 |  | A newly revised advisory or material change in exploitation status must be capable of reopening the review. | 119.14 | planned |  |
+| 13.01 |  | Create a professional, compact, continuously updated security intelligence feed. | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.02 | Each entry should display | Headline | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.03 | Each entry should display | Severity | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.04 | Each entry should display | Publication date and time | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.05 | Each entry should display | Last update | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.06 | Each entry should display | Source | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.07 | Each entry should display | CVE identifiers | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.08 | Each entry should display | Known exploitation badge | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.09 | Each entry should display | Ransomware association | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.10 | Each entry should display | Affected products | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.11 | Each entry should display | Number of potentially affected customers | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.12 | Each entry should display | Number of confirmed affected customers | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.13 | Each entry should display | Number of affected assets | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.14 | Each entry should display | Number of unresolved verification items | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.15 | Each entry should display | Remediation progress | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.16 | Each entry should display | Assigned technician | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.17 | Each entry should display | Quick actions | 119.13 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.18 |  | Clicking an entry must open a detailed advisory view. | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.19 | Include tabs for | Overview | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.20 | Include tabs for | Customer Impact | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.21 | Include tabs for | Affected Assets | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.22 | Include tabs for | Exposure and Safeguards | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.23 | Include tabs for | Remediation | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.24 | Include tabs for | Tickets | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.25 | Include tabs for | Timeline | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.26 | Include tabs for | Evidence | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.27 | Include tabs for | Sources | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.28 |  | Allow technicians to follow, acknowledge, assign, investigate, bookmark and dismiss advisories with appropriate permissions. | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.29 |  | Dismissals must be audited, scoped and reviewable. | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
+| 13.30 |  | A newly revised advisory or material change in exploitation status must be capable of reopening the review. | 119.14 | done v3.17.NEXT | `views_ti.newsfeed` / `threat_detail` / `triage.py`; `threat_exposure/tests/test_ti_ui.py::NewsfeedTests`, `ThreatDetailTests`, `TriageTests` |
 
 ## 14. Customer 360 Integration
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 14.01 |  | Integrate threat intelligence directly into Customer 360. | 119.15 | planned |  |
-| 14.02 |  | Add a compact summary to each customer's main overview and a dedicated Threat Intelligence section integrated with Threat & Exposure. | 119.15 | planned |  |
-| 14.03 | Display | Current risk score | 119.15 | planned |  |
-| 14.04 | Display | Previous risk score | 119.15 | planned |  |
-| 14.05 | Display | Risk trend | 119.15 | planned |  |
-| 14.06 | Display | Relevant new threats | 119.15 | planned |  |
-| 14.07 | Display | Confirmed vulnerabilities | 119.15 | planned |  |
-| 14.08 | Display | Potential vulnerabilities | 119.15 | planned |  |
-| 14.09 | Display | Known exploited vulnerabilities | 119.15 | planned |  |
-| 14.10 | Display | Affected external services | 119.15 | planned |  |
-| 14.11 | Display | Affected assets | 119.15 | planned |  |
-| 14.12 | Display | Missing critical patches | 119.15 | planned |  |
-| 14.13 | Display | Missing inventory information | 119.15 | planned |  |
-| 14.14 | Display | Open remediation tickets | 119.15 | planned |  |
-| 14.15 | Display | Overdue remediation | 119.15 | planned |  |
-| 14.16 | Display | Intelligence coverage | 119.15 | planned |  |
-| 14.17 | Display | Evidence freshness | 119.15 | planned |  |
-| 14.18 | Display | Last assessment date | 119.15 | planned |  |
-| 14.19 |  | Provide drill-downs into affected hardware, software, services, locations and vendors. | 119.15 | planned |  |
-| 14.20 |  | Every relevant asset, external service and application detail page should show associated threat intelligence. | 119.15 | planned |  |
-| 14.21 |  | Add customer-specific intelligence timelines. | 119.15 | planned |  |
-| 14.22 |  | Allow a technician to see exactly why a customer was flagged and why their risk score changed. | 119.15 | planned |  |
+| 14.01 |  | Integrate threat intelligence directly into Customer 360. | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.02 |  | Add a compact summary to each customer's main overview and a dedicated Threat Intelligence section integrated with Threat & Exposure. | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.03 | Display | Current risk score | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.04 | Display | Previous risk score | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.05 | Display | Risk trend | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.06 | Display | Relevant new threats | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.07 | Display | Confirmed vulnerabilities | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.08 | Display | Potential vulnerabilities | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.09 | Display | Known exploited vulnerabilities | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.10 | Display | Affected external services | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.11 | Display | Affected assets | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.12 | Display | Missing critical patches | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.13 | Display | Missing inventory information | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.14 | Display | Open remediation tickets | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.15 | Display | Overdue remediation | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.16 | Display | Intelligence coverage | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.17 | Display | Evidence freshness | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.18 | Display | Last assessment date | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.19 |  | Provide drill-downs into affected hardware, software, services, locations and vendors. | 119.15 | partial v3.17.NEXT — drill-down by customer, product, vendor, hardware / software and service through the explorer; by location not yet |  |
+| 14.20 |  | Every relevant asset, external service and application detail page should show associated threat intelligence. | 119.15 | partial v3.17.NEXT — asset and external service pages; business application pages need an application link on matches |  |
+| 14.21 |  | Add customer-specific intelligence timelines. | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
+| 14.22 |  | Allow a technician to see exactly why a customer was flagged and why their risk score changed. | 119.15 | done v3.17.NEXT | `ti_views_data.customer_summary` / `customer_timeline`, `threat_intel_summary` / `threat_intel_record_panel` tags; `threat_exposure/tests/test_ti_ui.py::RecordPanelTests` |
 
 ## 15. Dynamic Risk Scoring
 
@@ -888,19 +888,19 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 21.01 | Allow administrators and authorized technicians to create… | Vendors | 119.19 | planned |  |
-| 21.02 | Allow administrators and authorized technicians to create… | Products | 119.19 | planned |  |
-| 21.03 | Allow administrators and authorized technicians to create… | Operating systems | 119.19 | planned |  |
-| 21.04 | Allow administrators and authorized technicians to create… | Hardware models | 119.19 | planned |  |
-| 21.05 | Allow administrators and authorized technicians to create… | CVE identifiers | 119.19 | planned |  |
-| 21.06 | Allow administrators and authorized technicians to create… | Industries | 119.19 | planned |  |
-| 21.07 | Allow administrators and authorized technicians to create… | Threat categories | 119.19 | planned |  |
-| 21.08 | Allow administrators and authorized technicians to create… | Customer groups | 119.19 | planned |  |
-| 21.09 | Allow administrators and authorized technicians to create… | Critical business services | 119.19 | planned |  |
-| 21.10 | Allow administrators and authorized technicians to create… | Specific technology stacks | 119.19 | planned |  |
-| 21.11 |  | Automatically create suggested watchlists based on the MSP's current customer inventory. | 119.19 | planned |  |
-| 21.12 |  | Support notifications for watched products even when customer inventory is incomplete. | 119.19 | planned |  |
-| 21.13 |  | Support daily, weekly and immediate threat briefings. | 119.19 | planned |  |
+| 21.01 | Allow administrators and authorized technicians to create… | Vendors | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.02 | Allow administrators and authorized technicians to create… | Products | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.03 | Allow administrators and authorized technicians to create… | Operating systems | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.04 | Allow administrators and authorized technicians to create… | Hardware models | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.05 | Allow administrators and authorized technicians to create… | CVE identifiers | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.06 | Allow administrators and authorized technicians to create… | Industries | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.07 | Allow administrators and authorized technicians to create… | Threat categories | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.08 | Allow administrators and authorized technicians to create… | Customer groups | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.09 | Allow administrators and authorized technicians to create… | Critical business services | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.10 | Allow administrators and authorized technicians to create… | Specific technology stacks | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.11 |  | Automatically create suggested watchlists based on the MSP's current customer inventory. | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.12 |  | Support notifications for watched products even when customer inventory is incomplete. | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
+| 21.13 |  | Support daily, weekly and immediate threat briefings. | 119.19 | done v3.17.NEXT | `watchlists.py`, `views_ti` watchlist pages, `ti_briefings` runner; `threat_exposure/tests/test_ti_ui.py::WatchlistTests`, `BriefingTests` |
 
 ## 22. Reporting
 
@@ -1043,35 +1043,35 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 26.01 |  | The interface needs to look professional and polished. | 119.13 | planned |  |
-| 26.02 |  | Target a 9/10 or 10/10 enterprise MSP security dashboard. | 119.13 | planned |  |
-| 26.03 |  | Follow the existing clientst0r design system. | 119.13 | planned |  |
-| 26.04 | Requirements | Excellent dark mode | 119.13 | planned |  |
-| 26.05 | Requirements | Excellent light mode | 119.13 | planned |  |
-| 26.06 | Requirements | Compact desktop layout | 119.13 | planned |  |
-| 26.07 | Requirements | Responsive mobile layout | 119.13 | planned |  |
-| 26.08 | Requirements | Consistent typography | 119.13 | planned |  |
-| 26.09 | Requirements | Useful charts | 119.13 | planned |  |
-| 26.10 | Requirements | Clear risk indicators | 119.13 | planned |  |
-| 26.11 | Requirements | Clickable KPI cards | 119.13 | planned |  |
-| 26.12 | Requirements | Expandable evidence | 119.13 | planned |  |
-| 26.13 | Requirements | Clear confidence indicators | 119.13 | planned |  |
-| 26.14 | Requirements | Accessible status labels | 119.13 | planned |  |
-| 26.15 | Requirements | Compact actionable tables | 119.13 | planned |  |
-| 26.16 | Requirements | Minimal unnecessary whitespace | 119.13 | planned |  |
-| 26.17 | Requirements | No excessive vertical scrolling for main summaries | 119.13 | planned |  |
-| 26.18 | Requirements | No unnecessary oversized cards | 119.13 | planned |  |
-| 26.19 | Requirements | No cluttered or gimmicky AI-generated appearance | 119.13 | planned |  |
-| 26.20 |  | Make common technician actions available in one or two clicks wherever practical. | 119.13 | planned |  |
-| 26.21 | Prioritize answering | 1. What just happened? | 119.13 | planned | answered on overview and advisory detail (119.13/119.14) and C360 (119.15) |
-| 26.22 | Prioritize answering | 2. Which customers could be affected? | 119.13 | planned | answered on overview and advisory detail (119.13/119.14) and C360 (119.15) |
-| 26.23 | Prioritize answering | 3. Why were they flagged? | 119.13 | planned | answered on overview and advisory detail (119.13/119.14) and C360 (119.15) |
-| 26.24 | Prioritize answering | 4. How confident are we? | 119.13 | planned | answered on overview and advisory detail (119.13/119.14) and C360 (119.15) |
-| 26.25 | Prioritize answering | 5. What protects them? | 119.13 | planned | answered on overview and advisory detail (119.13/119.14) and C360 (119.15) |
-| 26.26 | Prioritize answering | 6. What information is missing? | 119.13 | planned | answered on overview and advisory detail (119.13/119.14) and C360 (119.15) |
-| 26.27 | Prioritize answering | 7. What do we need to do? | 119.13 | planned | answered on overview and advisory detail (119.13/119.14) and C360 (119.15) |
-| 26.28 | Prioritize answering | 8. Who is responsible? | 119.13 | planned | answered on overview and advisory detail (119.13/119.14) and C360 (119.15) |
-| 26.29 | Prioritize answering | 9. Has remediation been verified? | 119.13 | planned | answered on overview and advisory detail (119.13/119.14) and C360 (119.15) |
+| 26.01 |  | The interface needs to look professional and polished. | 119.13 | partial v3.17.NEXT — built on the design tokens and the dashboard patterns; not yet reviewed by hand in a browser |  |
+| 26.02 |  | Target a 9/10 or 10/10 enterprise MSP security dashboard. | 119.13 | partial v3.17.NEXT — not yet reviewed by hand in a browser |  |
+| 26.03 |  | Follow the existing clientst0r design system. | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.04 | Requirements | Excellent dark mode | 119.13 | partial v3.17.NEXT — semantic tokens only; not yet checked by hand in dark mode |  |
+| 26.05 | Requirements | Excellent light mode | 119.13 | partial v3.17.NEXT — semantic tokens only; not yet checked by hand in light mode |  |
+| 26.06 | Requirements | Compact desktop layout | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.07 | Requirements | Responsive mobile layout | 119.13 | partial v3.17.NEXT — responsive grid; not yet checked on a phone |  |
+| 26.08 | Requirements | Consistent typography | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.09 | Requirements | Useful charts | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.10 | Requirements | Clear risk indicators | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.11 | Requirements | Clickable KPI cards | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.12 | Requirements | Expandable evidence | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.13 | Requirements | Clear confidence indicators | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.14 | Requirements | Accessible status labels | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.15 | Requirements | Compact actionable tables | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.16 | Requirements | Minimal unnecessary whitespace | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.17 | Requirements | No excessive vertical scrolling for main summaries | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.18 | Requirements | No unnecessary oversized cards | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.19 | Requirements | No cluttered or gimmicky AI-generated appearance | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.20 |  | Make common technician actions available in one or two clicks wherever practical. | 119.13 | done v3.17.NEXT | `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.21 | Prioritize answering | 1. What just happened? | 119.13 | done v3.17.NEXT | answered on overview and advisory detail (119.13/119.14) and C360 (119.15); `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.22 | Prioritize answering | 2. Which customers could be affected? | 119.13 | done v3.17.NEXT | answered on overview and advisory detail (119.13/119.14) and C360 (119.15); `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.23 | Prioritize answering | 3. Why were they flagged? | 119.13 | done v3.17.NEXT | answered on overview and advisory detail (119.13/119.14) and C360 (119.15); `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.24 | Prioritize answering | 4. How confident are we? | 119.13 | done v3.17.NEXT | answered on overview and advisory detail (119.13/119.14) and C360 (119.15); `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.25 | Prioritize answering | 5. What protects them? | 119.13 | done v3.17.NEXT | answered on overview and advisory detail (119.13/119.14) and C360 (119.15); `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.26 | Prioritize answering | 6. What information is missing? | 119.13 | done v3.17.NEXT | answered on overview and advisory detail (119.13/119.14) and C360 (119.15); `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.27 | Prioritize answering | 7. What do we need to do? | 119.13 | done v3.17.NEXT | answered on overview and advisory detail (119.13/119.14) and C360 (119.15); `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.28 | Prioritize answering | 8. Who is responsible? | 119.13 | done v3.17.NEXT | answered on overview and advisory detail (119.13/119.14) and C360 (119.15); `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
+| 26.29 | Prioritize answering | 9. Has remediation been verified? | 119.13 | done v3.17.NEXT | answered on overview and advisory detail (119.13/119.14) and C360 (119.15); `templates/threat_exposure/ti/`; `threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests` |
 
 ## 27. Testing And Acceptance Criteria
 

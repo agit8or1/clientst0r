@@ -25160,42 +25160,78 @@
    "title": "Automatic reassessment and scheduled reconciliation"
   },
   "119.13": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/views_ti.py",
+    "threat_exposure/urls_ti.py",
+    "threat_exposure/ti_views_data.py",
+    "templates/threat_exposure/ti/overview.html",
+    "templates/threat_exposure/ti/newsfeed.html",
+    "templates/threat_exposure/ti/explorer.html",
+    "core/navigation.py",
+    "core/workspace.py"
+   ],
+   "implementation_note": "complete — overview with KPI cards limited to the viewer's customers, charts, active exploitation; live newsfeed with impact counts and quick actions; CVE explorer with every spec filter, sorting, search, pagination, saved views and an audited CSV export; relevant / all views; navigation section. Pages of other ids (campaigns 119.18, queues and gaps 119.16, health 119.29, reports 119.28) are linked as they land.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Not reviewed by hand in a browser (dark / light mode, phone layout); impact figures come from the 118.25 correlation until 119.10 ships.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_ui.py::OverviewTests",
+    "threat_exposure/tests/test_ti_ui.py::NewsfeedTests",
+    "threat_exposure/tests/test_ti_ui.py::ExplorerTests",
+    "threat_exposure/tests/test_ti_ui.py::GateTests",
+    "threat_exposure/tests/test_ti_ui.py::NavigationTests",
+    "threat_exposure/tests/test_ti_ui.py::TIPageBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Threat Intelligence area: overview, live newsfeed and CVE explorer"
   },
   "119.14": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/views_ti.py",
+    "threat_exposure/triage.py",
+    "templates/threat_exposure/ti/threat.html",
+    "templates/threat_exposure/ti/dismissals.html",
+    "threat_exposure/apps.py"
+   ],
+   "implementation_note": "complete — advisory page with the nine tabs (impact tabs scoped, raw evidence with threat_view_sensitive); follow, bookmark, acknowledge, investigating, assign and dismiss with permissions and audit; dismissal review by another technician and withdrawal; material change (119.9 hook) reopens acknowledgements and dismissals.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Not reviewed by hand in a browser.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_ui.py::ThreatDetailTests",
+    "threat_exposure/tests/test_ti_ui.py::TriageTests"
+   ],
+   "testing": "automated",
    "title": "Advisory detail and triage actions"
   },
   "119.15": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/ti_views_data.py",
+    "threat_exposure/templatetags/threat_exposure_tags.py",
+    "templates/threat_exposure/ti/_c360_card.html",
+    "templates/threat_exposure/ti/_record_panel.html",
+    "templates/threat_exposure/intel/customer.html",
+    "templates/accounts/workspace/_overview.html",
+    "templates/assets/asset_detail.html",
+    "templates/threat_exposure/exposure/detail.html"
+   ],
+   "implementation_note": "substantial — Customer 360 card and threat intelligence section summary (scores, trend, counts, coverage, freshness, last assessment), customer intelligence timeline, why-flagged lines, Why this score? link, explorer drill-down, asset and external service panels. Remaining: business application pages and drill-down by location.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Business application panels and location drill-down missing; not reviewed by hand in a browser.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_ui.py::RecordPanelTests"
+   ],
+   "testing": "automated",
    "title": "Customer 360 and record-page integration"
   },
   "119.16": {
@@ -25238,16 +25274,29 @@
    "title": "Remediation campaigns and per-customer tickets"
   },
   "119.19": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/watchlists.py",
+    "threat_exposure/views_ti.py",
+    "threat_exposure/models/watch.py",
+    "threat_exposure/migrations/0017_ti_ui_watchlists.py",
+    "threat_exposure/jobs.py",
+    "core/notifications.py",
+    "templates/threat_exposure/ti/watchlists.html",
+    "templates/threat_exposure/ti/watchlist.html",
+    "templates/threat_exposure/ti/briefings.html"
+   ],
+   "implementation_note": "complete — watchlists of every spec kind (customer groups = a customer and its child customers), matched on advisory data so watched products report without inventory; suggestions from the viewer's own customers' inventory; immediate (next hourly run), daily and weekly briefings by e-mail or the notification bell, scoped per recipient.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Immediate briefings follow the hourly ti_briefings task rather than the ingest event; e-mail delivery not verified on a live mail server; not reviewed by hand in a browser.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_ui.py::WatchlistTests",
+    "threat_exposure/tests/test_ti_ui.py::BriefingTests"
+   ],
+   "testing": "automated",
    "title": "Watchlists, suggested watchlists and briefings"
   },
   "119.20": {

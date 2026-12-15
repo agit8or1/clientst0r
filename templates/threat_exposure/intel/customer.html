@@ -11,6 +11,13 @@
   {% if can_store %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:intel_advisories' %}">Advisory store</a>{% endif %}
 {% endpage_header %}
 
+{% if ti_on %}{# 119.15 #}
+{% include "threat_exposure/ti/_c360_card.html" %}
+<details class="card card-body py-2 mb-3 small"><summary>Intelligence timeline and why the score changed</summary>
+  <p class="mb-1"><a href="{% url 'threat_exposure:overview_why' org.pk %}">Why this score? (each contribution and change)</a> · <a href="{% url 'threat_exposure:ti_explorer' %}?customer={{ org.pk }}">These threats in the CVE explorer</a></p>
+  <ol class="list-unstyled mb-0">{% for e in timeline %}<li><span class="text-muted">{{ e.at|date:"Y-m-d H:i" }}</span> {% if e.threat %}<a href="{% url 'threat_exposure:ti_threat' e.threat.pk %}">{{ e.threat.canonical_key }}</a>{% endif %} {{ e.text }}</li>{% empty %}<li class="text-muted">No events yet.</li>{% endfor %}</ol>
+</details>
+{% endif %}
 {% if not intel_on %}<div class="alert alert-info small" role="status">Threat intelligence is off in the module settings: correlation and its contribution to the risk score are paused. Stored advisories and matches are kept.</div>{% endif %}
 
 <div class="d-flex flex-wrap gap-1 mb-3 small" aria-label="Matches by status">
@@ -27,14 +34,14 @@
       <tbody>
       {% for m in rows %}
       <tr>
-        <th scope="row" class="fw-normal"><strong>{{ m.advisory.key }}</strong> · {{ m.advisory.title }}
+        <th scope="row" class="fw-normal"><strong>{% if ti_on and m.threat_id %}<a href="{% url 'threat_exposure:ti_threat' m.threat_id %}">{{ m.advisory.key }}</a>{% else %}{{ m.advisory.key }}{% endif %}</strong> · {{ m.advisory.title }}
           <div><span class="ui-badge ui-badge--{% if m.advisory.severity == 'critical' %}danger{% elif m.advisory.severity == 'high' %}warn{% else %}neutral{% endif %}">{{ m.advisory.get_severity_display }}</span>{% if m.advisory.exploited %} <span class="ui-badge ui-badge--danger">Exploited in the wild</span>{% endif %}</div>
           {% for r in m.advisory.references|slice:":3" %}<div><a href="{{ r }}" rel="noopener noreferrer" target="_blank">Reference {{ forloop.counter }}</a></div>{% endfor %}</th>
         <td>{{ m.advisory.published_on|date:"Y-m-d"|default:"—" }}<div class="text-muted">patch {{ m.advisory.patch_available_on|date:"Y-m-d"|default:"—" }}</div></td>
         <td>{{ m.inventory_label }}<div class="text-muted">version {{ m.detected_version|default:"not recorded" }}{% if m.external_service_id %} · {{ m.external_service.get_exposure_display }}{% endif %}{% if m.protections is not None %} · {{ m.protections }} safeguard{{ m.protections|pluralize }} recorded on the service{% endif %}</div>
           <div class="text-muted">{% if m.source == 'rmm' %}RMM inventory, synced {{ m.source_synced_at|date:"Y-m-d H:i"|default:"never" }}{% if not m.source_connected %} · <span class="ui-badge ui-badge--warn">source disconnected</span>{% endif %}{% else %}Clientst0r records{% endif %}</div></td>
         <td>{% include "threat_exposure/intel/_status.html" %}<div class="text-muted">confidence {{ m.get_confidence_display|lower }}</div>{% if m.manual_note %}<div class="text-muted">{{ m.manual_note }}</div>{% endif %}</td>
-        <td class="text-muted">{{ m.evidence|truncatechars:240 }}</td>
+        <td class="text-muted">{{ m.evidence|truncatechars:240 }}{% if m.why %}<details><summary>Why flagged</summary><ul class="mb-0 ps-3">{% for w in m.why %}<li>{{ w.text }}</li>{% endfor %}</ul></details>{% endif %}</td>
         <td>{% if m.finding_id %}<a href="{% url 'threat_exposure:finding_detail' org.pk m.finding_id %}">{{ m.finding.get_status_display }}</a>{% if m.finding.ticket_id %}<div class="text-muted">ticket #{{ m.finding.ticket_id }}</div>{% endif %}{% if m.finding.target_date %}<div class="text-muted">due {{ m.finding.target_date|date:"Y-m-d" }}</div>{% endif %}{% else %}—{% endif %}</td>
         {% if can_manage %}<td>
           <form method="post" action="{% url 'threat_exposure:intel_match_action' org.pk m.pk 'status' %}" class="d-flex flex-wrap gap-1 mb-1">{% csrf_token %}

@@ -33,3 +33,5 @@ class ThreatExposureConfig(AppConfig):
         from .feeds.ecosystem import register as register_ecosystem_feeds; register_ecosystem_feeds()  # noqa: E702
         # 119.8: news RSS / Atom and TAXII fetchers, the news store, the non-CVE step of the advisory sink.
         from .feeds.rss import register as register_news_feeds; register_news_feeds()  # noqa: E702
+        # 119.14: a material change of a threat reopens its acknowledgements and dismissals.
+        from .triage import register as register_triage; register_triage()  # noqa: E702

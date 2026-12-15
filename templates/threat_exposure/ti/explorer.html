@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}CVE explorer{% endblock %}
+{% block extra_css %}{% include "threat_exposure/ti/_style.html" %}{% endblock %}
+{% block content %}
+{% page_header title="CVE explorer" icon="fas fa-magnifying-glass" %}
+{% ph_subtitle %}{{ page.paginator.count }} threat{{ page.paginator.count|pluralize }} · {% if p.scope == 'all' %}all intelligence{% else %}relevant to your customers{% endif %}. Customer filters and counts cover only the customers you can see. Save a filter with the saved views menu.{% end_ph_subtitle %}
+  {% if can_export %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_explorer_export' %}{% if export_query %}?{{ export_query }}{% endif %}">Export CSV</a>{% endif %}
+{% endpage_header %}
+<div class="ti">
+{% include "threat_exposure/ti/_nav.html" %}
+<form method="get" class="ti-filter card card-body py-2 mb-3 small" aria-label="Filter threats">
+  <div class="d-flex flex-wrap gap-2 align-items-end">
+    <div><label class="form-label mb-0" for="ex-q">Search</label><input class="form-control form-control-sm" id="ex-q" name="q" value="{{ p.q }}" placeholder="CVE, title, alias"></div>
+    <div><label class="form-label mb-0" for="ex-scope">Show</label><select class="form-select form-select-sm" id="ex-scope" name="scope"><option value="">Relevant to my customers</option><option value="all"{% if p.scope == 'all' %} selected{% endif %}>All intelligence</option></select></div>
+    <div><label class="form-label mb-0" for="ex-sev">Severity</label><select class="form-select form-select-sm" id="ex-sev" name="severity"><option value="">Any</option>{% for s in severities %}<option value="{{ s }}"{% if p.severity == s %} selected{% endif %}>{{ s|title }}</option>{% endfor %}</select></div>
+    <div><label class="form-label mb-0" for="ex-exp">Exploitation</label><select class="form-select form-select-sm" id="ex-exp" name="exploited"><option value="">Any</option><option value="yes"{% if p.exploited == 'yes' %} selected{% endif %}>Known exploited</option><option value="ransomware"{% if p.exploited == 'ransomware' %} selected{% endif %}>Ransomware use</option><option value="no"{% if p.exploited == 'no' %} selected{% endif %}>Not known exploited</option></select></div>
+    <div><label class="form-label mb-0" for="ex-cvss">CVSS at least</label><input class="form-control form-control-sm" id="ex-cvss" name="cvss" type="number" min="0" max="10" step="0.1" value="{{ p.cvss }}"></div>
+    <div><label class="form-label mb-0" for="ex-epss">EPSS at least (%)</label><input class="form-control form-control-sm" id="ex-epss" name="epss" type="number" min="0" max="100" step="0.1" value="{{ p.epss }}"></div>
+    <div><label class="form-label mb-0" for="ex-pub">First seen</label><select class="form-select form-select-sm" id="ex-pub" name="published"><option value="">Any time</option><option value="1"{% if p.published == '1' %} selected{% endif %}>Last day</option><option value="7"{% if p.published == '7' %} selected{% endif %}>Last 7 days</option><option value="30"{% if p.published == '30' %} selected{% endif %}>Last 30 days</option><option value="90"{% if p.published == '90' %} selected{% endif %}>Last 90 days</option></select></div>
+    <div><label class="form-label mb-0" for="ex-sort">Sort</label><select class="form-select form-select-sm" id="ex-sort" name="sort">{% for k, l in sorts %}<option value="{{ k }}"{% if p.sort == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  </div>
+  <details class="mt-2"{% if p.vendor or p.product or p.industry or p.source or p.customer or p.kind or p.exposure or p.confidence or p.status or p.sla or p.tech or p.origin %} open{% endif %}><summary>More filters</summary>
+  <div class="d-flex flex-wrap gap-2 align-items-end mt-1">
+    <div><label class="form-label mb-0" for="ex-vendor">Vendor</label><input class="form-control form-control-sm" id="ex-vendor" name="vendor" value="{{ p.vendor }}"></div>
+    <div><label class="form-label mb-0" for="ex-product">Product</label><input class="form-control form-control-sm" id="ex-product" name="product" value="{{ p.product }}"></div>
+    <div><label class="form-label mb-0" for="ex-ind">Industry</label><input class="form-control form-control-sm" id="ex-ind" name="industry" value="{{ p.industry }}"></div>
+    <div><label class="form-label mb-0" for="ex-src">Source</label><select class="form-select form-select-sm" id="ex-src" name="source"><option value="">Any</option>{% for k, l in sources %}<option value="{{ k }}"{% if p.source == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    {% if impact_visible %}
+    <div><label class="form-label mb-0" for="ex-cust">Customer</label><select class="form-select form-select-sm" id="ex-cust" name="customer"><option value="">Any</option>{% for pk, name in customers %}<option value="{{ pk }}"{% if p.customer == pk|stringformat:"s" %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+    <div><label class="form-label mb-0" for="ex-kind">Affected item</label><select class="form-select form-select-sm" id="ex-kind" name="kind"><option value="">Any</option><option value="asset"{% if p.kind == 'asset' %} selected{% endif %}>Hardware and assets</option><option value="software"{% if p.kind == 'software' %} selected{% endif %}>Software</option><option value="service"{% if p.kind == 'service' %} selected{% endif %}>External services</option></select></div>
+    <div><label class="form-label mb-0" for="ex-expo">Exposure</label><select class="form-select form-select-sm" id="ex-expo" name="exposure"><option value="">Any</option>{% for k, l in exposures %}<option value="{{ k }}"{% if p.exposure == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label class="form-label mb-0" for="ex-conf">Confidence</label><select class="form-select form-select-sm" id="ex-conf" name="confidence"><option value="">Any</option>{% for k, l in confidences %}<option value="{{ k }}"{% if p.confidence == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label class="form-label mb-0" for="ex-st">Remediation status</label><select class="form-select form-select-sm" id="ex-st" name="status"><option value="">Any</option>{% for k, l in statuses %}<option value="{{ k }}"{% if p.status == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label class="form-label mb-0" for="ex-origin">Inventory source</label><select class="form-select form-select-sm" id="ex-origin" name="origin"><option value="">Any</option><option value="documentation"{% if p.origin == 'documentation' %} selected{% endif %}>Clientst0r records</option><option value="rmm"{% if p.origin == 'rmm' %} selected{% endif %}>RMM inventory</option></select></div>
+    <div><label class="form-label mb-0" for="ex-sla">SLA</label><select class="form-select form-select-sm" id="ex-sla" name="sla"><option value="">Any</option><option value="overdue"{% if p.sla == 'overdue' %} selected{% endif %}>Overdue</option></select></div>
+    {% endif %}
+    <div><label class="form-label mb-0" for="ex-tech">Assigned</label><select class="form-select form-select-sm" id="ex-tech" name="tech"><option value="">Anyone</option><option value="me"{% if p.tech == 'me' %} selected{% endif %}>Assigned to me</option></select></div>
+  </div></details>
+  <div class="mt-2"><button class="btn btn-sm btn-primary" type="submit">Apply</button> <a class="btn btn-sm btn-link" href="{% url 'threat_exposure:ti_explorer' %}?view=">Clear</a></div>
+</form>
+
+<div class="card"><div class="table-responsive">
+<table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Threats, {{ page.paginator.count }} matching</caption>
+  <thead><tr><th scope="col">Threat</th><th scope="col">Severity and exploitation</th><th scope="col">Changed</th>{% if impact_visible %}<th scope="col" class="text-end">Confirmed</th><th scope="col" class="text-end">Potential</th><th scope="col" class="text-end">Items</th><th scope="col" class="text-end">To verify</th><th scope="col">Remediated</th>{% endif %}<th scope="col">Assigned</th></tr></thead>
+  <tbody>
+  {% for t in rows %}
+  <tr>
+    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_threat' t.pk %}"><strong>{{ t.canonical_key }}</strong></a><div>{{ t.title|truncatechars:90 }}</div></th>
+    <td>{% include "threat_exposure/ti/_badges.html" %}</td>
+    <td>{{ t.last_material_change_at|default:t.first_seen_at|date:"Y-m-d" }}</td>
+    {% if impact_visible %}<td class="text-end">{{ t.impact.confirmed }}</td><td class="text-end">{{ t.impact.potential }}</td><td class="text-end">{{ t.impact.assets }}</td><td class="text-end">{{ t.impact.unverified }}</td><td>{% if t.impact.progress is not None %}<span class="ti-progress" role="img" aria-label="{{ t.impact.progress }}% remediated"><span style="width: {{ t.impact.progress }}%"></span></span> {{ t.impact.progress }}%{% else %}—{% endif %}</td>{% endif %}
+    <td>{{ t.assignee|default:"—" }}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="9">{% include "core/_empty_state.html" with compact=True title="No threats match" text="Change the filters, or choose All intelligence to search every stored threat." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+{% include "threat_exposure/intel/_pages.html" %}
+</div>
+{% endblock %}

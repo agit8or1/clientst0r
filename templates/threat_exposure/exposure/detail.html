@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load page_header %}
+{% load page_header threat_exposure_tags %}
 {% block title %}{{ svc.name }} · External exposure · {{ org.name }}{% endblock %}
 {% block content %}
 {% page_header title=svc.name icon="fas fa-globe" %}
@@ -121,4 +121,6 @@
     </table>
   </div>
 </div>
+{# 119.15 threats matched with this service. #}
+{% threat_intel_record_panel svc 'service' %}
 {% endblock %}

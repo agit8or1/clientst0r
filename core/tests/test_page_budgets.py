@@ -1206,7 +1206,8 @@ class ThreatAdaptersBudgetTests(PageBudgetBase):
 # count is fixed whatever the number of advisories and matches. Measured
 # 2026-12-12: 15/18, 13/16 and 12/15.
 THREAT_INTEL_BUDGETS = {
-    'threat_exposure:intel_customer': (18, 21),
+    # 119.15 added the Threat Intelligence summary and timeline (a fixed 8 queries): 26/29 measured 2026-12-15.
+    'threat_exposure:intel_customer': (27, 30),
     'threat_exposure:intel_affected': (16, 19),
     'threat_exposure:intel_advisories': (15, 18),
 }

@@ -73,7 +73,14 @@ def customer(request, org_id):
     page = Paginator(qs, PAGE_SIZE).get_page(request.GET.get('page'))
     rows = _decorate(list(page.object_list))
     can_manage = access.has_perm(request.user, org, intel.MANAGE_PERM)
+    ti_on = access.intel_feature_enabled()  # 119.15: summary, timeline and "why flagged"
+    if ti_on:
+        from . import ti_views_data
+        for m in rows:
+            m.why = ti_views_data.match_explanation(m)
     return render(request, 'threat_exposure/intel/customer.html', {
+        'ti_on': ti_on, 's': ti_views_data.customer_summary(org) if ti_on else None, 'show': ti_on,
+        'timeline': ti_views_data.customer_timeline(org) if ti_on else [],
         'org': org, 'area': 'intel', 'page': page, 'rows': rows, 'status': st,
         'statuses': INTEL_STATUS_CHOICES, 'counts': [(k, l, counts.get(k, 0)) for k, l in INTEL_STATUS_CHOICES],
         'intel_on': intel.enabled(), 'can_manage': can_manage,

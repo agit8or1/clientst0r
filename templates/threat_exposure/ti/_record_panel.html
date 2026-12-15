@@ -1,0 +1,15 @@
+{# 119.15 threats matched with one asset or external service (stored matches only). #}
+{% if show %}
+<section class="card mb-3" aria-labelledby="ti-rec-h">
+  <div class="card-header"><h2 class="h6 mb-0" id="ti-rec-h"><i class="fas fa-satellite-dish" aria-hidden="true"></i> Threat intelligence</h2></div>
+  <div class="card-body small">
+    {% for m in rows %}
+    <div class="mb-2"><a href="{% url 'threat_exposure:ti_threat' m.threat_id %}"><strong>{{ m.threat.canonical_key }}</strong></a> {{ m.threat.title|truncatechars:80 }}
+      <div><span class="ui-badge ui-badge--{{ m.tone }}">{{ m.get_status_display }}</span>{% if m.threat.kev_listed or m.threat.exploitation_status == 'active' %} <span class="ui-badge ui-badge--danger">Known exploited</span>{% endif %} <span class="text-muted">confidence {{ m.get_confidence_display|lower }}</span></div>
+      <details><summary>Why flagged</summary><ul class="mb-0 ps-3">{% for w in m.why %}<li>{{ w.text }}</li>{% endfor %}</ul></details>
+    </div>
+    {% empty %}<p class="text-muted mb-0">No threat is matched with this record. A record without a version is matched as Version unknown, never as not affected.</p>{% endfor %}
+    <a href="{% url 'threat_exposure:intel_customer' org_id %}">All threats for this customer</a>
+  </div>
+</section>
+{% endif %}

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ t.canonical_key }} · Threat Intelligence{% endblock %}
+{% block extra_css %}{% include "threat_exposure/ti/_style.html" %}{% endblock %}
+{% block content %}
+{% page_header title=t.canonical_key icon="fas fa-bug" %}
+{% ph_subtitle %}{{ t.title|default:"Untitled threat" }} · {{ t.get_kind_display }} · first seen {{ t.first_seen_at|date:"Y-m-d" }}{% if t.last_material_change_at %} · last material change {{ t.last_material_change_at|date:"Y-m-d H:i" }}{% endif %}{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_explorer' %}">CVE explorer</a>
+{% endpage_header %}
+<div class="ti">
+{% include "threat_exposure/ti/_nav.html" %}
+<div class="mb-2">{% include "threat_exposure/ti/_badges.html" %}</div>
+{% include "threat_exposure/ti/_impact.html" %}
+<ul class="nav nav-tabs small mt-2 mb-3" role="tablist" aria-label="Advisory sections">
+  {% for key, label in tabs %}{% if key not in impact_tabs or impact_ok %}<li class="nav-item"><a class="nav-link{% if tab == key %} active" aria-current="page{% endif %}" href="?tab={{ key }}">{{ label }}</a></li>{% endif %}{% endfor %}
+</ul>
+
+{% if tab in impact_tabs and not impact_ok %}
+<p class="text-muted">Customer impact needs the "View customer impact" permission at a customer.</p>
+
+{% elif tab == 'overview' %}
+<div class="row g-3">
+  <div class="col-12 col-xl-7">
+    <section class="card mb-3" aria-labelledby="th-sum-h"><div class="card-header"><h2 class="h6 mb-0" id="th-sum-h">What happened</h2></div>
+      <div class="card-body small">
+        <p>{{ t.summary|default:"No description from the sources yet."|truncatechars:2000 }}</p>
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Exploitation</dt><dd class="col-sm-8">{{ t.get_exploitation_status_display }}{% if t.kev_listed %} · in the known exploited catalog since {{ t.kev_date_added|date:"Y-m-d" }}{% if t.kev_due_date %}, remediation due {{ t.kev_due_date|date:"Y-m-d" }}{% endif %}{% endif %}</dd>
+          <dt class="col-sm-4">Ransomware</dt><dd class="col-sm-8">{{ t.get_kev_ransomware_display|default:"Not stated" }}</dd>
+          <dt class="col-sm-4">CVSS</dt><dd class="col-sm-8">{{ t.cvss_score|default:"—" }} {{ t.cvss_version }} <span class="ti-meta">{{ t.cvss_vector }}</span></dd>
+          <dt class="col-sm-4">EPSS</dt><dd class="col-sm-8">{% if t.epss_probability is not None %}{% widthratio t.epss_probability 1 100 %}% probability{% if t.epss_date %} ({{ t.epss_date|date:"Y-m-d" }}){% endif %}{% else %}—{% endif %}</dd>
+          <dt class="col-sm-4">Fix available</dt><dd class="col-sm-8">{% if t.patch_available is None %}Not known{% elif t.patch_available %}Yes{% else %}No{% endif %}</dd>
+          {% if t.aliases %}<dt class="col-sm-4">Also known as</dt><dd class="col-sm-8">{{ t.aliases|join:", "|truncatechars:300 }}</dd>{% endif %}
+          {% if t.industries %}<dt class="col-sm-4">Industries</dt><dd class="col-sm-8">{{ t.industries|join:", " }}</dd>{% endif %}
+          {% if t.regions %}<dt class="col-sm-4">Regions</dt><dd class="col-sm-8">{{ t.regions|join:", " }}</dd>{% endif %}
+        </dl>
+      </div>
+    </section>
+    {% if news %}<section class="card mb-3" aria-labelledby="th-news-h"><div class="card-header"><h2 class="h6 mb-0" id="th-news-h">In the news</h2></div>
+      <div class="card-body small"><ul class="list-unstyled mb-0">{% for n in news %}<li><a href="{{ n.url }}" rel="noopener noreferrer" target="_blank">{{ n.headline }}</a> <span class="ti-meta">{{ n.source.label }}, {{ n.published_at|date:"Y-m-d"|default:"—" }}</span></li>{% endfor %}</ul></div></section>{% endif %}
+  </div>
+  <div class="col-12 col-xl-5">
+    <section class="card mb-3" aria-labelledby="th-act-h"><div class="card-header"><h2 class="h6 mb-0" id="th-act-h">Actions</h2></div>
+      <div class="card-body small">
+        <div class="mb-2">
+          <form method="post" action="{% url 'threat_exposure:ti_threat_triage' t.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="follow"><button class="btn btn-sm btn-outline-secondary" type="submit">{% if 'follow' in mine %}Unfollow{% else %}Follow{% endif %}</button></form>
+          <form method="post" action="{% url 'threat_exposure:ti_threat_triage' t.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="bookmark"><button class="btn btn-sm btn-outline-secondary" type="submit">{% if 'bookmark' in mine %}Remove bookmark{% else %}Bookmark{% endif %}</button></form>
+        </div>
+        {% if workflow_orgs or workflow_all %}
+        <form method="post" action="{% url 'threat_exposure:ti_threat_triage' t.pk %}" class="border-top pt-2 mb-2">{% csrf_token %}
+          <div class="row g-1 align-items-end">
+            <div class="col-6"><label class="form-label mb-0" for="tr-act">Action</label><select class="form-select form-select-sm" id="tr-act" name="action"><option value="acknowledge">Acknowledge</option><option value="investigating">Investigating</option><option value="assign">Assign</option></select></div>
+            <div class="col-6"><label class="form-label mb-0" for="tr-org">For</label><select class="form-select form-select-sm" id="tr-org" name="org">{% if workflow_all %}<option value="all">Every customer</option>{% endif %}{% for oid, name in workflow_orgs %}<option value="{{ oid }}">{{ name }}</option>{% endfor %}</select></div>
+            <div class="col-6"><label class="form-label mb-0" for="tr-who">Assignee (for Assign)</label><select class="form-select form-select-sm" id="tr-who" name="assignee"><option value="">—</option>{% for u in assignees %}<option value="{{ u.pk }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></div>
+            <div class="col-6"><label class="form-label mb-0" for="tr-note">Note</label><input class="form-control form-control-sm" id="tr-note" name="reason" maxlength="2000"></div>
+          </div>
+          <button class="btn btn-sm btn-primary mt-1" type="submit">Record</button>
+        </form>
+        {% endif %}
+        {% if dismiss_orgs or dismiss_all %}
+        <form method="post" action="{% url 'threat_exposure:ti_threat_triage' t.pk %}" class="border-top pt-2">{% csrf_token %}<input type="hidden" name="action" value="dismiss">
+          <div class="row g-1 align-items-end">
+            <div class="col-6"><label class="form-label mb-0" for="ds-org">Dismiss for</label><select class="form-select form-select-sm" id="ds-org" name="org">{% if dismiss_all %}<option value="all">Every customer</option>{% endif %}{% for oid, name in dismiss_orgs %}<option value="{{ oid }}">{{ name }}</option>{% endfor %}</select></div>
+            <div class="col-6"><label class="form-label mb-0" for="ds-why">Reason (required)</label><input class="form-control form-control-sm" id="ds-why" name="reason" required maxlength="2000"></div>
+          </div>
+          <button class="btn btn-sm btn-outline-danger mt-1" type="submit">Dismiss</button>
+          <p class="ti-meta mb-0 mt-1">Dismissals are audited and reviewed by another technician; a new revision or a change in exploitation reopens them.</p>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+    <section class="card mb-3" aria-labelledby="th-tri-h"><div class="card-header"><h2 class="h6 mb-0" id="th-tri-h">Triage</h2></div>
+      <div class="card-body small">
+        {% if reopened %}<div class="alert alert-warning py-1 small" role="status">The threat changed after a review: reopened entries are marked below.</div>{% endif %}
+        <ul class="list-unstyled mb-0">{% for r in triage_rows %}
+          <li class="mb-1"><span class="ui-badge ui-badge--{% if r.is_active %}info{% else %}neutral{% endif %}">{{ r.get_action_display }}</span>
+            {% if r.organization_id %}{{ r.organization.name }}{% else %}every customer{% endif %} · {{ r.user.get_username|default:"team" }}, {{ r.created_at|date:"Y-m-d H:i" }}{% if r.assigned_to_id %} → {{ r.assigned_to.get_full_name|default:r.assigned_to.username }}{% endif %}
+            {% if r.reason %}<div class="ti-meta">{{ r.reason|truncatechars:200 }}</div>{% endif %}
+            {% if r.reopened_at %}<div class="ti-meta">Reopened {{ r.reopened_at|date:"Y-m-d H:i" }}: {{ r.reopen_reason }}</div>{% elif not r.is_active %}<div class="ti-meta">Withdrawn or superseded</div>{% endif %}
+            {% if r.reviewed_at %}<div class="ti-meta">Reviewed by {{ r.reviewed_by.get_username }} {{ r.reviewed_at|date:"Y-m-d" }}</div>{% endif %}
+            {% if r.is_active and r.user_id == request.user.pk %}<form method="post" action="{% url 'threat_exposure:ti_triage_row' r.pk 'withdraw' %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="threat"><button class="btn btn-sm btn-link p-0" type="submit">Withdraw</button></form>{% endif %}
+          </li>{% empty %}<li class="text-muted">No acknowledgement, assignment or dismissal yet.</li>{% endfor %}</ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+{% elif tab == 'impact' %}
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 small">
+  <caption class="visually-hidden">Customers with matched inventory</caption>
+  <thead><tr><th scope="col">Customer</th><th scope="col" class="text-end">Confirmed</th><th scope="col" class="text-end">Potential</th><th scope="col" class="text-end">To verify</th><th scope="col" class="text-end">Internet-facing</th><th scope="col" class="text-end">Resolved</th><th scope="col">Next step</th></tr></thead>
+  <tbody>{% for r in impact_rows %}<tr><th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:intel_customer' r.organization_id %}">{{ r.organization__name }}</a></th><td class="text-end">{{ r.confirmed }}</td><td class="text-end">{{ r.potential }}</td><td class="text-end">{{ r.unverified }}</td><td class="text-end">{{ r.internet }}</td><td class="text-end">{{ r.done }}</td>
+    <td>{% if r.unverified %}<a href="{% url 'threat_exposure:intel_customer' r.organization_id %}?status=version_unknown">Add missing information</a>{% elif r.confirmed %}<a href="{% url 'threat_exposure:intel_customer' r.organization_id %}?status=confirmed_affected">Remediate</a>{% else %}—{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">None of your customers is matched with this threat. A product with no recorded version shows as Version unknown, never as not affected.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+
+{% elif tab == 'assets' or tab == 'exposure' or tab == 'evidence' %}
+{% if tab == 'exposure' %}<p class="small">{% for e in exposure_counts %}<span class="me-3">{{ e.exposure|title }}: <strong>{{ e.n }}</strong></span>{% empty %}No open items.{% endfor %}</p>{% endif %}
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Affected items</caption>
+  <thead><tr><th scope="col">Customer</th><th scope="col">Item</th><th scope="col">Status and confidence</th>{% if tab == 'exposure' %}<th scope="col">Exposure and safeguards</th>{% endif %}<th scope="col">Evidence</th></tr></thead>
+  <tbody>{% for m in rows %}{% include "threat_exposure/ti/_match_row.html" %}{% empty %}<tr><td colspan="5" class="text-muted">No matched items at your customers.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "threat_exposure/intel/_pages.html" %}
+
+{% elif tab == 'remediation' %}
+<section class="card mb-3"><div class="card-body small">
+  <p><strong>Fixed versions:</strong> {{ fixed|join:", "|default:"none published yet" }}</p>
+  {% for a in advisories %}{% if a.remediation %}<div class="mb-2"><strong>{{ a.key }}</strong> ({{ a.get_source_display }}): {{ a.remediation|truncatechars:1200|linebreaksbr }}</div>{% endif %}{% endfor %}
+  {% if t.kev_due_date %}<p class="mb-0">Known exploited catalog remediation date: {{ t.kev_due_date|date:"Y-m-d" }}.</p>{% endif %}
+  <p class="ti-meta mb-0">Closing a ticket never confirms remediation; record Remediated on the customer's match with the evidence.</p>
+</div></section>
+{% if campaigns %}<section class="card"><div class="card-header"><h2 class="h6 mb-0">Remediation campaigns</h2></div><div class="card-body small"><ul class="mb-0">{% for c in campaigns %}<li>{{ c.title }} · {{ c.get_status_display }}{% if c.deadline %} · due {{ c.deadline|date:"Y-m-d" }}{% endif %}</li>{% endfor %}</ul></div></section>{% endif %}
+
+{% elif tab == 'tickets' %}
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 small">
+  <caption class="visually-hidden">Findings and tickets raised for this threat</caption>
+  <thead><tr><th scope="col">Customer</th><th scope="col">Item</th><th scope="col">Finding</th><th scope="col">Ticket</th><th scope="col">Responsible</th><th scope="col">Due</th></tr></thead>
+  <tbody>{% for m in finding_rows %}<tr><th scope="row" class="fw-normal">{{ m.organization.name }}</th><td>{{ m.inventory_label }}</td><td><a href="{% url 'threat_exposure:finding_detail' m.organization_id m.finding_id %}">{{ m.finding.get_status_display }}</a></td><td>{% if m.finding.ticket_id %}#{{ m.finding.ticket_id }}{% else %}—{% endif %}</td><td>{{ m.finding.responsible_technician.get_username|default:"—" }}</td><td>{{ m.finding.target_date|date:"Y-m-d"|default:"—" }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No finding or ticket yet. Raise a finding from the customer's threat intelligence page.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+
+{% elif tab == 'timeline' %}
+<ol class="list-unstyled small">{% for e in events %}<li class="mb-1"><span class="ti-meta">{{ e.at|date:"Y-m-d H:i" }}</span> {{ e.text }}</li>{% empty %}<li class="text-muted">No events.</li>{% endfor %}</ol>
+
+{% elif tab == 'sources' %}
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 small">
+  <caption class="visually-hidden">Source advisories</caption>
+  <thead><tr><th scope="col">Advisory</th><th scope="col">Source</th><th scope="col">Revision and status</th><th scope="col">Published / modified</th><th scope="col">Links</th></tr></thead>
+  <tbody>{% for a in advisories %}{% include "threat_exposure/ti/_source_row.html" %}{% endfor %}{% for a in linked %}{% include "threat_exposure/ti/_source_row.html" %}{% endfor %}
+  {% if not advisories and not linked %}<tr><td colspan="5" class="text-muted">No source advisory.</td></tr>{% endif %}</tbody>
+</table></div></div>
+{% endif %}
+</div>
+{% endblock %}
