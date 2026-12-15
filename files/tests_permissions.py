@@ -255,3 +255,35 @@ class KeepFileAccessMigrationTests(TestCase):
         no_view.refresh_from_db()
         self.assertTrue(had_view.files_upload and had_view.files_delete)
         self.assertFalse(no_view.files_upload or no_view.files_delete)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, MEDIA_ROOT=MEDIA)
+class UploadWholeExtensionViewTests(TestCase):
+    """51.151 — /files/upload/ takes report.json and still refuses x.js.txt."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.a = Organization.objects.create(name='FX-A', slug='fx-a')
+        cls.asset_a = Asset.objects.create(organization=cls.a, name='FX-PC', asset_type='server')
+        cls.full_a = _role(cls.a, 'FX full A', files_upload=True, files_delete=True)
+
+    _user = FileUploadDeletePermissionTests._user
+    _login = FileUploadDeletePermissionTests._login
+
+    def _post(self, name, body, ctype):
+        return self.client.post('/files/upload/', {
+            'file': SimpleUploadedFile(name, body, content_type=ctype),
+            'entity_type': 'asset', 'entity_id': str(self.asset_a.pk),
+        })
+
+    def test_json_upload_accepted(self):
+        self._login(self._user('ext-json', a=(self.a, self.full_a)), self.a)
+        r = self._post('report.json', b'{"ok": true}', 'application/json')
+        self.assertNotEqual(r.status_code, 400, getattr(r, 'content', b'')[:200])
+        self.assertTrue(Attachment.objects.filter(original_filename='report.json').exists())
+
+    def test_double_extension_refused(self):
+        self._login(self._user('ext-dbl', a=(self.a, self.full_a)), self.a)
+        r = self._post('x.js.txt', b'alert(1)', 'text/plain')
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Attachment.objects.filter(original_filename='x.js.txt').exists())

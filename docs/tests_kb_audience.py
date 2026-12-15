@@ -279,3 +279,37 @@ class BulkMakeGlobalPreviewTests(_Base):
         self.assertNotContains(r, 'Cust doc', status_code=r.status_code)
         d.refresh_from_db()
         self.assertFalse(d.is_global)
+
+
+class TemplateAudienceTests(TestCase):
+    """117.49: global templates a customer user may start from follow the KB
+    audience (customers it is shared with); MSP staff use every global template."""
+
+    def test_customer_user_sees_only_templates_shared_with_them(self):
+        from types import SimpleNamespace
+
+        from psa.tests._base import _make_msp_tech
+
+        from .views import _resolve_template, _template_reach_q
+        home = Organization.objects.create(name='T Home', slug='tpl-home')
+        a = Organization.objects.create(name='T A', slug='tpl-a')
+        b = Organization.objects.create(name='T B', slug='tpl-b')
+        mk = Document.objects.create
+        for_all = mk(organization=home, is_global=True, is_template=True, title='TplAll', slug='tpl-all',
+                     body='x')
+        for_b = mk(organization=home, is_global=True, is_template=True, title='TplB', slug='tpl-b-only',
+                   body='x', audience='selected')
+        for_b.shared_with.add(b)
+        own_a = mk(organization=a, is_template=True, title='TplOwnA', slug='tpl-own-a', body='x')
+        own_b = mk(organization=b, is_template=True, title='TplOwnB', slug='tpl-own-b', body='x')
+        cust = User.objects.create_user('tpl-cust', 'tc@x.test', 'pw')
+        Membership.objects.create(user=cust, organization=a, role=Role.EDITOR, is_active=True)
+        req = SimpleNamespace(user=cust)
+        reach = set(Document.objects.filter(is_template=True).filter(_template_reach_q(req, a)).distinct())
+        self.assertEqual(reach, {for_all, own_a})
+        self.assertIsNone(_resolve_template(req, a, for_b.pk))
+        self.assertIsNone(_resolve_template(req, a, own_b.pk))
+        tech = _make_msp_tech(User.objects.create_user('tpl-tech', 'tt@x.test', 'pw'))
+        staff_reach = set(Document.objects.filter(is_template=True)
+                          .filter(_template_reach_q(SimpleNamespace(user=tech), a)).distinct())
+        self.assertEqual(staff_reach, {for_all, for_b, own_a})

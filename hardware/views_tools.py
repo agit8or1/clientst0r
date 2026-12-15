@@ -16,6 +16,7 @@ from . import csv_io, diagrams as D, labels as L
 from .access import can, org_get, org_view
 from .export import export
 from .models import Cable, DiagramLayout, HardwareDevice, LabelPrintLog, LabelTemplate
+from audit.guard import audited_export
 
 KINDS = {'connectivity': D.connectivity_data, 'vlan': D.vlan_data}
 
@@ -52,6 +53,7 @@ def rack_view(request, pk, org):
 
 
 @org_view()
+@audited_export('hardware_export', object_type='hardware.Rack')
 def rack_export(request, pk, face, fmt, org):
     rack = org_get(Rack, org, pk=pk)
     if face not in ('front', 'rear'):
@@ -109,6 +111,7 @@ def api_diagram(request, kind, org):
 
 
 @org_view()
+@audited_export('hardware_export', object_type='hardware.diagram')
 def diagram_export(request, kind, org):
     if kind not in KINDS:
         raise Http404
@@ -186,6 +189,7 @@ def labels(request, org):
 
 
 @org_view()
+@audited_export('hardware_export', object_type='hardware.labels')
 def labels_pdf(request, org):
     tpls = _templates(org)
     tpl = get_object_or_404(tpls, pk=request.GET.get('template') or request.POST.get('template'))
@@ -249,6 +253,7 @@ def label_template_save(request, org):
 # --------------------------------------------------------------------------- CSV
 
 @org_view()
+@audited_export('hardware_export', object_type='hardware.export')
 def export_csv(request, what, org):
     if what == 'devices':
         content = csv_io.export_devices(org)

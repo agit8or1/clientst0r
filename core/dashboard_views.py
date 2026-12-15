@@ -110,6 +110,7 @@ import logging as _logging
 from django.http import Http404, JsonResponse
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_POST
+from audit.guard import audited_export
 
 _log = _logging.getLogger(__name__)
 
@@ -280,6 +281,7 @@ def _checked_link(probe, widget, org):
 
 
 @login_required
+@audited_export('kpi_records_export', object_type='core.kpi')
 def kpi_records(request, key):
     """Phase 110.4: the records one dashboard figure counts, its definition
     and a CSV export, all from the figure's definition

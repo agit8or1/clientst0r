@@ -42,6 +42,7 @@ from agit8or_connect.errors import ConnectError
 from agit8or_connect.scopes import Catalog, RISKS
 
 from . import catalog, identity, lifecycle, pairing
+from audit.guard import audited_export
 
 RISK_LABELS = {'read': 'Read', 'write': 'Change', 'high_risk': 'High risk — needs a second administrator',
                'admin': 'Administration — needs a second administrator'}
@@ -62,6 +63,24 @@ def page(manage=False):
             return fn(request, *args, **kwargs)
         return wrapper
     return deco
+
+
+def _audit_first(request, what, object_id=None, **extra):
+    """117.99: write the audit entry for a pairing decision before anything
+    changes. None when written; otherwise the 117.10 503 answer (nothing done).
+    The outcome is recorded in the Connect audit chain as before."""
+    from audit.guard import AuditUnavailable, require_audit, unavailable_response
+    try:
+        data = {k: (str(v) if v is not None and not isinstance(v, (list, int, bool)) else v)
+                for k, v in extra.items()}
+        if object_id is not None:
+            data['record'] = str(object_id)  # Connect ids are UUIDs
+        require_audit('connect_pairing', request=request, user=request.user, action='update',
+                      object_type='connect.pairing', object_repr=what[:255],
+                      description=f'Connect: {what} requested', extra_data=dict(data, step=what))
+    except AuditUnavailable:
+        return unavailable_response(request)
+    return None
 
 
 def _ctx(request, **extra):
@@ -160,6 +179,10 @@ def connect_app(request, app_type):
                    organizations=_orgs(request))
         if op == 'pair':
             scopes = request.POST.getlist('scopes')
+            refused = _audit_first(request, 'outbound pairing', None, app_type=info.app_type,
+                                   scopes=sorted(scopes)[:100])
+            if refused is not None:
+                return refused
             orgs = list(_orgs(request).filter(pk__in=[int(x) for x in request.POST.getlist('orgs') if x.isdigit()]))
             conn = pairing.start_outbound(info, request.POST.get('pairing_secret', ''), requested_scopes=scopes,
                                           organizations=orgs, user=request.user,
@@ -191,6 +214,9 @@ def invite(request):
         ctx['error'] = problem
         return render(request, 'connect/invite.html', ctx)
     if request.method == 'POST':
+        refused = _audit_first(request, 'pairing invitation')
+        if refused is not None:
+            return refused
         try:
             inv, code = pairing.create_invitation(request.user, label=request.POST.get('label', ''),
                                                   peer_sources=request.POST.get('peer_sources', ''),
@@ -271,7 +297,13 @@ def request_review(request, pk):
                 messages.success(request, 'Looked up the other application. Choose what Clientst0r asks in '
                                           'return, if anything.')
                 return redirect('connect:request_review', pk=preq.pk)
-            if request.POST.get('op') == 'reject':
+            # 117.99: an approval or rejection writes its audit entry first.
+            decision = 'reject' if request.POST.get('op') == 'reject' else 'approve'
+            refused = _audit_first(request, f'inbound pairing {decision}', preq.pk, connection=conn.pk,
+                                   scopes=sorted(request.POST.getlist('scopes'))[:100])
+            if refused is not None:
+                return refused
+            if decision == 'reject':
                 pairing.reject_inbound(preq, request.user)
                 messages.info(request, 'Pairing rejected. The other application will be told.')
                 return redirect('connect:index')
@@ -380,6 +412,7 @@ def diagnostics_page(request, pk):
 
 
 @page(manage=True)
+@audited_export('connect_diagnostics_export', object_type='connect.DiagnosticRun')
 def diagnostics_export(request, pk, run_pk):
     """Redacted JSON / text download of one run (audited)."""
     from django.http import HttpResponse
@@ -450,6 +483,10 @@ def _detail_post(request, conn):
              'rejected': lambda: messages.error(request, 'The other application\'s administrator rejected '
                                                          'the pairing.')}.get(status, lambda: None)()
         elif op == 'approve_local':
+            refused = _audit_first(request, 'pairing approval', conn.pk,
+                                   scopes=sorted(request.POST.getlist('scopes'))[:100])
+            if refused is not None:
+                return refused
             change = pairing.approve_local(conn, scopes=request.POST.getlist('scopes'),
                                            grants=_parse_grants(request, request.POST.getlist('scopes')), user=request.user,
                                            request=request)

@@ -229,7 +229,10 @@ def _vault_attachment_allowed(user, att):
 
 
 def _files_attachment(user, att):
-    if not _has_perm_for_org(user, att.organization_id, 'files_view'):
+    # 117.41: org-wide files_view, or the attachment's record is in the reach of a
+    # grant limited to own / assigned records (files.access).
+    from files.access import record_files_perm
+    if not record_files_perm(user, att.organization_id, att.entity_type, att.entity_id, 'files_view'):
         return False
     if att.entity_type == 'password':
         return (_has_perm_for_org(user, att.organization_id, 'vault_view')

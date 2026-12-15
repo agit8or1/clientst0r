@@ -14,7 +14,7 @@
 <rect class="track" x="224" y="93" width="512" height="14" rx="3"/>
 <rect class="c-in-progress" x="224" y="93" width="490" height="14" rx="3"><title>Testing &amp; validation: 95.8%</title></rect>
 <text class="tx" x="24" y="134" font-size="14">Production readiness</text>
-<text class="tx" x="816" y="134" font-size="16" font-weight="700" text-anchor="end">77.6%</text>
+<text class="tx" x="816" y="134" font-size="16" font-weight="700" text-anchor="end">77.9%</text>
 <rect class="track" x="224" y="123" width="512" height="14" rx="3"/>
 <rect class="c-operational" x="224" y="123" width="397" height="14" rx="3"><title>Production readiness: 77.6%</title></rect>
 <text class="mu" x="24" y="160" font-size="12">1177 current features: 1093 complete, 27 substantial, 12 partial, 2 early, 43 not started (credit 100/75/50/25/0)</text>

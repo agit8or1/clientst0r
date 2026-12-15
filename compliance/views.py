@@ -24,6 +24,7 @@ from assets.models import Asset
 from audit.models import AuditLog
 from core.models import Organization
 from psa.models import Ticket
+from audit.guard import audited_export
 
 
 COMPLIANCE_PERM = 'compliance_evidence'
@@ -370,6 +371,7 @@ def _client_ip(request):
 
 
 @login_required
+@audited_export('compliance_evidence_pack', object_type='compliance.EvidencePack', own_entry=True)
 def evidence_pack(request, org_id):
     org = get_object_or_404(Organization, pk=org_id)
     if not _user_can_access_pack(request.user, org):

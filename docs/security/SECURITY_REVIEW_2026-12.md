@@ -129,7 +129,7 @@ Ids are the review's internal ids. Severity class is as assessed for the reviewe
 | WEB-08, WEB-09 | Races on read-once links and approval decisions | Low–Medium | Fixed (117.24) |
 | WEB-10–WEB-12 | Outbound connections (device SSH, IMAP, Microsoft 365 reports) | Low–Medium | Fixed (117.24) |
 | WEB-13 | Upload resource exhaustion | Medium | Fixed (117.24) |
-| WEB-14 | Forwarded headers from untrusted peers | Low (theoretical) | Partly fixed: logged, ignored with `STRICT_PROXY_HEADERS`; default change planned (117.70) |
+| WEB-14 | Forwarded headers from untrusted peers | Low (theoretical) | Fixed (117.70, v3.17.NEXT): ignored and logged by default; the local proxy and listed proxies are trusted; Docker Compose keeps logging-only until its proxy is listed |
 | WEB-15–WEB-18 | Form origins, input validation, malformed filters, CSP nonce on an inclusion tag | Low | Fixed (117.22–117.24) |
 | — | Server error text inserted as markup on settings pages; vault reveal approval claim; mobile 2FA tokens per worker; CSP inline styles | Low | Planned (117.71–117.74) |
 
@@ -224,13 +224,13 @@ Ids are the review's internal ids. Severity class is as assessed for the reviewe
 | 117.4 | Remaining views and web pages move to per-grant reach and record scope |
 | 117.40 | Django admin-site flag no longer classifies an account as MSP staff for internal content |
 | 117.49 | Remaining authorization inventory items (vault Global View, records without a detected record check, purchase orders, compliance packs, platform integration rights, service catalog, pricing) |
-| 117.50 | Remaining sensitive web operations write their audit entry first |
+| 117.50 | Remaining sensitive web operations write their audit entry first *(done v3.17.893 / v3.17.NEXT with 117.99)* |
 | 117.55 | Hash-locked dependency installs |
 | 117.56 | Signed container images; signature verification for preview-channel updates |
 | 117.57 | systemd sandboxing for web and worker services |
 | 117.58 | Wider Semgrep rule sets blocking after triage |
 | 117.65, 117.66 | OPTIONAL AI: draft step for document import review; optional second approver for high-impact actions |
-| 117.70 | Ignore forwarded scheme headers from untrusted peers by default |
+| 117.70 | Ignore forwarded scheme headers from untrusted peers by default *(done v3.17.NEXT)* |
 | 117.71 | Server error text shown as text on settings and integration pages |
 | 117.72 | Single-use vault reveal approvals claimed atomically |
 | 117.73 | Mobile second-factor tokens in the shared cache |
@@ -240,7 +240,8 @@ Ids are the review's internal ids. Severity class is as assessed for the reviewe
 
 - Which permission gates the contract form (INV B-1) and compliance evidence packs (INV B-4), and the intended reach
   of platform-level integration rights (INV B-5).
-- When to switch `STRICT_PROXY_HEADERS` on by default (117.70), after one release of warnings.
+- ~~When to switch `STRICT_PROXY_HEADERS` on by default (117.70)~~ — switched on in v3.17.NEXT (2026-12-14), after the
+  warnings shipped in v3.17.890; Docker Compose keeps logging-only until its proxy's address is listed.
 - Whether OPTIONAL AI document import review gets a draft step (117.65) and whether high-impact AI actions get an
   optional second approver (117.66).
 - Whether to bind gunicorn's TCP port to 127.0.0.1 on native installs that do not need it.

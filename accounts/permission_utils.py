@@ -531,9 +531,28 @@ def can_view_row(user, obj, perm_name, field='organization'):
     return filter_by_org_perm(model._default_manager.filter(pk=obj.pk), user, perm_name, field).exists()
 
 
+def can_act_on_record(user, obj, perm_name, field='organization'):
+    """117.41: may `user` use the capability `perm_name` (edit, delete, upload
+    to, ...) on the existing record `obj`? One grant that holds the permission
+    must cover the record's customer AND its record scope: an org-wide grant
+    covers every record there, an own / assigned-records grant the records
+    created by / assigned to the user (the model's owner / assignee fields).
+    The same answer as `can_view_row` for that permission, so a member limited
+    to own or assigned records keeps their role's per-customer capabilities on
+    exactly the records they reach.
+
+    For creating a new record use `user_has_org_perm` (a capability at the
+    customer, whatever the grant's record scope: the new row is the user's own).
+    `has_perm_for_org` stays the answer for "every row of this customer"."""
+    return can_view_row(user, obj, perm_name, field)
+
+
 def has_perm_for_org(user, organization, perm_name):
-    """`orgs_with_perm` for a single customer. `organization=None` is global
-    view, which only users with every-customer reach hold."""
+    """`orgs_with_perm` for a single customer: may `user` use `perm_name` on
+    EVERY record of `organization`? `organization=None` is global view, which
+    only users with every-customer reach hold. Not a capability check for a
+    member limited to own / assigned records (117.41): use `user_has_org_perm`
+    to create, `can_act_on_record` for one existing record."""
     allowed = orgs_with_perm(user, perm_name)
     if allowed is None:
         return True

@@ -13,6 +13,7 @@ from .ldap_backend import valid_dn
 from .ldap_mapping import deactivate_for_mapping
 from .models import LDAPGroupMapping, RoleTemplate, normalize_group_dn
 from core.client_ip import get_client_ip
+from audit.guard import audited_change
 
 
 def _is_superuser(user):
@@ -40,6 +41,7 @@ def _allowed_role(org, role_id):
 
 @login_required
 @user_passes_test(_is_superuser)
+@audited_change('ldap_group_mapping_change')
 def mapping_list(request):
     if request.method == 'POST':
         action = request.POST.get('action', 'add')
@@ -102,6 +104,7 @@ def mapping_list(request):
 @login_required
 @user_passes_test(_is_superuser)
 @require_POST
+@audited_change('ldap_group_mapping_change')
 def mapping_delete(request, pk):
     mapping = get_object_or_404(LDAPGroupMapping, pk=pk)
     count = deactivate_for_mapping(mapping, request.user)

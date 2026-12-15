@@ -255,22 +255,27 @@ def is_export_response(response):
             or 'filename=' in disposition)
 
 
-def audited_export(operation, object_type='export'):
+def audited_export(operation, object_type='export', own_entry=False):
     """View decorator for exports and downloads: when the view answers with a
     file (is_export_response), an `export` audit entry (actor, customer,
     path, query, file name, correlation id) is written before the file
     leaves; when it cannot be written the file is not sent (117.10 503).
-    Entries the view writes itself are required too (audited change)."""
+    Entries the view writes itself are required too (audited change).
+
+    ``own_entry=True``: the view already writes its own audit entry for the
+    export (with richer detail); the generic entry is then added only when the
+    view wrote none, so the file never leaves without an entry and there is no
+    duplicate (117.99)."""
     def decorator(view_func):
         @wraps(view_func)
         def wrapped(request, *args, **kwargs):
             correlation_id(request)
             response = None
             try:
-                with required_audit_scope(operation):
+                with required_audit_scope(operation) as scope:
                     response = view_func(request, *args, **kwargs)
                     if response is not None and getattr(response, 'status_code', 200) < 300 \
-                            and is_export_response(response):
+                            and is_export_response(response) and not (own_entry and scope.written):
                         _record_export(request, operation, object_type, response, kwargs)
             except AuditUnavailable:
                 if response is not None:

@@ -5095,7 +5095,7 @@
    "title": "C01: Permissions from one customer membership no longer apply to other customers"
   },
   "117.10": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "audit/guard.py",
     "audit/health.py",
@@ -5105,11 +5105,11 @@
     "api/views.py",
     "core/system_warnings.py"
    ],
-   "implementation_note": "Revalidated 2026-12-10: the except/pass around the api_call AuditLog in api/authentication.py was a silent failure. audit.guard.require_audit (durable, in the caller transaction, AuditUnavailable -> 503) now precedes API writes, API reveal/OTP, API key changes, audit export and prune; audit_or_report for reads. audit.health: CRITICAL log, rate-limited superuser e-mail, catch-up audit_write_failed entry, system warning. correlation_id on every entry (X-Request-ID). Web vault reveals, permission/role changes, integration settings and exports: main paths 117.50 (2026-12-11), remaining 117.99.",
+   "implementation_note": "Revalidated 2026-12-10: the except/pass around the api_call AuditLog in api/authentication.py was a silent failure. audit.guard.require_audit (durable, in the caller transaction, AuditUnavailable -> 503) now precedes API writes, API reveal/OTP, API key changes, audit export and prune; audit_or_report for reads. audit.health: CRITICAL log, rate-limited superuser e-mail, catch-up audit_write_failed entry, system warning. correlation_id on every entry (X-Request-ID). Web vault reveals, permission/role changes, integration settings and exports: main paths 117.50 (2026-12-11), remaining paths 117.99 (2026-12-15).",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "The main web-side sensitive operations use the guard since 117.50; the remaining paths are 117.99.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "audit/tests_guard.py::SensitiveOperationsFailClosedTests",
@@ -5586,18 +5586,20 @@
     "assets/views.py",
     "docs/views.py",
     "vault/views.py",
-    "accounts/middleware.py"
+    "accounts/middleware.py",
+    "integrations/views.py"
    ],
-   "implementation_note": "Core helpers agree between object and list checks and revocations apply to the next check; web asset, documentation and vault list/detail/edit pages apply the grant's record scope (filter_by_org_perm / can_view_row). Views that return every row for any MSP staff member outside the per-grant helpers, and other web pages without record scope, are not yet all migrated.",
+   "implementation_note": "Core helpers agree between object and list checks and revocations apply to the next check; web asset, documentation and vault list/detail/edit pages apply the grant's record scope (filter_by_org_perm / can_view_row). Views that return every row for any MSP staff member outside the per-grant helpers, and other web pages without record scope, are not yet all migrated. 2026-12-15: web contact list / detail apply the grant (Global View included) and the asset warranty check refuses records outside the record scope.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Remaining is_msp_staff \"every row\" branches outside core.tenancy / orgs_with_perm and web pages other than assets, documents and vault need the authorization inventory to migrate; navigation links may lag a time-based expiry by up to 30 s.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "Remaining is_msp_staff \"every row\" branches outside core.tenancy / orgs_with_perm and web pages other than assets, contacts, documents and vault need the authorization inventory to migrate; navigation links may lag a time-based expiry by up to 30 s.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_authz_explicit_grants.py::RevocationTests",
     "accounts/tests_authz_explicit_grants.py::HierarchyAndGroupTests",
-    "accounts/tests_authz_explicit_grants.py::WebRecordScopeTests"
+    "accounts/tests_authz_explicit_grants.py::WebRecordScopeTests",
+    "accounts/tests_authz_explicit_grants.py::ContactRecordScopeTests"
    ],
    "testing": "automated",
    "title": "Record checks match list checks; revoked and expired access ends immediately"
@@ -5624,16 +5626,31 @@
    "title": "The Django admin-site flag no longer classifies an account as MSP staff for internal content (internal notes, internal documents); only User Type Staff does"
   },
   "117.41": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Found during the 117.4 merge (2026-12-11): has_perm_for_org answers organization-wide row access, so callers that use it as a capability check refuse members with an own / assigned record scope (fails closed). API key access (api_access) already uses the capability check.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "accounts/permission_utils.py",
+    "files/access.py",
+    "files/views.py",
+    "core/media_views.py",
+    "docs/permissions.py",
+    "assets/views.py",
+    "monitoring/views.py",
+    "integrations/views.py",
+    "api/views.py",
+    "monitoring/access.py",
+    "accounts/middleware.py"
+   ],
+   "implementation_note": "can_act_on_record (one grant covers customer and record scope) for existing records, user_has_org_perm for create: documents, files on a record (upload/delete/download, asset and rack file buttons), asset warranty check, REST API create/edit/delete and document publish/archive; monitoring.access.monitoring_perm (org_flag_required): create flags as a capability at the customer, record flags via can_act_on_record on the URL's record; section gate RECORD_SCOPED_VIEWS extended to asset create/delete/warranty, document create/upload/delete and the files endpoints. Other has_perm_for_org capability callers (office file targets, locations, network discovery, customer 360 sections, doc templates / diagrams, section pages outside RECORD_SCOPED_VIEWS) still need org-wide rights (fail closed).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-11 v3.17.890",
+   "readiness_gap": "Remaining has_perm_for_org capability callers listed in the note still refuse members limited to own / assigned records.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_authz_explicit_grants.py::RecordScopeCapabilityTests",
+    "accounts/tests_authz_explicit_grants.py::RecordScopeAssetPagesTests"
+   ],
+   "testing": "automated",
    "title": "Members limited to their own or assigned records keep the per-customer capabilities of their role (upload, create, API access) on every page, with records limited by that scope"
   },
   "117.42": {
@@ -5811,16 +5828,25 @@
    "title": "Customer boundary fixes from the authorization inventory: service desk, routing, CRM, processes, webhooks, API knowledge base"
   },
   "117.49": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned: remaining review items from the authorization inventory (vault Global View, purchase orders, compliance pack role flag, integration ownership, service catalog, pricing, endpoints without a detected record check).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "vault/views.py",
+    "core/authz_inventory/detector.py",
+    "docs/security/authz-object-review.json",
+    "docs/views.py"
+   ],
+   "implementation_note": "Vault Global View access-rule pickers limited to customers where the user manages access rules (all active users were listed). The 44 flagged unscoped record lookups reviewed in docs/security/authz-object-review.json (check, reviewer, date); the inventory marks them reviewed and CI fails on a new unreviewed one or a stale entry. Global document templates follow the KB audience for customer users. 290 record-id URLs with object_check \"not detected\" remain; INV B-4 / B-5 await owner decisions.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "290 record-id URLs whose record check the detector does not recognise are not yet reviewed.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_authz_tech.py::AccessRuleGlobalViewPickerTests",
+    "core/tests/security/test_authz_inventory.py::AuthzInventoryGateTests",
+    "docs/tests_kb_audience.py::TemplateAudienceTests"
+   ],
+   "testing": "automated",
    "title": "Remaining authorization inventory review items (vault Global View, records without a detected record check)"
   },
   "117.5": {
@@ -5845,7 +5871,7 @@
    "title": "Machine-readable authorization inventory of every endpoint"
   },
   "117.50": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "audit/guard.py",
     "audit/models.py",
@@ -5863,18 +5889,19 @@
     "reports/views.py",
     "core/settings_views.py"
    ],
-   "implementation_note": "2026-12-11: audit.guard.required_audit_scope / audited_change make every audit entry inside a sensitive web change required (AuditLog.save routes through guard.store_entry; a failed write marks the change failed even when the caller swallows it, and the transaction rolls back; 503 via guard.unavailable_response). vault.disclosure.disclose(reveal=...) decrypts only after the audit row (web reveal, OTP, QR, extension, REST POST reveal, mobile, portal). Break-glass, reveal requests and decisions call require_audit before the change. Role/membership/profile signals, access groups and tech_access services audit inside audited_change views. integrations.settings_audit writes integration.created/updated/deleted (changed field names only) through require_audit in pre_save/pre_delete for 15 connection models inside audited_change pages. audited_export writes an export entry before the file leaves (data export, ~33 report views, backup protection report, payroll export). No web download of application backups exists. Remaining paths are 117.99.",
+   "implementation_note": "2026-12-11: audit.guard.required_audit_scope / audited_change make every audit entry inside a sensitive web change required (AuditLog.save routes through guard.store_entry; a failed write marks the change failed even when the caller swallows it, and the transaction rolls back; 503 via guard.unavailable_response). vault.disclosure.disclose(reveal=...) decrypts only after the audit row (web reveal, OTP, QR, extension, REST POST reveal, mobile, portal). Break-glass, reveal requests and decisions call require_audit before the change. Role/membership/profile signals, access groups and tech_access services audit inside audited_change views. integrations.settings_audit writes integration.created/updated/deleted (changed field names only) through require_audit in pre_save/pre_delete for 15 connection models inside audited_change pages. audited_export writes an export entry before the file leaves (data export, ~33 report views, backup protection report, payroll export). No web download of application backups exists. The remaining paths were completed by 117.99 (v3.17.NEXT).",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Other exports, pairing / OAuth connect pages, LDAP/OIDC mapping and portal admin member changes are not audited first yet (117.99).",
-   "reviewed": "2026-12-11 v3.17.893",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "audit/tests_audit_first_web.py::GuardScopeTests",
     "audit/tests_audit_first_web.py::VaultRevealTests",
     "audit/tests_audit_first_web.py::PermissionChangeTests",
     "audit/tests_audit_first_web.py::IntegrationSettingsTests",
-    "audit/tests_audit_first_web.py::ExportTests"
+    "audit/tests_audit_first_web.py::ExportTests",
+    "audit/tests_audit_first_exports.py::ExportInventoryTests"
    ],
    "testing": "automated",
    "title": "Remaining sensitive web operations write their audit entry first through the shared audit guard"
@@ -6051,16 +6078,24 @@
    "title": "Security regression suite across roles, customers, subsidiaries, API identities and revoked users"
   },
   "117.70": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned: STRICT_PROXY_HEADERS exists (117.22) but is off by default so installs whose proxy is not yet listed do not loop on the HTTPS redirect; flip after one release of warnings.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "config/settings.py",
+    "core/proxy_headers.py",
+    "docker-compose.yml",
+    "docs/UPGRADE_AND_RECOVERY.md"
+   ],
+   "implementation_note": "STRICT_PROXY_HEADERS defaults to True (false/0/no/off turn it off); forwarded scheme/host headers from untrusted peers are dropped and logged once an hour; unix socket, loopback, TRUSTED_PROXY_CIDRS and managed trusted proxies stay trusted. Docker Compose passes STRICT_PROXY_HEADERS=False (log only) because the nginx container address is not fixed; upgrade note in docs/UPGRADE_AND_RECOVERY.md.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_web_hardening_117.py::ForwardedProtoTests",
+    "core/tests/test_web_hardening_117.py::ProductionSettingsTests"
+   ],
+   "testing": "automated",
    "title": "Ignore forwarded scheme headers from untrusted peers by default (STRICT_PROXY_HEADERS on)"
   },
   "117.71": {
@@ -6706,16 +6741,42 @@
    "title": "System status and public status pages show only evidence-based states"
   },
   "117.99": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Added 2026-12-11 with 117.50: the shared audited_change / audited_export guards exist; these paths do not use them yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "audit/guard.py",
+    "api_access/views.py",
+    "compliance/views.py",
+    "connect/views_ui.py",
+    "core/dashboard_views.py",
+    "customer360/views.py",
+    "docs/views.py",
+    "executive/views.py",
+    "hardware/views_tools.py",
+    "imports/rehearsal_views.py",
+    "licensing/views.py",
+    "mdm/views.py",
+    "psa/views.py",
+    "pulse/views.py",
+    "accounts/ldap_mapping_views.py",
+    "oidc_sso/admin_views.py",
+    "integrations/m365docs/views.py",
+    "integrations/views.py",
+    "integrations/settings_audit.py",
+    "security_alerts/views.py"
+   ],
+   "implementation_note": "audited_export (own_entry for views that write their own entry) on every remaining routed CSV / file export; a test walks all routed views and fails on an unguarded file export (single-record document downloads are listed with reasons). audited_change on LDAP group mappings, SSO provider pages, M365 document callback / disconnect, accounting OAuth callback; EmailIngestionConfig and SIEMWebhookEndpoint added to the integration settings hooks; Connect pairing steps call require_audit before acting (connect.views_ui._audit_first). Portal org-admin vault access change already writes its entry in one transaction (v3.17.660).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-11 v3.17.893",
+   "readiness_gap": "The Microsoft 365 document and accounting OAuth callbacks are covered by decorator checks only (no provider sandbox for an end-to-end refusal test).",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "audit/tests_audit_first_exports.py::ExportInventoryTests",
+    "audit/tests_audit_first_exports.py::ExportsAuditedFirstTests",
+    "audit/tests_audit_first_exports.py::OtherSensitivePathsWrappedTests",
+    "audit/tests_audit_first_exports.py::OtherSensitivePathsAuditedFirstTests"
+   ],
+   "testing": "automated",
    "title": "Audit-first for the remaining sensitive web paths (other exports, pairing and OAuth connect, mapping pages, portal admin member changes)"
   },
   "118.1": {
@@ -25710,16 +25771,22 @@
    "title": "Dashboard fits one desktop screen"
   },
   "51.151": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found 2026-12-13 while building the 119.20 import builder (.json refused by the '.js' substring check).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "files/upload_rules.py",
+    "files/views.py"
+   ],
+   "implementation_note": "Blocked types match whole dot-separated extension segments (has_dangerous_extension / DANGEROUS_EXTENSIONS) in check_name and the /files/upload/ view; report.json passes, x.js.txt / invoice.exe.pdf / .js.txt refused.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "files/tests.py::UploadRulesWholeExtensionTests",
+    "files/tests_permissions.py::UploadWholeExtensionViewTests"
+   ],
+   "testing": "automated",
    "title": "File upload type check matches whole extensions"
   },
   "51.152": {

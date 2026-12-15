@@ -31,6 +31,7 @@ from .forms import PIN_FIELDS, ProviderForm
 from .http import OPError
 from .models import OIDCCustomerMapping, OIDCIdentity, OIDCProvider, OIDCRoleMapping
 from .permissions import can_manage_sso
+from audit.guard import audited_change
 
 
 def _require_manager(request):
@@ -48,6 +49,7 @@ def _config_audit(request, provider, what, **extra):
 
 @login_required
 @require_http_methods(['GET', 'POST'])
+@audited_change('sso_settings_change')
 def settings_index(request):
     _require_manager(request)
     if request.method == 'POST':
@@ -99,6 +101,7 @@ def _detail_context(request, provider, form):
 
 @login_required
 @require_http_methods(['GET', 'POST'])
+@audited_change('sso_settings_change')
 def provider_detail(request, pk):
     _require_manager(request)
     provider = get_object_or_404(OIDCProvider, pk=pk)

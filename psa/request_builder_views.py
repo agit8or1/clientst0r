@@ -36,6 +36,7 @@ from .models import (
 from .service_requests import (
     CONDITION_OPS, FIELD_TYPES, OP_LABELS, TYPE_LABELS, SchemaError,
 )
+from audit.guard import audited_export
 
 ICON_RE = re.compile(r'^[a-z0-9 -]{0,80}$')
 
@@ -616,6 +617,7 @@ def ticket_request_answers_edit(request, ticket_number):
 
 @login_required
 @require_psa_enabled
+@audited_export('request_type_report_export', object_type='psa.RequestType')
 def request_type_report(request):
     """Requests per request type (and per status bucket), optionally for one
     customer and a date range. CSV with ?format=csv."""

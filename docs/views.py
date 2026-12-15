@@ -45,6 +45,7 @@ def _require_full_source(request, document):
 import os  # noqa: E402
 import mimetypes  # noqa: E402
 from core.tenancy import is_cross_tenant_user
+from audit.guard import audited_export
 
 
 def _docs_flag(action):
@@ -365,9 +366,23 @@ def _lifecycle_context(request, document):
     }
 
 
+def _template_reach_q(request, org):
+    """Templates a request may start from: the selected customer's own, and the
+    global ones. MSP staff use every global template; a customer user only those
+    whose audience includes their customer (117.49, docs.models.kb_audience_q)."""
+    from django.db.models import Q
+    from docs.models import kb_audience_q
+    from psa.visibility import is_msp_staff
+    own = Q(organization=org) if org is not None else Q(pk__in=[])
+    if is_msp_staff(request.user):
+        return own | Q(is_global=True)
+    if org is None:
+        return own
+    return own | kb_audience_q(org)
+
+
 def _resolve_template(request, org, template_id, *, any_org=False):
     """A template this request may start from, or None."""
-    from django.db.models import Q
     try:
         template_id = int(template_id)
     except (TypeError, ValueError):
@@ -375,8 +390,7 @@ def _resolve_template(request, org, template_id, *, any_org=False):
     qs = Document.objects.filter(is_template=True)
     if not any_org:
         # Org templates of the current customer, and shared ones.
-        qs = qs.filter(Q(organization=org) | Q(organization=None, is_global=True)
-                       | Q(is_global=True))
+        qs = qs.filter(_template_reach_q(request, org)).distinct()
     return qs.filter(pk=template_id).first()
 
 
@@ -943,6 +957,9 @@ def ai_review_import(request):
 
 def require_staff_user(view_func):
     """Decorator to require staff user access."""
+    from functools import wraps
+
+    @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         if not getattr(request, 'is_staff_user', False) and not request.user.is_superuser:
             messages.error(request, 'Access denied. Global KB is only accessible to staff users.')
@@ -2205,10 +2222,9 @@ def api_get_template(request, template_id):
     org = get_request_organization(request)
 
     try:
-        from django.db.models import Q
-        # Allow both org-specific templates and global templates
-        template = Document.objects.get(
-            Q(organization=org) | Q(organization=None, is_global=True),
+        # Org templates of the selected customer and the global templates this
+        # requester may use (117.49: customer users only those shared with them).
+        template = Document.objects.filter(_template_reach_q(request, org)).distinct().get(
             id=template_id,
             is_template=True
         )
@@ -2892,6 +2908,7 @@ def _resolve_document_for_export(request, slug):
 
 
 @login_required
+@audited_export('document_export', object_type='docs.Document')
 def document_export(request, slug, fmt):
     """
     Export a single Knowledge Base document.
@@ -2948,6 +2965,7 @@ def _customer_copy_or_404(request, document):
 
 @login_required
 @require_staff_user
+@audited_export('document_export', object_type='docs.Document')
 def global_kb_export(request, slug, fmt):
     """Export a global KB article (staff only — mirrors `global_kb_detail`)."""
     from django.http import Http404
@@ -2965,6 +2983,7 @@ def global_kb_export(request, slug, fmt):
 
 
 @login_required
+@audited_export('document_export_bulk', object_type='docs.Document')
 def document_export_bulk(request, fmt):
     """
     Export every document matching the current Knowledge Base filters as one

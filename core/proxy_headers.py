@@ -10,14 +10,18 @@ network; a client talking to it directly must not be able to claim HTTPS
 a trusted proxy (TRUSTED_PROXY_CIDRS or Settings → trusted proxies, see
 core.client_ip) and sends X-Forwarded-Proto/-Host/-Port/-Ssl or Forwarded:
 
-* STRICT_PROXY_HEADERS on: the headers are dropped, so the request is treated
-  as what it is (plain HTTP straight to the app server);
-* off (the default for existing installs): the headers are kept and a warning
-  naming the peer is logged at most once an hour per address, so an
-  administrator can add the proxy to the trusted list before turning strict
-  mode on. Dropping them unconditionally would send every install whose proxy
-  is not listed yet (a Compose nginx container, an external TLS terminator)
-  into an HTTPS redirect loop.
+* STRICT_PROXY_HEADERS on (the default since 117.70): the headers are dropped,
+  so the request is treated as what it is (plain HTTP straight to the app
+  server), and a warning naming the peer is logged at most once an hour per
+  address so an install behind an unlisted proxy (which then sees an HTTPS
+  redirect loop) can tell why;
+* off (``STRICT_PROXY_HEADERS=False``, e.g. the Docker Compose file, whose nginx
+  container has no fixed address): the headers are kept and the same warning is
+  logged, so an administrator can add the proxy to the trusted list and turn
+  strict mode back on.
+
+A local reverse proxy is always trusted: gunicorn's unix socket (no peer
+address) and the default TRUSTED_PROXY_CIDRS (127.0.0.1/32, ::1/128).
 
 X-Forwarded-For is left alone: core.client_ip already walks it hop by hop
 against the same list.
@@ -54,24 +58,29 @@ class TrustedProxyHeadersMiddleware:
     def __call__(self, request):
         meta = request.META
         if any(key in meta for key in FORWARDING_META_KEYS) and not is_trusted_peer(request):
-            if getattr(settings, 'STRICT_PROXY_HEADERS', False):
+            strict = getattr(settings, 'STRICT_PROXY_HEADERS', True)
+            if strict:
                 for key in FORWARDING_META_KEYS:
                     meta.pop(key, None)
-            else:
-                _warn_untrusted(meta.get('REMOTE_ADDR', ''))
+            _warn_untrusted(meta.get('REMOTE_ADDR', ''), strict)
         return self.get_response(request)
 
 
-def _warn_untrusted(peer):
+def _warn_untrusted(peer, strict=False):
     now = time.monotonic()
     if now - _warned.get(peer, -_WARN_INTERVAL) < _WARN_INTERVAL:
         return
     if len(_warned) > 1024:
         _warned.clear()
     _warned[peer] = now
-    logger.warning('Forwarding headers (X-Forwarded-Proto/Host) from %s, which is not a trusted proxy. '
-                   'Add it to TRUSTED_PROXY_CIDRS or Settings > trusted proxies, then set '
-                   'STRICT_PROXY_HEADERS=True so only trusted proxies can mark a request as HTTPS.', peer)
+    if strict:
+        logger.warning('Ignored forwarding headers (X-Forwarded-Proto/Host) from %s, which is not a trusted '
+                       'proxy. If it is your reverse proxy, add it to TRUSTED_PROXY_CIDRS or Settings > trusted '
+                       'proxies (requests through it are otherwise treated as plain HTTP).', peer)
+    else:
+        logger.warning('Forwarding headers (X-Forwarded-Proto/Host) from %s, which is not a trusted proxy. '
+                       'Add it to TRUSTED_PROXY_CIDRS or Settings > trusted proxies, then remove '
+                       'STRICT_PROXY_HEADERS=False so only trusted proxies can mark a request as HTTPS.', peer)
 
 
 def client_ip_for_axes(request):

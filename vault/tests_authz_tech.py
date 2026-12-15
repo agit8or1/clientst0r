@@ -194,3 +194,36 @@ class SecureNoteByIdTests(TestCase):
             'title': 'hello', 'content': 'body', 'recipients': [str(stranger.pk), str(colleague.pk)]})
         note = SecureNote.objects.get(title='hello')
         self.assertEqual(list(note.recipients.values_list('pk', flat=True)), [colleague.pk])
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class AccessRuleGlobalViewPickerTests(TestCase):
+    """117.49: in Global View the access-rule form offers only the entries and
+    people of the customers where the user manages vault access rules."""
+
+    def test_pickers_limited_to_managed_customers(self):
+        a = Organization.objects.create(name='GV A', slug='authz-gv-a')
+        b = Organization.objects.create(name='GV B', slug='authz-gv-b')
+        rules_admin = RoleTemplate.objects.create(
+            name='gv rules admin', vault_view=True, vault_manage_access_rules=True)
+        viewer = RoleTemplate.objects.create(name='gv viewer', vault_view=True)
+        tech = _make_msp_tech(User.objects.create_user('authz-gv-tech', password='pw'), explicit_role=False)
+        Membership.objects.create(user=tech, organization=a, role=Role.ADMIN, role_template=rules_admin)
+        Membership.objects.create(user=tech, organization=b, role=Role.READONLY, role_template=viewer)
+        a_user = User.objects.create_user('authz-gv-a-user', password='pw')
+        Membership.objects.create(user=a_user, organization=a, role=Role.READONLY, role_template=viewer)
+        b_user = User.objects.create_user('authz-gv-b-user', password='pw')
+        Membership.objects.create(user=b_user, organization=b, role=Role.READONLY, role_template=viewer)
+        pa = Password.objects.create(organization=a, title='gv-a-entry')
+        pb = Password.objects.create(organization=b, title='gv-b-entry')
+        c = Client()
+        _login(c, tech)  # no customer selected: Global View
+        r = c.get(reverse('vault:access_rule_create'))
+        self.assertEqual(r.status_code, 200)
+        users = set(r.context['users'])
+        self.assertIn(a_user, users)
+        self.assertNotIn(b_user, users)
+        entries = set(r.context['passwords'])
+        self.assertIn(pa, entries)
+        self.assertNotIn(pb, entries)
+        self.assertNotContains(r, 'authz-gv-b-user')

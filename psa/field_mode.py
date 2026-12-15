@@ -34,6 +34,7 @@ from django.urls import path, reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
+from audit.guard import audited_export
 from audit.models import AuditLog
 from core.decorators import require_write
 
@@ -563,6 +564,7 @@ def mileage_edit(request, pk):
 @login_required
 @require_psa_enabled
 @require_http_methods(['GET'])
+@audited_export('mileage_export', object_type='psa.mileage')
 def mileage_report(request):
     """Mileage per technician and per customer for a date range. Everyone
     sees their own trips; `?scope=team` (timesheets_approve) shows every

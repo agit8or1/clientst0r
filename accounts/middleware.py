@@ -461,9 +461,15 @@ class SectionPermissionMiddleware:
     # member limited to their own / assigned records may open these, and
     # only these, in the section; every other page of the section still
     # needs the permission for every record of the customer.
+    # 117.41: the create / delete pages and the file endpoints check the record
+    # (or a create capability at the customer) themselves too.
     RECORD_SCOPED_VIEWS = {
-        'assets_view': frozenset({'assets:asset_list', 'assets:asset_detail', 'assets:asset_edit'}),
-        'docs_view': frozenset({'docs:document_list', 'docs:document_detail', 'docs:document_edit'}),
+        'assets_view': frozenset({'assets:asset_list', 'assets:asset_detail', 'assets:asset_edit',
+                                  'assets:asset_create', 'assets:asset_delete', 'assets:warranty_check'}),
+        'docs_view': frozenset({'docs:document_list', 'docs:document_detail', 'docs:document_edit',
+                                'docs:document_create', 'docs:document_upload', 'docs:document_delete'}),
+        'files_view': frozenset({'files:serve_attachment', 'files:upload_attachment',
+                                 'files:delete_attachment'}),
         'vault_view': frozenset({'vault:password_list', 'vault:password_list_datatables',
                                  'vault:password_detail', 'vault:password_edit'}),
     }

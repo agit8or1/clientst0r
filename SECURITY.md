@@ -283,7 +283,9 @@ Enforced by default since v3.17.890, with a per-request nonce on inline scripts 
 
 The client address for sign-in lockouts and API rate limits is taken from `X-Forwarded-For` only when the
 request comes from an address in `TRUSTED_PROXY_CIDRS` (default: this host). Forwarded scheme and host headers from
-other peers are logged; `STRICT_PROXY_HEADERS=True` ignores them. Rate-limit and lockout counters are shared by all
+other peers are ignored and logged (`STRICT_PROXY_HEADERS`, on by default since 117.70; nginx on the same host over
+TCP loopback or the unix socket is always trusted; `STRICT_PROXY_HEADERS=False` only logs them, which the Docker
+Compose file uses until the proxy's address is listed). Rate-limit and lockout counters are shared by all
 workers in a private directory (`RATELIMIT_CACHE_DIR`). On Docker Compose with the nginx container, add the
 container's address to `TRUSTED_PROXY_CIDRS`.
 
@@ -325,17 +327,15 @@ Open items from the 2026-12 review, tracked in [docs/ROADMAP.md](docs/ROADMAP.md
 
 | Limitation | Roadmap |
 |---|---|
-| Some views still treat any MSP staff member as covering every customer for rows unless they go through the per-grant helpers; remaining web pages (contacts, files, monitoring and others) do not yet apply record scope. Navigation links can lag a time-based expiry by up to 30 seconds (every page re-checks) | 117.4 (partial) |
+| Some views still treat any MSP staff member as covering every customer for rows unless they go through the per-grant helpers; remaining web pages (monitoring and others) do not yet apply record scope; some capability checks still need org-wide rights for members limited to own or assigned records (117.41). Navigation links can lag a time-based expiry by up to 30 seconds (every page re-checks) | 117.4 (partial) |
 | The Django admin-site flag still classifies an account as MSP staff for internal content (internal notes, internal documents) | 117.40 |
-| Remaining authorization inventory review items, including vault Global View and records without a detected record check | 117.49 |
-| Remaining sensitive web operations (permission and role changes, integration settings, exports) do not yet write their audit entry first | 117.50 |
+| Record-id URLs whose record check the authorization inventory does not recognise (reviewed lookups are listed in `docs/security/authz-object-review.json`) | 117.49 |
 | Application dependencies are not installed from a hash-locked constraints file | 117.55 |
 | Container images are not signed, and the preview update channel installs main-branch commits without a signature check (release and pre-release tags are verified) | 117.56 |
 | The web and worker services are not yet sandboxed with systemd hardening options | 117.57 |
 | Semgrep blocks on a limited rule set; wider rule sets are being triaged | 117.58 |
 | OPTIONAL AI document import review replaces the document after a click, without a draft step | 117.65 |
 | OPTIONAL AI high-impact suggested actions need one human approval; a second approver is not yet available | 117.66 |
-| Forwarded scheme headers from untrusted peers are logged, not ignored, unless `STRICT_PROXY_HEADERS=True` | 117.70 |
 | Some settings and integration pages insert server error text as markup (mitigated by the enforced CSP) | 117.71 |
 | A single-use vault reveal approval is not yet claimed atomically before the secret is returned | 117.72 |
 | Mobile sign-in second-factor tokens are held per worker process | 117.73 |
@@ -385,7 +385,7 @@ CSP_REPORT_ONLY=False
 # Reverse proxies allowed to supply X-Forwarded-For (default: this host).
 # Docker Compose with the nginx container: add the container's address.
 TRUSTED_PROXY_CIDRS=127.0.0.1/32,::1/128
-# STRICT_PROXY_HEADERS=True   # ignore forwarded scheme/host from unlisted peers
+# STRICT_PROXY_HEADERS=True   # default: ignore forwarded scheme/host from unlisted peers (False = log only)
 
 # ===== ALLOWED HOSTS =====
 ALLOWED_HOSTS=clientst0r.example.com,www.clientst0r.example.com

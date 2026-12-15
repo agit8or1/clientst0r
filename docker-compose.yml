@@ -99,6 +99,14 @@ services:
       # image migrates the database. Owner-only files; see
       # docs/UPGRADE_AND_RECOVERY.md.
       CLIENTST0R_BACKUP_DIR: /app/backups/upgrades
+      # Forwarded scheme headers (X-Forwarded-Proto/Host) are only believed from
+      # TRUSTED_PROXY_CIDRS. The native install ignores them from anyone else
+      # (STRICT_PROXY_HEADERS, on by default since 117.70), but the nginx
+      # container of the "proxy" profile and an external proxy reach the app from
+      # a bridge address Docker picks, so Compose keeps logging-only mode unless
+      # you set STRICT_PROXY_HEADERS=True after listing your proxy's address in
+      # TRUSTED_PROXY_CIDRS (otherwise an HTTPS redirect loop follows).
+      STRICT_PROXY_HEADERS: ${STRICT_PROXY_HEADERS:-False}
     volumes:
       - media_files:/app/media
       - static_files:/app/static_collected

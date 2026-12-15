@@ -4662,6 +4662,7 @@ def accounting_connect(request, pk):
 
 
 @login_required
+@audited_change('integration_settings_change', methods=('GET',))
 def accounting_oauth_callback(request):
     """Receive the OAuth callback from QuickBooks Online / Xero / etc."""
     from .providers.accounting import get_accounting_provider
@@ -4973,13 +4974,15 @@ def _queue_redirect(request):
 def warranty_check_asset(request, asset_id):
     """'Check warranty now' on the asset page. Needs assets_edit for the
     asset's customer; other customers' assets are 404."""
-    from accounts.permission_utils import user_has_org_perm
+    from accounts.permission_utils import can_act_on_record, can_view_row
     from assets.models import Asset
     from .warranty_lookup import lookup_asset
     asset = get_object_or_404(Asset.objects.select_related('organization'), pk=asset_id)
-    if not user_has_org_perm(request.user, asset.organization_id, 'assets_view'):
+    # 117.4 / 117.41: the asset itself must be in reach (an own / assigned-records
+    # grant reaches only those assets), with assets_edit on it.
+    if not can_view_row(request.user, asset, 'assets_view'):
         raise Http404
-    if not user_has_org_perm(request.user, asset.organization_id, 'assets_edit'):
+    if not can_act_on_record(request.user, asset, 'assets_edit'):
         raise PermissionDenied
     out = lookup_asset(asset)
     level = {'updated': messages.success, 'error': messages.error}.get(out['state'], messages.info)
