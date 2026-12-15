@@ -26605,17 +26605,39 @@
    "title": "KPI cards"
   },
   "152.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "locations/dashboard_map.py",
+    "locations/site_status.py",
+    "locations/models.py",
+    "locations/migrations/0011_dashboard_map_view.py",
+    "locations/urls.py",
+    "templates/core/dashboard/_w_map.html",
+    "static/js/dashboard_map.js",
+    "static/css/dashboard_map.css",
+    "static/vendor/leaflet.markercluster/1.5.3/leaflet.markercluster.js",
+    "scripts/ux/dashboard_map_acceptance.py"
+   ],
+   "implementation_note": "Scoped endpoint locations:dashboard_map_data (Global View: MSP staff with the global map on, reach intersected with assets_view; inside a customer: assets_view there); per-site status (critical/warning/healthy/unknown with reasons) from WAN checks, site-outage incidents, tickets and onsite visits by site, RMM devices and alerts and backup alerts on assets placed at the site, aggregate queries; remembered view per user and view (DashboardMapView, POST locations:dashboard_map_view); widget contract gate_map/build_map; dashboard_map.js module (mount/resize/refresh/destroy, diffed marker updates, Leaflet.markercluster 1.5.3 vendored, SVG teardrop pins, legend, filters, customer filter, hover summary, popup actions, fit/reset/fullscreen, OSM tiles darkened in dark mode, tile failure notice); location list ?coords=missing. Not yet registered in the dashboard grid: core.dashboard_widgets (152.1) must point the 'map' widget at locations.dashboard_map and load static/js/dashboard_map.js.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Shown on the dashboard only after the layout engine (152.1) registers locations.dashboard_map and loads dashboard_map.js; visual acceptance against the owner's mockup (152.16) pending.",
+   "reviewed": "2026-12-15 D2",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Client locations map widget"
+   "test_evidence": [
+    "locations/tests_dashboard_map.py::DashboardMapScopeTests",
+    "locations/tests_dashboard_map.py::DashboardMapWidgetContractTests",
+    "locations/tests_dashboard_map.py::DashboardMapViewSaveTests",
+    "locations/tests_dashboard_map.py::SiteStatusTests",
+    "locations/tests_dashboard_map.py::DashboardMapQueryBudgetTests"
+   ],
+   "testing": "automated",
+   "title": "Client locations map widget",
+   "verification": {
+    "by": "Claude Code (scripts/ux/dashboard_map_acceptance.py)",
+    "date": "2026-12-15",
+    "note": "Headless Chromium against a disposable demo instance whose database is a backup-API copy of the installation database (6 locations, 5 with coordinates), widget mounted through the module self-host path, Professional Dark and Default Blue: all 5 mapped sites drawn and the missing-coordinates link shown, no style attributes outside Leaflet panes, healthy filter, hover tooltip, popup with Client 360/site/site sheet/monitoring/tickets/new ticket/directions, refresh kept the view and marker elements, full screen, view saved after a pan and forgotten by reset, destroy and remount clean, no console or page errors, no horizontal overflow at 390 px. With WANs added to the copy (fresh, down, check error, stale) the four pins were healthy, critical, warning and unknown (stale) as expected. Fixed during the run: popup height bounded to the map so it stays open in a short widget; destroy strips Leaflet classes."
+   }
   },
   "152.7": {
    "implementation": "not_started",
@@ -26746,6 +26768,32 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Visual acceptance"
+  },
+  "152.30": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned; no code.",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-15 D2",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Align the older location map endpoints with the scoped map"
+  },
+  "152.31": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned; no code.",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-15 D2",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Site-linked website and service monitors"
   }
  },
  "schema": 1

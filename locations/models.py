@@ -1,6 +1,7 @@
 """
 Location models - Multi-location support with AI floor plan generation
 """
+from django.conf import settings
 from django.db import models
 from core.models import Organization, BaseModel
 from core.utils import OrganizationManager
@@ -841,3 +842,23 @@ class LocationFloorPlan(BaseModel):
     def has_diagram(self):
         """Check if diagram has been generated."""
         return bool(self.diagram_xml) or self.diagram is not None
+
+
+class DashboardMapView(models.Model):
+    """152.6: the client locations map's last position and zoom, per user and
+    per dashboard view ('global' for Global View, 'org:<id>' inside a
+    customer). Written only by locations.dashboard_map.map_view_save for
+    request.user; holds no customer data, only a map centre and zoom."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    view_key = models.CharField(max_length=40)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6)
+    zoom = models.PositiveSmallIntegerField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'location_dashboard_map_views'
+        constraints = [models.UniqueConstraint(fields=['user', 'view_key'], name='uniq_loc_dash_map_view')]
+
+    def __str__(self):
+        return f'{self.user_id} {self.view_key} {self.latitude},{self.longitude} z{self.zoom}'

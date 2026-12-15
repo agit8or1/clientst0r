@@ -4,6 +4,7 @@ URL patterns for locations app
 from django.urls import path
 from . import views
 from . import wan_views
+from . import dashboard_map
 
 app_name = 'locations'
 
@@ -38,6 +39,10 @@ urlpatterns = [
     # Map data endpoints
     path('map-data/', views.location_map_data, name='location_map_data'),
     path('global-map-data/', views.global_location_map_data, name='global_location_map_data'),
+    # 152.6 dashboard client locations map: scoped site data with status, and
+    # the signed-in user's remembered map position
+    path('dashboard-map/data/', dashboard_map.map_data, name='dashboard_map_data'),
+    path('dashboard-map/view/', dashboard_map.map_view_save, name='dashboard_map_view'),
 
     # Send navigation link
     path('<int:location_id>/send-navigation/', views.send_navigation_link, name='send_navigation_link'),

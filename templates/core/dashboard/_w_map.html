@@ -1,21 +1,42 @@
-<div class="dash-map" data-dash-map
-     data-locations-url="{{ w.locations_url }}"
-     {% if w.devices_url %}data-devices-url="{{ w.devices_url }}"{% endif %}
-     data-zoom="{{ w.map_default_zoom }}" data-dragging="{{ w.map_dragging_enabled|yesno:'true,false' }}">
-    <div class="dash-map-tools">
-        {% if w.devices_url %}
-        <button type="button" class="btn btn-sm btn-outline-primary" data-map-devices aria-pressed="false"
-                title="Show or hide RMM devices with location data on the map">
-            <i class="fas fa-laptop" aria-hidden="true"></i> <span>Show devices</span>
-        </button>
+{% load static %}{# 152.6 client locations map. Context from locations.dashboard_map.build_map; markers come from w.data_url (scoped and re-checked there), drawn by static/js/dashboard_map.js. No inline script or style. #}
+<div class="dmap{% if w.compact %} dmap--compact{% endif %}" data-dashmap
+     data-data-url="{{ w.data_url }}" data-view-url="{{ w.view_url }}"
+     data-zoom="{{ w.default_zoom }}" data-dragging="{{ w.dragging|yesno:'true,false' }}"
+     data-filter="{{ w.filter }}"
+     data-leaflet-js="{% static 'vendor/leaflet/1.9.4/leaflet.js' %}"
+     data-leaflet-css="{% static 'vendor/leaflet/1.9.4/leaflet.css' %}"
+     data-cluster-js="{% static 'vendor/leaflet.markercluster/1.5.3/leaflet.markercluster.js' %}"
+     data-cluster-css="{% static 'vendor/leaflet.markercluster/1.5.3/MarkerCluster.css' %}"
+     data-map-css="{% static 'css/dashboard_map.css' %}">
+    <div class="dmap-bar">
+        <label class="visually-hidden" for="dmap-filter-{{ widget.key|default:'map' }}">Show sites</label>
+        <select class="form-select form-select-sm dmap-filter" id="dmap-filter-{{ widget.key|default:'map' }}" data-dmap-filter>
+            <option value="all">All sites</option>
+            <option value="critical">Critical</option>
+            <option value="warning">Warning</option>
+            <option value="healthy">Healthy</option>
+            <option value="unknown">Unknown</option>
+            <option value="tickets">Sites with open tickets</option>
+            <option value="visits">Onsite visits (7 days)</option>
+        </select>
+        {% if w.global_view %}
+        <label class="visually-hidden" for="dmap-customer-{{ widget.key|default:'map' }}">Customer</label>
+        <select class="form-select form-select-sm dmap-filter" id="dmap-customer-{{ widget.key|default:'map' }}" data-dmap-customer hidden>
+            <option value="">All customers</option>
+        </select>
         {% endif %}
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-map-drag hidden aria-pressed="false" title="Dragging disabled">
-            <i class="fas fa-lock" aria-hidden="true"></i> <span>Dragging disabled</span>
-        </button>
-        <button type="button" class="btn btn-sm btn-outline-info" data-map-satellite hidden aria-pressed="false" title="Satellite view">
-            <i class="fas fa-satellite" aria-hidden="true"></i> <span>Satellite view</span>
-        </button>
+        <span class="dmap-count" data-dmap-count aria-live="polite"></span>
+        <a class="dmap-missing" data-dmap-missing href="{{ w.missing_url }}" hidden></a>
     </div>
-    <div class="dash-map-canvas" data-map-canvas></div>
-    <div class="dash-w-state" data-map-message hidden><i class="fas fa-map-marker-alt" aria-hidden="true"></i> <span>Loading map…</span></div>
+    <div class="dmap-canvas" data-dmap-canvas role="region" aria-label="Client locations map"></div>
+    <div class="dmap-notice" data-dmap-tiles hidden><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Map tiles could not be loaded; sites are still shown.</div>
+    <div class="dmap-state" data-dmap-msg hidden><i class="fas fa-map-marker-alt" aria-hidden="true"></i> <span>Loading map…</span>
+        <a href="{{ w.more_url }}" data-dmap-msg-link hidden>All locations</a></div>
+    <ul class="dmap-legend" aria-label="Map legend">
+        <li><span class="dmap-key dmap-key--critical" aria-hidden="true"></span> Critical <span class="dmap-legend-n" data-dmap-n="critical"></span></li>
+        <li><span class="dmap-key dmap-key--warning" aria-hidden="true"></span> Warning <span class="dmap-legend-n" data-dmap-n="warning"></span></li>
+        <li><span class="dmap-key dmap-key--healthy" aria-hidden="true"></span> Healthy <span class="dmap-legend-n" data-dmap-n="healthy"></span></li>
+        <li><span class="dmap-key dmap-key--unknown" aria-hidden="true"></span> Unknown or not monitored <span class="dmap-legend-n" data-dmap-n="unknown"></span></li>
+        <li class="dmap-sources" data-dmap-sources></li>
+    </ul>
 </div>
