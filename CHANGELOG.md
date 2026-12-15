@@ -5,6 +5,39 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.903] - 2026-12-15
+
+Security and operations hardening, optional-AI safeguards, a working NinjaOne sign-in, durable vault webhooks and Rem0te request fixes.
+
+### Added
+- **OPTIONAL AI: review drafts (117.65)** — an AI review of an imported document is saved as a draft beside it; a side-by-side page lets an editor accept (a normal, versioned edit that is refused if the document changed since the review) or discard it.
+- **OPTIONAL AI: second approver (117.66)** — Settings → AI → Installation-wide limits can require two different people to approve high-impact suggested actions (start workflow, escalate). Off by default.
+- **OPTIONAL AI: per-customer daily request limit for documentation AI (117.94).**
+- **Durable vault webhooks (51.98)** — vault and password webhook events go through an outbox with retries and backoff (1 minute to 24 hours), each delivery carrying an event id.
+- **Duplicate and unmatched counts (63.22)** for network controllers, Microsoft 365, accounting and distributor connections on the integration health page.
+- **Rem0te revision-3 routes (51.113, off by default)** — Settings → RMM → Rem0te setup has a switch to use Rem0te's revision-3 handoff, diagnostics and remote launch routes; it stays off until the cross-peer test with a real Rem0te passes. Off is the previous behaviour.
+- **Signed container images (117.56)** — CI signs and verifies the image; `scripts/verify_image_signature.sh` verifies it locally. Requiring signed preview-channel commits is available (`CLIENTST0R_PREVIEW_REQUIRE_SIGNATURE`), off by default.
+- **systemd sandboxing (117.57)** in the shipped unit templates (`deploy/`, `install.sh`); see `docs/SYSTEMD_SANDBOXING.md`. Existing installs keep their units until reinstalled.
+
+### Changed
+- **Forwarded headers from untrusted peers are now ignored (117.70).** `STRICT_PROXY_HEADERS` is on by default: `X-Forwarded-Proto` / host headers are trusted only from the local reverse proxy (unix socket, 127.0.0.1, ::1), `TRUSTED_PROXY_CIDRS` and proxies listed under API Access Control. If Clientst0r sits behind another proxy host, list it in `TRUSTED_PROXY_CIDRS` before upgrading (see `docs/UPGRADE_AND_RECOVERY.md`). Docker Compose keeps the previous log-only behaviour.
+- **Audit-first for every file export (117.99, 117.50, 117.10)** — about 26 more export views write their audit entry before the file leaves, and LDAP mappings, single sign-on providers, the Microsoft 365 document connection, the accounting connection and Connect pairing refuse the change when the audit log is unavailable. A test fails on any new export without the guard.
+- **Members limited to their own or assigned records (117.41, partial)** keep their role's capabilities on those records for documents, files, assets, racks, warranty checks and the REST API.
+- **Authorization review (117.49, 117.4)** — the vault Global View access-rule form only offers entries and people from customers the user manages; contacts honour record grants; reviewed record lookups are recorded and new unreviewed ones fail CI.
+- **NinjaOne sign-in (63.20)** exchanges the client id and secret for a token (client credentials or refresh token), renews it before expiry and keeps it only in memory; a stored refresh token can be cleared.
+- **ITFlow import (95.2)** assigns tickets and time entries to the matching technician by e-mail.
+- **Alerts (113.33)** — Alert Policies moved out of the daily sidebar into a new Alerts section next to RMM Alerts.
+- **Search (113.30, partial)** ranks results by relevance without extra queries.
+- **Supply chain (117.16)** — build dependencies are hash-locked and enforced in install, update, Docker and CI; the offline analysis image runs as a non-root user (51.119); 72 inline `<style>` blocks moved to static CSS (117.74, partial).
+
+### Fixed
+- One open Rem0te proposal per device across request keys (51.96); ticket analysis is unavailable, with an explanation, when Rem0te doesn't offer it (51.114).
+- File upload type checks match whole extension parts (`report.json` is accepted, `invoice.exe.pdf` refused) (51.151).
+- Personal vault note changes are audit-first and never record values (51.97).
+- CodeQL findings revalidated with a local run (51.118): a slow-regex parse in advisory version constraints, a log line that included a refusal reason, and two same-origin URL checks fixed.
+- 443 unused imports and 88 unused variables removed from production code; CI now blocks new ones (51.128).
+- The installation-settings audit entry recorded the new value as the "before" value.
+
 ## [3.17.902] - 2026-12-14
 
 Vault security hardening (Phase 151, first release): one policy service for every way a credential can be revealed, an optional local root key with an offline recovery kit, security classifications, approvals and access grants, optional hardware security keys, suspicious access detection, emergency lockdown and a tamper-evident vault audit trail. Upgrading does not change how existing credentials are stored, and the new controls stay off until an administrator turns them on, with one deliberate exception: API keys whose vault scope is only *read* no longer reveal secrets (see Changed).

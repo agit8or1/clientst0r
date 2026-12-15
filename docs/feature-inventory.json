@@ -2841,11 +2841,11 @@
     "core/palette.py",
     "core/tests/test_search_fulltext.py"
    ],
-   "implementation_note": "Query count independent of rows (v3.17.890); relevance inside a tier: FTS5 bm25 with the title weighted (word count in the title without FTS5) for documents, KB, tickets and assets (v3.17.NEXT). Not built: MariaDB/PostgreSQL full-text index; no timing on production-sized data.",
+   "implementation_note": "Query count independent of rows (v3.17.890); relevance inside a tier: FTS5 bm25 with the title weighted (word count in the title without FTS5) for documents, KB, tickets and assets (v3.17.903). Not built: MariaDB/PostgreSQL full-text index; no timing on production-sized data.",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "MariaDB/PostgreSQL full-text index and production-sized timing not done.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_search_fulltext.py::SearchBudgetTests",
@@ -2901,7 +2901,7 @@
    "phase": "113",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_navbar_grouping.py::AlertPoliciesInContextTests"
@@ -3547,7 +3547,7 @@
    "phase": "115",
    "readiness": "not_ready",
    "readiness_gap": "Phone-layout acceptance by field technicians on their own phones has not been done; it needs real technicians.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_insights.py::MobileChecklistAPITests",
@@ -5118,7 +5118,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "audit/tests_guard.py::SensitiveOperationsFailClosedTests",
@@ -5239,11 +5239,11 @@
     ".github/workflows/docker-image.yml",
     "requirements-build-lock.txt"
    ],
-   "implementation_note": "Production refuses placeholder (.env.example), short, low-entropy or reused SECRET_KEY / API_KEY_SECRET and a placeholder APP_MASTER_KEY; the update scripts load the new settings before migrating and roll back with the reason. Privileged temporary files (sudoers draft, Node.js setup script, update progress) moved from fixed /tmp names to private files. Reviewed: release and pre-release tags are SSH-signature verified before install; off-host backups use AES-256-GCM streaming with HKDF; pre-upgrade snapshots are 0700/0600; .env written 0600 by install.sh; superuser package upgrades limited to installed packages and newer versions. Not done: signed images / preview-channel verification (117.56), systemd sandboxing of the web service (117.57). v3.17.NEXT: published images signed and verified (117.56), preview commits signature-checked with an opt-in requirement, systemd sandboxing of the shipped units (117.57), build dependencies of source builds hash-checked (117.16).",
+   "implementation_note": "Production refuses placeholder (.env.example), short, low-entropy or reused SECRET_KEY / API_KEY_SECRET and a placeholder APP_MASTER_KEY; the update scripts load the new settings before migrating and roll back with the reason. Privileged temporary files (sudoers draft, Node.js setup script, update progress) moved from fixed /tmp names to private files. Reviewed: release and pre-release tags are SSH-signature verified before install; off-host backups use AES-256-GCM streaming with HKDF; pre-upgrade snapshots are 0700/0600; .env written 0600 by install.sh; superuser package upgrades limited to installed packages and newer versions. Not done: signed images / preview-channel verification (117.56), systemd sandboxing of the web service (117.57). v3.17.903: published images signed and verified (117.56), preview commits signature-checked with an opt-in requirement, systemd sandboxing of the shipped units (117.57), build dependencies of source builds hash-checked (117.16).",
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "The rollback on a refused configuration has not been rehearsed on a real install; signed preview builds cannot be required by default until commits on main are signed (owner decision, 117.56); the sandboxed units are not verified on a running install.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_production_secrets.py::ProductionSecretTests",
@@ -5271,11 +5271,11 @@
     "scripts/locked_pip_requirement.py",
     "scripts/check_requirements_lock.py"
    ],
-   "implementation_note": "Every workflow has a read-only top-level permissions block and grants write per job (docker-image, security, stale, reopen-on-comment changed); every action is pinned to a full SHA (test-enforced); actionlint runs in CI; the base image is pinned by digest with Dependabot docker updates; scanners install from a hash-locked requirements file or a release binary checked against a pinned SHA-256. Application installs are hash-locked (117.55) and so are the optional LDAP and GraphQL sets (117.82); build dependencies of source builds (mysqlclient, python-ldap, maxminddb on 3.13) are hash-checked since v3.17.NEXT: requirements-build-lock.txt is passed as PIP_BUILD_CONSTRAINT by every --require-hashes install after pip is brought to the lock's pinned version; checked by hand that pip 26.3.1 refuses an unpinned or wrong-hash build dependency (Python 3.12 and 3.13).",
+   "implementation_note": "Every workflow has a read-only top-level permissions block and grants write per job (docker-image, security, stale, reopen-on-comment changed); every action is pinned to a full SHA (test-enforced); actionlint runs in CI; the base image is pinned by digest with Dependabot docker updates; scanners install from a hash-locked requirements file or a release binary checked against a pinned SHA-256. Application installs are hash-locked (117.55) and so are the optional LDAP and GraphQL sets (117.82); build dependencies of source builds (mysqlclient, python-ldap, maxminddb on 3.13) are hash-checked since v3.17.903: requirements-build-lock.txt is passed as PIP_BUILD_CONSTRAINT by every --require-hashes install after pip is brought to the lock's pinned version; checked by hand that pip 26.3.1 refuses an unpinned or wrong-hash build dependency (Python 3.12 and 3.13).",
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Workflow and Dockerfile changes take effect only after a push (not run in CI from here).",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
@@ -5602,7 +5602,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Remaining is_msp_staff \"every row\" branches outside core.tenancy / orgs_with_perm and web pages other than assets, contacts, documents and vault need the authorization inventory to migrate; navigation links may lag a time-based expiry by up to 30 s.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_authz_explicit_grants.py::RevocationTests",
@@ -5653,7 +5653,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Remaining has_perm_for_org capability callers listed in the note still refuse members limited to own / assigned records.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_authz_explicit_grants.py::RecordScopeCapabilityTests",
@@ -5848,7 +5848,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "290 record-id URLs whose record check the detector does not recognise are not yet reviewed.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "vault/tests_authz_tech.py::AccessRuleGlobalViewPickerTests",
@@ -5898,11 +5898,11 @@
     "reports/views.py",
     "core/settings_views.py"
    ],
-   "implementation_note": "2026-12-11: audit.guard.required_audit_scope / audited_change make every audit entry inside a sensitive web change required (AuditLog.save routes through guard.store_entry; a failed write marks the change failed even when the caller swallows it, and the transaction rolls back; 503 via guard.unavailable_response). vault.disclosure.disclose(reveal=...) decrypts only after the audit row (web reveal, OTP, QR, extension, REST POST reveal, mobile, portal). Break-glass, reveal requests and decisions call require_audit before the change. Role/membership/profile signals, access groups and tech_access services audit inside audited_change views. integrations.settings_audit writes integration.created/updated/deleted (changed field names only) through require_audit in pre_save/pre_delete for 15 connection models inside audited_change pages. audited_export writes an export entry before the file leaves (data export, ~33 report views, backup protection report, payroll export). No web download of application backups exists. The remaining paths were completed by 117.99 (v3.17.NEXT).",
+   "implementation_note": "2026-12-11: audit.guard.required_audit_scope / audited_change make every audit entry inside a sensitive web change required (AuditLog.save routes through guard.store_entry; a failed write marks the change failed even when the caller swallows it, and the transaction rolls back; 503 via guard.unavailable_response). vault.disclosure.disclose(reveal=...) decrypts only after the audit row (web reveal, OTP, QR, extension, REST POST reveal, mobile, portal). Break-glass, reveal requests and decisions call require_audit before the change. Role/membership/profile signals, access groups and tech_access services audit inside audited_change views. integrations.settings_audit writes integration.created/updated/deleted (changed field names only) through require_audit in pre_save/pre_delete for 15 connection models inside audited_change pages. audited_export writes an export entry before the file leaves (data export, ~33 report views, backup protection report, payroll export). No web download of application backups exists. The remaining paths were completed by 117.99 (v3.17.903).",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "audit/tests_audit_first_web.py::GuardScopeTests",
@@ -5962,7 +5962,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Signing runs only after a push to main or a tag (not exercised from here); signed preview builds are opt-in until main is signed (owner decision); images published before this are unsigned.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
@@ -5989,7 +5989,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not run on a live install from here (no systemctl on this machine by policy); the web service keeps a limited sandbox while privileged actions go through sudo from inside it.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_systemd_sandboxing.py::SystemdSandboxTests"
@@ -6051,7 +6051,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not exercised in a browser against a real AI provider yet.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "docs/tests.py::DocumentAIDraftTests",
@@ -6074,7 +6074,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not exercised in a browser yet.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_second_approver.py::SecondApproverTests"
@@ -6117,7 +6117,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_hardening_117.py::ForwardedProtoTests",
@@ -6203,11 +6203,11 @@
     "scripts/security/inline_styles.py",
     "docs/security/CSP_INLINE_STYLES.md"
    ],
-   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes). v3.17.NEXT: 72 of 105 <style> blocks moved to static/css/pages/ (linked at the same place); 33 blocks and 961 style attributes left, listed by scripts/security/inline_styles.py and docs/security/CSP_INLINE_STYLES.md, with ceilings in core/tests/test_inline_styles.py.",
+   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes). v3.17.903: 72 of 105 <style> blocks moved to static/css/pages/ (linked at the same place); 33 blocks and 961 style attributes left, listed by scripts/security/inline_styles.py and docs/security/CSP_INLINE_STYLES.md, with ceilings in core/tests/test_inline_styles.py.",
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "style-src still allows 'unsafe-inline' (33 <style> blocks, 961 style attributes); the moved pages have not had a browser sweep.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_followup_117.py::CspPolicyTests",
@@ -6671,7 +6671,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not checked against a real Ollama host.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "docs/tests_ollama_outbound.py::OllamaOutboundPolicyTests",
@@ -6800,7 +6800,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "The Microsoft 365 document and accounting OAuth callbacks are covered by decorator checks only (no provider sandbox for an end-to-end refusal test).",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "audit/tests_audit_first_exports.py::ExportInventoryTests",
@@ -14425,7 +14425,7 @@
    "phase": "51",
    "readiness": "not_ready",
    "readiness_gap": "The GitHub alerts close only after the next CodeQL analysis on main; medium-severity stack-trace-exposure results (about 30) are neither fixed nor registered.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
@@ -14444,7 +14444,7 @@
    "phase": "51",
    "readiness": "not_ready",
    "readiness_gap": "The image was not built here (no Docker access); the next CI image scan or analysis build confirms.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
@@ -15973,7 +15973,7 @@
    "phase": "51",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rem0te_51.py::OpenProposalLockTests"
@@ -15991,7 +15991,7 @@
    "phase": "51",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "vault/tests_paths_web.py::PersonalVaultPathTests"
@@ -16013,7 +16013,7 @@
    "phase": "51",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_webhook_outbox.py::WebhookOutboxTests"
@@ -18204,7 +18204,7 @@
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "Not verified against a NinjaOne tenant (no tenant or credentials available, 2026-12-15).",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_ninjaone_auth.py::NinjaOneTokenTests",
@@ -18252,7 +18252,7 @@
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "Counts not yet compared with real network controllers, Microsoft 365 tenants or accounting systems.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_integration_health.py::IntegrationHealthTests",
@@ -18278,7 +18278,7 @@
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "No provider is verified against a sandbox, so approved requests are handed off without being sent (63.24); Rem0te has no contract route (63.25).",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "mdm/tests_policy_assignment.py::PolicyAssignmentTests"
@@ -23634,7 +23634,7 @@
    "phase": "95",
    "readiness": "not_ready",
    "readiness_gap": "Tested only against a schema-faithful synthetic export (imports/psa_fixtures.py); the run against a real ITFlow installation is outstanding (no installation available, 2026-12-15).",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "imports/tests_psa_migration.py::ApplyTests",
@@ -25709,7 +25709,7 @@
    "phase": "51",
    "readiness": "not_ready",
    "readiness_gap": "Fix referrals (P4/P5) and computer summary (P10) not built; the built routes are tested only against the in-process Rem0te, not in the cross-peer suite, so the setting stays off until that test passes.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rem0te_51.py::Revision3RouteTests",
@@ -25728,7 +25728,7 @@
    "phase": "51",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rem0te_51.py::AnalysisAvailabilityTests"
@@ -25811,11 +25811,11 @@
     "config/settings.py",
     "integrations/providers/rmm_base.py"
    ],
-   "implementation_note": "v3.17.NEXT: F401 (459) and F841 (87) cleared from production code with ruff 0.17.7 and blocked in CI; re-exports kept as explicit aliases or reasoned noqa; makemigrations clean; authorization inventory unchanged except one AI-caller record that listed an unused import as a scoping helper. C901, PERF and UP suggestions remain (app by app, to avoid conflicts with open branches).",
+   "implementation_note": "v3.17.903: F401 (459) and F841 (87) cleared from production code with ruff 0.17.7 and blocked in CI; re-exports kept as explicit aliases or reasoned noqa; makemigrations clean; authorization inventory unchanged except one AI-caller record that listed an unused import as a scoping helper. C901, PERF and UP suggestions remain (app by app, to avoid conflicts with open branches).",
    "phase": "51",
    "readiness": "not_ready",
    "readiness_gap": "C901, PERF and UP suggestions remain.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
@@ -25862,7 +25862,7 @@
    "phase": "51",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.903",
    "scope": "current",
    "test_evidence": [
     "files/tests.py::UploadRulesWholeExtensionTests",

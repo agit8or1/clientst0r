@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.901",
+      "last_activity_version": "3.17.903",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1096,7 +1096,7 @@
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.890",
+      "last_activity_version": "3.17.903",
       "number": "63",
       "title": "RMM integration and technician workspace",
       "workstream": "D"
@@ -1449,7 +1449,7 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.890",
+      "last_activity_version": "3.17.903",
       "number": "95",
       "title": "PSA migration importers",
       "workstream": "C"
@@ -1648,7 +1648,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.901",
+      "last_activity_version": "3.17.903",
       "number": "113",
       "title": "One consistent interface, shared design system and standalone guarantees",
       "workstream": "I"
@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.893",
+      "last_activity_version": "3.17.903",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"
@@ -1732,7 +1732,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.902",
+  "reference_version": "3.17.903",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

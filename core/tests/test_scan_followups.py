@@ -154,7 +154,8 @@ class UploadErrorIsNotReflectedTests(TestCase):
             'entity_id': '1'})
         req.user = user
         with mock.patch('files.views.get_request_organization', return_value=org), \
-                mock.patch('accounts.permission_utils.has_perm_for_org', return_value=True):
+                mock.patch('accounts.permission_utils.has_perm_for_org', return_value=True), \
+                mock.patch('accounts.permission_utils.user_has_org_perm', return_value=True):
             r = upload_attachment(req)
         self.assertEqual(r.status_code, 400)
         self.assertNotIn(b'<script>', r.content)
