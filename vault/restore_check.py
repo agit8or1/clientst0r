@@ -82,12 +82,28 @@ def _private_dir(path: Path) -> Path:
 
 
 def _safe_extract(tar_path: Path, dest: Path):
+    base = dest.resolve()
     with tarfile.open(tar_path, 'r:*') as tar:
-        for m in tar.getmembers():
+        members = tar.getmembers()
+        for m in members:
             parts = Path(m.name).parts
             if m.name.startswith('/') or '..' in parts or m.issym() or m.islnk() or not (m.isfile() or m.isdir()):
                 raise RestoreTestError(f'unexpected archive member {m.name[:120]!r}')
-        tar.extractall(dest, filter='data')
+        # Member by member, each target proven to stay inside dest: no
+        # extractall, no links, no device files, no permissions from the archive.
+        for m in members:
+            target = (base / m.name).resolve()
+            if target != base and base not in target.parents:
+                raise RestoreTestError(f'unexpected archive member {m.name[:120]!r}')
+            if m.isdir():
+                target.mkdir(parents=True, exist_ok=True, mode=0o700)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            src = tar.extractfile(m)
+            if src is None:
+                raise RestoreTestError(f'unreadable archive member {m.name[:120]!r}')
+            with src, open(target, 'wb') as out:
+                shutil.copyfileobj(src, out)
     root = dest / 'backup'
     if not root.is_dir():
         raise RestoreTestError('the archive has no backup/ directory')
