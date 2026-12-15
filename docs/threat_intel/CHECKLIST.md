@@ -768,93 +768,93 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 17.01 |  | Integrate with existing alerts, events, notifications, on-call scheduling and escalation functionality. | 119.17 | planned |  |
-| 17.02 |  | Support configurable rules. | 119.17 | planned |  |
-| 17.03 | Examples | Known exploited vulnerability affecting an internet-facing customer service. | 119.17 | planned |  |
-| 17.04 | Examples | Critical vulnerability affecting multiple customers. | 119.17 | planned |  |
-| 17.05 | Examples | Security update missing after its remediation deadline. | 119.17 | planned |  |
-| 17.06 | Examples | Newly reported compromise of a customer vendor. | 119.17 | planned |  |
-| 17.07 | Examples | Affected asset with no assigned technician. | 119.17 | planned |  |
-| 17.08 | Examples | Critical inventory information unavailable. | 119.17 | planned |  |
-| 17.09 | Examples | Failed integration synchronization. | 119.17 | planned |  |
-| 17.10 | Examples | Threat intelligence source unavailable. | 119.17 | planned |  |
-| 17.11 |  | Support existing notification providers and expandable notification adapters. | 119.17 | planned |  |
-| 17.12 | Include | In-application notifications | 119.17 | planned |  |
-| 17.13 | Include | Email | 119.17 | planned |  |
-| 17.14 | Include | Microsoft Teams | 119.17 | planned |  |
-| 17.15 | Include | Slack | 119.17 | planned |  |
-| 17.16 | Include | Webhooks | 119.17 | planned |  |
-| 17.17 | Include | Other configured notification channels | 119.17 | planned |  |
-| 17.18 | Implement | Acknowledgement | 119.17 | planned |  |
-| 17.19 | Implement | Escalation | 119.17 | planned |  |
-| 17.20 | Implement | Deduplication | 119.17 | planned |  |
-| 17.21 | Implement | Cooldowns | 119.17 | planned |  |
-| 17.22 | Implement | Maintenance windows | 119.17 | planned |  |
-| 17.23 | Implement | Suppression rules | 119.17 | planned |  |
-| 17.24 | Implement | Quiet hours | 119.17 | planned |  |
-| 17.25 | Implement | Emergency overrides | 119.17 | planned |  |
-| 17.26 | Implement | Notification history | 119.17 | planned |  |
-| 17.27 | Implement | Delivery failure monitoring | 119.17 | planned |  |
-| 17.28 |  | Prevent alert storms. | 119.17 | planned |  |
-| 17.29 |  | Do not automatically send external customer notifications unless explicitly configured and authorized. | 119.17 | planned |  |
+| 17.01 |  | Integrate with existing alerts, events, notifications, on-call scheduling and escalation functionality. | 119.17 | done v3.17.NEXT | events layer (new source threat_intel), notification bell, digests, outbound webhooks, on-call shifts and PSA maintenance windows reused; test_ti_workflows::AlertTests |
+| 17.02 |  | Support configurable rules. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.03 | Examples | Known exploited vulnerability affecting an internet-facing customer service. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.04 | Examples | Critical vulnerability affecting multiple customers. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.05 | Examples | Security update missing after its remediation deadline. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.06 | Examples | Newly reported compromise of a customer vendor. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.07 | Examples | Affected asset with no assigned technician. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.08 | Examples | Critical inventory information unavailable. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.09 | Examples | Failed integration synchronization. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.10 | Examples | Threat intelligence source unavailable. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.11 |  | Support existing notification providers and expandable notification adapters. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.12 | Include | In-application notifications | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.13 | Include | Email | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.14 | Include | Microsoft Teams | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.15 | Include | Slack | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.16 | Include | Webhooks | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.17 | Include | Other configured notification channels | 119.17 | partial v3.17.NEXT | Teams, Slack and signed generic webhook channels (IntelAlertChannel); no other channel kinds yet |
+| 17.18 | Implement | Acknowledgement | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.19 | Implement | Escalation | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.20 | Implement | Deduplication | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.21 | Implement | Cooldowns | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.22 | Implement | Maintenance windows | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.23 | Implement | Suppression rules | 119.17 | partial v3.17.NEXT | suppression through maintenance windows, minimum severity, deduplication and cooldowns; no separate suppression-rule list |
+| 17.24 | Implement | Quiet hours | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.25 | Implement | Emergency overrides | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.26 | Implement | Notification history | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.27 | Implement | Delivery failure monitoring | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.28 |  | Prevent alert storms. | 119.17 | done v3.17.NEXT | test_ti_workflows::AlertTests |
+| 17.29 |  | Do not automatically send external customer notifications unless explicitly configured and authorized. | 119.17 | done v3.17.NEXT | customer-facing outbound webhooks only for alerts of that customer, and only when a rule selects the webhook channel; alerts never e-mail customers |
 
 ## 18. Remediation Campaigns And Ticketing
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 18.01 |  | Implement an MSP-wide remediation campaign system. | 119.18 | planned |  |
-| 18.02 |  | A critical vulnerability affects 14 customers and 42 assets. | 119.18 | planned |  |
-| 18.03 |  | A technician should be able to create a single remediation campaign and generate separate customer-specific tickets. | 119.18 | planned |  |
-| 18.04 | Each campaign must support | Advisory association | 119.18 | planned |  |
-| 18.05 | Each campaign must support | Affected customers | 119.18 | planned |  |
-| 18.06 | Each campaign must support | Affected assets | 119.18 | planned |  |
-| 18.07 | Each campaign must support | Assigned technicians | 119.18 | planned |  |
-| 18.08 | Each campaign must support | Priority | 119.18 | planned |  |
-| 18.09 | Each campaign must support | Deadlines | 119.18 | planned |  |
-| 18.10 | Each campaign must support | Remediation instructions | 119.18 | planned |  |
-| 18.11 | Each campaign must support | Verification checklists | 119.18 | planned |  |
-| 18.12 | Each campaign must support | Customer communication drafts | 119.18 | planned |  |
-| 18.13 | Each campaign must support | Progress tracking | 119.18 | planned |  |
-| 18.14 | Each campaign must support | Exceptions | 119.18 | planned |  |
-| 18.15 | Each campaign must support | Escalations | 119.18 | planned |  |
-| 18.16 | Each campaign must support | Completion evidence | 119.18 | planned |  |
-| 18.17 |  | Reuse existing PSA ticketing and project functionality. | 119.18 | planned |  |
-| 18.18 |  | Prevent duplicate tickets for the same active issue. | 119.18 | planned |  |
-| 18.19 |  | Verify customer isolation throughout the existing vulnerability ticket creation process. | 119.18 | planned | AUDIT B1: assets.Vulnerability.create_remediation_ticket lists every customer's assets |
-| 18.20 |  | Never include another customer's names, assets or evidence in a customer-specific ticket. | 119.18 | planned | existing assets.Vulnerability.create_remediation_ticket lists every customer's assets (AUDIT B1) |
-| 18.21 |  | Closing a ticket alone must not automatically confirm technical remediation. | 119.18 | planned |  |
-| 18.22 |  | Require appropriate evidence for verified resolution. | 119.18 | planned |  |
-| 18.23 | Track | First disclosure | 119.18 | planned |  |
-| 18.24 | Track | First detection | 119.18 | planned |  |
-| 18.25 | Track | First notification | 119.18 | planned |  |
-| 18.26 | Track | Acknowledgement | 119.18 | planned |  |
-| 18.27 | Track | Remediation started | 119.18 | planned |  |
-| 18.28 | Track | Remediation completed | 119.18 | planned |  |
-| 18.29 | Track | Verification completed | 119.18 | planned |  |
-| 18.30 | Track | Total potential exposure duration | 119.18 | planned |  |
-| 18.31 | Track | SLA performance | 119.18 | planned |  |
+| 18.01 |  | Implement an MSP-wide remediation campaign system. | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.02 |  | A critical vulnerability affects 14 customers and 42 assets. | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.03 |  | A technician should be able to create a single remediation campaign and generate separate customer-specific tickets. | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.04 | Each campaign must support | Advisory association | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.05 | Each campaign must support | Affected customers | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.06 | Each campaign must support | Affected assets | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.07 | Each campaign must support | Assigned technicians | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.08 | Each campaign must support | Priority | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.09 | Each campaign must support | Deadlines | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.10 | Each campaign must support | Remediation instructions | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.11 | Each campaign must support | Verification checklists | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.12 | Each campaign must support | Customer communication drafts | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.13 | Each campaign must support | Progress tracking | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.14 | Each campaign must support | Exceptions | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.15 | Each campaign must support | Escalations | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.16 | Each campaign must support | Completion evidence | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.17 |  | Reuse existing PSA ticketing and project functionality. | 119.18 | partial v3.17.NEXT | tickets through the PSA ticket service (threat_exposure.remediation.new_ticket); PSA projects not used |
+| 18.18 |  | Prevent duplicate tickets for the same active issue. | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.19 |  | Verify customer isolation throughout the existing vulnerability ticket creation process. | 119.18 | done v3.17.NEXT | AUDIT B1: assets.Vulnerability.create_remediation_ticket lists every customer's assets; fixed upstream (assets.Vulnerability.create_remediation_ticket per customer); test_ti_workflows::LegacyVulnerabilityTicketTests |
+| 18.20 |  | Never include another customer's names, assets or evidence in a customer-specific ticket. | 119.18 | done v3.17.NEXT | existing assets.Vulnerability.create_remediation_ticket lists every customer's assets (AUDIT B1); test_ti_workflows::CampaignTests, test_ti_workflows::LegacyVulnerabilityTicketTests |
+| 18.21 |  | Closing a ticket alone must not automatically confirm technical remediation. | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.22 |  | Require appropriate evidence for verified resolution. | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.23 | Track | First disclosure | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.24 | Track | First detection | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.25 | Track | First notification | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.26 | Track | Acknowledgement | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.27 | Track | Remediation started | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.28 | Track | Remediation completed | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.29 | Track | Verification completed | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.30 | Track | Total potential exposure duration | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
+| 18.31 | Track | SLA performance | 119.18 | done v3.17.NEXT | test_ti_workflows::CampaignTests |
 
 ## 19. Documentation And Coverage Gaps
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 19.01 |  | Automatically identify missing information that prevents accurate threat assessments. | 119.16 | planned |  |
-| 19.02 | Examples | Firewall model documented without firmware version. | 119.16 | planned |  |
-| 19.03 | Examples | Windows Server documented without OS build. | 119.16 | planned |  |
-| 19.04 | Examples | IIS documented without patch information. | 119.16 | planned |  |
-| 19.05 | Examples | Application documented without version. | 119.16 | planned |  |
-| 19.06 | Examples | Unknown endpoint protection. | 119.16 | planned |  |
-| 19.07 | Examples | Missing RMM device association. | 119.16 | planned |  |
-| 19.08 | Examples | Missing customer-to-provider mapping. | 119.16 | planned |  |
-| 19.09 | Examples | Stale inventory. | 119.16 | planned |  |
-| 19.10 | Examples | Unverified external exposure. | 119.16 | planned |  |
-| 19.11 | Examples | Conflicting security control information. | 119.16 | planned |  |
-| 19.12 | Examples | Unknown backup software version. | 119.16 | planned |  |
-| 19.13 | Examples | Missing responsible technician. | 119.16 | planned |  |
-| 19.14 |  | Create a Documentation Gaps dashboard. | 119.16 | planned |  |
-| 19.15 |  | Allow technicians to resolve gaps inline or create documentation tasks. | 119.16 | planned |  |
-| 19.16 |  | Show the effect of missing information on threat assessment coverage and confidence. | 119.16 | planned |  |
-| 19.17 |  | A customer with incomplete information must not appear safer than a well-documented customer. | 119.16 | planned |  |
+| 19.01 |  | Automatically identify missing information that prevents accurate threat assessments. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.02 | Examples | Firewall model documented without firmware version. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.03 | Examples | Windows Server documented without OS build. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.04 | Examples | IIS documented without patch information. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.05 | Examples | Application documented without version. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.06 | Examples | Unknown endpoint protection. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.07 | Examples | Missing RMM device association. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.08 | Examples | Missing customer-to-provider mapping. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.09 | Examples | Stale inventory. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.10 | Examples | Unverified external exposure. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.11 | Examples | Conflicting security control information. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.12 | Examples | Unknown backup software version. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.13 | Examples | Missing responsible technician. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.14 |  | Create a Documentation Gaps dashboard. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.15 |  | Allow technicians to resolve gaps inline or create documentation tasks. | 119.16 | done v3.17.NEXT | test_ti_workflows::GapDetectionTests |
+| 19.16 |  | Show the effect of missing information on threat assessment coverage and confidence. | 119.16 | done v3.17.NEXT | coverage state per customer (complete / reduced confidence / incomplete) on the gaps pages and reports; gaps.coverage() is exposed for the 119.11 scoring |
+| 19.17 |  | A customer with incomplete information must not appear safer than a well-documented customer. | 119.16 | done v3.17.NEXT | customers with open coverage gaps are marked incomplete on the gaps pages, the MSP report and customer reports; scoring weight follows in 119.11 |
 
 ## 20. Optional Ai Threat Intelligence
 
@@ -906,25 +906,25 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 22.01 | Create professional reports for | MSP-wide threat intelligence | 119.28 | planned |  |
-| 22.02 | Create professional reports for | Customer-specific threat intelligence | 119.28 | planned |  |
-| 22.03 | Create professional reports for | Known exploited vulnerabilities | 119.28 | planned |  |
-| 22.04 | Create professional reports for | Internet-facing exposure | 119.28 | planned |  |
-| 22.05 | Create professional reports for | Outstanding critical patches | 119.28 | planned |  |
-| 22.06 | Create professional reports for | Remediation campaigns | 119.28 | planned |  |
-| 22.07 | Create professional reports for | Vulnerability aging | 119.28 | planned |  |
-| 22.08 | Create professional reports for | SLA performance | 119.28 | planned |  |
-| 22.09 | Create professional reports for | Historical exposure | 119.28 | planned |  |
-| 22.10 | Create professional reports for | Vendor risk | 119.28 | planned |  |
-| 22.11 | Create professional reports for | Inventory completeness | 119.28 | planned |  |
-| 22.12 | Create professional reports for | Integration coverage | 119.28 | planned |  |
-| 22.13 | Create professional reports for | Documentation gaps | 119.28 | planned |  |
-| 22.14 | Create professional reports for | Risk improvement | 119.28 | planned |  |
-| 22.15 |  | Integrate into existing customer reports and quarterly business reviews. | 119.28 | planned |  |
-| 22.16 |  | Include charts, trends, remediation timelines and before-and-after comparisons. | 119.28 | planned |  |
-| 22.17 |  | Provide appropriate PDF, CSV and spreadsheet exports. | 119.28 | planned |  |
-| 22.18 |  | Separate technical reports from customer-facing executive reports. | 119.28 | planned |  |
-| 22.19 |  | Never expose another customer's information or restricted internal technical evidence. | 119.28 | planned |  |
+| 22.01 | Create professional reports for | MSP-wide threat intelligence | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.02 | Create professional reports for | Customer-specific threat intelligence | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.03 | Create professional reports for | Known exploited vulnerabilities | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.04 | Create professional reports for | Internet-facing exposure | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.05 | Create professional reports for | Outstanding critical patches | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.06 | Create professional reports for | Remediation campaigns | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.07 | Create professional reports for | Vulnerability aging | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.08 | Create professional reports for | SLA performance | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.09 | Create professional reports for | Historical exposure | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.10 | Create professional reports for | Vendor risk | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.11 | Create professional reports for | Inventory completeness | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.12 | Create professional reports for | Integration coverage | 119.28 | done v3.17.NEXT | integration coverage table (sources, stale and disconnected writers) in the internal report |
+| 22.13 | Create professional reports for | Documentation gaps | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.14 | Create professional reports for | Risk improvement | 119.28 | done v3.17.NEXT | before-and-after history section (new versus closed over 90 days) |
+| 22.15 |  | Integrate into existing customer reports and quarterly business reviews. | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.16 |  | Include charts, trends, remediation timelines and before-and-after comparisons. | 119.28 | partial v3.17.NEXT | ageing distribution bars and remediation timelines on pages, before-and-after section; PDF reports carry tables only (no chart images) |
+| 22.17 |  | Provide appropriate PDF, CSV and spreadsheet exports. | 119.28 | done v3.17.NEXT | PDF through the report builder, CSV and spreadsheet exports audited (audit.guard.audited_export); test_ti_workflows::PageTests |
+| 22.18 |  | Separate technical reports from customer-facing executive reports. | 119.28 | done v3.17.NEXT | test_ti_workflows::ReportTests |
+| 22.19 |  | Never expose another customer's information or restricted internal technical evidence. | 119.28 | done v3.17.NEXT | customer audience drops inventory labels and evidence; exports scoped to export and view permissions; test_ti_workflows::ReportTests, test_ti_workflows::PageTests |
 
 ## 23. Administration And Permissions
 

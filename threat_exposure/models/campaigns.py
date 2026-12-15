@@ -66,6 +66,14 @@ class CampaignTarget(CustomerScoped):
     verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name='+')
     note = models.TextField(blank=True)
+    # 119.18: completion evidence, exceptions and escalation.
+    evidence = models.TextField(blank=True, help_text='How the remediation was verified (required to verify).')
+    exception_reason = models.TextField(blank=True)
+    exception_until = models.DateField(null=True, blank=True)
+    exception_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='+')
+    escalated_at = models.DateTimeField(null=True, blank=True)
+    escalation_note = models.TextField(blank=True)
 
     class Meta:
         ordering = ['campaign', 'organization']
@@ -79,3 +87,5 @@ class CampaignTarget(CustomerScoped):
         self.check_same_customer(ticket=self.ticket, finding=self.finding)
         if self.status == 'verified' and not self.verified_by_id:
             raise ValidationError({'verified_by': 'Verification records who verified it.'})
+        if self.status == 'verified' and not (self.evidence or '').strip():
+            raise ValidationError({'evidence': 'Verification needs evidence.'})

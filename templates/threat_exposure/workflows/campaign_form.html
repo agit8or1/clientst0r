@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}New remediation campaign{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="New campaign" %}
+{% page_header title="New remediation campaign" icon="fas fa-flag" %}
+{% ph_subtitle %}The campaign starts as a draft with one target per customer you may work where the threat currently affects something. Tickets are created per customer once it is active.{% end_ph_subtitle %}
+{% endpage_header %}
+<form method="post" class="card card-body small mb-3">{% csrf_token %}
+  {% for field in form %}<div class="mb-2"><label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}</div>{% endfor %}
+  <div><button class="btn btn-sm btn-primary" type="submit">Create campaign</button> <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_campaigns' %}">Cancel</a></div>
+</form>
+{% endblock %}

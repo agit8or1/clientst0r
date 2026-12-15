@@ -3165,6 +3165,7 @@ class Webhook(models.Model):
     EVENT_SYSTEM_UPDATE_APPLIED = 'system.update_applied'
     EVENT_BACKUP_COMPLETED = 'backup.completed'
     EVENT_BACKUP_FAILED = 'backup.failed'
+    EVENT_THREAT_INTEL_ALERT = 'threat_intel.alert'  # 119.17
 
     EVENT_CHOICES = [
         # Assets
@@ -3248,6 +3249,7 @@ class Webhook(models.Model):
         (EVENT_SYSTEM_UPDATE_APPLIED, 'System Update Applied'),
         (EVENT_BACKUP_COMPLETED, 'Backup Completed'),
         (EVENT_BACKUP_FAILED, 'Backup Failed'),
+        (EVENT_THREAT_INTEL_ALERT, 'Threat Intelligence Alert'),  # 119.17
     ]
 
     organization = models.ForeignKey(

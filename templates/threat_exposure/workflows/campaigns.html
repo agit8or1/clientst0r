@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Remediation campaigns{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="Remediation campaigns" %}
+{% page_header title="Remediation campaigns" icon="fas fa-flag" %}
+{% ph_subtitle %}One campaign per threat across customers, with a separate ticket per customer. Progress, deadlines and exposure count only the customers you may work.{% end_ph_subtitle %}
+  <a class="btn btn-sm btn-primary" href="{% url 'threat_exposure:ti_campaign_new' %}">New campaign</a>
+{% endpage_header %}
+{% if suggestions %}<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Threats affecting the most customers</h2></div>
+  <ul class="list-group list-group-flush small">{% for s in suggestions %}<li class="list-group-item d-flex justify-content-between align-items-center"><span><a href="{{ s.url }}">{{ s.threat.canonical_key }}</a> {{ s.threat.title|truncatechars:90 }}{% if s.exploited %} <span class="ui-badge ui-badge--danger">Known exploited</span>{% endif %} <span class="text-muted">{{ s.customers }} customer{{ s.customers|pluralize }}, {{ s.items }} item{{ s.items|pluralize }}</span></span><a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_campaign_new' %}?threat={{ s.threat.canonical_key|urlencode }}">Start campaign</a></li>{% endfor %}</ul></div>{% endif %}
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the campaigns"><div class="row g-2 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label mb-0" for="c-status">Status</label><select class="form-select form-select-sm" id="c-status" name="status"><option value="">All</option>{% for k, l in statuses %}<option value="{{ k }}"{% if status == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+</div></form>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Campaigns, {{ page.paginator.count }} listed</caption>
+  <thead><tr><th scope="col">Campaign</th><th scope="col">Threat</th><th scope="col">Priority</th><th scope="col">Deadline</th><th scope="col">Status</th><th scope="col">Customers</th><th scope="col">Verified or closed</th><th scope="col">Deadlines missed</th></tr></thead>
+  <tbody>{% for c in rows %}<tr>
+    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_campaign' c.pk %}">{{ c.title }}</a></th>
+    <td>{% if c.threat_id %}<a href="{{ c.threat_url }}">{{ c.threat.canonical_key }}</a>{% else %}—{% endif %}</td>
+    <td>{{ c.get_priority_display }}</td><td>{{ c.deadline|date:"Y-m-d"|default:"—" }}</td><td>{{ c.get_status_display }}</td>
+    <td>{{ c.progress.total }}</td>
+    <td><div class="progress" role="progressbar" aria-label="Verified or closed" aria-valuenow="{{ c.progress.verified_pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ c.progress.verified_pct }}%"></div></div>{{ c.progress.verified_pct }}%</td>
+    <td>{% if c.progress.sla_missed %}<span class="ui-badge ui-badge--danger">{{ c.progress.sla_missed }}</span>{% else %}0{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="8">{% include "core/_empty_state.html" with compact=True title="No campaigns" text="Start a campaign from a threat that affects several customers." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "threat_exposure/intel/_pages.html" %}
+{% endblock %}

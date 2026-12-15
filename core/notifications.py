@@ -26,6 +26,9 @@ so a number never points at a page the user cannot open:
 * uses of a break-glass account not yet acknowledged (superusers;
   accounts.break_glass) and overdue access reviews (reviewers;
   accounts.access_reviews);
+* open threat intelligence alerts (threat_exposure.workflows.alerting,
+  119.17: the module, Threat intelligence and Notification rules on; only
+  customers where the user holds threat_view_details);
 * a newer release found by the scheduled update check (superusers).
 
 Counts are cached per user and customer for a minute, so a page costs one
@@ -147,6 +150,12 @@ def _vault_incidents(user, ctx):
     return bell_count(user, ctx)
 
 
+def _intel_alerts(user, ctx):
+    # 119.17: open threat intelligence alerts the user may see (threat_view_details at the customer).
+    from threat_exposure.workflows.alerting import bell_count
+    return bell_count(user)
+
+
 def _connected_apps(user, ctx):
     from connect.alerts import bell_count
     return bell_count(user, ctx)
@@ -173,6 +182,8 @@ SOURCES = (
      _access_reviews),
     ('vault_incidents', _('Open vault security incidents'), 'fa-user-shield', 'vault:security_incidents',
      _vault_incidents),
+    ('intel_alerts', _('Threat intelligence alerts to acknowledge'), 'fa-biohazard', 'threat_exposure:ti_alerts',
+     _intel_alerts),
 )
 
 

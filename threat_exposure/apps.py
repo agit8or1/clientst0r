@@ -33,3 +33,5 @@ class ThreatExposureConfig(AppConfig):
         from .feeds.ecosystem import register as register_ecosystem_feeds; register_ecosystem_feeds()  # noqa: E702
         # 119.8: news RSS / Atom and TAXII fetchers, the news store, the non-CVE step of the advisory sink.
         from .feeds.rss import register as register_news_feeds; register_news_feeds()  # noqa: E702
+        # 119.28: threat intelligence report sections (report_builder.INTEL_SECTIONS).
+        from .workflows.reports import register as register_intel_sections; register_intel_sections()  # noqa: E702

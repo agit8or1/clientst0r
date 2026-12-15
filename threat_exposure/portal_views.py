@@ -66,6 +66,9 @@ def portal_risk(request):
     # 118.23: link to the released customer reports.
     from .views_reports import portal_reports_visible
     ctx['reports_visible'] = portal_reports_visible(request)
+    # 119.28: the customer's current threats (off by default).
+    from .views_ti_workflows import portal_intel_visible
+    ctx['intel_visible'] = portal_intel_visible(request)
     response = render(request, 'threat_exposure/overview/portal.html', ctx)
     response['Cache-Control'] = 'no-store, private'
     return response

@@ -416,7 +416,8 @@ class RunnerTests(RunnerBase):
         self.assertFalse(IO.objects.exists())
 
     def test_runner_registered(self):
-        self.assertEqual(jobs.TI_RUNNERS['ti_inventory'], 'threat_exposure.inventory.runner:run')
+        # 119.16: the inventory runner, then documentation gap detection.
+        self.assertEqual(jobs.TI_RUNNERS['ti_inventory'], 'threat_exposure.workflows.gaps:run_with_inventory')
         self.assertEqual(set(collectors.BY_KEY), {'assets', 'external_services', 'business_apps', 'cloud_services',
                                                   'rmm', 'mdm', 'network_controllers', 'netconfig'})
 

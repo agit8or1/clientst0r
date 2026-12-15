@@ -313,8 +313,48 @@ class ConnectAdapter(Adapter):
         return ({i.ticket_id} if i.ticket_id else set()), set()
 
 
+class ThreatIntelAlertAdapter(Adapter):
+    """119.17: intelligence alerts (threat_exposure.IntelAlertEvent). The
+    alert row stays authoritative; acknowledging it there acknowledges the
+    event. Only the alert's own title and customer are copied (an MSP-wide
+    alert has no customer and only counts in its text)."""
+    source = M.SOURCE_THREAT_INTEL
+    select = ('rule', 'threat')
+    STATUS = {'acknowledged': M.STATUS_ACK, 'suppressed': M.STATUS_SUPPRESSED}
+    SEVERITY = {'emergency': 'critical', 'critical': 'critical', 'high': 'high', 'medium': 'medium', 'low': 'low'}
+
+    @property
+    def model(self):
+        from threat_exposure.models import IntelAlertEvent
+        return IntelAlertEvent
+
+    def envelope(self, e):
+        return {
+            'organization_id': e.organization_id,
+            'connection_label': (e.rule.name if e.rule_id else 'Threat intelligence')[:160],
+            'vendor_event_id': str(e.pk),
+            'event_type': 'threat intelligence alert',
+            'title': (e.title or e.dedup_key)[:300],
+            'severity': self.SEVERITY.get(e.severity, 'medium'),
+            'source_severity': e.severity,
+            'status': self.STATUS.get(e.state, M.STATUS_OPEN),
+            'source_status': e.state,
+            'first_seen_at': e.created_at,
+            'last_seen_at': e.last_seen_at or e.created_at,
+            'resolved_at': None,
+            'occurrences': max(e.occurrences or 1, 1),
+            'rule_name': (e.rule.name if e.rule_id else '')[:200],
+            'asset_hint': '',
+            'raw': _cap_raw({'rule': e.rule_id, 'threat': e.threat.canonical_key if e.threat_id else '',
+                             'state': e.state, 'escalation_level': e.escalation_level}),
+            'dedup_key': f'ti:{e.pk}',
+            'correlation_group': '',
+        }
+
+
 ADAPTERS = {a.source: a for a in (SecurityAlertAdapter(), RMMAlertAdapter(), Rem0teAdapter(),
-                                  BackupAlertAdapter(), MonitorAdapter(), ConnectAdapter(), MdmAlertAdapter())}
+                                  BackupAlertAdapter(), MonitorAdapter(), ConnectAdapter(), MdmAlertAdapter(),
+                                  ThreatIntelAlertAdapter())}
 
 
 def _list(value):

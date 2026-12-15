@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Documentation gaps · Threat &amp; Exposure{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="Documentation gaps" %}
+{% page_header title="Documentation gaps" icon="fas fa-clipboard-question" %}
+{% ph_subtitle %}Missing information that keeps threats from being assessed accurately, for the customers you may see. A customer with gaps is shown as incomplete, never as safer than a well-documented one.{% end_ph_subtitle %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:ti_verification' %}">Verification queue</a>
+{% endpage_header %}
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Customers with open documentation gaps, {{ page.paginator.count }} listed</caption>
+  <thead><tr><th scope="col">Customer</th><th scope="col">Assessment coverage</th><th scope="col">Open gaps</th><th scope="col">High</th><th scope="col">Lower coverage</th><th scope="col">Lower confidence</th><th scope="col">Keep results provisional</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_gaps_customer' r.org_id %}">{{ r.name }}</a></th>
+    <td>{% if r.state == 'incomplete' %}<span class="ui-badge ui-badge--warn">Incomplete</span>{% elif r.state == 'reduced_confidence' %}<span class="ui-badge ui-badge--info">Reduced confidence</span>{% else %}<span class="ui-badge ui-badge--neutral">Complete</span>{% endif %}</td>
+    <td>{{ r.open }}</td><td>{% if r.high %}<span class="ui-badge ui-badge--danger">{{ r.high }}</span>{% else %}0{% endif %}</td>
+    <td>{{ r.coverage }}</td><td>{{ r.confidence }}</td><td>{{ r.provisional }}</td>
+  </tr>{% empty %}<tr><td colspan="7">{% include "core/_empty_state.html" with compact=True title="No open gaps" text="Gaps are detected after each technology inventory run (task ti_inventory) or with Detect now on a customer's gaps page." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "threat_exposure/intel/_pages.html" %}
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Gap rules</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Documentation gap rules and open counts</caption>
+    <thead><tr><th scope="col">Rule</th><th scope="col">Severity</th><th scope="col">Effect</th><th scope="col">Open</th></tr></thead>
+    <tbody>{% for key, label, sev, effect, n in rules %}<tr><th scope="row" class="fw-normal">{{ label }}</th><td>{{ sev|capfirst }}</td><td>{{ effect }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

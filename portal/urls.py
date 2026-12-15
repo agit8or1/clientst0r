@@ -25,6 +25,7 @@ from customer360 import portal_exposure as _c360_portal  # noqa: E402
 # visibility is on) and customer questionnaires (118.15; 404 unless switched on).
 from threat_exposure import portal_views as _te_portal  # noqa: E402
 from threat_exposure import views_reports as _te_reports  # noqa: E402
+from threat_exposure import views_ti_workflows as _te_wf  # noqa: E402  (119.28)
 
 urlpatterns = [
     path('files/<int:pk>/open/', _office_views.office_open, name='office_open'),
@@ -108,6 +109,7 @@ urlpatterns = [
     path('security-risk/', views.portal_required(_te_portal.portal_risk), name='te_risk'),
     # 118.23: released customer-facing Threat & Exposure reports.
     path('security-risk/reports/', views.portal_required(_te_reports.portal_reports), name='te_reports'),
+    path('security-risk/advisories/', views.portal_required(_te_wf.portal_intel), name='te_intel'),  # 119.28
     path('security-risk/reports/<int:pk>/', views.portal_required(_te_reports.portal_report), name='te_report'),
     path('security-risk/reports/<int:pk>/pdf/', views.portal_required(_te_reports.portal_report_pdf),
          name='te_report_pdf'),

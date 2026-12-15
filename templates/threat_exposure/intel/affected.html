@@ -5,6 +5,7 @@
 {% include "threat_exposure/intel/_nav.html" with crumb="Customers affected by advisories" %}
 {% page_header title="Customers affected by advisories" icon="fas fa-bug" %}
 {% ph_subtitle %}Advisory matches across the customers you may see, from documented and synced inventory only. Responsible technician, deadline, ticket and verification come from the finding raised for a match.{% end_ph_subtitle %}
+  {% include "threat_exposure/workflows/_links.html" %}
 {% endpage_header %}
 {% if not intel_on %}<div class="alert alert-info small" role="status">Threat intelligence is off in the module settings: correlation is paused and the stored matches below may be out of date.</div>{% endif %}
 <form method="get" class="card card-body mb-3 small" aria-label="Filter the matches">

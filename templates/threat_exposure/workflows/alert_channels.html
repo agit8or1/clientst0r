@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Alert channels{% endblock %}
+{% block content %}
+{% include "threat_exposure/workflows/_nav.html" with crumb="Alert channels" %}
+{% page_header title="Alert channels" icon="fas fa-tower-broadcast" %}
+{% ph_subtitle %}Microsoft Teams and Slack incoming webhooks and signed JSON webhooks for the MSP team. URLs are stored encrypted and never shown again. Delivery runs on the scheduler through the guarded outbound client with a short timeout.{% end_ph_subtitle %}
+  <a class="btn btn-sm btn-primary" href="{% url 'threat_exposure:ti_alert_channel_new' %}">Add channel</a>
+{% endpage_header %}
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Alert channels</caption>
+  <thead><tr><th scope="col">Channel</th><th scope="col">Kind</th><th scope="col">Last success</th><th scope="col">Failures</th><th scope="col">State</th></tr></thead>
+  <tbody>{% for c in channels %}<tr>
+    <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:ti_alert_channel_edit' c.pk %}">{{ c.name }}</a></th><td>{{ c.get_kind_display }}</td>
+    <td>{{ c.last_success_at|date:"Y-m-d H:i"|default:"never" }}</td>
+    <td>{% if c.consecutive_failures %}<span class="ui-badge ui-badge--danger">{{ c.consecutive_failures }} in a row</span> {{ c.last_error }}{% else %}0{% endif %}</td>
+    <td>{% if c.enabled %}On{% else %}Off{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="5">{% include "core/_empty_state.html" with compact=True title="No channels" text="The bell, e-mail and customer webhooks need no channel." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

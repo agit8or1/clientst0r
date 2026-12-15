@@ -63,13 +63,29 @@ class CustomerReport(_PdfMixin, _Base):
         if self.organization is None:
             return _unavailable('No customer.')
         from .models import ThreatReport
-        report = (ThreatReport.objects.filter(organization=self.organization, audience=rb.CUSTOMER, status='released')
-                  .order_by('-released_at', '-pk').first())
+        qs = ThreatReport.objects.filter(organization=self.organization, audience=rb.CUSTOMER, status='released')
+        if not access.intel_feature_enabled('intel_customer_reports_enabled'):
+            qs = qs.exclude(report_type='intel')  # 119.28
+        report = qs.order_by('-released_at', '-pk').first()
         if report is None:
             return _unavailable('No customer-facing report has been reviewed and released yet.')
         return {'available': True, 'released_at': report.released_at.isoformat() if report.released_at else None,
                 **rb.strip_for_viewer(report.content, can_sensitive=False,
                                       ai_on=access.feature_enabled('ai_assistance_enabled'))}
+
+
+class IntelTechnicalReport(_PdfMixin, _Base):
+    """119.28: a fresh internal threat intelligence report (no sensitive detail)."""
+    def generate(self):
+        if not (access.feature_enabled('technical_reports_enabled') and access.intel_feature_enabled()):
+            return _unavailable('Threat intelligence reports are turned off.')
+        if self.organization is None:
+            return _unavailable('No customer.')
+        content = rb.build(self.organization, report_type='intel', audience=rb.INTERNAL, user=None)
+        return {'available': True, **rb.strip_for_viewer(content, can_sensitive=False, ai_on=False)}
+
+
+INTEL_TECHNICAL = 'threat_intel_technical'
 
 
 def register():
@@ -83,3 +99,7 @@ def register():
     register_report_type(CUSTOMER, 'Threat & Exposure security & risk report (latest released)', CustomerReport,
                          perm='threat_publish_reports',
                          visible=lambda: access.feature_enabled('customer_reports_enabled'))
+    register_report_type(INTEL_TECHNICAL, 'Threat intelligence (technical)', IntelTechnicalReport,  # 119.28
+                         perm='threat_view_details',
+                         visible=lambda: access.feature_enabled('technical_reports_enabled')
+                         and access.intel_feature_enabled())

@@ -1,0 +1,17 @@
+{% extends "portal/base.html" %}
+{% block title %}Security advisories{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Security advisories affecting you</h1>
+<p class="text-body-secondary small mb-3">{{ organization.name }} · Public security threats your IT provider matched against your technology, and the remediation work under way. <a href="{% url 'portal:te_risk' %}">Back to security risk</a></p>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Current threats</caption>
+  <thead><tr><th scope="col">Threat</th><th scope="col">Severity</th><th scope="col">Known exploited</th><th scope="col">Open for</th></tr></thead>
+  <tbody>{% for i in items %}<tr><th scope="row" class="fw-normal">{% if i.key %}{{ i.key }} · {% endif %}{{ i.title }}</th><td>{{ i.severity|default:"—" }}</td><td>{% if i.exploited %}Yes{% else %}No{% endif %}</td><td>{{ i.days }} day{{ i.days|pluralize }}</td></tr>
+  {% empty %}<tr><td colspan="4">{% include "core/_empty_state.html" with compact=True title="Nothing to report" text="No current security advisory affects your recorded technology." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% if targets %}<div class="card"><div class="card-header"><h2 class="h6 mb-0">Remediation work</h2></div><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Remediation work</caption>
+  <thead><tr><th scope="col">Work</th><th scope="col">Status</th><th scope="col">Target date</th></tr></thead>
+  <tbody>{% for t in targets %}<tr><th scope="row" class="fw-normal">{{ t.campaign.title }}</th><td>{{ t.get_status_display }}</td><td>{{ t.campaign.deadline|date:"Y-m-d"|default:"—" }}</td></tr>{% endfor %}</tbody>
+</table></div></div>{% endif %}
+{% endblock %}

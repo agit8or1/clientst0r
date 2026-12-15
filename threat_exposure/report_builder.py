@@ -78,7 +78,19 @@ SECTIONS = {
     'evidence_sources': 'Evidence and integration sources',
     'verification': 'Verification history',
     'responsibilities': 'Technician responsibilities',
+    # 119.28 threat intelligence sections (providers in workflows/reports.py)
+    'intel_summary': 'Threat intelligence summary',
+    'intel_kev': 'Known exploited vulnerabilities',
+    'intel_exposure': 'Internet-facing exposure to current threats',
+    'intel_patches': 'Outstanding critical updates',
+    'intel_campaigns': 'Remediation campaigns',
+    'intel_aging': 'Vulnerability ageing and SLA performance',
+    'intel_history': 'Historical exposure and risk improvement',
+    'intel_vendor': 'Vendor risk',
+    'intel_coverage': 'Inventory completeness, integration coverage and documentation gaps',
 }
+INTEL_SECTIONS = ('intel_summary', 'intel_kev', 'intel_exposure', 'intel_patches', 'intel_campaigns', 'intel_aging',
+                  'intel_history', 'intel_vendor', 'intel_coverage')  # 119.28
 INTERNAL_ONLY_SECTIONS = frozenset({'score_detail', 'overrides', 'controls', 'findings_detail', 'external_detail',
                                     'evidence_sources', 'verification', 'responsibilities'})
 SECTION_CATEGORIES = {
@@ -115,7 +127,12 @@ REPORT_TYPES = {
             ('profile', 'costs', 'score_detail'), ('qbr_narrative', 'score_change')),
     'category': ('Category detail', (CUSTOMER, INTERNAL), ('cover', 'category_detail'), ('controls',),
                  ('explanation',)),
+    # 119.28: threat intelligence report (customer-facing needs "Customer-facing intelligence reports").
+    'intel': ('Threat intelligence', (CUSTOMER, INTERNAL), ('cover',) + INTEL_SECTIONS, ('outstanding',), ()),
 }
+# 119.28: the QBR can include the intelligence sections.
+REPORT_TYPES['qbr'] = REPORT_TYPES['qbr'][:3] + (
+    REPORT_TYPES['qbr'][3] + ('intel_summary', 'intel_campaigns', 'intel_history'),) + REPORT_TYPES['qbr'][4:]
 TYPE_CHOICES = tuple((k, v[0]) for k, v in REPORT_TYPES.items())
 
 PROVIDERS = {}
@@ -124,6 +141,8 @@ OPTIONAL_SECTIONS = {
     'roadmap': ('118.21', 'A proposed remediation roadmap is not available yet. The outstanding recommendations '
                           'list what to do next.'),
     'projected': ('118.21', 'A projected risk reduction is not available yet.'),
+    **{k: ('119.28', 'Threat intelligence data is not available (the module area is off or nothing is recorded).')
+       for k in INTEL_SECTIONS},
 }
 
 LIST_LIMIT = 25
@@ -542,6 +561,14 @@ def _optional(ctx, key):
     if data.get('rows'):
         s['tables'].append({'heading': '', 'header': [str(h) for h in data.get('header') or ()],
                             'rows': data['rows']})
+    # 119.28: providers may add key figures and further tables.
+    s['kv'] = [[str(k), v] for k, v in data.get('kv') or ()]
+    for tbl in data.get('tables') or ():
+        if tbl.get('rows'):
+            s['tables'].append({'heading': str(tbl.get('heading') or ''),
+                                'header': [str(h) for h in tbl.get('header') or ()], 'rows': tbl['rows']})
+    if not (s['kv'] or s['tables'] or s['paragraphs']) and data.get('empty'):
+        s['empty'] = str(data['empty'])
     return s
 
 
