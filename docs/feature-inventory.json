@@ -26540,68 +26540,126 @@
    "title": "Fast fresh install on MariaDB"
   },
   "152.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_layout.py",
+    "core/dashboard_widgets.py",
+    "core/dashboard_views.py",
+    "accounts/migrations/0084_dashboard_layout_v2.py",
+    "static/vendor/gridstack/gridstack-all.js"
+   ],
+   "implementation_note": "Schema v2 (UserProfile.dashboard_layout_v2), validation, in-memory upgrade of v1 layouts (v1 columns kept), Global View and customer layouts apart, role defaults, widget contract registry with defensive imports of core.dashboard_ops / locations.dashboard_map / integrations.status_strip.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16).",
+   "reviewed": "2026-12-15 D1",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Dashboard layout engine"
+   "test_evidence": [
+    "core/tests/test_dashboard_grid.py::LayoutUpgradeTests",
+    "core/tests/test_dashboard_grid.py::DashboardGridPageTests",
+    "core/tests/test_dashboard_grid.py::ContractRegistrationTests"
+   ],
+   "testing": "automated",
+   "title": "Dashboard layout engine",
+   "verification": {
+    "by": "Claude Code (headless Chromium, Playwright)",
+    "date": "2026-12-15",
+    "note": "Disposable instance on a SQLite backup-API copy of the installation database (demo_settings, 127.0.0.1:8131), Global View as an administrator: recommended layout fits 1920x1080, 1600x900 and 1366x768 with no page scroll; 820x1180 and 390x844 stacked without horizontal overflow; a saved v1 layout shown upgraded with the apply-recommended notice; edit mode entered, map narrowed and shortened with Shift + arrow keys on its grip, saved and still in place after reload; no console or page errors."
+   }
   },
   "152.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "static/js/dashboard.js",
+    "templates/core/dashboard/_panel.html",
+    "templates/core/dashboard/_customize.html",
+    "core/dashboard_views.py"
+   ],
+   "implementation_note": "Edit mode in static/js/dashboard.js (GridStack drag/resize, keyboard nudges, add/remove/restore, options, compact, reset, save, cancel); server side: dashboard_layout_save and dashboard_widget_settings.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16). Touch drag not exercised on a real touch device.",
+   "reviewed": "2026-12-15 D1",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Edit mode"
+   "test_evidence": [
+    "core/tests/test_dashboard_grid.py::DashboardGridPageTests"
+   ],
+   "testing": "automated",
+   "title": "Edit mode",
+   "verification": {
+    "by": "Claude Code (headless Chromium, Playwright)",
+    "date": "2026-12-15",
+    "note": "Disposable instance on a SQLite backup-API copy of the installation database (demo_settings, 127.0.0.1:8131), Global View as an administrator: recommended layout fits 1920x1080, 1600x900 and 1366x768 with no page scroll; 820x1180 and 390x844 stacked without horizontal overflow; a saved v1 layout shown upgraded with the apply-recommended notice; edit mode entered, map narrowed and shortened with Shift + arrow keys on its grip, saved and still in place after reload; no console or page errors."
+   }
   },
   "152.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_layout.py",
+    "static/js/dashboard.js"
+   ],
+   "implementation_note": "core.dashboard_layout.recommended / fill; LEAD_KEYS and split_grid removed.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16).",
+   "reviewed": "2026-12-15 D1",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Recommended default layout from the 2026-12 mockup"
+   "test_evidence": [
+    "core/tests/test_dashboard_grid.py::LayoutUpgradeTests",
+    "core/tests/test_dashboard_grid.py::DashboardGridPageTests"
+   ],
+   "testing": "automated",
+   "title": "Recommended default layout from the 2026-12 mockup",
+   "verification": {
+    "by": "Claude Code (headless Chromium, Playwright)",
+    "date": "2026-12-15",
+    "note": "Disposable instance on a SQLite backup-API copy of the installation database (demo_settings, 127.0.0.1:8131), Global View as an administrator: recommended layout fits 1920x1080, 1600x900 and 1366x768 with no page scroll; 820x1180 and 390x844 stacked without horizontal overflow; a saved v1 layout shown upgraded with the apply-recommended notice; edit mode entered, map narrowed and shortened with Shift + arrow keys on its grip, saved and still in place after reload; no console or page errors."
+   }
   },
   "152.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/core/dashboard/_header.html",
+    "core/dashboard_summary.py"
+   ],
+   "implementation_note": "Header, context switcher button, deterministic daily summary.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16).",
+   "reviewed": "2026-12-15 D1",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Dashboard header and daily summary"
+   "test_evidence": [
+    "core/tests/test_dashboard_grid.py::SummaryTextTests",
+    "core/tests/test_dashboard_grid.py::DashboardGridPageTests",
+    "core/tests/test_dashboard_grid.py::ContractRegistrationTests"
+   ],
+   "testing": "automated",
+   "title": "Dashboard header and daily summary",
+   "verification": {
+    "by": "Claude Code (headless Chromium, Playwright)",
+    "date": "2026-12-15",
+    "note": "Disposable instance on a SQLite backup-API copy of the installation database (demo_settings, 127.0.0.1:8131), Global View as an administrator: recommended layout fits 1920x1080, 1600x900 and 1366x768 with no page scroll; 820x1180 and 390x844 stacked without horizontal overflow; a saved v1 layout shown upgraded with the apply-recommended notice; edit mode entered, map narrowed and shortened with Shift + arrow keys on its grip, saved and still in place after reload; no console or page errors."
+   }
   },
   "152.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_widgets.py",
+    "core/dashboard_global.py",
+    "core/kpi_registry.py"
+   ],
+   "implementation_note": "kpi_critical, kpi_monitors_down, g_kpi_critical, g_kpi_my_open, g_kpi_due_today, g_kpi_approvals; five defaults per view; registry definitions.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16).",
+   "reviewed": "2026-12-15 D1",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_grid.py::DashboardGridPageTests",
+    "core/tests/test_kpi_registry.py::KpiTraceabilityTests",
+    "core/tests/test_dashboard_attention.py::AttentionCountsMatchListTests"
+   ],
+   "testing": "automated",
    "title": "KPI cards"
   },
   "152.6": {
@@ -26670,16 +26728,21 @@
    "title": "Optional widget library"
   },
   "152.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "static/js/dashboard.js",
+    "core/dashboard_views.py"
+   ],
+   "implementation_note": "Refresh scheduler and module registry in dashboard.js; core:dashboard_kpis for the figures and summary.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16). The scheduler (pause when hidden, no duplicate requests, stale state) has no automated browser test.",
+   "reviewed": "2026-12-15 D1",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_grid.py::DashboardGridPageTests"
+   ],
+   "testing": "automated",
    "title": "Widget refresh"
   },
   "152.12": {
@@ -26722,17 +26785,27 @@
    "title": "Management portal links for integrations"
   },
   "152.15": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "static/js/dashboard.js",
+    "static/css/dashboard.css"
+   ],
+   "implementation_note": "GridStack column breakpoints (24 / 12 / 1), geometry saved only from 24 columns.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16).",
+   "reviewed": "2026-12-15 D1",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Responsive dashboard"
+   "test_evidence": [
+    "core/tests/test_dashboard_grid.py::DashboardGridPageTests"
+   ],
+   "testing": "manual",
+   "title": "Responsive dashboard",
+   "verification": {
+    "by": "Claude Code (headless Chromium, Playwright)",
+    "date": "2026-12-15",
+    "note": "Disposable instance on a SQLite backup-API copy of the installation database (demo_settings, 127.0.0.1:8131), Global View as an administrator: recommended layout fits 1920x1080, 1600x900 and 1366x768 with no page scroll; 820x1180 and 390x844 stacked without horizontal overflow; a saved v1 layout shown upgraded with the apply-recommended notice; edit mode entered, map narrowed and shortened with Shift + arrow keys on its grip, saved and still in place after reload; no console or page errors."
+   }
   },
   "152.16": {
    "implementation": "not_started",

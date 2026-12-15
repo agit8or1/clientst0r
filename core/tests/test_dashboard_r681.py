@@ -285,9 +285,9 @@ class ManagerWidgetTests(_Base):
                 self.assertNotIn(self.client.get(href).status_code, (403, 404))
 
     def test_manager_preset(self):
-        shown = {p.key for p in dw.visible_widgets(_req(self.user('service_manager'), self.org_a))
-                 if not p.hidden}
-        self.assertTrue({'workload', 'sla_overview', 'team_utilization'} <= shown)
+        # Phase 152.3: offered (Add widget), no longer placed by default.
+        avail = {p.key for p in dw.visible_widgets(_req(self.user('service_manager'), self.org_a))}
+        self.assertTrue({'workload', 'sla_overview', 'team_utilization'} <= avail)
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
@@ -787,7 +787,11 @@ class GlobalViewTests(_Base):
                              content_type='application/json')
         self.assertEqual(r.status_code, 200)
         p = UserProfile.objects.get(user=self.root)
-        self.assertEqual(p.dashboard_global_layout['order'], ['g_kpi_clients', 'g_kpi_open'])
+        from core import dashboard_layout as dl
+        # Phase 152.1: saved as a v2 Global View layout (an old client's v1
+        # post is upgraded); the customer dashboard's layout is not touched.
+        self.assertEqual(dl.view_doc(p.dashboard_layout_v2, 'global')['kpis'][:2], ['g_kpi_clients', 'g_kpi_open'])
+        self.assertIsNone(dl.view_doc(p.dashboard_layout_v2, 'org'))
         self.assertEqual(p.dashboard_layout, {})
         r = self.client.get(reverse('core:dashboard'))
         self.assertEqual(r.context['layout_source'], 'personal')
@@ -799,14 +803,10 @@ class GlobalViewTests(_Base):
         self.assertEqual(r.status_code, 403)
 
     def test_global_preset_fits(self):
-        layout = dw.preset_layout(dw.PRESET_GLOBAL)
-        hidden = set(layout['hidden'])
-        shown = [k for k in layout['order'] if k not in hidden]
-        self.assertLessEqual(len([k for k in shown if dw.BY_KEY[k].zone == 'kpi']), 7)
-        # Batch 2: g_attention takes a full-width row of its own first; the
-        # charts, map and inventory panels below still fit two rows.
-        self.assertLessEqual(sum(dw.BY_KEY[k].size for k in shown
-                                 if dw.BY_KEY[k].zone == 'grid' and k not in dw.LEAD_KEYS), 6)
+        from core import dashboard_layout as dl
+        doc = dl.recommended(dw.PRESET_GLOBAL, 'global')
+        self.assertEqual(len(doc['kpis']), 5)
+        self.assertLessEqual(dl.rows_used(doc['widgets']), 12)
 
     def test_global_page_query_budget(self):
         self._global(self.root)

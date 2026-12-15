@@ -1,0 +1,11 @@
+{% load i18n %}{# Dashboard header (Phase 152.4): title, customer context, daily summary and the integration status strip (Phase 152.13, when installed and configured), actions on the right. #}
+<header class="dash-head">
+    <div class="dash-head-main">
+        {% include "core/dashboard/_title.html" %}
+        <div class="dash-head-sub">
+            {% include "core/dashboard/_summary.html" %}
+            {% if strip %}<div class="dash-strip-slot">{% include "core/dashboard/_integration_strip.html" with strip=strip %}</div>{% endif %}
+        </div>
+    </div>
+    {% include "core/dashboard/_header_actions.html" %}
+</header>

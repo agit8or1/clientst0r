@@ -67,6 +67,10 @@ class _Base(TestCase):
         s['current_organization_id'] = (org or self.org_a).pk
         s.save()
 
+    def _available(self, user, org=None):
+        """Keys this user may add (gates applied), shown or not."""
+        return {p.key for p in dw.visible_widgets(_req(user, org or self.org_a))}
+
     def _shown(self, user, org=None):
         """Keys the default dashboard shows this user (gates applied)."""
         req = _req(user, org or self.org_a)
@@ -115,34 +119,39 @@ class RolePresetTests(_Base):
         role.save()
         self.assertEqual(dw.preset_for_user(User.objects.get(pk=u.pk)), dw.PRESET_L2)
 
+    # Phase 152.3: every MSP role starts on the one recommended layout (five
+    # figures, map | Needs attention, health | schedule); the role panels of
+    # the earlier presets stay one click away in Add widget.
+    RECOMMENDED = {'kpi_tickets', 'kpi_unassigned', 'kpi_critical', 'kpi_overdue', 'kpi_monitors_down',
+                   'map', 'attention'}
+
     def test_technician_defaults(self):
         for seed in ('tech_l1', 'tech_l2', 'tech_l3'):
-            shown = self._shown(self.user(seed))
+            user = self.user(seed)
+            shown, avail = self._shown(user), self._available(user)
             with self.subTest(seed=seed):
-                self.assertIn('my_queue', shown)
-                self.assertIn('sla_overview', shown)
-                self.assertIn('kpi_my_open', shown)
-                self.assertIn('kpi_sla_risk', shown)
-                self.assertIn('kpi_overdue', shown)
-                self.assertNotIn('system_status', shown)
+                self.assertTrue(self.RECOMMENDED <= shown, self.RECOMMENDED - shown)
+                for key in ('my_queue', 'sla_overview', 'kpi_my_open', 'kpi_sla_risk'):
+                    self.assertIn(key, avail)
+                self.assertNotIn('system_status', avail)
                 self.assertNotIn('quick_actions', shown)
-        self.assertIn('my_time', self._shown(self.user('tech_l1')))
+        self.assertIn('my_time', self._available(self.user('tech_l1')))
 
     def test_dispatcher_defaults(self):
-        shown = self._shown(self.user('service_manager'))
-        # v3.17.681: Ticket trends gave way to Team utilization (and Billing
-        # summary / Reports where the role may see them); trends stay addable.
+        avail = self._available(self.user('service_manager'))
+        self.assertTrue(self.RECOMMENDED <= self._shown(self.user('service_manager')))
         for key in ('workload', 'sla_overview', 'kpi_unassigned',
                     'kpi_approvals', 'kpi_sla_risk', 'team_utilization'):
-            self.assertIn(key, shown)
+            self.assertIn(key, avail)
         self.assertIn('ticket_activity', {p.key for p in dw.visible_widgets(
             _req(self.user('service_manager'), self.org_a))})
 
     def test_admin_defaults(self):
-        shown = self._shown(self.root)
-        self.assertTrue(SERVICE_KPIS <= shown, SERVICE_KPIS - shown)
+        avail = self._available(self.root)
+        self.assertTrue(SERVICE_KPIS <= avail, SERVICE_KPIS - avail)
+        self.assertTrue(self.RECOMMENDED <= self._shown(self.root))
         for key in ('attention', 'sla_overview', 'workload', 'system_status'):
-            self.assertIn(key, shown)
+            self.assertIn(key, avail)
 
     def test_sales_defaults(self):
         shown = self._shown(self.user('sales_rep'))
@@ -174,24 +183,22 @@ class RolePresetTests(_Base):
             'order': ['kpi_psa_companies', 'my_queue', 'tasks'], 'hidden': [], 'sizes': {}})
         layout, source, _ = dw.effective_layout(_req(self.customer, self.org_a))
         self.assertEqual(source, 'role')
-        self.assertIn('kpi_psa_companies', layout['hidden'])
-        self.assertIn('my_queue', layout['hidden'])
-        self.assertNotIn('tasks', layout['hidden'])
+        self.assertNotIn('kpi_psa_companies', layout['kpis'])
+        vis = {w['key']: w['visible'] for w in layout['widgets']}
+        self.assertFalse(vis['my_queue'])
+        self.assertTrue(vis['tasks'])
 
-    def test_every_preset_fits_two_rows(self):
+    def test_every_preset_fits_one_screen(self):
+        # Phase 152.3: the recommended layouts take 12 grid rows (the row
+        # height follows the window) and at most seven figures.
+        from core import dashboard_layout as dl
         for preset in dw.PRESET_KEYS:
-            layout = dw.preset_layout(preset)
-            hidden = set(layout['hidden'])
-            # Batch 2: the Needs attention panel is a full-width row of its
-            # own above the other panels (the page may scroll below it at
-            # 1366x768; the working queue stays in view). The rest still
-            # fit two rows of the three-column grid.
-            cells = sum(layout['sizes'].get(k, dw.BY_KEY[k].size) for k in layout['order']
-                        if k not in hidden and dw.BY_KEY[k].zone == 'grid' and k not in dw.LEAD_KEYS)
-            kpis = [k for k in layout['order'] if k not in hidden and dw.BY_KEY[k].zone == 'kpi']
+            doc = dl.recommended(preset, 'org')
             with self.subTest(preset=preset):
-                self.assertLessEqual(cells, 6)
-                self.assertLessEqual(len(kpis), 7)
+                self.assertLessEqual(dl.rows_used(doc['widgets']), 12)
+                self.assertLessEqual(len(doc['kpis']), 7)
+                for w in doc['widgets']:
+                    self.assertLessEqual(w['x'] + w['w'], dl.GRID_COLUMNS)
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
@@ -303,6 +310,8 @@ class ServiceFigureTests(_Base):
 
     def test_approvals_kpi_is_lazy(self):
         self._login(self.root, self.org_a)
+        UserProfile.objects.filter(user=self.root).update(dashboard_layout_v2={'version': 2, 'views': {
+            'org': {'version': 2, 'widgets': [], 'kpis': ['kpi_approvals']}}})
         r = self.client.get(reverse('core:dashboard'))
         self.assertContains(r, 'data-kpi="kpi_approvals" data-dash-lazy')
         r = self.client.get(reverse('core:dashboard_widget', args=['kpi_approvals']))
@@ -375,21 +384,25 @@ class PersonalisationTests(_Base):
         tech = self.user('tech_l2')
         self._login(tech, self.org_a)
         r = self.client.get(reverse('core:dashboard'))
-        self.assertIn('my_queue', {p.key for p in r.context['grid']})
+        self.assertIn('attention', {p.key for p in r.context['grid']})
         self.assertEqual(r.context['layout_source'], 'preset')
-        layout = json.loads(r.context['layout_json'])
-        layout['hidden'].append('my_queue')
-        layout['order'].remove('sla_overview')
-        layout['order'].insert(0, 'sla_overview')
+        # Phase 152: the page carries the v2 layout it shows; remove the map
+        # and put the SLA panel first, full width.
+        layout = dict(r.context['layout_doc'])
+        widgets = [w for w in layout['widgets'] if w['key'] not in ('map', 'sla_overview')]
+        for w in widgets:
+            w['y'] += 4
+        layout['widgets'] = [{'key': 'sla_overview', 'x': 0, 'y': 0, 'w': 24, 'h': 4, 'visible': True,
+                              'settings': {}}] + widgets
         self.assertEqual(self._post({'layout': layout}).status_code, 200)
         r = self.client.get(reverse('core:dashboard'))
         grid = [p.key for p in r.context['grid']]
-        self.assertNotIn('my_queue', grid)
+        self.assertNotIn('map', grid)
         self.assertEqual(grid[0], 'sla_overview')
         self.assertEqual(r.context['layout_source'], 'personal')
         self.assertEqual(self._post({'action': 'reset'}).status_code, 200)
         r = self.client.get(reverse('core:dashboard'))
-        self.assertIn('my_queue', {p.key for p in r.context['grid']})
+        self.assertIn('attention', {p.key for p in r.context['grid']})
         self.assertEqual(r.context['layout_source'], 'preset')
 
     def test_personal_layout_never_grants(self):

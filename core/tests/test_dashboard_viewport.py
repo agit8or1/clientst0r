@@ -19,12 +19,14 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from core import dashboard_widgets as dw
-from core.dashboard_views import split_grid
 from core.models import DashboardRoleDefault, SystemSetting
 from core.tests.test_dashboard_r681 import GlobalViewTests as _GlobalBase, _ticket
 from psa.tests._base import TEST_MIDDLEWARE
 
-GLOBAL_PANELS = ['g_attention', 'g_top_clients', 'g_monitors_down', 'system_status']
+# Phase 152.3: the recommended Global View grid (map | attention, health |
+# schedule) for an administrator; without the client health and today's
+# schedule modules their cells go to the fallbacks.
+GLOBAL_PANELS = ['map', 'attention', 'g_monitors_down', 'g_top_clients']
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
@@ -50,20 +52,20 @@ for _name in [n for n in dir(_GlobalBase) if n.startswith('test_')]:
 
 class DefaultLayoutTests(_Global):
 
-    def test_global_default_is_lead_plus_three(self):
+    def test_global_default_is_the_recommended_grid(self):
         r = self._page(self.root)
         self.assertEqual(self._grid(r), GLOBAL_PANELS)
-        self.assertEqual([p.key for p in r.context['lead']], ['g_attention'])
-        self.assertEqual([p.key for p in r.context['bottom']], GLOBAL_PANELS[1:])
-        # 40 / 30 / 30.
-        self.assertEqual(r.context['bottom_cols'], 'minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr)')
+        cells = {p.key: (p.x, p.y, p.w, p.h) for p in r.context['grid']}
+        self.assertEqual(cells['attention'], (14, 0, 10, 8))
+        self.assertEqual(cells['map'], (0, 0, 14, 8))
+        self.assertEqual(cells['g_monitors_down'], (0, 8, 12, 4))
+        self.assertEqual(cells['g_top_clients'], (12, 8, 12, 4))
         html = r.content.decode()
-        self.assertIn('class="dash-bottom has-cols"', html)
-        self.assertIn('data-dash-lead', html)
-        kpis = [p.key for p in r.context['kpis']]
-        for key in ('g_kpi_open', 'g_kpi_unassigned', 'g_kpi_sla_risk', 'g_kpi_breached',
-                    'g_kpi_monitors_down', 'g_kpi_clients'):
-            self.assertIn(key, kpis)
+        self.assertIn('class="grid-stack dash-grid"', html)
+        self.assertNotIn('data-dash-lead', html)
+        self.assertEqual([p.key for p in r.context['kpis']],
+                         ['g_kpi_open', 'g_kpi_unassigned', 'g_kpi_critical', 'g_kpi_breached',
+                          'g_kpi_monitors_down'])
 
     def test_compact_header(self):
         r = self._page(self.root)
@@ -74,10 +76,12 @@ class DefaultLayoutTests(_Global):
         self.assertIn('Global View', html)
         for label in ('New Ticket', 'Add Client', 'Create Project'):
             self.assertIn(label, html)
-        self.assertIn('id="dash-refresh"', html)
-        self.assertIn('id="dash-customize-btn"', html)
+        self.assertIn('data-dash-refresh-all', html)
+        self.assertIn('data-dash-edit', html)
 
-    def test_audit_feed_and_map_panel_are_gone(self):
+    def test_audit_feed_is_gone(self):
+        # The audit feed stays retired; the map came back as the 'map'
+        # widget in Phase 152 (offered when the global map is switched on).
         r = self._page(self.root)
         self.assertFalse(set(self._grid(r)) & {'g_audit', 'g_map', 'g_rmm_alerts'})
         self.assertNotIn(b'Bravo secret record', r.content)
@@ -85,36 +89,19 @@ class DefaultLayoutTests(_Global):
             self.assertEqual(self.client.get(reverse('core:dashboard_widget', args=[key])).status_code,
                              404, key)
         # Recent RMM alerts left the default but can still be added.
-        listed = {p.key for p in r.context['customize']['grid']}
+        listed = {p.key for p in r.context['grid'] + r.context['grid_hidden']}
         self.assertIn('g_rmm_alerts', listed)
         self.assertFalse(listed & set(dw.RETIRED_KEYS))
 
-    def test_service_desk_presets_are_lead_plus_three(self):
+    def test_service_desk_presets_share_the_recommended_grid(self):
+        from core import dashboard_layout as dl
         for preset in (dw.PRESET_ADMIN, dw.PRESET_MANAGER, dw.PRESET_L1, dw.PRESET_L2,
                        dw.PRESET_L3, dw.PRESET_GLOBAL):
-            layout = dw.preset_layout(preset)
-            grid = [k for k in layout['order']
-                    if dw.BY_KEY[k].zone == 'grid' and k not in layout['hidden']]
+            doc = dl.recommended(preset, 'global' if preset == dw.PRESET_GLOBAL else 'org')
             with self.subTest(preset=preset):
-                self.assertIn(grid[0], dw.LEAD_KEYS)
-                self.assertEqual(len(grid), 4)
-                sizes = [layout['sizes'].get(k, dw.BY_KEY[k].size) for k in grid[1:]]
-                self.assertEqual(sizes, [1, 1, 1])
-
-    def test_split_grid(self):
-        class P:
-            def __init__(self, key, size=1):
-                self.key, self.size = key, size
-        self.assertEqual(split_grid([]), ([], [], ''))
-        # Lead not first: the plain grid.
-        self.assertEqual(split_grid([P('tasks'), P('attention', 3)]), ([], [], ''))
-        lead, bottom, cols = split_grid([P('attention', 3), P('a', 2), P('b'), P('c')])
-        self.assertEqual(cols, 'minmax(0, 7fr) minmax(0, 3fr) minmax(0, 3fr)')
-        lead, bottom, cols = split_grid([P('attention', 3), P('a'), P('b')])
-        self.assertEqual(cols, 'minmax(0, 3fr) minmax(0, 3fr)')
-        # More than three wrap in rows of three.
-        lead, bottom, cols = split_grid([P('attention', 3)] + [P(str(i)) for i in range(5)])
-        self.assertEqual((len(lead), len(bottom), cols), (1, 5, ''))
+                self.assertEqual([(w['key'], w['x'], w['y'], w['w'], w['h']) for w in doc['widgets']],
+                                 [('map', 0, 0, 14, 8), ('attention', 14, 0, 10, 8),
+                                  ('health', 0, 8, 12, 4), ('schedule', 12, 8, 12, 4)])
 
 
 class SavedLayoutTests(_Global):
@@ -128,13 +115,14 @@ class SavedLayoutTests(_Global):
         p.save(update_fields=['dashboard_global_layout'])
         r = self._page(self.root)
         self.assertEqual(r.context['layout_source'], 'personal')
-        layout = json.loads(r.context['layout_json'])
-        self.assertFalse(set(layout['order']) & set(dw.RETIRED_KEYS))
-        self.assertFalse(set(layout['sizes']) & set(dw.RETIRED_KEYS))
+        self.assertTrue(r.context['layout_upgraded'])
+        layout = r.context['layout_doc']
+        self.assertFalse({w['key'] for w in layout['widgets']} & set(dw.RETIRED_KEYS))
+        self.assertEqual(layout['upgraded_from']['retired'], ['g_audit'])
         # The user's own choices are kept: the hidden figure stays hidden,
-        # the panel order is theirs.
+        # the panel order is theirs; 'g_map' is the map widget again.
         self.assertNotIn('g_kpi_open', [k.key for k in r.context['kpis']])
-        self.assertEqual(self._grid(r)[:4], GLOBAL_PANELS)
+        self.assertEqual(self._grid(r)[:4], ['attention', 'map', 'g_top_clients', 'g_monitors_down'])
 
     def test_posting_retired_keys_drops_them(self):
         self._global(self.root)
@@ -144,9 +132,11 @@ class SavedLayoutTests(_Global):
                              json.dumps({'layout': layout}), content_type='application/json')
         self.assertEqual(r.status_code, 200)
         saved = r.json()['layout']
-        self.assertEqual(saved['order'], ['g_attention', 'g_top_clients'])
-        self.assertEqual(saved['hidden'], [])
-        self.assertEqual(saved['sizes'], {})
+        keys = [w['key'] for w in saved['widgets']]
+        self.assertNotIn('g_audit', keys)
+        self.assertNotIn('g_attention', keys)
+        self.assertEqual([w['key'] for w in sorted(saved['widgets'], key=lambda w: (w['y'], w['x']))
+                          if w['visible']][:3], ['map', 'attention', 'g_top_clients'])
 
     def test_role_default_naming_retired_panels(self):
         DashboardRoleDefault.objects.create(
@@ -156,7 +146,7 @@ class SavedLayoutTests(_Global):
         r = self.client.get(reverse('core:dashboard'))
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.context['layout_source'], 'role')
-        self.assertNotIn('g_map', json.loads(r.context['layout_json'])['order'])
+        self.assertNotIn('g_map', [w['key'] for w in r.context['layout_doc']['widgets']])
         self.assertEqual(dw.clean_disabled_widgets(['g_audit', 'g_map', 'tasks']), ['tasks'])
 
     def test_reset_to_default(self):
@@ -166,8 +156,8 @@ class SavedLayoutTests(_Global):
         p.save(update_fields=['dashboard_global_layout'])
         r = self._page(self.root)
         self.assertEqual(r.context['layout_source'], 'personal')
-        self.assertContains(r, 'Reset to default layout')
-        self.assertEqual(r.context['lead'], [])  # their order: no lead first
+        self.assertContains(r, 'Apply recommended layout')
+        self.assertEqual(self._grid(r)[:2], ['g_top_clients', 'attention'])  # their order
         resp = self.client.post(reverse('core:dashboard_layout_save') + '?scope=global',
                                 json.dumps({'action': 'reset'}), content_type='application/json')
         self.assertEqual(resp.status_code, 200)
@@ -189,13 +179,15 @@ class PanelAccessTests(_Global):
 
     def test_system_status_for_superusers_only(self):
         r = self._page(self.root)
-        self.assertIn('system_status', self._grid(r))
+        # Offered to superusers (Add widget); not part of the recommended grid.
+        self.assertIn('system_status', [p.key for p in r.context['grid_hidden']])
         self.assertEqual(self.client.get(
             reverse('core:dashboard_widget', args=['system_status'])).status_code, 200)
         for user in (self.user('tech_l2'), self.user('service_manager'), self._scoped_tech()):
             r = self._page(user)
             with self.subTest(user=user.username):
                 self.assertNotIn('system_status', self._grid(r))
+                self.assertNotIn('system_status', [p.key for p in r.context['grid_hidden']])
                 self.assertEqual(self.client.get(
                     reverse('core:dashboard_widget', args=['system_status'])).status_code, 404)
 
@@ -223,7 +215,8 @@ class PanelAccessTests(_Global):
     def test_customer_user_gets_no_global_dashboard(self):
         self._login(self.customer)
         self.assertEqual(self.client.get(reverse('core:global_dashboard')).status_code, 403)
-        for key in GLOBAL_PANELS[:3] + ['g_kpi_clients']:
+        # ('map' is a customer dashboard widget too: their own locations.)
+        for key in ('attention', 'g_monitors_down', 'g_top_clients', 'g_kpi_clients'):
             self.assertEqual(self.client.get(
                 reverse('core:dashboard_widget', args=[key])).status_code, 404, key)
 
@@ -234,12 +227,14 @@ class PanelAccessTests(_Global):
         req = self._greq(self.root)
         ctx = dw.build_widget(req, dw.get('g_kpi_clients'))
         self.assertEqual(ctx['map']['locations_url'], reverse('locations:global_location_map_data'))
+        # Phase 152.6: the map is a widget of the recommended grid again;
+        # the figure (addable) keeps its map button.
         r = self._page(self.root)
-        self.assertContains(r, 'data-dash-map-open')
-        self.assertContains(r, reverse('accounts:organization_list'))  # the figure's own link stays
+        self.assertIn('map', self._grid(r))
         s.global_locations_map_enabled = False
         s.save()
         self.assertNotIn('map', dw.build_widget(self._greq(self.root), dw.get('g_kpi_clients')))
+        self.assertNotIn('map', self._grid(self._page(self.root)))
 
 
 class MonitorHealthTests(_Global):
@@ -320,9 +315,10 @@ class AssetAndBudgetTests(_Global):
         with CaptureQueriesContext(connection) as ctx:
             r = self.client.get(reverse('core:dashboard'))
         page = len(ctx.captured_queries)
-        lazy = [p.key for p in list(r.context['grid']) + list(r.context['kpis']) if p.widget.lazy]
-        self.assertEqual(sorted(lazy), sorted(['g_attention', 'g_top_clients', 'g_monitors_down',
-                                               'system_status', 'g_kpi_rmm']))
+        # Every grid widget is fetched after the page (sized to its cell),
+        # and the lazy figures.
+        lazy = [p.key for p in r.context['grid']] + [p.key for p in r.context['kpis'] if p.widget.lazy]
+        self.assertEqual(sorted(lazy), sorted(GLOBAL_PANELS))
         total = page
         for key in lazy:
             with CaptureQueriesContext(connection) as ctx:

@@ -1,0 +1,6 @@
+{% load i18n %}{# The figures row (Phase 152.5). Also rendered alone by core:dashboard_kpis for the one-minute refresh. Lazy figures are fetched one by one through core:dashboard_widget. #}{% for k in kpis %}{% if k.widget.lazy %}<div class="dash-kpi dash-tone-secondary is-loading" data-kpi="{{ k.key }}" data-dash-lazy aria-busy="true">
+    <span class="dash-kpi-link">
+        <span class="dash-kpi-icon" aria-hidden="true"><i class="fas {{ k.widget.icon }}"></i></span>
+        <span class="dash-kpi-text"><span class="dash-kpi-value">&hellip;</span><span class="dash-kpi-label">{{ k.widget.label }}</span></span>
+    </span>
+</div>{% else %}{% include k.widget.template with w=k.ctx widget=k.widget %}{% endif %}{% endfor %}

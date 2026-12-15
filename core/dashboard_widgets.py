@@ -30,7 +30,7 @@ The Classic dashboard that predated this module was retired in v3.17.885.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time, timedelta
 from typing import Callable
 
@@ -326,7 +326,7 @@ def build_kpi_tickets(request, org):
     from psa.my_work import open_q
     n = visible_tickets(request, org).filter(open_q()).count()
     return _kpi(n, 'Open tickets', 'fa-ticket', url('psa:ticket_list', query=f'client={org.pk}&queue=open'),
-                tone='danger' if n else 'primary')
+                tone='primary')
 
 
 def _kpi_count(key, request, org):
@@ -469,6 +469,11 @@ def build_monitors(request, org):
 
 
 def build_map(request, org):
+    if org is None:
+        # Global View (gate_g_map: users who reach every customer).
+        ctx = _dg.map_config(request)
+        ctx['devices_url'] = ''
+        return ctx
     from core.models import SystemSetting
     s = SystemSetting.get_settings_for_request()
     devices = is_staff(request) and rmm_configured(request) and path_ok(
@@ -682,8 +687,17 @@ def _qa_context(request):
 
 def gate_staff_tickets(request):
     """Ticket figures that only make sense for MSP technicians (assigned to
-    me, unassigned, workload). Customer users never get them."""
-    return gate_tickets(request) and is_staff(request)
+    me, unassigned, workload). Customer users never get them. Phase 152: a
+    selected customer outside the viewer's client scope (a membership a
+    scoped technician's scope excludes) gets none of them either
+    (core.dashboard_global.reach, the rule the D3 builders also apply)."""
+    if not (gate_tickets(request) and is_staff(request)):
+        return False
+    org = current_org(request)
+    if org is None:
+        return True
+    ids = _dg.reach(request)
+    return ids is None or org.pk in ids
 
 
 def gate_dispatch(request):
@@ -789,16 +803,16 @@ def build_kpi_sla_risk(request, org):
 
 def build_kpi_overdue(request, org):
     n = sla_counts(request, org)['overdue']
-    return _kpi(n, 'Overdue tickets', 'fa-circle-exclamation',
+    return _kpi(n, 'SLA breached', 'fa-clock',
                 _ticket_list(org, view='sla', sla='breached'),
-                tone='danger' if n else 'secondary')
+                tone='danger')
 
 
 def build_kpi_unassigned(request, org):
     n = _open_tickets(request, org).filter(assigned_to__isnull=True).count()
-    return _kpi(n, 'Unassigned tickets', 'fa-inbox',
+    return _kpi(n, 'Unassigned', 'fa-user',
                 _ticket_list(org, view='unassigned'),
-                tone='warning' if n else 'secondary')
+                tone='warning')
 
 
 def build_kpi_escalated(request, org):
@@ -813,6 +827,48 @@ def build_kpi_due_today(request, org):
     n = sla_counts(request, org)['due_today']
     return _kpi(n, 'Due today', 'fa-calendar-day', _ticket_list(org, due='today'),
                 tone='info' if n else 'secondary')
+
+
+def urgent_q():
+    """Critical or high priority (psa.attention.urgent_priority_q: P1 / P2 or
+    a priority named Critical / High)."""
+    from psa.attention import urgent_priority_q
+    return urgent_priority_q()
+
+
+def urgent_priority_ids():
+    """Ids of the priorities `urgent_q` matches, for the ticket list's
+    ?priority= filter (the list then shows exactly the counted tickets)."""
+    from psa.attention import urgent_priority_q
+    from psa.models import TicketPriority
+    return sorted(TicketPriority.objects.filter(urgent_priority_q(prefix='')).values_list('pk', flat=True))
+
+
+def _critical_href(org, ids):
+    from urllib.parse import urlencode
+    if not ids:
+        return ''   # no such priority: trace_kpi opens the (empty) records page
+    params = ([('client', org.pk)] if org is not None else []) + [('queue', 'open')] + \
+        [('priority', i) for i in ids]
+    return url('psa:ticket_list', query=urlencode(params))
+
+
+def build_kpi_critical(request, org):
+    """Phase 152.5: open critical / high-priority tickets (the "Critical /
+    high" reason of Needs attention without its clock condition)."""
+    n = _open_tickets(request, org).filter(urgent_q()).count()
+    return _kpi(n, 'Critical / high', 'fa-triangle-exclamation',
+                _critical_href(org, _memo(request, 'urgent_ids', urgent_priority_ids)),
+                tone='danger')
+
+
+def build_kpi_monitors_down(request, org):
+    """Phase 152.5: website monitors of the customer whose state is down
+    (green when none; the second line is every monitor)."""
+    c = _monitor_counts(request, org)
+    return _kpi(c['down'], 'Monitors down', 'fa-heart-pulse',
+                url('monitoring:website_monitor_list', query='status=down'),
+                tone='danger' if c['down'] else 'success', sub=f"of {c['total']}" if c['total'] else '')
 
 
 def _approval_queues(request):
@@ -1592,6 +1648,38 @@ class Widget:
     # Page query parameters the lazy fetch carries over (the Needs attention
     # panel's ?ascope=).
     pass_params: tuple = ()
+    # Phase 152.1 (24-column grid, core.dashboard_layout): minimum and
+    # default size in grid columns / rows (0: from `size`), list rows shown
+    # at the default height, seconds between automatic refreshes (0: none),
+    # options ((name, spec), ...; see dashboard_layout.clean_settings), and
+    # whether build() takes (request, org, size, settings).
+    min_w: int = 4
+    min_h: int = 3
+    default_w: int = 0
+    default_h: int = 0
+    default_rows: int = 3
+    refresh_seconds: int = 0
+    settings_schema: tuple = ()
+    size_aware: bool = False
+    # Static files (js / css) the widget's script module needs; only files
+    # that exist are linked (core.dashboard_views.widget_assets).
+    assets: tuple = ()
+    # Optional per-view gates for scope='both' widgets that have one rule
+    # per view (customer dashboard / Global View).
+    gate_global: Callable = None
+
+    @property
+    def schema(self):
+        return dict(self.settings_schema)
+
+    def size_for(self, w=None, h=None):
+        """The `size` a size-aware builder receives: grid columns, grid rows
+        and the list rows that fit (one more per grid row above the default)."""
+        from core import dashboard_layout as dl
+        min_w, min_h, def_w, def_h = dl.bounds(self)
+        w = dl._int(w, min_w, dl.GRID_COLUMNS, def_w)
+        h = dl._int(h, min_h, 60, def_h)
+        return {'w': w, 'h': h, 'rows': max(1, self.default_rows + (h - def_h))}
 
     def link_url(self, org, fallback=False):
         name = self.link_fallback if fallback else self.link
@@ -1612,6 +1700,8 @@ class Widget:
             # is turned off is not shown.
             if self.link and not _module_on(url(self.link)):
                 return False
+            if self.gate_global is not None and current_org(request) is None:
+                return bool(self.gate_global(request))
             return bool(self.gate(request))
         except Exception:
             # Fail closed: an error in a check never shows the widget.
@@ -1643,11 +1733,19 @@ WIDGETS = (
     Widget('kpi_sla_risk', 'SLA at risk', 'fa-hourglass-half', gate_staff_tickets,
            build_kpi_sla_risk, _KPI_TPL, zone='kpi', expandable=False,
            description='Open tickets whose next SLA deadline is within two hours.'),
-    Widget('kpi_overdue', 'Overdue tickets', 'fa-circle-exclamation', gate_staff_tickets,
+    Widget('kpi_overdue', 'SLA breached', 'fa-clock', gate_staff_tickets,
            build_kpi_overdue, _KPI_TPL, zone='kpi', expandable=False,
            description='Open tickets past their SLA deadline (paused ones excluded).'),
-    Widget('kpi_unassigned', 'Unassigned tickets', 'fa-inbox', gate_staff_tickets,
-           build_kpi_unassigned, _KPI_TPL, zone='kpi', expandable=False),
+    Widget('kpi_unassigned', 'Unassigned', 'fa-user', gate_staff_tickets,
+           build_kpi_unassigned, _KPI_TPL, zone='kpi', expandable=False,
+           description='Open tickets with no technician assigned.'),
+    # Phase 152.5: the default figures' critical / high and monitors down.
+    Widget('kpi_critical', 'Critical / high', 'fa-triangle-exclamation', gate_staff_tickets,
+           build_kpi_critical, _KPI_TPL, zone='kpi', expandable=False,
+           description='Open tickets with a critical or high priority (P1 / P2).'),
+    Widget('kpi_monitors_down', 'Monitors down', 'fa-heart-pulse', gate_monitoring,
+           build_kpi_monitors_down, _KPI_TPL, zone='kpi', expandable=False,
+           description='Website monitors of this customer that are down.'),
     Widget('kpi_approvals', 'Pending approvals', 'fa-circle-check', gate_approvals,
            build_kpi_approvals, _KPI_TPL, zone='kpi', lazy=True, expandable=False,
            description='The approval queues on My Work you can act on.'),
@@ -1711,9 +1809,14 @@ WIDGETS = (
 
     # Needs attention (Batch 2): the working queue, first on every staff
     # dashboard (core.dashboard_attention).
+    # Phase 152: one Needs attention widget for both views (Global View's
+    # 'g_attention' is an alias, core.dashboard_layout.ALIASES).
     Widget('attention', 'Needs attention', 'fa-bell', gate_staff_tickets, _build_attention,
-           _ATT_TPL, size=3, lazy=True, pass_params=('ascope',),
-           description='Tickets that need someone to act at this customer, most urgent first.'),
+           _ATT_TPL, size=3, lazy=True, pass_params=('ascope',), scope='both',
+           gate_global=_dg.gate_g_tickets, min_w=6, min_h=4, default_w=10, default_h=8,
+           default_rows=5, refresh_seconds=60,
+           settings_schema=(('scope', ('mine', 'team', 'all')),),
+           description='Tickets that need someone to act, most urgent first.'),
 
     # Main and secondary panels.
     Widget('my_queue', 'My ticket queue', 'fa-user-check', gate_staff_tickets, build_my_queue,
@@ -1786,8 +1889,13 @@ WIDGETS = (
     Widget('ticket_activity', 'Ticket trends', 'fa-chart-column', gate_tickets,
            build_ticket_activity, 'core/dashboard/_w_ticket_activity.html', size=2, lazy=True,
            link='psa:ticket_list', link_client=True),
-    Widget('map', 'Location map', 'fa-map-marked-alt', gate_org, build_map,
-           'core/dashboard/_w_map.html', size=2, lazy=True, link='locations:location_list'),
+    # Phase 152.6: client locations, a widget again in both views (Global
+    # View: only users who reach every customer, _dg.gate_g_map). Replaced by
+    # locations.dashboard_map when that module is installed (below).
+    Widget('map', 'Client locations', 'fa-map-location-dot', gate_org, build_map,
+           'core/dashboard/_w_map.html', size=2, lazy=True, link='locations:location_list',
+           scope='both', gate_global=_dg.gate_g_map, min_w=6, min_h=4, default_w=14, default_h=8,
+           refresh_seconds=0),
     Widget('recent_activity', 'Recent activity', 'fa-clock-rotate-left', gate_audit,
            build_recent_activity, 'core/dashboard/_w_recent_activity.html', lazy=True,
            link='audit:audit_log_list', description='The audit log of this customer.'),
@@ -1796,14 +1904,21 @@ WIDGETS = (
            scope='both'),
 
     # Global View: every customer the user reaches (core.dashboard_global).
-    Widget('g_attention', 'Needs attention', 'fa-bell', _dg.gate_g_tickets, _build_attention,
-           _ATT_TPL, size=3, lazy=True, pass_params=('ascope',), scope='global',
-           description='Tickets that need someone to act, across the clients you can reach.'),
     Widget('g_kpi_open', 'Open tickets (all clients)', 'fa-ticket', _dg.gate_g_tickets,
            _dg.build_g_kpi_open, _KPI_TPL, zone='kpi', expandable=False, scope='global',
            description='Open tickets across the clients you can reach.'),
-    Widget('g_kpi_unassigned', 'Unassigned tickets (all clients)', 'fa-inbox', _dg.gate_g_tickets,
+    Widget('g_kpi_unassigned', 'Unassigned (all clients)', 'fa-user', _dg.gate_g_tickets,
            _dg.build_g_kpi_unassigned, _KPI_TPL, zone='kpi', expandable=False, scope='global'),
+    Widget('g_kpi_critical', 'Critical / high (all clients)', 'fa-triangle-exclamation',
+           _dg.gate_g_tickets, _dg.build_g_kpi_critical, _KPI_TPL, zone='kpi', expandable=False,
+           scope='global', description='Open critical or high-priority tickets across your clients.'),
+    Widget('g_kpi_my_open', 'Assigned to me (all clients)', 'fa-user-check', _dg.gate_g_tickets,
+           _dg.build_g_kpi_my_open, _KPI_TPL, zone='kpi', expandable=False, scope='global'),
+    Widget('g_kpi_due_today', 'Due today (all clients)', 'fa-calendar-day', _dg.gate_g_tickets,
+           _dg.build_g_kpi_due_today, _KPI_TPL, zone='kpi', expandable=False, scope='global'),
+    Widget('g_kpi_approvals', 'Pending approvals (all clients)', 'fa-circle-check', _dg.gate_g_approvals,
+           _dg.build_g_kpi_approvals, _KPI_TPL, zone='kpi', lazy=True, expandable=False, scope='global',
+           description='The approval queues on My Work you can act on.'),
     Widget('g_kpi_sla_risk', 'SLA at risk (all clients)', 'fa-hourglass-half', _dg.gate_g_tickets,
            _dg.build_g_kpi_sla_risk, _KPI_TPL, zone='kpi', expandable=False, scope='global'),
     Widget('g_kpi_breached', 'SLA breached (all clients)', 'fa-circle-exclamation',
@@ -1839,7 +1954,32 @@ WIDGETS = (
 
 # Keys of panels that were retired. clean_layout already drops any unknown
 # key; the list documents them and lets tests prove old layouts still load.
-RETIRED_KEYS = ('g_audit', 'g_map')
+# Phase 152 brought two back under a new name: 'g_map' is the 'map' widget
+# and 'g_attention' the one 'attention' widget (core.dashboard_layout
+# .ALIASES); saved layouts naming them are upgraded, not emptied.
+RETIRED_KEYS = ('g_audit',)
+RENAMED_KEYS = ('g_attention', 'g_map')
+
+# Phase 152.1: grid sizes (24 columns; default width from `size` unless set
+# here) and automatic refresh of operational panels, in seconds.
+_GEOMETRY = {
+    'my_queue': dict(default_h=6, default_rows=5), 'unassigned_queue': dict(default_h=6, default_rows=5),
+    'ticket_activity': dict(default_h=6), 'system_status': dict(default_h=5),
+    'g_top_clients': dict(default_h=4), 'g_monitors_down': dict(default_h=4),
+    'monitors': dict(default_h=4), 'schedule': dict(default_w=12, default_h=4),
+    'tasks': dict(default_w=12, default_h=4), 'ticket_status': dict(default_h=5),
+}
+_REFRESH = {
+    'my_queue': 120, 'unassigned_queue': 120, 'sla_overview': 120, 'rmm_alerts': 120,
+    'g_rmm_alerts': 120, 'monitors': 120, 'g_monitors_down': 120, 'workload': 300,
+    'ticket_status': 300, 'ticket_recent': 120, 'g_top_clients': 300, 'schedule': 300,
+    'tasks': 300, 'system_status': 300,
+}
+# The figures row is refreshed as one (core:dashboard_kpis), every minute.
+KPI_REFRESH_SECONDS = 60
+WIDGETS = tuple(
+    replace(w, **_GEOMETRY.get(w.key, {}), refresh_seconds=_REFRESH.get(w.key, w.refresh_seconds))
+    for w in WIDGETS)
 
 BY_KEY = {w.key: w for w in WIDGETS}
 KEYS = tuple(BY_KEY)
@@ -1847,7 +1987,8 @@ CUSTOMIZABLE_KEYS = tuple(w.key for w in WIDGETS if w.hideable)
 
 
 def get(key):
-    return BY_KEY.get(key)
+    from core.dashboard_layout import canonical
+    return BY_KEY.get(canonical(key))
 
 
 # ---------------------------------------------------------------------------
@@ -1918,7 +2059,7 @@ PRESET_GLOBAL = 'global'
 # only where an RMM is connected) links to the alert list.
 _PRESETS[PRESET_GLOBAL] = ('g_kpi_open', 'g_kpi_unassigned', 'g_kpi_sla_risk', 'g_kpi_breached',
                            'g_kpi_rmm', 'g_kpi_monitors_down', 'g_kpi_clients') + (
-    'g_attention', 'g_top_clients', 'g_monitors_down', 'system_status')
+    'attention', 'g_top_clients', 'g_monitors_down', 'system_status')
 
 # Widgets that are never in a customer's built-in layout, whatever an
 # administrator saves for the customer preset: MSP-only data. Their gates
@@ -2030,6 +2171,7 @@ def preset_for_user(user, organization=None):
 def clean_layout(raw):
     """Validate a posted or stored layout. Unknown keys are dropped, lists
     de-duplicated and capped, sizes limited to 1-3. Returns (layout, errors)."""
+    from core.dashboard_layout import canonical
     errors = []
     if not isinstance(raw, dict):
         return {'order': [], 'hidden': [], 'sizes': {}}, ['Layout must be an object.']
@@ -2042,6 +2184,7 @@ def clean_layout(raw):
             return []
         out, seen = [], set()
         for k in value[:MAX_LAYOUT_KEYS * 2]:
+            k = canonical(k)   # Phase 152: renamed keys ('g_attention', 'g_map')
             if isinstance(k, str) and k in BY_KEY and k not in seen:
                 seen.add(k)
                 out.append(k)
@@ -2055,6 +2198,7 @@ def clean_layout(raw):
         errors.append('"sizes" must be an object.')
         raw_sizes = {}
     for k, v in list(raw_sizes.items())[:MAX_LAYOUT_KEYS * 2]:
+        k = canonical(k)
         w = BY_KEY.get(k) if isinstance(k, str) else None
         if w is None or w.zone != 'grid':
             continue
@@ -2191,59 +2335,57 @@ def is_global_view(request):
     return _dg.gate_global(request)
 
 
+# Only the version 1 upgrade still knows the "lead" panel: a v1 layout saved
+# before Needs attention existed got it first (core.dashboard_layout
+# .upgrade_v1 keeps that). Version 2 layouts place nothing automatically.
+V1_LEAD_KEYS = ('attention',)
+
+
+def current_view(request):
+    return 'global' if is_global_view(request) else 'org'
+
+
 def effective_layout(request):
-    """(layout, source, preset): the user's own layout, else the role default
-    an administrator saved for their preset, else the built-in preset.
-    In Global View: the user's own global layout, else the global preset."""
-    user = request.user
-    if is_global_view(request):
-        profile = getattr(user, 'profile', None)
-        own = getattr(profile, 'dashboard_global_layout', None) if profile is not None else None
-        base = preset_layout(PRESET_GLOBAL)
-        layout, source = (clean_layout(own)[0], 'personal') if own else (base, 'preset')
-        layout['order'] = _merge_new_widgets(layout, base)
-        return layout, source, PRESET_GLOBAL
-    preset = user_preset(request)
-    profile = getattr(user, 'profile', None)
-    own = getattr(profile, 'dashboard_layout', None) if profile is not None else None
-    base = preset_layout(preset)
-    if own:
-        layout, source = clean_layout(own)[0], 'personal'
-    else:
-        layout = role_default(preset, role_config(request)['row'])
-        source = 'role' if layout else 'preset'
-        layout = layout or base
-        if source == 'role' and preset == PRESET_CUSTOMER:
-            # A customer default never lists MSP-only panels, whatever was saved.
-            layout['hidden'] = list(dict.fromkeys(
-                list(layout['hidden']) + [k for k in layout['order'] if k in MSP_ONLY]))
-    layout['order'] = _merge_new_widgets(layout, base)
-    return layout, source, preset
-
-
-# Panels that go first, not last, into a layout saved before they existed
-# (Batch 2): the working queue must be the first thing a user sees on the
-# first visit after the upgrade. Once the user saves a layout that lists it,
-# their position wins.
-LEAD_KEYS = ('attention', 'g_attention')
-
-
-def _merge_new_widgets(layout, base):
-    """Widgets added after `layout` was saved go to the end, visible as the
-    preset would have them; a lead panel the preset shows goes first instead.
-    Everything the layout already lists keeps its order, size and visibility."""
-    order = list(layout['order'])
-    lead = []
-    for k in base['order']:
-        if k in order:
-            continue
-        if k in LEAD_KEYS and k not in base['hidden']:
-            lead.append(k)
-            continue
-        order.append(k)
-        if k in base['hidden'] and k not in layout['hidden']:
-            layout['hidden'].append(k)
-    return lead + order
+    """(layout, source, preset) for the current view: the user's own layout
+    (schema v2, or a v1 layout upgraded in memory: 'personal'), else the
+    role default an administrator saved ('role', customer dashboards only),
+    else the recommended layout ('preset'). `layout` is a v2 view document
+    (core.dashboard_layout)."""
+    from core import dashboard_layout as dl
+    view = current_view(request)
+    preset = PRESET_GLOBAL if view == 'global' else user_preset(request)
+    profile = getattr(request.user, 'profile', None)
+    stored = getattr(profile, 'dashboard_layout_v2', None) if profile is not None else None
+    vdoc = dl.view_doc(stored, view)
+    own_settings, doc, source = {}, None, 'preset'
+    if vdoc is not None:
+        clean = dl.clean_view(vdoc, view)[0]
+        own_settings = clean.get('widget_settings', {})
+        if 'widgets' in clean:
+            doc, source = clean, 'personal'
+    if doc is None and profile is not None:
+        v1 = getattr(profile, 'dashboard_global_layout' if view == 'global' else 'dashboard_layout', None)
+        if v1:
+            doc, source = dl.upgrade_v1(v1, view, preset), 'personal'
+    if doc is None and view == 'org':
+        row = role_config(request)['row']
+        doc = dl.role_doc(getattr(row, 'layout', None), view, preset) if row is not None else None
+        if doc is not None:
+            source = 'role'
+            if preset == PRESET_CUSTOMER:
+                # A customer default never shows MSP-only panels, whatever was saved.
+                for w in doc['widgets']:
+                    if w['key'] in MSP_ONLY:
+                        w['visible'] = False
+                doc['kpis'] = [k for k in doc.get('kpis', []) if k not in MSP_ONLY]
+    if doc is None:
+        doc = dl.recommended(preset, view)
+    if 'kpis' not in doc:
+        doc['kpis'] = list(dl.recommended(preset, view)['kpis'])
+        doc.setdefault('hidden_kpis', [])
+    if own_settings:
+        doc['widget_settings'] = own_settings
+    return doc, source, preset
 
 
 @dataclass
@@ -2253,41 +2395,122 @@ class Placed:
     hidden: bool
     ctx: dict = field(default_factory=dict)
     link: str = ''
+    x: int = 0
+    y: int = 0
+    w: int = 0
+    h: int = 0
+    settings: dict = field(default_factory=dict)
 
     @property
     def key(self):
         return self.widget.key
 
+    @property
+    def grid_size(self):
+        return self.widget.size_for(self.w, self.h)
 
-def visible_widgets(request, layout=None):
-    """Gate-passing widgets in layout order. Hidden ones are listed (for the
-    customize panel) but never built."""
+    @property
+    def options(self):
+        """Choice options a user sets from the widget menu:
+        [{'name', 'label', 'choices': [(value, label)], 'value'}]."""
+        out = []
+        for name, spec in self.widget.settings_schema:
+            if isinstance(spec, (tuple, list)):
+                out.append({'name': name, 'label': name.replace('_', ' ').capitalize(),
+                            'choices': [(v, str(v).replace('_', ' ').capitalize()) for v in spec],
+                            'value': self.settings.get(name, '')})
+        return out
+
+    @property
+    def settings_json(self):
+        import json
+        return json.dumps(self.settings, sort_keys=True)
+
+
+def arrange(request, layout=None, source=None):
+    """The widgets of the current view this user may see, by zone:
+    {'banner', 'kpi', 'toolbar', 'grid'} (shown, in order; grid widgets with
+    their position) and {'kpi_hidden', 'toolbar_hidden', 'grid_hidden'}
+    (available but not shown: the Add widget list). Gates run here; a
+    layout never grants anything."""
+    from core import dashboard_layout as dl
     if layout is None:
-        layout = effective_layout(request)[0]
-    hidden = set(layout.get('hidden', []))
-    sizes = layout.get('sizes', {})
-    for key, alt in (layout.get('fallbacks') or {}).items():
-        w = BY_KEY.get(key)
-        if key not in hidden and (w is None or not widget_available(request, w)):
-            hidden.discard(alt)
-    out = []
-    for key in layout['order']:
-        w = BY_KEY.get(key)
-        if w is None or not widget_available(request, w):
+        layout, source, _p = effective_layout(request)
+    view = current_view(request)
+    if isinstance(layout, dict) and not dl.is_v2(layout) and 'order' in layout:
+        # A version 1 layout (a preset or a stored role default), as the
+        # upgrade reads it.
+        layout = dl.upgrade_v1(layout, view, PRESET_GLOBAL if view == 'global' else user_preset(request))
+    cache = {}
+
+    def ok(key):
+        if key not in cache:
+            w = BY_KEY.get(key)
+            cache[key] = bool(w is not None and dl.in_view(w, view) and widget_available(request, w))
+        return cache[key]
+
+    out = {z: [] for z in ('banner', 'kpi', 'toolbar', 'grid', 'kpi_hidden', 'toolbar_hidden', 'grid_hidden')}
+    for w in WIDGETS:
+        if w.zone == 'banner' and ok(w.key):
+            out['banner'].append(Placed(widget=w, size=w.size, hidden=False))
+    for k in layout.get('kpis', []):
+        if ok(k):
+            out['kpi'].append(Placed(widget=BY_KEY[k], size=1, hidden=False))
+    for k in layout.get('toolbar', []):
+        if ok(k):
+            out['toolbar'].append(Placed(widget=BY_KEY[k], size=1, hidden=False))
+    entries = layout.get('widgets', [])
+    if source != 'personal' or layout.get('fallbacks'):
+        entries = dl.fill(entries, ok, layout.get('fallbacks') or {})
+    extra = layout.get('widget_settings') or {}
+    placed = set()
+    # Shown entries first: a fallback that takes a cell wins over its own
+    # hidden entry.
+    for e in sorted(entries, key=lambda e: (not e.get('visible', True), e['y'], e['x'])):
+        if e.get('missing') or e['key'] in placed or not ok(e['key']):
             continue
-        out.append(Placed(widget=w, size=sizes.get(key, w.size),
-                          hidden=w.hideable and key in hidden))
+        w = BY_KEY[e['key']]
+        placed.add(e['key'])
+        settings = dl.clean_settings(w, {**extra.get(e['key'], {}), **(e.get('settings') or {})})
+        p = Placed(widget=w, size=w.size, hidden=not e.get('visible', True), x=e['x'], y=e['y'],
+                   w=e['w'], h=e['h'], settings=settings)
+        out['grid_hidden' if p.hidden else 'grid'].append(p)
+    shown_k = {p.key for p in out['kpi']}
+    shown_t = {p.key for p in out['toolbar']}
+    for w in WIDGETS:
+        if not w.hideable or not ok(w.key):
+            continue
+        if w.zone == 'kpi' and w.key not in shown_k:
+            out['kpi_hidden'].append(Placed(widget=w, size=1, hidden=True))
+        elif w.zone == 'toolbar' and w.key not in shown_t:
+            out['toolbar_hidden'].append(Placed(widget=w, size=1, hidden=True))
+        elif w.zone == 'grid' and w.key not in placed:
+            _mw, _mh, def_w, def_h = dl.bounds(w)
+            out['grid_hidden'].append(Placed(widget=w, size=w.size, hidden=True, w=def_w, h=def_h,
+                                             settings=dl.clean_settings(w, extra.get(w.key, {}))))
     return out
 
 
-def build_widget(request, widget):
-    """The widget's context for the selected customer, or None."""
+def visible_widgets(request, layout=None):
+    """Every widget of the current view this user may see, shown ones first
+    (kpi, toolbar, grid in reading order), then the hidden ones."""
+    z = arrange(request, layout)
+    return z['kpi'] + z['toolbar'] + z['grid'] + z['kpi_hidden'] + z['toolbar_hidden'] + z['grid_hidden']
+
+
+def build_widget(request, widget, size=None, settings=None):
+    """The widget's context for the selected customer (Global View: None),
+    or None. Size-aware widgets (Phase 152) also get their grid size
+    ({'w', 'h', 'rows'}) and their validated settings."""
     org = current_org(request)
     if org is None and widget.scope == 'client':
         return None
     if org is not None and widget.scope == 'global':
         return None
-    ctx = widget.build(request, org)
+    if widget.size_aware:
+        ctx = widget.build(request, org, size or widget.size_for(), settings or {})
+    else:
+        ctx = widget.build(request, org)
     if ctx is not None and widget.zone == 'kpi':
         trace_kpi(widget.key, ctx, request, org)
     return ctx
@@ -2307,6 +2530,156 @@ def trace_kpi(key, ctx, request, org):
     ctx['csv_url'] = f'{rec}?format=csv' if rec and kpi_registry.can_export(request, org) else ''
     ctx['as_of'] = timezone.localtime().strftime('%H:%M')
     ctx['list_url'] = ctx.get('href') or ''
-    if not defn.exact_list and rec:
+    if (not defn.exact_list or not ctx.get('href')) and rec:
         ctx['href'] = rec
     return ctx
+
+
+# ---------------------------------------------------------------------------
+# Phase 152: widgets built by other packages (widget contract)
+# ---------------------------------------------------------------------------
+#
+#   core.dashboard_ops        gate_attention / build_attention, gate_health /
+#                             build_health, gate_schedule / build_schedule,
+#                             LIBRARY (list of dicts: key, label, gate, build,
+#                             template, min_w, min_h, default_w, default_h;
+#                             optional icon, link, description,
+#                             refresh_seconds, settings_schema, assets,
+#                             scope)
+#   locations.dashboard_map   gate_map / build_map
+#   integrations.status_strip gate_strip / build_strip (the header strip;
+#                             not a grid widget: header_strip() below)
+#
+# Builders take (request, org, size, settings). A module that is not
+# installed is simply not there: its widgets are not offered (the built-in
+# 'attention', 'schedule' and 'map' widgets above stay), never replaced by
+# placeholder content. A module that is installed is imported normally, so
+# an error in it is not hidden. Optional module attribute SETTINGS_SCHEMAS
+# ({key: {option: spec}}) overrides a widget's options.
+
+CONTRACT_MODULES = ('core.dashboard_ops', 'locations.dashboard_map', 'integrations.status_strip')
+
+
+def _load(name):
+    import importlib
+    import importlib.util
+    try:
+        if importlib.util.find_spec(name) is None:
+            return None
+    except (ImportError, ValueError):
+        return None
+    return importlib.import_module(name)
+
+
+def _schema(mod, key, default=()):
+    custom = getattr(mod, 'SETTINGS_SCHEMAS', None) or {}
+    spec = custom.get(key)
+    if isinstance(spec, dict):
+        return tuple((k, tuple(v) if isinstance(v, (list, tuple)) else v) for k, v in spec.items())
+    return default
+
+
+def contract_widgets(ops=None, lmap=None):
+    """Widget entries for the contract modules given (None: not installed)."""
+    out = []
+    if ops is not None:
+        base = BY_KEY
+        for key, label, icon, tpl, extra in (
+                ('attention', 'Needs attention', 'fa-bell', 'core/dashboard/_w_attention.html',
+                 dict(min_w=6, min_h=4, default_w=10, default_h=8, default_rows=5, refresh_seconds=60,
+                      link='psa:ticket_list', settings_schema=(('scope', ('mine', 'team', 'all')),),
+                      assets=('js/dashboard_attention.js', 'css/dashboard_widgets.css'),
+                      description='Tickets that need someone to act, most urgent first.')),
+                ('health', 'Client health', 'fa-heart-pulse', 'core/dashboard/_w_health.html',
+                 dict(min_w=6, min_h=3, default_w=12, default_h=4, default_rows=3, refresh_seconds=300,
+                      link='health_score:list', assets=('css/dashboard_widgets.css',),
+                      description='Customers with the lowest health score first.')),
+                ('schedule', "Today's schedule", 'fa-calendar-day', 'core/dashboard/_w_today.html',
+                 dict(min_w=6, min_h=3, default_w=12, default_h=4, default_rows=3, refresh_seconds=300,
+                      link='scheduling:scheduling_dashboard', assets=('css/dashboard_widgets.css',),
+                      description="Today's appointments, visits, maintenance and tasks.")),
+        ):
+            gate, build = getattr(ops, f'gate_{key}', None), getattr(ops, f'build_{key}', None)
+            if not (callable(gate) and callable(build)):
+                continue
+            extra = dict(extra)
+            extra['settings_schema'] = _schema(ops, key, extra.get('settings_schema', ()))
+            if extra.get('link') and not url(extra['link']):
+                extra['link'] = ''
+            old = base.get(key)
+            out.append(Widget(key, label, icon, gate, build, tpl, size=old.size if old else 1, lazy=True,
+                              scope='both', size_aware=True,
+                              pass_params=old.pass_params if old else (), **extra))
+        for d in getattr(ops, 'LIBRARY', None) or ():
+            try:
+                key = d['key']
+                if not (isinstance(key, str) and callable(d['gate']) and callable(d['build'])):
+                    continue
+                out.append(Widget(
+                    key, d['label'], d.get('icon', 'fa-table-cells-large'), d['gate'], d['build'],
+                    d['template'], lazy=True, scope=d.get('scope', 'both'), size_aware=True,
+                    min_w=int(d.get('min_w', 4)), min_h=int(d.get('min_h', 3)),
+                    default_w=int(d.get('default_w', 8)), default_h=int(d.get('default_h', 5)),
+                    default_rows=int(d.get('default_rows', 3)),
+                    refresh_seconds=int(d.get('refresh_seconds', 120)),
+                    settings_schema=_schema(ops, key, tuple((d.get('settings_schema') or {}).items())),
+                    assets=tuple(d.get('assets', ()) or ()), link=d.get('link', '') if url(d.get('link', '')) else '',
+                    description=d.get('description', '')))
+            except (KeyError, TypeError, ValueError):
+                continue
+    if lmap is not None and callable(getattr(lmap, 'gate_map', None)) and callable(getattr(lmap, 'build_map', None)):
+        out.append(Widget(
+            'map', 'Client locations', 'fa-map-location-dot', lmap.gate_map, lmap.build_map,
+            'core/dashboard/_w_map.html', size=2, lazy=True, scope='both', size_aware=True,
+            min_w=6, min_h=4, default_w=14, default_h=8, refresh_seconds=120,
+            link='locations:location_list',
+            settings_schema=_schema(lmap, 'map', (
+                ('lat', 'lat'), ('lng', 'lng'), ('zoom', 'zoom'),
+                ('filter', ('all', 'critical', 'warning', 'healthy', 'unknown', 'tickets', 'visits')))),
+            assets=('js/dashboard_map.js', 'css/dashboard_map.css'),
+            description='Customer sites on a map, coloured by their current status.'))
+    return out
+
+
+def _register(widgets):
+    """Add or replace registry entries (module import time, and tests)."""
+    global WIDGETS, BY_KEY, KEYS, CUSTOMIZABLE_KEYS, UNDISABLEABLE, MSP_ONLY
+    by = dict(BY_KEY)
+    order = [w.key for w in WIDGETS]
+    for w in widgets:
+        if w.key not in by:
+            order.append(w.key)
+        by[w.key] = w
+    WIDGETS = tuple(by[k] for k in order)
+    BY_KEY = {w.key: w for w in WIDGETS}
+    KEYS = tuple(BY_KEY)
+    CUSTOMIZABLE_KEYS = tuple(w.key for w in WIDGETS if w.hideable)
+    UNDISABLEABLE = frozenset(w.key for w in WIDGETS if not w.hideable)
+    MSP_ONLY = MSP_ONLY | frozenset(w.key for w in widgets if w.key in ('attention', 'health'))
+
+
+_STRIP = _load('integrations.status_strip')
+_register(contract_widgets(_load('core.dashboard_ops'), _load('locations.dashboard_map')))
+
+
+def header_strip(request):
+    """The integration status strip's context (D4, integrations.status_strip)
+    or None: not installed, gate refused, or nothing to show."""
+    if _STRIP is None:
+        return None
+    gate, build = getattr(_STRIP, 'gate_strip', None), getattr(_STRIP, 'build_strip', None)
+    if not (callable(gate) and callable(build)):
+        return None
+    try:
+        if not gate(request):
+            return None
+        ctx = build(request)
+        # build_strip returns the template context {'strip': {...}};
+        # _header.html passes the inner dict on as `strip`.
+        if isinstance(ctx, dict) and isinstance(ctx.get('strip'), dict):
+            ctx = ctx['strip']
+        return ctx if ctx and ctx.get('enabled', True) else None
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('integration status strip failed')
+        return None

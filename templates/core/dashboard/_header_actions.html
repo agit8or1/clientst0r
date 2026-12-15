@@ -1,0 +1,20 @@
+{% load i18n %}{# Dashboard header actions (Phase 152.4): refresh, customise, New Ticket (+ the other create actions the role allows). Also placed in the top header's {% block header_actions %} when base.html offers it (Phase 152.12); then the copy in the dashboard header is hidden by CSS. #}
+<div class="dash-actions" data-dash-actions>
+    <button type="button" class="btn btn-sm btn-outline-secondary dash-act" data-dash-refresh-all title="{% trans 'Refresh every widget' %}" aria-label="{% trans 'Refresh' %}">
+        <i class="fas fa-rotate" aria-hidden="true"></i> <span class="dash-act-text">{% trans "Refresh" %}</span>
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-secondary dash-act" data-dash-edit aria-pressed="false" title="{% trans 'Customise the dashboard: move, resize, add and remove widgets' %}">
+        <i class="fas fa-sliders" aria-hidden="true"></i> <span class="dash-act-text">{% trans "Customise" %}</span>
+    </button>
+    {% if not in_topbar and primary_action or more_actions %}
+    <div class="btn-group btn-group-sm">
+        {% if primary_action and not in_topbar %}<a href="{{ primary_action.url }}" class="btn btn-primary dash-act" data-dash-action="{{ primary_action.key }}"><i class="fas fa-plus" aria-hidden="true"></i> <span class="dash-act-text">{{ primary_action.label }}</span></a>{% endif %}
+        {% if more_actions %}
+        <button type="button" class="btn {% if primary_action and not in_topbar %}btn-primary dropdown-toggle-split{% else %}btn-outline-secondary{% endif %} dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'More actions' %}" title="{% trans 'More actions' %}">{% if not primary_action or in_topbar %}{% trans "Actions" %}{% endif %}</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            {% for a in more_actions %}<li><a class="dropdown-item" href="{{ a.url }}" data-dash-action="{{ a.key }}"><i class="fas {{ a.icon }} fa-fw" aria-hidden="true"></i> {{ a.label }}</a></li>{% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>

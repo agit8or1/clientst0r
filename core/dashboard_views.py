@@ -121,12 +121,12 @@ def _profile(user):
     return profile
 
 
-def _build(request, widget, errors):
+def _build(request, widget, errors, size=None, widget_settings=None):
     """A widget's context, or None. A failing builder doesn't take the page
     down: the widget shows an error state and the failure is logged."""
     from core import dashboard_widgets as dw
     try:
-        return dw.build_widget(request, widget)
+        return dw.build_widget(request, widget, size=size, settings=widget_settings)
     except Exception:
         if settings.DEBUG:
             raise
@@ -184,85 +184,120 @@ def _quick_action_options(request):
     return out
 
 
+def widget_assets(widgets):
+    """Static files the widgets' script modules need, only those that exist
+    (a package not installed adds nothing), each once, js and css apart."""
+    from django.contrib.staticfiles import finders
+    js, css = [], []
+    for w in widgets:
+        for path in w.assets:
+            if path in js or path in css or not _static_exists(path, finders):
+                continue
+            (css if path.endswith('.css') else js).append(path)
+    return js, css
+
+
+_STATIC_SEEN = {}
+
+
+def _static_exists(path, finders):
+    if path not in _STATIC_SEEN:
+        _STATIC_SEEN[path] = bool(finders.find(path))
+    return _STATIC_SEEN[path]
+
+
+def _kpi_contexts(request, placed, errors):
+    """Build the figures (non-lazy ones) in place; returns {key: ctx}."""
+    out = {}
+    keep = []
+    for p in placed:
+        if p.widget.lazy:
+            p.ctx = None
+            keep.append(p)
+            continue
+        ctx = _build(request, p.widget, errors)
+        if ctx is None:
+            continue
+        p.ctx = ctx
+        out[p.key] = ctx
+        keep.append(p)
+    placed[:] = keep
+    return out
+
+
 def modern_dashboard(request, org):
+    """Phase 152: header with the daily summary, the figures row and the
+    24-column widget grid (GridStack). Grid widgets are fetched after the
+    page loads, each through dashboard_widget (gate re-checked, sized to its
+    cell); the figures are built here so the summary can read them."""
+    from core import dashboard_layout as dl
+    from core import dashboard_summary
     from core import dashboard_widgets as dw
 
     layout, source, preset = dw.effective_layout(request)
-    placed = dw.visible_widgets(request, layout)
+    zones = dw.arrange(request, layout, source)
     errors = []
-    zones = {'banner': [], 'kpi': [], 'toolbar': [], 'grid': []}
     probe = _link_probe(request)
-    for p in placed:
-        p.link = _checked_link(probe, p.widget, org)
-        if p.hidden:
-            continue
-        if p.widget.lazy:
-            # Fetched after the page loads (a KPI shows a placeholder tile).
-            p.ctx = None
-        else:
-            ctx = _build(request, p.widget, errors)
-            if ctx is None:
-                continue
+    kpi_ctx = _kpi_contexts(request, zones['kpi'], errors)
+    banners = []
+    for p in zones['banner']:
+        ctx = _build(request, p.widget, errors)
+        if ctx is not None:
             p.ctx = ctx
-        zones[p.widget.zone].append(p)
+            banners.append(p)
+    toolbar = []
+    for p in zones['toolbar']:
+        ctx = _build(request, p.widget, errors)
+        if ctx is not None:
+            p.ctx = ctx
+            toolbar.append(p)
+    for p in zones['grid'] + zones['grid_hidden']:
+        p.link = _checked_link(probe, p.widget, org)
 
-    # The profile the middleware already loaded (request.user.profile); a
-    # user without one gets it created, as before.
     profile = getattr(request.user, 'profile', None) or _profile(request.user)
-    customize = {
-        'kpi': [p for p in placed if p.widget.zone == 'kpi'],
-        'grid': [p for p in placed if p.widget.zone == 'grid'],
-        'toolbar': [p for p in placed if p.widget.zone == 'toolbar'],
-    }
     global_view = org is None
-    # Role default layouts are per-customer presets; Global View has none.
     manage_defaults = can_manage_role_defaults(request.user) and not global_view
-    lead, bottom, bottom_cols = split_grid(zones['grid'])
+    grid_widgets = [p.widget for p in zones['grid'] + zones['grid_hidden']]
+    js_assets, css_assets = widget_assets(grid_widgets)
+    actions = dw.header_actions(request)
+    client_doc = {k: v for k, v in layout.items() if k not in ('fallbacks',)}
+    client_doc['widgets'] = [{'key': p.key, 'x': p.x, 'y': p.y, 'w': p.w, 'h': p.h, 'visible': True,
+                              'settings': p.settings} for p in zones['grid']]
     return render(request, 'core/dashboard_modern.html', {
         'global_view': global_view,
         'current_organization': org,
-        'header_actions': dw.header_actions(request),
-        'banners': zones['banner'],
+        'header_actions': actions,
+        'primary_action': next((a for a in actions if a['primary']), None),
+        'more_actions': [a for a in actions if not a['primary']],
+        'banners': banners,
         'kpis': zones['kpi'],
-        'toolbar': zones['toolbar'],
+        'kpi_hidden': zones['kpi_hidden'],
+        'kpi_refresh': dw.KPI_REFRESH_SECONDS,
+        'toolbar': toolbar,
+        'toolbar_hidden': zones['toolbar_hidden'],
         'grid': zones['grid'],
-        'lead': lead,
-        'bottom': bottom,
-        'bottom_cols': bottom_cols,
+        'grid_hidden': zones['grid_hidden'],
+        # Everything the Customise drawer lists, per zone (shown and hidden).
+        'customize': {'kpi': zones['kpi'] + zones['kpi_hidden'], 'grid': zones['grid'] + zones['grid_hidden'],
+                      'toolbar': toolbar + zones['toolbar_hidden']},
+        'grid_columns': dl.GRID_COLUMNS,
+        'grid_rows': dl.rows_used(client_doc['widgets']),
+        'summary': dashboard_summary.summary(request, org, kpi_ctx),
+        'strip': dw.header_strip(request),
+        'widget_js': js_assets,
+        'widget_css': css_assets,
         'widget_errors': errors,
-        'customize': customize,
         'quick_action_options': _quick_action_options(request),
         'layout_source': source,
+        'layout_upgraded': source == 'personal' and bool(layout.get('upgraded_from')),
         'layout_preset': preset,
         'layout_preset_label': 'Global View' if global_view else dw.PRESET_LABELS.get(preset, preset),
         'preset_choices': list(dw.PRESET_LABELS.items()),
         'can_manage_role_defaults': manage_defaults,
         'ui_density': profile.ui_density or 'compact',
-        'layout_json': _json.dumps(layout),
+        'layout_doc': client_doc,
+        'dash_view': 'global' if global_view else 'org',
     })
-
-
-def split_grid(grid):
-    """Dashboard redesign (owner request 2026-12-13): the lead panel (Needs
-    attention) when it is the first panel, and the panels below it.
-
-    Returns (lead, bottom, bottom_cols). With a lead panel and at most three
-    panels below it, those form one bottom row whose columns split 40/30/30
-    for three single-size panels (a wider panel gets proportionally more);
-    `bottom_cols` is that grid-template-columns value. More panels wrap in
-    rows of three (bottom_cols ''). Without a lead panel everything stays in
-    the plain three-column grid (lead and bottom empty)."""
-    from core import dashboard_widgets as dw
-    if not grid or grid[0].key not in dw.LEAD_KEYS:
-        return [], [], ''
-    lead, bottom = [grid[0]], list(grid[1:])
-    cols = ''
-    if 0 < len(bottom) <= 3:
-        widths = [3 * max(1, min(int(p.size or 1), 3)) for p in bottom]
-        if len(bottom) == 3:
-            widths[0] += 1
-        cols = ' '.join(f'minmax(0, {w}fr)' for w in widths)
-    return lead, bottom, cols
 
 
 def _link_probe(request):
@@ -328,11 +363,40 @@ def kpi_records(request, key):
     })
 
 
+def _query_settings(request, widget):
+    """?settings=<json> (validated against the widget's options), else None."""
+    raw = request.GET.get('settings')
+    if not raw or len(raw) > 2000:
+        return None
+    try:
+        data = _json.loads(raw)
+    except ValueError:
+        return None
+    from core.dashboard_layout import clean_settings
+    return clean_settings(widget, data)
+
+
+def _stored_settings(request, widget):
+    """The widget's options from the viewer's own layout for this view."""
+    from core import dashboard_layout as dl
+    from core import dashboard_widgets as dw
+    profile = getattr(request.user, 'profile', None)
+    vdoc = dl.view_doc(getattr(profile, 'dashboard_layout_v2', None), dw.current_view(request)) or {}
+    out = dict((vdoc.get('widget_settings') or {}).get(widget.key) or {})
+    for w in vdoc.get('widgets') or []:
+        if isinstance(w, dict) and dl.canonical(w.get('key')) == widget.key and isinstance(w.get('settings'), dict):
+            out.update(w['settings'])
+    return dl.clean_settings(widget, out)
+
+
 @login_required
 def dashboard_widget(request, key):
     """One widget's body, for lazy loading, refresh and the expanded view.
     The widget's gate runs again here; a widget the user may not see is a
-    404, the same answer as a key that doesn't exist."""
+    404, the same answer as a key that doesn't exist. Phase 152: ?w= and
+    ?h= (grid columns and rows) size a size-aware widget; ?settings= (JSON)
+    previews options, validated against the widget's schema; without it the
+    viewer's saved options apply."""
     from core import dashboard_widgets as dw
     widget = dw.get(key)
     if (widget is None or widget.zone not in ('grid', 'kpi')
@@ -342,7 +406,11 @@ def dashboard_widget(request, key):
     if (org is None and widget.scope == 'client') or (org is not None and widget.scope == 'global'):
         raise Http404('Not available here')
     errors = []
-    ctx = _build(request, widget, errors)
+    size = widget.size_for(request.GET.get('w'), request.GET.get('h'))
+    settings_ = _query_settings(request, widget)
+    if settings_ is None:
+        settings_ = _stored_settings(request, widget) if widget.zone == 'grid' else {}
+    ctx = _build(request, widget, errors, size=size, widget_settings=settings_)
     if ctx is None:
         raise Http404('Nothing to show')
     if errors:
@@ -351,9 +419,32 @@ def dashboard_widget(request, key):
     # The widget partials read only their own context (no csrf, no context
     # processor values), so they render without the context processors: each
     # of those costs queries on every lazy fetch and refresh.
-    html = render_to_string(widget.template, {'w': ctx, 'widget': widget, 'request': request})
+    html = render_to_string(widget.template, {'w': ctx, 'widget': widget, 'request': request,
+                                              'size': size, 'settings': settings_})
     from django.http import HttpResponse
     resp = HttpResponse(html)
+    resp['Cache-Control'] = 'no-store'
+    return resp
+
+
+@login_required
+def dashboard_kpis(request):
+    """Phase 152.5 / 152.11: the figures row and the daily summary of the
+    current view, for the one-minute refresh. Every figure's gate runs
+    again (core.dashboard_widgets.arrange)."""
+    from core import dashboard_summary
+    from core import dashboard_widgets as dw
+    org = get_request_organization(request)
+    if org is None and not dw.is_global_view(request):
+        raise Http404('No dashboard here')
+    layout, source, _preset = dw.effective_layout(request)
+    zones = dw.arrange(request, layout, source)
+    errors = []
+    kpi_ctx = _kpi_contexts(request, zones['kpi'], errors)
+    html = render_to_string('core/dashboard/_kpis.html', {'kpis': zones['kpi'], 'request': request})
+    summary = dashboard_summary.summary(request, org, kpi_ctx)
+    resp = JsonResponse({'ok': True, 'kpis_html': html, 'summary': summary['text'],
+                         'urgent': summary['urgent'], 'errors': errors})
     resp['Cache-Control'] = 'no-store'
     return resp
 
@@ -366,13 +457,39 @@ def _json_body(request):
     return data if isinstance(data, dict) else None
 
 
+def _posted_view_doc(request, raw, view):
+    """A posted layout as a v2 view document: v2 as is, a v1 layout
+    ({"order", "hidden", "sizes"}, older clients) upgraded. (doc, errors)."""
+    from core import dashboard_layout as dl
+    from core import dashboard_widgets as dw
+    if not isinstance(raw, dict):
+        return None, ['Layout must be an object.']
+    if raw.get('version') == dl.LAYOUT_VERSION:
+        doc, errors = dl.clean_view(raw, view)
+        if not errors and 'widgets' not in doc:
+            errors = ['"widgets" is required.']
+        doc.pop('upgraded_from', None)
+        return doc, errors
+    legacy, errors = dw.clean_layout(raw)
+    if errors:
+        return None, errors
+    preset = dw.PRESET_GLOBAL if view == 'global' else dw.user_preset(request)
+    doc = dl.upgrade_v1(legacy, view, preset)
+    doc.pop('upgraded_from', None)
+    return doc, []
+
+
 @login_required
 @require_POST
 def dashboard_layout_save(request):
-    """Save the signed-in user's own dashboard layout, density and quick
-    action order. There is no user id in the request: it only ever writes
-    request.user's profile."""
-    from core import dashboard_widgets as dw
+    """Save the signed-in user's own dashboard layout (schema v2: positions,
+    sizes, visibility, options, figure order), density and quick action
+    order. There is no user id in the request: it only ever writes
+    request.user's profile. ?scope=global saves the Global View layout (MSP
+    staff only), kept apart from the customer dashboard's. "action": "reset"
+    forgets the layout of that view (v2 and v1), so the role default or the
+    recommended layout applies again."""
+    from core import dashboard_layout as dl
     from core.quick_actions import clean_keys
     data = _json_body(request)
     if data is None:
@@ -380,24 +497,27 @@ def dashboard_layout_save(request):
                             status=400)
     profile = _profile(request.user)
     fields = []
-    errors = []
-    # ?scope=global saves the Global View layout (MSP staff only), kept
-    # apart from the per-customer one.
-    attr = 'dashboard_layout'
+    view, v1_attr = 'org', 'dashboard_layout'
     if request.GET.get('scope') == 'global':
         if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
             return JsonResponse({'ok': False, 'errors': ['Global View is for MSP staff.']},
                                 status=403)
-        attr = 'dashboard_global_layout'
+        view, v1_attr = 'global', 'dashboard_global_layout'
+    stored = profile.dashboard_layout_v2
     if data.get('action') == 'reset':
-        setattr(profile, attr, {})
-        fields.append(attr)
+        profile.dashboard_layout_v2 = dl.with_view(stored, view, None)
+        setattr(profile, v1_attr, {})
+        fields += ['dashboard_layout_v2', v1_attr]
     elif 'layout' in data:
-        layout, errors = dw.clean_layout(data.get('layout'))
+        doc, errors = _posted_view_doc(request, data.get('layout'), view)
         if errors:
             return JsonResponse({'ok': False, 'errors': errors}, status=400)
-        setattr(profile, attr, layout)
-        fields.append(attr)
+        old = dl.view_doc(stored, view) or {}
+        if isinstance(old.get('widget_settings'), dict) and 'widget_settings' not in doc:
+            doc['widget_settings'] = dl.clean_view({'widget_settings': old['widget_settings']}, view)[0].get(
+                'widget_settings', {})
+        profile.dashboard_layout_v2 = dl.with_view(stored, view, doc)
+        fields.append('dashboard_layout_v2')
     if 'density' in data:
         density = data.get('density')
         if density not in dict(profile.UI_DENSITY_CHOICES):
@@ -415,9 +535,52 @@ def dashboard_layout_save(request):
     if not fields:
         return JsonResponse({'ok': False, 'errors': ['Nothing to save.']}, status=400)
     profile.save(update_fields=fields)
-    return JsonResponse({'ok': True, 'layout': getattr(profile, attr),
+    return JsonResponse({'ok': True, 'layout': dl.view_doc(profile.dashboard_layout_v2, view) or {},
                          'density': profile.ui_density,
                          'quick_actions': profile.quick_actions_config})
+
+
+@login_required
+@require_POST
+def dashboard_widget_settings(request, key):
+    """Save one widget's options for the current view without touching the
+    layout (the map's remembered position, a list's scope). The widget's
+    gate runs again; options are validated against its schema."""
+    from core import dashboard_layout as dl
+    from core import dashboard_widgets as dw
+    widget = dw.get(key)
+    if widget is None or widget.zone != 'grid' or not dw.widget_available(request, widget):
+        raise Http404('No such widget')
+    # The widget belongs to the view the viewer is on (the selected
+    # customer, or Global View), as in dashboard_widget.
+    org = get_request_organization(request)
+    if (org is None and widget.scope == 'client') or (org is not None and widget.scope == 'global'):
+        raise Http404('Not available here')
+    view = dw.current_view(request)
+    if not dl.in_view(widget, view):
+        raise Http404('Not available here')
+    data = _json_body(request)
+    if data is None or not isinstance(data.get('settings'), dict):
+        return JsonResponse({'ok': False, 'errors': ['"settings" must be an object.']}, status=400)
+    clean = dl.clean_settings(widget, data['settings'])
+    profile = _profile(request.user)
+    stored = profile.dashboard_layout_v2
+    doc = dict(dl.view_doc(stored, view) or {})
+    placed = False
+    for w in doc.get('widgets') or []:
+        if isinstance(w, dict) and dl.canonical(w.get('key')) == widget.key:
+            w['settings'] = {**(w.get('settings') or {}), **clean}
+            placed = True
+    if not placed:
+        ws = dict(doc.get('widget_settings') or {})
+        ws[widget.key] = {**(ws.get(widget.key) or {}), **clean}
+        doc['widget_settings'] = ws
+    doc = dl.clean_view(doc, view)[0]
+    profile.dashboard_layout_v2 = dl.with_view(stored, view, doc)
+    profile.save(update_fields=['dashboard_layout_v2'])
+    return JsonResponse({'ok': True, 'key': widget.key, 'settings': dl.clean_settings(
+        widget, {**(doc.get('widget_settings', {}).get(widget.key) or {}),
+                 **next((w['settings'] for w in doc.get('widgets', []) if w['key'] == widget.key), {})})})
 
 
 @login_required
@@ -447,7 +610,16 @@ def dashboard_role_default_save(request):
     if data.get('action') == 'clear':
         DashboardRoleDefault.objects.filter(preset=preset).delete()
         return JsonResponse({'ok': True, 'preset': preset, 'cleared': True})
-    layout, errors = dw.clean_layout(data.get('layout'))
+    raw = data.get('layout')
+    if isinstance(raw, dict) and raw.get('version') == 2:
+        # Phase 152.1: a v2 layout (positions and sizes); options stay personal.
+        layout, errors = _posted_view_doc(request, raw, 'org')
+        if layout is not None:
+            layout.pop('widget_settings', None)
+            for w in layout.get('widgets', []):
+                w['settings'] = {}
+    else:
+        layout, errors = dw.clean_layout(raw)
     if errors:
         return JsonResponse({'ok': False, 'errors': errors}, status=400)
     DashboardRoleDefault.objects.update_or_create(
@@ -662,8 +834,9 @@ def dashboard_role_settings(request):
     row = DashboardRoleDefault.objects.filter(preset=preset).first()
     disabled_w = set(dw.clean_disabled_widgets(getattr(row, 'disabled_widgets', None)))
     disabled_a = set(getattr(row, 'disabled_actions', None) or ())
-    layout = dw.role_default(preset, row) or dw.preset_layout(preset)
-    shown = [k for k in layout['order'] if k not in set(layout['hidden'])]
+    from core import dashboard_layout as dl
+    doc = dl.role_doc(getattr(row, 'layout', None), 'org', preset) or dl.recommended(preset, 'org')
+    shown = dl.shown_keys(doc)
     zones = (('kpi', 'Key figures'), ('grid', 'Panels'), ('toolbar', 'Quick actions row'))
     widget_groups = []
     for zone, label in zones:
@@ -671,7 +844,7 @@ def dashboard_role_settings(request):
                   'msp_only': w.key in dw.MSP_ONLY}
                  for w in dw.WIDGETS if w.zone == zone and w.hideable and w.scope != 'global']
         widget_groups.append({'label': label, 'items': items})
-    global_shown = set(dw.preset_layout(dw.PRESET_GLOBAL)['order'][:len(dw._PRESETS[dw.PRESET_GLOBAL])])
+    global_shown = set(dl.shown_keys(dl.recommended(dw.PRESET_GLOBAL, 'global')))
     widget_groups.append({'label': 'Global View (no client selected)', 'items': [
         {'w': w, 'on': w.key not in disabled_w, 'default': w.key in global_shown, 'msp_only': True}
         for w in dw.WIDGETS if w.scope == 'global']})
@@ -685,7 +858,8 @@ def dashboard_role_settings(request):
     return render(request, 'core/dashboard_role_settings.html', {
         'preset': preset, 'preset_label': dw.PRESET_LABELS[preset],
         'preset_choices': list(dw.PRESET_LABELS.items()),
-        'row': row, 'layout_source': 'saved' if dw.role_default(preset, row) else 'built-in',
+        'row': row, 'layout_source': 'saved' if dl.role_doc(getattr(row, 'layout', None), 'org', preset)
+        else 'built-in',
         'widget_groups': widget_groups, 'actions': actions,
         'landing_choices': landing_choices, 'landing': getattr(row, 'landing', '') or '',
         'landing_valid': not getattr(row, 'landing', '') or
