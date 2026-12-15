@@ -31,7 +31,7 @@ jobs:
       fail-fast: false
       matrix:
         mariadb: ['10.11']
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     services:
       mariadb:
         image: mariadb:${{ matrix.mariadb }}
@@ -62,6 +62,8 @@ jobs:
           venv/bin/pip install --quiet --require-hashes --no-deps -r /tmp/pip-only.txt
           export PIP_BUILD_CONSTRAINT="$PWD/requirements-build-lock.txt"
           venv/bin/pip install --quiet --require-hashes -r requirements-lock.txt -r requirements-graphql-lock.txt
+          # Production installs the optional lock too (LDAP sign-in and its tests).
+          venv/bin/pip install --quiet --require-hashes -r requirements-optional-lock.txt
           # Record the versions actually resolved, not the requirement ranges.
           venv/bin/pip freeze --all > "$RUNNER_TEMP/resolved-versions.txt"
           mysql -h127.0.0.1 -uroot -pci-root -N -e 'SELECT VERSION()' > "$RUNNER_TEMP/server-version.txt"
@@ -86,12 +88,15 @@ jobs:
         run: |
           venv/bin/python manage.py migrate --noinput
           venv/bin/python manage.py makemigrations --check --dry-run
-      - name: Test shard ${{ matrix.shard }} of 4
+      - name: Test shard ${{ matrix.shard }} of 8
         run: |
-          labels=$(venv/bin/python scripts/ci/test_shards.py --shards 4 --shard ${{ matrix.shard }})
+          labels=$(venv/bin/python scripts/ci/test_shards.py --shards 8 --shard ${{ matrix.shard }})
           echo "Labels: $labels"
           # shellcheck disable=SC2086
-          venv/bin/python manage.py test --noinput --parallel 2 $labels
+          # One process per shard: parallel workers clone the test database
+          # with mysqldump (clones came up without tables on the first run) and
+          # abort the whole shard on an exception they cannot pickle.
+          venv/bin/python manage.py test --noinput --parallel 1 $labels
       - name: Resolved runtime versions
         if: always()
         run: |

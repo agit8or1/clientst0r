@@ -55,7 +55,7 @@ from datetime import datetime, timezone as dt_timezone
 from django.db.models import (
     Case, DateTimeField, F, OuterRef, Q, Subquery, Value, When,
 )
-from django.db.models.functions import Coalesce, Greatest
+from django.db.models.functions import Cast, Coalesce, Greatest
 
 # Sentinel for "never" so Greatest() behaves the same on every backend
 # (SQLite/MySQL return NULL from GREATEST if any argument is NULL).
@@ -110,15 +110,26 @@ def annotate_activity(qs):
                              .exclude(staff_author_q())
                              .order_by('-created_at').values('created_at')[:1])
     epoch = Value(EPOCH, output_field=DateTimeField())
+    # MySQL/MariaDB type COALESCE/GREATEST over a datetime column and a bound
+    # literal as a string, which the datetime converter cannot read; the Cast
+    # makes them return a datetime there (51.156, first MariaDB run). Other
+    # backends keep the plain expression, so SQLite comparisons are unchanged.
+    from django.db import connections
+    if connections[qs.db].vendor == 'mysql':
+        def as_dt(expr):
+            return Cast(expr, DateTimeField())
+    else:
+        def as_dt(expr):
+            return expr
     return qs.annotate(
-        staff_activity_at=Coalesce(
-            Subquery(last_staff, output_field=DateTimeField()), epoch),
-        customer_activity_at=Greatest(
+        staff_activity_at=as_dt(Coalesce(
+            Subquery(last_staff, output_field=DateTimeField()), epoch)),
+        customer_activity_at=as_dt(Greatest(
             Coalesce(F('last_client_response_at'), epoch),
             Coalesce(Subquery(last_customer_comment,
                               output_field=DateTimeField()), epoch),
             output_field=DateTimeField(),
-        ),
+        )),
         # The deadline that matters next: first response until one is made,
         # then resolution.
         sla_due_at=Case(

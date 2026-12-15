@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.8%** | 1143 complete, 22 substantial, 13 partial, 1 early, 2 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **99.0%** | 1169 of 1181 features with test evidence; 8 implemented features awaiting tests |
-| **Production readiness** | **78.4%** | 926 of 1181 features implemented, tested and without a known gap |
+| **Development completion** | **98.7%** | 1143 complete, 22 substantial, 13 partial, 1 early, 3 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.9%** | 1169 of 1182 features with test evidence; 8 implemented features awaiting tests |
+| **Production readiness** | **78.3%** | 926 of 1182 features implemented, tested and without a known gap |
 
-1181 current features counted; 147 future and 3 withdrawn features are excluded (1331 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1182 current features counted; 147 future and 3 withdrawn features are excluded (1332 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 384 | 96.2% | 97.9% | 65.9% |
+| Security | 385 | 96.0% | 97.7% | 65.7% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 103 | 99.8% | 99.0% | 77.7% |
@@ -1685,9 +1685,18 @@ reconciling every historical review against the code):**
 - **51.156 Full test suite on MariaDB in CI** *(shipped v3.17.906 — `.github/workflows/tests-mariadb.yml`: the whole
   Django suite against a MariaDB 10.11 service with production settings (strict SQL mode, utf8mb4), split into four
   reproducible shards by `scripts/ci/test_shards.py`, migrations applied and checked against the models, the resolved
-  package and server versions written to the job summary; on every push to main, weekly and on demand. The first run
-  happens on the push of this release, so no MariaDB result is recorded yet)* — production installs use MariaDB while
-  local runs use SQLite; backend differences (collation, strict mode, row locking, transactions) must be caught in CI.
+  package and server versions written to the job summary; on every push to main, weekly and on demand)* — production
+  installs use MariaDB while local runs use SQLite; backend differences (collation, strict mode, row locking,
+  transactions) must be caught in CI. First run, 2026-12-15 on v3.17.906, did not complete: parallel workers
+  cloned test databases without tables and aborted on unpicklable errors, and the optional packages (LDAP) were missing;
+  now eight shards of one process each with the optional lock installed. It found one real bug — ticket activity
+  times came back as strings on MariaDB (COALESCE/GREATEST with a bound literal), fixed with a cast on MySQL/MariaDB;
+  a complete green run is not recorded yet.
+- **51.158 Fast fresh install on MariaDB** *(planned)* — a fresh MariaDB database takes 24 minutes (v3.17.905) to over
+  30 minutes (v3.17.906) to migrate in the Docker CI job, so a first install looks hung. Measure where the time goes
+  and cut it (for example consolidating old migrations for new installs while upgrades keep the full history), with
+  the install and upgrade rehearsals proving both paths. The container's start window was raised to 60 minutes
+  meanwhile.
 
 </details>
 

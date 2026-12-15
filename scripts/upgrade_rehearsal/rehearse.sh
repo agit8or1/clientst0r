@@ -320,11 +320,21 @@ interrupt_upgrade() {   # start the legacy-mode upgrade, SIGKILL it during migra
     CLIENTST0R_BASE_DIR="$APP" CLIENTST0R_SERVICE_NAME="" CLIENTST0R_UPDATE_SANDBOX=1 PYTHONUNBUFFERED=1 \
         setsid bash "$(legacy_script)" > "$log" 2>&1 &
     local pid=$!
-    for _ in $(seq 1 1200); do
-        if grep -q "Applying " "$log" 2>/dev/null; then break; fi
+    # Up to 30 minutes for the backup and preflight before migrate starts (a
+    # MySQL dump of the seeded database outgrew the former 2-minute window and
+    # the kill then landed before any backup was recorded). Never kill outside
+    # migrate: the rehearsal would be testing the wrong interruption.
+    local started=""
+    for _ in $(seq 1 18000); do
+        if grep -q "Applying " "$log" 2>/dev/null; then started=1; break; fi
         if ! kill -0 "$pid" 2>/dev/null; then tail -30 "$log"; die "upgrade ended before migrating"; fi
         sleep 0.1
     done
+    if [ -z "$started" ]; then
+        tail -30 "$log"
+        kill -KILL -- "-$pid" 2>/dev/null || true
+        die "the upgrade did not reach migrate within 30 minutes"
+    fi
     if [ "$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ')" = "$pid" ]; then
         kill -KILL -- "-$pid" 2>/dev/null || true
     else
