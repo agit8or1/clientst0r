@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if sub %}Edit subscription{% else %}New subscription{% endif %}{% endblock %}
 {% block content %}
-<div class="container my-4" style="max-width: 900px;">
+<div class="container my-4 u-maxw-900px">
     <nav aria-label="breadcrumb"><ol class="breadcrumb small">
         <li class="breadcrumb-item"><a href="{% url 'licensing:customer' org_id=org.pk %}">{{ org.name }}</a></li>
         <li class="breadcrumb-item active">{% if sub %}Edit{% else %}New subscription{% endif %}</li>

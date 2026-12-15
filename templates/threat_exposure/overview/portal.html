@@ -16,7 +16,7 @@
         {% for c in categories %}
         <li class="te-bar te-b--{{ c.band.css }}{% if not c.applicable %} te-bar--na{% endif %}">
           <span class="te-bar__label">{{ c.label }}</span>
-          <span class="te-bar__track" role="img" aria-label="{{ c.label }}: {% if c.residual is not None %}{{ c.residual|floatformat:0 }}, {% endif %}{{ c.band.label }}">{% if c.residual is not None %}<span class="te-bar__fill" style="width: {{ c.residual|floatformat:0 }}%"></span>{% endif %}</span>
+          <span class="te-bar__track" role="img" aria-label="{{ c.label }}: {% if c.residual is not None %}{{ c.residual|floatformat:0 }}, {% endif %}{{ c.band.label }}">{% if c.residual is not None %}<span class="te-bar__fill" data-ui-width="{{ c.residual|floatformat:0 }}%"></span>{% endif %}</span>
           <span class="te-bar__val">{% if c.residual is not None %}<span class="te-num fw-semibold">{{ c.residual|floatformat:0 }}</span>{% endif %}{% include "threat_exposure/overview/_badge.html" with band=c.band %}</span>
         </li>
         {% endfor %}

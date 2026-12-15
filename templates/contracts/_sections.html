@@ -5,7 +5,7 @@
 <div class="d-flex flex-wrap gap-2 mb-4">
     <button type="button" class="btn btn-sm btn-outline-primary" data-add-section><i class="fas fa-plus"></i> Add blank section</button>
     {% if clauses %}
-    <div class="input-group input-group-sm" style="max-width: 28rem;">
+    <div class="input-group input-group-sm u-maxw-28rem">
         <label class="input-group-text" for="cd-clause-pick">Clause</label>
         <select class="form-select" id="cd-clause-pick">{% for cl in clauses %}<option value="{{ cl.pk }}">{% if cl.category %}{{ cl.category }} — {% endif %}{{ cl.title }}{% if cl.is_sample %} (sample){% endif %}</option>{% endfor %}</select>
         <button type="button" class="btn btn-outline-primary" data-add-clause>Insert as section</button>

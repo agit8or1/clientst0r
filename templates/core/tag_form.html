@@ -37,7 +37,7 @@
                 <div class="col-12">
                     <div class="alert alert-info">
                         <i class="fas fa-info-circle"></i> <strong>Preview:</strong>
-                        <span class="badge ms-2" style="background-color: {% if tag %}{{ tag.color }}{% elif color %}{{ color }}{% else %}#6c757d{% endif %}; color: white; font-size: 14px;">
+                        <span class="badge ms-2 text-white u-fs-14px" data-ui-bg="{% if tag %}{{ tag.color }}{% elif color %}{{ color }}{% else %}#6c757d{% endif %}">
                             {% if tag %}{{ tag.name }}{% elif name %}{{ name }}{% else %}Tag Preview{% endif %}
                         </span>
                     </div>

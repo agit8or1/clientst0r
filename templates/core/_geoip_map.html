@@ -36,7 +36,7 @@ storage format — with JS off, the text inputs still work.
   </div>
 
   <div id="{{ map_id }}" class="geoip-map geoip-map-bg-{{ geoip_map_pattern }}"
-       style="height: {{ height|default:'460px' }};{% if geoip_map_image_url %} background-image: url('{{ geoip_map_image_url }}');{% endif %}"></div>
+       data-ui-height="{{ height|default:'460px' }}"{% if geoip_map_image_url %} data-ui-url-var="--geoip-map-image" data-ui-url="{{ geoip_map_image_url }}"{% endif %}></div>
 
   <div class="geoip-map-legend small text-muted mt-2"></div>
   <noscript>

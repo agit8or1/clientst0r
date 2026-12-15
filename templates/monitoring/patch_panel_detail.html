@@ -64,7 +64,7 @@
         </div>
 
         <!-- Connection Mode Info -->
-        <div id="connection-mode-info" class="connection-info" style="display: none;">
+        <div id="connection-mode-info" class="connection-info js-hidden">
             <i class="fas fa-info-circle"></i>
             <strong>Connection Mode:</strong> Click on the destination port to complete the connection, or click anywhere else to cancel.
         </div>
@@ -108,19 +108,19 @@
         <div class="mt-3 pt-3 border-top">
             <h6><i class="fas fa-palette"></i> Cable Colors</h6>
             <div class="d-flex gap-2 flex-wrap">
-                <button class="btn btn-sm cable-color" style="background: #3498db; color: white;" data-color="#3498db">Blue</button>
-                <button class="btn btn-sm cable-color" style="background: #2ecc71; color: white;" data-color="#2ecc71">Green</button>
-                <button class="btn btn-sm cable-color" style="background: #e74c3c; color: white;" data-color="#e74c3c">Red</button>
-                <button class="btn btn-sm cable-color" style="background: #f39c12; color: white;" data-color="#f39c12">Orange</button>
-                <button class="btn btn-sm cable-color" style="background: #9b59b6; color: white;" data-color="#9b59b6">Purple</button>
-                <button class="btn btn-sm cable-color" style="background: #95a5a6; color: white;" data-color="#95a5a6">Gray</button>
+                <button class="btn btn-sm cable-color text-white" data-ui-bg="#3498db" data-color="#3498db">Blue</button>
+                <button class="btn btn-sm cable-color text-white" data-ui-bg="#2ecc71" data-color="#2ecc71">Green</button>
+                <button class="btn btn-sm cable-color text-white" data-ui-bg="#e74c3c" data-color="#e74c3c">Red</button>
+                <button class="btn btn-sm cable-color text-white" data-ui-bg="#f39c12" data-color="#f39c12">Orange</button>
+                <button class="btn btn-sm cable-color text-white" data-ui-bg="#9b59b6" data-color="#9b59b6">Purple</button>
+                <button class="btn btn-sm cable-color text-white" data-ui-bg="#95a5a6" data-color="#95a5a6">Gray</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Toast Container -->
-<div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;"></div>
+<div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3 u-z-9999"></div>
 
 {% endblock %}
 

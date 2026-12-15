@@ -23,7 +23,7 @@
         <td>{{ h.last_batch|default:"0" }}</td>
         <td>{{ h.total_projected|default:"0" }}</td>
         <td class="small text-break">{% if h.last_error %}{{ h.last_error }} <span class="text-muted">({{ h.last_error_at|date:"Y-m-d H:i" }})</span>{% else %}—{% endif %}</td>
-        <td><input form="events-settings" class="form-control form-control-sm" style="width:6rem" type="number" min="0" name="retention_{{ key }}" value="{{ keep }}" placeholder="default" aria-label="Keep closed {{ label }} events (days)" {% if not can_admin %}disabled{% endif %}></td>
+        <td><input form="events-settings" class="form-control form-control-sm u-w-6rem" type="number" min="0" name="retention_{{ key }}" value="{{ keep }}" placeholder="default" aria-label="Keep closed {{ label }} events (days)" {% if not can_admin %}disabled{% endif %}></td>
       </tr>
     {% endfor %}
     </tbody>
@@ -93,7 +93,7 @@
     {% if can_admin %}
     <form method="post" class="d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="customer_retention">
       <div><label class="form-label small" for="cr-org">Customer</label><select id="cr-org" name="organization" class="form-select form-select-sm">{% for id, name in customers %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select></div>
-      <div><label class="form-label small" for="cr-days">Keep closed events (days)</label><input id="cr-days" name="days" type="number" min="0" class="form-control form-control-sm" style="width:8rem" placeholder="blank = remove"></div>
+      <div><label class="form-label small" for="cr-days">Keep closed events (days)</label><input id="cr-days" name="days" type="number" min="0" class="form-control form-control-sm" data-ui-width="8rem" placeholder="blank = remove"></div>
       <button class="btn btn-sm btn-outline-primary">Save</button>
     </form>
     {% endif %}

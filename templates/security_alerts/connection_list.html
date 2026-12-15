@@ -48,8 +48,8 @@
                         {% if can_manage %}
                         <a href="{% url 'security_alerts:connection_edit' c.pk %}" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="fas fa-edit"></i></a>
                         {% if c.polls_api %}
-                        <form method="post" action="{% url 'security_alerts:connection_test' c.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-sm btn-outline-info" title="Test"><i class="fas fa-vial"></i></button></form>
-                        <form method="post" action="{% url 'security_alerts:connection_sync' c.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" title="Sync now"><i class="fas fa-sync"></i></button></form>
+                        <form method="post" action="{% url 'security_alerts:connection_test' c.pk %}" class="u-d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-info" title="Test"><i class="fas fa-vial"></i></button></form>
+                        <form method="post" action="{% url 'security_alerts:connection_sync' c.pk %}" class="u-d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" title="Sync now"><i class="fas fa-sync"></i></button></form>
                         {% endif %}
                         {% endif %}
                     </td>

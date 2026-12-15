@@ -9,7 +9,7 @@
     {% csrf_token %}
     <div class="card-body">
         <label class="form-label">Mode</label>
-        <select name="mode" class="form-select mb-3" style="max-width:20rem">
+        <select name="mode" class="form-select mb-3 u-maxw-20rem">
             {% for code, label in customer_mode_choices %}
             <option value="{{ code }}" {% if cust and cust.mode == code or not cust and code == 'inherit' %}selected{% endif %}>{{ label }}{% if code == 'inherit' %} ({{ msp.get_mode_display }}){% endif %}</option>
             {% endfor %}
@@ -18,7 +18,7 @@
             <input class="form-check-input" type="checkbox" name="restrict_technicians" id="restrict" {% if cust.restrict_technicians %}checked{% endif %}>
             <label class="form-check-label" for="restrict">Only these technicians may be chosen by routing for {{ org.name }}</label>
         </div>
-        <select name="authorized_technicians" multiple size="8" class="form-select" style="max-width:24rem">
+        <select name="authorized_technicians" multiple size="8" class="form-select u-maxw-24rem">
             {% for u in technicians %}<option value="{{ u.pk }}" {% if u.pk in authorized_ids %}selected{% endif %}>{{ u.get_full_name|default:u.username }} ({{ u.username }})</option>{% endfor %}
         </select>
         <small class="text-muted d-block mt-1">Technicians whose role gives them no ticket access at this customer, who are contained, or who are explicitly denied here are never chosen, whatever this list says.</small>

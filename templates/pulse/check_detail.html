@@ -14,7 +14,7 @@
     {% if check.is_active %}<a class="btn btn-sm btn-primary" href="{% url 'pulse:check_send' check.pk %}"><i class="fas fa-paper-plane"></i> Send now…</a>{% endif %}
     {% endif %}
 </div>
-{% if check.intro %}<p class="text-body-secondary" style="white-space: pre-line;">{{ check.intro }}</p>{% endif %}
+{% if check.intro %}<p class="text-body-secondary u-ws-pre-line">{{ check.intro }}</p>{% endif %}
 {% include "pulse/_org_filter.html" %}
 {% if org %}<p class="small">Showing <strong>{{ org.name }}</strong> only. <a href="?">Show all</a></p>{% endif %}
 {% include "pulse/_summary.html" %}

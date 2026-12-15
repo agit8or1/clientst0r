@@ -22,7 +22,7 @@
         {% if narrative and narrative.status == 'accepted' %}
         <div class="border-top mt-3 pt-2" data-narrative>
             <div class="small text-muted mb-1"><i class="fas fa-wand-magic-sparkles me-1"></i>Plain-English explanation (OPTIONAL AI, {{ narrative.model_label }}). Every figure in it was checked against the facts below.</div>
-            <p class="mb-0" style="white-space: pre-line">{{ narrative.text }}</p>
+            <p class="mb-0 u-ws-pre-line">{{ narrative.text }}</p>
         </div>
         {% elif narrative and narrative.status == 'rejected' %}
         <div class="border-top mt-3 pt-2 small text-muted" data-narrative-rejected>The AI explanation for this version used figures not in the facts ({{ narrative.rejected_figures|join:", " }}) and was discarded; the summary above is the calculated one.</div>

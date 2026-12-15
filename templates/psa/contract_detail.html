@@ -61,8 +61,8 @@
                 </div>
                 {% if p.total_hours %}
                 {% widthratio p.used_hours p.total_hours 100 as pct %}
-                <div class="progress mt-2" style="height: 6px;">
-                    <div class="progress-bar bg-info" role="progressbar" style="width: {{ pct }}%;"></div>
+                <div class="progress mt-2 u-h-6px">
+                    <div class="progress-bar bg-info" role="progressbar" data-ui-width="{{ pct }}%"></div>
                 </div>
                 {% endif %}
                 {% if p.tracked %}<a class="small d-inline-block mt-2" href="{% url 'psa:contract_ledger' item.pk %}">Prepaid-hour ledger</a>{% endif %}
@@ -194,8 +194,8 @@
             <dt class="col-sm-4">Service plan</dt><dd class="col-sm-8">{% if item.service_plan %}{{ item.service_plan.name }}{% else %}<span class="text-muted">None</span>{% endif %}</dd>
             <dt class="col-sm-4">Payment terms</dt><dd class="col-sm-8">{% if item.payment_terms_days is not None %}Due {{ item.payment_terms_days }} days after the invoice date{% else %}<span class="text-muted">No due date set</span>{% endif %}</dd>
             <dt class="col-sm-4">Bundled services</dt><dd class="col-sm-8">{% if item.bill_bundle_items %}Billed on each recurring invoice (period amount {{ item.effective_recurring_amount }}){% else %}Informational only (not billed separately){% endif %}</dd>
-            {% if item.inclusions %}<dt class="col-sm-4">Inclusions</dt><dd class="col-sm-8" style="white-space:pre-line">{{ item.inclusions }}</dd>{% endif %}
-            {% if item.exclusions %}<dt class="col-sm-4">Exclusions</dt><dd class="col-sm-8" style="white-space:pre-line">{{ item.exclusions }}</dd>{% endif %}
+            {% if item.inclusions %}<dt class="col-sm-4">Inclusions</dt><dd class="col-sm-8 u-ws-pre-line">{{ item.inclusions }}</dd>{% endif %}
+            {% if item.exclusions %}<dt class="col-sm-4">Exclusions</dt><dd class="col-sm-8 u-ws-pre-line">{{ item.exclusions }}</dd>{% endif %}
         </dl>
         {% if apply_plans %}
         <form method="post" action="{% url 'pricing:contract_apply_plan' item.pk %}" class="row g-2 align-items-end">{% csrf_token %}
@@ -317,7 +317,7 @@
         <div class="card h-100">
             <div class="card-header py-2"><strong><i class="fas fa-note-sticky me-1"></i>Notes</strong></div>
             <div class="card-body small">
-                <pre class="mb-0" style="white-space: pre-wrap; font-family: inherit;">{{ item.notes }}</pre>
+                <pre class="mb-0 u-ws-pre-wrap u-ff-inherit">{{ item.notes }}</pre>
             </div>
         </div>
     </div>

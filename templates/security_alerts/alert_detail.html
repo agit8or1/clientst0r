@@ -67,14 +67,14 @@
 {% if alert.description %}
 <div class="card mb-3"><div class="card-body">
     <h5>Description</h5>
-    <pre style="white-space:pre-wrap;">{{ alert.description }}</pre>
+    <pre class="u-ws-pre-wrap">{{ alert.description }}</pre>
 </div></div>
 {% endif %}
 
 <div class="card">
     <div class="card-header"><strong>Raw payload</strong></div>
     <div class="card-body">
-        <pre class="small" style="max-height:60vh; overflow:auto;">{{ pretty_payload }}</pre>
+        <pre class="small u-maxh-60vh overflow-auto">{{ pretty_payload }}</pre>
     </div>
 </div>
 {% endblock %}

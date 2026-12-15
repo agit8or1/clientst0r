@@ -46,9 +46,9 @@
                     <td>
                         {% if rack.power_capacity_watts %}
                         <small>{{ rack.power_utilization_percent }}%</small>
-                        <div class="progress" style="height: 6px; width: 60px;">
+                        <div class="progress u-h-6px u-w-60px">
                             <div class="progress-bar {% if rack.power_utilization_percent > 80 %}bg-danger{% elif rack.power_utilization_percent > 60 %}bg-warning{% else %}bg-success{% endif %}"
-                                 style="width: {{ rack.power_utilization_percent }}%"></div>
+                                 data-ui-width="{{ rack.power_utilization_percent }}%"></div>
                         </div>
                         {% else %}—{% endif %}
                     </td>

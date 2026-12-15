@@ -24,7 +24,7 @@
             <tbody>
                 {% for cat in categories %}
                 <tr>
-                    <td><span class="badge" style="background-color: {{ cat.color }};">&nbsp;&nbsp;&nbsp;</span></td>
+                    <td><span class="badge" data-ui-bg="{{ cat.color }}">&nbsp;&nbsp;&nbsp;</span></td>
                     <td>{{ cat.name }}</td>
                     <td><small class="text-muted">{{ cat.description|truncatechars:80|default:"-" }}</small></td>
                     <td>{{ cat.items.count }}</td>

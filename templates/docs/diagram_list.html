@@ -59,11 +59,11 @@
     <div class="col-md-4">
         <div class="card h-100">
             {% if diagram.thumbnail %}
-            <img src="{{ diagram.thumbnail.url }}" class="card-img-top" alt="{{ diagram.title }}" style="height: 200px; object-fit: cover; background: #f8f9fa;">
+            <img src="{{ diagram.thumbnail.url }}" class="card-img-top u-h-200px object-fit-cover bg-body-tertiary" alt="{{ diagram.title }}">
             {% elif diagram.png_export %}
-            <img src="{{ diagram.png_export.url }}" class="card-img-top" alt="{{ diagram.title }}" style="height: 200px; object-fit: contain; background: #f8f9fa;">
+            <img src="{{ diagram.png_export.url }}" class="card-img-top u-h-200px object-fit-contain bg-body-tertiary" alt="{{ diagram.title }}">
             {% else %}
-            <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px;">
+            <div class="card-img-top d-flex align-items-center justify-content-center bg-light u-h-200px">
                 <i class="fas fa-project-diagram fa-4x text-muted"></i>
             </div>
             {% endif %}

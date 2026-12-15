@@ -27,7 +27,7 @@
     {% if rows %}
       <h6>Preview: {{ ok|length }} valid, {{ bad|length }} with errors</h6>
       {% if bad %}<div class="alert alert-danger small">Fix these rows and upload again — nothing has been imported.</div>{% endif %}
-      <div class="table-responsive" style="max-height:60vh"><table class="table table-sm small">
+      <div class="table-responsive u-maxh-60vh"><table class="table table-sm small">
         <thead><tr><th>Line</th><th>Row</th><th>Result</th></tr></thead><tbody>
         {% for r in rows %}<tr class="{% if r.errors %}table-danger{% endif %}"><td>{{ r.line }}</td>
           <td>{% if what == 'devices' %}{{ r.data.name }} — {{ r.data.manufacturer }} {{ r.data.model }}{% if r.data.rack %} · {{ r.data.rack }} U{{ r.data.position }}{% endif %}{% else %}{{ r.data.device_a }} / {{ r.data.port_a }} ⇄ {{ r.data.device_b }} / {{ r.data.port_b }}{% if r.data.cable_id %} ({{ r.data.cable_id }}){% endif %}{% endif %}</td>

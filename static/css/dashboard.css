@@ -930,3 +930,10 @@ body.att-has-preview { overflow: hidden; }
 .dash-health a.dash-h-danger.is-on:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-danger-text) !important; }
 .dash-health a.dash-h-warning.is-on:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-warning-text) !important; }
 #dash .dash-kpi a.dash-kpi-link:not(.btn):not(.nav-link):not(.badge) { color: inherit !important; }
+
+/* Map markers (were style attributes in dashboard.js, roadmap 117.74); the fill comes from data-ui-bg. */
+.dash-map-pin { width: 25px; height: 25px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid var(--bs-white); box-shadow: 0 2px 5px rgba(var(--bs-black-rgb), .3); }
+.dash-map-pin__inner { transform: rotate(45deg); margin-top: 4px; margin-left: 7px; }
+.dash-map-pin__inner .fas { font-size: 10px; color: var(--bs-white); }
+.dash-map-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bs-white); box-shadow: 0 2px 5px rgba(var(--bs-black-rgb), .3); display: flex; align-items: center; justify-content: center; }
+.dash-map-dot .fas { font-size: 8px; color: var(--bs-white); }

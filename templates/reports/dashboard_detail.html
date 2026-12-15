@@ -109,7 +109,7 @@
                             <p class="text-muted small mb-0 text-center py-3">No data.</p>
                             {% endif %}
                         {% elif widget.widget_type == 'chart_line' or widget.widget_type == 'chart_bar' or widget.widget_type == 'chart_pie' %}
-                            <div style="position:relative; height:240px;">
+                            <div class="position-relative u-h-240px">
                                 <canvas id="widget-chart-{{ widget.pk }}"
                                         data-widget-type="{{ widget.widget_type }}"></canvas>
                             </div>

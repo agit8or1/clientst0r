@@ -11,10 +11,7 @@
 {% block content %}
 
 <!-- Device Hover Tooltip -->
-<div id="rack-device-tooltip" style="display:none;position:fixed;z-index:9999;pointer-events:none;
-  background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:8px;
-  padding:10px 13px;min-width:200px;max-width:280px;font-size:0.82rem;
-  box-shadow:0 4px 20px rgba(0,0,0,0.45);"></div>
+<div id="rack-device-tooltip" class="js-hidden"></div>
 
 <!-- Device Detail Modal -->
 {% include "monitoring/_rack_device_panel.html" %}
@@ -23,7 +20,7 @@
 <div class="modal fade" id="deviceEditModal" tabindex="-1" data-bs-backdrop="false" data-bs-keyboard="true">
   <div class="modal-dialog modal-lg" id="deviceEditModalDialog">
     <div class="modal-content">
-      <div class="modal-header" style="background:#1e293b;color:#e2e8f0;">
+      <div class="modal-header bg-dark text-light">
         <h5 class="modal-title" id="deviceEditModalTitle"><i class="fas fa-edit me-2"></i>Edit Device</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
@@ -70,7 +67,7 @@
             </div>
             <div class="mb-3">
               <label class="form-label fw-semibold">Color</label>
-              <input type="color" id="editDeviceColor" class="form-control form-control-color" style="height:38px;width:60px;">
+              <input type="color" id="editDeviceColor" class="form-control form-control-color" data-ui-height="38px" data-ui-width="60px">
             </div>
             <div class="mb-3">
               <label class="form-label fw-semibold">Linked Asset</label>
@@ -143,9 +140,9 @@
                 {% if rack.power_capacity_watts %}
                 <tr><td class="border-0 px-0"><small>Power</small></td><td class="border-0 px-0 text-end"><small>{{ rack.power_allocated_watts }}/{{ rack.power_capacity_watts }}W</small></td></tr>
                 <tr><td colspan="2" class="border-0 px-0">
-                    <div class="progress" style="height: 6px;">
+                    <div class="progress u-h-6px">
                         <div class="progress-bar {% if rack.power_utilization_percent > 80 %}bg-danger{% elif rack.power_utilization_percent > 60 %}bg-warning{% else %}bg-success{% endif %}"
-                             style="width: {{ rack.power_utilization_percent }}%"></div>
+                             data-ui-width="{{ rack.power_utilization_percent }}%"></div>
                     </div>
                 </td></tr>
                 {% endif %}
@@ -219,9 +216,8 @@
                                         {% for image in rack_images|slice:":4" %}
                                         <div class="col-6 col-md-3">
                                             <img src="{% url 'files:serve_attachment' image.id %}"
-                                                 class="img-fluid rounded"
+                                                 class="img-fluid rounded u-h-120px w-100 object-fit-cover u-cursor-pointer"
                                                  alt="{{ image.original_filename }}"
-                                                 style="height: 120px; width: 100%; object-fit: cover; cursor: pointer;"
                                                  data-action="viewImage" data-args='["{% url 'files:serve_attachment' image.id %}", "{{ image.original_filename|escapejs }}"]'>
                                         </div>
                                         {% endfor %}
@@ -271,7 +267,7 @@
                                     {% for device in devices %}
                                     <tr>
                                         <td>
-                                            <span class="badge" style="background-color: {{ device.color }};">▊</span>
+                                            <span class="badge" data-ui-bg="{{ device.color }}">▊</span>
                                             {% if device.asset %}{% asset_type_icon device.asset.asset_type "me-1" %}{% else %}<i class="fas fa-box text-muted me-1"></i>{% endif %}{{ device.name }}
                                             {% if device.asset %}
                                             <br><small class="text-muted"><i class="fas fa-link"></i> <a href="{% url 'assets:asset_detail' device.asset.pk %}">{{ device.asset.name }}</a></small>
@@ -316,9 +312,8 @@
                             <div class="col-md-4 col-lg-3">
                                 <div class="card h-100">
                                     <img src="{% url 'files:serve_attachment' image.id %}"
-                                         class="card-img-top"
+                                         class="card-img-top u-h-180px object-fit-cover u-cursor-pointer"
                                          alt="{{ image.original_filename }}"
-                                         style="height: 180px; object-fit: cover; cursor: pointer;"
                                          data-action="viewImage" data-args='["{% url 'files:serve_attachment' image.id %}", "{{ image.original_filename|escapejs }}"]'>
                                     <div class="card-body p-2">
                                         <p class="card-text small mb-1" title="{{ image.original_filename }}">
@@ -481,7 +476,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body text-center">
-                <img id="imageViewerImg" src="" alt="" style="max-width: 100%; height: auto;">
+                <img id="imageViewerImg" src="" alt="" class="mw-100" data-ui-height="auto">
             </div>
         </div>
     </div>
@@ -1056,10 +1051,10 @@ function renderConnectionsList() {
         const badgeColor = typeColors[conn.connection_type] || 'secondary';
 
         html += '<tr>';
-        html += `<td><span class="badge" style="background-color: ${_safeColor(conn.cable_color)};">▊</span> ${_e(conn.from_device_name)}</td>`;
+        html += `<td><span class="badge" data-ui-bg="${_safeColor(conn.cable_color)}">▊</span> ${_e(conn.from_device_name)}</td>`;
         html += `<td><code>${_e(conn.from_port || '-')}</code></td>`;
         html += `<td class="text-center"><i class="fas fa-arrow-right"></i></td>`;
-        html += `<td><span class="badge" style="background-color: ${_safeColor(conn.cable_color)};">▊</span> ${_e(conn.to_device_name)}</td>`;
+        html += `<td><span class="badge" data-ui-bg="${_safeColor(conn.cable_color)}">▊</span> ${_e(conn.to_device_name)}</td>`;
         html += `<td><code>${_e(conn.to_port || '-')}</code></td>`;
         html += `<td><span class="badge bg-${badgeColor}">${_e(conn.connection_type)}</span></td>`;
         html += `<td>${_e(conn.speed || '-')}</td>`;
@@ -1195,16 +1190,16 @@ const _tt = document.getElementById('rack-device-tooltip');
 
 function showRackDeviceTooltip(e, device) {
     const rows = [];
-    if (device.asset_type_display) rows.push(`<span style="color:#94a3b8;font-size:0.75rem;">${_e(device.asset_type_display)}</span>`);
-    if (device.ip_address)        rows.push(`<div><span style="color:#94a3b8;">IP&nbsp;</span><strong>${_e(device.ip_address)}</strong></div>`);
-    if (device.hostname)          rows.push(`<div><span style="color:#94a3b8;">Host&nbsp;</span>${_e(device.hostname)}</div>`);
-    if (device.mac_address)       rows.push(`<div><span style="color:#94a3b8;">MAC&nbsp;</span>${_e(device.mac_address)}</div>`);
-    if (device.serial_number)     rows.push(`<div><span style="color:#94a3b8;">S/N&nbsp;</span>${_e(device.serial_number)}</div>`);
-    if (device.power_draw_watts)  rows.push(`<div><span style="color:#94a3b8;">Power&nbsp;</span>${_e(device.power_draw_watts)}W</div>`);
-    if (device.notes)             rows.push(`<div style="margin-top:4px;color:#cbd5e1;font-style:italic;">${_e(device.notes)}</div>`);
+    if (device.asset_type_display) rows.push(`<span class="rt-muted rt-small">${_e(device.asset_type_display)}</span>`);
+    if (device.ip_address)        rows.push(`<div><span class="rt-muted">IP&nbsp;</span><strong>${_e(device.ip_address)}</strong></div>`);
+    if (device.hostname)          rows.push(`<div><span class="rt-muted">Host&nbsp;</span>${_e(device.hostname)}</div>`);
+    if (device.mac_address)       rows.push(`<div><span class="rt-muted">MAC&nbsp;</span>${_e(device.mac_address)}</div>`);
+    if (device.serial_number)     rows.push(`<div><span class="rt-muted">S/N&nbsp;</span>${_e(device.serial_number)}</div>`);
+    if (device.power_draw_watts)  rows.push(`<div><span class="rt-muted">Power&nbsp;</span>${_e(device.power_draw_watts)}W</div>`);
+    if (device.notes)             rows.push(`<div class="rt-note">${_e(device.notes)}</div>`);
     if (!rows.length) return; // nothing useful to show
 
-    _tt.innerHTML = `<div style="font-weight:700;margin-bottom:5px;border-bottom:1px solid #475569;padding-bottom:4px;">${_e(device.name)}</div>` + rows.join('');
+    _tt.innerHTML = `<div class="rt-title">${_e(device.name)}</div>` + rows.join('');
     _tt.style.display = 'block';
     positionTooltip(e);
 }
@@ -1378,7 +1373,7 @@ function renderPortsPanel(deviceInfo, ports) {
         portSquares += `<div class="rack-port-square"
             data-port="${_e(port.port_number)}"
             title="Port ${_e(port.port_number)}${port.description ? ': ' + _e(port.description) : ''}"
-            style="background:${color};"
+            data-ui-bg="${color}"
             data-action="selectPort" data-args='[${Number(port.port_number)}]'>
             ${_e(label)}
           </div>`;
@@ -1391,10 +1386,10 @@ function renderPortsPanel(deviceInfo, ports) {
           <div class="rack-port-grid" id="portSquareGrid">${portSquares}</div>
         </div>
         <div class="rack-port-legend mt-2 d-flex gap-3 flex-wrap">
-          <span class="rack-port-legend-item"><span style="background:#22c55e"></span> Active / Available</span>
-          <span class="rack-port-legend-item"><span style="background:#f59e0b"></span> In Use</span>
-          <span class="rack-port-legend-item"><span style="background:#475569"></span> Inactive</span>
-          <span class="rack-port-legend-item"><span style="background:#ef4444"></span> Error</span>
+          <span class="rack-port-legend-item"><span data-ui-bg="${statusColors['active']}"></span> Active / Available</span>
+          <span class="rack-port-legend-item"><span data-ui-bg="${statusColors['in-use']}"></span> In Use</span>
+          <span class="rack-port-legend-item"><span data-ui-bg="${statusColors['inactive']}"></span> Inactive</span>
+          <span class="rack-port-legend-item"><span data-ui-bg="${statusColors['error']}"></span> Error</span>
         </div>
       </div>
       <div id="portEditSection" class="d-none">

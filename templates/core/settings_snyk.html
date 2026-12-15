@@ -123,7 +123,7 @@
                         <i class="fas fa-history"></i> View Scan History
                     </a>
                 </div>
-                <div id="scanProgress" class="alert" style="display: none;"></div>
+                <div id="scanProgress" class="alert js-hidden"></div>
                 {% endif %}
 
                 <!-- Snyk CLI Version and Update -->
@@ -154,15 +154,15 @@
                                 <button type="button" class="btn btn-outline-primary btn-sm" id="checkSnykVersionBtn">
                                     <i class="fas fa-sync"></i> Check for Updates
                                 </button>
-                                <button type="button" class="btn btn-success btn-sm" id="upgradeSnykBtn" data-version="{{ settings.snyk_cli_latest_version }}"{% if not snyk_cli_update_available %} style="display: none;"{% endif %}>
+                                <button type="button" class="btn btn-success btn-sm" id="upgradeSnykBtn" data-version="{{ settings.snyk_cli_latest_version }}"{% if not snyk_cli_update_available %} data-ui-hidden{% endif %}>
                                     <i class="fas fa-arrow-up"></i> Upgrade Snyk CLI
                                 </button>
-                                <button type="button" class="btn btn-primary btn-sm" id="installNodejsBtn" style="display: none;">
+                                <button type="button" class="btn btn-primary btn-sm js-hidden" id="installNodejsBtn">
                                     <i class="fas fa-download"></i> Install All Dependencies
                                 </button>
                             </div>
                         </div>
-                        <div id="snykVersionStatus" class="mt-2" style="display: none;"></div>
+                        <div id="snykVersionStatus" class="mt-2 js-hidden"></div>
                     </div>
                 </div>
 
@@ -180,7 +180,7 @@
                         <div class="form-text">Enable automatic vulnerability scanning of dependencies and code</div>
                     </div>
 
-                    <div id="snykSettings" {% if not settings.snyk_enabled %}style="display:none"{% endif %}>
+                    <div id="snykSettings" {% if not settings.snyk_enabled %}data-ui-hidden{% endif %}>
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle"></i> <strong>Setup Instructions</strong>
                             <hr>
@@ -239,7 +239,7 @@
                             <div class="form-text">
                                 Get your token at <a href="https://app.snyk.io/account" target="_blank">app.snyk.io/account</a>
                             </div>
-                            <div id="testResult" class="mt-2" style="display: none;"></div>
+                            <div id="testResult" class="mt-2 js-hidden"></div>
                         </div>
 
                         <div class="mb-3">
@@ -709,7 +709,7 @@ document.getElementById('installNodejsBtn').addEventListener('click', function()
                 <i class="fas fa-check-circle"></i> <strong>Success!</strong> Node.js, npm, and Snyk CLI have been installed.
                 <details class="mt-2">
                     <summary>View Output</summary>
-                    <pre class="bg-dark text-light p-2 mt-2" style="max-height: 200px; overflow-y: auto;"><code>${_e(data.output)}</code></pre>
+                    <pre class="bg-dark text-light p-2 mt-2 u-maxh-200px overflow-y-auto"><code>${_e(data.output)}</code></pre>
                 </details>
                 <p class="mb-0 mt-2">Refreshing version information...</p>
             `;
@@ -768,7 +768,7 @@ document.getElementById('upgradeSnykBtn').addEventListener('click', function() {
                 <i class="fas fa-check-circle"></i> <strong>Success!</strong> Snyk CLI has been upgraded to version ${_e(data.new_version)}.
                 <details class="mt-2">
                     <summary>View Output</summary>
-                    <pre class="bg-dark text-light p-2 mt-2" style="max-height: 200px; overflow-y: auto;"><code>${_e(data.output)}</code></pre>
+                    <pre class="bg-dark text-light p-2 mt-2 u-maxh-200px overflow-y-auto"><code>${_e(data.output)}</code></pre>
                 </details>
             `;
             // Refresh version info

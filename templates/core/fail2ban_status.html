@@ -38,7 +38,7 @@
                 {% if request.session.show_sudo_password_form %}
                 <div class="mb-3">
                     <label for="sudo_password" class="form-label">Sudo Password:</label>
-                    <input type="password" name="sudo_password" id="sudo_password" class="form-control" style="max-width: 400px; margin: 0 auto;" placeholder="Enter your password" required>
+                    <input type="password" name="sudo_password" id="sudo_password" class="form-control u-maxw-400px u-m-0-auto" placeholder="Enter your password" required>
                     <small class="form-text text-muted">Your password is transmitted securely over HTTPS and never stored.</small>
                 </div>
                 {% endif %}
@@ -233,7 +233,7 @@ document.getElementById('startFail2banForm').addEventListener('submit', function
                             <code>{{ ip }}</code>
                         </td>
                         <td>
-                            <form method="post" action="{% url 'core:fail2ban_unban_ip' %}" style="display:inline;">
+                            <form method="post" action="{% url 'core:fail2ban_unban_ip' %}" class="u-d-inline">
                                 {% csrf_token %}
                                 <input type="hidden" name="ip_address" value="{{ ip }}">
                                 <input type="hidden" name="jail_name" value="{{ jail.name }}">
@@ -251,7 +251,7 @@ document.getElementById('startFail2banForm').addEventListener('submit', function
 
         {% if jail.currently_banned > 1 %}
         <div class="text-end">
-            <form method="post" action="{% url 'core:fail2ban_unban_all' %}" style="display:inline;">
+            <form method="post" action="{% url 'core:fail2ban_unban_all' %}" class="u-d-inline">
                 {% csrf_token %}
                 <input type="hidden" name="jail_name" value="{{ jail.name }}">
                 <button type="submit" class="btn btn-sm btn-danger"

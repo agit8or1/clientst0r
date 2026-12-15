@@ -7,7 +7,7 @@ or Enter with no live results). Only customers the user may switch to.
 {% block title %}{% trans "Switch customer" %}{% endblock %}
 
 {% block content %}
-<div class="container py-3" style="max-width: 40rem;">
+<div class="container py-3 u-maxw-40rem">
     <h1 class="h4 mb-3"><i class="fas fa-exchange-alt me-2" aria-hidden="true"></i>{% trans "Switch customer" %}</h1>
 
     <form method="get" action="{% url 'core:client_switcher_search' %}" role="search" class="mb-3">

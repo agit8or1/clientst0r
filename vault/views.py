@@ -178,7 +178,7 @@ def password_list_datatables(request):
         # titles, usernames, URLs and tag names are typed by anyone with
         # vault_create, and DataTables inserts the cells as HTML.
         tags_html = ''.join([
-            f'<span class="badge" style="background-color: {escape(tag.color)}">{escape(tag.name)}</span> '
+            f'<span class="badge" data-ui-bg="{escape(tag.color)}">{escape(tag.name)}</span> '
             for tag in password.tags.all()
         ])
 

@@ -30,7 +30,7 @@
           <span class="es-kpi-label">{{ kpi.label }}</span>
           <i class="fas {{ kpi.icon }} es-kpi-icon"></i>
         </div>
-        <div class="es-kpi-value">{{ kpi.value }}{% if kpi.incomplete %} <span class="badge bg-warning text-dark align-middle" style="font-size:.6rem" data-incomplete-badge>Incomplete</span>{% endif %}</div>
+        <div class="es-kpi-value">{{ kpi.value }}{% if kpi.incomplete %} <span class="badge bg-warning text-dark align-middle u-fs-0_6rem" data-incomplete-badge>Incomplete</span>{% endif %}</div>
         {% if kpi.note %}<div class="small text-muted">{{ kpi.note }}</div>{% endif %}
         {% if kpi.trend_pct is not None %}
           {% if kpi.trend_pct > 0 %}

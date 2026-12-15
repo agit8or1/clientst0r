@@ -30,7 +30,7 @@
                     <dt class="col-sm-4">Reason</dt><dd class="col-sm-8">{{ rma.reason|default:'—' }}</dd>
                     {% if rma.replacement_serial %}<dt class="col-sm-4">Replacement SN</dt><dd class="col-sm-8">{{ rma.replacement_serial }}</dd>{% endif %}
                     {% if rma.refund_amount %}<dt class="col-sm-4">Refund</dt><dd class="col-sm-8">{{ rma.refund_amount }}</dd>{% endif %}
-                    <dt class="col-sm-4">Notes</dt><dd class="col-sm-8" style="white-space:pre-wrap;">{{ rma.notes|default:'—' }}</dd>
+                    <dt class="col-sm-4">Notes</dt><dd class="col-sm-8 u-ws-pre-wrap">{{ rma.notes|default:'—' }}</dd>
                 </dl>
             </div>
         </div>

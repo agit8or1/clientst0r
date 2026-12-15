@@ -33,7 +33,7 @@
                 </div>
             </div>
         </div>
-        <div class="mt-2 p-2 bg-body-tertiary rounded small" style="white-space: pre-wrap;">{{ r.justification }}</div>
+        <div class="mt-2 p-2 bg-body-tertiary rounded small u-ws-pre-wrap">{{ r.justification }}</div>
         {% if r.decisions.all %}
         <ul class="small text-muted mb-0 mt-2 ps-3">
             {% for d in r.decisions.all %}<li>{{ d.approver_username }} {{ d.get_decision_display|lower }}d {{ d.decided_at|date:'Y-m-d H:i' }}{% if d.self_approval %} (self, single-administrator mode){% endif %}</li>{% endfor %}

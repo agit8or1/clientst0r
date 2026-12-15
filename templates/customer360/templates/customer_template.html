@@ -4,7 +4,7 @@
 {% block content %}
 <h1 class="h3 mb-0"><i class="fas fa-shapes" aria-hidden="true"></i> Profile template</h1>
 <p class="text-muted"><a href="{{ back }}">{{ organization.name }}</a> · the template picks the tabs shown (the others stay under More), its readiness standards and its custom sections. An empty industry on the profile takes the template's.</p>
-<form method="post" class="card" style="max-width: 40rem;">
+<form method="post" class="card u-maxw-40rem">
     {% csrf_token %}
     <fieldset class="card-body">
         <legend class="h6">Template</legend>

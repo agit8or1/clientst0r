@@ -13,8 +13,8 @@
         {% for d in w.days %}
         <div class="dash-chart-col" title="{{ d.day|date:'D j M' }}: {{ d.opened }} opened, {{ d.resolved }} resolved">
             <div class="dash-chart-bars">
-                <span class="dash-chart-bar dash-chart-opened" style="height: {{ d.opened_pct }}%"></span>
-                <span class="dash-chart-bar dash-chart-resolved" style="height: {{ d.resolved_pct }}%"></span>
+                <span class="dash-chart-bar dash-chart-opened" data-ui-height="{{ d.opened_pct }}%"></span>
+                <span class="dash-chart-bar dash-chart-resolved" data-ui-height="{{ d.resolved_pct }}%"></span>
             </div>
             <span class="dash-chart-label">{{ d.day|date:"j" }}</span>
         </div>

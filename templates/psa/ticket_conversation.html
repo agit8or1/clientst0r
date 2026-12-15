@@ -80,7 +80,7 @@
             {% if em.body_html %}
             <details>
                 <summary class="text-muted small">Show HTML body (rendered in sandboxed iframe)</summary>
-                <iframe sandbox="" class="mt-2 border rounded" style="width: 100%; min-height: 200px; background: white;"
+                <iframe sandbox="" class="mt-2 border rounded w-100 u-minh-200px bg-white"
                         srcdoc="{{ em.body_html }}" title="Email body for {{ em.message_id }}">
                 </iframe>
             </details>
@@ -88,13 +88,13 @@
             {% endif %}
 
             <div class="conversation-body small">
-                <pre class="mb-0" style="white-space: pre-wrap; word-break: break-word; font-family: inherit;">{{ em.body_text|default:"(empty body)" }}</pre>
+                <pre class="mb-0 u-ws-pre-wrap u-wb-break-word u-ff-inherit">{{ em.body_text|default:"(empty body)" }}</pre>
             </div>
 
             {% if em.headers_raw %}
             <details class="mt-2">
                 <summary class="text-muted small">Raw headers</summary>
-                <pre class="bg-light border rounded p-2 small text-muted mt-2 mb-0" style="max-height: 200px; overflow-y: auto;">{{ em.headers_raw }}</pre>
+                <pre class="bg-light border rounded p-2 small text-muted mt-2 mb-0 u-maxh-200px overflow-y-auto">{{ em.headers_raw }}</pre>
             </details>
             {% endif %}
         </div>

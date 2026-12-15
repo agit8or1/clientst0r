@@ -35,7 +35,7 @@
         {% endif %}
         <h2 class="h6">Container log</h2>
         {% if log_error %}<div class="alert alert-warning small">{{ log_error }}</div>{% endif %}
-        <pre class="small border rounded p-2 bg-body-tertiary" style="max-height: 32rem; overflow: auto;">{{ log_text|default:"(empty)" }}</pre>
+        <pre class="small border rounded p-2 bg-body-tertiary u-maxh-32rem overflow-auto">{{ log_text|default:"(empty)" }}</pre>
       </div>
     </div>
   </div>

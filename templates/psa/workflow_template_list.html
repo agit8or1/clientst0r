@@ -36,7 +36,7 @@
                     {% if can_manage %}
                     <form method="post" action="{% url 'psa:workflow_template_instantiate' tpl.pk %}" class="d-inline-block">
                         {% csrf_token %}
-                        <select name="organization" class="form-select form-select-sm d-inline-block" style="width:auto">
+                        <select name="organization" class="form-select form-select-sm d-inline-block w-auto">
                             {% if can_msp_wide %}<option value="">— MSP-wide —</option>{% endif %}
                             {% for org in organizations %}
                                 <option value="{{ org.pk }}">{{ org.name }}</option>

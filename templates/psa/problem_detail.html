@@ -14,7 +14,7 @@
         <h2 class="mb-1"><i class="fas fa-bug me-2"></i>{{ problem.problem_number }}</h2>
         <div class="text-muted">{{ problem.title }}</div>
         <div class="small text-muted mt-1">
-            <span class="badge rounded-pill" style="background:hsl({% widthratio problem.organization.id 1 47 %}, 55%, 42%); color: white;">
+            <span class="badge rounded-pill text-white" data-ui-bg="hsl({% widthratio problem.organization.id 1 47 %}, 55%, 42%)">
                 <i class="fas fa-building me-1"></i>{{ problem.organization.name }}
             </span>
             opened {{ problem.created_at|timesince }} ago
@@ -56,7 +56,7 @@
         <div class="card mb-3">
             <div class="card-header"><strong>Description</strong></div>
             <div class="card-body">
-                <pre class="mb-0" style="white-space: pre-wrap;">{{ problem.description }}</pre>
+                <pre class="mb-0 u-ws-pre-wrap">{{ problem.description }}</pre>
             </div>
         </div>
         {% endif %}
@@ -183,7 +183,7 @@
                             <small class="text-muted ms-2"><span data-utc="{{ n.created_at|date:'c' }}">{{ n.created_at|date:'Y-m-d H:i' }}</span></small>
                         </div>
                     </div>
-                    <pre class="mb-0 mt-2 small" style="white-space: pre-wrap;">{{ n.body }}</pre>
+                    <pre class="mb-0 mt-2 small u-ws-pre-wrap">{{ n.body }}</pre>
                 </li>
                 {% empty %}
                 <li class="list-group-item text-muted small text-center py-3">No investigation notes yet.</li>

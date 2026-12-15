@@ -91,7 +91,7 @@
                         <td>{{ rule.created_at|date:"Y-m-d H:i" }}</td>
                         <td>
                             <div class="btn-group btn-group-sm">
-                                <form method="post" action="{% url 'core:firewall_ip_rule_toggle' rule.pk %}" style="display:inline;">
+                                <form method="post" action="{% url 'core:firewall_ip_rule_toggle' rule.pk %}" class="u-d-inline">
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn-outline-warning"
                                             title="{% if rule.is_active %}Disable{% else %}Enable{% endif %}">
@@ -99,7 +99,7 @@
                                     </button>
                                 </form>
                                 <form method="post" action="{% url 'core:firewall_ip_rule_delete' rule.pk %}"
-                                      data-confirm="Delete this IP rule?" style="display:inline;">
+                                      data-confirm="Delete this IP rule?" class="u-d-inline">
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn-outline-danger" title="Delete">
                                         <i class="fas fa-trash"></i>

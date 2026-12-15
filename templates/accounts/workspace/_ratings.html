@@ -6,41 +6,36 @@
             </div>
             <div class="card-body">
                 {% if user_membership.role == 'owner' or user_membership.role == 'admin' or user.is_superuser %}
-                <form id="rating-csrf-form" style="display:none;">{% csrf_token %}</form>
+                <form id="rating-csrf-form" class="js-hidden">{% csrf_token %}</form>
                 <div class="row g-3">
                     {% for cat_key, cat_label, rating in support_ratings %}
                     <div class="col-6 col-md-4 col-lg-2">
                         <div class="rating-card text-center" data-category="{{ cat_key }}" data-org="{{ organization.id }}" data-current="{{ rating.rating|default:0 }}">
                             <div class="small fw-semibold text-muted mb-2">{{ cat_label }}</div>
-                            <div class="d-flex justify-content-center align-items-flex-end gap-1 mb-1" style="height:40px;">
+                            <div class="d-flex justify-content-center align-items-flex-end gap-1 mb-1 u-h-40px">
                                 {% for val, label in rating_choices %}
-                                <div class="rating-bar"
+                                <div class="rating-bar u-w-14px u-radius-3px-3px-0-0 u-cursor-pointer u-transition-background-0_2s-transform-0_1s"
                                     data-val="{{ val }}"
                                     data-label="{{ label }}"
                                     title="{{ label }}"
-                                    style="width:14px;border-radius:3px 3px 0 0;cursor:pointer;
-                                        height:{{ val|add:val|add:val|add:val|add:6 }}px;
-                                        background:{% if rating and rating.rating >= val %}{% if val == 1 %}#198754{% elif val == 2 %}#20c997{% elif val == 3 %}#ffc107{% elif val == 4 %}#fd7e14{% else %}#dc3545{% endif %}{% else %}#dee2e6{% endif %};
-                                        transition:background .2s,transform .1s;">
+                                    data-ui-height="{{ val|add:val|add:val|add:val|add:6 }}px" data-ui-bg="{% if rating and rating.rating >= val %}{% if val == 1 %}var(--bs-success){% elif val == 2 %}var(--bs-teal){% elif val == 3 %}var(--bs-warning){% elif val == 4 %}var(--bs-orange){% else %}var(--bs-danger){% endif %}{% else %}var(--bs-border-color){% endif %}">
                                 </div>
                                 {% endfor %}
                             </div>
-                            <div class="rating-label small text-muted" style="min-height:1.2em;">{{ rating.get_rating_display|default:"—" }}</div>
+                            <div class="rating-label small text-muted u-minh-1_2em">{{ rating.get_rating_display|default:"—" }}</div>
                         </div>
                     </div>
                     {% endfor %}
                 </div>
-                <div id="rating-feedback" class="mt-3 small text-muted" style="min-height:1.2em;"></div>
+                <div id="rating-feedback" class="mt-3 small text-muted u-minh-1_2em"></div>
                 {% else %}
                 <div class="row g-3">
                     {% for cat_key, cat_label, rating in support_ratings %}
                     <div class="col-6 col-md-4 col-lg-2 text-center">
                         <div class="small fw-semibold text-muted mb-2">{{ cat_label }}</div>
-                        <div class="d-flex justify-content-center align-items-flex-end gap-1" style="height:40px;">
+                        <div class="d-flex justify-content-center align-items-flex-end gap-1 u-h-40px">
                             {% for val, label in rating_choices %}
-                            <div style="width:14px;border-radius:3px 3px 0 0;
-                                height:{{ val|add:val|add:val|add:val|add:6 }}px;
-                                background:{% if rating and rating.rating >= val %}{% if val == 1 %}#198754{% elif val == 2 %}#20c997{% elif val == 3 %}#ffc107{% elif val == 4 %}#fd7e14{% else %}#dc3545{% endif %}{% else %}#dee2e6{% endif %};">
+                            <div class="u-w-14px u-radius-3px-3px-0-0" data-ui-height="{{ val|add:val|add:val|add:val|add:6 }}px" data-ui-bg="{% if rating and rating.rating >= val %}{% if val == 1 %}var(--bs-success){% elif val == 2 %}var(--bs-teal){% elif val == 3 %}var(--bs-warning){% elif val == 4 %}var(--bs-orange){% else %}var(--bs-danger){% endif %}{% else %}var(--bs-border-color){% endif %}">
                             </div>
                             {% endfor %}
                         </div>

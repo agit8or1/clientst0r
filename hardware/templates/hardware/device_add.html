@@ -17,7 +17,7 @@
       <div class="card-body">
         <input type="hidden" name="hardware_model" id="hw-model-id" value="{{ model.pk|default:'' }}">
         <div id="hw-model-chosen" class="{% if not model %}d-none{% endif %} alert alert-success d-flex align-items-center gap-3">
-          <img id="hw-model-thumb" src="{% if model %}{% url 'hardware:model_art' model.pk 'front' %}?v=thumb{% endif %}" alt="" style="height:40px;max-width:220px;background:#2a2e33;border-radius:4px;padding:2px">
+          <img id="hw-model-thumb" src="{% if model %}{% url 'hardware:model_art' model.pk 'front' %}?v=thumb{% endif %}" alt="" class="u-h-40px u-maxw-220px bg-dark rounded-1 u-p-2px">
           <div class="flex-grow-1"><strong id="hw-model-name">{{ model }}</strong><div class="small" id="hw-model-meta"></div></div>
           <button type="button" class="btn btn-sm btn-outline-secondary" id="hw-model-change">Change</button>
         </div>

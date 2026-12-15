@@ -1,7 +1,7 @@
 {% if show %}
 <div class="mb-3 office-new-inline">
   <label class="form-label" for="office-new-type">What are you creating?</label>
-  <select class="form-select" id="office-new-type" style="max-width: 26rem">
+  <select class="form-select u-maxw-26rem" id="office-new-type">
     <option value="" selected>Rich text document (rich text, Markdown, diagram or an uploaded file)</option>
     {% for fmt, label in formats %}
     <option value="{{ fmt }}" data-action="{% url 'office:new_document' fmt %}">{% if fmt == 'docx' %}Word document (.docx){% elif fmt == 'xlsx' %}Excel workbook (.xlsx){% else %}PowerPoint presentation (.pptx){% endif %}</option>
@@ -10,7 +10,7 @@
   <form method="post" action="" id="office-new-form" class="mt-3" hidden>
     {% csrf_token %}
     <label class="form-label" for="office-new-title">Name</label>
-    <div class="input-group" style="max-width: 32rem">
+    <div class="input-group u-maxw-32rem">
       <input type="text" class="form-control" id="office-new-title" name="title" placeholder="Name" maxlength="200" required>
       <button type="submit" class="btn btn-primary" id="office-new-submit">Create</button>
     </div>

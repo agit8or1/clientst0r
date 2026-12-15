@@ -7,7 +7,7 @@
 
 {% if current_organization %}
 <div class="alert alert-light border d-flex align-items-center gap-2 py-2 mb-3"
-     style="border-left: 4px solid var(--bs-success) !important;">
+     data-scope-banner>
     <i class="fas fa-building text-success"></i>
     <div class="flex-grow-1">
         <small class="text-muted d-block">PSA scope</small>
@@ -35,8 +35,8 @@
     {% endif %}
 </div>
 {% else %}
-<div class="alert alert-warning d-flex align-items-center gap-2 py-2 mb-3 sticky-top"
-     style="top: 64px; z-index: 1020;">
+<div class="alert alert-warning d-flex align-items-center gap-2 py-2 mb-3 sticky-top u-top-64px u-z-1020"
+    >
     <i class="fas fa-globe"></i>
     <div class="flex-grow-1">
         <strong>Global view</strong> — you're seeing PSA data across <strong>all clients</strong>.
@@ -46,7 +46,7 @@
         <button class="btn btn-sm btn-warning dropdown-toggle" type="button" data-bs-toggle="dropdown">
             <i class="fas fa-building me-1"></i>Pick a client
         </button>
-        <ul class="dropdown-menu dropdown-menu-end" style="max-height: 360px; overflow-y: auto;">
+        <ul class="dropdown-menu dropdown-menu-end u-maxh-360px overflow-y-auto">
             {% for org in user_organizations %}
             <li><a class="dropdown-item" href="{% url 'accounts:switch_organization' org.id %}">{{ org.name }}</a></li>
             {% empty %}

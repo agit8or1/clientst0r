@@ -13,7 +13,7 @@
 </div>
 
 <!-- PWA Install button (shown only when browser supports it) -->
-<div id="pwaInstallCard" class="card border-primary mb-4" style="display:none!important;">
+<div id="pwaInstallCard" class="card border-primary mb-4 d-none">
     <div class="card-body text-center py-4">
         <p class="mb-3 fw-semibold">Your browser supports one-tap install:</p>
         <button id="pwaInstallBtn" class="btn btn-primary btn-lg px-5">
@@ -28,8 +28,8 @@
     <div class="card-header"><h6 class="mb-0"><i class="fas fa-qrcode"></i> Scan to Open on Your Phone</h6></div>
     <div class="card-body text-center">
         <img src="{% url 'core:install_app' %}?qr=1" alt="QR code for {{ site_url }}"
-             class="img-fluid mb-3" style="max-width:200px; border:1px solid #dee2e6; border-radius:8px; padding:8px; background:#fff;">
-        <div class="input-group input-group-sm mx-auto" style="max-width:360px;">
+             class="img-fluid mb-3 u-maxw-200px border rounded-3 p-2 bg-white">
+        <div class="input-group input-group-sm mx-auto u-maxw-360px">
             <input type="text" id="siteUrl" class="form-control font-monospace" value="{{ site_url }}" readonly>
             <button class="btn btn-outline-secondary" type="button" id="copyUrl">
                 <i class="fas fa-copy"></i>

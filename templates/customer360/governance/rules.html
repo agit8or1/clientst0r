@@ -6,7 +6,7 @@
 <h1 class="h3 mb-0"><i class="fas fa-user-shield" aria-hidden="true"></i> Change rules</h1>
 <p class="text-muted"><a href="{{ back }}">{{ organization.name }}</a> · all rules are off until you turn them on. They apply to changes people make on the pages, over the API, by import and in bulk; scheduled jobs and integrations are not blocked.</p>
 {% c360_data_nav organization 'rules' %}
-<form method="post" class="card" style="max-width: 44rem;">
+<form method="post" class="card u-maxw-44rem">
     {% csrf_token %}
     <div class="card-body">
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}

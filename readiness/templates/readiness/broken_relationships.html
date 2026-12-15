@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Broken relationships{% endblock %}
 {% block content %}
-<div class="container my-4" style="max-width: 1100px;">
+<div class="container my-4 u-maxw-1100px">
     <h1 class="h3 mb-1"><i class="fas fa-clipboard-check"></i> Documentation readiness</h1>
     <p class="text-muted">Relationships whose source or target record no longer exists, or belongs to a different customer. Bulk cleanup: <code>manage.py readiness_find_broken_relationships --delete</code>.</p>
     {% include "readiness/_nav.html" with active='broken' is_staff=True %}
@@ -15,7 +15,7 @@
         {% for org, rows in groups %}
         <h5 class="mt-3">{{ org.name }} <span class="badge bg-secondary">{{ rows|length }}</span></h5>
         <table class="table table-sm align-middle">
-            <thead><tr><th style="width:2em"></th><th>Relationship</th><th>Problem</th></tr></thead>
+            <thead><tr><th class="u-w-2em"></th><th>Relationship</th><th>Problem</th></tr></thead>
             <tbody>
             {% for row in rows %}
             <tr>

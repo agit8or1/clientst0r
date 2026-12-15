@@ -43,21 +43,21 @@
             <table class="table table-sm table-bordered">
                 <thead>
                     <tr>
-                        <th style="width: 70px;">Port #</th>
+                        <th class="u-w-70px">Port #</th>
                         {% if is_patch_panel %}
-                            <th style="width: 150px;">Label</th>
-                            <th style="width: 200px;">Destination</th>
-                            <th style="width: 120px;">Cable Type</th>
-                            <th style="width: 150px;">VLAN</th>
-                            <th style="width: 120px;">Status</th>
+                            <th class="u-w-150px">Label</th>
+                            <th class="u-w-200px">Destination</th>
+                            <th class="u-w-120px">Cable Type</th>
+                            <th class="u-w-150px">VLAN</th>
+                            <th class="u-w-120px">Status</th>
                             <th>Notes</th>
                         {% else %}
-                            <th style="width: 180px;">Description</th>
-                            <th style="width: 100px;">Mode</th>
-                            <th style="width: 150px;">Native VLAN</th>
-                            <th style="width: 200px;">Tagged VLANs</th>
-                            <th style="width: 110px;">Speed</th>
-                            <th style="width: 100px;">Status</th>
+                            <th class="u-w-180px">Description</th>
+                            <th class="u-w-100px">Mode</th>
+                            <th class="u-w-150px">Native VLAN</th>
+                            <th class="u-w-200px">Tagged VLANs</th>
+                            <th class="u-w-110px">Speed</th>
+                            <th class="u-w-100px">Status</th>
                         {% endif %}
                     </tr>
                 </thead>
@@ -115,7 +115,7 @@
                                 </select>
                             </td>
                             <td>
-                                <select class="form-select form-select-sm tagged-vlans" name="tagged_vlans" multiple size="1" style="height: 31px; overflow: hidden;">
+                                <select class="form-select form-select-sm tagged-vlans u-h-31px overflow-hidden" name="tagged_vlans" multiple size="1">
                                     {% for vlan in vlans %}
                                     <option value="{{ vlan.vlan_id }}" {% if vlan.vlan_id|stringformat:"s" in port.tagged_vlans|default:list %}selected{% endif %}>
                                         VLAN {{ vlan.vlan_id }} - {{ vlan.name }}

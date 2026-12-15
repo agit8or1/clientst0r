@@ -46,9 +46,9 @@
     </div>
     <div class="card-body text-center">
         {% if diagram.png_export %}
-        <img src="{{ diagram.png_export.url }}" alt="{{ diagram.title }}" style="max-width: 100%; height: auto;" class="border">
+        <img src="{{ diagram.png_export.url }}" alt="{{ diagram.title }}" class="border mw-100 h-auto">
         {% elif diagram.svg_export %}
-        <img src="{{ diagram.svg_export.url }}" alt="{{ diagram.title }}" style="max-width: 100%; height: auto;" class="border">
+        <img src="{{ diagram.svg_export.url }}" alt="{{ diagram.title }}" class="border mw-100 h-auto">
         {% else %}
         <div class="alert alert-warning">
             <i class="fas fa-exclamation-triangle"></i> No preview available. Edit the diagram to generate exports.

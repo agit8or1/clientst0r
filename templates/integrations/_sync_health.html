@@ -18,7 +18,7 @@
     </div>
     <div class="card-body">
         <table class="table table-sm mb-2">
-            <tr><th style="width:40%">Last attempt</th><td>{% if health.last_attempt_at %}<span data-utc="{{ health.last_attempt_at|date:'c' }}">{{ health.last_attempt_at|localtime|date:"Y-m-d H:i" }}</span>{% else %}Never{% endif %}</td></tr>
+            <tr><th class="u-w-40pct">Last attempt</th><td>{% if health.last_attempt_at %}<span data-utc="{{ health.last_attempt_at|date:'c' }}">{{ health.last_attempt_at|localtime|date:"Y-m-d H:i" }}</span>{% else %}Never{% endif %}</td></tr>
             <tr><th>Last successful sync</th><td>{% if health.last_success_at %}<span data-utc="{{ health.last_success_at|date:'c' }}">{{ health.last_success_at|localtime|date:"Y-m-d H:i" }}</span>{% else %}Never{% endif %}</td></tr>
             {% if health.has_counts %}
             <tr><th>Last run</th><td>

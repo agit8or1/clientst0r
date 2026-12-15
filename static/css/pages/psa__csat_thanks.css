@@ -1,0 +1,4 @@
+/* Moved from templates/psa/csat_thanks.html (roadmap 117.74: no inline <style> blocks). */
+body { background: #f7f8fa; font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.csat-card { max-width: 560px; margin: 60px auto; }
+.csat-icon { font-size: 3rem; }

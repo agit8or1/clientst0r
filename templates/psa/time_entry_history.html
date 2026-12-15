@@ -18,7 +18,7 @@
             <a href="{% url 'psa:ticket_detail' entry.ticket.ticket_number %}">{{ entry.ticket.ticket_number }}</a>,
             started {{ entry.started_at|date:'Y-m-d H:i' }}</div>
         <div>{{ entry.duration_minutes }} min · {% if entry.is_billable %}billable{% else %}not billable{% endif %}{% if entry.classification %} · {{ entry.get_classification_display }}{% endif %}{% if entry.role_code %} · {{ entry.role_code }}{% endif %}</div>
-        {% if entry.notes %}<div class="text-muted mt-1" style="white-space: pre-wrap;">{{ entry.notes }}</div>{% endif %}
+        {% if entry.notes %}<div class="text-muted mt-1 u-ws-pre-wrap">{{ entry.notes }}</div>{% endif %}
         <div class="mt-2">
             {% if locked %}<span class="badge bg-success">Locked — timesheet approved</span>
             {% elif entry.submission_id %}<span class="badge bg-info">{{ entry.submission.get_status_display }}</span>
@@ -41,7 +41,7 @@
                 <td>{{ ev.get_action_display }}</td>
                 <td>{{ ev.actor.username|default:'—' }}</td>
                 <td>{% if ev.submission %}{{ ev.submission.period_start }}{% else %}—{% endif %}</td>
-                <td style="white-space: pre-wrap;">{{ ev.note|default:'—' }}</td>
+                <td class="u-ws-pre-wrap">{{ ev.note|default:'—' }}</td>
                 <td>{% for field, pair in ev.changes.items %}<div><code>{{ field }}</code>: {{ pair.0|default_if_none:'—' }} → {{ pair.1|default_if_none:'—' }}</div>{% empty %}—{% endfor %}</td>
             </tr>
         {% empty %}
@@ -53,7 +53,7 @@
 
 {% if can_correct %}
 <h5>Change this approved entry</h5>
-<form method="post" action="{% url 'psa:time_entry_correct' entry.pk %}" class="card card-body small" style="max-width: 560px;">
+<form method="post" action="{% url 'psa:time_entry_correct' entry.pk %}" class="card card-body small u-maxw-560px">
     {% csrf_token %}
     <label class="form-label">Minutes
         <input type="number" min="0" name="duration_minutes" value="{{ entry.duration_minutes }}" class="form-control form-control-sm">

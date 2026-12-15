@@ -56,7 +56,7 @@
 {% if system_warnings %}
 <div class="card mb-4 border-{% if system_warnings_worst == 'critical' or system_warnings_worst == 'high' %}danger{% elif system_warnings_worst == 'medium' %}warning{% else %}info{% endif %}">
     <div class="card-header d-flex justify-content-between align-items-center"
-         style="background: {% if system_warnings_worst == 'critical' or system_warnings_worst == 'high' %}rgba(220,53,69,.08){% elif system_warnings_worst == 'medium' %}rgba(255,193,7,.08){% else %}rgba(13,202,240,.08){% endif %};">
+         data-ui-bg="{% if system_warnings_worst == 'critical' or system_warnings_worst == 'high' %}rgba(220,53,69,.08){% elif system_warnings_worst == 'medium' %}rgba(255,193,7,.08){% else %}rgba(13,202,240,.08){% endif %}">
         <h6 class="mb-0">
             <i class="fas fa-bell text-{% if system_warnings_worst == 'critical' or system_warnings_worst == 'high' %}danger{% elif system_warnings_worst == 'medium' %}warning{% else %}info{% endif %} me-2"></i>
             System Warnings
@@ -108,9 +108,8 @@
 <!-- ═══════════════════════════════════════════════════════════
      FULL SCAN PROGRESS PANEL  (hidden until scan starts)
 ════════════════════════════════════════════════════════════ -->
-<div id="fullScanPanel" class="card mb-4 border-primary" style="display:none;">
-    <div class="card-header d-flex justify-content-between align-items-center py-2" id="scanPanelHeader"
-         style="background: linear-gradient(135deg,#0d6efd,#0a58ca); color:#fff;">
+<div id="fullScanPanel" class="card mb-4 border-primary js-hidden">
+    <div class="card-header d-flex justify-content-between align-items-center py-2" id="scanPanelHeader">
         <span>
             <i id="scanHeaderIcon" class="fas fa-spinner fa-spin me-2"></i>
             <strong id="scanHeaderText">Full Security Scan Running</strong>
@@ -122,9 +121,9 @@
     </div>
 
     <!-- Overall progress bar -->
-    <div class="progress" style="height:4px; border-radius:0;">
-        <div id="scanProgressBar" class="progress-bar bg-success progress-bar-striped progress-bar-animated"
-             style="width:0%; transition:width .5s;"></div>
+    <div class="progress u-h-4px rounded-0">
+        <div id="scanProgressBar" class="progress-bar bg-success progress-bar-striped progress-bar-animated u-transition-width-0_5s"
+             data-ui-width="0%"></div>
     </div>
 
     <div class="card-body pt-3">
@@ -136,9 +135,9 @@
                         <div class="tile-icon mb-2 text-muted"><i class="fas fa-cube"></i></div>
                         <div class="fw-semibold small mb-1">Dependencies</div>
                         <div class="tile-badge"></div>
-                        <div class="tile-result mt-1" style="display:none;"></div>
-                        <div class="tile-bar mt-2" style="display:none;">
-                            <div class="progress" style="height:3px;">
+                        <div class="tile-result mt-1 js-hidden"></div>
+                        <div class="tile-bar mt-2 js-hidden">
+                            <div class="progress u-h-3px">
                                 <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
                             </div>
                         </div>
@@ -151,9 +150,9 @@
                         <div class="tile-icon mb-2 text-muted"><i class="fas fa-code"></i></div>
                         <div class="fw-semibold small mb-1">Code (SAST)</div>
                         <div class="tile-badge"></div>
-                        <div class="tile-result mt-1" style="display:none;"></div>
-                        <div class="tile-bar mt-2" style="display:none;">
-                            <div class="progress" style="height:3px;">
+                        <div class="tile-result mt-1 js-hidden"></div>
+                        <div class="tile-bar mt-2 js-hidden">
+                            <div class="progress u-h-3px">
                                 <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
                             </div>
                         </div>
@@ -166,9 +165,9 @@
                         <div class="tile-icon mb-2 text-muted"><i class="fas fa-server"></i></div>
                         <div class="fw-semibold small mb-1">Infrastructure</div>
                         <div class="tile-badge"></div>
-                        <div class="tile-result mt-1" style="display:none;"></div>
-                        <div class="tile-bar mt-2" style="display:none;">
-                            <div class="progress" style="height:3px;">
+                        <div class="tile-result mt-1 js-hidden"></div>
+                        <div class="tile-bar mt-2 js-hidden">
+                            <div class="progress u-h-3px">
                                 <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
                             </div>
                         </div>
@@ -181,9 +180,9 @@
                         <div class="tile-icon mb-2 text-muted"><i class="fas fa-hdd"></i></div>
                         <div class="fw-semibold small mb-1">OS Packages</div>
                         <div class="tile-badge"></div>
-                        <div class="tile-result mt-1" style="display:none;"></div>
-                        <div class="tile-bar mt-2" style="display:none;">
-                            <div class="progress" style="height:3px;">
+                        <div class="tile-result mt-1 js-hidden"></div>
+                        <div class="tile-bar mt-2 js-hidden">
+                            <div class="progress u-h-3px">
                                 <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
                             </div>
                         </div>
@@ -198,14 +197,14 @@
         </div>
 
         <!-- Done alert -->
-        <div id="scanDoneAlert" class="alert alert-success mt-3 mb-0 d-flex align-items-center gap-2" style="display:none !important;">
+        <div id="scanDoneAlert" class="alert alert-success mt-3 mb-0 d-flex align-items-center gap-2 js-hidden-important">
             <i class="fas fa-check-circle fa-lg"></i>
             <div>
                 <strong>All scans complete.</strong>
                 <a href="" class="alert-link ms-2" data-reload>Refresh</a> to update totals.
             </div>
         </div>
-        <div id="scanErrorAlert" class="alert alert-danger mt-3 mb-0" style="display:none;"></div>
+        <div id="scanErrorAlert" class="alert alert-danger mt-3 mb-0 js-hidden"></div>
     </div>
 </div>
 
@@ -244,7 +243,7 @@
                     </div>
                     <div class="col">
                         <div class="vuln-stat high">
-                            <div class="fs-3 fw-bold lh-1" style="color:#fd7e14">{{ high_vulns }}</div>
+                            <div class="fs-3 fw-bold lh-1 u-color-orange">{{ high_vulns }}</div>
                             <small class="text-muted">High</small>
                         </div>
                     </div>
@@ -302,7 +301,7 @@
                     <div class="spinner-border spinner-border-sm text-primary"></div>
                     <p class="text-muted small mb-0 mt-2">Loading…</p>
                 </div>
-                <div id="pkg-content" style="display:none;">
+                <div id="pkg-content" class="js-hidden">
                     <div class="d-flex align-items-center gap-2 mb-3">
                         <span id="pkg-badge" class="badge fs-6 px-3 py-2"><i class="fas fa-shield-alt me-1"></i><span id="pkg-status">—</span></span>
                     </div>
@@ -322,7 +321,7 @@
                     </div>
                     <small class="text-muted"><i class="fas fa-clock me-1"></i>Last scan: <span id="pkg-time">—</span></small>
                 </div>
-                <div id="pkg-error" style="display:none;">
+                <div id="pkg-error" class="js-hidden">
                     <div class="alert alert-warning mb-2 small"><i class="fas fa-exclamation-triangle me-1"></i>No scan data</div>
                 </div>
             </div>
@@ -416,7 +415,7 @@
                     <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" role="switch"
                                id="autoScanToggle" {% if auto_scan_task.enabled %}checked{% endif %}
-                               style="width:3rem; height:1.5rem; cursor:pointer;">
+                               data-ui-width="3rem" data-ui-height="1.5rem">
                         <label class="form-check-label fw-semibold ms-2" for="autoScanToggle">
                             <span id="autoScanStatus">{% if auto_scan_task.enabled %}Enabled{% else %}Disabled{% endif %}</span>
                         </label>
@@ -500,13 +499,13 @@
                 {% for scan in scan_history %}
                 <tr>
                     <td class="small">{{ scan.started_at|date:"M j, H:i" }}</td>
-                    <td><span class="badge bg-secondary" style="font-size:.7rem;">{{ scan.get_scan_type_display }}</span></td>
-                    <td><span class="badge {{ scan.get_status_badge_class }}" style="font-size:.7rem;">{{ scan.get_status_display }}</span></td>
+                    <td><span class="badge bg-secondary u-fs-0_7rem">{{ scan.get_scan_type_display }}</span></td>
+                    <td><span class="badge {{ scan.get_status_badge_class }} u-fs-0_7rem">{{ scan.get_status_display }}</span></td>
                     <td class="text-end fw-semibold">{{ scan.total_vulnerabilities }}</td>
                     <td class="text-end"><span class="text-danger fw-semibold small">{{ scan.critical_count }}</span></td>
-                    <td class="text-end"><span class="fw-semibold small" style="color:#d96b00">{{ scan.high_count }}</span></td>
-                    <td class="text-end"><span class="fw-semibold small" style="color:#b38600">{{ scan.medium_count }}</span></td>
-                    <td class="text-end"><span class="small" style="color:#0077a8">{{ scan.low_count }}</span></td>
+                    <td class="text-end"><span class="fw-semibold small u-color-warning-graphic">{{ scan.high_count }}</span></td>
+                    <td class="text-end"><span class="fw-semibold small u-color-warning-text">{{ scan.medium_count }}</span></td>
+                    <td class="text-end"><span class="small u-color-info-text">{{ scan.low_count }}</span></td>
                     <td class="text-end text-muted small">{{ scan.duration_seconds }}s</td>
                     <td class="text-end">
                         <a href="{% url 'core:snyk_scan_detail' scan.id %}" class="btn btn-sm btn-outline-primary py-0 px-2">

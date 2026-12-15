@@ -79,7 +79,7 @@
                    {% if f.current_label or not f.searchable %}readonly{% endif %} aria-describedby="{{ f.dom_id }}_help">
             <button type="button" class="btn btn-outline-secondary js-lookup-clear" {% if not f.current_label %}hidden{% endif %}>Clear</button>
         </div>
-        <div class="list-group position-absolute w-100 shadow-sm js-lookup-results" style="z-index: 10" hidden></div>
+        <div class="list-group position-absolute w-100 shadow-sm js-lookup-results u-z-10" hidden></div>
         {% if f.allow_text %}
         <label class="form-label small text-muted mt-2 mb-0" for="{{ f.dom_id }}_text">{% if f.type == 'contact' %}Or type the person's name{% else %}Or describe the device{% endif %}</label>
         <input type="text" class="form-control form-control-sm js-sr-text" id="{{ f.dom_id }}_text" name="{{ f.input_name }}__text" maxlength="200" value="{{ f.current_text }}" autocomplete="off">

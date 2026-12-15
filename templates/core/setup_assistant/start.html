@@ -36,7 +36,7 @@ install; "Later" then stops the automatic offer for good.
             <p class="mb-2 small">{% blocktrans with d=progress.done t=progress.total %}{{ d }} of {{ t }} steps done or skipped.{% endblocktrans %}
                 {% if path == 'advanced' %}{% trans "Advanced path." %}{% else %}{% trans "Basic path." %}{% endif %}</p>
             <div class="progress mb-3" role="progressbar" aria-label="{% trans 'Setup progress' %}" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-                <div class="progress-bar" style="width: {{ progress.percent }}%"></div>
+                <div class="progress-bar" data-ui-width="{{ progress.percent }}%"></div>
             </div>
             {% include "core/setup_assistant/_steps.html" %}
             <div class="d-flex flex-wrap gap-2 mt-3">

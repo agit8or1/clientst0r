@@ -99,7 +99,7 @@ header (and its unsaved-changes warning) comes from base.html.
                             <label for="portal_logo" class="form-label">Portal logo</label>
                             {% if settings.portal_logo %}
                             <div class="mb-2">
-                                <img src="{{ settings.portal_logo.url }}" alt="Current portal logo" class="border rounded p-2 bg-light" style="max-height: 56px; max-width: 220px; object-fit: contain;">
+                                <img src="{{ settings.portal_logo.url }}" alt="Current portal logo" class="border rounded p-2 bg-light u-maxh-56px u-maxw-220px object-fit-contain">
                                 <div class="form-check mt-1">
                                     <input class="form-check-input" type="checkbox" id="clear_portal_logo" name="clear_portal_logo">
                                     <label class="form-check-label" for="clear_portal_logo">Remove the portal logo</label>
@@ -152,7 +152,7 @@ header (and its unsaved-changes warning) comes from base.html.
                                 <label for="portal_login_background_image" class="form-label small mb-1">Background image</label>
                                 {% if settings.portal_login_background_image %}
                                 <div class="mb-2">
-                                    <img src="{{ settings.portal_login_background_image.url }}" alt="Current sign-in background" class="rounded border" style="max-width: 260px; max-height: 120px; object-fit: cover;">
+                                    <img src="{{ settings.portal_login_background_image.url }}" alt="Current sign-in background" class="rounded border u-maxw-260px u-maxh-120px object-fit-cover">
                                     <div class="form-check mt-1">
                                         <input class="form-check-input" type="checkbox" id="clear_portal_login_background_image" name="clear_portal_login_background_image">
                                         <label class="form-check-label" for="clear_portal_login_background_image">Remove the image</label>
@@ -270,7 +270,7 @@ header (and its unsaved-changes warning) comes from base.html.
                                         <label class="visually-hidden" for="portal_{{ c.org.pk }}">Customer portal on for {{ c.org.name }}</label>
                                     </td>
                                     <td class="d-none d-md-table-cell small">
-                                        {% with colour=c.org.portal_primary_color|portal_accent %}{% if colour %}<span class="d-inline-block rounded border align-middle" style="width: 1em; height: 1em; background: {{ colour }};" aria-hidden="true"></span> <code>{{ colour }}</code>{% else %}<span class="text-muted">Default</span>{% endif %}{% endwith %}
+                                        {% with colour=c.org.portal_primary_color|portal_accent %}{% if colour %}<span class="d-inline-block rounded border align-middle u-w-1em u-h-1em" data-ui-bg="{{ colour }}" aria-hidden="true"></span> <code>{{ colour }}</code>{% else %}<span class="text-muted">Default</span>{% endif %}{% endwith %}
                                         {% if c.org.logo %} · logo{% endif %}
                                     </td>
                                     <td class="text-end"><a href="{% url 'accounts:organization_edit' c.org.pk %}#portal-branding" class="small text-nowrap">Colour &amp; logo<span class="visually-hidden"> for {{ c.org.name }}</span></a></td>

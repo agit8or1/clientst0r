@@ -62,3 +62,27 @@
 .severity-legend { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:8px; }
 .severity-legend-item { display:flex; align-items:center; gap:5px; font-size:0.8rem; }
 .severity-dot { width:12px; height:12px; border-radius:50%; display:inline-block; }
+
+/* Dark damage panel, photo cards and the damage popover (were style attributes, roadmap 117.74). */
+.vd-dark { background: var(--bs-dark); }
+.vd-dark-card { background: var(--bs-dark); border: 1px solid var(--bs-gray-700); }
+.vd-text { color: var(--bs-gray-300); }
+.vd-muted { color: var(--bs-gray-500); }
+.vd-faint { color: var(--bs-gray-600); }
+.vd-small { font-size: 0.78rem; }
+.vd-sev-minor { background: var(--bs-warning); }
+.vd-sev-moderate { background: var(--bs-orange); }
+.vd-sev-major { background: var(--bs-danger); }
+.vd-sev-total { background: var(--bs-purple); }
+#damage-diagram-container { max-width: 720px; margin: 0 auto; position: relative; }
+.vd-pop-title { font-weight: 700; margin-bottom: 8px; border-bottom: 1px solid var(--bs-gray-600); padding-bottom: 6px; }
+.vd-pop-photos { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+.vd-pop-thumb { width: 56px; height: 42px; object-fit: cover; border-radius: 3px; border: 1px solid var(--bs-gray-600); cursor: pointer; }
+.vd-pop-more { font-size: 0.7rem; color: var(--bs-gray-500); align-self: center; }
+.vd-pop-report { margin-bottom: 6px; padding: 6px 8px; background: var(--bs-black); border-radius: 4px; border-left: 3px solid var(--sev, var(--bs-gray-500)); }
+.vd-pop-sev { color: var(--sev, var(--bs-gray-500)); font-weight: 600; }
+.vd-pop-date { color: var(--bs-gray-500); font-size: 0.78rem; margin-left: 6px; }
+.vd-pop-desc { color: var(--bs-gray-400); }
+.vd-pop-link { color: var(--bs-info); font-size: 0.75rem; }
+.vd-pop-empty { margin-bottom: 10px; }
+.vd-pop-btn { width: 100%; text-align: center; display: block; padding: 5px; border-radius: 4px; text-decoration: none; font-size: 0.8rem; }

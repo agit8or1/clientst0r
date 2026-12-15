@@ -775,7 +775,7 @@
             '<div class="col-6"><label class="form-label mb-0" for="dqStatus">Status</label>' +
             '<select class="form-select form-select-sm" id="dqStatus" data-drawer-field="status">' + opts(data.statuses, tk.status_id, statusKnown ? '' : (tk.status || '—')) + '</select></div>' +
             '<div class="col-12 form-text mt-0">Changing the priority moves the SLA deadlines. To resolve or close, open the ticket.</div></div>';
-        if (tk.description) { html += '<p class="text-muted" style="white-space: pre-wrap">' + esc(tk.description) + '</p>'; }
+        if (tk.description) { html += '<p class="text-muted u-ws-pre-wrap">' + esc(tk.description) + '</p>'; }
         if (tk.suggest && tk.suggest.length) {
             html += '<p class="mb-1"><strong>Suggested technicians</strong> <span class="text-muted">(advisory)</span></p><ul>' +
                 tk.suggest.map(function (s) { return '<li>' + esc(s.name) + ' <span class="badge text-bg-secondary">' + esc(s.score) + '</span> ' + esc(s.reasons.join(', ')) + '</li>'; }).join('') + '</ul>';

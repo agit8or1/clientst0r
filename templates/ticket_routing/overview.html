@@ -27,18 +27,18 @@ with routing Off, email intake, catalog defaults, manual assignment and workflow
         <div class="form-check"><input class="form-check-input" type="checkbox" name="reroute_on_reply" id="rr-reply" {% if msp.reroute_on_reply %}checked{% endif %}><label class="form-check-label" for="rr-reply">Reroute when the customer replies</label></div>
         <div class="form-check"><input class="form-check-input" type="checkbox" name="reroute_on_reopen" id="rr-reopen" {% if msp.reroute_on_reopen %}checked{% endif %}><label class="form-check-label" for="rr-reopen">Reroute when a closed ticket is reopened</label></div>
         <div class="form-check d-flex align-items-center gap-2"><input class="form-check-input" type="checkbox" name="reroute_on_sla" id="rr-sla" {% if msp.reroute_on_sla %}checked{% endif %}><label class="form-check-label" for="rr-sla">Reroute once when the resolution SLA reaches</label>
-            <input type="number" min="1" max="100" name="sla_reroute_pct" value="{{ msp.sla_reroute_pct }}" class="form-control form-control-sm" style="width:5rem">%</div>
+            <input type="number" min="1" max="100" name="sla_reroute_pct" value="{{ msp.sla_reroute_pct }}" class="form-control form-control-sm u-w-5rem">%</div>
         <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="preserve_manual_assignment" id="rr-preserve" {% if msp.preserve_manual_assignment %}checked{% endif %}><label class="form-check-label" for="rr-preserve">Preserve a dispatcher's manual assignment when rerouting <small class="text-muted">(recommended)</small></label></div>
-        <div class="d-flex align-items-center gap-2 mt-2 small">Loop guard: at most <input type="number" min="0" max="50" name="max_reroutes" value="{{ msp.max_reroutes }}" class="form-control form-control-sm" style="width:5rem"> automatic reroutes per ticket.</div>
+        <div class="d-flex align-items-center gap-2 mt-2 small">Loop guard: at most <input type="number" min="0" max="50" name="max_reroutes" value="{{ msp.max_reroutes }}" class="form-control form-control-sm u-w-5rem"> automatic reroutes per ticket.</div>
 
         <h6 class="text-muted mt-3">Business hours <small>(for "business hours / after hours" conditions; Resourcing holidays count as after hours)</small></h6>
         <div class="d-flex flex-wrap gap-2 align-items-center small">
             {% for num, label in weekdays %}
             <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="business_days" value="{{ num }}" id="bd-{{ num }}" {% if num in msp.business_days %}checked{% endif %}><label class="form-check-label" for="bd-{{ num }}">{{ label }}</label></div>
             {% endfor %}
-            <input type="time" name="business_start" value="{{ msp.business_start|time:'H:i' }}" class="form-control form-control-sm" style="width:7rem"> to
-            <input type="time" name="business_end" value="{{ msp.business_end|time:'H:i' }}" class="form-control form-control-sm" style="width:7rem">
-            <input type="text" name="business_timezone" value="{{ msp.business_timezone }}" placeholder="Server time zone" class="form-control form-control-sm" style="width:12rem">
+            <input type="time" name="business_start" value="{{ msp.business_start|time:'H:i' }}" class="form-control form-control-sm u-w-7rem"> to
+            <input type="time" name="business_end" value="{{ msp.business_end|time:'H:i' }}" class="form-control form-control-sm u-w-7rem">
+            <input type="text" name="business_timezone" value="{{ msp.business_timezone }}" placeholder="Server time zone" class="form-control form-control-sm u-w-12rem">
         </div>
         <p class="small text-muted mt-1 mb-0" data-routing-calendar-note>When an SLA calendar applies to a ticket's customer (its contract, the customer or the install default), routing reads that calendar's working hours and holidays instead{% if request.user.is_superuser %} (<a href="{% url 'psa:sla_calendars' %}">SLA calendars</a>){% endif %}. These hours apply only where no calendar does.</p>
     </div>

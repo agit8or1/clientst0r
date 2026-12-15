@@ -8,6 +8,10 @@ ceilings):
     python3 scripts/security/inline_styles.py            # summary + every <style> block left
     python3 scripts/security/inline_styles.py --attrs    # also style="" attributes per template
 
+Scripts are counted too: style="" in HTML that static/js/*.js builds, and setAttribute('style', ...), are
+blocked like markup. Setting element.style (the CSSOM) is not, which is what static/js/csp-events.js does for
+the .js-hidden class and the data-ui-* attributes that replaced the style attributes with data in them.
+
 Page-specific CSS that used to sit in a <style> block lives in static/css/pages/<template path>.css and is
 linked from the template. The blocks left contain template code, belong to pages rendered outside the normal
 app shell (the offline, maintenance, lockout and blocked-address pages, printable and exported documents,
@@ -23,7 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 STYLE = re.compile(r'<style\b[^>]*>(.*?)</style>', re.S | re.I)
-ATTR = re.compile(r'\sstyle\s*=\s*["\']')
+ATTR = re.compile(r'(?<![\w.-])style\s*=\s*["\']')
+JS_ATTR = re.compile(r'(?<![\w.-])style\s*=\s*\\?["\']|setAttribute\(\s*["\']style["\']|\.attr\(\s*["\']style["\']\s*,')
 
 
 def template_dirs(root: Path = ROOT):
@@ -33,8 +38,19 @@ def template_dirs(root: Path = ROOT):
             yield d / 'templates'
 
 
+def scan_js(root: Path = ROOT):
+    """{path: count} of style attributes written by the app's own scripts (static/js, not vendored libraries)."""
+    out = {}
+    for p in sorted((root / 'static' / 'js').rglob('*.js')):
+        n = sum(len(JS_ATTR.findall(line)) for line in p.read_text(encoding='utf-8', errors='ignore').splitlines()
+                if not line.lstrip().startswith(('*', '//', '/*')))
+        if n:
+            out[str(p.relative_to(root))] = n
+    return out
+
+
 def scan(root: Path = ROOT):
-    """{'blocks': [(path, lines, dynamic)], 'attrs': {path: count}}"""
+    """{'blocks': [(path, lines, dynamic)], 'attrs': {path: count}, 'js': {path: count}}"""
     blocks, attrs = [], {}
     for base in template_dirs(root):
         for p in sorted(base.rglob('*.html')):
@@ -46,7 +62,7 @@ def scan(root: Path = ROOT):
             n = len(ATTR.findall(text))
             if n:
                 attrs[rel] = n
-    return {'blocks': blocks, 'attrs': attrs}
+    return {'blocks': blocks, 'attrs': attrs, 'js': scan_js(root)}
 
 
 def main(argv=None):
@@ -55,11 +71,12 @@ def main(argv=None):
     args = ap.parse_args(argv)
     res = scan()
     print(f"<style> blocks: {len(res['blocks'])} in {len({b[0] for b in res['blocks']})} templates; "
-          f"style attributes: {sum(res['attrs'].values())} in {len(res['attrs'])} templates")
+          f"style attributes: {sum(res['attrs'].values())} in {len(res['attrs'])} templates; "
+          f"in scripts: {sum(res['js'].values())}")
     for path, lines, dynamic in res['blocks']:
         print(f"  {path} ({lines} lines{', template code' if dynamic else ''})")
     if args.attrs:
-        for path, n in sorted(res['attrs'].items(), key=lambda kv: -kv[1]):
+        for path, n in sorted({**res['attrs'], **res['js']}.items(), key=lambda kv: -kv[1]):
             print(f'  {n:4d}  {path}')
     return 0
 

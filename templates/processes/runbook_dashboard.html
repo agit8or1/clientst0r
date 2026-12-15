@@ -45,8 +45,8 @@
             <div class="card-body">
                 <div class="text-muted small text-uppercase">Overall progress</div>
                 <div class="display-6 fw-bold">{{ overall_pct }}%</div>
-                <div class="progress mt-2" style="height: 8px;">
-                    <div class="progress-bar bg-info" style="width: {{ overall_pct }}%;"></div>
+                <div class="progress mt-2 u-h-8px">
+                    <div class="progress-bar bg-info" data-ui-width="{{ overall_pct }}%"></div>
                 </div>
             </div>
         </div>
@@ -93,11 +93,11 @@
                     {% elif ex.status == 'not_started' %}<span class="badge bg-secondary">Not started</span>
                     {% else %}<span class="badge bg-warning text-dark">{{ ex.get_status_display }}</span>{% endif %}
                 </td>
-                <td class="text-end" style="min-width: 200px;">
+                <td class="text-end u-minw-200px">
                     <div class="d-flex align-items-center gap-2">
-                        <div class="progress flex-grow-1" style="height: 6px;">
+                        <div class="progress flex-grow-1 u-h-6px">
                             <div class="progress-bar {% if ex.completion_percentage == 100 %}bg-success{% elif ex.completion_percentage >= 50 %}bg-info{% else %}bg-warning{% endif %}"
-                                 style="width: {{ ex.completion_percentage }}%;"></div>
+                                 data-ui-width="{{ ex.completion_percentage }}%"></div>
                         </div>
                         <span class="text-muted small">{{ ex.completion_percentage }}%</span>
                     </div>

@@ -81,7 +81,7 @@
             <div class="card-body">
                 <table class="table table-sm">
                     <tr>
-                        <th style="width: 40%;">RMM Provider</th>
+                        <th class="u-w-40pct">RMM Provider</th>
                         <td>
                             <a href="{% url 'integrations:rmm_detail' device.connection.pk %}">
                                 {{ device.connection.get_provider_type_display }}
@@ -125,7 +125,7 @@
             <div class="card-body">
                 <table class="table table-sm">
                     <tr>
-                        <th style="width: 40%;">Hostname</th>
+                        <th class="u-w-40pct">Hostname</th>
                         <td>{% if device.hostname %}<code>{{ device.hostname }}</code>{% else %}-{% endif %}</td>
                     </tr>
                     <tr>

@@ -48,8 +48,8 @@ const CSRF_TOKEN = '{{ csrf_token }}';
                     {% for stat in category_stats %}
                     <div class="col-md-3 col-sm-6 mb-2">
                         <small class="text-muted">{{ stat.name }}</small>
-                        <div class="progress" style="height: 20px;">
-                            <div class="progress-bar" role="progressbar" style="width: {% if stat.count > 0 %}100{% else %}0{% endif %}%">
+                        <div class="progress u-h-20px">
+                            <div class="progress-bar" role="progressbar" data-ui-width="{% if stat.count > 0 %}100{% else %}0{% endif %}%">
                                 {{ stat.count }}
                             </div>
                         </div>
@@ -89,7 +89,7 @@ const CSRF_TOKEN = '{{ csrf_token }}';
                     You can switch to it from the organization dropdown in the navbar.
                 </div>
 
-                <div id="importDemoResults" style="display: none;"></div>
+                <div id="importDemoResults" class="js-hidden"></div>
 
                 <button type="button" class="btn btn-primary btn-lg" id="importDemoBtn">
                     <i class="fas fa-building"></i> Create & Import Acme Corporation
@@ -160,7 +160,7 @@ const CSRF_TOKEN = '{{ csrf_token }}';
                 </div>
 
                 <!-- Progress Section -->
-                <div id="importProgress" class="mt-4" style="display: none;">
+                <div id="importProgress" class="mt-4 js-hidden">
                     <div class="alert alert-primary">
                         <div class="d-flex align-items-center">
                             <div class="spinner-border spinner-border-sm me-3" role="status">
@@ -175,7 +175,7 @@ const CSRF_TOKEN = '{{ csrf_token }}';
                 </div>
 
                 <!-- Results Section -->
-                <div id="importResults" class="mt-4" style="display: none;">
+                <div id="importResults" class="mt-4 js-hidden">
                     <div class="alert" id="importAlert">
                         <h6 id="importResultTitle"></h6>
                         <p class="mb-0" id="importResultMessage"></p>

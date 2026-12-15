@@ -67,7 +67,7 @@
             {% for c in row.cells %}
             <td class="small{% if c.conflict %} table-danger{% endif %}">
                 {% for s in c.shifts %}
-                <div class="shift-chip"{% if s.template.color %} style="border-left: 3px solid {{ s.template.color }}; padding-left: 4px;"{% endif %}>
+                <div class="shift-chip"{% if s.template.color %} data-shift-colour data-ui-vars="--shift-colour: {{ s.template.color }}"{% endif %}>
                     {{ s.template.name }} <span class="text-muted">{{ s.template.start_time|time:"H:i" }}–{{ s.template.end_time|time:"H:i" }}</span>
                     {% if s.template.is_on_call %}<span class="badge text-bg-warning">on call</span>{% endif %}
                     {% if s.assignment.team %}<span class="text-muted">({{ s.assignment.team.name }})</span>{% endif %}

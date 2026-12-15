@@ -21,7 +21,7 @@
 <div class="card"><div class="card-body p-4">
     <h1 class="h4 mb-1">{{ send.pulse_check.name }}</h1>
     <p class="text-muted small mb-3">{{ organization.name }} · open until {{ send.expires_at|date:"F j, Y" }}</p>
-    {% if send.intro %}<p style="white-space: pre-line;">{{ send.intro }}</p>{% endif %}
+    {% if send.intro %}<p class="u-ws-pre-line">{{ send.intro }}</p>{% endif %}
     {% if errors %}<div class="alert alert-warning small" role="alert"><ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
     <form method="post">{% csrf_token %}
     {% for q in questions %}{% with val=posted|posted_value:q.id %}
@@ -39,7 +39,7 @@
             <div class="d-flex flex-wrap gap-1 align-items-center">
                 {% for n in opts %}<input type="radio" class="btn-check" name="q_{{ q.id }}" id="q{{ q.id }}_{{ n }}" value="{{ n }}" {% if val == n %}checked{% endif %}{% if q.required %} required{% endif %}><label class="btn btn-sm btn-outline-primary" for="q{{ q.id }}_{{ n }}">{{ n }}</label>{% endfor %}
             </div>
-            <div class="d-flex justify-content-between small text-muted mt-1" style="max-width: 32rem;"><span>Not at all likely</span><span>Extremely likely</span></div>
+            <div class="d-flex justify-content-between small text-muted mt-1 u-maxw-32rem"><span>Not at all likely</span><span>Extremely likely</span></div>
         {% elif q.kind == 'yes_no' %}
             <div class="d-flex gap-2">
                 <input type="radio" class="btn-check" name="q_{{ q.id }}" id="q{{ q.id }}_yes" value="yes" {% if val == 'yes' %}checked{% endif %}{% if q.required %} required{% endif %}><label class="btn btn-outline-primary" for="q{{ q.id }}_yes">Yes</label>

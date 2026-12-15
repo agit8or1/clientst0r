@@ -1,6 +1,6 @@
 /* Public signing page (no external assets) */
 .cs-body { background: #f3f5f7; color: #1d232a; font-size: 1rem; }
-.cs-header { background: #fff; border-top: 4px solid #1f4e79; border-bottom: 1px solid #dde2e6; }
+.cs-header { background: #fff; border-top: 4px solid var(--cs-brand, #1f4e79); border-bottom: 1px solid #dde2e6; }
 .cs-container { max-width: 920px; }
 .cs-card { border-radius: .5rem; }
 .cs-doc { overflow-wrap: anywhere; }

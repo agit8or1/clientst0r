@@ -171,7 +171,7 @@ autoescaped text; diagnostic output is shown in <pre>, never as HTML.
             {% if r.kind == 'diagnostic' and r.result_text %}
             <details>
                 <summary>Result ({{ r.result_bytes|filesizeformat }}{% if r.result_truncated %}, truncated{% endif %}) — staff only</summary>
-                <pre class="small bg-light border rounded p-2 mb-0" style="max-height: 20rem; overflow: auto; white-space: pre-wrap;">{{ r.result_text }}</pre>
+                <pre class="small bg-light border rounded p-2 mb-0 u-maxh-20rem overflow-auto u-ws-pre-wrap">{{ r.result_text }}</pre>
             </details>
             {% endif %}
             {% if r.status != 'created' and r.status != 'pending' %}
@@ -201,7 +201,7 @@ autoescaped text; diagnostic output is shown in <pre>, never as HTML.
     <div class="d-flex flex-wrap gap-2 align-items-end mt-2 border-top pt-2">
         <form method="post" action="{% url 'psa:time_entry_manual' ticket.ticket_number %}" class="d-flex gap-1 align-items-center" data-rmm-time>
             {% csrf_token %}
-            <input type="number" name="minutes" min="1" max="1440" class="form-control form-control-sm" style="width: 6rem;" placeholder="Minutes" aria-label="Minutes worked" required>
+            <input type="number" name="minutes" min="1" max="1440" class="form-control form-control-sm u-w-6rem" placeholder="Minutes" aria-label="Minutes worked" required>
             <input type="hidden" name="notes" value="RMM work">
             <input type="hidden" name="is_billable" value="1">
             <button class="btn btn-sm btn-outline-secondary text-nowrap">Log time</button>

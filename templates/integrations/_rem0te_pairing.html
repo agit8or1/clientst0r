@@ -48,7 +48,7 @@ key is ever rendered. Everything from Rem0te is autoescaped text.
         {% if pairing.identity.missing %}<div class="text-danger mb-1">{{ pairing.identity.missing }}</div>{% endif %}
         {% if pairing.peer_entry %}
         <div class="mb-1">Entry for Rem0te's peers file (<code>peers[]</code> in <code>INTEGRATION_PEERS_FILE</code>) — public keys only:</div>
-        <pre class="small bg-light border rounded p-2 mb-1" style="max-height: 18rem; overflow: auto; white-space: pre-wrap;" data-rem0te-peer-entry>{{ pairing.peer_entry }}</pre>
+        <pre class="small bg-light border rounded p-2 mb-1 u-maxh-18rem overflow-auto u-ws-pre-wrap" data-rem0te-peer-entry>{{ pairing.peer_entry }}</pre>
         {% endif %}
         {% else %}
         <p class="text-muted mt-1 mb-1">Clientst0r has no Rem0te keys yet.</p>

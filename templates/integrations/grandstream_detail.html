@@ -31,7 +31,7 @@
             <div class="card-header">Connection Details</div>
             <div class="card-body">
                 <table class="table table-sm">
-                    <tr><th style="width:40%">Owner</th><td>{{ connection.owner_label }}</td></tr>
+                    <tr><th class="u-w-40pct">Owner</th><td>{{ connection.owner_label }}</td></tr>
                     <tr><th>Host</th><td>{{ connection.host }}</td></tr>
                     <tr><th>SSL Verify</th><td>{{ connection.verify_ssl|yesno:"Yes,No" }}</td></tr>
                     <tr><th>Active</th><td>{{ connection.is_active|yesno:"Yes,No" }}</td></tr>

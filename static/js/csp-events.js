@@ -38,6 +38,32 @@
  * files and the event.
  * The function runs with `this` set to the element. If it returns false the
  * event's default action is cancelled (like `return fn()` inline).
+ *
+ * Inline styles (roadmap 117.74): style="" attributes are blocked once the
+ * policy drops 'unsafe-inline' from style-src, but styles set from a script
+ * (element.style, the CSSOM) are not. As each element is parsed or inserted:
+ *   class="js-hidden"            becomes element.style.display = 'none' (the
+ *                                class hides it until then), so scripts that
+ *                                show it with style.display = '' still work.
+ *   data-ui-hidden               the same as class="js-hidden" (for a tag whose
+ *                                hiding is conditional: {% if %}data-ui-hidden{% endif %});
+ *                                data-ui-hidden="important" as js-hidden-important.
+ *   class="js-hidden-important"  the same with priority important (was
+ *                                style="display:none !important", for elements
+ *                                with a d-flex or similar !important class).
+ *   data-ui-width="40%"          sets that property: data-ui-width, -height,
+ *   (and the others below)       -min-width, -max-width, -left, -top,
+ *                                -margin-left, -padding-left (a length or
+ *                                calc() of numbers), data-ui-flex ("2 0 0"),
+ *                                data-ui-bg / -color / -border-color (a colour:
+ *                                #hex, rgb(), hsl(), var(--name) or a word) and
+ *                                data-ui-vars="--name: value; --other: value"
+ *                                (custom properties; numbers, lengths, colours);
+ *   data-ui-url-var="--stock" data-ui-url="/path"   sets that custom property
+ *                                to url("/path"), for a same-origin path only;
+ *   data-ui-bg-image="/path"     sets background-image to url("/path") (same rule).
+ * Values that do not match are ignored, so data from the server cannot add any
+ * other style (no url(), no expressions).
  */
 (function () {
     'use strict';
@@ -221,4 +247,95 @@
             callNamed(form, 'data-on-submit', ev);
         }
     });
+    // ---- Inline styles without style="" (117.74) ----
+    var LENGTH = /^(-?(\d+(\.\d+)?|\.\d+)(%|px|r?em|vh|vw|ch|fr)?|auto|calc\([0-9.%a-z\s*\/+-]+\))$/i;
+    var COLOUR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s\/a-z]+\)|var\(--[a-z0-9-]+\)|[a-z]+)$/i;
+    var FLEX = /^[0-9.]+( [0-9.]+( [0-9.]+(%|px)?)?)?$/;
+    var VALUE = /^[#0-9a-z.,%\s()\/*+-]*$/i;
+    var UI_PROPS = {
+        'data-ui-width': ['width', LENGTH], 'data-ui-height': ['height', LENGTH],
+        'data-ui-min-width': ['min-width', LENGTH], 'data-ui-max-width': ['max-width', LENGTH],
+        'data-ui-left': ['left', LENGTH], 'data-ui-top': ['top', LENGTH],
+        'data-ui-margin-left': ['margin-left', LENGTH], 'data-ui-padding-left': ['padding-left', LENGTH],
+        'data-ui-flex': ['flex', FLEX], 'data-ui-bg': ['background-color', COLOUR],
+        'data-ui-color': ['color', COLOUR], 'data-ui-border-color': ['border-color', COLOUR]
+    };
+    var UI_NAMES = Object.keys(UI_PROPS);
+    var UI_SELECTOR = '.js-hidden,.js-hidden-important,[data-ui-hidden],[data-ui-vars],[data-ui-url-var],[data-ui-bg-image],[' + UI_NAMES.join('],[') + ']';
+
+    function applyUiStyle(el) {
+        // A value a script already set on the element wins (the observer runs
+        // after the inserting script, which may have changed it already).
+        if (el.classList.contains('js-hidden')) {
+            if (!el.style.display) el.style.display = 'none';
+            el.classList.remove('js-hidden');
+        }
+        if (el.hasAttribute('data-ui-hidden')) {
+            if (!el.style.display) el.style.setProperty('display', 'none', el.getAttribute('data-ui-hidden') === 'important' ? 'important' : '');
+            el.removeAttribute('data-ui-hidden');
+        }
+        if (el.classList.contains('js-hidden-important')) {
+            if (!el.style.display) el.style.setProperty('display', 'none', 'important');
+            el.classList.remove('js-hidden-important');
+        }
+        for (var i = 0; i < UI_NAMES.length; i++) {
+            var v = el.getAttribute(UI_NAMES[i]);
+            if (v === null) continue;
+            v = v.trim();
+            var spec = UI_PROPS[UI_NAMES[i]];
+            if (el.style.getPropertyValue(spec[0])) continue;
+            if (spec[1].test(v) && !/url\s*\(|expression|javascript:/i.test(v)) el.style.setProperty(spec[0], v);
+        }
+        if (el.hasAttribute('data-ui-url-var')) applyUiUrl(el);
+        var image = (el.getAttribute('data-ui-bg-image') || '').trim();
+        if (image && LOCAL_PATH.test(image) && !el.style.backgroundImage) {
+            el.style.backgroundImage = 'url("' + image + '")';
+        }
+        var vars = el.getAttribute('data-ui-vars');
+        if (vars) {
+            vars.split(';').forEach(function (decl) {
+                var at = decl.indexOf(':');
+                if (at < 0) return;
+                var name = decl.slice(0, at).trim();
+                var val = decl.slice(at + 1).trim();
+                if (/^--[a-z0-9-]+$/i.test(name) && VALUE.test(val) && !/url\s*\(|expression/i.test(val)) {
+                    el.style.setProperty(name, val);
+                }
+            });
+        }
+    }
+
+    var LOCAL_PATH = /^\/(?![\/\\])[^\s"'()\\]*$/;
+
+    function applyUiUrl(el) {
+        var name = el.getAttribute('data-ui-url-var');
+        var path = (el.getAttribute('data-ui-url') || '').trim();
+        if (/^--[a-z0-9-]+$/i.test(name || '') && LOCAL_PATH.test(path)) {
+            el.style.setProperty(name, 'url("' + path + '")');
+        }
+    }
+
+    function applyUiStyles(root) {
+        if (!root || root.nodeType !== 1) return;
+        if (root.matches(UI_SELECTOR)) applyUiStyle(root);
+        if (root.firstElementChild) {
+            var list = root.querySelectorAll(UI_SELECTOR);
+            for (var i = 0; i < list.length; i++) applyUiStyle(list[i]);
+        }
+    }
+    window.applyUiStyles = applyUiStyles;
+
+    // Parser-inserted elements are delivered before the next script runs (the
+    // parser runs a microtask checkpoint before each script), and so are
+    // elements that scripts insert later.
+    if (window.MutationObserver) {
+        new MutationObserver(function (records) {
+            for (var r = 0; r < records.length; r++) {
+                var added = records[r].addedNodes;
+                for (var n = 0; n < added.length; n++) applyUiStyles(added[n]);
+            }
+        }).observe(document.documentElement, {childList: true, subtree: true});
+    }
+    applyUiStyles(document.documentElement);
+    document.addEventListener('DOMContentLoaded', function () { applyUiStyles(document.documentElement); });
 })();

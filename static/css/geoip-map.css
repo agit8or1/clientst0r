@@ -30,3 +30,6 @@
   .geoip-map { background: none !important; }
   .geoip-map-toolbar { display: none !important; }
 }
+
+/* Uploaded map image (117.74: set from data-ui-url by csp-events.js, no style attribute). */
+.geoip-map[data-ui-url-var="--geoip-map-image"] { background-image: var(--geoip-map-image); }

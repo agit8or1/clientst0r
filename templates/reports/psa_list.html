@@ -14,7 +14,7 @@
 <div class="row g-3">
     {% for d in definitions %}
     <div class="col-md-6 col-lg-4">
-        <a href="{% url 'reports:psa_report_run' d.type %}" class="card h-100 text-decoration-none text-body" style="cursor: pointer;">
+        <a href="{% url 'reports:psa_report_run' d.type %}" class="card h-100 text-decoration-none text-body u-cursor-pointer">
             <div class="card-body">
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <i class="{{ d.icon }} fa-lg text-primary"></i>

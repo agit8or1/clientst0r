@@ -31,7 +31,7 @@ this from a customer-facing template.
         <i class="fas fa-external-link-alt me-1"></i>{{ s.console_label }}
     </a>
     {% else %}
-    <div class="input-group input-group-sm" style="max-width: 26rem;">
+    <div class="input-group input-group-sm u-maxw-26rem">
         <span class="input-group-text">{{ s.provider }} ID</span>
         <input type="text" class="form-control font-monospace" id="rmm-ref-{{ s.device.pk }}" value="{{ s.device.device_name }} · {{ s.device.external_id }}" readonly data-select-on-click aria-label="Device name and RMM ID">
         <button type="button" class="btn btn-outline-secondary" data-copy-from="#rmm-ref-{{ s.device.pk }}" data-copied-text="Copied">Copy</button>

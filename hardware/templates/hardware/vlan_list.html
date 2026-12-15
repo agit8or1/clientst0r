@@ -9,7 +9,7 @@
 <div class="row g-3">
   <div class="col-lg-8"><div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
     <thead><tr><th>VLAN</th><th>Name</th><th>Group / scope</th><th>Untagged ports</th><th>Tagged ports</th></tr></thead>
-    <tbody>{% for v in vlans %}<tr><td><span class="hw-vchip" style="background:{{ colors|get_item:v.pk }}">{{ v.vlan_id }}</span></td><td>{{ v.name }}<div class="small text-muted">{{ v.description }}</div></td>
+    <tbody>{% for v in vlans %}<tr><td><span class="hw-vchip" data-ui-bg="{{ colors|get_item:v.pk }}">{{ v.vlan_id }}</span></td><td>{{ v.name }}<div class="small text-muted">{{ v.description }}</div></td>
       <td>{% if v.vlan_group %}{{ v.vlan_group.name }}{% if v.vlan_group.site %} <span class="small text-muted">({{ v.vlan_group.site.name }})</span>{% endif %}{% else %}<span class="text-muted">Client-wide</span>{% endif %}</td>
       <td>{{ v.n_untagged }}</td><td>{{ v.n_tagged }}</td></tr>
     {% empty %}<tr><td colspan="5" class="text-muted p-3">No VLANs yet. Add the VLANs this client uses, then assign them on switch ports.</td></tr>{% endfor %}</tbody></table></div></div>

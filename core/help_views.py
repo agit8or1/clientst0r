@@ -540,7 +540,7 @@ def help_getting_started(request):
           <text x="520" y="166" fill="#8b949e" font-size="11" font-family="sans-serif">2026-04-02</text>
         </g>
       </svg>
-      <p class="help-screenshot-caption">The member list under <em>Settings → Users &amp; Access → Members</em>, showing the four built-in roles. Roles are color-coded: <strong style="color:#f85149">Owner</strong> (red), <strong style="color:#d29922">Admin</strong> (amber), <strong style="color:#58a6ff">Editor</strong> (blue), <strong style="color:#8b949e">Read-Only</strong> (grey).</p>
+      <p class="help-screenshot-caption">The member list under <em>Settings → Users &amp; Access → Members</em>, showing the four built-in roles. Roles are color-coded: <strong class="text-danger">Owner</strong> (red), <strong class="text-warning">Admin</strong> (amber), <strong class="text-info">Editor</strong> (blue), <strong class="text-secondary">Read-Only</strong> (grey).</p>
     </div>
 
     <h5 class="mt-4" id="api-keys"><i class="fas fa-key"></i> API Keys</h5>

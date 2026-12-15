@@ -16,12 +16,12 @@
         <table class="table table-striped table-hover">
             <thead>
                 <tr>
-                    <th style="width: 100px;">VLAN ID</th>
+                    <th class="u-w-100px">VLAN ID</th>
                     <th>Name</th>
                     <th>Description</th>
-                    <th style="width: 80px;">Color</th>
-                    <th style="width: 100px;">Subnets</th>
-                    <th style="width: 150px;">Actions</th>
+                    <th class="u-w-80px">Color</th>
+                    <th class="u-w-100px">Subnets</th>
+                    <th class="u-w-150px">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -32,7 +32,7 @@
                     <td>{{ vlan.description|truncatewords:10|default:"—" }}</td>
                     <td>
                         {% if vlan.color %}
-                        <span class="badge" style="background-color: {{ vlan.color }}; width: 50px;">&nbsp;</span>
+                        <span class="badge u-w-50px" data-ui-bg="{{ vlan.color }}">&nbsp;</span>
                         {% else %}
                         —
                         {% endif %}

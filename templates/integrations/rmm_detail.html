@@ -15,7 +15,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1><i class="fas fa-desktop"></i> {{ connection.name }}</h1>
     <div>
-        <form method="post" action="{% url 'integrations:rmm_trigger_sync' connection.pk %}" style="display: inline;">
+        <form method="post" action="{% url 'integrations:rmm_trigger_sync' connection.pk %}" class="u-d-inline">
             {% csrf_token %}
             <button type="submit" class="btn btn-success">
                 <i class="fas fa-sync"></i> Sync Now
@@ -24,7 +24,7 @@
         <a href="{% url 'integrations:rmm_edit' connection.pk %}" class="btn btn-primary">
             <i class="fas fa-edit"></i> Edit
         </a>
-        <form method="post" action="{% url 'integrations:rmm_set_active' connection.pk %}" style="display: inline;">
+        <form method="post" action="{% url 'integrations:rmm_set_active' connection.pk %}" class="u-d-inline">
             {% csrf_token %}
             {% if connection.is_active %}
             <input type="hidden" name="active" value="0">

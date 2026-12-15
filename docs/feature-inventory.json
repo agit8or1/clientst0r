@@ -6220,18 +6220,21 @@
     "core/views.py",
     "static/css/pages/",
     "scripts/security/inline_styles.py",
-    "docs/security/CSP_INLINE_STYLES.md"
+    "docs/security/CSP_INLINE_STYLES.md",
+    "static/css/utilities.css",
+    "static/js/csp-events.js"
    ],
-   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes). v3.17.903: 72 of 105 <style> blocks moved to static/css/pages/ (linked at the same place); 33 blocks and 961 style attributes left, listed by scripts/security/inline_styles.py and docs/security/CSP_INLINE_STYLES.md, with ceilings in core/tests/test_inline_styles.py.",
+   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes). v3.17.903: 72 of 105 <style> blocks moved to static/css/pages/ (linked at the same place); 33 blocks and 961 style attributes left, listed by scripts/security/inline_styles.py and docs/security/CSP_INLINE_STYLES.md, with ceilings in core/tests/test_inline_styles.py. v3.17.NEXT: template style attributes 961 -> 0 and static/js 6 -> 0 (utility classes in static/css/utilities.css, token colours, .js-hidden / data-ui-* applied by static/js/csp-events.js via the CSSOM); <style> blocks 33 -> 13. Left: 13 template <style> blocks, core/views.py build-status pages (9 <style>, 28 attributes), locations/admin.py, Django admin / browsable API, sanitized rich text style attributes.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "style-src still allows 'unsafe-inline' (33 <style> blocks, 961 style attributes); the moved pages have not had a browser sweep.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "readiness_gap": "style-src still allows 'unsafe-inline' (13 template <style> blocks, the build-status pages in core/views.py, Django admin, rich-text style attributes); the converted pages have not had a browser sweep.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "core/tests/test_contrast_fixes.py::TagBadgeTests",
+    "core/tests/test_inline_styles.py::InlineStyleRatchetTests",
     "core/tests/test_web_followup_117.py::CspPolicyTests",
-    "core/tests/test_web_followup_117.py::RoadmapPageImageTests",
-    "core/tests/test_inline_styles.py::InlineStyleRatchetTests"
+    "core/tests/test_web_followup_117.py::RoadmapPageImageTests"
    ],
    "testing": "automated",
    "title": "Content Security Policy without inline styles, with a narrowed image source list and report-to"

@@ -3,10 +3,10 @@
         <input type="hidden" name="section-{{ i }}-key" value="{{ s.key }}">
         <input type="hidden" name="section-{{ i }}-deleted" value="0" data-deleted>
         <label class="visually-hidden" for="section-{{ i }}-order">Order</label>
-        <input type="number" step="1" class="form-control form-control-sm cd-order" style="width:4.5rem" id="section-{{ i }}-order" name="section-{{ i }}-order" value="{{ forloop_counter|default:i }}" data-order title="Order (lower comes first)">
+        <input type="number" step="1" class="form-control form-control-sm cd-order" data-ui-width="4.5rem" id="section-{{ i }}-order" name="section-{{ i }}-order" value="{{ forloop_counter|default:i }}" data-order title="Order (lower comes first)">
         <label class="visually-hidden" for="section-{{ i }}-title">Section heading</label>
-        <input class="form-control form-control-sm flex-grow-1 fw-semibold" style="min-width:12rem" id="section-{{ i }}-title" name="section-{{ i }}-title" value="{{ s.title }}" placeholder="Section heading" maxlength="200">
-        <select class="form-select form-select-sm" style="width:auto" name="section-{{ i }}-type" aria-label="Section type">
+        <input class="form-control form-control-sm flex-grow-1 fw-semibold u-minw-12rem" id="section-{{ i }}-title" name="section-{{ i }}-title" value="{{ s.title }}" placeholder="Section heading" maxlength="200">
+        <select class="form-select form-select-sm w-auto" name="section-{{ i }}-type" aria-label="Section type">
             {% for k, l in section_types %}<option value="{{ k }}" {% if s.type == k %}selected{% endif %}>{{ l }}</option>{% endfor %}
         </select>
         <div class="form-check form-switch mb-0" title="Include this section in the contract">

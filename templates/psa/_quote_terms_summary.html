@@ -9,8 +9,8 @@
     {% if t.overage_rate %}<dt class="col-sm-4">Rate beyond included hours</dt><dd class="col-sm-8">{{ t.overage_rate }}</dd>{% endif %}
     {% if t.payment_terms_days is not None %}<dt class="col-sm-4">Payment terms</dt><dd class="col-sm-8">Due {{ t.payment_terms_days }} days after the invoice date</dd>{% endif %}
     {% if t.sla_matrix %}<dt class="col-sm-4">Response and resolution</dt><dd class="col-sm-8">{% for code, e in t.sla_matrix.items %}{{ code }}: {% if e.response_minutes %}response {{ e.response_minutes }} min{% endif %}{% if e.resolution_minutes %}, resolution {{ e.resolution_minutes }} min{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</dd>{% endif %}
-    {% if t.inclusions %}<dt class="col-sm-4">Included</dt><dd class="col-sm-8" style="white-space:pre-line">{{ t.inclusions }}</dd>{% endif %}
-    {% if t.exclusions %}<dt class="col-sm-4">Not included</dt><dd class="col-sm-8" style="white-space:pre-line">{{ t.exclusions }}</dd>{% endif %}
+    {% if t.inclusions %}<dt class="col-sm-4">Included</dt><dd class="col-sm-8 u-ws-pre-line">{{ t.inclusions }}</dd>{% endif %}
+    {% if t.exclusions %}<dt class="col-sm-4">Not included</dt><dd class="col-sm-8 u-ws-pre-line">{{ t.exclusions }}</dd>{% endif %}
   </dl>
 </div></div>
 {% endif %}{% endwith %}

@@ -11,7 +11,7 @@ cards and table cells.
 <div class="empty-state text-center {% if compact %}py-3{% else %}py-5{% endif %}" role="status">
     {% if not compact %}<i class="fas {{ icon|default:'fa-inbox' }} fa-2x text-body-secondary mb-3" aria-hidden="true"></i>{% endif %}
     <p class="fw-semibold mb-1">{{ title }}</p>
-    {% if text %}<p class="text-body-secondary small mb-3 mx-auto" style="max-width: 36rem;">{{ text }}</p>{% endif %}
+    {% if text %}<p class="text-body-secondary small mb-3 mx-auto u-maxw-36rem">{{ text }}</p>{% endif %}
     {% if action_url or secondary_url %}
     <div class="d-flex flex-wrap justify-content-center gap-2">
         {% if action_url %}<a class="btn btn-sm btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}

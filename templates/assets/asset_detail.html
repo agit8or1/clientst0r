@@ -10,13 +10,13 @@
 {% ph_lead %}
 {% with kind=asset.image_kind %}
         {% if kind == 'stock' %}
-        <span id="asset-header-image" data-image-kind="stock" class="asset-stock-img text-body-secondary" role="img"
+        <span id="asset-header-image" data-image-kind="stock" class="asset-stock-img text-body-secondary u-w-72px u-h-72px" role="img"
               aria-label="{{ asset.get_asset_type_display|default:'Device' }} (stock image)" title="Stock image — add a photo or hardware artwork from Edit"
-              style="--stock: url('{{ asset.stock_image_url }}'); width: 72px; height: 72px;"></span>
+              data-ui-url-var="--stock" data-ui-url="{{ asset.stock_image_url }}"></span>
         <link rel="stylesheet" href="{% static 'css/pages/assets__asset_detail.css' %}">
         {% else %}
         <a href="{{ asset.image_url }}" target="_blank" rel="noopener" id="asset-header-image" data-image-kind="{{ kind }}" title="{% if kind == 'photo' %}Photo{% else %}Hardware artwork{% endif %}">
-            <img src="{{ asset.image_url }}" alt="{{ asset.name }}" class="rounded border {% if kind == 'artwork' %}bg-dark p-1{% endif %}" style="max-height: 96px; max-width: 220px; object-fit: contain;">
+            <img src="{{ asset.image_url }}" alt="{{ asset.name }}" class="rounded border {% if kind == 'artwork' %}bg-dark p-1{% endif %} u-maxh-96px u-maxw-220px object-fit-contain">
         </a>
         {% endif %}
         {% endwith %}
@@ -66,9 +66,8 @@
                     {% for image in asset_images|slice:":5" %}
                     <div class="carousel-item {% if forloop.first %}active{% endif %}">
                         <img src="{% url 'files:serve_attachment' image.id %}"
-                             class="d-block w-100"
+                             class="d-block w-100 u-h-300px object-fit-cover u-cursor-pointer"
                              alt="{{ image.original_filename }}"
-                             style="height: 300px; object-fit: cover; cursor: pointer;"
                              data-action="viewImage" data-args='["{% url 'files:serve_attachment' image.id %}", "{{ image.original_filename|escapejs }}"]'>
                     </div>
                     {% endfor %}
@@ -291,7 +290,7 @@
                         <h6 class="text-muted text-uppercase small mb-2"><i class="fas fa-tags me-1"></i>Tags</h6>
                         <div>
                             {% for tag in asset.tags.all %}
-                            <span class="badge" style="{{ tag.badge_style }}">{{ tag.name }}</span>
+                            <span class="badge" data-ui-bg="{{ tag.badge_bg }}" data-ui-color="{{ tag.badge_fg }}">{{ tag.name }}</span>
                             {% endfor %}
                         </div>
                         {% endif %}
@@ -322,7 +321,7 @@
                         <table class="table table-striped mb-0">
                             <thead>
                                 <tr>
-                                    <th style="width: 30%;">Field</th>
+                                    <th class="u-w-30pct">Field</th>
                                     <th>Value</th>
                                 </tr>
                             </thead>
@@ -401,7 +400,7 @@
                                     <table class="table table-sm table-striped">
                                         <thead>
                                             <tr>
-                                                <th style="width: 60px;">Port</th>
+                                                <th class="u-w-60px">Port</th>
                                                 {% if asset.asset_type in 'patch_panel,fiber_panel' %}
                                                     <th>Label</th>
                                                     <th>Destination</th>
@@ -580,7 +579,7 @@
                                     <h6 class="text-muted text-uppercase small mb-0"><i class="fas fa-box me-1"></i>Installed Software ({{ software.count }})</h6>
                                     <input type="text" class="form-control form-control-sm w-auto" placeholder="Filter…" id="sw-filter-{{ rmm.pk }}" data-on-keyup="filterSoftware" data-args='["$this", "sw-table-{{ rmm.pk|escapejs }}"]'>
                                 </div>
-                                <div style="max-height: 300px; overflow-y: auto;">
+                                <div class="u-maxh-300px overflow-y-auto">
                                     <table class="table table-sm table-striped mb-0" id="sw-table-{{ rmm.pk }}">
                                         <thead class="table-light sticky-top"><tr><th>Name</th><th>Version</th><th>Vendor</th></tr></thead>
                                         <tbody>
@@ -628,9 +627,8 @@
                             <div class="col-md-4 col-lg-3">
                                 <div class="card h-100">
                                     <img src="{% url 'files:serve_attachment' image.id %}"
-                                         class="card-img-top"
+                                         class="card-img-top u-h-180px object-fit-cover u-cursor-pointer"
                                          alt="{{ image.original_filename }}"
-                                         style="height: 180px; object-fit: cover; cursor: pointer;"
                                          data-action="viewImage" data-args='["{% url 'files:serve_attachment' image.id %}", "{{ image.original_filename|escapejs }}"]'>
                                     <div class="card-body p-2">
                                         <p class="card-text small mb-1" title="{{ image.original_filename }}">
@@ -726,7 +724,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body text-center">
-                <img id="imageViewerImg" src="" alt="" style="max-width: 100%; height: auto;">
+                <img id="imageViewerImg" src="" alt="" class="mw-100" data-ui-height="auto">
             </div>
         </div>
     </div>
@@ -872,11 +870,11 @@ function deleteImage(imageId, button) {
                 </div>
 
                 <!-- Status -->
-                <div id="ai-doc-loading" class="text-center py-3" style="display:none;">
+                <div id="ai-doc-loading" class="text-center py-3 js-hidden">
                     <div class="spinner-border text-success" role="status"></div>
                     <p class="mt-2 text-muted">Generating documentation… this may take 15–30 seconds.</p>
                 </div>
-                <div id="ai-doc-error" class="alert alert-danger" style="display:none;">
+                <div id="ai-doc-error" class="alert alert-danger js-hidden">
                     <i class="fas fa-exclamation-circle me-2"></i><span id="ai-doc-error-msg"></span>
                 </div>
             </div>

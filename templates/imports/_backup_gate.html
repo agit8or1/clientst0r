@@ -11,7 +11,7 @@
             <label class="form-check-label" for="confirm_backup">A verified backup from before this step exists, and I know how to restore it.</label>
         </div>
         <label class="form-label" for="confirm_text">Type <strong>{{ word }}</strong> to confirm</label>
-        <input class="form-control" type="text" name="confirm_text" id="confirm_text" autocomplete="off" required style="max-width: 16rem;">
+        <input class="form-control u-maxw-16rem" type="text" name="confirm_text" id="confirm_text" autocomplete="off" required>
         {% if error %}<div class="text-danger small mt-2" role="alert">{{ error }}</div>{% endif %}
     </div>
 </div>

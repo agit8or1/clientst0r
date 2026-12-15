@@ -27,7 +27,7 @@
             {% if progress.blocking %}<span class="badge text-bg-warning">{{ progress.blocking }} required step{{ progress.blocking|pluralize }} open — closing is blocked</span>{% elif items %}<span class="badge text-bg-success">no required step open</span>{% endif %}
         </div>
         <div class="progress" role="progressbar" aria-label="Checklist progress" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-            <div class="progress-bar" style="width: {{ progress.percent }}%"></div>
+            <div class="progress-bar" data-ui-width="{{ progress.percent }}%"></div>
         </div>
     </div>
 </div>
@@ -50,7 +50,7 @@
 {% if items %}
 <ol class="list-group mb-3" aria-label="Checklist steps">
     {% for item in items %}
-    <li class="list-group-item{% if item.status == 'not_applicable' %} text-muted{% endif %}" id="step-{{ item.pk }}" style="padding-left: {{ item.depth|add:1 }}rem">
+    <li class="list-group-item{% if item.status == 'not_applicable' %} text-muted{% endif %}" id="step-{{ item.pk }}" data-ui-padding-left="{{ item.depth|add:1 }}rem">
         <div class="d-flex flex-wrap justify-content-between gap-2">
             <div>
                 {% include "service_intelligence/workflows/_status_badge.html" with item=item %}

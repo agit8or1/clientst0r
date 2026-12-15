@@ -124,7 +124,7 @@
                     <form method="post" action="{% url 'crm:commission_decide' c.pk %}" class="d-inline">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="paid">
-                        <input type="text" name="reference" placeholder="Payroll ref" class="form-control form-control-sm d-inline-block" style="width: 110px;">
+                        <input type="text" name="reference" placeholder="Payroll ref" class="form-control form-control-sm d-inline-block u-w-110px">
                         <button class="btn btn-sm btn-outline-success" title="Mark Paid"><i class="fas fa-money-check"></i></button>
                     </form>
                     {% endif %}

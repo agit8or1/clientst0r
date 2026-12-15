@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="container my-4" style="max-width: 1100px;">
+<div class="container my-4 u-maxw-1100px">
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb small">
@@ -39,9 +39,9 @@
                 <strong>Compliance progress</strong>
                 <span><strong>{{ percent_compliant }}%</strong></span>
             </div>
-            <div class="progress mb-2" style="height: 10px;">
+            <div class="progress mb-2 u-h-10px">
                 <div class="progress-bar bg-success"
-                     style="width: {{ percent_compliant }}%;"></div>
+                     data-ui-width="{{ percent_compliant }}%"></div>
             </div>
             <div class="d-flex flex-wrap gap-3 small text-muted">
                 <span><strong>{{ counts.compliant }}</strong> compliant</span>
@@ -162,7 +162,7 @@
                     </div>
                 {% endif %}
             </div>
-            <div class="text-end" style="min-width: 200px;">
+            <div class="text-end u-minw-200px">
                 <select name="status" class="form-select form-select-sm">
                     {% for code, label in STATUS_CHOICES %}
                         <option value="{{ code }}" {% if row.status == code %}selected{% endif %}>{{ label }}</option>

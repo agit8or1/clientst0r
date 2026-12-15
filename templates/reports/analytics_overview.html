@@ -85,7 +85,7 @@
                 </div>
                 <div class="card-body">
                     {% if recent_events %}
-                        <div class="list-group list-group-flush" style="max-height: 400px; overflow-y: auto;">
+                        <div class="list-group list-group-flush u-maxh-400px overflow-y-auto">
                             {% for event in recent_events|slice:":20" %}
                             <div class="list-group-item">
                                 <div class="d-flex w-100 justify-content-between">

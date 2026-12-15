@@ -29,11 +29,11 @@
                     <dt class="col-sm-3">Proposed by</dt>
                     <dd class="col-sm-9">{{ proposal.created_by.get_full_name|default:proposal.created_by.username|default:"—" }}, {{ proposal.created_at|date:"Y-m-d H:i" }}</dd>
                     <dt class="col-sm-3">Proposed update</dt>
-                    <dd class="col-sm-9"><div style="white-space: pre-wrap;">{{ proposal.proposed_change }}</div></dd>
+                    <dd class="col-sm-9"><div class="u-ws-pre-wrap">{{ proposal.proposed_change }}</div></dd>
                     {% if proposal.reason %}<dt class="col-sm-3">Why</dt>
-                    <dd class="col-sm-9"><div style="white-space: pre-wrap;">{{ proposal.reason }}</div></dd>{% endif %}
+                    <dd class="col-sm-9"><div class="u-ws-pre-wrap">{{ proposal.reason }}</div></dd>{% endif %}
                     {% if proposal.reviewed_by %}<dt class="col-sm-3">Reviewed by</dt>
-                    <dd class="col-sm-9">{{ proposal.reviewed_by.get_full_name|default:proposal.reviewed_by.username }}, {{ proposal.reviewed_at|date:"Y-m-d H:i" }}{% if proposal.review_note %}<div style="white-space: pre-wrap;">{{ proposal.review_note }}</div>{% endif %}</dd>{% endif %}
+                    <dd class="col-sm-9">{{ proposal.reviewed_by.get_full_name|default:proposal.reviewed_by.username }}, {{ proposal.reviewed_at|date:"Y-m-d H:i" }}{% if proposal.review_note %}<div class="u-ws-pre-wrap">{{ proposal.review_note }}</div>{% endif %}</dd>{% endif %}
                 </dl>
             </div>
         </section>

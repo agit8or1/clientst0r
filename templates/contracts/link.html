@@ -2,7 +2,7 @@
 {% block title %}Signing link{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'contracts:dashboard' %}">Contracts</a></li><li class="breadcrumb-item"><a href="{% url 'contracts:detail' c.pk %}">{{ c.reference }}</a></li><li class="breadcrumb-item active">Signing link</li></ol></nav>
-<div class="card card-body" style="max-width: 46rem">
+<div class="card card-body u-maxw-46rem">
     <h2 class="h5">Personal signing link for {{ inv.name }}</h2>
     <p class="small">This link is shown <strong>once</strong>; only a fingerprint of it is stored. Share it only with {{ inv.email }}: anyone who has it can open the contract. Opening it yourself is recorded as a link request.</p>
     <div class="input-group mb-2"><input class="form-control font-monospace" id="cd-link" value="{{ link }}" readonly data-select-on-click aria-label="Signing link">

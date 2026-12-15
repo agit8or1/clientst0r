@@ -14,7 +14,7 @@
 <div class="card mb-3"><div class="card-header"><h5 class="mb-0">Questions</h5></div><div class="card-body">
     <p class="text-body-secondary small">Keep it short: two to five questions get the most answers. Leave a row empty to drop it. Each send keeps a copy of the questions it asked, so editing here never changes past results.</p>
     <div class="table-responsive"><table class="table table-sm align-middle">
-        <thead><tr><th style="width:60%">Question</th><th>Type</th><th>Required</th></tr></thead>
+        <thead><tr><th class="u-w-60pct">Question</th><th>Type</th><th>Required</th></tr></thead>
         <tbody>{% for q in question_rows %}
         <tr>
             <td><input type="text" class="form-control form-control-sm" name="q_text_{{ q.index }}" value="{{ q.text }}" maxlength="500" aria-label="Question {{ forloop.counter }}"></td>

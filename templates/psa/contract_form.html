@@ -181,7 +181,7 @@
                             </td>
                             {% if is_msp_staff %}
                             <td>
-                                <select name="sla_{{ p.code }}_calendar" class="form-select form-select-sm" style="min-width: 11rem" aria-label="Coverage for {{ p.code }}">
+                                <select name="sla_{{ p.code }}_calendar" class="form-select form-select-sm u-minw-11rem" aria-label="Coverage for {{ p.code }}">
                                     <option value="">Contract calendar</option>
                                     {% for c in sla_calendars %}<option value="{{ c.pk }}"{% if p.coverage_calendar_id == c.pk %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
                                 </select>
@@ -201,7 +201,7 @@
 
             <div class="col-12">
                 <details class="mt-3">
-                    <summary class="fw-semibold mb-2" style="cursor: pointer;">
+                    <summary class="fw-semibold mb-2 u-cursor-pointer">
                         <i class="fas fa-sliders-h me-1"></i>Advanced contract options
                     </summary>
 
@@ -350,13 +350,13 @@
             <table class="table table-sm mb-0 align-middle" id="bundle-table">
                 <thead class="table-light">
                     <tr>
-                        <th style="width: 28%">Name</th>
-                        <th style="width: 12%">Quantity</th>
-                        <th style="width: 12%">Unit</th>
-                        <th style="width: 14%">Unit price</th>
-                        <th style="width: 14%">Period</th>
-                        <th style="width: 14%" class="text-end">Line total</th>
-                        <th style="width: 6%"></th>
+                        <th class="u-w-28pct">Name</th>
+                        <th class="u-w-12pct">Quantity</th>
+                        <th class="u-w-12pct">Unit</th>
+                        <th class="u-w-14pct">Unit price</th>
+                        <th class="u-w-14pct">Period</th>
+                        <th class="text-end u-w-14pct">Line total</th>
+                        <th class="u-w-6pct"></th>
                     </tr>
                 </thead>
                 <tbody id="bundle-rows">

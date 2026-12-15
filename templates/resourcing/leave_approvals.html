@@ -22,7 +22,7 @@
             <h5 class="mb-0">Pending <span class="badge bg-warning text-dark">{{ pending|length }}</span></h5>
             {% if pending %}
             <div class="d-flex gap-2 align-items-center">
-                <input type="text" name="note" class="form-control form-control-sm" placeholder="Optional decision note" style="min-width: 220px;">
+                <input type="text" name="note" class="form-control form-control-sm u-minw-220px" placeholder="Optional decision note">
                 <button type="submit" name="action" value="approve" class="btn btn-success btn-sm">
                     <i class="fas fa-check"></i> Approve Selected
                 </button>
@@ -37,7 +37,7 @@
             <table class="table table-hover mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th style="width: 40px;">
+                        <th class="u-w-40px">
                             <input type="checkbox" id="checkall" class="form-check-input">
                         </th>
                         <th>User</th>

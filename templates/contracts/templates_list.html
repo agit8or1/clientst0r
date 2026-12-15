@@ -20,7 +20,7 @@
             {% if t.is_sample and can_manage_global %}<form method="post" action="{% url 'contracts:template_clone' t.pk %}">{% csrf_token %}<input type="hidden" name="organization" value="all"><button class="btn btn-sm btn-primary">Use this sample</button></form>{% endif %}
             {% if t.is_active and not t.is_sample %}<a class="btn btn-sm btn-outline-primary" href="{% url 'contracts:new' %}?template={{ t.pk }}">Use</a>{% elif t.is_active %}<a class="btn btn-sm btn-outline-primary" href="{% url 'contracts:new' %}?template={{ t.pk }}">Start a contract</a>{% endif %}
             {% if clients %}<form method="post" action="{% url 'contracts:template_clone' t.pk %}" class="d-flex gap-1">{% csrf_token %}
-                <select class="form-select form-select-sm" name="organization" aria-label="Copy to customer" style="max-width:11rem"><option value="">Copy to…</option>{% for o in clients %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}</select>
+                <select class="form-select form-select-sm u-maxw-11rem" name="organization" aria-label="Copy to customer"><option value="">Copy to…</option>{% for o in clients %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}</select>
                 <button class="btn btn-sm btn-outline-secondary">Copy</button></form>{% endif %}
             {% if can_manage_global or t.organization_id %}<form method="post" action="{% url 'contracts:template_toggle' t.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% if t.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>{% endif %}
         </div></td></tr>

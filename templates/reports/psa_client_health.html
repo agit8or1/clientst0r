@@ -105,44 +105,44 @@
                         <tr>
                             <td><strong>{{ r.client_name }}</strong></td>
                             <td class="text-center">
-                                <span class="badge bg-{{ r.color }} fs-6 px-3 py-2"
-                                      style="min-width: 60px; display: inline-block;">
+                                <span class="badge bg-{{ r.color }} fs-6 px-3 py-2 u-minw-60px u-d-inline-block"
+                                     >
                                     {{ r.score }}
                                 </span>
                                 <div class="small text-muted mt-1">{{ r.category|cut:"_"|title }}</div>
                             </td>
-                            <td style="min-width: 110px;">
-                                <div class="progress" style="height: 8px;" title="SLA: {{ r.components.sla }} / 30">
+                            <td class="u-minw-110px">
+                                <div class="progress u-h-8px" title="SLA: {{ r.components.sla }} / 30">
                                     <div class="progress-bar bg-success" role="progressbar"
-                                         style="width: {% widthratio r.components.sla 30 100 %}%"></div>
+                                         data-ui-width="{% widthratio r.components.sla 30 100 %}%"></div>
                                 </div>
                                 <small class="text-muted">{{ r.components.sla }}/30</small>
                             </td>
-                            <td style="min-width: 110px;">
-                                <div class="progress" style="height: 8px;" title="Velocity: {{ r.components.velocity }} / 20">
+                            <td class="u-minw-110px">
+                                <div class="progress u-h-8px" title="Velocity: {{ r.components.velocity }} / 20">
                                     <div class="progress-bar bg-info" role="progressbar"
-                                         style="width: {% widthratio r.components.velocity 20 100 %}%"></div>
+                                         data-ui-width="{% widthratio r.components.velocity 20 100 %}%"></div>
                                 </div>
                                 <small class="text-muted">{{ r.components.velocity }}/20</small>
                             </td>
-                            <td style="min-width: 110px;">
-                                <div class="progress" style="height: 8px;" title="Aging: {{ r.components.aging }} / 25">
+                            <td class="u-minw-110px">
+                                <div class="progress u-h-8px" title="Aging: {{ r.components.aging }} / 25">
                                     <div class="progress-bar bg-warning" role="progressbar"
-                                         style="width: {% widthratio r.components.aging 25 100 %}%"></div>
+                                         data-ui-width="{% widthratio r.components.aging 25 100 %}%"></div>
                                 </div>
                                 <small class="text-muted">{{ r.components.aging }}/25</small>
                             </td>
-                            <td style="min-width: 110px;">
-                                <div class="progress" style="height: 8px;" title="Engagement: {{ r.components.engagement }} / 15">
+                            <td class="u-minw-110px">
+                                <div class="progress u-h-8px" title="Engagement: {{ r.components.engagement }} / 15">
                                     <div class="progress-bar bg-primary" role="progressbar"
-                                         style="width: {% widthratio r.components.engagement 15 100 %}%"></div>
+                                         data-ui-width="{% widthratio r.components.engagement 15 100 %}%"></div>
                                 </div>
                                 <small class="text-muted">{{ r.components.engagement }}/15</small>
                             </td>
-                            <td style="min-width: 110px;">
-                                <div class="progress" style="height: 8px;" title="NPS: {{ r.components.nps }} / 10">
+                            <td class="u-minw-110px">
+                                <div class="progress u-h-8px" title="NPS: {{ r.components.nps }} / 10">
                                     <div class="progress-bar bg-secondary" role="progressbar"
-                                         style="width: {% widthratio r.components.nps 10 100 %}%"></div>
+                                         data-ui-width="{% widthratio r.components.nps 10 100 %}%"></div>
                                 </div>
                                 <small class="text-muted">{{ r.components.nps }}/10</small>
                             </td>

@@ -10,7 +10,7 @@
 <table class="table table-hover mb-0 small align-middle">
   <thead class="table-light"><tr>
     <th>Customer</th><th>Health</th><th>Jobs</th><th>Newest success</th><th>Oldest success</th>
-    <th style="min-width:180px">Capacity</th><th>Restore test</th><th>Open alerts</th></tr></thead>
+    <th class="u-minw-180px">Capacity</th><th>Restore test</th><th>Open alerts</th></tr></thead>
   <tbody>
   {% for s in summaries %}
     <tr>
@@ -22,7 +22,7 @@
       <td>{% if s.oldest_success %}{{ s.oldest_success|timesince }} ago{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
       <td>{% for r in s.repos %}
         <div class="small">{{ r.name }}{% if not r.available %} <span class="badge bg-danger">unavailable</span>{% endif %}{% if r.freshness != 'fresh' %} <span class="badge bg-warning text-dark">stale</span>{% endif %}</div>
-        {% if r.used_pct is not None %}<div class="progress" style="height:8px" title="{{ r.used_pct }}%"><div class="progress-bar {{ r.bar_class }}" style="width:{{ r.used_pct }}%"></div></div>{% endif %}
+        {% if r.used_pct is not None %}<div class="progress u-h-8px" title="{{ r.used_pct }}%"><div class="progress-bar {{ r.bar_class }}" data-ui-width="{{ r.used_pct }}%"></div></div>{% endif %}
         {% empty %}<span class="text-muted">&mdash;</span>{% endfor %}</td>
       <td><span class="badge bg-{{ s.restore.badge }}">{{ s.restore.label }}</span></td>
       <td>{% if s.open_alerts %}<a href="{% url 'backup_monitoring:alert_list' %}"><span class="badge bg-danger">{{ s.open_alerts }}</span></a>{% else %}0{% endif %}</td>

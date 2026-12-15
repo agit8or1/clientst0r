@@ -48,7 +48,7 @@
                     </div>
                     <div class="col-md-8">
                         <div class="text-muted small">Billing address</div>
-                        <div style="white-space: pre-wrap;">{{ vendor.billing_address|default:'—' }}</div>
+                        <div class="u-ws-pre-wrap">{{ vendor.billing_address|default:'—' }}</div>
                     </div>
                     <div class="col-md-4">
                         <div class="text-muted small">Account number</div>
@@ -69,7 +69,7 @@
                     {% if vendor.notes %}
                     <div class="col-12 mt-2">
                         <div class="text-muted small">Notes</div>
-                        <div style="white-space: pre-wrap;">{{ vendor.notes }}</div>
+                        <div class="u-ws-pre-wrap">{{ vendor.notes }}</div>
                     </div>
                     {% endif %}
                 </div>

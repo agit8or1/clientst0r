@@ -177,7 +177,7 @@
 <template id="cond-row-template">
     <div class="rule-row card border-0 bg-body-tertiary">
         <div class="card-body p-2 d-flex flex-wrap gap-2 align-items-center small">
-            <select class="cond-field form-select form-select-sm" style="width:auto;">
+            <select class="cond-field form-select form-select-sm w-auto">
                 <option value="priority">Priority</option>
                 <option value="queue">Queue</option>
                 <option value="status">Status</option>
@@ -186,7 +186,7 @@
                 <option value="is_paused">SLA paused</option>
             </select>
             <span class="text-muted">=</span>
-            <span class="cond-value-wrap"><input type="text" class="cond-value form-control form-control-sm" style="width:240px;"></span>
+            <span class="cond-value-wrap"><input type="text" class="cond-value form-control form-control-sm u-w-240px"></span>
             <button type="button" class="btn btn-sm btn-link text-danger ms-auto cond-remove" tabindex="-1">
                 <i class="fas fa-times"></i>
             </button>
@@ -197,7 +197,7 @@
 <template id="action-row-template">
     <div class="rule-row card border-0 bg-body-tertiary">
         <div class="card-body p-2 d-flex flex-wrap gap-2 align-items-center small">
-            <select class="action-type form-select form-select-sm" style="width:auto;">
+            <select class="action-type form-select form-select-sm w-auto">
                 <option value="set_priority">Set priority</option>
                 <option value="set_queue">Set queue</option>
                 <option value="assign_to">Assign to user</option>
@@ -210,7 +210,7 @@
                 <option value="fire_rule">Run another rule</option>
             </select>
             <span class="text-muted">→</span>
-            <span class="action-value-wrap"><input type="text" class="action-value form-control form-control-sm" style="width:280px;"></span>
+            <span class="action-value-wrap"><input type="text" class="action-value form-control form-control-sm u-w-280px"></span>
             <button type="button" class="btn btn-sm btn-link text-danger ms-auto action-remove" tabindex="-1">
                 <i class="fas fa-times"></i>
             </button>

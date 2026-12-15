@@ -46,8 +46,8 @@
     <div class="card mb-2 bg-light">
         <div class="card-body py-2 d-flex gap-2 align-items-center flex-wrap">
             <button type="button" class="btn btn-sm btn-outline-secondary" id="bulk-select-all">Select all</button>
-            <input type="text" name="notes" class="form-control form-control-sm flex-grow-1"
-                   placeholder="Optional decision notes for all selected..." style="max-width: 320px;">
+            <input type="text" name="notes" class="form-control form-control-sm flex-grow-1 u-maxw-320px"
+                   placeholder="Optional decision notes for all selected...">
             <button type="submit" name="decision" value="approve" class="btn btn-sm btn-success"
                     data-confirm="Approve all selected timesheets?">
                 <i class="fas fa-check me-1"></i>Approve selected
@@ -70,7 +70,7 @@
                 </div>
             </div>
             {% if s.submitter_notes %}
-            <div class="mt-2 p-2 bg-light rounded small" style="white-space: pre-wrap;">{{ s.submitter_notes }}</div>
+            <div class="mt-2 p-2 bg-light rounded small u-ws-pre-wrap">{{ s.submitter_notes }}</div>
             {% endif %}
             <details class="mt-2">
                 <summary class="text-muted small">View {{ s.entries.count }} entries</summary>
@@ -90,7 +90,7 @@
                                 {% empty %}<span class="text-muted">—</span>{% endfor %}
                                 <a href="{% url 'psa:time_entry_history' e.pk %}">Full trail</a>
                             </td>
-                            <td style="min-width: 14rem;">
+                            <td class="u-minw-14rem">
                                 <div class="form-check mb-1">
                                     <input type="checkbox" class="form-check-input" name="return_entry_ids" value="{{ e.pk }}"
                                            id="ret-{{ e.pk }}" form="ts-decide-{{ s.pk }}">
@@ -105,8 +105,8 @@
                     </tbody>
                 </table>
                 <div class="d-flex gap-2 align-items-center flex-wrap mt-2">
-                    <input type="text" name="notes" form="ts-decide-{{ s.pk }}" class="form-control form-control-sm"
-                           style="max-width: 320px;" placeholder="Decision notes (optional)">
+                    <input type="text" name="notes" form="ts-decide-{{ s.pk }}" class="form-control form-control-sm u-maxw-320px"
+                           placeholder="Decision notes (optional)">
                     <button type="submit" name="decision" value="approve" form="ts-decide-{{ s.pk }}"
                             class="btn btn-sm btn-success">
                         <i class="fas fa-check me-1"></i>Approve, sending back the ticked entries

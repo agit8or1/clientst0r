@@ -39,7 +39,7 @@ the list that shows exactly those tickets.
             {% for r in overview.sla_rows %}
             <a class="tw-sla-bar" href="{{ r.href }}" data-sla-row="{{ r.key }}">
                 <span>{{ r.label }}</span>
-                <span class="tw-sla-bar__track" aria-hidden="true"><span class="tw-sla-bar__fill tw-sla-bar__fill--{{ r.tone }}" style="width: {{ r.pct }}%"></span></span>
+                <span class="tw-sla-bar__track" aria-hidden="true"><span class="tw-sla-bar__fill tw-sla-bar__fill--{{ r.tone }}" data-ui-width="{{ r.pct }}%"></span></span>
                 <span class="tw-sla-bar__n">{{ r.count }}</span>
             </a>
             {% endfor %}

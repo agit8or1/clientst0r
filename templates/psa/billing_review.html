@@ -79,7 +79,7 @@
                 <form method="post" action="{% url 'psa:billing_review_decide' r.invoice.pk %}" class="d-flex gap-1 mt-1 flex-wrap">
                     {% csrf_token %}
                     <input type="hidden" name="period" value="{{ period }}">
-                    <input type="text" name="note" maxlength="150" class="form-control form-control-sm" style="max-width: 160px;" placeholder="Note">
+                    <input type="text" name="note" maxlength="150" class="form-control form-control-sm u-maxw-160px" placeholder="Note">
                     {% if r.state != 'approved' %}<button type="submit" name="decision" value="approve" class="btn btn-sm btn-success">Approve</button>{% endif %}
                     {% if r.state != 'held' %}<button type="submit" name="decision" value="hold" class="btn btn-sm btn-outline-danger">Hold</button>{% endif %}
                 </form>
@@ -195,7 +195,7 @@
     <div class="card-body border-top d-flex flex-wrap gap-2 align-items-end">
         {% if g.can_manage %}
         <div><label class="form-label small mb-0" for="reason-{{ g.client.pk }}">Reason</label>
-            <input type="text" id="reason-{{ g.client.pk }}" name="reason" maxlength="500" class="form-control form-control-sm" style="min-width: 220px;"></div>
+            <input type="text" id="reason-{{ g.client.pk }}" name="reason" maxlength="500" class="form-control form-control-sm u-minw-220px"></div>
         <div><label class="form-label small mb-0" for="until-{{ g.client.pk }}">Hold until (optional)</label>
             <input type="date" id="until-{{ g.client.pk }}" name="hold_until" class="form-control form-control-sm"></div>
         <button type="submit" name="decision" value="approve" class="btn btn-sm btn-success">Approve</button>

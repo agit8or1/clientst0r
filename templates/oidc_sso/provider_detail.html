@@ -60,7 +60,7 @@
     </dl>
     {% if public_jwk %}
       <p class="mb-1">Public key (JWK) for "Signed JWT" &mdash; import it, or use the JWKS URL <code>{{ jwks_uri }}</code> (served while enabled):</p>
-      <pre class="border rounded p-2 small" style="white-space: pre-wrap; word-break: break-all;">{{ public_jwk }}</pre>
+      <pre class="border rounded p-2 small u-ws-pre-wrap u-wb-break-all">{{ public_jwk }}</pre>
       <p class="text-muted">Key id {{ provider.key_id }}, created {{ provider.key_created_at|date:"Y-m-d H:i" }}. The private key is stored encrypted and never shown.</p>
     {% endif %}
     <form method="post">{% csrf_token %}<input type="hidden" name="action" value="regenerate_key"><button class="btn btn-sm btn-outline-warning">Generate a new key pair</button></form>

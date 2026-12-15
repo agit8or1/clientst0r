@@ -39,7 +39,7 @@
                             <dt>Category</dt>
                             <dd>
                                 {% if item.category %}
-                                <span class="badge" style="background-color: {{ item.category.color }}">{{ item.category.name }}</span>
+                                <span class="badge" data-ui-bg="{{ item.category.color }}">{{ item.category.name }}</span>
                                 {% else %}—{% endif %}
                             </dd>
                             <dt>Storage Location</dt>

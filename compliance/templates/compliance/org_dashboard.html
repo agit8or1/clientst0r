@@ -3,7 +3,7 @@
 {% block title %}Compliance — {{ organization.name }}{% endblock %}
 
 {% block content %}
-<div class="container my-4" style="max-width: 1100px;">
+<div class="container my-4 u-maxw-1100px">
 
     <h2 class="mb-3">
         <i class="fas fa-shield-halved me-2"></i>
@@ -51,9 +51,9 @@
                                 <span>Compliance progress</span>
                                 <strong>{{ f.percent_compliant }}%</strong>
                             </div>
-                            <div class="progress" style="height: 8px;">
+                            <div class="progress u-h-8px">
                                 <div class="progress-bar bg-success"
-                                     style="width: {{ f.percent_compliant }}%;"></div>
+                                     data-ui-width="{{ f.percent_compliant }}%"></div>
                             </div>
                         </div>
                         <ul class="list-unstyled small text-muted mb-3">

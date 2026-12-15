@@ -28,7 +28,7 @@
             {% else %}
             <form method="post" action="{% url 'imports:psa_upload_again' plan.pk %}" enctype="multipart/form-data" class="d-inline-flex gap-1 align-items-center">{% csrf_token %}
                 <label class="visually-hidden" for="bundle-again">Export bundle</label>
-                <input class="form-control form-control-sm" type="file" name="bundle" id="bundle-again" accept=".zip" required style="max-width: 14rem;">
+                <input class="form-control form-control-sm u-maxw-14rem" type="file" name="bundle" id="bundle-again" accept=".zip" required>
                 <button class="btn btn-outline-primary btn-sm" type="submit"><i class="fas fa-upload"></i> Read a new export</button>
             </form>
             {% endif %}
@@ -75,8 +75,8 @@
             {% elif plan.task_state == 'failed' %}<span class="badge bg-danger">Failed</span>{% endif %}
             {% if plan.task_progress.message %}<span class="ms-2">{{ plan.task_progress.message }}</span>{% endif %}
             {% if plan.task_progress.total %}
-            <div class="progress mt-2" style="height: .5rem;" role="progressbar" aria-valuenow="{{ plan.task_progress.done }}" aria-valuemin="0" aria-valuemax="{{ plan.task_progress.total }}">
-                <div class="progress-bar" style="width: {% widthratio plan.task_progress.done plan.task_progress.total 100 %}%"></div>
+            <div class="progress mt-2 u-h-0_5rem" role="progressbar" aria-valuenow="{{ plan.task_progress.done }}" aria-valuemin="0" aria-valuemax="{{ plan.task_progress.total }}">
+                <div class="progress-bar" data-ui-width="{% widthratio plan.task_progress.done plan.task_progress.total 100 %}%"></div>
             </div>
             {% endif %}
             <div class="text-muted small mt-1">

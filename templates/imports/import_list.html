@@ -89,25 +89,25 @@
                             </td>
                             <td>
                                 {% if job.total_items > 0 %}
-                                    <div class="progress" style="height: 20px;">
+                                    <div class="progress u-h-20px">
                                         {% with pct=job.items_imported|add:job.items_skipped|add:job.items_failed %}
                                         {% with progress_pct=pct|floatformat:0 %}
                                         <div class="progress-bar bg-success" role="progressbar"
-                                             style="width: {{ job.items_imported|floatformat:0 }}%"
+                                             data-ui-width="{{ job.items_imported|floatformat:0 }}%"
                                              aria-valuenow="{{ job.items_imported }}"
                                              aria-valuemin="0"
                                              aria-valuemax="{{ job.total_items }}">
                                             {{ job.items_imported }}
                                         </div>
                                         <div class="progress-bar bg-warning" role="progressbar"
-                                             style="width: {{ job.items_skipped|floatformat:0 }}%"
+                                             data-ui-width="{{ job.items_skipped|floatformat:0 }}%"
                                              aria-valuenow="{{ job.items_skipped }}"
                                              aria-valuemin="0"
                                              aria-valuemax="{{ job.total_items }}">
                                             {{ job.items_skipped }}
                                         </div>
                                         <div class="progress-bar bg-danger" role="progressbar"
-                                             style="width: {{ job.items_failed|floatformat:0 }}%"
+                                             data-ui-width="{{ job.items_failed|floatformat:0 }}%"
                                              aria-valuenow="{{ job.items_failed }}"
                                              aria-valuemin="0"
                                              aria-valuemax="{{ job.total_items }}">

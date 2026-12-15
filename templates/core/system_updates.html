@@ -38,7 +38,7 @@
                         </div>
                     </form>
                     <p class="mt-3 mb-2">The password goes to sudo for this one command and is not stored. Or run on the server:</p>
-                    <div class="bg-dark text-light p-3 rounded" style="font-family: 'Courier New', monospace; font-size: 0.9em;">{{ root_helper_command }}</div>
+                    <div class="bg-dark text-light p-3 rounded u-ff-courier-new-monospace u-fs-0_9em">{{ root_helper_command }}</div>
                 </div>
             </div>
         </div>
@@ -60,7 +60,7 @@
                     The root helper is installed, but this account can't run it without a password, so
                     <strong>Apply Update</strong> can't reload the app. Run the one-time setup again on the server:
                 </p>
-                <div class="bg-dark text-light p-3 rounded" style="font-family: 'Courier New', monospace; font-size: 0.9em;">
+                <div class="bg-dark text-light p-3 rounded u-ff-courier-new-monospace u-fs-0_9em">
                     <div class="text-white">{{ root_helper_command }}</div>
                 </div>
                 <p class="mt-3 mb-0"><small class="text-muted">It reinstalls the helper and its single sudoers rule. No other sudo rules are needed.</small></p>
@@ -87,7 +87,7 @@
                         <span class="upd-muted small">This page refreshes by itself until the upgrade finishes; the app reloads at the end.</span>
                     </p>
                     <table class="table table-sm mb-3">
-                        <tr><th style="width: 220px;">From</th><td>{% if upgrade_from %}{% if upgrade_from.is_release %}{{ upgrade_from.label }}{% else %}v{{ j.prev_version }} &middot; {{ upgrade_from.kind_label }}{% endif %}{% else %}v{{ j.prev_version }}{% endif %} <span class="git-status upd-muted">@ {{ j.prev_sha|slice:":12" }}</span></td></tr>
+                        <tr><th class="u-w-220px">From</th><td>{% if upgrade_from %}{% if upgrade_from.is_release %}{{ upgrade_from.label }}{% else %}v{{ j.prev_version }} &middot; {{ upgrade_from.kind_label }}{% endif %}{% else %}v{{ j.prev_version }}{% endif %} <span class="git-status upd-muted">@ {{ j.prev_sha|slice:":12" }}</span></td></tr>
                         <tr><th>To</th><td>{% if upgrade_to %}{{ upgrade_to.label }}{% else %}{{ j.target.ref }}{% endif %} <span class="git-status upd-muted">@ {{ j.target.sha|slice:":12" }}</span>{% if upgrade_to.detail and upgrade_to.is_release %} <span class="small upd-muted">({{ upgrade_to.detail }})</span>{% endif %}</td></tr>
                     </table>
                     <ol class="list-unstyled small mb-0" id="upgradeStages">
@@ -119,7 +119,7 @@
                     <p class="mb-2">{{ upgrade_state.message }}</p>
                     {% with j=upgrade_state.journal %}
                     <table class="table table-sm mb-3">
-                        <tr><th style="width: 220px;">From</th><td class="git-status">v{{ j.prev_version }} @ {{ j.prev_sha|slice:":12" }}</td></tr>
+                        <tr><th class="u-w-220px">From</th><td class="git-status">v{{ j.prev_version }} @ {{ j.prev_sha|slice:":12" }}</td></tr>
                         <tr><th>To</th><td>{% if upgrade_to %}{{ upgrade_to.label }} {% endif %}<span class="git-status">{{ j.target.ref }} @ {{ j.target.sha|slice:":12" }}</span></td></tr>
                         <tr><th>Stopped at stage</th><td>{{ j.stage }} ({{ j.status }})</td></tr>
                         {% if j.error %}<tr><th>Error</th><td>{{ j.error }}</td></tr>{% endif %}
@@ -154,7 +154,7 @@
                     </p>
                     <details>
                         <summary class="small">Command line, migration diagnosis and restoring the backup</summary>
-                        <div class="bg-dark text-light p-3 rounded mt-2" style="font-family: 'Courier New', monospace; font-size: 0.9em;">
+                        <div class="bg-dark text-light p-3 rounded mt-2 u-ff-courier-new-monospace u-fs-0_9em">
                             <div class="text-white-50"># 1. see what the migration left behind</div>
                             <div class="text-white mb-2">venv/bin/python manage.py migration_doctor</div>
                             <div class="text-white-50"># 2a. finish the same reviewed revision once the cause is fixed</div>
@@ -262,10 +262,10 @@
                 </form>
             </div>
             {% endif %}
-            <div id="updPollNotice" class="upd-line upd-line--stale" style="display:none;" role="alert">
+            <div id="updPollNotice" class="upd-line upd-line--stale js-hidden" role="alert">
                 <div class="upd-line__text" data-poll-text></div>
             </div>
-            <div id="newerBuild" class="upd-line upd-line--stale" style="display:none;" role="status">
+            <div id="newerBuild" class="upd-line upd-line--stale js-hidden" role="status">
                 <div class="upd-line__text"><strong>A newer build is on offer:</strong> <span data-newer-desc></span>.</div>
                 <button type="button" class="btn btn-sm btn-warning" data-reload><i class="fas fa-rotate"></i> Review this build</button>
             </div>
@@ -441,7 +441,7 @@
                         <td>{% if update.action == 'system_update' %}<span class="upd-tone upd-tone--success">Updated</span>{% elif update.action == 'system_update_failed' %}<span class="upd-tone upd-tone--danger">Failed</span>{% elif update.action == 'update_check' %}Check{% else %}{{ update.action }}{% endif %}</td>
                         <td>{{ update.description }}
                             {% if update.action == 'system_update_failed' and update.extra_data.output_tail %}
-                            <details class="small"><summary>Error log</summary><pre class="upd-cmd" style="max-height: 300px; overflow-y: auto;">{{ update.extra_data.output_tail }}</pre></details>
+                            <details class="small"><summary>Error log</summary><pre class="upd-cmd u-maxh-300px overflow-y-auto">{{ update.extra_data.output_tail }}</pre></details>
                             {% endif %}
                         </td>
                         <td>{{ update.username|default:"System" }}</td>
@@ -474,10 +474,10 @@
                     <button class="btn btn-sm btn-primary" data-action="applyOsUpdates" data-args='[false]'><i class="fas fa-arrow-up"></i> Apply All Updates ({{ last_package_scan.upgradeable_packages }})</button>
                     {% endif %}
                 </div>
-                <div id="osUpdateOutput" style="display:none;" class="mt-2">
-                    <div class="upd-cmd" style="max-height: 300px; overflow-y: auto;" id="osOutputLog"></div>
+                <div id="osUpdateOutput" class="mt-2 js-hidden">
+                    <div class="upd-cmd u-maxh-300px overflow-y-auto" id="osOutputLog"></div>
                 </div>
-                <div id="osUpdateResult" style="display:none;" class="mt-2"></div>
+                <div id="osUpdateResult" class="mt-2 js-hidden"></div>
             </div>
         </details>
     </div>
@@ -546,30 +546,30 @@
                 <h5 class="modal-title h6" id="updateProgressModalLabel"><i class="fas fa-sync fa-spin"></i> Updating</h5>
             </div>
             <div class="modal-body" id="updateProgress">
-                <div class="progress" style="height: 8px;">
-                    <div id="updateProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"></div>
+                <div class="progress u-h-8px">
+                    <div id="updateProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" data-ui-width="0%"></div>
                 </div>
                 <div class="small mt-2" id="updateProgressText" aria-live="polite">Starting&hellip;</div>
-                <div id="backupDetail" class="small upd-muted" style="display: none;" aria-live="polite">
+                <div id="backupDetail" class="small upd-muted js-hidden" aria-live="polite">
                     <span id="backupPhase"></span> &middot; <span id="backupTiming"></span> <span id="backupBasis"></span>
                 </div>
-                <div id="updateComplete" style="display: none;" class="upd-line upd-line--ok">
+                <div id="updateComplete" class="upd-line upd-line--ok js-hidden">
                     <div class="upd-line__text"><strong>Update completed.</strong> The page reloads when the service is back.</div>
                 </div>
-                <div id="updateMoved" style="display: none;" class="upd-line upd-line--stale">
+                <div id="updateMoved" class="upd-line upd-line--stale js-hidden">
                     <div class="upd-line__text"><strong>Nothing was installed:</strong> a newer build is on offer (<span data-newer-desc></span>). Review it first.</div>
                     <button type="button" class="btn btn-sm btn-warning" data-reload>Review this build</button>
                 </div>
-                <div id="updateSignedOut" style="display: none;" class="upd-line upd-line--stale" role="alert">
+                <div id="updateSignedOut" class="upd-line upd-line--stale js-hidden" role="alert">
                     <div class="upd-line__text" data-poll-text></div>
                 </div>
-                <div id="updateError" style="display: none;" class="upd-line upd-line--error">
+                <div id="updateError" class="upd-line upd-line--error js-hidden">
                     <div class="upd-line__text"><strong>Update failed:</strong> <span id="updateErrorMessage"></span>
                         <div class="small" id="updateErrorHelp">If it stopped before the new code was applied, nothing changed. Otherwise run <code>manage.py upgrade_status</code> on the server.</div></div>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-reload>Reload</button>
                 </div>
                 <details class="mt-2 small"><summary>Log</summary>
-                    <pre id="updateLog" class="upd-cmd" style="max-height: 240px; overflow-y: auto;"></pre>
+                    <pre id="updateLog" class="upd-cmd u-maxh-240px overflow-y-auto"></pre>
                 </details>
             </div>
         </div>
@@ -1101,13 +1101,13 @@ function waitForServerThenReload() {
             +   '<strong>Server is restarting</strong>'
             +   '<span class="ms-auto small text-muted" id="serverWaitElapsed">0s</span>'
             + '</div>'
-            + '<div class="progress" style="height: 6px;">'
-            +   '<div id="serverWaitBar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" style="width: 0%;"></div>'
+            + '<div class="progress u-h-6px">'
+            +   '<div id="serverWaitBar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" data-ui-width="0%"></div>'
             + '</div>'
             + '<div class="small text-muted mt-2" id="serverWaitCountdown">'
             +   'Waiting for the upstream to come back online…'
             + '</div>'
-            + '<button type="button" id="serverWaitManual" class="btn btn-sm btn-outline-secondary mt-3" style="display:none;">'
+            + '<button type="button" id="serverWaitManual" class="btn btn-sm btn-outline-secondary mt-3 js-hidden">'
             +   '<i class="fas fa-redo me-1"></i> Reload now'
             + '</button>';
         completeEl.appendChild(wait);

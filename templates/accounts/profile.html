@@ -14,9 +14,9 @@
         <div class="card">
             <div class="card-body text-center">
                 {% if profile.avatar %}
-                <img src="{{ profile.avatar.url }}" class="rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;" alt="Avatar">
+                <img src="{{ profile.avatar.url }}" class="rounded-circle mb-3 u-w-150px u-h-150px object-fit-cover" alt="Avatar">
                 {% else %}
-                <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3" style="width: 150px; height: 150px; font-size: 48px;">
+                <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3 u-w-150px u-h-150px u-fs-48px">
                     {{ user.username|slice:":1"|upper }}
                 </div>
                 {% endif %}

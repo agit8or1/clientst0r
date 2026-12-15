@@ -62,7 +62,7 @@
 
     <!-- Filter by vehicle -->
     <form method="get" class="mb-3 d-flex gap-2">
-        <select name="vehicle" class="form-select" style="max-width:300px">
+        <select name="vehicle" class="form-select u-maxw-300px">
             <option value="">All vehicles</option>
             {% for v in vehicles %}
             <option value="{{ v.pk }}" {% if selected_vehicle.pk == v.pk %}selected{% endif %}>{{ v.display_name }}</option>
@@ -84,7 +84,7 @@
 </div>
 
 <!-- Print header (only visible when printing) -->
-<div class="text-center mb-3" style="display:none;" id="print-title">
+<div class="text-center mb-3 js-hidden" id="print-title">
     <h3>Inventory QR Codes{% if selected_vehicle %} — {{ selected_vehicle.display_name }}{% endif %}</h3>
     <p class="text-muted">Generated {{ request.user.get_full_name|default:request.user.username }}</p>
 </div>

@@ -56,7 +56,7 @@
   <div class="card-header d-flex flex-wrap gap-2 align-items-center">
     <div class="btn-group btn-group-sm" role="group" aria-label="Overlay">
       <span class="input-group-text py-0">Overlay</span>
-      <select class="form-select form-select-sm" id="hw-overlay" style="width:auto">
+      <select class="form-select form-select-sm" id="hw-overlay" data-ui-width="auto">
         <option value="vlan">VLANs</option><option value="connected">Connected / unconnected</option>
         <option value="poe">PoE</option><option value="usage">Documented usage</option><option value="none">None</option>
       </select>
@@ -87,7 +87,7 @@
     <div class="hw-legend" id="hw-legend" aria-live="polite"></div>
     {% if layout.source_notes %}
     <details class="small mt-2"><summary class="text-muted">Layout source &amp; remaining uncertainty</summary>
-      <div class="mt-1" style="white-space:pre-line">{{ layout.source_notes }}</div>
+      <div class="mt-1 u-ws-pre-line">{{ layout.source_notes }}</div>
       {% if layout.source_url %}<a href="{{ layout.source_url }}" target="_blank" rel="noopener noreferrer">Source document</a>{% endif %}
     </details>
     {% endif %}
@@ -103,8 +103,8 @@
 <div class="tab-content border border-top-0 rounded-bottom p-3 mb-4">
   <div class="tab-pane fade show active" id="tab-ports">
     <div class="d-flex gap-2 mb-2 flex-wrap">
-      <input class="form-control form-control-sm" style="max-width:260px" id="hw-port-filter" placeholder="Filter ports (name, description, VLAN)">
-      <select class="form-select form-select-sm" style="max-width:220px" id="hw-class-filter">
+      <input class="form-control form-control-sm u-maxw-260px" id="hw-port-filter" placeholder="Filter ports (name, description, VLAN)">
+      <select class="form-select form-select-sm u-maxw-220px" id="hw-class-filter">
         <option value="">All physical ports</option><option value="interface">Network interfaces</option>
         <option value="front_port">Front ports</option><option value="rear_port">Rear ports</option>
         <option value="console">Console</option><option value="power_port">Power inlets</option><option value="power_outlet">Power outlets</option>
@@ -151,9 +151,9 @@
             <form method="post" action="{% url 'hardware:module_install' device.pk %}" class="d-flex gap-1 justify-content-end hw-module-form">{% csrf_token %}
               <input type="hidden" name="bay" value="{{ b.pk }}">
               <input type="hidden" name="hardware_model" class="hw-module-id">
-              <input class="form-control form-control-sm hw-module-q" placeholder="Search module models" style="max-width:240px" list="hw-mod-dl-{{ b.pk }}" autocomplete="off">
+              <input class="form-control form-control-sm hw-module-q u-maxw-240px" placeholder="Search module models" list="hw-mod-dl-{{ b.pk }}" autocomplete="off">
               <datalist id="hw-mod-dl-{{ b.pk }}"></datalist>
-              <input class="form-control form-control-sm" name="serial_number" placeholder="Serial" style="max-width:120px">
+              <input class="form-control form-control-sm u-maxw-120px" name="serial_number" placeholder="Serial">
               <button class="btn btn-sm btn-primary">Install</button>
             </form>
           {% endif %}{% endif %}</td>
@@ -235,7 +235,7 @@
           <div class="col-6"><label class="form-label" for="pc-type">Cable type</label><select class="form-select form-select-sm" id="pc-type"><option value="">—</option>{% for k, v in cable_types %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
           <div class="col-4"><label class="form-label" for="pc-color">Colour</label><input type="color" class="form-control form-control-sm form-control-color w-100" id="pc-color"></div>
           <div class="col-4"><label class="form-label" for="pc-color_name">Colour name</label><input class="form-control form-control-sm" id="pc-color_name" maxlength="30"></div>
-          <div class="col-4"><label class="form-label" for="pc-length">Length</label><div class="input-group input-group-sm"><input class="form-control" id="pc-length" inputmode="decimal"><select class="form-select" id="pc-length_unit" style="max-width:4.2em"><option>m</option><option>ft</option><option>cm</option><option>in</option></select></div></div>
+          <div class="col-4"><label class="form-label" for="pc-length">Length</label><div class="input-group input-group-sm"><input class="form-control" id="pc-length" inputmode="decimal"><select class="form-select u-maxw-4_2em" id="pc-length_unit"><option>m</option><option>ft</option><option>cm</option><option>in</option></select></div></div>
           <div class="col-6"><label class="form-label" for="pc-label_a">Label, A end</label><input class="form-control form-control-sm" id="pc-label_a" maxlength="100"></div>
           <div class="col-6"><label class="form-label" for="pc-label_b">Label, B end</label><input class="form-control form-control-sm" id="pc-label_b" maxlength="100"></div>
         </div>
@@ -297,7 +297,7 @@
     <div class="modal-body">
       <label class="form-label" for="cx-q">Far end — search this client's free ports</label>
       <input class="form-control" id="cx-q" placeholder="e.g. PP-01 12, Office 104, workstation" autocomplete="off">
-      <div class="list-group mt-2" id="cx-results" style="max-height:240px;overflow:auto"></div>
+      <div class="list-group mt-2 u-maxh-240px overflow-auto" id="cx-results"></div>
       <div class="mt-2 small" id="cx-chosen"></div>
       <div class="row g-2 mt-2">
         <div class="col-md-4"><label class="form-label" for="cx-label">Cable ID</label><input class="form-control form-control-sm" id="cx-label" maxlength="60"></div>

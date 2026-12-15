@@ -21,36 +21,36 @@
 </div>
 
 <form method="get" class="d-flex gap-2 mb-3 align-items-center flex-wrap">
-    <select name="severity" aria-label="Severity" class="form-select form-select-sm" style="width:auto;" data-autosubmit>
+    <select name="severity" aria-label="Severity" class="form-select form-select-sm w-auto" data-autosubmit>
         <option value="">All severities</option>
         {% for value, label in severity_choices %}
         <option value="{{ value }}" {% if filters.severity == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
     </select>
-    <select name="status" aria-label="Status" class="form-select form-select-sm" style="width:auto;" data-autosubmit>
+    <select name="status" aria-label="Status" class="form-select form-select-sm w-auto" data-autosubmit>
         <option value="">All statuses</option>
         {% for value, label in status_choices %}
         <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
     </select>
-    <select name="vendor" aria-label="Vendor" class="form-select form-select-sm" style="width:auto;" data-autosubmit>
+    <select name="vendor" aria-label="Vendor" class="form-select form-select-sm w-auto" data-autosubmit>
         <option value="">All vendors</option>
         {% for value, label in provider_choices %}
         <option value="{{ value }}" {% if filters.vendor == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
     </select>
-    <select name="client" aria-label="Client" class="form-select form-select-sm" style="width:auto;" data-autosubmit>
+    <select name="client" aria-label="Client" class="form-select form-select-sm w-auto" data-autosubmit>
         <option value="">All clients</option>
         {% for c in clients %}
         <option value="{{ c.pk }}" {% if filters.client == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
         {% endfor %}
     </select>
-    <select name="late" aria-label="Delivery" class="form-select form-select-sm" style="width:auto;" data-autosubmit>
+    <select name="late" aria-label="Delivery" class="form-select form-select-sm w-auto" data-autosubmit>
         <option value="">Any delivery</option>
         <option value="1" {% if filters.late == '1' %}selected{% endif %}>Delivered late only</option>
     </select>
-    <input type="date" name="start" aria-label="From date" value="{{ filters.start }}" class="form-control form-control-sm" style="width:auto;">
-    <input type="date" name="end" aria-label="To date" value="{{ filters.end }}" class="form-control form-control-sm" style="width:auto;">
+    <input type="date" name="start" aria-label="From date" value="{{ filters.start }}" class="form-control form-control-sm w-auto">
+    <input type="date" name="end" aria-label="To date" value="{{ filters.end }}" class="form-control form-control-sm w-auto">
     <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
     <a href="{% url 'security_alerts:alert_list' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
 </form>
@@ -72,7 +72,7 @@
         <table class="table table-hover mb-0 small">
             <thead class="table-light">
                 <tr>
-                    {% if can_acknowledge %}<th style="width:30px;"><input type="checkbox" id="bulk-toggle" aria-label="Select all alerts" data-check-all="input[name=alert_ids]"></th>{% endif %}
+                    {% if can_acknowledge %}<th class="u-w-30px"><input type="checkbox" id="bulk-toggle" aria-label="Select all alerts" data-check-all="input[name=alert_ids]"></th>{% endif %}
                     <th>Severity</th>
                     <th>Title</th>
                     <th>Asset</th>
@@ -107,7 +107,7 @@
                     <td><span class="text-muted">{{ a.seen_at|timesince }} ago</span></td>
                     <td class="text-nowrap">
                         {% if can_acknowledge and a.status == 'new' or can_acknowledge and a.status == 'acknowledged' %}
-                        <form method="post" action="{% url 'security_alerts:alert_decide' a.pk %}" style="display:inline;">
+                        <form method="post" action="{% url 'security_alerts:alert_decide' a.pk %}" class="u-d-inline">
                             {% csrf_token %}
                             {% if a.status == 'new' %}<button name="decision" value="acknowledge" class="btn btn-sm btn-outline-success" title="Acknowledge"><i class="fas fa-check"></i></button>{% endif %}
                             <button name="decision" value="dismiss" class="btn btn-sm btn-outline-secondary" title="Dismiss"><i class="fas fa-xmark"></i></button>

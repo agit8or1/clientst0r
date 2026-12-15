@@ -1,0 +1,14 @@
+/* Moved from templates/psa/csat_respond.html (roadmap 117.74: no inline <style> blocks). */
+body { background: #f7f8fa; font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.csat-card { max-width: 560px; margin: 60px auto; }
+.csat-stars { font-size: 2.5rem; }
+.csat-star {
+    cursor: pointer;
+    color: #d8dbe0;
+    background: none;
+    border: none;
+    padding: 0 6px;
+    transition: transform 0.1s, color 0.1s;
+}
+.csat-star:hover, .csat-star.active { color: #f5a623; transform: scale(1.1); }
+.csat-meaning { font-size: 0.9rem; color: #6c757d; min-height: 1.4rem; }

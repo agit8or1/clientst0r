@@ -67,7 +67,7 @@
 <div class="card-body small"><ol class="mb-2">{% for s in run.definition.manual_steps %}<li>{{ s }}</li>{% endfor %}</ol>
 {% if can_manual %}
 <form method="post" class="d-flex gap-2 flex-wrap">{% csrf_token %}<input type="hidden" name="op" value="manual">
-    <input type="text" name="note" maxlength="2000" class="form-control form-control-sm" style="max-width:32rem" placeholder="What you did (staff note)">
+    <input type="text" name="note" maxlength="2000" class="form-control form-control-sm u-maxw-32rem" placeholder="What you did (staff note)">
     <button class="btn btn-sm btn-outline-success">Manual steps done — wait for monitoring</button></form>
 {% endif %}
 </div></div>

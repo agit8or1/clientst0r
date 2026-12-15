@@ -35,7 +35,7 @@
                     <td>{{ r.name }}</td>
                     <td>
                         {% if r.organization %}
-                            <span class="badge rounded-pill" style="background:hsl({% widthratio r.organization.id 1 47 %}, 55%, 42%); color: white;">{{ r.organization.name }}</span>
+                            <span class="badge rounded-pill text-white" data-ui-bg="hsl({% widthratio r.organization.id 1 47 %}, 55%, 42%)">{{ r.organization.name }}</span>
                         {% else %}
                             <span class="badge bg-info text-dark">Global</span>
                         {% endif %}

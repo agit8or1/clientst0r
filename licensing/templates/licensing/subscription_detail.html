@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ sub.product.name }}{% endblock %}
 {% block content %}
-<div class="container my-4" style="max-width: 1100px;">
+<div class="container my-4 u-maxw-1100px">
     <nav aria-label="breadcrumb"><ol class="breadcrumb small">
         <li class="breadcrumb-item"><a href="{% url 'licensing:overview' %}">Licensing</a></li>
         <li class="breadcrumb-item"><a href="{% url 'licensing:customer' org_id=org.pk %}">{{ org.name }}</a></li>

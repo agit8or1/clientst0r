@@ -7,7 +7,7 @@
 <h1 class="h4"><i class="fas fa-plus"></i> Add a model to the shared catalog</h1>
 <p class="text-muted small">Every client will see it. Enter only what the manufacturer documents; leave unknowns blank. Record the source so others can check it.</p>
 {% if errors %}<div class="alert alert-danger">{{ errors|join:" " }}</div>{% endif %}
-<form method="post" class="card card-body row g-2 flex-row" style="max-width:900px">{% csrf_token %}
+<form method="post" class="card card-body row g-2 flex-row u-maxw-900px">{% csrf_token %}
   <div class="col-md-4"><label class="form-label">Manufacturer *</label><input class="form-control" name="manufacturer" required value="{% firstof form.manufacturer src.manufacturer.name '' %}"></div>
   <div class="col-md-5"><label class="form-label">Model *</label><input class="form-control" name="model" required value="{{ form.model|default:'' }}"></div>
   <div class="col-md-3"><label class="form-label">Kind</label><select class="form-select" name="kind">{% for k, v in kinds %}<option value="{{ k }}" {% if form.kind == k or src.kind == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>

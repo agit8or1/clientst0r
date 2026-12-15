@@ -1,0 +1,8 @@
+/* The van and pickup damage diagrams (templates/vehicles/*_diagram*.html), linked by the pages that
+   include them. Was a <style> element inside each SVG and a style attribute on it (roadmap 117.74). */
+.damage-diagram-svg { width: 100%; height: auto; }
+.damage-diagram-svg--h260 { max-height: 260px; }
+.damage-diagram-svg--h300 { max-height: 300px; }
+.damage-diagram-svg--h340 { max-height: 340px; }
+.damage-diagram-svg [data-area] { cursor: pointer; }
+.damage-diagram-svg [data-area]:hover { opacity: 0.75; }

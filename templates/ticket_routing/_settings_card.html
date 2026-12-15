@@ -9,7 +9,7 @@
             <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
             <input type="hidden" name="next" value="{{ next }}">
             <label for="routing-mode" class="mb-0">MSP default</label>
-            <select name="mode" id="routing-mode" class="form-select form-select-sm" style="width:auto">
+            <select name="mode" id="routing-mode" class="form-select form-select-sm" data-ui-width="auto">
                 {% for code, label in mode_choices %}<option value="{{ code }}" {% if msp.mode == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
             </select>
             <button class="btn btn-sm btn-primary">Save</button>

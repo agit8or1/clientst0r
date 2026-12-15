@@ -25,7 +25,7 @@
 <form method="post" data-qc-screen="confirm">{% csrf_token %}
 <div class="card mb-3 border-success"><div class="card-header"><strong>The other application approved</strong> — check it, then approve its address</div><div class="card-body small">
   <table class="table table-sm mb-2">
-    <tr><th style="width:35%">Application</th><td>{{ conn.remote_display_name|default:"(no name)" }} — <code>{{ conn.remote_app_type }}</code> {{ conn.remote_app_version }}</td></tr>
+    <tr><th class="u-w-35pct">Application</th><td>{{ conn.remote_display_name|default:"(no name)" }} — <code>{{ conn.remote_app_type }}</code> {{ conn.remote_app_version }}</td></tr>
     <tr><th>Installation (signed)</th><td><code>{{ conn.remote_installation_id }}</code></td></tr>
     <tr><th>Address</th><td><code>{{ inv.responder_origin }}</code> (the destination you approved)</td></tr>
   </table>
@@ -82,7 +82,7 @@ The other application's administrator sees a code for this request too. Continue
   <input class="form-control font-monospace" id="requested_scopes" name="requested_scopes" maxlength="1000" value="{{ scopes_text }}">
   <div class="form-text">Names from the other application's catalog, separated by spaces. Its administrator sees them grouped by risk; unknown ones are never granted.</div>
   <h3 class="h6 mt-3">Customers to offer</h3>
-  <div style="max-height:14rem;overflow:auto" class="border rounded p-2">{% for o in organizations %}
+  <div class="border rounded p-2 u-maxh-14rem overflow-auto">{% for o in organizations %}
     <div class="form-check"><input class="form-check-input" type="checkbox" name="orgs" value="{{ o.pk }}" id="org-{{ o.pk }}"><label class="form-check-label" for="org-{{ o.pk }}">{{ o.name }}</label></div>
   {% empty %}<span class="text-muted">No customers.</span>{% endfor %}</div>
 </div></div>

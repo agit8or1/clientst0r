@@ -74,7 +74,7 @@
 
     <div class="card mb-2"><div class="card-header py-1"><strong>Verification</strong></div><div class="card-body py-2">
         <label class="form-label" for="wf-verify">Monitoring must confirm the fix within (minutes)</label>
-        <input id="wf-verify" type="number" min="1" max="20160" name="verify_within_minutes" value="{{ rows.verify_within_minutes }}" class="form-control form-control-sm" style="max-width: 12rem">
+        <input id="wf-verify" type="number" min="1" max="20160" name="verify_within_minutes" value="{{ rows.verify_within_minutes }}" class="form-control form-control-sm u-maxw-12rem">
         <div class="form-text">A run counts as fixed only when the alert recovers in monitoring within this window. The RMM reporting that a job succeeded is recorded, not taken as the fix.</div>
     </div></div>
 

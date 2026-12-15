@@ -7,7 +7,7 @@
 {% if not clients %}
 {% include "core/_empty_state.html" with title="No client to create a contract for" text="Your role does not allow creating contracts for any active client." %}
 {% else %}
-<form method="post" class="card card-body" style="max-width: 46rem;">
+<form method="post" class="card card-body u-maxw-46rem">
     {% csrf_token %}
     <div class="mb-3">
         <label class="form-label" for="client">1. Client</label>
