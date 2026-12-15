@@ -119,11 +119,6 @@ def upload_attachment(request):
         return HttpResponse("Select a customer first", status=400)
     if not user_has_org_perm(request.user, org, 'files_upload'):
         return _deny("Your role does not include the 'files_upload' permission for this customer.")
-    # 117.41: a member limited to own / assigned records uploads to those records only.
-    if not record_files_perm(request.user, org.pk, request.POST.get('entity_type'),
-                             request.POST.get('entity_id'), 'files_upload'):
-        return _deny("Your role does not include the 'files_upload' permission for this record.")
-
     if 'file' not in request.FILES:
         return HttpResponse("No file provided", status=400)
 
@@ -145,6 +140,11 @@ def upload_attachment(request):
         entity_id = int(entity_id)
     except ValueError:
         return HttpResponse("Invalid entity_id: must be an integer", status=400)
+
+    # 117.41: a member limited to own / assigned records uploads to those records only
+    # (checked after the input is validated, so malformed input is a 400, never echoed).
+    if not record_files_perm(request.user, org.pk, entity_type, entity_id, 'files_upload'):
+        return _deny("Your role does not include the 'files_upload' permission for this record.")
 
     if not _entity_exists(entity_type, entity_id, org):
         raise Http404("Not found")
