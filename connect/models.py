@@ -21,7 +21,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-from vault.secret_fields import SealedTextField, seal, unseal
+from vault.secret_fields import SealedTextField, unseal
 
 
 class InstallationIdentity(models.Model):
