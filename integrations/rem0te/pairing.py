@@ -40,9 +40,10 @@ exactly why it failed, without secrets. Revisions (contract_revision in
      revision 2. Clientst0r validates a revision-3 document strictly,
      keeps `capabilities` as `peer_capabilities`, offers only what both
      sides support (`advertised()`: a feature Rem0te leaves out of the list
-     is not offered here), and sends `Idempotency-Key` on its POSTs. It
-     does not call the new routes yet, so it never offers handoff,
-     diagnostics or remote launch for Rem0te.
+     is not offered here), and sends `Idempotency-Key` on its POSTs. Since
+     51.113 it calls the handoff, diagnostic and remote launch routes
+     (routes_r3) when Rem0te lists them; fix referrals (/fixes) and the
+     computer summary are not called yet.
   >3 accepted with a warning and used as revision 3 (`negotiated_revision`):
      fields Clientst0r does not know are tolerated in what Rem0te sends
      (logged by path, never by value) and never used; a document that does
@@ -253,11 +254,13 @@ def is_processor(connection) -> bool:
     return bool(s['enabled'] and doc.get('compatible'))
 
 
-# The revision-3 capability names Clientst0r implements against Rem0te. The
-# others Rem0te may list (rmm_handoff, diagnostics_readonly, remote_control,
-# remote_view) need revision-3 routes Clientst0r does not call yet, so they are
-# never offered for Rem0te, whatever Rem0te lists.
+# The revision-3 capability names Clientst0r implements against Rem0te.
+# rmm_handoff, diagnostics_readonly and remote_control need the revision-3
+# routes (routes_r3, 51.113), so they are offered only when the negotiated
+# revision is 3 and Rem0te lists them. remote_view is never offered: Rem0te
+# cannot enforce a view-only session (VIEW_ONLY_NOT_ENFORCEABLE).
 USED_PEER_CAPABILITIES = ('analysis.jobs', 'signed_actions')
+REV3_ROUTE_CAPABILITIES = ('rmm_handoff', 'diagnostics_readonly', 'remote_control')
 
 
 def negotiated_revision(connection) -> int:
@@ -286,8 +289,8 @@ def advertised(connection) -> set:
     compatible check: only what both sides support. Revisions 1 and 2:
     Rem0te's `features`. Revision 3: also Rem0te's `capabilities` list, so a
     feature Rem0te leaves out of it is not offered here. Handoff,
-    diagnostics and remote launch are never advertised for Rem0te
-    (USED_PEER_CAPABILITIES)."""
+    diagnostics and remote control are advertised only at revision 3 when
+    Rem0te lists them (REV3_ROUTE_CAPABILITIES, 51.113); remote view never."""
     if not is_processor(connection):
         return set()
     feats = last_check(connection).get('features') or {}
@@ -299,7 +302,25 @@ def advertised(connection) -> set:
         out.add('signed_actions')
     if feats.get('alerts'):
         out.add('alerts')
+    if listed is not None and revision3_routes_enabled():
+        # Revision 3 only (peer_capabilities is None below it): the routes
+        # Clientst0r calls since 51.113, when Rem0te lists them and an
+        # administrator turned them on after the cross-peer test.
+        out.update(c for c in REV3_ROUTE_CAPABILITIES if c in listed)
     return out
+
+
+def revision3_routes_enabled() -> bool:
+    from .identity import revision3_routes_enabled as enabled
+    return enabled()
+
+
+def diagnostics(connection) -> List[dict]:
+    """Rem0te's read-only diagnostic catalog from its last compatible
+    revision-3 check, when it offers diagnostics_readonly (51.113)."""
+    if 'diagnostics_readonly' not in advertised(connection):
+        return []
+    return [dict(d) for d in (last_check(connection).get('peer_diagnostics') or []) if isinstance(d, dict)]
 
 
 def proposable_actions(connection) -> List[dict]:
@@ -535,7 +556,7 @@ def check(connection) -> dict:
             if code in ('UNREACHABLE', 'RATE_LIMITED') and previous.get('compatible'):
                 for k in ('features', 'model_profiles', 'limits', 'rem0te_version', 'signing_keys',
                           'org_mapped', 'fetched_at', 'contract_revision', 'validated_revision', 'organization',
-                          'negotiated_revision', 'peer_capabilities',
+                          'negotiated_revision', 'peer_capabilities', 'peer_diagnostics',
                           'business_binding', 'technicians'):
                     if k in previous:
                         doc[k] = previous[k]
@@ -585,6 +606,12 @@ def check(connection) -> dict:
         # schema's closed list). The field is optional in the schema; when
         # it is absent, `features` decide alone, as in revision 2.
         doc['peer_capabilities'] = sorted({c for c in cap['capabilities'] if isinstance(c, str)})
+        # Its read-only diagnostic catalog (validated by the schema), cleaned.
+        doc['peer_diagnostics'] = [
+            {'key': client.safe_text(d.get('key'), 64), 'label': client.safe_text(d.get('label'), 100),
+             'description': client.safe_text(d.get('description'), 300),
+             'device_classes': [client.safe_text(c, 20) for c in (d.get('device_classes') or [])][:10]}
+            for d in (cap.get('diagnostics') or [])[:50] if isinstance(d, dict) and d.get('key')]
     if isinstance(r.clock_skew_s, int) and abs(r.clock_skew_s) > 60:
         warnings.append(f'Rem0te\'s clock is {r.clock_skew_s:+d} s from Clientst0r\'s; requests fail beyond ±120 s.')
     if isinstance(cap.get('organizations'), list):

@@ -125,7 +125,6 @@ ALLOWED_UNLINKED = {
     'resourcing:tech_roster': 'reached from resourcing:my_resourcing',
     'scheduling:overdue_tasks': 'reached from scheduling:task_list',
     'scheduling:scheduling_dashboard': 'reached from My Tasks (scheduling:my_tasks)',
-    'ticket_routing:alert_maintenance': 'reached from ticket_routing:overview',
     'ticket_routing:on_call': 'reached from ticket_routing:overview',
     'vehicles:vehicles_dashboard': 'reached from vehicles:service_alert_list',
 }

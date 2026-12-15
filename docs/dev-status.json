@@ -219,14 +219,14 @@
         "testing_pct": 98.0
       },
       {
-        "development_pct": 99.8,
+        "development_pct": 100.0,
         "features": 116,
         "implementation": {
-          "complete": 115,
+          "complete": 116,
           "early": 0,
           "not_started": 0,
           "partial": 0,
-          "substantial": 1
+          "substantial": 0
         },
         "implemented_untested": 0,
         "key": "ticketing",
@@ -352,23 +352,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 98.5,
+        "development_pct": 99.8,
         "features": 103,
         "implementation": {
-          "complete": 101,
+          "complete": 102,
           "early": 0,
-          "not_started": 1,
-          "partial": 1,
-          "substantial": 0
+          "not_started": 0,
+          "partial": 0,
+          "substantial": 1
         },
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 76.7,
-        "ready": 79,
-        "tested": 101,
+        "readiness_pct": 77.7,
+        "ready": 80,
+        "tested": 102,
         "tested_share_of_implemented_pct": 99.0,
-        "testing_pct": 98.1
+        "testing_pct": 99.0
       }
     ],
     "method": {

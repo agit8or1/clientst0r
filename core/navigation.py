@@ -108,6 +108,12 @@ def _all(*gates):
     return gate
 
 
+def _any(*gates):
+    def gate(ctx):
+        return any(g(ctx) for g in gates)
+    return gate
+
+
 def _current_org(ctx):
     request = ctx.get('request')
     org = getattr(request, 'current_organization', None) if request is not None else None
@@ -1008,6 +1014,20 @@ SECTIONS = (
         Tab(_('Threat & Exposure Dashboard'), 'threat_exposure:dashboard', 'fa-shield-virus',
             also=('threat_exposure:dashboard_customers', 'threat_exposure:dashboard_export')),
     )),
+    # 113.33: alert policy (which RMM / monitoring alerts open tickets,
+    # maintenance windows) is set up rarely, so it is the Configure menu of
+    # the alerts page it governs rather than a sidebar entry of its own.
+    # Without an RMM the entry lands on the policy page for routing managers.
+    Section('ops_alerts', 'ops', _('Alerts'),
+            gate=_all(_msp_staff, _any(_rmm_present, _all(_psa, _routing_manager))), tabs=(
+        Tab(_('RMM Alerts'), 'integrations:rmm_alerts', 'fa-bell', gate=_rmm_present,
+            keywords='monitoring rmm alerts'),
+    ), configure=(
+        Tab(_('Alert Policies'), 'ticket_routing:alerts', 'fa-sliders', gate=_all(_psa, _routing_manager),
+            keywords='alert policy rules auto ticket maintenance suppression rmm',
+            also=('ticket_routing:alert_rule_new', 'ticket_routing:alert_rule_edit',
+                  'ticket_routing:alert_maintenance')),
+    )),
     Section('ops_monitoring', 'ops', _('Monitoring'), gate=_flag('monitoring_enabled'), tabs=(
         Tab(_('Website Monitors'), 'monitoring:website_monitor_list', 'fa-globe'),
         Tab(_('WAN Connections'), 'monitoring:wan_monitor_list', 'fa-network-wired'),
@@ -1748,12 +1768,9 @@ PRIMARY = (
               keywords='incidents playbooks threats mtta response'),
         Entry(_('Threat & Exposure'), section='mod_threat_exposure', icon='fa-shield-virus', nest=False,
               keywords='threat exposure risk score assessment dashboard customers mfa edr backup queries'),
-        Entry(_('RMM Alerts'), url_name='integrations:rmm_alerts', icon='fa-bell',
-              gate=_all(_msp_staff, _rmm_present), keywords='monitoring rmm alerts'),
-        # Which RMM / monitoring alerts open tickets, and maintenance windows.
-        Entry(_('Alert Policies'), url_name='ticket_routing:alerts', icon='fa-sliders',
-              gate=_all(_psa, _routing_manager),
-              keywords='alert policy rules auto ticket maintenance suppression rmm'),
+        # RMM alerts; their alert policy is in the section's Configure menu (113.33).
+        Entry(_('Alerts'), section='ops_alerts', icon='fa-bell', nest=False,
+              keywords='monitoring rmm alerts alert policy rules auto ticket maintenance suppression'),
         Entry(_('Monitoring'), section='ops_monitoring', icon='fa-globe',
               keywords='uptime websites wan expirations status pages config backups'),
     )),

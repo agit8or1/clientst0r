@@ -46,6 +46,7 @@ def rem0te_setup(request):
         'identity': identity.public_view(ident), 'peer_entry': identity.peer_entry_json(None, []),
         'rows': rows, 'pin': pairing.pin(), 'implemented_revision': pairing.IMPLEMENTED_REVISION,
         'supported_revisions': pairing.SUPPORTED_REVISIONS,
+        'revision3_routes': identity.revision3_routes_enabled(),
         'active_page': 'rmm_rem0te',
     })
 
@@ -99,6 +100,14 @@ def rem0te_setup_identity(request):
             identity.promote_next_keys(by=request.user)
             messages.success(request, 'Clientst0r now signs with the new keys. Remove the old ones from the peers '
                                       'file at the next Rem0te restart.')
+        elif op == 'revision3_routes':
+            on = request.POST.get('enabled') == '1'
+            identity.set_revision3_routes(on, by=request.user)
+            if on:
+                messages.success(request, "The ticket panel now uses Rem0te's revision-3 routes (handoff, read-only "
+                                          'diagnostics, remote launch) where a paired Rem0te offers them.')
+            else:
+                messages.info(request, "Rem0te's revision-3 routes are off; the ticket panel works as before.")
         elif op == 'discard':
             identity.discard_next_keys(by=request.user)
             messages.info(request, 'The staged keys were discarded.')

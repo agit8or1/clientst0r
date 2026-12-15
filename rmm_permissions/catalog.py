@@ -152,11 +152,24 @@ REM0TE = {
     'remediation.refer': 'actions:propose',
 }
 
+# Revision 3 routes (51.113): a route only while the install setting is on
+# (Rem0te setup → revision-3 routes, off until the cross-peer test passes);
+# offered only when the pairing negotiated revision 3 and Rem0te lists the
+# capability (pairing.advertised()).
+REM0TE_REV3 = {
+    'rmm.handoff': 'handoffs:create',
+    'diagnostics.run': 'diagnostics:read',
+    'remote.request_control': 'remote:launch',
+}
+
 
 def rem0te_scope(action):
     """'' / a scope string / None (no Rem0te route)."""
     if ACTIONS.get(action) and ACTIONS[action].scope == 'platform':
         return ''
+    if action in REM0TE_REV3:
+        from integrations.rem0te.identity import revision3_routes_enabled
+        return REM0TE_REV3[action] if revision3_routes_enabled() else None
     return REM0TE.get(action)
 
 

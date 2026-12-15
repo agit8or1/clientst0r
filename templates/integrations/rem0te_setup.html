@@ -57,6 +57,21 @@ Rem0te is autoescaped text.
             </div>
         </div>
 
+        <div class="card mb-3" data-rem0te-rev3-routes="{{ revision3_routes|yesno:'on,off' }}">
+            <div class="card-header"><strong>Revision-3 ticket-panel routes</strong> <span class="badge bg-{{ revision3_routes|yesno:'success,secondary' }}">{{ revision3_routes|yesno:'On,Off' }}</span></div>
+            <div class="card-body">
+                <p class="mb-2">Use Rem0te revision-3 routes (after the cross-peer test): technician handoffs, read-only diagnostics and remote launch from the ticket panel, where a paired Rem0te at revision 3 offers them. Off by default; while off, the ticket panel works as before and these requests are made in Rem0te. Turn it on only after the cross-peer test with your Rem0te has passed. Rem0te still authorizes everything and its refusal always wins.</p>
+                <form method="post" action="{% url 'integrations:rem0te_setup_identity' %}">
+                    {% csrf_token %}<input type="hidden" name="op" value="revision3_routes">
+                    {% if revision3_routes %}
+                    <input type="hidden" name="enabled" value="0"><button class="btn btn-sm btn-outline-secondary">Turn off</button>
+                    {% else %}
+                    <input type="hidden" name="enabled" value="1"><button class="btn btn-sm btn-outline-primary" data-confirm="Has the cross-peer test with this Rem0te passed? Turn on the revision-3 routes?">Turn on</button>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
         <h2 class="h5">2. Connections</h2>
         {% for r in rows %}
         <div class="card mb-3" data-rem0te-connection="{{ r.connection.pk }}">

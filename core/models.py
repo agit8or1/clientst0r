@@ -2,6 +2,7 @@
 Core models - Organization and Tags
 """
 import re
+import uuid
 
 from django.db import models
 from vault.secret_fields import EncryptedTextField, EncryptedJSONField, SealedTextField
@@ -1554,6 +1555,8 @@ class ScheduledTask(models.Model):
         ('vault_rotation_tick', 'Vault Key Rotation Jobs'),
         # 151.13: suspicious vault access detection counters older than a day.
         ('vault_detection_prune', 'Vault Detection Counter Cleanup'),
+        # 51.98: stored outbound webhook events (vault) delivered with retries.
+        ('webhook_outbox', 'Webhook Outbox Delivery (vault events)'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2508,6 +2511,15 @@ class ScheduledTask(models.Model):
             'interval_minutes': 15,
             'enabled': True,
         },
+        {
+            # Roadmap 51.98: vault webhook events are stored with the change
+            # and delivered from here when the first attempt did not land.
+            'task_type': 'webhook_outbox',
+            'description': 'Deliver stored vault webhook events that are due, retrying with backoff '
+                           '(does nothing when none is waiting)',
+            'interval_minutes': 1,
+            'enabled': True,
+        },
     ]
 
 
@@ -3290,6 +3302,49 @@ class Webhook(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.url})"
+
+
+class WebhookOutbox(models.Model):
+    """A stored outbound webhook event, one per subscribed webhook (51.98).
+
+    Vault events (`password.*`, `vault.*`) are written here in the same
+    transaction as the change that caused them, so a restart between the
+    commit and the delivery loses nothing. `core.webhook_outbox` delivers a
+    row right after commit and again from the scheduler until the receiver
+    accepts it (exponential backoff, then `dead`). `event_id` is sent with
+    every attempt (`event_id` in the body, `X-Webhook-Event-Id` header) so a
+    receiver can drop a repeat. `data` is the same metadata-only payload the
+    event always carried: never a secret value."""
+    STATUS_PENDING = 'pending'
+    STATUS_DELIVERED = 'delivered'
+    STATUS_DEAD = 'dead'
+    STATUS_CANCELLED = 'cancelled'
+    STATUS_CHOICES = [
+        (STATUS_PENDING, 'Waiting for delivery'),
+        (STATUS_DELIVERED, 'Delivered'),
+        (STATUS_DEAD, 'Gave up after retries'),
+        (STATUS_CANCELLED, 'Not sent (webhook switched off)'),
+    ]
+
+    event_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    webhook = models.ForeignKey(Webhook, on_delete=models.CASCADE, related_name='outbox')
+    event_type = models.CharField(max_length=50)
+    data = models.JSONField(default=dict)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField()
+    claimed_until = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=500, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'webhook_outbox'
+        ordering = ['created_at']
+        indexes = [models.Index(fields=['status', 'next_attempt_at'], name='webhook_outbox_due')]
+
+    def __str__(self):
+        return f'{self.event_type} → webhook {self.webhook_id} ({self.status})'
 
 
 class WebhookDelivery(models.Model):

@@ -253,10 +253,13 @@ def agent_offline_reason(device) -> str:
 def diagnostics_for(target: Target) -> List[dict]:
     from integrations.ticket_rmm import diagnostics
     dtype = (target.device.device_type or '').lower()
+    have = {dtype}
+    if target.connection.provider_type == 'rem0te' and _r3_on() and 'windows' in (target.device.os_type or '').lower() or 'windows' in (target.device.os_version or '').lower():
+        have.add('windows')  # Rem0te names device classes by platform (revision 3)
     out = []
     for diag in diagnostics(target.connection):
         classes = diag.get('device_classes') or []
-        if classes and dtype not in classes and 'any' not in classes:
+        if classes and not (have & set(classes)) and 'any' not in classes:
             continue
         out.append(diag)
     return out
@@ -385,8 +388,11 @@ def _create_and_send(*, kind, ticket, target, user, key, digest_parts, fill, req
         if existing.payload_digest != payload_digest:
             raise ActionRefused('That request key was already used for something else.', 409)
         return existing, True
+    lock = (extra or {}).get('open_proposal_lock')
     try:
         with transaction.atomic():
+            if lock:
+                _release_stale_lock(lock)
             req = RMMRequest.objects.create(
                 organization=ticket.organization, ticket=ticket, connection=target.connection,
                 device=target.device, device_external_id=target.device.external_id,
@@ -397,7 +403,14 @@ def _create_and_send(*, kind, ticket, target, user, key, digest_parts, fill, req
             req.payload = payload
             req.save(update_fields=['payload'])
     except IntegrityError:
-        req = RMMRequest.objects.get(actor=user, idempotency_key=key)
+        req = RMMRequest.objects.filter(actor=user, idempotency_key=key).first()
+        if req is None and lock:
+            # Another request key took this computer and action at the same
+            # moment (51.96): only one proposal reaches Rem0te.
+            raise _open_proposal_refusal(RMMRequest.objects.filter(open_proposal_lock=lock)
+                                         .select_related('ticket').first())
+        if req is None:
+            raise
         if req.payload_digest != payload_digest:
             raise ActionRefused('That request key was already used for something else.', 409)
         return req, True
@@ -418,6 +431,8 @@ def send(req):
     received: a handoff shows Sent only after the signed receipt event."""
     from psa_ai.models import RMMRequest
     if req.connection.provider_type == 'rem0te':
+        if req.kind in (RMMRequest.KIND_HANDOFF, RMMRequest.KIND_DIAGNOSTIC) and _r3_on():
+            return _r3().send(req)  # revision-3 routes (51.113)
         from integrations.rem0te import actions as rem0te_actions
         return rem0te_actions.send(req)
     try:
@@ -443,10 +458,41 @@ def handoff(user, ticket, device_pk, key, context_digest, note='', request=None)
         raise ActionRefused('The ticket changed since you previewed it. Preview again before sending.', 409)
     note = ev.redact((note or '').strip(), max_chars=MAX_NOTE_CHARS)
     authorize(user, ticket, target, 'handoff', request, digest=ev.digest({'context': digest, 'note': note}))
+    fill = {'kind': 'handoff', 'context': context, 'context_digest': digest, 'note': note}
+    extra = _rem0te_body(target, user, key, fill, lambda **kw: _r3().handoff_body(context=context, note=note, **kw),
+                         ticket)
     return _create_and_send(kind='handoff', ticket=ticket, target=target, user=user, key=key,
-                            digest_parts={'context': digest, 'note': note},
-                            fill={'kind': 'handoff', 'context': context, 'context_digest': digest, 'note': note},
-                            request=request, audit_text='RMM handoff sent')
+                            digest_parts={'context': digest, 'note': note}, fill=fill,
+                            request=request, audit_text='RMM handoff sent', extra=extra)
+
+
+def _r3():
+    from integrations.rem0te import routes_r3
+    return routes_r3
+
+
+def _r3_on() -> bool:
+    """The revision-3 routes setting (51.113); off = the earlier behaviour."""
+    from integrations.rem0te.identity import revision3_routes_enabled
+    return revision3_routes_enabled()
+
+
+def _rem0te_body(target, user, key, fill, build, ticket) -> dict:
+    """Rem0te (revision 3, 51.113): the request in Rem0te's own shape,
+    stored in the payload exactly as it is sent; the RMMRequest id is the
+    contract's request_id. Returns the extra model fields ({} otherwise)."""
+    if target.connection.provider_type != 'rem0te' or not _r3_on():
+        return {}
+    from integrations.rem0te import schema as rem0te_schema
+    if not _key_ok(key):
+        raise ActionRefused('Missing or malformed request key; start again.', 400)
+    request_id = uuid.uuid4()
+    try:
+        fill['rem0te_body'] = build(connection=target.connection, user=user, ticket=ticket,
+                                    endpoint_id=target.device.external_id, key=key, request_id=request_id)
+    except rem0te_schema.SchemaError as e:
+        raise ActionRefused(f'This device cannot take that Rem0te request: {e}', 400)
+    return {'id': request_id}
 
 
 def diagnostic(user, ticket, device_pk, diagnostic_key, key, request=None):
@@ -456,12 +502,14 @@ def diagnostic(user, ticket, device_pk, diagnostic_key, key, request=None):
     if diag is None:
         raise ActionRefused(f"{target.connection.name} doesn't offer that diagnostic for this device.", 400)
     authorize(user, ticket, target, 'diagnostic', request, digest=ev.digest({'diagnostic': diag['key']}))
+    fill = {'kind': 'diagnostic', 'diagnostic': diag['key'], 'readonly': True, 'max_result_bytes': MAX_RESULT_BYTES}
+    extra = {'diagnostic_key': diag['key'], 'diagnostic_label': diag['label'][:100]}
+    extra.update(_rem0te_body(target, user, key, fill,
+                              lambda **kw: _r3().diagnostic_body(diagnostic=diag['key'], **kw), ticket))
     return _create_and_send(kind='diagnostic', ticket=ticket, target=target, user=user, key=key,
-                            digest_parts={'diagnostic': diag['key']},
-                            fill={'kind': 'diagnostic', 'diagnostic': diag['key'], 'readonly': True,
-                                  'max_result_bytes': MAX_RESULT_BYTES},
+                            digest_parts={'diagnostic': diag['key']}, fill=fill,
                             request=request, audit_text=f'Read-only diagnostic "{diag["label"]}" requested',
-                            extra={'diagnostic_key': diag['key'], 'diagnostic_label': diag['label'][:100]})
+                            extra=extra)
 
 
 def refer_fix(user, ticket, device_pk, key, risk='low', title='', description='', suggestion_ref='',
@@ -514,14 +562,16 @@ def refer_fix(user, ticket, device_pk, key, risk='low', title='', description=''
         except rem0te_schema.SchemaError as e:
             raise ActionRefused(f'This device cannot take a Rem0te action proposal: {e}', 400)
         digest_parts['action'] = rem0te_action['key']
+    extra = {'fix_title': title[:200], 'fix_risk': risk}
     if rem0te_action is not None:
         _refuse_duplicate_proposal(user, target, fill['rem0te_proposal'], key)
+        extra['open_proposal_lock'] = proposal_lock(target, fill['rem0te_proposal'])
     decision = authorize(user, ticket, target, 'fix_high' if risk == 'high' else 'fix_low', request,
                          digest=ev.digest(digest_parts))
     req, replay = _create_and_send(kind='fix_referral', ticket=ticket, target=target, user=user, key=key,
                                    digest_parts=digest_parts, fill=fill,
                                    request=request, audit_text=f'Fix referred for independent approval ({risk} risk)',
-                                   extra={'fix_title': title[:200], 'fix_risk': risk})
+                                   extra=extra)
     if not replay and rem0te_action is not None and req.status == 'rejected':
         # Rem0te refused what Clientst0r allowed: its refusal wins, on record.
         from rmm_permissions import record_remote_refusal
@@ -550,9 +600,35 @@ def _refuse_duplicate_proposal(user, target, proposal, key):
                   .select_related('ticket').order_by('created_at')[:50]):
         sent = (other.payload or {}).get('rem0te_proposal') or {}
         if sent.get('action') == action:
-            raise ActionRefused(f'This action is already requested for this computer (ticket '
-                                f'{other.ticket.ticket_number}, {other.get_status_display().lower()}). Follow that '
-                                'request instead of sending another.', 409)
+            raise _open_proposal_refusal(other)
+
+
+def _open_proposal_refusal(other):
+    if other is None:
+        return ActionRefused('This action is already requested for this computer. Follow that request instead of '
+                             'sending another.', 409)
+    return ActionRefused(f'This action is already requested for this computer (ticket '
+                         f'{other.ticket.ticket_number}, {other.get_status_display().lower()}). Follow that '
+                         'request instead of sending another.', 409)
+
+
+def proposal_lock(target, proposal) -> str:
+    """The unique key an open Rem0te proposal holds (51.96): this pairing,
+    this computer, this catalog action and version. Two requests for it at
+    the same moment — different request keys, technicians or workers — race
+    on a unique column, so the second is refused before anything is sent,
+    on every database, instead of both reaching Rem0te."""
+    import hashlib
+    action = proposal.get('action') or {}
+    material = f'{target.device.external_id}\n{action.get("id", "")}@{action.get("version", "")}'
+    return f'rem0te:{target.connection.pk}:{hashlib.sha256(material.encode()).hexdigest()}'
+
+
+def _release_stale_lock(lock):
+    """A proposal that is no longer open gives its lock up to the next one."""
+    from psa_ai.models import RMMRequest
+    (RMMRequest.objects.filter(open_proposal_lock=lock).exclude(status__in=OPEN_PROPOSAL_STATUSES)
+     .update(open_proposal_lock=None))
 
 
 # --- remote launch -----------------------------------------------------------
@@ -578,6 +654,19 @@ def launch(user, ticket, device_pk, mode, request=None) -> str:
                 path=request.path if request is not None else '')
     extra = {'launch': launch_id, 'mode': payload['mode'], 'grant': grant, 'device': target.device.pk,
              'connection': target.connection.pk, 'tenant': target.tenant_id}
+    if target.connection.provider_type == 'rem0te' and _r3_on():
+        # Revision 3 (P6, 51.113): a ten-minute link to Rem0te's own device
+        # page for the mapped technician; control only.
+        try:
+            url, facts = _r3().launch(target.connection, user, ticket, target.device.external_id)
+        except _r3().Refused as e:
+            AuditLog.log(description=f'Remote {payload["mode"]} launch through Rem0te failed: {e.message}'[:1000],
+                         success=False, extra_data=extra, **base)
+            raise ActionRefused(e.message, e.status)
+        AuditLog.log(description=f'Remote {payload["mode"]} session launched on {target.device.device_name} '
+                                 f'through {target.connection.name} ({ticket.ticket_number})'[:1000],
+                     extra_data=dict(extra, launch=facts['launch'], host=facts['host']), **base)
+        return url
     try:
         data = processor._request(target.connection, 'POST', '/remote/launch', payload, idempotency_key=launch_id)
     except (processor.ProcessorUnavailable, processor.ProcessorConflict) as e:

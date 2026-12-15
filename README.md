@@ -700,14 +700,14 @@ production readiness means implemented, tested and with no known gap. They are n
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 100.0% | 98.0% | 87.2% |
-| Ticketing | 116 | 99.8% | 100.0% | 91.4% |
+| Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 99.9% | 100.0% | 87.5% |
 | Security | 380 | 86.0% | 88.4% | 63.4% |
 | Integrations | 118 | 79.0% | 82.2% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 103 | 98.5% | 98.1% | 76.7% |
+| Usability | 103 | 99.8% | 99.0% | 77.7% |
 
 <!-- /generated:progress -->
 

@@ -58,7 +58,8 @@ KNOWLEDGE = ['docs:document_list', 'psa:kb_browse', 'docs:diagram_list', 'docs:d
              'readiness:overview', 'vault:password_list', 'vault:personal_vault_list',
              'core:secure_note_inbox']
 TOOLS_SU = ['security_alerts:overview', 'events:list', 'events:source_health', 'security_alerts:alert_list', 'security_alerts:incident_list',
-            'threat_exposure:dashboard', 'integrations:rmm_alerts', 'ticket_routing:alerts', 'monitoring:website_monitor_list']
+            'threat_exposure:dashboard', 'integrations:rmm_alerts', 'monitoring:website_monitor_list']
+# 113.33: Alert Policies is the Configure menu of the Alerts entry, not an entry of its own.
 # The technician (accounts.testing.technician_role, an explicit global role
 # since 117.1 - no security module): Security Alerts needs
 # security_alerts_view (@require_perm on the page), so it is not drawn; the
@@ -460,7 +461,7 @@ class RegistryTests(TestCase):
 
 ADDED_PAGES = ['resourcing:shift_schedule', 'resourcing:shift_templates', 'field_ops:dispatch_sharing',
                'field_ops:dispatch_geo_settings', 'psa:billing_review', 'assets:serial_search',
-               'psa:workflow_rule_map', 'support_workflows:admin', 'ticket_routing:alerts',
+               'psa:workflow_rule_map', 'support_workflows:admin',
                'docs:kb_analytics', 'security_alerts:digest_subscriptions']
 # Pages a technician without any role flag may still open.
 TECH_ADDED = ['resourcing:shift_schedule', 'field_ops:dispatch_sharing', 'assets:serial_search',
@@ -556,3 +557,48 @@ class ThreatExposureEntryTests(NavbarTestBase):
         self.assertIn(url, self.entries(su))
         self.flags(threat_exposure_enabled=False)
         self.assertNotIn(url, self.entries(su))
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class AlertPoliciesInContextTests(NavbarTestBase):
+    """113.33: alert policy is set up from the alerts page it governs (the
+    section's Configure menu), not from a sidebar entry of its own."""
+
+    def test_no_sidebar_entry_but_configure_menu_on_the_alerts_page(self):
+        su = self.make_superuser()
+        aside = aside_of(self.page(su))
+        self.assertIn(f'href="{reverse('integrations:rmm_alerts')}"', aside)
+        # Only the hidden "Jump to" filter target, never a sidebar entry.
+        policy = reverse('ticket_routing:alerts')
+        self.assertEqual(aside.count(f'href="{policy}"'), aside.count(f'class="app-nav__xlink" href="{policy}"'))
+        html = self.page(su, 'integrations:rmm_alerts')
+        self.assertIn(f'href="{reverse('ticket_routing:alerts')}"', html)
+        self.assertEqual(self.client.get(reverse('ticket_routing:alerts')).status_code, 200)
+
+    def test_policy_pages_light_the_alerts_entry(self):
+        from core import navigation
+        for name in ('ticket_routing:alerts', 'ticket_routing:alert_rule_new', 'ticket_routing:alert_maintenance',
+                     'integrations:rmm_alerts'):
+            with self.subTest(page=name):
+                self.assertEqual(navigation.group_for(name), 'security')
+        section = navigation.SECTIONS_BY_KEY['ops_alerts']
+        self.assertEqual([t.url_name for t in section.configure], ['ticket_routing:alerts'])
+        self.assertEqual(set(section.configure[0].also), {'ticket_routing:alert_rule_new',
+                                                          'ticket_routing:alert_rule_edit',
+                                                          'ticket_routing:alert_maintenance'})
+
+    def test_technician_without_routing_permission_gets_no_policy_link(self):
+        tech = self.make_technician()
+        html = self.page(tech, 'integrations:rmm_alerts')
+        self.assertNotIn(f'href="{reverse('ticket_routing:alerts')}"', html)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class AlertPoliciesWithoutRMMTests(NavbarTestBase):
+    with_rmm = False
+
+    def test_entry_lands_on_the_policy_page_without_an_rmm(self):
+        aside = aside_of(self.page(self.make_superuser()))
+        self.assertNotIn(f'href="{reverse('integrations:rmm_alerts')}"', aside)
+        policy = reverse('ticket_routing:alerts')
+        self.assertGreater(aside.count(f'href="{policy}"'), aside.count(f'class="app-nav__xlink" href="{policy}"'))

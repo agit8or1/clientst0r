@@ -64,14 +64,70 @@ def rank_expression(field, query, aliases=None):
     return Case(*whens, default=Value(4), output_field=IntegerField())
 
 
-def ranked(qs, query, field, then=None, aliases=None):
-    """`qs` ordered best match first on `field`, then by `then` (default:
-    `field`). An empty query leaves `qs` as it is."""
+RELEVANCE_FIELD = '_match_relevance'
+# FTS5 column weights for bm25(): the first indexed column (title, subject,
+# name) counts this many times a body word.
+TITLE_WEIGHT = 10.0
+NO_SCORE = 1e9
+
+
+def relevance_expression(qs, fts_key, query, field):
+    """Lower is better. Inside one tier, how relevant the record is to the
+    words of the query (113.30), so body-only matches are no longer simply
+    alphabetical:
+
+    * SQLite with the FTS5 index: bm25() of the record for the query's MATCH
+      expression, the title column weighted TITLE_WEIGHT times — fewer,
+      rarer and title words score better than one common body word. One
+      correlated lookup by rowid per matching row, inside the same query
+      (no extra round trip, so query counts do not change).
+    * Elsewhere (MariaDB, PostgreSQL, SQLite without FTS5): how many of the
+      query's words (or an alias of each) the title holds, most first.
+    """
+    from django.db.models import FloatField
+    from django.db.models.expressions import RawSQL
+    from django.db.models.functions import Coalesce
+
+    from core import search_fulltext as sf
+    from core.search_aliases import word_variants
+    variants = word_variants(query)
+    if not variants:
+        return None
+    if fts_key and sf.available(fts_key):
+        expr = sf.match_expression(query)
+        if not expr:
+            return None
+        fts, table, cols = sf.INDEXES[fts_key]
+        if qs.model._meta.db_table != table:
+            return None
+        weights = ', '.join([str(TITLE_WEIGHT)] + ['1.0'] * (len(cols) - 1))
+        raw = RawSQL(f'SELECT bm25({fts}, {weights}) FROM {fts} WHERE {fts} MATCH %s AND {fts}.rowid = "{table}"."id"',
+                     [expr], output_field=FloatField())
+        return Coalesce(raw, Value(NO_SCORE), output_field=FloatField())
+    hits = None
+    for alts in variants[:8]:
+        cond = Q()
+        for i, v in enumerate(alts):
+            cond |= Q(**{f'{field}__icontains': v})
+        one = Case(When(cond, then=Value(-1)), default=Value(0), output_field=IntegerField())
+        hits = one if hits is None else hits + one
+    return hits
+
+
+def ranked(qs, query, field, then=None, aliases=None, fts=None):
+    """`qs` ordered best match first on `field`, then — with `fts`, the
+    core.search_fulltext index of the model — by relevance to the query's
+    words (113.30), then by `then` (default: `field`). An empty query leaves
+    `qs` as it is."""
     query = (query or '').strip()
     if qs is None or not query:
         return qs
     order = tuple(then) if then else (field,)
-    return qs.annotate(**{RANK_FIELD: rank_expression(field, query, aliases)}).order_by(RANK_FIELD, *order)
+    qs = qs.annotate(**{RANK_FIELD: rank_expression(field, query, aliases)})
+    rel = relevance_expression(qs, fts, query, field) if fts else None
+    if rel is not None:
+        return qs.annotate(**{RELEVANCE_FIELD: rel}).order_by(RANK_FIELD, RELEVANCE_FIELD, *order)
+    return qs.order_by(RANK_FIELD, *order)
 
 
 def rank_key(text, query):

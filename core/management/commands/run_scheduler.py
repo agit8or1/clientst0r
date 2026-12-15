@@ -126,6 +126,8 @@ COMMAND_TASKS = {
     'vault_rotation_tick': ('vault_rotation_tick', []),
     # 151.13: vault detection counter cleanup.
     'vault_detection_prune': ('vault_detection_prune', []),
+    # 51.98: stored vault webhook events, retried with backoff.
+    'webhook_outbox': ('webhook_outbox', []),
 }
 
 

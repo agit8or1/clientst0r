@@ -64,7 +64,7 @@ def send_webhook(event_type, payload_data, organization=None):
     return success_count
 
 
-def deliver_webhook(webhook, event_type, payload_data):
+def deliver_webhook(webhook, event_type, payload_data, event_id=None, timestamp=None):
     """
     Deliver a single webhook notification.
 
@@ -72,6 +72,10 @@ def deliver_webhook(webhook, event_type, payload_data):
         webhook: Webhook instance
         event_type: Event type string
         payload_data: Dictionary of payload data
+        event_id: stored outbox events (51.98) — the same id on every attempt,
+            in the body and the X-Webhook-Event-Id header, so a receiver can
+            drop a retry it already processed
+        timestamp: the event's own time (unix seconds) for outbox retries
 
     Returns:
         bool: True if delivery was successful
@@ -79,11 +83,13 @@ def deliver_webhook(webhook, event_type, payload_data):
     # Build payload
     payload = {
         'event': event_type,
-        'timestamp': int(time.time()),
+        'timestamp': int(timestamp) if timestamp else int(time.time()),
         'data': payload_data,
         'webhook_id': webhook.id,
         'organization': webhook.organization.slug if webhook.organization else None,
     }
+    if event_id:
+        payload['event_id'] = str(event_id)
 
     # Convert to JSON
     payload_json = json.dumps(payload)
@@ -102,6 +108,8 @@ def deliver_webhook(webhook, event_type, payload_data):
     # Add custom headers
     if webhook.custom_headers:
         headers.update(webhook.custom_headers)
+    if event_id:
+        headers['X-Webhook-Event-Id'] = str(event_id)
 
     # Create delivery log
     delivery = WebhookDelivery.objects.create(

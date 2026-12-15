@@ -584,6 +584,12 @@ class RMMRequest(models.Model):
     remote_outcome = models.CharField(max_length=20, blank=True, default='')
     observed = models.JSONField(default=dict, blank=True,
                                 help_text="Rem0te's observed result, sanitised and size-limited.")
+    # Roadmap 51.96: one open Rem0te proposal per computer and catalog action,
+    # whatever the request key. Unique, so two requests created at the same
+    # moment cannot both hold it; NULL for everything else. A lock whose
+    # request is no longer open is released by the next proposal for the same
+    # computer and action (psa_ai.services.rmm_actions._take_proposal_lock).
+    open_proposal_lock = models.CharField(max_length=255, null=True, blank=True, unique=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

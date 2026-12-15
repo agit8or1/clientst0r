@@ -37,6 +37,8 @@ RANK_FIELDS = {
     'rmm_devices': ('device_name', ('device_name',)),
     'clients': ('name', ('name',)),
 }
+# Groups ordered by word relevance inside a tier (113.30): their FTS5 index.
+RANK_FTS = {'assets': 'assets', 'documents': 'documents', 'global_kb': 'documents'}
 
 
 def initials(name):
@@ -355,10 +357,16 @@ class SearchScope:
         wq = words_q('tickets', query, ('subject', 'description'))
         if wq is not None:
             cond |= wq
-        return tickets.filter(cond).annotate(
+        qs = tickets.filter(cond).annotate(
             _exact=Case(When(number, then=Value(0)), default=Value(1), output_field=IntegerField()),
             _subject_rank=rank_expression('subject', query),
-        ).order_by('_exact', '_subject_rank', '-created_at')
+        )
+        # 113.30: inside a tier, by relevance of the words (subject weighted), then newest.
+        from core.search_ranking import relevance_expression
+        rel = relevance_expression(qs, 'tickets', query, 'subject')
+        if rel is not None:
+            return qs.annotate(_relevance=rel).order_by('_exact', '_subject_rank', '_relevance', '-created_at')
+        return qs.order_by('_exact', '_subject_rank', '-created_at')
 
     def rmm_devices(self, query):
         """RMM devices (MSP staff): the same customer scoping as assets,
@@ -490,7 +498,7 @@ def global_search(request):
         if key in RANK_FIELDS:
             field, then = RANK_FIELDS[key]
             rq = scope.rank_query(query) if key in ('documents', 'global_kb') else query
-            qs = ranked(qs, rq, field, then=then)
+            qs = ranked(qs, rq, field, then=then, fts=RANK_FTS.get(key))
         results['counts'][key] = qs.count()
         results[key] = list(qs[:RESULT_LIMIT])
 

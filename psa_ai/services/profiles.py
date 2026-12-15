@@ -55,6 +55,19 @@ def processor_for(organization):
     return _processor_for(organization)
 
 
+def processor_offers_analysis(connection) -> bool:
+    """Whether the paired RMM accepts analysis jobs (roadmap 51.114). Rem0te
+    says so at its last compatible check: `features.ticket_analysis` (every
+    revision) and, for a revision-3 peer that sends one, `analysis.jobs` in
+    its `capabilities` list — `pairing.advertised()`. Other providers keep
+    their HMAC pairing, where a live processor takes analysis jobs."""
+    from integrations.ticket_rmm import is_ed25519
+    if not is_ed25519(connection):
+        return True
+    from integrations.rem0te import pairing
+    return 'analysis.jobs' in pairing.advertised(connection)
+
+
 def processor_is_local(connection) -> bool:
     from integrations.ticket_rmm import settings
     return settings(connection)['location'] == 'local'
@@ -157,6 +170,9 @@ def availability(ticket, actor, mode: str) -> Tuple[bool, List[str]]:
         reasons.append('No RMM is paired for analysis at this customer.')
     elif policy is not None and policy.local_only and not processor_is_local(processor):
         reasons.append('This customer requires on-premises processing, and its paired RMM is not marked on-premises.')
+    elif not processor_offers_analysis(processor):
+        reasons.append(f'{processor.name} does not offer ticket analysis to this Clientst0r. '
+                       'Turn on "Ticket analysis (Clientst0r)" in Rem0te, then check the pairing again.')
     usable = usable_profiles(org, actor) if not reasons else []
     if not reasons and not usable:
         reasons.append('No AI model profile is enabled and allowed for this customer.'

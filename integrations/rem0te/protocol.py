@@ -57,7 +57,9 @@ B64URL_RE = re.compile(r'^[A-Za-z0-9_-]*$')
 EXT_ID_RE = re.compile(r'^[A-Za-z0-9._:@-]{1,128}$')
 PROFILE_RE = re.compile(r'^[a-z0-9][a-z0-9._-]{0,63}$')
 
-SCOPES = ('ticket_analysis:submit', 'ticket_analysis:read', 'actions:propose', 'actions:read')
+SCOPES = ('ticket_analysis:submit', 'ticket_analysis:read', 'actions:propose', 'actions:read',
+          # Revision 3 (openapi.yaml: P2/P3, P6, P7, P10), used since 51.113.
+          'diagnostics:read', 'remote:launch', 'handoffs:create', 'computers:read')
 
 MAX_SAFE_INTEGER = 2 ** 53 - 1
 
