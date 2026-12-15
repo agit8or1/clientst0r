@@ -119,3 +119,39 @@ def may_see_report_type(user, report_type, organization):
     # membership answer for staff without a global role.
     return (has_perm_for_org(user, organization, perm)
             or user_has_org_perm(user, organization, perm))
+
+
+def report_scope_ids(request):
+    """117.4: the customers whose rows an MSP-wide report page shows this
+    request: None (every customer) for superusers and MSP staff with every
+    customer in their client scope; the technician's client scope
+    (`viewer_client_scope`) for other MSP staff; a customer user's own active
+    memberships otherwise. `require_msp_wide_perm` decides whether the report
+    opens at all; this decides which customers' rows it holds. Before, every
+    MSP staff member - client-scoped technicians included - read every
+    customer's rows on these pages."""
+    user = getattr(request, 'user', None)
+    if user is None or not user.is_authenticated or not user.is_active:
+        return set()
+    if user.is_superuser:
+        return None
+    if getattr(request, 'is_staff_user', False):
+        scope = viewer_client_scope(user)
+        return None if scope is None else set(scope)
+    if not hasattr(user, 'memberships'):
+        return set()
+    return set(user.memberships.filter(is_active=True).values_list('organization_id', flat=True))
+
+
+def scope_report_qs(request, qs, field='client_org', owner_field=None):
+    """`qs` limited to `report_scope_ids` on `field` (a customer FK path).
+    `owner_field`: for rows whose `field` may be empty (a purchase order
+    without a client), the owning organization decides instead."""
+    from django.db.models import Q
+    ids = report_scope_ids(request)
+    if ids is None:
+        return qs
+    q = Q(**{f'{field}_id__in': ids})
+    if owner_field:
+        q |= Q(**{f'{field}__isnull': True, f'{owner_field}_id__in': ids})
+    return qs.filter(q)

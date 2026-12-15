@@ -511,7 +511,12 @@ def _ticket_list_clients(request):
     from core.models import Organization
     # The filter menus read only id and name; the organization rows are wide.
     if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        return Organization.objects.filter(is_active=True).order_by('name').only('id', 'name')
+        # 117.4: the customers whose tickets the list can show (tickets_view;
+        # every customer only with every-customer reach), not every name.
+        from accounts.permission_utils import client_org_ids_for_perm
+        qs = Organization.objects.filter(is_active=True).order_by('name').only('id', 'name')
+        reach = client_org_ids_for_perm(request.user, 'tickets_view')
+        return qs if reach is None else qs.filter(id__in=reach)
     if hasattr(request.user, 'memberships'):
         ids = request.user.memberships.filter(is_active=True).values_list('organization_id', flat=True)
         return Organization.objects.filter(id__in=list(ids), is_active=True).order_by('name').only('id', 'name')
@@ -1270,8 +1275,11 @@ def ticket_client_assets(request):
     client_id = (request.GET.get('client') or '').strip()
     if not client_id.isdigit() or not clients_eligible_for_native_psa(request.user).filter(pk=int(client_id)).exists():
         return JsonResponse({'assets': []}, status=404)
-    assets = (Asset.objects.filter(organization_id=int(client_id)).order_by('name')
-              .values('id', 'name', 'hostname')[:500])
+    # 117.4: the asset list's answer at that customer (assets_view, with the
+    # grant's record scope), not every asset of any customer the user may pick.
+    from accounts.permission_utils import filter_by_org_perm
+    assets = (filter_by_org_perm(Asset.objects.filter(organization_id=int(client_id)), request.user, 'assets_view')
+              .order_by('name').values('id', 'name', 'hostname')[:500])
     return JsonResponse({'assets': list(assets)})
 
 
@@ -2939,13 +2947,30 @@ def ticket_cc_update(request, ticket_number):
     return redirect(detail_url + '#ticketCc')
 
 
+def _canned_reply_reach(request):
+    """117.4: customers whose canned replies an MSP staff member reaches -
+    the customers they may select (client scope plus access groups), the
+    same set the create form offers (psa.feature_flags.
+    clients_eligible_for_native_psa). None = every customer (superusers,
+    staff with every customer in reach). Global replies (no customer) are
+    MSP-wide wording, shared by every technician by design."""
+    if request.user.is_superuser:
+        return None
+    from accounts.permission_utils import navigable_org_ids
+    return navigable_org_ids(request.user)
+
+
 @login_required
 @require_psa_enabled
 def canned_reply_list(request):
-    """List available canned replies. Staff/superuser see global + every
-    org. Org-bound users see global + their member orgs only."""
+    """List available canned replies. Superusers see every reply; MSP staff
+    the global ones and those of the customers they may select (117.4:
+    _canned_reply_reach); org-bound users global + their member orgs only."""
     if request.user.is_superuser or getattr(request, 'is_staff_user', False):
         qs = CannedReply.objects.select_related('organization')
+        reach = _canned_reply_reach(request)
+        if reach is not None:
+            qs = qs.filter(models.Q(organization__isnull=True) | models.Q(organization_id__in=reach))
     else:
         org_ids = list(
             request.user.memberships.filter(is_active=True).values_list('organization_id', flat=True)
@@ -3015,6 +3040,11 @@ def canned_reply_create(request):
 def canned_reply_edit(request, pk):
     from psa.feature_flags import clients_eligible_for_native_psa
     reply = get_object_or_404(CannedReply, pk=pk)
+    if getattr(request, 'is_staff_user', False) and not request.user.is_superuser:
+        # 117.4: the list's answer - another customer's reply is not found.
+        reach = _canned_reply_reach(request)
+        if reply.organization_id is not None and reach is not None and reply.organization_id not in reach:
+            raise Http404()
     # Visibility check: org-bound users can edit only their org or global
     # replies they created.
     if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
@@ -3314,6 +3344,10 @@ def service_catalog(request):
     ).order_by('sort_order', 'name')
     if not is_admin:
         qs = qs.filter(is_active=True)
+    reach = _catalog_reach(request) if is_admin else None
+    if reach is not None:
+        # 117.4: customers' own copies only for customers in reach.
+        qs = qs.filter(models.Q(organization__isnull=True) | models.Q(organization_id__in=reach))
     qs = qs.exclude(lifecycle=ServiceCatalogItem.LIFECYCLE_ARCHIVED)
     view_mode = request.GET.get('view', 'tile')
     if view_mode not in ('tile', 'list'):
@@ -3330,6 +3364,27 @@ def _catalog_admin_or_404(request):
         raise Http404()
 
 
+def _catalog_reach(request):
+    """117.4: the catalog itself (MSP-wide request types) is install-wide MSP
+    configuration every technician shares by design; a customer's own copy,
+    and a customer's approvers, are that customer's. MSP staff reach those of
+    the customers they may select (accounts.permission_utils.
+    navigable_org_ids; None = every customer)."""
+    if request.user.is_superuser:
+        return None
+    from accounts.permission_utils import navigable_org_ids
+    return navigable_org_ids(request.user)
+
+
+def _catalog_item_or_404(request, pk):
+    """A catalog item the catalog list shows this user (117.4)."""
+    item = get_object_or_404(ServiceCatalogItem, pk=pk)
+    reach = _catalog_reach(request)
+    if item.organization_id is not None and reach is not None and item.organization_id not in reach:
+        raise Http404()
+    return item
+
+
 @login_required
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
@@ -3342,7 +3397,7 @@ def service_catalog_form(request, pk=None):
     they can publish straight away).
     """
     _catalog_admin_or_404(request)
-    item = get_object_or_404(ServiceCatalogItem, pk=pk) if pk else None
+    item = _catalog_item_or_404(request, pk) if pk else None
 
     if item is not None and item.requires_approval:
         from accounts.permission_utils import user_has_perm
@@ -3498,8 +3553,11 @@ def service_catalog_approvers(request, pk):
     from .service_requests import eligible_approver_memberships, named_approver_rows
 
     _catalog_admin_or_404(request)
-    item = get_object_or_404(ServiceCatalogItem, pk=pk)
-    orgs = [o for o in catalog_editor.organization_choices() if item.is_available_to(o)]
+    item = _catalog_item_or_404(request, pk)
+    reach = _catalog_reach(request)
+    # 117.4: approvers only at customers in the technician's reach.
+    orgs = [o for o in catalog_editor.organization_choices() if item.is_available_to(o)
+            and (reach is None or o.pk in reach)]
     org_by_id = {o.pk: o for o in orgs}
 
     def _int(v):
@@ -9656,6 +9714,29 @@ def quote_to_po(request, pk):
 # ---------------------------------------------------------------------------
 
 
+def _itil_rows(request, qs, perm):
+    """117.4: change requests, problems and releases a user may see: the
+    customers where one grant holds `perm` (accounts.permission_utils.
+    filter_by_org_perm, with own / assigned records for a limited grant),
+    the rule their detail pages check (_require_org_perm). Before, every MSP
+    staff member - client-scoped technicians included - listed every
+    customer's rows, and customer users every row of their memberships
+    without the permission there."""
+    from accounts.permission_utils import filter_by_org_perm
+    return filter_by_org_perm(qs, request.user, perm)
+
+
+def _itil_org_choices(request, perm):
+    """Customers a new problem / release may be filed against: those where
+    the user holds `perm` for every record (accounts.permission_utils.
+    orgs_with_perm; every customer only with every-customer reach, 117.4)."""
+    from core.models import Organization
+    from accounts.permission_utils import orgs_with_perm
+    allowed = orgs_with_perm(request.user, perm)
+    qs = Organization.objects.all().order_by('name')
+    return qs if allowed is None else qs.filter(id__in=allowed)
+
+
 def _scoped_change_request_qs(request):
     """Tenant-scoped ChangeRequest queryset following the same staff/org
     pattern as `_scoped_ticket_qs`."""
@@ -9664,15 +9745,7 @@ def _scoped_change_request_qs(request):
         'organization', 'ticket', 'ticket__ticket_type', 'ticket__status',
         'submitted_by', 'decided_by',
     )
-    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        return qs
-    if hasattr(request.user, 'memberships'):
-        org_ids = list(
-            request.user.memberships.filter(is_active=True)
-            .values_list('organization_id', flat=True)
-        )
-        return qs.filter(organization_id__in=org_ids)
-    return qs.none()
+    return _itil_rows(request, qs, 'change_view')
 
 
 def _get_change_for_ticket(request, ticket_number):
@@ -10064,29 +10137,12 @@ def _scoped_problem_qs(request):
         'organization', 'assigned_to', 'investigated_by', 'created_by',
         'duplicate_of', 'fix_change_request',
     )
-    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        return qs
-    if hasattr(request.user, 'memberships'):
-        org_ids = list(
-            request.user.memberships.filter(is_active=True)
-            .values_list('organization_id', flat=True)
-        )
-        return qs.filter(organization_id__in=org_ids)
-    return qs.none()
+    return _itil_rows(request, qs, 'problem_view')
 
 
 def _problem_org_choices(request):
     """Orgs the requester is allowed to file a Problem against."""
-    from core.models import Organization
-    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        return Organization.objects.all().order_by('name')
-    if hasattr(request.user, 'memberships'):
-        org_ids = list(
-            request.user.memberships.filter(is_active=True)
-            .values_list('organization_id', flat=True)
-        )
-        return Organization.objects.filter(id__in=org_ids).order_by('name')
-    return Organization.objects.none()
+    return _itil_org_choices(request, 'problem_create')
 
 
 @login_required
@@ -10520,29 +10576,12 @@ def _scoped_release_qs(request):
     qs = ReleaseWindow.objects.select_related(
         'organization', 'release_manager', 'created_by',
     ).prefetch_related('changes')
-    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        return qs
-    if hasattr(request.user, 'memberships'):
-        org_ids = list(
-            request.user.memberships.filter(is_active=True)
-            .values_list('organization_id', flat=True)
-        )
-        return qs.filter(organization_id__in=org_ids)
-    return qs.none()
+    return _itil_rows(request, qs, 'release_view')
 
 
 def _release_org_choices(request):
     """Orgs the requester is allowed to file a Release against."""
-    from core.models import Organization
-    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        return Organization.objects.all().order_by('name')
-    if hasattr(request.user, 'memberships'):
-        org_ids = list(
-            request.user.memberships.filter(is_active=True)
-            .values_list('organization_id', flat=True)
-        )
-        return Organization.objects.filter(id__in=org_ids).order_by('name')
-    return Organization.objects.none()
+    return _itil_org_choices(request, 'release_manage')
 
 
 @login_required
@@ -10947,7 +10986,7 @@ def catalog_propose_change(request, pk):
     _catalog_admin_or_404(request)
     if not user_has_perm(request.user, 'catalog_propose_change'):
         raise PermissionDenied("You don't have the 'catalog_propose_change' permission.")
-    item = get_object_or_404(ServiceCatalogItem, pk=pk)
+    item = _catalog_item_or_404(request, pk)
 
     if request.method == 'POST':
         before = _catalog_snapshot(item)

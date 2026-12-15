@@ -16,9 +16,20 @@ from monitoring.models import WebsiteMonitor, Expiration
 class ReportGenerator:
     """Base report generator class"""
 
-    def __init__(self, organization, parameters=None):
+    def __init__(self, organization, parameters=None, scope_ids=None):
         self.organization = organization
         self.parameters = parameters or {}
+        # 117.4: with no single customer, the customers the viewer may see
+        # (None = every customer; reports.access.report_scope_ids).
+        self.scope_ids = scope_ids
+
+    def _scoped(self, qs, field='organization'):
+        """`qs` limited to the selected customer, else to `scope_ids`."""
+        if self.organization is not None:
+            return qs.filter(**{field: self.organization})
+        if self.scope_ids is not None:
+            return qs.filter(**{f'{field}_id__in': list(self.scope_ids)})
+        return qs
 
     def generate(self):
         """Override in subclasses"""
@@ -418,8 +429,7 @@ class PSAOpenTicketsByClientReport(ReportGenerator):
         if Ticket is None:
             return {'error': 'PSA app not installed'}
         qs = Ticket.objects.filter(status__is_terminal=False)
-        if self.organization is not None:
-            qs = qs.filter(organization=self.organization)
+        qs = self._scoped(qs)
         rows = list(
             qs.values('organization__name')
               .annotate(count=Count('id'))
@@ -444,8 +454,7 @@ class PSASLABreachesReport(ReportGenerator):
         qs = Ticket.objects.filter(
             created_at__gte=cutoff,
         ).filter(Q(sla_breached_response=True) | Q(sla_breached_resolution=True))
-        if self.organization is not None:
-            qs = qs.filter(organization=self.organization)
+        qs = self._scoped(qs)
         rows = []
         for t in qs.select_related('organization', 'priority', 'status', 'assigned_to')[:500]:
             rows.append({
@@ -481,8 +490,7 @@ class PSAResponseTimeByTechReport(ReportGenerator):
             first_response_at__isnull=False,
             assigned_to__isnull=False,
         )
-        if self.organization is not None:
-            qs = qs.filter(organization=self.organization)
+        qs = self._scoped(qs)
         rows = list(
             qs.annotate(
                 resp_seconds=ExpressionWrapper(
@@ -521,8 +529,7 @@ class PSAResolutionTimeByClientReport(ReportGenerator):
         qs = Ticket.objects.filter(
             created_at__gte=cutoff, resolved_at__isnull=False,
         )
-        if self.organization is not None:
-            qs = qs.filter(organization=self.organization)
+        qs = self._scoped(qs)
         rows = list(
             qs.annotate(
                 res_seconds=ExpressionWrapper(
@@ -556,8 +563,7 @@ class PSATicketsByDimensionReport(ReportGenerator):
             return {'error': 'PSA app not installed'}
         days, cutoff = _psa_window(self.parameters)
         qs = Ticket.objects.filter(created_at__gte=cutoff)
-        if self.organization is not None:
-            qs = qs.filter(organization=self.organization)
+        qs = self._scoped(qs)
         return {
             'by_queue': list(qs.values('queue__name').annotate(count=Count('id')).order_by('-count')),
             'by_type': list(qs.values('ticket_type__name').annotate(count=Count('id')).order_by('-count')),
@@ -579,8 +585,7 @@ class PSABillableHoursByClientReport(ReportGenerator):
         qs = TimeEntry.objects.filter(
             started_at__gte=cutoff, ended_at__isnull=False,
         )
-        if self.organization is not None:
-            qs = qs.filter(ticket__organization=self.organization)
+        qs = self._scoped(qs, 'ticket__organization')
         rows = list(
             qs.values('ticket__organization__name').annotate(
                 total_minutes=Sum('duration_minutes', filter=Q(is_billable=True)),
@@ -609,8 +614,7 @@ class PSARecurringIssuesReport(ReportGenerator):
         qs = Ticket.objects.filter(
             created_at__gte=cutoff, related_asset__isnull=False,
         )
-        if self.organization is not None:
-            qs = qs.filter(organization=self.organization)
+        qs = self._scoped(qs)
         rows = list(
             qs.values('related_asset__name', 'organization__name')
               .annotate(count=Count('id'))
@@ -634,8 +638,7 @@ class PSATicketsByAssigneeReport(ReportGenerator):
             return {'error': 'PSA app not installed'}
         days, cutoff = _psa_window(self.parameters)
         base = Ticket.objects
-        if self.organization is not None:
-            base = base.filter(organization=self.organization)
+        base = self._scoped(base)
 
         # Open tickets per assignee (right now)
         open_rows = list(
