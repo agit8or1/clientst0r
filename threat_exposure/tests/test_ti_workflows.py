@@ -60,9 +60,14 @@ class ImpactAdapterTests(WfBase):
         Threat.objects.filter(pk=m2.threat_id).update(withdrawn=True)
         self.assertFalse(impact.affected(None).exists())
 
+    def test_threat_link_prefers_the_threat_detail_page(self):
+        adv = advisory()
+        self.assertEqual(impact.threat_link(adv.threat), reverse('threat_exposure:ti_threat', args=[adv.threat.pk]))
+
     def test_threat_link_falls_back_to_the_affected_report(self):
         adv = advisory()
-        url = impact.threat_link(adv.threat)
+        with mock.patch.object(impact, 'THREAT_DETAIL_NAMES', ('threat_exposure:no_such_page',)):
+            url = impact.threat_link(adv.threat)
         self.assertTrue(url.startswith(reverse('threat_exposure:intel_affected')))
         self.assertIn('CVE-2026-1111', url)
 
