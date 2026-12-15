@@ -21,7 +21,7 @@ database; the customers and people in it are invented.
 
 1. The sidebar: Dashboard, My Work, Service Desk, Clients, Assets & Network, Business, Knowledge & Vault, Security & Monitoring and Reports, with Administration at the foot. You see only what your role allows.
 2. The client switcher. Every customer is an organization; pages show the selected customer's records.
-3. Needs attention: the tickets someone has to act on (SLA breaches, held replies, approvals, customer replies), most urgent first.
+3. Needs attention: the tickets someone has to act on (critical outages and P1s, SLA breaches, customer replies, approvals), most urgent first.
 4. Your ticket queue: the service desk is built in, with SLA due times.
 5. Go to (Ctrl+K): open any page or record by name.
 6. Clientst0r Docs: the guides, searchable, inside the application.

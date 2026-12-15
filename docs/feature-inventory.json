@@ -26698,55 +26698,84 @@
    }
   },
   "152.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "core/dashboard_ops.py",
+    "psa/attention.py",
+    "templates/core/dashboard/_w_attention.html",
+    "static/js/dashboard_attention.js",
+    "static/css/dashboard_widgets.css"
+   ],
+   "implementation_note": "Urgency tiers in psa/attention.py (critical outage / P1 > breached SLA > high > at risk > unassigned > awaiting customer > approvals > reminders), live in the existing Needs attention panel and its ticket list; core.dashboard_ops.build_attention: size-aware compact rows (5 default), recorded duplicates / child tickets grouped, Mine/Team/All scope setting, View all count = destination queue. Not done: registration in the new grid host (152.1, package D1); outages without a ticket (152.40).",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Not yet registered in the redesigned dashboard grid (152.1); no browser check.",
+   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_ops.py::AttentionRankingTests",
+    "core/tests/test_dashboard_attention.py::AttentionReasonTests"
+   ],
+   "testing": "automated",
    "title": "Needs Attention widget"
   },
   "152.8": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "core/dashboard_ops.py",
+    "templates/core/dashboard/_w_health.html",
+    "static/css/dashboard_widgets.css",
+    "health_score/permissions.py"
+   ],
+   "implementation_note": "core.dashboard_ops.build_health: lowest authorised customers first from the stored CustomerHealthSnapshot through health_score.present.restrict + scoring.overall_from (no second algorithm; hidden_requirements takes the already-loaded config, so the query count does not grow with customers), unknown / stale / coverage shown, per-customer dimension view, links to the health detail, size-aware (3 rows default). No caller on this branch: the grid host (152.1, D1) registers it.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Not yet registered in the redesigned dashboard grid (152.1); no browser check.",
+   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_ops.py::ClientHealthTests"
+   ],
+   "testing": "automated",
    "title": "Client Health widget"
   },
   "152.9": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "core/dashboard_ops.py",
+    "templates/core/dashboard/_w_today.html",
+    "static/css/dashboard_widgets.css"
+   ],
+   "implementation_note": "core.dashboard_ops.build_schedule: scheduled TicketAppointments (remote and onsite visits), alert maintenance windows, scheduling.ScheduledTask due dates and ticket SLA deadlines still to come today in the viewer's timezone, cancelled excluded, deadlines marked apart, Mine/Everyone, next item named when today is empty, calendar link, size-aware (3 rows default). No caller on this branch: the grid host (152.1, D1) registers it.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Not yet registered in the redesigned dashboard grid (152.1); no browser check.",
+   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_ops.py::TodayScheduleTests"
+   ],
+   "testing": "automated",
    "title": "Today's Schedule widget"
   },
   "152.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "core/dashboard_ops.py",
+    "templates/core/dashboard/_w_lib_list.html",
+    "templates/core/dashboard/_w_lib_bars.html",
+    "templates/core/dashboard/_w_lib_trend.html"
+   ],
+   "implementation_note": "core.dashboard_ops.LIBRARY: eleven permission-gated, size-aware widgets for both views (my tickets, ticket trends, technician workload, SLA performance, monitoring health, RMM alerts, backup health, security alerts, upcoming expirations, pending approvals, recent customers). Contracts, quick actions, business overview and system status remain the existing widgets (Global View versions: 152.41). Not done: registration and the Add-widget picker (152.1/152.2, D1).",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Not yet registered in the dashboard (152.2 Add widget); Global View contracts / business overview (152.41); no browser check.",
+   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_ops.py::WidgetLibraryTests"
+   ],
+   "testing": "automated",
    "title": "Optional widget library"
   },
   "152.11": {
@@ -26841,6 +26870,32 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Visual acceptance"
+  },
+  "152.40": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned; no code.",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Needs Attention: outages without a ticket"
+  },
+  "152.41": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned; no code.",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Global View contracts and business overview widgets"
   },
   "152.30": {
    "implementation": "not_started",

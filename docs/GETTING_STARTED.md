@@ -17,18 +17,21 @@ the application against a demo database; the customers and people in it are inve
 6. Clientst0r Docs: these guides, searchable, in the app.
 <!-- /guide-figure -->
 
-- **Needs attention.** The first panel on the dashboard (in Global View and for a selected customer) lists
-  the tickets someone has to act on, one row per ticket: its number and subject, customer and site, priority,
-  owner, age, the action needed and the next SLA deadline. The reasons, most urgent first: SLA breached, a held
-  reply or an approval you can decide, a customer escalation, SLA at risk, a customer reply, no first response
-  yet, nobody assigned, critical or high priority (with or without an SLA), and your own reminders that are
-  due. A ticket appears once, under its most urgent reason, with the others as small icons. Closed tickets
-  never appear, and a ticket waiting on the customer or a vendor (SLA paused) appears only for something owed
-  now, such as a customer reply. Technicians see **Mine**; dispatchers and managers can switch to **Team**
-  (themselves, their access groups and unassigned work) or **All**. Each count and **View all** opens the
-  ticket list filtered to exactly those tickets. On the list, ↑ and ↓ move, Enter opens the ticket and P opens
-  a preview beside the dashboard; Esc closes it and you are back on the same row. If you had arranged your
-  dashboard before this panel existed, it is added at the top; move or hide it under **Customize**.
+- **Needs attention.** A compact list of the tickets someone has to act on (in Global View and for a selected
+  customer): five rows by default, more when the widget is made taller. Each row shows an icon for the reason,
+  the subject, the customer and the next deadline (or the age); a ticket recorded as a duplicate of another, or
+  a child of the same parent ticket, is folded into one row ("+2 related"). The order follows urgency, most
+  urgent first: critical outages and P1 tickets (an open site outage on the ticket, priority P1 or Critical, or
+  impact Critical), breached SLAs, high-priority tickets, SLAs about to breach, tickets nobody owns, customers
+  waiting (escalations, customer replies, no first response yet), approvals and held replies you can decide,
+  and your own reminders that are due. A routine approval or a low-priority ticket never ranks above a critical
+  outage. A ticket appears once, under its most urgent reason. Closed tickets never appear, and a ticket waiting
+  on the customer or a vendor (SLA paused) appears only for something owed now, such as a customer reply or an
+  open outage. Technicians see **Mine**; dispatchers and managers can switch to **Team** (themselves, their
+  access groups and unassigned work) or **All** from the widget's menu. **View all** shows the number of
+  tickets and opens the ticket list with exactly those tickets in the same order. On the list, ↑ and ↓ move,
+  Enter opens the ticket and P opens a preview beside the dashboard; Esc closes it and you are back on the same
+  row.
 - **Sections.** The sidebar holds Dashboard, My Work, Service Desk, Clients, Assets & Network, Business,
   Knowledge & Vault, Security & Monitoring and Reports, with Administration at the foot. You see only the
   sections and pages your role allows. Collapse the sidebar to an icon rail with the « button.
