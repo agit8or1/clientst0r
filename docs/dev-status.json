@@ -91,7 +91,7 @@
       "total": 19
     },
     {
-      "active": 7,
+      "active": 6,
       "completed": 10,
       "counts": {
         "awaiting_verification": 0,
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 17,
-      "inactive": 24,
+      "active": 16,
+      "inactive": 25,
       "not_started": 18
     },
     "completed": 56,
@@ -1278,7 +1278,7 @@
       "workstream": "D"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "security"
       ],
@@ -1732,7 +1732,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.905",
+  "reference_version": "3.17.906",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

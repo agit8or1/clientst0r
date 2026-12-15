@@ -37,12 +37,15 @@ def _visible_device(request, pk):
 
 
 def _rack_asset_or_404(request, organization_id, asset_id):
-    """The asset to place in a rack of customer `organization_id`: always one
-    of that customer's assets the user may view (assets_view, the rack page's
-    picker), never another customer's, global view included (117.4)."""
+    """The asset to place in a rack of customer `organization_id`: one of that
+    customer's assets, or a sub-customer's (the rack's list includes
+    descendants, core.tenancy), that the user may view (assets_view, the rack
+    page's picker); never an unrelated customer's, global view included (117.4)."""
     from accounts.permission_utils import filter_by_org_perm
+    from core.utils import descendant_org_ids
     return get_object_or_404(
-        filter_by_org_perm(Asset.objects.filter(organization_id=organization_id), request.user, 'assets_view'),
+        filter_by_org_perm(Asset.objects.filter(organization_id__in=descendant_org_ids(organization_id)),
+                           request.user, 'assets_view'),
         pk=asset_id)
 from assets.models import Asset
 import json

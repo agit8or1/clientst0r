@@ -383,8 +383,11 @@ credential vault, Ticket AI and RMM tools are stricter and need an explicit gran
 </tr>
 </table>
 
-- **Credentials:** AES-256-GCM encryption, reveal as its own permission, optional per-entry reveal approval and
-  access rules (country, address range, time), break-glass access, every reveal audited.
+- **Credentials:** AES-256-GCM envelope encryption with per-customer keys bound to customer and record, reveal as
+  its own permission, optional per-entry reveal approval by a second person and access rules (country, address
+  range, time), optional hardware-key step-up, break-glass access, every reveal audited before the secret is shown
+  in a tamper-evident chain, and an optional high-security mode that encrypts entries in the browser
+  ([vault security](docs/VAULT_SECURITY.md), [recovery](docs/vault_security/RECOVERY.md)).
 - **Sign-in:** TOTP two-factor authentication required by default, Argon2 password hashes, lockout and session
   limits; LDAP / Active Directory and Entra ID sign-in.
 - **Governance:** technician access that expires, effective-access explanations, **Superuser Approval** and protected

@@ -5,6 +5,56 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.906] - 2026-12-15
+
+Remediation of the 2026-12-15 security audit; customer-boundary fixes for technicians limited to some customers; vault encryption, access-policy, audit, approval and backup-integrity improvements; an optional high-security (browser-encrypted) vault mode; threat intelligence scoring, alert and campaign additions; and a Content Security Policy step that removes every inline style attribute. Upgrade through **Settings → Updates** as usual: no stored secret is migrated unless an administrator starts the vault migration.
+
+### Fixed
+- **Technicians limited to some customers no longer see other customers' records** (117.4, 117.41, 117.49). Affected pages:
+  - MSP-wide financial and operational reports: accounting, AR aging, reconciliation, MRR, procurement, KPIs, operational metrics, trends and ad-hoc PSA reports.
+  - PSA change, problem and release lists.
+  - Canned replies and the service catalog.
+  - The new-ticket asset picker and the ticket list's customer filter.
+  - Monitoring racks, subnets, closets and device ports.
+  - Time-entry history, onboarding sessions, customer groups, and stored location images, receipts and logos.
+  - Ticket checklist templates no longer copy a customer's own knowledge-base links.
+
+  These required a signed-in staff account. All 290 record-id addresses without a recognised record check were reviewed, and CI now fails on a new one.
+- **Every blocking Bandit and Ruff finding is fixed in code** (117.100), with no new exception entries. Full-text relevance, the catalog resolver and the vault migration jobs no longer build SQL from strings. The ingestion API client example accepts HTTPS only.
+- **Threat intelligence text can no longer spoof what is displayed** (117.102). Bidirectional controls and invisible characters are stripped, also when written as HTML entities, and links containing them are refused. Arabic, Hebrew, CJK and other scripts are kept.
+- **A single-use identity confirmation can no longer authorize two concurrent vault reveals.** It is claimed once, inside the reveal's transaction.
+- **Older vault keys are retired only after every value they protected is shown to open with its replacement.**
+- **Two-person approval refuses self-approval in the approval logic itself, not only in the pages.**
+- **Dark mode:** the empty bars of the customer Support Difficulty rating are readable again.
+
+### Added
+- **Inventory fingerprints use SHA-256** (117.101). Stored rows re-key themselves on the next sync without losing matches, manual statuses or history. `manage.py threat_intel_inventory_rekey` does it in batches and can be resumed, rolled back until `--finalise`, and dry-run. See `docs/threat_intel/INVENTORY_KEYS.md`.
+- **Backup integrity.** `manage.py backup` writes a signed manifest, and `manage.py restore` refuses a changed archive. Older unencrypted backups without a manifest need `restore --allow-unverified`. The update's own pre-upgrade snapshot and rollback are unchanged.
+- **Vault restore test and finalize** (151.18). `manage.py vault_migrate restore-test` restores a backup into a temporary environment and proves every customer key and secret format decrypts. The migration preflight requires a passing restore test from the last 24 hours. Finalize turns off legacy reads after a full verification, and can be undone while the legacy copies are kept. Recovery procedures and the consequences of losing each key are in `docs/vault_security/RECOVERY.md`.
+- **External audit checkpoints.** `manage.py audit_chain checkpoint` exports a checkpoint and `audit_chain verify-checkpoint` checks one. A checkpoint kept off the server exposes a rewritten history.
+- **Optional high-security vault mode** (151.16 substantial, 151.17 and 151.19 partial). Entries marked high-security are encrypted in the browser with WebCrypto, so the server stores only ciphertext it cannot open. Every server-side path (reveal, TOTP, QR, exports, extension, integrations, AI, jobs) refuses them. They can be shared within a customer, re-keyed and access removed. An optional recovery key needs a second administrator to use. Sensitive notes, usernames and URLs can move into the ciphertext.
+  - It protects against database or backup theft and routine server administration, not against a compromised server serving modified code or a compromised browser.
+  - Entries that also require approval cannot be opened in this mode yet.
+- **Threat intelligence** (119.11, 119.15, 119.17, 119.18, 119.28, 119.29):
+  - scoring model `tea-2026.3` weighs open security incidents, data sensitivity and the number of affected items;
+  - business-application panels and a location drill-down;
+  - alert suppressions with a reason and an end date, plus push and SMS channels;
+  - a PSA project per customer for remediation campaigns;
+  - charts in the PDF reports;
+  - a cached overview and a limit on concurrent intelligence jobs.
+- **Full test suite on MariaDB in CI** (51.156), in four shards, with the resolved package and server versions recorded.
+- **Guide screenshots** for Threat & Exposure and Threat Intelligence (118.28, 119.30).
+
+### Changed
+- **No inline `style` attributes in templates or the app's scripts** (117.74). About 350 templates now use classes and checked data attributes, and 20 page `<style>` blocks moved to static CSS. A screenshot comparison of 122 page pairs against v3.17.905, in both themes, found one regression, which is fixed. The policy still allows inline styles because 13 standalone pages and the admin need them.
+- The vault access-policy guard also catches ciphertext columns passed straight to a decrypt call, and unreachable code that did so was removed.
+
+### Not yet verified
+- MariaDB: the new workflow's first run is the push of this release.
+- Physical security keys, and the high-security pages in a real browser.
+- A restore test of MySQL/MariaDB dumps.
+- The SHA-256 re-key against a production-sized database.
+
 ## [3.17.905] - 2026-12-15
 
 Threat intelligence ingestion, operations and enrichment (Phase 119), the remaining Threat & Exposure gaps (Phase 118), and vault migration tooling with the Vault Security dashboard (Phase 151). Everything new is off until an administrator turns it on; no stored secret is migrated unless an administrator starts the migration.

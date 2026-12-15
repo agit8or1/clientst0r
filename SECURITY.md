@@ -62,7 +62,7 @@ Inside the application, **Administration → Security → Security Dashboard** s
 ## Security Documentation
 
 **Applies to:** the current 3.17.x line
-**Last reviewed:** 2026-12-11 (v3.17.890)
+**Last reviewed:** 2026-12-15 (v3.17.906)
 **Architecture:** Django 6 + DRF + Gunicorn + MariaDB; AI providers optional
 
 Clientst0r implements defense-in-depth security with multiple layers of protection based on OWASP best practices and Django security guidelines. Where a control is partial or not yet implemented, this document says so; [FEATURES.md](FEATURES.md#security) labels each capability Available / Limited / Planned.
@@ -74,20 +74,21 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 1. [Reporting Security Vulnerabilities](#reporting-security-vulnerabilities)
 2. [Security Features](#security-features)
 3. [Security Review 2026-12](#security-review-2026-12)
-4. [Security Architecture](#security-architecture)
-5. [Known Limitations](#known-limitations)
-6. [Production Security Checklist](#production-security-checklist)
-7. [Environment Configuration](#environment-configuration)
-8. [Tenant Isolation](#tenant-isolation)
-9. [API Security](#api-security)
-10. [AI Endpoint Protection](#ai-endpoint-protection)
-11. [Secrets Management](#secrets-management)
-12. [Security Headers](#security-headers)
-13. [Rate Limiting & Throttling](#rate-limiting--throttling)
-14. [Authentication & Authorization](#authentication--authorization)
-15. [Monitoring & Auditing](#monitoring--auditing)
-16. [Incident Response](#incident-response)
-17. [Phase 2: Advanced Security](#phase-2-advanced-security)
+4. [Security Remediation 2026-12-15](#security-remediation-2026-12-15)
+5. [Security Architecture](#security-architecture)
+6. [Known Limitations](#known-limitations)
+7. [Production Security Checklist](#production-security-checklist)
+8. [Environment Configuration](#environment-configuration)
+9. [Tenant Isolation](#tenant-isolation)
+10. [API Security](#api-security)
+11. [AI Endpoint Protection](#ai-endpoint-protection)
+12. [Secrets Management](#secrets-management)
+13. [Security Headers](#security-headers)
+14. [Rate Limiting & Throttling](#rate-limiting--throttling)
+15. [Authentication & Authorization](#authentication--authorization)
+16. [Monitoring & Auditing](#monitoring--auditing)
+17. [Incident Response](#incident-response)
+18. [Phase 2: Advanced Security](#phase-2-advanced-security)
 
 ---
 
@@ -184,6 +185,54 @@ published.
   placeholder, short or reused secrets.
 - **Data retention.** Customers with finalized billing records cannot be hard-deleted; removing an integration never
   deletes customers or its billing and audit history; audit entries survive deletion of their customer or user.
+
+## Security Remediation 2026-12-15
+
+The 2026-12-15 audit (reviewed commit 21b80614, v3.17.904) is remediated in v3.17.906. Per-item status, the code and
+the test that proves each point are in [docs/vault_security/AUDIT_2026-12-15.md](docs/vault_security/AUDIT_2026-12-15.md)
+(vault) and in the roadmap items 117.4, 117.41, 117.49, 117.74, 117.100–117.102, 151.x and 51.156.
+
+- **Scanner gates.** Every blocking Bandit and Ruff finding is fixed in code, with no new exception-register
+  entries. At the reviewed commit that was 13 findings; later work had raised it to 19 Bandit and 21 Ruff by the
+  time of the fix. Dynamic SQL became ORM expressions or parameterized queries, with identifiers allowlisted and
+  quoted. Inventory fingerprints and match keys moved from SHA-1 to SHA-256, with a resumable, duplicate-safe re-key
+  of stored rows and a rollback until finalised (`docs/threat_intel/INVENTORY_KEYS.md`). Threat intelligence text
+  is stripped of bidirectional controls and invisible characters, and source files hold none.
+- **Customer boundaries.** Technicians whose client scope is narrowed now get the same answer on record pages as on
+  lists. This covers MSP-wide financial and operational reports, PSA change/problem/release lists, canned replies,
+  the service catalog, the new-ticket asset picker, monitoring racks/subnets/ports, time-entry history, onboarding
+  sessions, customer groups and stored files. All 290 record-id URLs without a recognised object check were
+  reviewed; CI now fails on a new one.
+- **Vault.**
+  - **Encryption:** envelope encryption with per-customer keys, AEAD, random nonces and ciphertext bound to
+    customer, record and field. A substitution test proves a ciphertext copied to another customer or record does
+    not decrypt. Older keys are retired only after every value encrypted under them is shown to open with its
+    replacement.
+  - **Access:** single-use step-up confirmations are claimed atomically (concurrency-tested). One policy decides
+    every secret path: web, REST, GraphQL, mobile, extension, TOTP, QR, exports, integrations, jobs and AI.
+  - **Audit and approvals:** the audit row is committed before disclosure. The hash chain detects deletion,
+    modification and reordering, and external checkpoints can be exported. Two-person approval refuses
+    self-approval at the decision layer.
+  - **Hardware keys:** WebAuthn enrolment and step-up are tested with a software authenticator. Physical keys have
+    not been tested.
+  - **Backup and migration:** backups carry an integrity manifest and a changed archive is refused. A restore test
+    proves synthetic legacy, envelope and integration secrets decrypt after a clean restore. Legacy-to-envelope
+    migration is administrator-started, resumable and verified, with finalize and rollback.
+  - **High-security mode (optional):** entries are encrypted in the browser, so the server stores only ciphertext
+    it cannot open. See the limits below.
+- **What the vault does not protect against.** A fully compromised server administrator holds the audit key, so
+  only off-server checkpoints or copies expose a rewritten audit history. High-security entries protect against
+  database and backup theft and routine server access. They do not protect against a compromised server serving
+  modified JavaScript, a compromised browser, or whoever holds the recovery file. Losing the root key and the
+  recovery kit makes standard vault data unrecoverable. Losing a high-security passphrase without opted-in recovery
+  makes that entry unrecoverable. See [docs/vault_security/THREAT_MODEL.md](docs/vault_security/THREAT_MODEL.md)
+  and [docs/vault_security/RECOVERY.md](docs/vault_security/RECOVERY.md).
+- **Not yet verified.**
+  - The full suite on MariaDB: a CI workflow now runs it on every push to main, and its first run is the push of
+    this release.
+  - Physical security keys and a real-browser run of the high-security pages.
+  - A restore test of MySQL/MariaDB dumps.
+  - A Python 3.13 runtime.
 
 ---
 
@@ -1735,7 +1784,7 @@ See separate section below for copy/paste implementation guide.
 
 ---
 
-**Last reviewed:** 2026-12-11 (v3.17.890)
+**Last reviewed:** 2026-12-15 (v3.17.906)
 **Applies to:** the current 3.17.x line
 **Maintainer:** Clientst0r Security Team
 
