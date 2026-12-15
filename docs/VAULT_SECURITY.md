@@ -172,6 +172,11 @@ outdated or never verified.
 Without the key file and without a kit, entries encrypted under the root key cannot be recovered. Entries still in
 legacy format depend only on `APP_MASTER_KEY`, as before.
 
+Test a backup together with the kit before you need it: `python manage.py vault_migrate restore-test --backup FILE
+--kit KIT_FILE` restores the backup into a temporary database with the root key opened from the kit and reads every
+vault value back, without touching the live install. What losing each key means, and the full disaster procedure:
+[vault_security/RECOVERY.md](vault_security/RECOVERY.md).
+
 ## Runbook: key rotation
 
 1. Check the dashboard: the root key is ready and a verified kit covers it; no job is failed.

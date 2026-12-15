@@ -4,7 +4,9 @@ Shows the migration state (counts, write switches, the latest preflight, dry run
 migration, verification and rollback, the migration jobs) and lets an install-wide
 ``vault_security_admin`` with a confirmed identity (step-up) run each step. Steps
 that change how data is stored (switching writes on, starting the migration,
-cancelling, rolling back) also need a typed confirmation. The request never runs
+cancelling, rolling back, finalizing and reversing it) also need a typed
+confirmation. The backup restore test runs from the console only
+(``manage.py vault_migrate restore-test``): it restores a whole database copy. The request never runs
 a migration batch: started jobs are advanced by the scheduler task
 ``vault_rotation_tick``. Counts, record ids and error classes only; no values.
 """
@@ -36,6 +38,8 @@ TYPED_CONFIRMATION = {
     'run': 'MIGRATE',
     'cancel': 'CANCEL',
     'rollback': 'ROLLBACK',
+    'finalize': 'FINALIZE',
+    'unfinalize': 'UNFINALIZE',
 }
 
 
@@ -96,6 +100,12 @@ def _handle_post(request):
         elif action == 'verify':
             run = mt.verify(user=user, request=request)
             (messages.success if run.ok else messages.error)(request, f'Verification #{run.pk}: {run.detail}')
+        elif action == 'finalize':
+            run = mt.finalize(user=user, request=request)
+            messages.success(request, f'Finalized (#{run.pk}): legacy-format values are refused from now on.')
+        elif action == 'unfinalize':
+            run = mt.unfinalize(user=user, request=request)
+            messages.success(request, f'Finalize reversed (#{run.pk}): legacy-format values are read again.')
         elif action in ('rollback', 'rollback_dry_run'):
             run = mt.rollback(user=user, request=request, dry_run=action == 'rollback_dry_run', **_scope(request))
             (messages.success if run.ok else messages.warning)(request, f'Rollback #{run.pk}: {run.detail}')

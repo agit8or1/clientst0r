@@ -43,6 +43,12 @@ class Command(BaseCommand):
             action='store_true',
             help='Force restore without confirmation'
         )
+        parser.add_argument(
+            '--allow-unverified',
+            action='store_true',
+            help='Restore an UNENCRYPTED archive written before integrity manifests existed. '
+                 'Its content cannot be checked for changes.'
+        )
 
     def handle(self, *args, **options):
         backup_file = Path(options['backup_file'])
@@ -68,7 +74,8 @@ class Command(BaseCommand):
                 temp_path = Path(temp_dir)
 
                 # Decrypt if needed
-                if options['decrypt'] or backup_file.suffix == '.enc':
+                encrypted = options['decrypt'] or backup_file.suffix == '.enc'
+                if encrypted:
                     self.stdout.write('Decrypting backup...')
                     decrypted_file = self._decrypt_backup(backup_file, temp_path)
                     backup_file = decrypted_file
@@ -76,6 +83,10 @@ class Command(BaseCommand):
                 # Extract archive
                 self.stdout.write('Extracting backup archive...')
                 extract_dir = self._extract_archive(backup_file, temp_path)
+
+                # Integrity: every file against the authenticated manifest.
+                self._verify_integrity(extract_dir, encrypted=encrypted,
+                                       allow_unverified=options['allow_unverified'])
 
                 # Read metadata
                 metadata = self._read_metadata(extract_dir)
@@ -100,6 +111,25 @@ class Command(BaseCommand):
         except Exception as e:
             self.stdout.write(self.style.ERROR(f'Restore failed: {str(e)}'))
             raise CommandError(f'Restore failed: {str(e)}')
+
+    def _verify_integrity(self, extract_dir, *, encrypted, allow_unverified):
+        """Refuse an archive whose files do not match its manifest (core.backup_integrity)."""
+        from core.backup_integrity import BackupIntegrityError, ManifestMissing, verify
+        try:
+            result = verify(extract_dir)
+        except ManifestMissing:
+            if encrypted:
+                self.stdout.write(self.style.WARNING(
+                    'No integrity manifest (older backup); the encrypted archive itself was authenticated.'))
+                return
+            if not allow_unverified:
+                raise CommandError('This unencrypted archive has no integrity manifest, so changes to it cannot '
+                                   'be detected. Use --allow-unverified only if you trust where it was stored.')
+            self.stdout.write(self.style.WARNING('Restoring an unverified archive (--allow-unverified).'))
+            return
+        except BackupIntegrityError as e:
+            raise CommandError(f'Integrity check failed: {e}. Nothing was restored.')
+        self.stdout.write(f'Integrity verified: {result["files"]} file(s) match the manifest.')
 
     def _decrypt_backup(self, encrypted_file, temp_dir):
         """Decrypt backup file"""

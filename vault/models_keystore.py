@@ -61,6 +61,10 @@ class VaultCryptoState(models.Model):
     envelope_writes = models.BooleanField(default=False)
     field_writes = models.BooleanField(default=False, help_text='Integration and service secrets are written '
                                                                 'with the root-derived key (enc3$, 151.21).')
+    legacy_reads_off = models.BooleanField(
+        default=False, help_text='Finalized (151.18): legacy-format vault entries and enc2$ integration secrets '
+                                 'are refused on read. Reversible from Vault Migration while the kept legacy '
+                                 'copies exist.')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

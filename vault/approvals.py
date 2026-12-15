@@ -322,6 +322,35 @@ def request_policy(req, http_request=None):
     return policy_for(req.password, http_request)
 
 
+def _same_person_email(a, b) -> bool:
+    ea = (getattr(a, 'email', '') or '').strip().lower()
+    eb = (getattr(b, 'email', '') or '').strip().lower()
+    return bool(ea) and ea == eb
+
+
+def approver_refusal(http_request, approver, password, requester_id, policy):
+    """None when ``approver`` may approve (or grant) for ``requester_id`` on
+    ``password``; else (message, status, code). The rules of
+    vault.policy._approver_allowed, plus: an approver whose e-mail address is
+    the requester's is treated as the same person (a second account of the
+    requester). Two-person approval cannot detect a second account with a
+    different address; RECOVERY.md and VAULT_SECURITY.md say so."""
+    from django.contrib.auth import get_user_model
+    from .policy import CODE_SELF_APPROVAL, AccessRequest, _approver_allowed
+    ok, code = _approver_allowed(AccessRequest(user=approver, request=http_request, channel='web', action='approve',
+                                               credential=password, requester_id=requester_id), policy)
+    if not ok:
+        if code == CODE_SELF_APPROVAL:
+            return ('You cannot approve your own reveal request.', 403, 'self_approval_blocked')
+        return ('You cannot approve reveals of this customer\'s credentials.', 403, 'not_allowed')
+    if requester_id is not None and approver.pk != requester_id:
+        requester = get_user_model().objects.filter(pk=requester_id).only('email').first()
+        if requester is not None and _same_person_email(approver, requester):
+            return ('This account has the requester\'s e-mail address; a different person must approve.', 403,
+                    'self_approval_blocked')
+    return None
+
+
 def decide_request(http_request, req, *, approve, notes='', minutes=None, now=None):
     """Record one approver's decision on a pending request.
 
@@ -336,6 +365,13 @@ def decide_request(http_request, req, *, approve, notes='', minutes=None, now=No
     if req.organization_id != req.password.organization_id:
         raise ApprovalError('The entry moved to another customer after this request; ask again.', 409)
     self_approval = approver.pk == req.requester_id
+    # Defence in depth (audit 2026-12-15 §6): the approver rules of
+    # vault.policy (approve permission at the entry's customer, or client-org
+    # admin there; no self-approval outside the single-administrator
+    # fallback) are enforced here as well, so no caller can skip them.
+    refusal = approver_refusal(http_request, approver, req.password, req.requester_id, policy)
+    if refusal:
+        raise ApprovalError(*refusal)
     if self_approval:
         delay = policy.self_approval_delay_seconds
         if not (policy.single_admin_fallback and approve and delay is not None):
@@ -496,6 +532,9 @@ def create_grant(http_request, password, grantee, *, hours, channels, reason, ti
         raise ApprovalError(problem)
     if grantee.pk == actor.pk:
         raise ApprovalError('You cannot grant access to yourself.', 403, 'self_approval_blocked')
+    refusal = approver_refusal(http_request, actor, password, grantee.pk, None)
+    if refusal:
+        raise ApprovalError(*refusal)
     if not grantee.is_active or not user_has_org_perm(grantee, password.organization_id, 'vault_view_password'):
         raise ApprovalError('That user cannot reveal credentials of this customer; a grant does not add that.')
     channels = [c for c in channels if c in GRANT_CHANNELS]

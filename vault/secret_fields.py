@@ -123,6 +123,24 @@ def seal_current(plaintext: str, aad: str) -> str:
     return seal(plaintext, aad)
 
 
+_V3_COLUMN_AADS = None
+
+
+def _legacy_field_read_refused(aad) -> bool:
+    """151.18 finalize: enc2$ reads are refused in every column that takes enc3$
+    (the vault license key column keeps its enc2$ layer and is never refused)."""
+    global _V3_COLUMN_AADS
+    from . import secret_fields_v3 as v3
+    if _V3_COLUMN_AADS is None:
+        # Model columns only: values sealed outside a column (a pending TOTP
+        # secret in the session) keep enc2$ and are never refused.
+        _V3_COLUMN_AADS = frozenset(f.aad for _m, f in v3.iter_fields())
+    if str(aad or '').split('#', 1)[0] not in _V3_COLUMN_AADS:
+        return False
+    from .crypto.keys import legacy_reads_refused
+    return legacy_reads_refused()
+
+
 def unseal(value: str, aad: str) -> str:
     """Decrypt an envelope. ``enc3$`` opens with the root key it names (no
     fallback); ``enc2$`` tries the current key, then APP_MASTER_KEY_PREVIOUS."""
@@ -135,6 +153,9 @@ def unseal(value: str, aad: str) -> str:
         return v3.unseal(value, aad)
     if not is_sealed_v2(value):
         raise SecretFieldError('Value is not an encrypted envelope')
+    if _legacy_field_read_refused(aad):
+        raise SecretFieldError('Refused: enc2$ values in this column are switched off (the vault migration '
+                               'was finalized)')
     try:
         blob = base64.b64decode(value[len(ENVELOPE_PREFIX):], validate=True)
     except (binascii.Error, ValueError) as e:

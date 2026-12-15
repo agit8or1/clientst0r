@@ -13,6 +13,11 @@ Clientst0r makes three kinds of backup:
 
 Only the off-host backup survives losing the host. Set it up on every production install.
 
+`manage.py backup` archives carry an integrity manifest (SHA-256 of every file, authenticated with a key derived
+from APP_MASTER_KEY); `manage.py restore` refuses an archive that was changed. To check that a backup and your vault
+keys really restore, use `manage.py vault_migrate restore-test` (see
+[vault_security/RECOVERY.md](vault_security/RECOVERY.md)).
+
 <!-- guide-figure: guide-offhost-backups -->
 ![Off-host Backups with numbered callouts on the status, Back up now, the encryption key, the destination and the schedule](images/guides/guide-offhost-backups.png "Administration → Maintenance → Off-host Backups.")
 
