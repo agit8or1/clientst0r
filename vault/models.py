@@ -1259,7 +1259,7 @@ from .models_classification import VaultClassificationPolicy  # noqa: E402,F401
 # Approval decisions, access grants and checkouts (roadmap 151.12).
 from .models_approvals import VaultAccessGrant, VaultApprovalDecision, VaultCheckout  # noqa: E402,F401
 # Key rotation and re-encryption jobs (roadmap 151.10).
-from .models_rotation import VaultKeyRotationJob, VaultLegacyCiphertext  # noqa: E402,F401
+from .models_rotation import VaultKeyRotationJob, VaultLegacyCiphertext, VaultMigrationRun  # noqa: E402,F401
 # Suspicious access detection rules, settings and known devices (roadmap 151.13).
 from .models_detection import VaultDetectionRule, VaultDetectionSettings, VaultKnownDevice  # noqa: E402,F401
 # Emergency lockdown recovery code and rotation workflow (roadmap 151.14).

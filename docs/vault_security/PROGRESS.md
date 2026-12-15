@@ -30,7 +30,7 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
 | 11 | AI and integration security | WP-16 built (dev/v-wp16), partial | WP-16 | G-15/G-21/G-25/S-05 oracles closed by 51.145; WP-16 adds the run-time boundary (`vault/ai_boundary.py`); integration credential least privilege with WP-05c |
 | 12 | Vault Security dashboard | planned | WP-14 | |
 | 13 | Security setup wizard | planned | WP-17 | |
-| 14 | Backup, recovery and migration | planned | WP-18 (+ WP-04, WP-05b) | WP-05b job engine incl. `legacy_to_v3` (dry run, originals kept in `VaultLegacyCiphertext`) built; preflight/backup verification/finalize/rollback are WP-18 |
+| 14 | Backup, recovery and migration | WP-18 built (dev/c2-vault-migration), partial | WP-18 (+ WP-04, WP-05b) | preflight, mandatory dry run, write switches, migration jobs, verify, rollback (151.18); WP-05c integration secrets on the root-derived key (151.21); backup restore test and finalize pending |
 | 15 | Automated security testing | planned | every package + WP-19 | runs alongside every phase |
 | 16 | Documentation and release | planned | WP-20 | capability comparison stays in docs/vault_security/ |
 
@@ -108,6 +108,18 @@ Roadmap: [Phase 151](../ROADMAP.md#phase-151). Work packages: [WORKPACKAGES.md](
   grants are standing pre-approvals and never add reach; approvals for the API/mobile/extension must be requested for
   that channel (or `any`) — the request form offers it; existing test fixtures that create approvals directly now
   name their binding. Pending: MySQL row locking on two-person decisions (`UPDATE` first, designed for it, not run).
+- 2026-12-15: WP-18 (151.18) and WP-05c (151.21) on dev/c2-vault-migration (resumed after a crashed session that
+  had started `vault/secret_fields_v3.py`): `vault/migration_tools.py` (preflight with backup reference, readability
+  scan, mandatory dry run through dry-run jobs, `enable_writes`, `start_migration`, pause/resume/cancel, `verify`,
+  `rollback`; status functions `status()`, `counts()`, `next_step()`, `latest_run()`, `precondition_problems()` for
+  the dashboard and wizard packages), `manage.py vault_migrate`, Vault -> Vault Migration (`vault/views_migration.py`,
+  folded under the Vault Key Rotation tab), `VaultMigrationRun` + `VaultCryptoState.field_writes` + job `target` /
+  `cursor_key` + kinds `fields_to_v3` and status `cancelled` (vault 0032). `enc3$` format for every `secret_fields`
+  column (HKDF of the root key, AAD = `cs0r-enc3|<kid>|` + column AAD), written only while `field_writes` is on;
+  `check_secrets_storage` / `rotate_encryption_key` updated. Deviations: the backup is referenced (file metadata and
+  SHA-256, or the last successful off-host backup) rather than restored into a temporary database; `finalize` (turn off
+  legacy reads) not built; the vault license key column stays on `enc2$` (its envelope-v3 layer is inside). Tests:
+  `vault/tests_migration_tools.py`.
 - 2026-12-14: WP-16 (151.15) on dev/v-wp16: `vault/ai_boundary.py` — `no_vault_decrypt`/`vault_free` scope (vault record decrypts raise inside it: `open_field`, `decrypt_v2` password/TOTP/personal contexts, vault `enc2$` columns on load; integration credentials unaffected) around the ticket context builder, Analyze evidence, Troubleshoot observations, customer intelligence facts, the AI scrub, `gateway.call_provider`, the documentation AI guard and the floor plan call; `check_outbound` refuses vault objects, storage keys and vault ciphertext in prompts, evidence, observations, queued AnalysisJob evidence (re-checked at execution) and bug-report payloads (which are also pattern-scrubbed). The G-15 oracle and the decrypt-to-scrub path were already withdrawn by 51.145 (v3.17.896); prompt builders were already allowlist-based, so what the AI receives is unchanged. Tests: `psa_ai/tests_vault_exclusion.py` (13 classes, every AI entry point with standard + protected + personal synthetic entries). Deviation: no separate "allowlisted serializer" for vault entries was added because no AI builder references vault entries at all (an unused serializer would be dead code); legacy v2 password ciphertext has no marker and is caught by field name / object type only.
 - 2026-12-14: WP-16 (151.15) finished after the crashed session: verified against the WP-16 spec (every acceptance case covered; no code changes needed); `psa_ai.tests_vault_exclusion` 28 tests pass; regression `psa_ai`, `vault`, `customer360`, `locations.tests_floor_plan_generate` 1577 tests pass; `core.tests.test_dev_status` + `test_roadmap_dashboard` pass after commit. Also corrects 151.2's implementation evidence to `accounts/migrations/0082_vault_security_permissions.py` (the file was renumbered; the stale 0081 path failed the generator). Pending: 151.21 integration/service credential least privilege; MySQL not exercised; `api_access` diagnostics and `version_diagnostic` were reviewed (no vault data) but not wrapped.
 - 2026-12-14: WP-05b (151.10) on dev/v-wp05b (resumed after the first session crashed before committing; its work

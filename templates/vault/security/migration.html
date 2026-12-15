@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Migration - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-right-left"></i> Vault migration</h1>
+        <p class="ui-page-sub text-muted mb-0">Move existing vault entries and integration secrets from the application master key to the vault root key, one checked step at a time. Counts, record ids and error types only; no secret is shown.</p>
+    </div>
+    <div class="ui-actions">
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:key_rotation' %}"><i class="fas fa-rotate"></i> Key rotation</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:migration' %}"><i class="fas fa-arrows-rotate"></i> Refresh</a>
+    </div>
+</div>
+
+{% if st.key_store.mode == 'legacy' %}
+<div class="alert alert-info" role="status">No vault root key file is set up on this server. Everything keeps using the application master key; there is nothing to migrate to yet. Set up the root key and its recovery kit from the server console (<code>manage.py vault_keys init</code>, <code>export-recovery-kit</code>, <code>verify-recovery-kit</code>).</div>
+{% elif st.key_store.problems %}
+<div class="alert alert-warning" role="alert"><strong>The migration cannot run right now.</strong>
+    <ul class="mb-0">{% for p in st.key_store.problems %}<li>{{ p }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if scheduler_state == 'disabled' or scheduler_state == 'missing' %}
+<div class="alert alert-warning" role="alert">The scheduler task <strong>Vault Key Rotation Jobs</strong> is {{ scheduler_state }}, so started dry runs and migrations do not advance on their own. Enable it, or run them from the console with <code>manage.py vault_migrate run-jobs</code>.</div>
+{% endif %}
+
+<div class="alert alert-secondary small" role="status"><strong>Next step:</strong> {{ st.next_step_detail }}.</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header py-2"><span class="ui-section-title mb-0">Vault entries</span></div>
+            <div class="card-body small">
+                <p class="mb-1">Legacy format: <strong>{{ records.legacy }}</strong> &middot; on the root key: <strong>{{ records.v3 }}</strong></p>
+                <p class="mb-1">Host-proof entries (never migrated on the server): {{ records.host_proof_skipped }}</p>
+                <p class="mb-0">New entries use the root key: {% if st.envelope_writes %}<span class="ui-badge ui-badge--done">yes</span>{% else %}<span class="ui-badge ui-badge--neutral">no</span>{% endif %}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header py-2"><span class="ui-section-title mb-0">Integration and service secrets</span></div>
+            <div class="card-body small">
+                <p class="mb-1">Application master key: <strong>{{ fields.enc2 }}</strong> &middot; active root key: <strong>{{ fields.enc3 }}</strong> &middot; older root key: {{ fields.enc3_old_kid }}{% if fields.other %} &middot; <span class="ui-badge ui-badge--warn">{{ fields.other }} not encrypted</span>{% endif %}</p>
+                <p class="mb-0">New secrets use the root key: {% if st.field_writes %}<span class="ui-badge ui-badge--done">yes</span>{% else %}<span class="ui-badge ui-badge--neutral">no</span>{% endif %}</p>
+                {% if columns %}
+                <details class="mt-2"><summary>Per column</summary>
+                    <div class="ui-table-wrap"><table class="table table-sm mb-0">
+                        <thead><tr><th scope="col">Column</th><th scope="col">Master key</th><th scope="col">Root key</th><th scope="col">Older root key</th></tr></thead>
+                        <tbody>{% for label, c in columns %}<tr><td><code>{{ label }}</code></td><td>{{ c.enc2 }}</td><td>{{ c.enc3 }}</td><td>{{ c.enc3_old_kid }}</td></tr>{% endfor %}</tbody>
+                    </table></div>
+                </details>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Steps</span></div>
+    <div class="ui-table-wrap">
+    <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th scope="col">Step</th><th scope="col">Latest</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+        {% for stage, run in runs.items %}
+            <tr>
+                <td>{% if stage == 'preflight' %}1. Preflight{% elif stage == 'dry_run' %}2. Dry run{% elif stage == 'run' %}3. Migration{% elif stage == 'verify' %}4. Verification{% elif stage == 'rollback' %}Rollback{% else %}Write switch{% endif %}</td>
+                <td>{% if run %}#{{ run.pk }} {{ run.at|date:"Y-m-d H:i" }}{% if run.by_label %} by {{ run.by_label }}{% endif %}{% else %}<span class="text-muted">never</span>{% endif %}</td>
+                <td class="small">{% if run %}{% if run.ok is None %}<span class="ui-badge ui-badge--info">running</span>{% elif run.ok %}<span class="ui-badge ui-badge--done">passed</span>{% else %}<span class="ui-badge ui-badge--danger">failed</span>{% endif %} {{ run.detail }}
+                    {% if run.report.problems %}<ul class="mb-0">{% for p in run.report.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+                    {% if run.report.unreadable.records or run.report.unreadable.fields %}<details><summary>Values that do not decrypt today</summary><ul class="mb-0">{% for e in run.report.unreadable.records %}<li><code>{{ e.ref }}</code> {{ e.error }}</li>{% endfor %}{% for e in run.report.unreadable.fields %}<li><code>{{ e.ref }}</code> {{ e.error }}</li>{% endfor %}</ul></details>{% endif %}
+                    {% if run.report.records_kept %}<details><summary>Entries that stay on the root key</summary><ul class="mb-0">{% for e in run.report.records_kept %}<li><code>{{ e.ref }}</code> {{ e.reason }}</li>{% endfor %}</ul></details>{% endif %}
+                    {% if run.report.failures %}<details><summary>Failed reads</summary><ul class="mb-0">{% for e in run.report.failures %}<li><code>{{ e.ref }}</code> {{ e.error }}</li>{% endfor %}</ul></details>{% endif %}
+                {% endif %}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+{% if rows %}
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Unfinished jobs</span></div>
+    <div class="ui-table-wrap">
+    <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th scope="col">Job</th><th scope="col">Scope</th><th scope="col">Status</th><th scope="col">Progress</th></tr></thead>
+        <tbody>
+        {% for row in rows %}{% with job=row.job %}
+            <tr>
+                <td>#{{ job.pk }} {{ job.get_kind_display }}{% if job.dry_run %} <span class="ui-badge ui-badge--neutral">dry run</span>{% endif %}</td>
+                <td>{{ job.scope_label }}</td>
+                <td>{{ job.get_status_display }}{% if job.detail %}<small class="text-muted d-block">{{ job.detail }}</small>{% endif %}</td>
+                <td style="min-width: 9rem;"><div class="progress" role="progressbar" aria-label="Job {{ job.pk }} progress" aria-valuenow="{{ row.progress.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ row.progress.percent }}%"></div></div>
+                    <small class="text-muted">{{ job.processed }} / {{ job.total }}{% if job.failed_count %} &middot; <span class="text-danger">{{ job.failed_count }} failed</span>{% endif %}</small></td>
+            </tr>
+        {% endwith %}{% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endif %}
+
+{% if can_admin %}
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Run a step</span></div>
+    <form method="post" class="card-body">
+        {% csrf_token %}
+        <fieldset class="mb-2">
+            <legend class="form-label small mb-1">Step</legend>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-pre" value="preflight" {% if st.next_step == 'preflight' %}checked{% endif %}><label class="form-check-label" for="mig-pre">Preflight: root key, recovery kit, a backup from the last 24 hours, and every value decrypts today</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-dry" value="dry_run" {% if st.next_step == 'dry_run' %}checked{% endif %}><label class="form-check-label" for="mig-dry">Dry run: the full migration logic in memory, nothing written</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-run" value="run" {% if st.next_step == 'run' %}checked{% endif %}><label class="form-check-label" for="mig-run">Start the migration (switches new writes to the root key first; type MIGRATE)</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-on" value="writes_on"><label class="form-check-label" for="mig-on">Only switch new writes to the root key (type ENABLE)</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-pause" value="pause" {% if st.next_step == 'running' %}checked{% endif %}><label class="form-check-label" for="mig-pause">Pause the running jobs</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-resume" value="resume"><label class="form-check-label" for="mig-resume">Resume paused jobs (or retry failed items)</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-cancel" value="cancel"><label class="form-check-label" for="mig-cancel">Cancel unfinished jobs (converted items stay converted; type CANCEL)</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-verify" value="verify" {% if st.next_step == 'verify' %}checked{% endif %}><label class="form-check-label" for="mig-verify">Verify: read every converted value back</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-rbd" value="rollback_dry_run"><label class="form-check-label" for="mig-rbd">Rollback report: what a rollback would restore, nothing changed</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="action" id="mig-rb" value="rollback"><label class="form-check-label" for="mig-rb">Roll back to the master key where nothing changed since (type ROLLBACK)</label></div>
+        </fieldset>
+        <div class="row g-2">
+            <div class="col-sm-6">
+                <label class="form-label small mb-1" for="mig-scope">Applies to</label>
+                <select class="form-select form-select-sm" id="mig-scope" name="scope">
+                    <option value="all">Vault entries and integration secrets</option>
+                    <option value="records">Vault entries only</option>
+                    <option value="fields">Integration and service secrets only</option>
+                </select>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label small mb-1" for="mig-word">Confirmation word (for the steps that ask for one)</label>
+                <input type="text" class="form-control form-control-sm" id="mig-word" name="confirm_word" autocomplete="off" spellcheck="false">
+            </div>
+        </div>
+        {% include "vault/classification/_confirm.html" with prefix="mig-" %}
+        <p class="small text-muted mt-2 mb-0">Nothing is migrated until you start it. Every converted value is decrypted and compared before it is committed; the original of each vault entry is kept so a rollback never loses data. The migration needs the root key file on this server: keep its recovery kit safe.</p>
+        <div class="ui-actions mt-3"><button type="submit" class="btn btn-primary btn-sm">Run step</button></div>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

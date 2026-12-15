@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.7%** | 1089 complete, 26 substantial, 12 partial, 1 early, 49 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.3%** | 1122 of 1177 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **94.9%** | 1090 complete, 27 substantial, 12 partial, 1 early, 47 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.5%** | 1124 of 1177 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **77.6%** | 913 of 1177 features implemented, tested and without a known gap |
 
 1177 current features counted; 147 future and 3 withdrawn features are excluded (1327 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 99.9% | 100.0% | 87.5% |
-| Security | 380 | 84.7% | 87.1% | 63.4% |
+| Security | 380 | 85.1% | 87.6% | 63.4% |
 | Integrations | 118 | 79.0% | 82.2% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 103 | 98.5% | 98.1% | 76.7% |
@@ -334,7 +334,7 @@ unchanged. Click a feature for its details.
 | 81 | [API access control and network restrictions](#phase-81) | — | 🟡 Partial | — | 81.4 per-key concurrency limits |
 | 117 | [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 51, 53 | 117.1 explicit grants |
 | 118 | [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 116, 117 | 118.2 data model, permissions and switches; 118.3 scoring engine |
-| 151 | [Vault security hardening and host-proof encryption](#phase-151) | P0 | 🔵 In progress | 111, 117 | 151.16 host-proof vault core; 151.18 migration tooling; 151.23 MySQL, hardware-key and browser tests |
+| 151 | [Vault security hardening and host-proof encryption](#phase-151) | P0 | 🔵 In progress | 111, 117 | 151.16 host-proof vault core; 151.18 backup restore test and finalize; 151.23 MySQL, hardware-key and browser tests |
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 
 <details markdown="1">
@@ -4700,9 +4700,9 @@ specification, the architecture review and the requirement checklist:
 <a id="phase-151"></a>
 
 ## Phase 151 — Vault security hardening and host-proof encryption **(XL · P0 · security)** [in progress]
-<!-- phase: ws=F area=security deps="111, 117" next="151.16 host-proof vault core; 151.18 migration tooling; 151.23 MySQL, hardware-key and browser tests" -->
+<!-- phase: ws=F area=security deps="111, 117" next="151.16 host-proof vault core; 151.18 backup restore test and finalize; 151.23 MySQL, hardware-key and browser tests" -->
 **Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 111, 117  
-**Next:** 151.16 host-proof vault core; 151.18 migration tooling; 151.23 MySQL, hardware-key and browser tests
+**Next:** 151.16 host-proof vault core; 151.18 backup restore test and finalize; 151.23 MySQL, hardware-key and browser tests
 
 
 <details markdown="1">
@@ -4738,10 +4738,10 @@ modified browser code or a compromised browser; this is documented, not hidden.
 - **151.15 AI and integration boundary** *(partial — OPTIONAL AI, v3.17.902: `vault/ai_boundary.py` enforces the allowlisted prompt builders at run time: prompt builders (ticket context, Analyze-ticket evidence, AI Troubleshoot observations, customer intelligence facts), the AI text scrub and every provider call (`gateway.call_provider`, documentation AI guard, floor plan) run with vault record decryption refused (password, secure notes, license key, TOTP seed, personal entries; integration credentials unaffected), and every outgoing prompt, evidence document, queued job payload (checked again when the worker runs it) and bug-report payload is refused when it carries a vault object, a vault storage field or vault ciphertext; the check never reads stored values, so it is no oracle. Free-text pattern redaction stays as the secondary net (no vault matching since 51.145). Gated by `psa_ai_enabled` as before. Separate least-privilege handling of integration and service credentials arrives with 151.21)* — allowlisted serializers for every AI entry point, no decryption of vault entries to scrub prompts, no answers that reveal whether text matches a stored secret, separate handling of integration credentials.
 - **151.16 Host-proof vault core** *(planned)* — browser-side keys protected by a separate vault passphrase (Argon2id), credentials encrypted in the browser with locally hosted, pinned and checksummed libraries under a strict content security policy; the server stores only ciphertext and wrapped keys.
 - **151.17 Sensitive metadata encryption and safe search** *(planned)* — password notes encrypted by default, configurable protection for usernames and connection details with exact-match blind indexes, legacy plaintext TOTP migration, and a report of remaining unencrypted fields without values.
-- **151.18 Migration tooling** *(planned)* — preflight, backup restore test, dry run, resumable idempotent batches, record count verification, finalize only after verification, rollback.
+- **151.18 Migration tooling** *(partial — shipped v3.17.NEXT: `vault/migration_tools.py`, `manage.py vault_migrate` and Vault → Vault Migration (install-wide `vault_security_admin`, identity confirmation, typed confirmation for the steps that change storage, audited): preflight (root key file ready and recorded, verified recovery kit covering the current keys, a backup file or successful off-host backup from the last 24 hours referenced by name/size/time/SHA-256, format counts, every value that does not decrypt today listed by record id and error class), a mandatory dry run through the job engine that writes nothing, then the switch that turns on root-key writes for new entries and integration secrets (refused before a passing preflight and dry run) and administrator-started `legacy_to_v3` / `fields_to_v3` jobs with batches, read-back verification per record, pause/resume/cancel and conflict retry; verification of every converted value; rollback that restores the kept legacy copy of every entry not changed since and lists the rest (they stay readable on v3), and re-seals integration secrets to the master key. Nothing migrates on upgrade or on its own (`VaultMigrationRun`, vault 0032). Remaining: restoring the backup into a temporary database to test it, and the finalize step that turns off legacy reads)* — preflight, backup restore test, dry run, resumable idempotent batches, record count verification, finalize only after verification, rollback.
 - **151.19 Host-proof sharing, rotation and recovery** *(planned)* — sharing by wrapping keys to verified recipient public keys with fingerprint pins and key-change warnings, removal with key rotation, personal recovery kits and optional organisational M-of-N recovery that each user opts into.
 - **151.20 Vault Security dashboard** *(planned)* — Security → Vault Security: a 0–100 vault security score (higher is better) with an explanation for every deduction, unknown metrics shown as unknown, encryption and host-proof coverage, password health, incidents, lockdowns, approvals, key rotation, recovery verification and audit integrity, with filters and drill-down.
-- **151.21 Integration credentials on root-derived keys** *(planned)* — optional move of the existing encrypted settings and integration credentials from the application master key to keys derived from the root key file, with the same migration discipline.
+- **151.21 Integration credentials on root-derived keys** *(shipped v3.17.NEXT — `vault/secret_fields_v3.py`: every `secret_fields` column (RMM/PSA credential blobs, SMTP/LDAP/OIDC, webhook and Connect secrets) reads a second format `enc3$<root kid>$…` (AES-256-GCM under HKDF-SHA256 of the root key, AAD binding the column and, for row-bound columns, the row), written only while `VaultCryptoState.field_writes` is on (off by default; switched on by the 151.18 tooling after its preflight and dry run, off again only by its rollback); a missing root key fails closed (the value stays sealed, never re-sealed or blanked); existing values move only through `fields_to_v3` jobs started by an administrator (UUID-keyed tables included), which also re-seal values after a root key rotation; `check_secrets_storage` accepts `enc3$` only under a root key the key file holds and reports format counts; `rotate_encryption_key` never rewrites `enc3$` values. The vault license key column keeps its own format)* — optional move of the existing encrypted settings and integration credentials from the application master key to keys derived from the root key file, with the same migration discipline.
 - **151.22 Security setup wizard** *(planned)* — the 13 guided steps with Standard, Enhanced, Maximum Security and custom profiles, compatibility warnings and a recorded recovery verification before any setting that could cause permanent loss.
 - **151.23 Integration, concurrency, multi-worker and browser tests** *(planned)* — the full regression list from the specification on the real framework and database engine, including concurrent approvals and lockdown, multiple workers, and an automated browser run of the host-proof flows; physical keys remain a manual check.
 - **151.24 Documentation and release** *(planned)* — architecture, key lifecycle, host-proof, hardware keys, classifications, monitoring, lockdown, recovery, migration, limitations and test results, plus README, SECURITY, API and extension documentation.
