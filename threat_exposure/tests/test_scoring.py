@@ -699,7 +699,7 @@ class ModelCompareTests(unittest.TestCase):
         new = compute(new_inputs, new_model, explain=False)
         c = compare(old, new)
         self.assertTrue(c.methodology_changed)
-        self.assertEqual(c.old_model_version, 'tea-2026.1')
+        self.assertEqual(c.old_model_version, DEFAULT_MODEL.version)
         self.assertEqual(c.new_model_version, 'tea-2027.1')
         self.assertEqual(c.methodology.delta + c.posture.delta, c.total.delta)
         self.assertEqual(c.methodology.direction, C.DIRECTION_DETERIORATION)  # higher floor = more residual

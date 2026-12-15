@@ -79,7 +79,7 @@ EXPLOITATION = ('unknown', 'none', 'poc', 'active', 'widespread')
 ADVISORY_FIELDS = ('key', 'title', 'description', 'vendor', 'product', 'affected_versions', 'fixed_version',
                    'severity', 'exploited', 'published_on', 'patch_available_on', 'references', 'remediation',
                    'revision', 'status', 'cve_ids', 'cvss_score', 'cvss_version', 'cvss_vector', 'published_at',
-                   'modified_at', 'raw_ref', 'aliases', 'signals')
+                   'modified_at', 'raw_ref', 'aliases', 'signals', 'mitigations')
 MAX_ERRORS = 50
 
 # Sent after each committed batch: sender=the IntelSource, threat_ids=frozenset of materially changed threats.
@@ -236,6 +236,12 @@ def _affected(payload):
             'configurations': [_text(v, 300) for v in (a.get('configurations') or ())[:50] if str(v or '').strip()],
             'platform': _text(a.get('platform'), 120),
         })
+        # 119.9: applicable security updates (KB / vendor ids); only present when the source gives them, so the
+        # canonical form (and the content hash) of records without them is unchanged.
+        ups = [_text(v, 80) for v in (a.get('security_updates') or payload.get('security_updates') or ())[:50]
+               if str(v or '').strip()]
+        if ups:
+            out[-1]['security_updates'] = ups
     return out
 
 
@@ -333,6 +339,8 @@ def normalize(record):
         'raw_ref': raw_ref,
         'aliases': aliases,
         'signals': signals,
+        # 119.9: the vendor's recommended mitigations (text list; not material: context, never a remediation).
+        'mitigations': [_text(m, 1000) for m in (p.get('mitigations') or ())[:20] if str(m or '').strip()],
     }
     material = revisions.material_state(values, affected, signals)
     ids = [i for i in [sid] + aliases if i]
@@ -347,8 +355,15 @@ def _affected_rows(advisory_id, affected):
     return [AdvisoryAffected(advisory_id=advisory_id, vendor_text=a['vendor'], product_text=a['product'],
                              cpe=a['cpe'], purl=a['purl'], version_ranges=a['version_ranges'],
                              fixed_versions=a['fixed_versions'], affected_components=a['components'],
-                             configuration_prerequisites=a['configurations'], platform=a['platform'])
+                             configuration_prerequisites=a['configurations'], platform=a['platform'],
+                             security_updates=a.get('security_updates', []),
+                             match_key=_affected_match_key(a['vendor'], a['product']))
             for a in affected]
+
+
+def _affected_match_key(vendor, product):
+    from .affected import match_key
+    return match_key(vendor, product)
 
 
 def _process_batch(source, recs, now, fetch_run, result):

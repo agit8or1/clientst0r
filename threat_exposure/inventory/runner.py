@@ -114,6 +114,13 @@ def run(write=print, *, full=False, org_ids=None, now=None, **_options):
     from ..catalog import resolver
     from ..models import AdapterRun, InventoryObservation
     now = now or timezone.now()
+    # 119.3: hardware models of the equipment catalog are catalog products before the writers resolve names.
+    from ..catalog.hardware import sync_equipment_models
+    try:
+        hw = sync_equipment_models(now=now)
+    except Exception:  # noqa: BLE001 - the inventory still refreshes with the catalog as it is
+        log.exception('equipment model sync failed')
+        hw = {}
     idx = resolver.get_index()
     ctx = _context(now, idx)
     own = ownership.sync(now)
@@ -157,6 +164,12 @@ def run(write=print, *, full=False, org_ids=None, now=None, **_options):
             continue
         res = run_org(org, changed, ctx, runs=runs, stamps=org_stamps)
         totals['customers'] += 1
+        # 119.12: changed observations (software installed / removed, firmware, updates, a source synchronized
+        # or disconnected) queue the customer's reassessment.
+        if any(res.get(k, {}).get(f, 0) for k in changed for f in ('created', 'superseded', 'retired')) \
+                or res['conflicts'].get('opened') or res['conflicts'].get('closed'):
+            from .. import ti_reassess
+            ti_reassess.request_customer(org, 'technology inventory changed', now=now)
         for key in changed:
             r = res.get(key, {})
             for f in ('created', 'superseded', 'retired', 'held', 'unmatched'):
@@ -168,7 +181,9 @@ def run(write=print, *, full=False, org_ids=None, now=None, **_options):
            f'disconnected sources, {totals["unmatched"]} sent to the catalog review queue, {totals["conflicts"]} '
            f'version conflict(s), {totals["errors"]} writer error(s); ownership reviews open {own["open"]} '
            f'(opened {own["opened"]}, closed {own["closed"]}).'
-           + (f' Switched off: {", ".join(sorted(off))}.' if off else ''))
+           + (f' Switched off: {", ".join(sorted(off))}.' if off else '')
+           + (f' Equipment catalog: {hw.get("created", 0)} hardware model(s) added to the technology catalog.'
+              if hw.get('created') else ''))
     write(msg)
     return msg
 

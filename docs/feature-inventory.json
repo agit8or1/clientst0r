@@ -25012,7 +25012,7 @@
    "title": "Architecture review, requirement checklist, provider and source matrices"
   },
   "119.2": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/models/feeds.py",
     "threat_exposure/models/intel.py",
@@ -25039,13 +25039,16 @@
     "threat_exposure/management/commands/threat_intel_correlate.py",
     "threat_exposure/feeds/base.py",
     "threat_exposure/forms.py",
-    "templates/threat_exposure/settings.html"
+    "templates/threat_exposure/settings.html",
+    "threat_exposure/migrations/0017_ti_engine.py",
+    "threat_exposure/models/recalc.py",
+    "threat_exposure/ti_reassess.py"
    ],
-   "implementation_note": "partial — schema, permissions, switches, task registration and settings group shipped: every Phase 119 shared model with constraints and indexes, the 118.25 Advisory / AdvisoryMatch extended (matches keyed by threat, data migration keeps every row), EvidenceFields shared by Observation and InventoryObservation, 8 permissions with role defaults, 13 switches off by default under threat_intel_enabled, 9 scheduled tasks seeded disabled and idle with the reason, feed fetcher interface. The tables carry no behaviour beyond constraints until their owning ids ship; the navigation section skeleton and guide moved to 119.13.",
+   "implementation_note": "complete — schema, permissions, switches, task registration and settings group shipped v3.17.898; v3.17.NEXT: ti_correlate / ti_reconcile runners (119.10 / 119.12), the ImpactReassessment queue table (0017), the correlation button only queues. The navigation section and guide are tracked by 119.13.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Navigation section and guide not yet added (119.13); task runners registered by the owning ids; not verified by hand in a browser.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Navigation section and guide tracked by 119.13; not verified by hand in a browser.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_foundation.py::SwitchTests",
@@ -25055,13 +25058,14 @@
     "threat_exposure/tests/test_ti_foundation.py::MatchKeyTests",
     "threat_exposure/tests/test_ti_foundation.py::InventoryAndIsolationTests",
     "threat_exposure/tests/test_ti_foundation.py::SchedulerTests",
-    "threat_exposure/tests/test_ti_foundation.py::AdvisoryMatchMigrationTests"
+    "threat_exposure/tests/test_ti_foundation.py::AdvisoryMatchMigrationTests",
+    "threat_exposure/tests/test_ti_engine.py::ReassessTests"
    ],
    "testing": "automated",
    "title": "Shared data model, permissions, switches, scheduled tasks and settings"
   },
   "119.3": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/catalog/versions.py",
     "threat_exposure/catalog/normalize.py",
@@ -25078,13 +25082,16 @@
     "threat_exposure/migrations/0013_catalog_seed.py",
     "templates/threat_exposure/catalog/list.html",
     "templates/threat_exposure/catalog/product_detail.html",
-    "templates/threat_exposure/catalog/review.html"
+    "templates/threat_exposure/catalog/review.html",
+    "threat_exposure/catalog/hardware.py",
+    "threat_exposure/inventory/runner.py",
+    "threat_exposure/ti_impact.py"
    ],
-   "implementation_note": "partial — version comparator (generic, dotted, semver, PEP 440, rpm, Debian, Windows build, FortiOS / Cisco IOS / Junos / PAN-OS) with range expressions, backport fixed-build lists and unknown for unreadable input; resolver from reported strings to catalog products (identifiers, aliases, names; editions, versions, confidence; fuzzy suggestion only; batched with one catalog read); review queue with map / ignore; audited admin pages; lifecycle and supersedence; curated seed. Not yet called by inventory (119.5) or correlation (119.10); hardware models not seeded; component and configuration-prerequisite evaluation belongs to 119.10.",
+   "implementation_note": "complete — comparator, ranges, normalization, resolver, families, editions, lifecycle, supersedence, catalog pages and review queue (v3.17.898); v3.17.NEXT: equipment models mirrored into hardware products with aliases and end-of-life dates (catalog/hardware.py, run by ti_inventory); the inventory writers and the 119.10 correlator resolve through it; components and configuration prerequisites evaluated by 119.10.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "No production caller until 119.5 / 119.10 (the review queue fills only then); hardware models not seeded; pages not verified by hand in a browser.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Catalog pages not verified by hand in a browser; seed covers about 60 common software products (hardware comes from the equipment catalog).",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_catalog.py::CompareTableTests",
@@ -25098,7 +25105,9 @@
     "threat_exposure/tests/test_ti_catalog.py::LifecycleTests",
     "threat_exposure/tests/test_ti_catalog.py::SeedTests",
     "threat_exposure/tests/test_ti_catalog.py::CatalogPageTests",
-    "core/tests/test_page_budgets.py::ThreatCatalogBudgetTests"
+    "core/tests/test_page_budgets.py::ThreatCatalogBudgetTests",
+    "threat_exposure/tests/test_ti_engine.py::CatalogAndAdvisoryTests",
+    "threat_exposure/tests/test_ti_engine.py::CorrelationTests"
    ],
    "testing": "automated",
    "title": "Normalized technology catalog and version comparison"
@@ -25145,7 +25154,7 @@
    "title": "Capability registry, connector interface and safe outbound client"
   },
   "119.5": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/inventory/__init__.py",
     "threat_exposure/inventory/writer.py",
@@ -25162,13 +25171,14 @@
     "templates/threat_exposure/inventory/overview.html",
     "templates/threat_exposure/inventory/customer.html",
     "templates/threat_exposure/inventory/product.html",
-    "templates/threat_exposure/inventory/assets.html"
+    "templates/threat_exposure/inventory/assets.html",
+    "threat_exposure/ti_reassess.py"
    ],
-   "implementation_note": "substantial — inventory writers over stored data (documented assets, external services, business applications, cloud services, RMM devices and software, device management devices and apps, network controllers, network configuration firmware); catalog resolution where fuzzy never confirms and unmatched strings go to the review queue; append-only batched writer with flat query count; strong-key asset consolidation never across customers; ownership review queue; version conflicts with verification tasks; held (disconnected) sources kept and stale; incremental ti_inventory runner with per-source switches; manual facts; four pages. Patch / protection facts, backup versions and Intune apps are 119.24, firewall APIs 119.25, Rem0te software 119.26, queue UI 119.16.",
+   "implementation_note": "complete — the inventory writers, consolidation, review queues, conflicts and runner shipped v3.17.898; v3.17.NEXT: changed observations queue the customer reassessment, hardware models synced from the equipment catalog before the writers. Per-device patch / protection facts (119.24), firewall APIs (119.25), Rem0te (119.26), queue UI (119.16) and Customer 360 panels (119.15) are tracked by their own ids.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Per-device patch and protection facts (119.24) and queue UI (119.16) pending; not verified by hand in a browser; nothing live tested against a vendor (fixture data only).",
-   "reviewed": "2026-12-13 v3.17.898",
+   "readiness_gap": "Not verified by hand in a browser; nothing live tested against a vendor (fixture data only).",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_inventory.py::WriterTests",
@@ -25177,7 +25187,8 @@
     "threat_exposure/tests/test_ti_inventory.py::ManualTests",
     "threat_exposure/tests/test_ti_inventory.py::PageTests",
     "threat_exposure/tests/test_ti_inventory.py::OwnershipTests",
-    "core/tests/test_page_budgets.py::ThreatInventoryBudgetTests"
+    "core/tests/test_page_budgets.py::ThreatInventoryBudgetTests",
+    "threat_exposure/tests/test_ti_engine.py::ReassessTests"
    ],
    "testing": "automated",
    "title": "Unified technology inventory from internal records and existing integrations"
@@ -25275,7 +25286,7 @@
    "title": "Security newsfeed and non-CVE threat records"
   },
   "119.9": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/intel/store.py",
     "threat_exposure/intel/merge.py",
@@ -25284,13 +25295,15 @@
     "threat_exposure/intel/correlation.py",
     "threat_exposure/models/intel.py",
     "threat_exposure/vocab.py",
-    "threat_exposure/migrations/0013_advisory_processing.py"
+    "threat_exposure/migrations/0013_advisory_processing.py",
+    "threat_exposure/intel/affected.py",
+    "threat_exposure/migrations/0017_ti_engine.py"
    ],
-   "implementation_note": "substantial — ingest API (idempotent per source record, batched transactions, resumable, bounded queries per batch), advisories with multi-product affected rows and source facts, one threat per CVE with multi-CVE links, alias dedup and CVE-assignment rename / merge keeping matches and manual work, effective threat fields with provenance and precedence (vendor versions, NVD CVSS, KEV raised by any / lowered by its own source), material-change revisions with field diffs, rejected / withdrawn threats withdrawing matches without deleting or losing manual status, material-change signal and hook. No production caller yet: the feeds that call ingest are 119.6-119.8.",
+   "implementation_note": "complete — ingest, merge, revisions, rejection (v3.17.898); v3.17.NEXT: applicable security updates per affected product and vendor mitigations stored (hashes of records without them unchanged), affected products resolved to catalog products in batches and re-resolved after catalog edits (intel/affected.py).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "No feed calls the ingest yet (119.6-119.8); security updates and mitigations kept as remediation text until 119.3 / 119.10; fixture tests only, no live feed data.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Fixture tests only, no live feed data.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_advisory_processing.py::IdempotencyTests",
@@ -25301,48 +25314,84 @@
     "threat_exposure/tests/test_ti_advisory_processing.py::RejectionTests",
     "threat_exposure/tests/test_ti_advisory_processing.py::BatchTests",
     "threat_exposure/tests/test_ti_advisory_processing.py::HookTests",
-    "threat_exposure/tests/test_ti_advisory_processing.py::ReexportTests"
+    "threat_exposure/tests/test_ti_advisory_processing.py::ReexportTests",
+    "threat_exposure/tests/test_ti_engine.py::CatalogAndAdvisoryTests"
    ],
    "testing": "automated",
    "title": "Advisory processing, multi-source merge and revision history"
   },
   "119.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/ti_impact.py",
+    "threat_exposure/intel/correlation.py",
+    "threat_exposure/intel/affected.py",
+    "threat_exposure/models/intel.py",
+    "threat_exposure/migrations/0017_ti_engine.py"
+   ],
+   "implementation_note": "complete — ti_impact.correlate_customer: catalog-product matching on the technology inventory (or 118.25 records), deterministic confirmation only, fuzzy at most potentially affected, vendor mismatch never matches, updates and supersedence remediate, insufficient / conflicting / stale evidence, explanations with links and verification steps, manual statuses kept, customer-scoped, flat query count; non-CVE threats by product, industry and region (requires verification). AI suggestions are 119.17.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Explanation pages are 119.13-119.15; not verified on production data.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_engine.py::CorrelationTests",
+    "threat_exposure/tests/test_ti_engine.py::AcceptanceTests",
+    "threat_exposure/tests/test_ti_engine.py::NonCveTests",
+    "threat_exposure/tests/test_ti_engine.py::PerformanceTests",
+    "threat_exposure/tests/test_intel.py::CorrelationTests"
+   ],
+   "testing": "automated",
    "title": "Customer impact correlation with explanations"
   },
   "119.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/ti_scoring.py",
+    "threat_exposure/scoring/engine.py",
+    "threat_exposure/scoring/config.py",
+    "threat_exposure/scoring/inputs.py",
+    "threat_exposure/scoring/results.py",
+    "threat_exposure/scoring/analysis.py",
+    "threat_exposure/snapshot_codec.py",
+    "threat_exposure/models/intel.py"
+   ],
+   "implementation_note": "substantial — model tea-2026.2: one weighted bump per threat and scope (no stacking across feeds / items / findings), signal weights (severity, exploitation, ransomware, EPSS, CVSS vector, patch age), uncertain statuses lower coverage and confidence and widen the range, provisional below 60 % coverage, contributions in the breakdown; legacy snapshots reproduce.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Existing security incidents and data sensitivity are not factors; affected asset count shown but not weighed.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_engine.py::ScoringTests",
+    "threat_exposure/tests/test_scoring.py::ModelCompareTests",
+    "threat_exposure/tests/test_scoring.py::DuplicateFindingTests"
+   ],
+   "testing": "automated",
    "title": "Risk scoring integration"
   },
   "119.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/ti_reassess.py",
+    "threat_exposure/models/recalc.py",
+    "threat_exposure/jobs.py",
+    "threat_exposure/apps.py",
+    "threat_exposure/inventory/runner.py",
+    "threat_exposure/views_intel.py",
+    "threat_exposure/migrations/0017_ti_engine.py"
+   ],
+   "implementation_note": "complete — coalescing reassessment queue fed by the ingest hook, record saves, inventory changes and detectors (threat data changed, evidence aged, finding changed); ti_correlate / ti_reconcile process it in bounded batches with a time budget, idempotent, recalculation only on change; the button only queues.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Not verified on production volumes.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_engine.py::ReassessTests"
+   ],
+   "testing": "automated",
    "title": "Automatic reassessment and scheduled reconciliation"
   },
   "119.13": {

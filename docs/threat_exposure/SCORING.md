@@ -201,6 +201,25 @@ weights renormalized over those categories, floored by any override triggered on
 - Potentially-affected intel raises likelihood; version-unknown, patch-status-unknown and requires-verification
   never count as vulnerable or patched.
 
+### Threat intelligence (model `tea-2026.2`, 119.11)
+
+- **One contribution per threat and scope.** A CVE's matches share the key `intel:<CVE>:<scope>` whatever feed,
+  advisory or inventory item produced them (a finding raised from a match shares it too); the engine bumps the
+  scope's likelihood once, with the strongest status: confirmed 0.15, potentially affected 0.10.
+- **Signal weight** (`threat_exposure.ti_scoring.signal_weight`, behind the "Risk score contribution" switch; 1.0
+  otherwise): severity (medium ×0.6, low ×0.3), known or active exploitation ×1.5 (proof of concept ×1.15),
+  ransomware ×1.2, EPSS ≥ 50 % ×1.3 (≥ 10 % ×1.1), network attack without authentication ×1.15, high privileges
+  ×0.85, fix available for more than 30 days ×1.1; capped at 2.0. The reasons are kept with the contribution.
+- **Uncertain matches are never zero risk.** Version unknown, patch status unknown and requires verification add
+  0.03 (none in the optimistic bound, the potentially-affected bump in the pessimistic bound, so they widen the
+  uncertainty range), lower evidence confidence by up to 15 % in proportion to their share, and keep the result
+  provisional while **threat intelligence coverage** (matched threats whose status is known) is below 60 %.
+- Results carry `intel_coverage`, `intel_uncertain` and `intel_contributions`; Why this score? lists them under
+  `threat_intelligence`. Not affected, withdrawn, mitigated and remediated matches carry no bump; documented
+  safeguards reduce risk only through the controls they are.
+- Snapshots stored before `tea-2026.2` decode with `intel_method='legacy'` (a bump per match, uncertain statuses
+  ignored) and reproduce exactly.
+
 **Accepted risk keeps its technical contribution.** An accepted control or finding scores exactly as before; it is
 listed in `accepted_risks` and labelled in the explanation.
 
@@ -344,7 +363,7 @@ users, missing outbound IP reputation filtering and missing immutable backups. T
 The spec's own ACME figures (78/94) are illustrative and were not used as targets.
 
 ```
-Model version         tea-2026.1
+Model version         tea-2026.2
 Residual risk         41/100 MODERATE
 Inherent risk         63/100 ELEVATED
 Assessment complete   93%

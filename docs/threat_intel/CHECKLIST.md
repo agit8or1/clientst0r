@@ -493,8 +493,8 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 9.17 | For every applicable advisory, collect and normalize | Exploitation disclosure date | 119.9 | done v3.17.NEXT | fixture-tested; `exploitation_at` (earliest) |
 | 9.18 | For every applicable advisory, collect and normalize | Patch availability | 119.9 | done v3.17.NEXT | fixture-tested; vendor first; provenance recorded |
 | 9.19 | For every applicable advisory, collect and normalize | Fixed versions | 119.9 | done v3.17.NEXT | fixture-tested; per product and on the material state |
-| 9.20 | For every applicable advisory, collect and normalize | Applicable security updates | 119.9 | partial v3.17.NEXT — kept as remediation text and references; KB / update supersedence is read by 119.3 / 119.10 |  |
-| 9.21 | For every applicable advisory, collect and normalize | Vendor-recommended mitigations | 119.9 | partial v3.17.NEXT — kept as `remediation` text per source; no structured mitigation list yet |  |
+| 9.20 | For every applicable advisory, collect and normalize | Applicable security updates | 119.9 | done v3.17.NEXT | fixture-tested; `AdvisoryAffected.security_updates` (KB ids from the record or its remediation text), read by the correlator with catalog supersedence (`test_ti_engine::CatalogAndAdvisoryTests`, `CorrelationTests`) |
+| 9.21 | For every applicable advisory, collect and normalize | Vendor-recommended mitigations | 119.9 | done v3.17.NEXT | fixture-tested; `Advisory.mitigations` list per source, shown as context, never as remediation |
 | 9.22 | For every applicable advisory, collect and normalize | Vendor references | 119.9 | done v3.17.NEXT | fixture-tested; references per source row |
 | 9.23 | For every applicable advisory, collect and normalize | Source references | 119.9 | done v3.17.NEXT | fixture-tested; references and `raw_ref` (URL of the source record only) |
 | 9.24 | For every applicable advisory, collect and normalize | Source confidence | 119.9 | done v3.17.NEXT | fixture-tested; `IntelSource.trust_level` / `priority` drive precedence; provenance names the source |
@@ -509,81 +509,81 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 10.01 |  | This is the primary product feature. | 119.10 | planned | framing |
-| 10.02 | Whenever a threat or vulnerability is received, determine | Which customers use the affected product? | 119.10 | planned |  |
-| 10.03 | Whenever a threat or vulnerability is received, determine | Which customers could use the affected product? | 119.10 | planned |  |
-| 10.04 | Whenever a threat or vulnerability is received, determine | Which assets and services are associated with it? | 119.10 | planned |  |
-| 10.05 | Whenever a threat or vulnerability is received, determine | Which versions are installed? | 119.10 | planned |  |
-| 10.06 | Whenever a threat or vulnerability is received, determine | Which relevant configurations are documented? | 119.10 | planned |  |
-| 10.07 | Whenever a threat or vulnerability is received, determine | Is the service externally accessible? | 119.10 | planned |  |
-| 10.08 | Whenever a threat or vulnerability is received, determine | Is access restricted? | 119.10 | planned |  |
-| 10.09 | Whenever a threat or vulnerability is received, determine | Is a relevant security update installed? | 119.10 | planned |  |
-| 10.10 | Whenever a threat or vulnerability is received, determine | Is the product supported? | 119.10 | planned |  |
-| 10.11 | Whenever a threat or vulnerability is received, determine | Are applicable compensating controls documented? | 119.10 | planned |  |
-| 10.12 | Whenever a threat or vulnerability is received, determine | Is exploitation occurring in the wild? | 119.10 | planned |  |
-| 10.13 | Whenever a threat or vulnerability is received, determine | How important is the affected business service? | 119.10 | planned |  |
-| 10.14 | Whenever a threat or vulnerability is received, determine | Who is responsible for remediation? | 119.10 | planned |  |
-| 10.15 | Whenever a threat or vulnerability is received, determine | What information is missing? | 119.10 | planned |  |
-| 10.16 | Whenever a threat or vulnerability is received, determine | What should a technician verify? | 119.10 | planned |  |
-| 10.17 |  | Use authorized inventory, documentation and existing integration evidence. | 119.10 | planned |  |
-| 10.18 |  | No unauthorized probing, exploit testing or active offensive scanning. | 119.10 | planned |  |
-| 10.19 |  | Matching must support exact matches, product family matches, version range matches, hardware matches, firmware matches, component matches and configuration applicability. | 119.10 | planned |  |
-| 10.20 |  | Use deterministic matching for confirmation. | 119.10 | planned |  |
-| 10.21 |  | Fuzzy matching and AI suggestions may identify possible matches but may not independently confirm vulnerability. | 119.10 | planned |  |
-| 10.22 |  | Use the existing threat intelligence status constants. | 119.10 | planned | scoring/constants.py INTEL_* (already used by 118.25) |
-| 10.23 | Support | Confirmed affected | 119.10 | planned |  |
-| 10.24 | Support | Potentially affected | 119.10 | planned |  |
-| 10.25 | Support | Version unknown | 119.10 | planned |  |
-| 10.26 | Support | Patch status unknown | 119.10 | planned |  |
-| 10.27 | Support | Requires verification | 119.10 | planned |  |
-| 10.28 | Support | Mitigated | 119.10 | planned |  |
-| 10.29 | Support | Remediated | 119.10 | planned |  |
-| 10.30 | Support | Not affected | 119.10 | planned |  |
-| 10.31 |  | Clearly distinguish insufficient evidence, conflicting evidence and stale evidence. | 119.10 | planned |  |
-| 10.32 |  | A confirmed vulnerability does not establish compromise. | 119.10 | planned |  |
-| 10.33 |  | A firewall, WAF, geographic restriction or endpoint security product does not automatically establish remediation. | 119.10 | planned | safeguards listed as context only; never set mitigated/remediated automatically |
-| 10.34 |  | Every match must include a human-readable explanation. | 119.10 | planned |  |
-| 10.35 |  | ABC Law | 119.10 | planned | acceptance example: explanation rendered for this fixture (test) |
-| 10.36 |  | Threat: Critical Microsoft IIS vulnerability | 119.10 | planned |  |
-| 10.37 | Matching evidence | Microsoft Windows Server documented. | 119.10 | planned |  |
-| 10.38 | Matching evidence | IIS documented as an external service. | 119.10 | planned |  |
-| 10.39 | Matching evidence | Internet-facing access documented. | 119.10 | planned |  |
-| 10.40 | Matching evidence | Applicable security update could not be verified. | 119.10 | planned |  |
-| 10.41 | Matching evidence | No verified WAF protection recorded. | 119.10 | planned |  |
-| 10.42 | Matching evidence | Most recent inventory synchronization was three hours ago. | 119.10 | planned |  |
-| 10.43 |  | Potentially affected. | 119.10 | planned |  |
-| 10.44 |  | Verify the applicable operating system build, component requirements and vendor security update status. | 119.10 | planned |  |
-| 10.45 |  | Show links to all underlying evidence and source records. | 119.10 | planned |  |
+| 10.01 |  | This is the primary product feature. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.02 | Whenever a threat or vulnerability is received, determine | Which customers use the affected product? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.03 | Whenever a threat or vulnerability is received, determine | Which customers could use the affected product? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.04 | Whenever a threat or vulnerability is received, determine | Which assets and services are associated with it? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.05 | Whenever a threat or vulnerability is received, determine | Which versions are installed? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.06 | Whenever a threat or vulnerability is received, determine | Which relevant configurations are documented? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.07 | Whenever a threat or vulnerability is received, determine | Is the service externally accessible? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.08 | Whenever a threat or vulnerability is received, determine | Is access restricted? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.09 | Whenever a threat or vulnerability is received, determine | Is a relevant security update installed? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.10 | Whenever a threat or vulnerability is received, determine | Is the product supported? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.11 | Whenever a threat or vulnerability is received, determine | Are applicable compensating controls documented? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.12 | Whenever a threat or vulnerability is received, determine | Is exploitation occurring in the wild? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.13 | Whenever a threat or vulnerability is received, determine | How important is the affected business service? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.14 | Whenever a threat or vulnerability is received, determine | Who is responsible for remediation? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.15 | Whenever a threat or vulnerability is received, determine | What information is missing? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.16 | Whenever a threat or vulnerability is received, determine | What should a technician verify? | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.17 |  | Use authorized inventory, documentation and existing integration evidence. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.18 |  | No unauthorized probing, exploit testing or active offensive scanning. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.19 |  | Matching must support exact matches, product family matches, version range matches, hardware matches, firmware matches, component matches and configuration applicability. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.20 |  | Use deterministic matching for confirmation. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.21 |  | Fuzzy matching and AI suggestions may identify possible matches but may not independently confirm vulnerability. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.22 |  | Use the existing threat intelligence status constants. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`); scoring/constants.py INTEL_* (already used by 118.25) |
+| 10.23 | Support | Confirmed affected | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.24 | Support | Potentially affected | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.25 | Support | Version unknown | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.26 | Support | Patch status unknown | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.27 | Support | Requires verification | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.28 | Support | Mitigated | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.29 | Support | Remediated | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.30 | Support | Not affected | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.31 |  | Clearly distinguish insufficient evidence, conflicting evidence and stale evidence. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.32 |  | A confirmed vulnerability does not establish compromise. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.33 |  | A firewall, WAF, geographic restriction or endpoint security product does not automatically establish remediation. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`); safeguards listed as context only; never set mitigated/remediated automatically |
+| 10.34 |  | Every match must include a human-readable explanation. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.35 |  | ABC Law | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`); acceptance example: explanation rendered for this fixture (test) |
+| 10.36 |  | Threat: Critical Microsoft IIS vulnerability | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.37 | Matching evidence | Microsoft Windows Server documented. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.38 | Matching evidence | IIS documented as an external service. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.39 | Matching evidence | Internet-facing access documented. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.40 | Matching evidence | Applicable security update could not be verified. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.41 | Matching evidence | No verified WAF protection recorded. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.42 | Matching evidence | Most recent inventory synchronization was three hours ago. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.43 |  | Potentially affected. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.44 |  | Verify the applicable operating system build, component requirements and vendor security update status. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
+| 10.45 |  | Show links to all underlying evidence and source records. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::CorrelationTests`, `AcceptanceTests`) |
 
 ## 11. Non-Cve Threats
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 11.01 |  | Do not limit intelligence to CVEs. | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.02 | Support correlation for | Emerging ransomware campaigns | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.03 | Support correlation for | Phishing campaigns | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.04 | Support correlation for | Business email compromise | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.05 | Support correlation for | MFA fatigue campaigns | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.06 | Support correlation for | Identity attacks | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.07 | Support correlation for | Supply-chain compromises | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.08 | Support correlation for | Compromised software vendors | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.09 | Support correlation for | Compromised RMM providers | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.10 | Support correlation for | Cloud platform security incidents | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.11 | Support correlation for | Data breaches affecting customer vendors | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.12 | Support correlation for | Authentication provider incidents | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.13 | Support correlation for | Malicious browser extensions | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.14 | Support correlation for | End-of-life announcements | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.15 | Support correlation for | Security update withdrawals | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.16 | Support correlation for | Defective security updates | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.17 | Support correlation for | Vendor security configuration recommendations | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.18 | Support correlation for | Industry-specific threats | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.19 | Support correlation for | Regional threats | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.20 | Support correlation for | Critical service provider outages | 119.10 | planned | ingested as threat records by 119.8 |
-| 11.21 |  | A significant Microsoft 365 phishing campaign is reported. | 119.10 | planned |  |
-| 11.22 |  | Identify customers using Microsoft 365. | 119.10 | planned |  |
-| 11.23 |  | Determine documented MFA coverage, conditional access, email security and other relevant safeguards where known. | 119.10 | planned |  |
-| 11.24 |  | Recommend appropriate verification or awareness actions. | 119.10 | planned |  |
-| 11.25 |  | Do not imply that a customer has been compromised simply because they use a targeted product. | 119.10 | planned |  |
+| 11.01 |  | Do not limit intelligence to CVEs. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.02 | Support correlation for | Emerging ransomware campaigns | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.03 | Support correlation for | Phishing campaigns | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.04 | Support correlation for | Business email compromise | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.05 | Support correlation for | MFA fatigue campaigns | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.06 | Support correlation for | Identity attacks | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.07 | Support correlation for | Supply-chain compromises | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.08 | Support correlation for | Compromised software vendors | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.09 | Support correlation for | Compromised RMM providers | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.10 | Support correlation for | Cloud platform security incidents | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.11 | Support correlation for | Data breaches affecting customer vendors | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.12 | Support correlation for | Authentication provider incidents | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.13 | Support correlation for | Malicious browser extensions | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.14 | Support correlation for | End-of-life announcements | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.15 | Support correlation for | Security update withdrawals | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.16 | Support correlation for | Defective security updates | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.17 | Support correlation for | Vendor security configuration recommendations | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.18 | Support correlation for | Industry-specific threats | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.19 | Support correlation for | Regional threats | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.20 | Support correlation for | Critical service provider outages | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification; ingested as threat records by 119.8 |
+| 11.21 |  | A significant Microsoft 365 phishing campaign is reported. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification |
+| 11.22 |  | Identify customers using Microsoft 365. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification |
+| 11.23 |  | Determine documented MFA coverage, conditional access, email security and other relevant safeguards where known. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification |
+| 11.24 |  | Recommend appropriate verification or awareness actions. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification |
+| 11.25 |  | Do not imply that a customer has been compromised simply because they use a targeted product. | 119.10 | done v3.17.NEXT | fixture-tested (`test_ti_engine::NonCveTests`); product, industry and region; at most requires verification |
 
 ## 12. Global Security Dashboard
 
@@ -706,63 +706,63 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 15.01 |  | Integrate with the existing Threat & Exposure Assessment scoring engine. | 119.11 | planned |  |
-| 15.02 |  | Higher score means higher risk. | 119.11 | planned |  |
-| 15.03 |  | 0 = minimal assessed risk 100 = maximum assessed risk | 119.11 | planned | existing engine convention (tea-2026.1) |
-| 15.04 |  | Insufficient information must never be presented as zero risk. | 119.11 | planned | AUDIT B5: uncertain statuses (version / patch unknown) carry no weight today |
-| 15.05 | Consider | Vulnerability severity | 119.11 | planned |  |
-| 15.06 | Consider | Exploitation probability | 119.11 | planned |  |
-| 15.07 | Consider | Known active exploitation | 119.11 | planned |  |
-| 15.08 | Consider | Ransomware association | 119.11 | planned |  |
-| 15.09 | Consider | External accessibility | 119.11 | planned |  |
-| 15.10 | Consider | Authentication requirements | 119.11 | planned |  |
-| 15.11 | Consider | Business criticality | 119.11 | planned |  |
-| 15.12 | Consider | Sensitive information | 119.11 | planned |  |
-| 15.13 | Consider | Applicable security controls | 119.11 | planned |  |
-| 15.14 | Consider | Verified mitigation | 119.11 | planned |  |
-| 15.15 | Consider | Patch availability | 119.11 | planned |  |
-| 15.16 | Consider | Patch age | 119.11 | planned |  |
-| 15.17 | Consider | Evidence confidence | 119.11 | planned |  |
-| 15.18 | Consider | Evidence freshness | 119.11 | planned |  |
-| 15.19 | Consider | Number and importance of affected assets | 119.11 | planned |  |
-| 15.20 | Consider | Existing security incidents | 119.11 | planned |  |
-| 15.21 |  | Avoid double-counting the same threat from multiple feeds, integrations, findings and tickets. | 119.11 | planned |  |
-| 15.22 |  | Do not allow duplicate news stories to increase risk. | 119.11 | planned |  |
-| 15.23 | Maintain separate measures for | Inherent risk | 119.11 | planned |  |
-| 15.24 | Maintain separate measures for | Residual risk | 119.11 | planned |  |
-| 15.25 | Maintain separate measures for | Assessment completeness | 119.11 | planned |  |
-| 15.26 | Maintain separate measures for | Evidence confidence | 119.11 | planned |  |
-| 15.27 | Maintain separate measures for | Threat intelligence coverage | 119.11 | planned |  |
-| 15.28 |  | Preserve the existing distinction between customer health and security risk. | 119.11 | planned |  |
-| 15.29 |  | Provide a detailed "Why this score?" explanation. | 119.11 | planned |  |
-| 15.30 |  | Store historical snapshots and meaningful changes. | 119.11 | planned |  |
-| 15.31 |  | AI must not independently calculate or determine the authoritative risk score. | 119.11 | planned |  |
+| 15.01 |  | Integrate with the existing Threat & Exposure Assessment scoring engine. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.02 |  | Higher score means higher risk. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.03 |  | 0 = minimal assessed risk 100 = maximum assessed risk | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`); existing engine convention (tea-2026.1) |
+| 15.04 |  | Insufficient information must never be presented as zero risk. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`); AUDIT B5 closed: uncertain statuses add a small bump, widen the range and lower coverage and confidence |
+| 15.05 | Consider | Vulnerability severity | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.06 | Consider | Exploitation probability | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.07 | Consider | Known active exploitation | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.08 | Consider | Ransomware association | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.09 | Consider | External accessibility | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.10 | Consider | Authentication requirements | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.11 | Consider | Business criticality | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.12 | Consider | Sensitive information | 119.11 | partial v3.17.NEXT — through the scope criticality and the 118 business profile weights; no per-threat data-sensitivity factor |  |
+| 15.13 | Consider | Applicable security controls | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.14 | Consider | Verified mitigation | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.15 | Consider | Patch availability | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.16 | Consider | Patch age | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.17 | Consider | Evidence confidence | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.18 | Consider | Evidence freshness | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.19 | Consider | Number and importance of affected assets | 119.11 | partial v3.17.NEXT — affected item count carried per contribution and shown; scope criticality weighs importance; the count does not scale the bump |  |
+| 15.20 | Consider | Existing security incidents | 119.11 | planned | existing security incidents are not an engine input yet |
+| 15.21 |  | Avoid double-counting the same threat from multiple feeds, integrations, findings and tickets. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.22 |  | Do not allow duplicate news stories to increase risk. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.23 | Maintain separate measures for | Inherent risk | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.24 | Maintain separate measures for | Residual risk | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.25 | Maintain separate measures for | Assessment completeness | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.26 | Maintain separate measures for | Evidence confidence | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.27 | Maintain separate measures for | Threat intelligence coverage | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.28 |  | Preserve the existing distinction between customer health and security risk. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.29 |  | Provide a detailed "Why this score?" explanation. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.30 |  | Store historical snapshots and meaningful changes. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
+| 15.31 |  | AI must not independently calculate or determine the authoritative risk score. | 119.11 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ScoringTests`) |
 
 ## 16. Automatic Reassessment
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 16.01 | Automatically reassess relevant customers when | A new advisory is received | 119.12 | planned |  |
-| 16.02 | Automatically reassess relevant customers when | An advisory is revised | 119.12 | planned |  |
-| 16.03 | Automatically reassess relevant customers when | Exploitation becomes known | 119.12 | planned |  |
-| 16.04 | Automatically reassess relevant customers when | EPSS changes materially | 119.12 | planned |  |
-| 16.05 | Automatically reassess relevant customers when | A vendor publishes a fix | 119.12 | planned |  |
-| 16.06 | Automatically reassess relevant customers when | A new customer is onboarded | 119.12 | planned |  |
-| 16.07 | Automatically reassess relevant customers when | An asset is added | 119.12 | planned |  |
-| 16.08 | Automatically reassess relevant customers when | Software is installed or removed | 119.12 | planned |  |
-| 16.09 | Automatically reassess relevant customers when | Firmware changes | 119.12 | planned |  |
-| 16.10 | Automatically reassess relevant customers when | A security update is installed | 119.12 | planned |  |
-| 16.11 | Automatically reassess relevant customers when | A new external service is documented | 119.12 | planned |  |
-| 16.12 | Automatically reassess relevant customers when | A firewall observation changes | 119.12 | planned |  |
-| 16.13 | Automatically reassess relevant customers when | A security control changes | 119.12 | planned |  |
-| 16.14 | Automatically reassess relevant customers when | An integration synchronizes | 119.12 | planned |  |
-| 16.15 | Automatically reassess relevant customers when | Evidence becomes stale | 119.12 | planned |  |
-| 16.16 | Automatically reassess relevant customers when | An integration disconnects | 119.12 | planned |  |
-| 16.17 | Automatically reassess relevant customers when | A remediation ticket is resolved | 119.12 | planned |  |
-| 16.18 | Automatically reassess relevant customers when | A technician records new verification evidence | 119.12 | planned |  |
-| 16.19 |  | Use incremental background processing. | 119.12 | planned |  |
-| 16.20 |  | Avoid performing full portfolio assessments during interactive page requests. | 119.12 | planned |  |
-| 16.21 |  | Also support scheduled reconciliation to detect missed events and stale observations. | 119.12 | planned |  |
+| 16.01 | Automatically reassess relevant customers when | A new advisory is received | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.02 | Automatically reassess relevant customers when | An advisory is revised | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.03 | Automatically reassess relevant customers when | Exploitation becomes known | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.04 | Automatically reassess relevant customers when | EPSS changes materially | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.05 | Automatically reassess relevant customers when | A vendor publishes a fix | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.06 | Automatically reassess relevant customers when | A new customer is onboarded | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.07 | Automatically reassess relevant customers when | An asset is added | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.08 | Automatically reassess relevant customers when | Software is installed or removed | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.09 | Automatically reassess relevant customers when | Firmware changes | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.10 | Automatically reassess relevant customers when | A security update is installed | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.11 | Automatically reassess relevant customers when | A new external service is documented | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.12 | Automatically reassess relevant customers when | A firewall observation changes | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.13 | Automatically reassess relevant customers when | A security control changes | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.14 | Automatically reassess relevant customers when | An integration synchronizes | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.15 | Automatically reassess relevant customers when | Evidence becomes stale | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.16 | Automatically reassess relevant customers when | An integration disconnects | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.17 | Automatically reassess relevant customers when | A remediation ticket is resolved | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.18 | Automatically reassess relevant customers when | A technician records new verification evidence | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.19 |  | Use incremental background processing. | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.20 |  | Avoid performing full portfolio assessments during interactive page requests. | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
+| 16.21 |  | Also support scheduled reconciliation to detect missed events and stale observations. | 119.12 | done v3.17.NEXT | fixture-tested (`test_ti_engine::ReassessTests`) |
 
 ## 17. Intelligent Alerting And Escalation
 

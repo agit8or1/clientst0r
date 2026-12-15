@@ -92,3 +92,34 @@ class CategoryApplicabilityDecision(CustomerScoped):
 
     def delete(self, *args, **kwargs):
         raise ValidationError('Applicability decisions are kept as history: revoke instead of deleting.')
+
+
+class ImpactReassessment(models.Model):
+    """119.12: a queued threat intelligence reassessment (customer impact
+    correlation, 119.10). One open row per key, coalescing every trigger:
+
+    * ``customer:<id>``  re-correlate one customer (inventory, documentation,
+      controls, verification or a resolved remediation changed);
+    * ``threats``        re-correlate the customers that may be affected by
+      these threats (``threat_ids``; an advisory arrived or changed,
+      exploitation became known, EPSS moved, a fix was published).
+
+    Install-wide (the ``threats`` row has no customer); processed in bounded
+    batches by the ``ti_correlate`` task (threat_exposure.ti_reassess), never
+    in a page request. A row is deleted once processed; a failure keeps it
+    with the error and an attempt count."""
+    key = models.CharField(max_length=40, unique=True)
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name='+', help_text='Empty for a threat-driven request.')
+    threat_ids = models.JSONField(default=list, blank=True, help_text='Threats to re-correlate (threat requests).')
+    reasons = models.JSONField(default=list, blank=True, help_text='Distinct trigger reasons (bounded).')
+    requested_at = models.DateTimeField(db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    last_error = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ['requested_at', 'pk']
+        verbose_name = 'threat intelligence reassessment request'
+
+    def __str__(self):
+        return self.key

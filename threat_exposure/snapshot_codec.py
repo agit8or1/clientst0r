@@ -28,6 +28,7 @@ from .scoring import config as scoring_config
 from .scoring import inputs as scoring_inputs
 
 FORMAT = 1
+LEGACY_MODEL_VERSION = 'tea-2026.1'
 
 _CLASSES = {cls.__name__: cls for cls in (
     scoring_inputs.AssessmentInputs, scoring_inputs.CustomerProfile, scoring_inputs.Scope,
@@ -56,7 +57,8 @@ def encode(value):
         for f in dataclasses.fields(value):
             v = getattr(value, f.name)
             d = _default(f)
-            if d is not dataclasses.MISSING and _same(v, d):
+            # 119.11: a model's version is always written, so a later default never relabels it.
+            if d is not dataclasses.MISSING and _same(v, d) and not (name == 'ScoringModel' and f.name == 'version'):
                 continue
             out[f.name] = encode(v)
         return out
@@ -95,6 +97,14 @@ def decode(data):
         if '__dc__' in data:
             cls = _CLASSES[data['__dc__']]
             kwargs = {}
+            if cls is scoring_config.ScoringModel and 'version' not in data:
+                # 119.11: written before versions were always kept, i.e. under the tea-2026.1 default, whose
+                # threat intelligence method was 'legacy' (reproduced exactly).
+                data = dict(data, version=LEGACY_MODEL_VERSION)
+                data.setdefault('intel_method', 'legacy')
+            elif cls is scoring_config.ScoringModel and data.get('version') == LEGACY_MODEL_VERSION:
+                data = dict(data)
+                data.setdefault('intel_method', 'legacy')
             for f in dataclasses.fields(cls):
                 if f.name not in data:
                     continue

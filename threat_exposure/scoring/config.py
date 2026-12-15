@@ -139,7 +139,10 @@ DEFAULT_CONTEXT_NOT_APPLICABLE = {
 
 @dataclass(frozen=True)
 class ScoringModel:
-    version: str = 'tea-2026.1'
+    # tea-2026.2 (119.11): threat intelligence counted once per threat and scope, weighted by its signals;
+    # uncertain matches lower intelligence coverage and confidence (intel_method 'weighted'). Models stored
+    # before it decode as tea-2026.1 with intel_method 'legacy' (snapshot_codec), so they reproduce exactly.
+    version: str = 'tea-2026.2'
     category_weights: Mapping[str, float] = field(default_factory=lambda: _ro(C.DEFAULT_CATEGORY_WEIGHTS))
     band_thresholds: Tuple[Tuple[int, str], ...] = DEFAULT_BAND_THRESHOLDS
     override_rules: Tuple[OverrideRule, ...] = DEFAULT_OVERRIDE_RULES
@@ -176,6 +179,16 @@ class ScoringModel:
     incident_likelihood_bump: float = 0.2
     potential_intel_likelihood_bump: float = 0.1
     confirmed_intel_likelihood_bump: float = 0.15
+    # 119.11: 'weighted' = one bump per (threat, scope) with the strongest status, times the match weight
+    # (clamped to max_intel_weight); uncertain statuses add uncertain_intel_likelihood_bump (none in the
+    # optimistic bound, the potential bump in the pessimistic bound), lower confidence by up to
+    # intel_confidence_penalty and keep the result provisional below provisional_intel_coverage.
+    # 'legacy' = the tea-2026.1 behaviour (a bump per match, uncertain statuses ignored).
+    intel_method: str = 'weighted'
+    uncertain_intel_likelihood_bump: float = 0.03
+    max_intel_weight: float = 2.0
+    intel_confidence_penalty: float = 0.15
+    provisional_intel_coverage: float = 60.0
     dependency_impact_step: float = 0.05
     dependency_impact_max_steps: int = 4
     # Data sufficiency (percentages).
@@ -246,6 +259,12 @@ class ScoringModel:
         for r in self.override_rules:
             if not 0 <= r.floor <= 100:
                 errors.append('override %s floor must be 0..100' % r.key)
+        if self.intel_method not in ('weighted', 'legacy'):
+            errors.append("intel_method must be 'weighted' or 'legacy'")
+        if not 0 <= self.intel_confidence_penalty < 1:
+            errors.append('intel_confidence_penalty must be in [0, 1)')
+        if self.max_intel_weight <= 0:
+            errors.append('max_intel_weight must be above 0')
         if not 0 <= self.residual_floor < 1:
             errors.append('residual_floor must be in [0, 1)')
         for name in ('scope_concentration', 'category_concentration'):

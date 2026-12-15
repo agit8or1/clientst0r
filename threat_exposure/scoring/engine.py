@@ -14,7 +14,7 @@ from .config import DEFAULT_MODEL, LADDER_CHAIN, ScoringModel
 from .inputs import AssessmentInputs, ControlResult
 from .results import (
     AssessmentResult, CategoryScore, CellScore, ChangeDirection, ControlExplanation, FindingExplanation,
-    OverrideTrigger, Recommendation, ScopeScore,
+    IntelContribution, OverrideTrigger, Recommendation, ScopeScore,
 )
 
 CUSTOMER_WIDE = 'Customer-wide'
@@ -275,6 +275,7 @@ class _Core:
     unfloored: float
     scored: List[CategoryScore]
     na: Dict[str, str]
+    intel: tuple = ()          # 119.11: IntelContribution per (threat key, scope) that moved the likelihood
 
 
 def _importance(e):
@@ -324,6 +325,79 @@ def _aggregate(values_weights, alpha):
     total_w = sum(w for _, w in values_weights)
     mean = (sum(v * w for v, w in values_weights) / total_w) if total_w > 0 else worst
     return alpha * worst + (1.0 - alpha) * mean
+
+
+_INTEL_RANK = {C.INTEL_CONFIRMED_AFFECTED: 0, C.INTEL_POTENTIALLY_AFFECTED: 1}
+
+
+def _intel_bumps(model, inputs, mode):
+    """Likelihood bump per scope from threat intelligence matches, and the
+    contributions behind it (119.11).
+
+    legacy (tea-2026.1): a bump per potentially / confirmed match.
+    weighted: one bump per (threat key, scope) with the strongest status
+    (audit B4: several inventory items or feeds of one threat never stack),
+    times the match weight (its signals; clamped to max_intel_weight). An
+    uncertain status (version / patch status unknown, requires verification)
+    adds a small bump, none in the optimistic bound and the potentially
+    affected bump in the pessimistic bound (audit B5: unknown is never zero)."""
+    bump: Dict[Optional[str], float] = {}
+    contrib = []
+    if model.intel_method == 'legacy':
+        for m in inputs.intel:
+            if m.status == C.INTEL_POTENTIALLY_AFFECTED:
+                bump[m.scope_id] = bump.get(m.scope_id, 0.0) + model.potential_intel_likelihood_bump
+            elif m.status == C.INTEL_CONFIRMED_AFFECTED:
+                bump[m.scope_id] = bump.get(m.scope_id, 0.0) + model.confirmed_intel_likelihood_bump
+        return bump, contrib
+    best = {}
+    for m in inputs.intel:
+        if m.status in _INTEL_RANK:
+            rank = _INTEL_RANK[m.status]
+        elif m.status in C.INTEL_UNCERTAIN_STATUSES:
+            rank = 2
+        else:
+            continue
+        k = (m.key, m.scope_id)
+        cur = best.get(k)
+        if cur is None or (rank, -m.weight, m.match_id) < (cur[0], -cur[1].weight, cur[1].match_id):
+            best[k] = (rank, m)
+    for (key, scope_id) in sorted(best, key=lambda k: (k[0], k[1] or '')):
+        rank, m = best[(key, scope_id)]
+        weight = max(0.0, min(float(m.weight), model.max_intel_weight))
+        if rank == 0:
+            base = model.confirmed_intel_likelihood_bump
+        elif rank == 1:
+            base = model.potential_intel_likelihood_bump
+        elif mode == _MODE_OPTIMISTIC:
+            base = 0.0
+        elif mode == _MODE_PESSIMISTIC:
+            base = model.potential_intel_likelihood_bump
+        else:
+            base = model.uncertain_intel_likelihood_bump
+        value = base * weight
+        if value <= 0:
+            continue
+        bump[scope_id] = bump.get(scope_id, 0.0) + value
+        contrib.append(IntelContribution(key, m.match_id, m.title or m.advisory_id, scope_id, m.status, m.category,
+                                         round(weight, 3), round(value, 4), m.known_exploited, m.epss,
+                                         m.ransomware, m.evidence_state, tuple(m.reasons)))
+    return bump, contrib
+
+
+def _intel_coverage(model, inputs):
+    """(coverage percent or None, uncertain count) over distinct (threat key, scope)."""
+    statuses = {}
+    for m in inputs.intel:
+        if m.status == C.INTEL_NOT_AFFECTED:
+            continue
+        k = (m.key, m.scope_id)
+        uncertain = m.status in C.INTEL_UNCERTAIN_STATUSES
+        statuses[k] = statuses.get(k, True) and uncertain
+    if not statuses:
+        return None, 0
+    n_uncertain = sum(1 for v in statuses.values() if v)
+    return 100.0 * (len(statuses) - n_uncertain) / len(statuses), n_uncertain
 
 
 def _counted_findings(inputs):
@@ -398,12 +472,7 @@ def _core(inputs: AssessmentInputs, model: ScoringModel, mode=_MODE_NORMAL) -> _
         incident_bump[inc.scope_id] = incident_bump.get(inc.scope_id, 0.0) + bump
         if inc.confirmed_compromise:
             compromised.add(inc.scope_id)
-    intel_bump: Dict[Optional[str], float] = {}
-    for m in inputs.intel:
-        if m.status == C.INTEL_POTENTIALLY_AFFECTED:
-            intel_bump[m.scope_id] = intel_bump.get(m.scope_id, 0.0) + model.potential_intel_likelihood_bump
-        elif m.status == C.INTEL_CONFIRMED_AFFECTED:
-            intel_bump[m.scope_id] = intel_bump.get(m.scope_id, 0.0) + model.confirmed_intel_likelihood_bump
+    intel_bump, intel_contrib = _intel_bumps(model, inputs, mode)
     industry = model.industry_likelihood.get((inputs.profile.industry or '').lower(), 1.0)
 
     def likelihood(category, scope_id):
@@ -531,7 +600,8 @@ def _core(inputs: AssessmentInputs, model: ScoringModel, mode=_MODE_NORMAL) -> _
     return _Core(max(inherent, floor), max(residual, floor), floor, categories, scope_scores, overrides,
                  [_finding_expl(f) for f in findings], evals, completeness, confidence,
                  sum(1 for e in evals if e.applicable), sum(1 for e in evals if e.applicable and e.uncertain),
-                 unjustified, warnings, category_residual, cell_members, cell_tw, residual, scored, na)
+                 unjustified, warnings, category_residual, cell_members, cell_tw, residual, scored, na,
+                 tuple(intel_contrib))
 
 
 def _name(control):
@@ -664,10 +734,20 @@ def compute(inputs: AssessmentInputs, model: ScoringModel = DEFAULT_MODEL, *, ex
                     or core.confidence < model.insufficient_confidence)
     if core.overrides:
         insufficient = False  # a confirmed critical condition is never hidden behind "Insufficient data"
+    confidence = core.confidence
+    intel_coverage, intel_uncertain = (None, 0)
+    if model.intel_method != 'legacy':
+        intel_coverage, intel_uncertain = _intel_coverage(model, inputs)
+        if intel_coverage is not None and intel_uncertain:
+            # 119.11 (audit B5): uncertain matches lower evidence confidence instead of reading as safe.
+            confidence = confidence * (1.0 - model.intel_confidence_penalty * (100.0 - intel_coverage) / 100.0)
     if core.completeness < model.provisional_completeness:
         reasons.append('assessment %.0f%% complete' % core.completeness)
-    if core.confidence < model.provisional_confidence:
-        reasons.append('evidence confidence %.0f%%' % core.confidence)
+    if confidence < model.provisional_confidence:
+        reasons.append('evidence confidence %.0f%%' % confidence)
+    if intel_coverage is not None and intel_uncertain and intel_coverage < model.provisional_intel_coverage:
+        reasons.append('threat intelligence coverage %.0f%%: %d matched threat(s) need a version or patch status'
+                       % (intel_coverage, intel_uncertain))
     if high - low > model.provisional_uncertainty:
         reasons.append('uncertainty range %d-%d' % (round_score(low), round_score(high)))
     if unconfirmed:
@@ -695,7 +775,7 @@ def compute(inputs: AssessmentInputs, model: ScoringModel = DEFAULT_MODEL, *, ex
         model_version=model.version, as_of=inputs.as_of,
         inherent=round_score(core.inherent), residual=None if insufficient else final,
         residual_estimate=estimate, residual_exact=core.residual, inherent_exact=core.inherent,
-        completeness=round(core.completeness, 1), confidence=round(core.confidence, 1),
+        completeness=round(core.completeness, 1), confidence=round(confidence, 1),
         band=band, band_label=C.BAND_LABELS[band],
         technical_band=band_for(core.residual, model), provisional=provisional,
         provisional_reasons=tuple(reasons), insufficient=insufficient,
@@ -707,7 +787,9 @@ def compute(inputs: AssessmentInputs, model: ScoringModel = DEFAULT_MODEL, *, ex
         recommendations=tuple(recommendations), warnings=tuple(core.warnings),
         engine_score=estimate, applied_adjustment=applied, final_score=final, clamped=clamped,
         adjustment_status=adj_status, adjustment=inputs.adjustment, proposed_adjustment=proposed,
-        inputs=inputs, model=model)
+        inputs=inputs, model=model,
+        intel_coverage=None if intel_coverage is None else round(intel_coverage, 1), intel_uncertain=intel_uncertain,
+        intel_contributions=tuple(core.intel))
 
 
 def _fixed_control(c: ControlResult) -> ControlResult:

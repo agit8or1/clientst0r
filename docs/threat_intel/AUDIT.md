@@ -399,6 +399,8 @@ All of these exist and are reused:
 - With multiple feeds per CVE (Phase 119), stacking would get worse.
 - **Fix (119.11):** bump once per (dedup key, scope) with the strongest status. Engine model bump plus a regression
   test.
+- *Resolved v3.17.NEXT (model `tea-2026.2`): one bump per (dedup key, scope), strongest status; CVE threats share
+  the key `intel:<CVE>:<scope>` across feeds (`test_ti_engine::ScoringTests`).*
 
 **B5. "Unknown" intel statuses carry no weight.** `scoring/constants.py:193` `INTEL_UNCERTAIN_STATUSES` is defined but
 never used.
@@ -409,6 +411,9 @@ never used.
   spec §15 / §19 ("incomplete information must not appear safer").
 - **Fix (119.11):** uncertain matches lower intelligence coverage and evidence confidence, and keep the result
   provisional above a threshold.
+- *Resolved v3.17.NEXT: uncertain matches add a small likelihood bump (none optimistic, potential pessimistic),
+  lower evidence confidence, and keep the result provisional below 60 % intelligence coverage
+  (`test_ti_engine::ScoringTests`).*
 
 **B6. Correlation cost.** 118.25 `intel.correlate_all` / `correlate_org`:
 
@@ -419,6 +424,9 @@ never used.
 
 That is acceptable for a few hundred manual advisories, but breaks spec §16 / §24 at feed scale. **Fix (119.10):**
 indexed product IDs, batched by changed threat or customer, and the button queues a job.
+*Resolved v3.17.NEXT: `ti_impact` correlates on catalog product ids (bounded queries, flat in the number of rows),
+`ti_reassess` processes a queue by changed threat or customer, and the button only queues
+(`test_ti_engine::PerformanceTests`, `ReassessTests`).*
 
 **B7. Fuzzy product matching can confirm.** 118.25 `intel.evaluate`.
 
@@ -429,6 +437,7 @@ indexed product IDs, batched by changed threat or customer, and the button queue
 - Spec §10: only deterministic matching confirms.
 - **Fix (119.10):** confirmation requires a catalog product match (119.3). Token containment yields "potentially
   affected" at most.
+- *Resolved v3.17.NEXT in `ti_impact` (`test_ti_engine::CorrelationTests::test_family_hardware_and_fuzzy`).*
 
 **B8. Migration collisions in the 118.25 build.** It was branched before 118.24:
 
@@ -446,6 +455,7 @@ TASK_TYPES AlterField regenerated.
 - **G2. Documentation is never stale.** 118.25 treats documentation items as never stale (`stale=False`,
   `synced_at=updated_at`). A three-year-old documented version can yield "confirmed affected, high confidence".
   119.10: documentation freshness follows `default_freshness_days`, and the explanation states the documentation age.
+  *Resolved v3.17.NEXT: documentation ages out after `default_freshness_days` (stale evidence, never confirmed).*
 - **G3. The asset vulnerability panel ignores versions.** `assets/device_workspace.py:428` `matching_vulnerabilities`
   and `assets_generate_remediation_suggestions` use a plain substring and never compare `fixed_version`, so patched
   installs show as affected. 119.15 replaces the asset panel's source with `AdvisoryMatch` when the module is on.

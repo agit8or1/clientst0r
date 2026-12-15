@@ -92,6 +92,8 @@ MATCH_BASES = (
     ('hardware', 'Hardware model'), ('firmware', 'Firmware version'), ('component', 'Component'),
     ('configuration', 'Configuration prerequisite'), ('fuzzy', 'Name similarity (never confirms)'),
     ('ai_suggested', 'AI suggestion (OPTIONAL AI; never confirms)'),
+    # 119.10: non-CVE threats correlated by the customer's industry or region (never a product match).
+    ('industry', 'Customer industry'), ('region', 'Customer region'),
 )
 NON_CONFIRMING_BASES = frozenset({'fuzzy', 'ai_suggested'})
 EVIDENCE_STATES = (('sufficient', 'Sufficient evidence'), ('insufficient', 'Insufficient evidence'),
@@ -182,7 +184,12 @@ class Threat(models.Model):
         advisory.threat = threat
         return threat
 CONFIDENCE_CHOICES = (('high', 'High'), ('medium', 'Medium'), ('low', 'Low'))
-INVENTORY_KINDS = (('service', 'External service'), ('asset', 'Asset'), ('software', 'RMM software inventory'))
+INVENTORY_KINDS = (('service', 'External service'), ('asset', 'Asset'), ('software', 'RMM software inventory'),
+                   # 119.10: a technology inventory observation (119.5) or the customer itself (industry / region).
+                   ('inventory', 'Technology inventory'), ('customer', 'Customer profile'))
+# 119.9: how an affected product was identified in the catalog (AdvisoryAffected.resolution).
+AFFECTED_RESOLUTIONS = (('exact', 'Catalog product'), ('fuzzy', 'Suggestion only'), ('ambiguous', 'Ambiguous name'),
+                        ('unmatched', 'Not in the catalog'))
 
 
 class Advisory(models.Model):
@@ -228,6 +235,8 @@ class Advisory(models.Model):
     published_at = models.DateTimeField(null=True, blank=True)
     modified_at = models.DateTimeField(null=True, blank=True)
     raw_ref = models.URLField(max_length=1000, blank=True, help_text='URL of the source record (never its body).')
+    # 119.9: the vendor's recommended mitigations as a list (never treated as a remediation by 119.10).
+    mitigations = models.JSONField(default=list, blank=True, help_text='Vendor-recommended mitigations (text).')
     # 119.9: an advisory naming several CVEs links to every one of their threats (`threat` is the first);
     # source-level facts and the change-detection state written by intel.store.ingest.
     threats = models.ManyToManyField(Threat, blank=True, related_name='linked_advisories',
@@ -300,11 +309,20 @@ class AdvisoryAffected(models.Model):
     affected_components = models.JSONField(default=list, blank=True)
     configuration_prerequisites = models.JSONField(default=list, blank=True)
     platform = models.CharField(max_length=120, blank=True)
+    # 119.9: applicable security updates (KB / vendor update ids; an installed update or one superseding it is
+    # the fix, 119.3 supersedence) and the catalog resolution of the product (intel.affected.resolve_pending).
+    security_updates = models.JSONField(default=list, blank=True, help_text='KB or vendor update ids that fix it.')
+    match_key = models.CharField(max_length=300, blank=True,
+                                 help_text='Normalized product name (unresolved products are matched on it).')
+    resolution = models.CharField(max_length=10, choices=AFFECTED_RESOLUTIONS, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['advisory', 'pk']
         indexes = [models.Index(fields=['product'], name='te_advaff_product'),
-                   models.Index(fields=['advisory'], name='te_advaff_advisory')]
+                   models.Index(fields=['advisory'], name='te_advaff_advisory'),
+                   models.Index(fields=['match_key'], name='te_advaff_match_key'),
+                   models.Index(fields=['resolved_at'], name='te_advaff_resolved')]
 
     def __str__(self):
         return f'{self.advisory_id}: {self.vendor_text} {self.product_text}'.strip()
@@ -410,7 +428,11 @@ class AdvisoryMatch(CustomerScoped):
     @property
     def engine_key(self):
         """Dedup key shared with a finding raised from this match (counted once by the engine)."""
-        return f'intel:{self.advisory.key}:{self.scope_id or "customer"}'[:200]
+        # 119.11: a CVE threat is keyed by its CVE, so two feeds (or a feed and a local advisory) describing it
+        # share one key; other threats keep the advisory key (118.25 findings keep matching).
+        threat = self.threat if self.threat_id else None
+        key = threat.canonical_key if threat is not None and CVE_RE.match(threat.canonical_key) else self.advisory.key
+        return f'intel:{key}:{self.scope_id or "customer"}'[:200]
 
 
 class ThreatTriage(CustomerScoped):
