@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.5%** | 1138 complete, 20 substantial, 13 partial, 1 early, 5 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.8%** | 1163 of 1177 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **78.4%** | 923 of 1177 features implemented, tested and without a known gap |
+| **Development completion** | **98.5%** | 1139 complete, 20 substantial, 13 partial, 1 early, 5 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1163 of 1178 features with test evidence; 8 implemented features awaiting tests |
+| **Production readiness** | **78.4%** | 923 of 1178 features implemented, tested and without a known gap |
 
-1177 current features counted; 147 future and 3 withdrawn features are excluded (1327 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1178 current features counted; 147 future and 3 withdrawn features are excluded (1328 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 380 | 95.5% | 97.4% | 65.8% |
+| Security | 381 | 95.5% | 97.1% | 65.6% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 103 | 99.8% | 99.0% | 77.7% |
@@ -1682,6 +1682,12 @@ reconciling every historical review against the code):**
   backup/restore and off-host backup parity with the SQLite path (verified pre-upgrade backups, restore tests,
   rollback); install complexity for both install paths (`bash install.sh` and `docker compose`); a migration path
   from existing SQLite installs with verified rollback; resource use on small hosts; test-suite compatibility.
+- **51.156 Full test suite on MariaDB in CI** *(shipped v3.17.906 — `.github/workflows/tests-mariadb.yml`: the whole
+  Django suite against a MariaDB 10.11 service with production settings (strict SQL mode, utf8mb4), split into four
+  reproducible shards by `scripts/ci/test_shards.py`, migrations applied and checked against the models, the resolved
+  package and server versions written to the job summary; on every push to main, weekly and on demand. The first run
+  happens on the push of this release, so no MariaDB result is recorded yet)* — production installs use MariaDB while
+  local runs use SQLite; backend differences (collation, strict mode, row locking, transactions) must be caught in CI.
 
 </details>
 

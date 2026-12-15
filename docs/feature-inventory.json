@@ -26329,6 +26329,22 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Evaluate PostgreSQL as an optional production database"
+  },
+  "51.156": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/tests-mariadb.yml",
+    "scripts/ci/test_shards.py"
+   ],
+   "implementation_note": "complete — full suite on a MariaDB 10.11 service in four shards; migrations applied and checked; resolved versions recorded.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "No MariaDB run recorded yet: the first run happens on the push of v3.17.906.",
+   "reviewed": "2026-12-15 v3.17.906",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Full test suite on MariaDB in CI"
   }
  },
  "schema": 1

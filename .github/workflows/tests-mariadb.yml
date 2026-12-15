@@ -1,0 +1,106 @@
+# Full Django test suite on MariaDB (the production database), next to the
+# SQLite runs developers use locally. Production installs from install.sh and
+# the Docker image use MariaDB; this job catches backend differences (strict
+# SQL mode, utf8mb4, case-insensitive collation, row locking with
+# select_for_update, transaction behaviour) that SQLite never shows.
+#
+# Runs on every push to main, on demand, and weekly. Shards by app so each job
+# stays well inside the runner limit; every shard creates its own test
+# database with the same server settings production uses.
+name: Tests on MariaDB
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-mariadb-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        mariadb: ['10.11']
+        shard: [0, 1, 2, 3]
+    services:
+      mariadb:
+        image: mariadb:${{ matrix.mariadb }}
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root
+          MARIADB_DATABASE: clientst0r
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: System packages
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
+            mariadb-client libmariadb-dev pkg-config libldap2-dev libsasl2-dev
+      - name: Dependencies (hash-locked)
+        run: |
+          python -m venv venv
+          venv/bin/python scripts/check_requirements_lock.py
+          venv/bin/python scripts/locked_pip_requirement.py requirements-lock.txt > /tmp/pip-only.txt
+          venv/bin/pip install --quiet --require-hashes --no-deps -r /tmp/pip-only.txt
+          export PIP_BUILD_CONSTRAINT="$PWD/requirements-build-lock.txt"
+          venv/bin/pip install --quiet --require-hashes -r requirements-lock.txt -r requirements-graphql-lock.txt
+          # Record the versions actually resolved, not the requirement ranges.
+          venv/bin/pip freeze --all > "$RUNNER_TEMP/resolved-versions.txt"
+          mysql -h127.0.0.1 -uroot -pci-root -N -e 'SELECT VERSION()' > "$RUNNER_TEMP/server-version.txt"
+      - name: Throwaway keys and database settings for this run
+        run: |
+          for name in SECRET_KEY API_KEY_SECRET APP_MASTER_KEY; do
+            value=$(python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          {
+            echo "DB_ENGINE=mysql"
+            echo "DB_HOST=127.0.0.1"
+            echo "DB_PORT=3306"
+            echo "DB_NAME=clientst0r"
+            echo "DB_USER=root"
+            echo "DB_PASSWORD=ci-root"
+            echo "ITDOCS_LOG_DIR=$RUNNER_TEMP/logs"
+          } >> "$GITHUB_ENV"
+      - name: Migrations apply on MariaDB and match the models
+        if: matrix.shard == 0
+        run: |
+          venv/bin/python manage.py migrate --noinput
+          venv/bin/python manage.py makemigrations --check --dry-run
+      - name: Test shard ${{ matrix.shard }} of 4
+        run: |
+          labels=$(venv/bin/python scripts/ci/test_shards.py --shards 4 --shard ${{ matrix.shard }})
+          echo "Labels: $labels"
+          # shellcheck disable=SC2086
+          venv/bin/python manage.py test --noinput --parallel 2 $labels
+      - name: Resolved runtime versions
+        if: always()
+        run: |
+          {
+            echo "### Shard ${{ matrix.shard }}: MariaDB $(cat "$RUNNER_TEMP/server-version.txt" 2>/dev/null)"
+            echo '<details><summary>Resolved Python packages</summary>'
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/resolved-versions.txt" 2>/dev/null
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
