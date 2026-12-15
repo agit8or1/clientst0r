@@ -123,6 +123,10 @@ def _rem0te_events(request):
     try:
         if 'alert_event' in data:
             status, outcome = alerts.apply_signed_alert_event(conn, data, via='push')
+        elif str((inner or {}).get('type') or '').startswith('diagnostic.') and 'request_id' in (inner or {}):
+            # Revision 3 (P3): a read-only diagnostic's signed event (51.113).
+            from integrations.rem0te import routes_r3
+            status, outcome = routes_r3.apply_signed_diagnostic_event(conn, data)
         else:
             status, outcome = jobs.apply_signed_event(conn, data, via='push')
     except Exception:

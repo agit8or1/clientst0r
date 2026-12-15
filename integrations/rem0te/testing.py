@@ -137,9 +137,11 @@ class FakeRem0te:
     0.158+ does (400 IDEMPOTENCY_KEY_MISMATCH, nothing recorded); older
     revisions ignore the header, as Rem0te 0.26–0.157 do. `idempotency_headers`
     records (route, header or None) for every POST that carries a key.
-    Revision-3 routes Clientst0r does not call (diagnostics, fixes, remote
-    launch, handoffs, computer summary) answer 404 like any unknown route,
-    so a test notices if Clientst0r starts calling them."""
+    From revision 3 it also answers handoffs, diagnostic requests (and their
+    events, from `diag_events`) and remote launch the way Rem0te 0.158+ does
+    (51.113); below revision 3 those routes are 404 like any unknown route.
+    The revision-3 routes Clientst0r does not call (fixes, computer summary)
+    always answer 404, so a test notices if Clientst0r starts calling them."""
 
     def __init__(self, revision=None):
         self.calls = []
@@ -156,6 +158,10 @@ class FakeRem0te:
         self.mapped_orgs = None  # None = every organization is mapped
         self.mapped_techs = None  # None = every technician is mapped (and allowed)
         self.paused = {}  # organization id -> containment kinds in force
+        self.handoffs = {}
+        self.diagnostics = {}   # idempotency key -> diagnostic view
+        self.diag_events = {}   # request id -> [signed diagnostic events]
+        self.launch_host = 'rem0te.example.com'
 
     @property
     def revision(self) -> int:
@@ -324,7 +330,93 @@ class FakeRem0te:
                 if p['job_id'] == job_id:
                     return self._respond(200, p)
             return self._err(404, 'NOT_FOUND', 'no such proposal')
+        if self.revision >= 3:
+            r3 = self._route_r3(method, route, body, q, claims)
+            if r3 is not None:
+                return r3
         return self._err(404, 'NOT_FOUND', f'no route {method} {route}')
+
+    def _route_r3(self, method, route, body, q, claims):
+        """Revision 3 (Rem0te 0.158+): P2/P3, P6, P7."""
+        def need(scope):
+            if claims is None or claims['scope'] != scope:
+                return self._err(401, 'DELEGATION_INVALID', 'scope')
+            return None
+        if method == 'POST' and route == '/handoffs':
+            bad = need('handoffs:create')
+            if bad:
+                return bad
+            errs = schema.errors('handoff-request', body)
+            if errs:
+                return self._err(400, 'INVALID_REQUEST', errs[0])
+            key = body['idempotency_key']
+            if key in self.handoffs:
+                return self._respond(200, self.handoffs[key], {'idempotent-replayed': 'true'})
+            h = {'contract': protocol.CONTRACT, 'request_id': body['request_id'], 'idempotency_key': key,
+                 'status': 'recorded', 'rem0te_endpoint_id': body['rem0te_endpoint_id'], 'ticket': body['ticket'],
+                 'note_id': 'cmnote' + uuid.uuid4().hex[:18], 'created_at': _iso_now()}
+            self.handoffs[key] = h
+            return self._respond(201, h)
+        if method == 'POST' and route == '/diagnostics/requests':
+            bad = need('diagnostics:read')
+            if bad:
+                return bad
+            errs = schema.errors('diagnostic-request', body)
+            if errs:
+                return self._err(400, 'INVALID_REQUEST', errs[0])
+            key = body['idempotency_key']
+            if key in self.diagnostics:
+                return self._respond(200, self.diagnostics[key], {'idempotent-replayed': 'true'})
+            known = {d['key'] for d in self.caps.get('diagnostics') or []}
+            now = _iso_now()
+            view = {'contract': protocol.CONTRACT, 'request_id': body['request_id'], 'idempotency_key': key,
+                    'status': 'accepted' if body['diagnostic'] in known else 'rejected',
+                    'organization_id': body['organization_id'], 'technician_id': body['technician_id'],
+                    'ticket': body['ticket'], 'rem0te_endpoint_id': body['rem0te_endpoint_id'],
+                    'diagnostic': body['diagnostic'], 'created_at': now, 'updated_at': now, 'completed_at': None,
+                    'last_event_sequence': 1, 'result': None, 'result_bytes': None, 'truncated': False,
+                    'error': None if body['diagnostic'] in known else 'NOT_IN_CATALOG'}
+            self.diagnostics[key] = view
+            return self._respond(202, view)
+        if method == 'GET' and route.startswith('/diagnostics/requests/') and route.endswith('/events'):
+            bad = need('diagnostics:read')
+            if bad:
+                return bad
+            rid = route.split('/')[3]
+            after = int(q.get('after', 0))
+            evs = [e for e in self.diag_events.get(rid, []) if e['event']['sequence'] > after][:100]
+            last = max([e['event']['sequence'] for e in self.diag_events.get(rid, [])] or [0])
+            return self._respond(200, {'request_id': rid, 'last_event_sequence': last, 'events': evs})
+        if method == 'POST' and route == '/remote/launch':
+            bad = need('remote:launch')
+            if bad:
+                return bad
+            errs = schema.errors('remote-launch-request', body)
+            if errs:
+                return self._err(400, 'INVALID_REQUEST', errs[0])
+            if body['mode'] == 'view':
+                return self._err(400, 'VIEW_ONLY_NOT_ENFORCEABLE', 'view-only sessions are not enforced')
+            expires = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 600))
+            return self._respond(201, {
+                'contract': protocol.CONTRACT, 'request_id': body['request_id'],
+                'idempotency_key': body['idempotency_key'], 'rem0te_endpoint_id': body['rem0te_endpoint_id'],
+                'ticket': body['ticket'], 'mode': body['mode'],
+                'launch_url': f'https://{self.launch_host}/integration-launch/cm' + uuid.uuid4().hex[:20],
+                'expires_at': expires})
+        return None
+
+    def diagnostic_event(self, view, seq, status, result=None, error=None, key=None):
+        """A signed revision-3 diagnostic event for `view` (a stored view),
+        queued for GET .../events and returned for a push."""
+        snap = dict(view, status=status, last_event_sequence=seq, updated_at=_iso_now(), result=result,
+                    result_bytes=len(json.dumps(result)) if result is not None else None, error=error,
+                    completed_at=_iso_now() if status in ('completed', 'failed') else None)
+        event = {'contract': protocol.CONTRACT, 'event_id': str(uuid.uuid4()), 'sequence': seq,
+                 'occurred_at': _iso_now(), 'peer_id': PEER_ID, 'organization_id': view['organization_id'],
+                 'request_id': view['request_id'], 'type': f'diagnostic.{status}', 'diagnostic': snap}
+        signed = {'event': event, 'signature': sign_event(event, key=key)}
+        self.diag_events.setdefault(view['request_id'], []).append(signed)
+        return signed
 
     # -- helpers for tests -------------------------------------------------
     def job_event(self, job_doc, seq, etype, status, result=None, runs_status=None):

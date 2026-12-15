@@ -485,3 +485,51 @@ class SearchBudgetTests(SearchBase):
         # Generous wall-clock ceilings (a loaded CI host), not targets.
         self.assertLess(t_page, 3.0)
         self.assertLess(t_pal, 3.0)
+
+
+class RelevanceTests(SearchBase):
+    """113.30: inside a match tier, records are ordered by how relevant they
+    are to the words of the query (title weighted), not alphabetically."""
+
+    def setUp(self):
+        super().setUp()
+        # Neither title holds the whole query: both are body/word matches (one tier).
+        self.weak = Document.objects.create(
+            organization=self.a, title='Aaa handbook', is_published=True,
+            body='Long page. ' * 40 + 'quolltwo and zebrafish appear once here. ' + 'Filler text. ' * 40)
+        self.strong = Document.objects.create(
+            organization=self.a, title='Quolltwo setup', is_published=True,
+            body='zebrafish zebrafish: the zebrafish procedure.')
+
+    def test_title_words_and_density_outrank_alphabetical_order(self):
+        c = self.c(self.su, self.a)
+        docs = list(self.page(c, 'quolltwo zebrafish').context['documents'])
+        self.assertEqual(docs[:2], [self.strong, self.weak])
+        labels = [i['label'] for i in self.items(self.palette(c, 'quolltwo zebrafish'), 'documents')]
+        self.assertEqual(labels[:2], ['Quolltwo setup', 'Aaa handbook'])
+
+    def test_exact_title_still_first(self):
+        exact = Document.objects.create(organization=self.a, title='quolltwo zebrafish', body='x',
+                                        is_published=True)
+        docs = list(self.page(self.c(self.su, self.a), 'quolltwo zebrafish').context['documents'])
+        self.assertEqual(docs[0], exact)
+
+    def test_word_count_fallback_without_fts(self):
+        search_fulltext._available.update({k: False for k in search_fulltext.INDEXES})
+        try:
+            docs = list(self.page(self.c(self.su, self.a), 'quolltwo zebrafish').context['documents'])
+        finally:
+            search_fulltext.reset_cache()
+        self.assertEqual(docs[:2], [self.strong, self.weak])
+
+    def test_tickets_by_relevance_inside_a_tier(self):
+        older_strong = self._ticket(self.a, 'Wallabyx printer', 'wallabyx jams wallabyx tray')
+        newer_weak = self._ticket(self.a, 'Misc', 'Some words. ' * 30 + 'wallabyx tray once.')
+        tickets = list(self.page(self.c(self.su, self.a), 'wallabyx tray').context['tickets'])
+        self.assertEqual(tickets[:2], [older_strong, newer_weak])
+
+    def test_relevance_never_widens_results(self):
+        Document.objects.create(organization=self.b, title='Quolltwo zebrafish at bravo', body='zebrafish',
+                                is_published=True)
+        docs = self.page(self.c(self.tech_a, self.a), 'quolltwo zebrafish').context['documents']
+        self.assertTrue(all(d.organization_id == self.a.pk for d in docs))

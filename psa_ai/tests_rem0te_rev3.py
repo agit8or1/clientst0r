@@ -24,8 +24,9 @@ from .tests_assist import sign_in  # noqa: F401  (Rem0teBase signs in through it
 from .tests_rem0te import EVENTS, ActionProposalTests, AlertTicketTests, AnalysisJobTests
 from .tests_rem0te_rev2 import EP_A, Rev2Base
 
-# Routes revision 3 adds that Clientst0r does not call yet.
-REV3_ONLY_ROUTES = ('/diagnostics', '/fixes', '/remote', '/handoffs', '/computers')
+# Routes revision 3 adds that Clientst0r does not call yet (handoffs,
+# diagnostics and remote launch are called since 51.113: tests_rem0te_51).
+REV3_ONLY_ROUTES = ('/fixes', '/computers')
 
 
 class AtRevision:
@@ -154,15 +155,20 @@ class CapabilityNegotiationTests(_Rev3Base):
         doc = pairing.last_check(self.conn_a)
         self.assertEqual(doc['peer_capabilities'], sorted(rt.REV3_CAPABILITIES))
         adv = pairing.advertised(self.conn_a)
-        self.assertEqual(adv, {'analysis.jobs', 'signed_actions', 'alerts'})
-        # Rem0te offers handoffs, diagnostics and remote control in revision 3;
-        # Clientst0r does not call those routes, so the ticket panel does not offer them.
+        # 51.113: handoffs, diagnostics and remote control are offered when
+        # Rem0te lists them; view-only sessions never (Rem0te cannot enforce them).
+        self.assertEqual(adv, {'analysis.jobs', 'signed_actions', 'alerts', 'rmm_handoff', 'diagnostics_readonly',
+                               'remote_control'})
         targets = rmm_actions.targets(self.ticket)
         self.assertEqual([t.device.pk for t in targets], [self.device.pk])
-        for action in ('handoff', 'diagnostic', 'remote_control', 'remote_view'):
-            usable, reason, _ = rmm_actions.action_state(self.tech, self.ticket, targets[0], action)
-            self.assertFalse(usable, action)
+        usable, reason, _ = rmm_actions.action_state(self.tech, self.ticket, targets[0], 'remote_view')
+        self.assertFalse(usable)
         from integrations import ticket_rmm
+        self.assertEqual([d['key'] for d in ticket_rmm.diagnostics(self.conn_a)],
+                         [d['key'] for d in rt.REV3_DIAGNOSTICS])
+        # Without the list (or below revision 3) none of them is offered.
+        self.revision(2)
+        self.assertFalse({'rmm_handoff', 'diagnostics_readonly', 'remote_control'} & pairing.advertised(self.conn_a))
         self.assertEqual(ticket_rmm.diagnostics(self.conn_a), [])
 
     def test_signed_actions_left_out_by_rem0te_are_not_offered(self):
@@ -225,7 +231,8 @@ class NewerRevisionTests(_Rev3Base):
                          (newer, 3, 3))
         self.assertEqual(doc['unknown_fields'], ['future_feature'])
         self.assertTrue(any(f'revision {newer}' in w for w in doc['warnings']))
-        self.assertEqual(pairing.advertised(self.conn_a), {'analysis.jobs', 'signed_actions', 'alerts'})
+        self.assertEqual(pairing.advertised(self.conn_a), {'analysis.jobs', 'signed_actions', 'alerts', 'rmm_handoff',
+                                                           'diagnostics_readonly', 'remote_control'})
         job = self.start()
         job.refresh_from_db()
         self.assertTrue(job.processor_job_id)

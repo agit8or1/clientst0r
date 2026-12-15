@@ -2834,18 +2834,22 @@
    "title": "Standalone requirements and cross-application contract"
   },
   "113.30": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
+    "core/search_ranking.py",
+    "core/search_views.py",
+    "core/palette.py",
     "core/tests/test_search_fulltext.py"
    ],
-   "implementation_note": "partial — query count independent of rows with ceilings and a generous time limit, tested; relevance scoring of body-only matches, a full-text index for MariaDB/PostgreSQL and timing on production-sized data are not built.",
+   "implementation_note": "Query count independent of rows (v3.17.890); relevance inside a tier: FTS5 bm25 with the title weighted (word count in the title without FTS5) for documents, KB, tickets and assets (v3.17.NEXT). Not built: MariaDB/PostgreSQL full-text index; no timing on production-sized data.",
    "phase": "113",
    "readiness": "not_ready",
-   "readiness_gap": "Relevance ordering of body-only matches, MariaDB/PostgreSQL full-text index and production-sized timing not done.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "MariaDB/PostgreSQL full-text index and production-sized timing not done.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_search_fulltext.py::SearchBudgetTests"
+    "core/tests/test_search_fulltext.py::SearchBudgetTests",
+    "core/tests/test_search_fulltext.py::RelevanceTests"
    ],
    "testing": "automated",
    "title": "Search speed and relevance at scale"
@@ -2889,16 +2893,20 @@
    "title": "Comparison page reconciled"
   },
   "113.33": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found 2026-12-10 (Batch 3).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/navigation.py"
+   ],
+   "implementation_note": "Review 2026-12-15: Alert Policies moved from a sidebar entry to the Configure menu of the Alerts section (ops_alerts); other rule/template/policy pages already in Configure menus.",
    "phase": "113",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_navbar_grouping.py::AlertPoliciesInContextTests"
+   ],
+   "testing": "automated",
    "title": "Setup controls in context, not in daily navigation"
   },
   "113.36": {
@@ -3527,18 +3535,19 @@
    }
   },
   "115.16": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "docs/SERVICE_INTELLIGENCE.md",
     "service_intelligence/tests/",
     "service_intelligence/tests/test_insights.py",
-    "service_intelligence/tests/test_insights_ai.py"
+    "service_intelligence/tests/test_insights_ai.py",
+    "scripts/ux/si_flow_acceptance.py"
    ],
-   "implementation_note": "v3.17.847 — automated tests for AI off, provider failures and limits, fail-closed mandatory rules, rule inheritance, isolation and RBAC, prompt injection and leakage, branching and closure requirements. v3.17.849 — the Service Intelligence guide (docs/SERVICE_INTELLIGENCE.md, listed in Clientst0r Docs) with seven annotated figures. Not done: API documentation, phone-layout acceptance v3.17.885 — checklist API documented in the guide (Checklist API), guide sections for every new part, tests for AI off, provider failure, limits, isolation and injection on the new AI parts.",
+   "implementation_note": "v3.17.847 — automated tests for AI off, provider failures and limits, fail-closed mandatory rules, rule inheritance, isolation and RBAC, prompt injection and leakage, branching and closure requirements. v3.17.849 — the Service Intelligence guide (docs/SERVICE_INTELLIGENCE.md, listed in Clientst0r Docs) with seven annotated figures. Not done: API documentation, phone-layout acceptance v3.17.885 — checklist API documented in the guide (Checklist API), guide sections for every new part, tests for AI off, provider failure, limits, isolation and injection on the new AI parts. Reconciled 2026-12-15: documentation, API documentation and automated tests complete; browser runs at phone width (scripts/ux/si_flow_acceptance.py). Acceptance by field technicians is a readiness gap.",
    "phase": "115",
    "readiness": "not_ready",
-   "readiness_gap": "Phone-layout acceptance by field technicians has not been done; it needs real technicians on phones.",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness_gap": "Phone-layout acceptance by field technicians on their own phones has not been done; it needs real technicians.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_insights.py::MobileChecklistAPITests",
@@ -15811,42 +15820,62 @@
    "title": "Vulnerability remediation tickets and the Threat & Exposure export stay within the customer"
   },
   "51.96": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found while fixing 51.94 (2026-12-12).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa_ai/services/rmm_actions.py",
+    "psa_ai/models.py",
+    "psa_ai/migrations/0014_rmm_request_open_proposal_lock.py"
+   ],
+   "implementation_note": "Unique open_proposal_lock per pairing, computer and catalog action on RMMRequest: a concurrent second proposal with another request key is refused before sending; stale locks released by the next proposal.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_51.py::OpenProposalLockTests"
+   ],
+   "testing": "automated",
    "title": "One open Rem0te proposal per device across request keys"
   },
   "51.97": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found while fixing 51.93 (2026-12-12).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/views.py",
+    "audit/guard.py"
+   ],
+   "implementation_note": "My Vault create, edit, delete and content views write their audit entry with require_audit in the change's transaction (names and field names only); the change rolls back with a 503 when the entry cannot be written.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_paths_web.py::PersonalVaultPathTests"
+   ],
+   "testing": "automated",
    "title": "Audit personal vault notes"
   },
   "51.98": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found while fixing 51.93 (2026-12-12).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/webhook_outbox.py",
+    "core/models.py",
+    "core/migrations/0158_webhook_outbox.py",
+    "core/management/commands/webhook_outbox.py",
+    "core/webhook_events.py",
+    "core/webhook_sender.py"
+   ],
+   "implementation_note": "Vault webhook events (password.*, vault.*) stored in WebhookOutbox with the change, delivered after commit and by the scheduler with lease, backoff (1 min to 24 h, 9 attempts) and a stable event_id; other events unchanged.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-12 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_webhook_outbox.py::WebhookOutboxTests"
+   ],
+   "testing": "automated",
    "title": "Durable outbound webhook delivery for vault events"
   },
   "51.99": {
@@ -25509,29 +25538,42 @@
    "title": "Cross-peer matrix: revision-2 baseline, revision-3 latest, Rem0te main"
   },
   "51.113": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found while fixing 51.110 (2026-12-13).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/rem0te/routes_r3.py",
+    "integrations/rem0te/pairing.py",
+    "psa_ai/services/rmm_actions.py",
+    "psa_ai/integration_api.py",
+    "integrations/rem0te/reconcile.py"
+   ],
+   "implementation_note": "Handoffs (P7), read-only diagnostics with signed events (P2/P3) and remote control launch (P6) to revision-3 Rem0te when listed in its capabilities; fix referrals (/fixes, P4/P5) and the computer summary (P10) not built; no cross-peer scenario against a real Rem0te yet.",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 code review",
+   "readiness_gap": "Fix referrals (P4/P5) and computer summary (P10) not built; the built routes are tested only against the in-process Rem0te, not in the cross-peer suite.",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_51.py::Revision3RouteTests",
+    "psa_ai/tests_rem0te_rev3.py::CapabilityNegotiationTests"
+   ],
+   "testing": "automated",
    "title": "Use Rem0te's revision-3 routes from the ticket panel"
   },
   "51.114": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found while fixing 51.111 (2026-12-13).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa_ai/services/profiles.py"
+   ],
+   "implementation_note": "availability() refuses analysis when the Rem0te pairing does not advertise analysis.jobs (features.ticket_analysis, revision-3 capabilities list); other providers unchanged.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-15 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_51.py::AnalysisAvailabilityTests"
+   ],
+   "testing": "automated",
    "title": "Analysis availability honours what Rem0te offers"
   },
   "51.125": {

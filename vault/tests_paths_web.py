@@ -435,3 +435,36 @@ class PersonalVaultPathTests(_Fixtures):
             resp = self.c.get(reverse('vault:personal_vault_detail', args=[self.item.pk]))
         self.assertEqual(resp.status_code, 503)
         get_content.assert_not_called()
+
+    # 51.97: create, edit and delete write their audit row in the change's
+    # transaction; without it the change does not happen.
+    def test_changes_are_rolled_back_when_audit_cannot_be_written(self):
+        _login(self.c, self.tech, self.a)
+        with patch('audit.guard._write', side_effect=RuntimeError('audit down')):
+            create = self.c.post(reverse('vault:personal_vault_create'),
+                                 {'title': 'never-saved-51-97', 'content': 'secret 51-97'})
+            edit = self.c.post(reverse('vault:personal_vault_edit', args=[self.item.pk]),
+                               {'title': 'renamed-51-97', 'content': 'changed 51-97'})
+            delete = self.c.post(reverse('vault:personal_vault_delete', args=[self.item.pk]))
+        self.assertEqual((create.status_code, edit.status_code, delete.status_code), (503, 503, 503))
+        self.assertFalse(PersonalVault.objects.filter(title='never-saved-51-97').exists())
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.title, NOTE_TITLE)
+        self.assertEqual(self.item.get_content(), NOTE_TEXT)
+
+    def test_change_rows_carry_names_never_values(self):
+        _login(self.c, self.tech, self.a)
+        self.c.post(reverse('vault:personal_vault_create'), {'title': 'third-51-97', 'content': 'value 51-97 xyz'})
+        self.c.post(reverse('vault:personal_vault_edit', args=[self.item.pk]),
+                    {'title': NOTE_TITLE, 'content': 'edited value 51-97 xyz'})
+        self.c.post(reverse('vault:personal_vault_delete', args=[self.item.pk]))
+        # The rows the change writes (not the request-audit middleware's generic rows).
+        rows = AuditLog.objects.filter(object_type='personal_vault', action__in=['create', 'update', 'delete'],
+                                       extra_data__operation__startswith='personal_vault_')
+        self.assertEqual(rows.count(), 3)
+        for row in rows:
+            blob = row.object_repr + row.description + str(row.extra_data)
+            self.assertNotIn('51-97 xyz', blob)
+            self.assertNotIn(NOTE_TEXT, blob)
+            self.assertEqual(row.user, self.tech)
+        self.assertTrue(rows.get(action='update').extra_data.get('content_changed'))

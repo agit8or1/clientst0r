@@ -248,7 +248,10 @@ def advertised(connection) -> set:
 
 def diagnostics(connection) -> List[Dict[str, Any]]:
     """The read-only diagnostics the RMM advertised, already cleaned."""
-    if is_ed25519(connection) or 'diagnostics_readonly' not in advertised(connection):
+    if is_ed25519(connection):
+        from integrations.rem0te import pairing
+        return pairing.diagnostics(connection)  # revision 3, when Rem0te offers them (51.113)
+    if 'diagnostics_readonly' not in advertised(connection):
         return []
     return list(check(connection).get('diagnostics') or [])
 

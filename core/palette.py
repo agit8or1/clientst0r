@@ -461,7 +461,7 @@ def search(pal, query):
         out = []
         if pal.allows(_rev('assets:asset_list')):
             qs = scope.assets(query)
-            rows = list(ranked(qs, query, 'name')[:PER_GROUP])
+            rows = list(ranked(qs, query, 'name', fts='assets')[:PER_GROUP])
             out += _with_extras(pal, rows, [_asset_item(a) for a in rows],
                                 lambda a: scope.asset_match(a, query), related.for_assets)
         if pal.allows(_rev('integrations:rmm_devices')):
@@ -483,7 +483,7 @@ def search(pal, query):
         # 113.26/113.27: words in the body too, folder paths; the folder is
         # shown next to the customer.
         qs = scope.documents(query)
-        rows = list(ranked(qs, scope.rank_query(query), 'title')[:PER_GROUP])
+        rows = list(ranked(qs, scope.rank_query(query), 'title', fts='documents')[:PER_GROUP])
         items = []
         for d in rows:
             item = _doc_item(d)
@@ -500,7 +500,7 @@ def search(pal, query):
         qs = scope.global_kb(query)
         if qs is None:
             return []
-        rows = list(ranked(qs, scope.rank_query(query), 'title')[:PER_GROUP])
+        rows = list(ranked(qs, scope.rank_query(query), 'title', fts='documents')[:PER_GROUP])
         items = []
         for d in rows:
             item = _kb_item(d)

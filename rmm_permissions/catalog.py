@@ -150,6 +150,11 @@ REM0TE = {
     'remediation.request_low': 'actions:propose',
     'remediation.request_high': 'actions:propose',
     'remediation.refer': 'actions:propose',
+    # Revision 3 routes (51.113); offered only when the pairing negotiated
+    # revision 3 and Rem0te lists the capability (pairing.advertised()).
+    'rmm.handoff': 'handoffs:create',
+    'diagnostics.run': 'diagnostics:read',
+    'remote.request_control': 'remote:launch',
 }
 
 

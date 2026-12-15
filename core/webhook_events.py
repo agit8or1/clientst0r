@@ -88,6 +88,11 @@ def fire(event: str, organization, data: dict) -> None:
         if not org_id:
             return
         payload = dict(data)
+        from core import webhook_outbox
+        if webhook_outbox.is_durable(event):
+            # Vault events (51.98): stored with the change, retried until delivered.
+            webhook_outbox.enqueue(event, org_id, payload)
+            return
         transaction.on_commit(lambda: _after_commit(event, org_id, payload))
     except Exception:
         logger.exception('Could not queue webhook event %s', event)
@@ -120,6 +125,11 @@ def _after_commit(event, org_id, data):
     if not getattr(django_settings, 'WEBHOOK_DELIVERY_ASYNC', True):
         _deliver_job(job)
         return
+    queue_job(job)
+
+
+def queue_job(job):
+    """Hand a job to the background delivery worker, starting it if needed."""
     global _worker
     with _lock:
         _queue.put(job)
@@ -158,6 +168,10 @@ def _deliver_job(job):
     from core.webhook_sender import deliver_webhook
 
     event, hook_ids, data = job
+    from core.webhook_outbox import OUTBOX_JOB, deliver_ids
+    if event == OUTBOX_JOB:
+        deliver_ids(hook_ids)  # stored outbox rows (51.98)
+        return
     for hook in Webhook.objects.filter(pk__in=hook_ids, is_active=True).select_related('organization'):
         try:
             deliver_webhook(hook, event, data)

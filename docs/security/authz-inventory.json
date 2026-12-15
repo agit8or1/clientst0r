@@ -3618,7 +3618,8 @@
   {"command": "vault_detection_prune", "entry": "scheduler task vault_detection_prune", "source": "vault/management/commands/vault_detection_prune.py", "acts_as": "system (no signed-in user)", "scoping_helpers": [], "user_facing_output": false},
   {"command": "vault_grant_sweep", "entry": "scheduler task vault_grant_sweep", "source": "vault/management/commands/vault_grant_sweep.py", "acts_as": "system (no signed-in user)", "scoping_helpers": [], "user_facing_output": false},
   {"command": "vault_rotation_tick", "entry": "scheduler task vault_rotation_tick", "source": "vault/management/commands/vault_rotation_tick.py", "acts_as": "system (no signed-in user)", "scoping_helpers": [], "user_facing_output": false},
-  {"command": "vehicles_service_alerts", "entry": "scheduler task vehicles_service_alerts", "source": "vehicles/management/commands/vehicles_service_alerts.py", "acts_as": "system (no signed-in user)", "scoping_helpers": [], "user_facing_output": false}
+  {"command": "vehicles_service_alerts", "entry": "scheduler task vehicles_service_alerts", "source": "vehicles/management/commands/vehicles_service_alerts.py", "acts_as": "system (no signed-in user)", "scoping_helpers": [], "user_facing_output": false},
+  {"command": "webhook_outbox", "entry": "scheduler task webhook_outbox", "source": "core/management/commands/webhook_outbox.py", "acts_as": "system (no signed-in user)", "scoping_helpers": [], "user_facing_output": false}
  ],
  "ai_workflows": [
   {"module": "api_mobile/views_receipts.py", "calls_provider_via": ["docs.services.llm_providers"], "scoping_helpers": ["accessible_org_ids", "ai_features_enabled"], "user_facing_output": false},
