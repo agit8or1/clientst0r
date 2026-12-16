@@ -126,7 +126,7 @@ class RestoreTestForm(forms.ModelForm):
         self.fields['organization'].queryset = orgs
         self.fields['system'].queryset = systems
         self.fields['system'].required = False
-        self.fields['tested_on'].initial = timezone.now().date()
+        self.fields['tested_on'].initial = timezone.localdate()
 
     def clean(self):
         data = super().clean()
@@ -135,7 +135,7 @@ class RestoreTestForm(forms.ModelForm):
             self.add_error('system', 'That system belongs to a different customer.')
         if not system and not (data.get('system_name') or '').strip():
             self.add_error('system', 'Choose a monitored system or type its name.')
-        if data.get('tested_on') and data['tested_on'] > timezone.now().date():
+        if data.get('tested_on') and data['tested_on'] > timezone.localdate():
             self.add_error('tested_on', 'A restore test cannot be dated in the future.')
         return data
 

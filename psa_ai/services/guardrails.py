@@ -64,7 +64,7 @@ def quota_exceeded(organization, user, est_tokens: int,
     """True when this generation would push (org or user) past the daily
     cap. `est_tokens` is the worst-case input+output estimate."""
     from psa_ai.models import AIUsageBucket
-    today = timezone.now().date()
+    today = timezone.localdate()
     if org_limit > 0:
         org_bucket = (
             AIUsageBucket.objects.filter(scope='org', organization=organization, day=today).first()
@@ -89,7 +89,7 @@ def record_usage(organization, user, input_tokens: int, output_tokens: int):
     """
     from django.db.models import F
     from psa_ai.models import AIUsageBucket
-    today = timezone.now().date()
+    today = timezone.localdate()
     AIUsageBucket.objects.update_or_create(
         scope='org', organization=organization, user=None, day=today,
         defaults={'input_tokens': 0, 'output_tokens': 0},

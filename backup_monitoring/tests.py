@@ -579,7 +579,7 @@ class RestoreTestSeparationTests(Fixture):
         conn.last_poll_at = timezone.now()
         conn.save()
         job = make_job(conn)
-        RestoreTest.objects.create(organization=self.org_a, system_name='x', tested_on=timezone.now().date(),
+        RestoreTest.objects.create(organization=self.org_a, system_name='x', tested_on=timezone.localdate(),
                                    result='failed')
         job = BackupJob.objects.select_related('connection', 'organization').get(pk=job.pk)
         self.assertEqual(job_rows([job])[0]['state'], 'ok')
@@ -588,7 +588,7 @@ class RestoreTestSeparationTests(Fixture):
 
     def test_restore_summary_states(self):
         policy = BackupAlertPolicy(restore_test_max_age_days=100)
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         def t(days, result):
             return RestoreTest(organization=self.org_a, tested_on=today - timedelta(days=days), result=result)
@@ -767,7 +767,7 @@ class ViewTests(Fixture):
         c = self.client_for(self.staff_a)
         system = ProtectedSystem.objects.get(connection=self.conn_a)
         r = c.post(reverse('backup_monitoring:restore_test_create'), {
-            'organization': self.org_a.pk, 'system': system.pk, 'tested_on': timezone.now().date().isoformat(),
+            'organization': self.org_a.pk, 'system': system.pk, 'tested_on': timezone.localdate().isoformat(),
             'result': 'passed', 'notes': 'restored VM to lab'})
         self.assertEqual(r.status_code, 302, r.context['form'].errors if r.context else '')
         t = RestoreTest.objects.get()
@@ -778,18 +778,18 @@ class ViewTests(Fixture):
         c = self.client_for(self.staff_a)
         other = ProtectedSystem.objects.get(connection=self.conn_b)
         r = c.post(reverse('backup_monitoring:restore_test_create'), {
-            'organization': self.org_a.pk, 'system': other.pk, 'tested_on': timezone.now().date().isoformat(),
+            'organization': self.org_a.pk, 'system': other.pk, 'tested_on': timezone.localdate().isoformat(),
             'result': 'passed'})
         self.assertEqual(r.status_code, 200)
         r = c.post(reverse('backup_monitoring:restore_test_create'), {
             'organization': self.org_a.pk, 'system_name': 'x',
-            'tested_on': (timezone.now().date() + timedelta(days=3)).isoformat(), 'result': 'passed'})
+            'tested_on': (timezone.localdate() + timedelta(days=3)).isoformat(), 'result': 'passed'})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(RestoreTest.objects.count(), 0)
 
     def test_restore_tests_isolated(self):
         RestoreTest.objects.create(organization=self.org_b, system_name='b-secret-sys',
-                                   tested_on=timezone.now().date(), result='passed')
+                                   tested_on=timezone.localdate(), result='passed')
         r = self.client_for(self.staff_a).get(reverse('backup_monitoring:restore_test_list'))
         self.assertNotContains(r, 'b-secret-sys')
 
@@ -934,7 +934,7 @@ class IntegrationPointTests(Fixture):
         conn.save()
         make_job(conn, 'ev')
         make_job(make_push(self.org_b, name='other')[0], 'evb')
-        RestoreTest.objects.create(organization=self.org_a, system_name='s', tested_on=timezone.now().date(),
+        RestoreTest.objects.create(organization=self.org_a, system_name='s', tested_on=timezone.localdate(),
                                    result='passed')
         section = _section_backup_evidence(self.org_a)
         self.assertEqual(section['summary']['backup_jobs_tracked'], 1)
