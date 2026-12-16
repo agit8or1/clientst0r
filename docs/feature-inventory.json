@@ -27200,6 +27200,96 @@
     "date": "2026-12-16",
     "note": "Disposable demo instance (scripts/demo/demo_settings) on a SQLite backup-API copy of the installation database, Global View as an administrator, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768 and 390x844. Owner's copy: both PSA connections turned off -> two grey 'Off' tiles, header strip not drawn. Seeded in the copy only: failing (red), stale and partial (amber), OK (green), off (grey). No page scroll at 1920x1080, 1600x900 and 1366x768, no horizontal overflow, no console errors."
    }
+  },
+  "117.110": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/ci/scanner-requirements.txt",
+    "scripts/ci/scanner-overrides.txt",
+    "scripts/ci/lock_scanner_requirements.sh"
+   ],
+   "implementation_note": "mcp 1.30.0, wcmatch 13.0.1 and bracex 3.3 in the hash-locked scanner environment through two documented overrides of semgrep 1.189.0's declarations (uv pip compile --override --generate-hashes); every other pin and hash unchanged; hashes cross-checked against PyPI. Verified 2026-12-16: the lock installs with --require-hashes --no-deps on CPython 3.12.3 and 3.13.18; semgrep with the six CI rule sets gives the same 256 findings on the same 973 files before and after on a 6-directory subset; ruff S (1772 findings, gate clean), bandit full tree, pip-audit and cyclonedx-py run on both interpreters; pip-audit (PyPI and OSV services) and OSV-Scanner report 0 advisories for the lock (6 before).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "The CI jobs that install the new lock (semgrep, python-sast, sbom, dependency-audit) run only after a push; pip check reports the two overridden semgrep declarations until 117.115.",
+   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_dependency_lock.py::ScannerEnvironmentAuditTests"
+   ],
+   "testing": "automated",
+   "title": "CI scanner environment advisories closed (mcp, wcmatch)"
+  },
+  "117.111": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/security.yml",
+    "scripts/ci/pip_audit_summary.py"
+   ],
+   "implementation_note": "New blocking step in the dependency-audit job: pip-audit -r <lock> --require-hashes --disable-pip for the five hash locks, each evaluated by pip_audit_summary.py with the exceptions register and a --label naming the lock; the reports are uploaded with the other audit artifacts. Rehearsed locally 2026-12-16 with the step's own script: all five clean (exit 0); the same step against the previous scanner lock fails (exit 1, 'scanner-requirements.txt: vulnerable').",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "First CI run happens after a push.",
+   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_dependency_lock.py::ScannerEnvironmentAuditTests",
+    "scripts/ci/test_pip_audit_summary.py::SummaryOutcomeTests"
+   ],
+   "testing": "automated",
+   "title": "Every hash lock audited, CI scanner environment included"
+  },
+  "117.113": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "bleach 6.4.0 is classified Development Status :: 7 - Inactive on PyPI; no replacement implemented.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Replace bleach (upstream inactive) with a maintained HTML sanitizer"
+  },
+  "117.114": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Vendored quill 2.0.3, last release 2024-11-30; GHSA-v3m3-f69x-jf25 accepted in the register until 2027-03-10; no change made.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Quill editor: unmaintained upstream, open advisory without a fix"
+  },
+  "117.115": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Overrides in scripts/ci/scanner-overrides.txt stay until a semgrep release accepts mcp>=1.30.0 and wcmatch>=11.2.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Drop the scanner security overrides when semgrep allows the fixed versions"
+  },
+  "117.116": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "requirements.txt keeps pip-audit==2.7.*; not changed here.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "In-app dependency scanner pip-audit 2.7 to 2.10"
   }
  },
  "schema": 1

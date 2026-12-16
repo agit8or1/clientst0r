@@ -99,10 +99,11 @@ def covered(vuln, exceptions):
     return None
 
 
-def evaluate(report: Path, scanner_exit: int, exceptions_path: Path | None = None, today: dt.date | None = None):
-    """(exit code, markdown lines)."""
+def evaluate(report: Path, scanner_exit: int, exceptions_path: Path | None = None, today: dt.date | None = None,
+             label: str | None = None):
+    """(exit code, markdown lines). ``label`` names the audited set (e.g. a lock file) in the heading."""
     today = today or dt.date.today()
-    lines = ['## Dependency audit (pip-audit)', '']
+    lines = [f'## Dependency audit (pip-audit){" — " + label if label else ""}', '']
     if scanner_exit not in (0, 1):
         lines.append(f'**Scanner failure** — pip-audit exited {scanner_exit}. No result; this is not a clean run.')
         return SCANNER, lines
@@ -146,15 +147,16 @@ def main(argv=None):
     ap.add_argument('--scanner-exit', required=True, type=int)
     ap.add_argument('--exceptions', type=Path)
     ap.add_argument('--summary', type=Path, help='append markdown here (e.g. $GITHUB_STEP_SUMMARY)')
+    ap.add_argument('--label', help='name of the audited set, shown in the heading and the result line')
     a = ap.parse_args(argv)
-    code, lines = evaluate(a.report, a.scanner_exit, a.exceptions)
+    code, lines = evaluate(a.report, a.scanner_exit, a.exceptions, label=a.label)
     text = '\n'.join(lines) + '\n'
     print(text)
     if a.summary:
         with a.summary.open('a') as fh:
             fh.write(text)
     level = 'notice' if code == CLEAN else 'error'
-    print(f'::{level}::Dependency audit result: {STATE[code]}')
+    print(f'::{level}::Dependency audit result{" (" + a.label + ")" if a.label else ""}: {STATE[code]}')
     return code
 
 
