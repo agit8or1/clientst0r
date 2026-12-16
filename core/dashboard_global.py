@@ -109,22 +109,6 @@ def gate_g_system(request):
     return gate_global(request) and request.user.is_superuser
 
 
-def gate_g_map(request):
-    # locations.views.global_location_map_data returns every customer's
-    # locations, so the map is offered only to users who reach every
-    # customer, and only when the global map is switched on. Phase 152.6
-    # restores the map as a widget ('map'); until the permission-scoped
-    # map (locations.dashboard_map) is installed, Global View uses this
-    # rule and endpoint, and the Active clients figure keeps its map button.
-    if not (gate_global(request) and unrestricted(request)):
-        return False
-    from core.models import SystemSetting
-    try:
-        return bool(SystemSetting.get_settings().global_locations_map_enabled)
-    except Exception:
-        return False
-
-
 # ---------------------------------------------------------------------------
 # Builders (org is always None here)
 # ---------------------------------------------------------------------------
@@ -267,13 +251,9 @@ def _clients(request):
 def build_g_kpi_clients(request, org):
     dw = _dw()
     n = _clients(request).count()
-    ctx = dw._kpi(n, 'Active clients', 'fa-building', dw.url('accounts:organization_list'),
-                  tone='primary')
-    # The client locations map, opened from this figure (the map panel's
-    # rule: gate_g_map).
-    if gate_g_map(request):
-        ctx['map'] = map_config(request)
-    return ctx
+    # (The client locations map is the 'map' widget, Phase 152.6.)
+    return dw._kpi(n, 'Active clients', 'fa-building', dw.url('accounts:organization_list'),
+                   tone='primary')
 
 
 def build_g_top_clients(request, org):
@@ -333,17 +313,3 @@ def build_g_rmm_alerts(request, org):
     alerts.sort(key=lambda a: (order.get(a.severity, 9), -a.triggered_at.timestamp()))
     return {'alerts': alerts[:LIST_ROWS], 'more_url': _dw().url('integrations:rmm_alerts'),
             'rmm_configured': bool(alerts) or _dw().rmm_configured(request)}
-
-
-def map_config(request):
-    """What the client locations map dialog needs (the all-clients map data
-    endpoint re-checks access when it is fetched)."""
-    dw = _dw()
-    from core.models import SystemSetting
-    s = SystemSetting.get_settings()
-    return {
-        'map_default_zoom': s.map_default_zoom,
-        'map_dragging_enabled': s.map_dragging_enabled,
-        'locations_url': dw.url('locations:global_location_map_data'),
-        'more_url': dw.url('locations:location_list'),
-    }

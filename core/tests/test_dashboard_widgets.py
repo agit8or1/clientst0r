@@ -103,7 +103,9 @@ class WidgetGateTests(_Base):
         allowed = self._allowed(self.reader)
         for key in ('kpi_rmm_alerts', 'rmm_alerts', 'system_status', 'recent_activity'):
             self.assertNotIn(key, allowed)
-        self.assertIn('schedule', allowed)
+        # Phase 152.9: Today's schedule is the MSP team's (staff only); a
+        # customer user keeps their organization's upcoming tasks.
+        self.assertNotIn('schedule', allowed)
         self.assertIn('tasks', allowed)
 
     def test_role_without_section_flags(self):

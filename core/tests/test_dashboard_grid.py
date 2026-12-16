@@ -479,3 +479,36 @@ class ContractRegistrationTests(SimpleTestCase):
         self.assertIn('js/dashboard_map.js', out['map'].assets)
         self.assertEqual(out['attention'].schema, {'scope': ('mine', 'team', 'all')})
         self.assertEqual(dw.contract_widgets(None, None), [])
+
+
+class MergedRegistryTests(SimpleTestCase):
+    """dev/dash-int: the installed packages are the registered widgets, and
+    the pre-152 built-in map (all-clients dialog, global endpoint) is gone."""
+
+    def test_packages_provide_the_widgets(self):
+        self.assertEqual(dw.BY_KEY['map'].build.__module__, 'locations.dashboard_map')
+        for key in ('attention', 'health', 'schedule'):
+            self.assertEqual(dw.BY_KEY[key].build.__module__, 'core.dashboard_ops', key)
+        self.assertEqual(dw.BY_KEY['schedule'].template, 'core/dashboard/_w_today.html')
+        self.assertFalse(hasattr(dw, 'build_map'))
+        self.assertFalse(hasattr(dw._dg, 'map_config'))
+        self.assertFalse(hasattr(dw._dg, 'gate_g_map'))
+
+    def test_widget_menus_offer_the_scopes_the_builders_honour(self):
+        from core import dashboard_ops
+        self.assertEqual(dw.BY_KEY['attention'].schema, dashboard_ops.ATTENTION_SCHEMA)
+        self.assertEqual(dw.BY_KEY['schedule'].schema, dashboard_ops.SCHEDULE_SCHEMA)
+
+    def test_library_widgets_bring_their_stylesheet(self):
+        from core import dashboard_ops
+        for entry in dashboard_ops.LIBRARY:
+            self.assertIn('css/dashboard_widgets.css', dw.BY_KEY[entry['key']].assets, entry['key'])
+
+    def test_fit_only_adds_rows_within_bounds(self):
+        w = dw.BY_KEY['health']
+        base = w.size_for(12, 4)
+        self.assertEqual(w.size_for(12, 4, '9')['rows'], max(base['rows'], 9))
+        self.assertEqual(w.size_for(12, 4, '1')['rows'], base['rows'])
+        self.assertEqual(w.size_for(12, 4, '999')['rows'], dw.Widget.MAX_FIT_ROWS)
+        self.assertEqual(w.size_for(12, 4, 'x')['rows'], base['rows'])
+        self.assertEqual(w.size_for(12, 4, '')['rows'], base['rows'])

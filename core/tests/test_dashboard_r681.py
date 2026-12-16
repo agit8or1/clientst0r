@@ -727,7 +727,9 @@ class GlobalViewTests(_Base):
         self.assertTrue(r.context['global_view'])
         keys = {p.key for p in r.context['kpis']} | {p.key for p in r.context['grid']}
         self.assertIn('g_kpi_open', keys)
-        self.assertIn('g_top_clients', keys)
+        # (Clients with the most open tickets is in the widget library; the
+        # recommended grid has client health and today's schedule.)
+        self.assertIn('g_top_clients', {p.key for p in r.context['grid_hidden']})
         self.assertFalse(keys & {'my_queue', 'kpi_my_open', 'sla_overview'})
         self.assertEqual(self.client.get(
             reverse('core:dashboard_widget', args=['g_top_clients'])).status_code, 200)
@@ -750,9 +752,8 @@ class GlobalViewTests(_Base):
         mons = dw.build_widget(req, dw.get('g_monitors_down'))
         self.assertEqual([m.name for m in mons['rows']], ['Alpha site'])
         self.assertEqual(mons['counts']['total'], 1)
-        # The all-clients map would list every client's locations: no map
-        # button on the Active clients figure either.
-        self.assertFalse(dw._dg.gate_g_map(req))
+        # No all-clients map button on the Active clients figure (the map is
+        # the scoped 'map' widget, locations.dashboard_map).
         self.assertNotIn('map', dw.build_widget(req, dw.get('g_kpi_clients')))
 
     def test_classic_global_view_retired(self):

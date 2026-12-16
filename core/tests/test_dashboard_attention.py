@@ -124,6 +124,8 @@ class _Base(TestCase):
         s.save()
 
     def panel(self, key='g_attention', **params):
+        # Every row (152.7 sends the rows that fit the cell; ?fit= asks for more).
+        params.setdefault('fit', 25)
         url = reverse('core:dashboard_widget', args=[key])
         r = self.client.get(url, params)
         self.assertEqual(r.status_code, 200, r.content[:300])
@@ -288,8 +290,8 @@ class AttentionCountsMatchListTests(_Base):
     """Every action count and "View all" equals the rows of the list it opens."""
 
     def check(self, w):
-        self.assertTrue(w['chips'])
-        for c in w['chips']:
+        # (Per-reason counts were dropped by 152.7; when present they match.)
+        for c in w.get('chips') or ():
             with self.subTest(chip=c['key']):
                 self.assertEqual(len(self.list_numbers(c['url'])), c['count'])
         listed = self.list_numbers(w['more_url'])
@@ -370,7 +372,7 @@ class AttentionStatesTests(_Base):
 
     def test_panel_failure_is_an_error_state_page_still_renders(self):
         self.login(self.root)
-        with mock.patch('core.dashboard_attention.build', side_effect=RuntimeError('boom')):
+        with mock.patch('psa.attention.prepare', side_effect=RuntimeError('boom')):
             r = self.client.get(reverse('core:dashboard_widget', args=['g_attention']))
             self.assertEqual(r.status_code, 500)
             page = self.client.get(reverse('core:dashboard'))

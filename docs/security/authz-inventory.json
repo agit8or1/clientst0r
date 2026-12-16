@@ -2,7 +2,7 @@
  "schema": 1,
  "generator": "scripts/security/authz_inventory.py",
  "legend": {"authentication": "what a request must present before the view runs; \"public: ...\" = reviewed public endpoint (docs/security/authz-public-allowlist.json)", "two_factor": "session endpoints: second factor enforced by Enforce2FAMiddleware per policy", "permissions": "permission names checked by decorators, the section middleware or the view body", "organization_boundary": "how the code limits the request to customers (evidence found in code)", "object_check": "record-level check found for URLs that carry a record id; \"not detected\" = review", "classification": "protected / public (reviewed) / UNKNOWN (fails CI)"},
- "summary": {"endpoints": 3558, "protected": 3300, "public": 258, "unknown": 0, "object_check_not_detected": 0, "review_unscoped_lookup": 0, "object_check_reviewed": 173, "organization_boundary_not_detected": 1258},
+ "summary": {"endpoints": 3561, "protected": 3303, "public": 258, "unknown": 0, "object_check_not_detected": 0, "review_unscoped_lookup": 0, "object_check_reviewed": 173, "organization_boundary_not_detected": 1258},
  "unused_allowlist_entries": [],
  "endpoints": [
   {"route": "/", "name": "home", "view": "django.views.generic.base.RedirectView", "kind": "class", "methods": ["DELETE", "GET", "HEAD", "PATCH", "POST", "PUT"], "authentication": ["public: none"], "two_factor": "n/a", "permissions": [], "permission_notes": [], "organization_boundary": ["not detected"], "object_check": ["n/a (no record id in URL)"], "gates": [], "classification": "public", "public_reason": "Fixed redirect to another URL; serves no data.", "public_owner": "platform", "notes": ["fixed redirect (RedirectView)"]},

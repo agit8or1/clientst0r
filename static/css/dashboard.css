@@ -97,6 +97,24 @@
 body:has([data-dash-topbar-actions] .dash-actions) .dash-head > .dash-actions { display: none; }
 body:has([data-dash-topbar-title] .dash-head-title) .dash-head .dash-head-main > .dash-head-title { display: none; }
 .dash-topbar-title .dash-title { font-size: 1.375rem; margin: 0; }
+/* The top header's copy stays on one row; below 1600 px the buttons show
+   their icons only (the names stay for assistive tech and in the tooltips). */
+.dash-topbar-actions { display: flex; align-items: center; }
+.dash-topbar-actions .dash-actions { flex-wrap: nowrap; gap: 6px; }
+@media (max-width: 1599.98px) {
+    .dash-topbar-actions .dash-act-text {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+    }
+}
+/* On phones the title sits on the coloured top bar: use its text colour. */
+/* (Themes colour every heading with !important.) */
+.app-topbar .topbar-page-head .dash-title { color: inherit !important; }
+/* Rows a short cell cannot hold (dashboard.js fitLists). */
+#dash .dash-fit-hidden { display: none !important; }
+/* A widget whose body carries its own "View all" (Needs attention, Client
+   health, Today's schedule, library widgets) drops the header's copy. */
+.dash-w:has(.dw-all) .dash-w-tools > .dash-w-link { display: none; }
 .dash-banner { margin: 0; padding-top: 6px; padding-bottom: 6px; flex: 0 0 auto; }
 .dash-notice {
     display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
@@ -258,20 +276,7 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
 #dash .dash-kpi.is-stale, #dash .dash-kpis.is-stale .dash-kpi { opacity: .75; }
 .is-editing #dash .dash-kpi, #dash.is-editing .dash-kpi { cursor: grab; outline: 1px dashed var(--cs-color-border-strong, var(--dash-border)); outline-offset: 2px; }
 #dash .dash-kpi-def { position: absolute; top: 4px; right: 4px; min-width: 22px; min-height: 22px; font-size: .75rem; }
-.dash-kpi-btn { align-self: center; }
-.dash-kpi-btn {
-    flex: 0 0 auto;
-    border: 1px solid var(--cs-color-border-default, var(--dash-border));
-    background: var(--cs-color-bg-surface, transparent);
-    color: var(--cs-color-text-link, var(--dash-accent));
-    border-radius: var(--cs-radius-sm, 4px);
-    min-width: 26px;
-    min-height: 26px;
-    padding: 0 4px;
-    line-height: 1;
-}
-.dash-kpi-btn:hover, .dash-kpi-btn:focus-visible { background: var(--cs-color-bg-hover, transparent); color: var(--cs-color-text-link-hover, var(--dash-accent)); }
-.dash-kpi-btn:focus-visible, #dash .dash-kpi-def:focus-visible {
+#dash .dash-kpi-def:focus-visible {
     outline: var(--cs-border-width-focus, 2px) solid var(--cs-color-focus-ring, #2563eb);
     outline-offset: 1px;
 }
@@ -594,28 +599,6 @@ a.dash-bar-row:hover .dash-bar-label { color: var(--dash-accent); text-decoratio
 .dash-sev-warning { background: var(--bs-warning, #ffc107); color: #111; }
 .dash-sev-info { background: var(--bs-secondary, #6c757d); color: #fff; }
 
-/* Map: its height follows the grid cell */
-.dash-map { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; container-type: inline-size; }
-/* A one-column map keeps its buttons on one row: icons only. */
-@container (max-width: 460px) {
-    .dash-map-tools .btn span { display: none; }
-}
-.dash-map-tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 5px 8px;
-    border-bottom: 1px solid var(--dash-border);
-    flex: 0 0 auto;
-}
-.dash-map-tools .btn { font-size: .78rem; padding: 2px 8px; }
-.dash-map-canvas { flex: 1 1 auto; min-height: 140px; position: relative; z-index: 1; cursor: grab; }
-.dash-popup { min-width: 200px; }
-[data-bs-theme="dark"] .dash .leaflet-popup-content-wrapper,
-[data-bs-theme="dark"] .dash .leaflet-popup-tip,
-[data-bs-theme="dark"] .dash-w.is-expanded .leaflet-popup-content-wrapper,
-[data-bs-theme="dark"] .dash-w.is-expanded .leaflet-popup-tip { background-color: #2b3035; color: #dee2e6; }
-
 /* ── Expanded widget ──────────────────────────────────── */
 .dash-backdrop {
     position: fixed;
@@ -691,7 +674,6 @@ body.dash-page .app-main > footer .container { padding-top: 0; padding-bottom: 0
     .dash-actions { flex-wrap: nowrap; }
     .dash-actions .btn-group { width: auto !important; flex: 0 0 auto; }
     .dash-w.is-expanded { inset: 8px; }
-    .dash-map-tools .btn { width: auto !important; flex: 0 0 auto; }
     .dash-w-drag, .dash-w-btn { min-width: 40px; min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -931,25 +913,6 @@ body.att-has-preview { overflow: hidden; }
 .dash-sys-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font-size: var(--cs-font-size-xs, 12px); color: var(--cs-color-text-muted, var(--dash-muted)); white-space: nowrap; }
 .dash-sys-foot span { overflow: hidden; text-overflow: ellipsis; }
 
-/* The client locations map dialog (opened from the Active clients figure) */
-.dash-mapdlg {
-    width: min(1200px, calc(100vw - 32px)); height: min(820px, calc(100dvh - 32px));
-    max-width: none; max-height: none; padding: 0;
-    border: 1px solid var(--cs-color-border-default, rgba(0, 0, 0, .15)); border-radius: var(--cs-radius-lg, 8px);
-    background: var(--cs-color-bg-raised, #fff); color: var(--cs-color-text-primary, inherit);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, .35);
-}
-.dash-mapdlg[open] { display: flex; flex-direction: column; }
-.dash-mapdlg::backdrop { background: var(--cs-color-bg-backdrop, rgba(0, 0, 0, .5)); }
-.dash-mapdlg:fullscreen { width: 100vw; height: 100vh; border-radius: 0; }
-.dash-mapdlg-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--cs-color-border-subtle, rgba(0, 0, 0, .1)); flex: 0 0 auto; }
-.dash-mapdlg-title { font-size: 1rem; font-weight: var(--cs-font-weight-semibold, 600); margin: 0 auto 0 0; }
-.dash-mapdlg-title i { color: var(--dash-accent, var(--cs-color-text-link)); }
-.dash-mapdlg-body { flex: 1 1 auto; min-height: 0; display: flex; }
-.dash-mapdlg-body > .dash-map { flex: 1 1 auto; }
-[data-bs-theme="dark"] .dash-mapdlg .leaflet-popup-content-wrapper,
-[data-bs-theme="dark"] .dash-mapdlg .leaflet-popup-tip { background-color: var(--cs-color-bg-raised, #2b3035); color: var(--cs-color-text-primary, #dee2e6); }
-
 /* The themes colour every link with !important (see the Needs attention
    block above); the bottom panels' cells and rows are coloured here. */
 .dash-health a.dash-health-cell:not(.btn):not(.nav-link):not(.badge),
@@ -959,25 +922,12 @@ body.att-has-preview { overflow: hidden; }
 .dash-health a.dash-h-warning.is-on:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-warning-text) !important; }
 #dash .dash-kpi a.dash-kpi-link:not(.btn):not(.nav-link):not(.badge) { color: inherit !important; }
 
-/* Map markers (were style attributes in dashboard.js, roadmap 117.74). */
-.dash-map-pin { width: 25px; height: 25px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid var(--bs-white); box-shadow: 0 2px 5px rgba(var(--bs-black-rgb), .3); background: var(--cs-color-accent-solid, #2563eb); }
-.dash-map-pin--active { background: var(--cs-color-status-success-solid, #15803d); }
-.dash-map-pin--inactive { background: var(--cs-color-status-neutral-solid, #6b7280); }
-.dash-map-pin--planned { background: var(--cs-color-status-info-solid, #0369a1); }
-.dash-map-pin--closed { background: var(--cs-color-status-danger-solid, #b91c1c); }
-.dash-map-pin--primary { background: var(--cs-color-status-warning-solid, #b45309); }
-.dash-map-pin__inner { transform: rotate(45deg); margin-top: 4px; margin-left: 7px; }
-.dash-map-pin__inner .fas { font-size: 10px; color: var(--bs-white); }
-.dash-map-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bs-white); box-shadow: 0 2px 5px rgba(var(--bs-black-rgb), .3); display: flex; align-items: center; justify-content: center; }
-.dash-map-dot--on { background: var(--cs-color-status-success-solid, #15803d); }
-.dash-map-dot--off { background: var(--cs-color-status-danger-solid, #b91c1c); }
-.dash-map-dot .fas { font-size: 8px; color: var(--bs-white); }
-
 /* Customise drawer: the widget library */
 .dash-c-lib { list-style: none; margin: 0; padding: 0; border: 1px solid var(--bs-border-color); border-radius: 6px; }
 .dash-c-lib-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; font-size: .875rem; }
 .dash-c-lib-row[hidden] { display: none; }
 .dash-c-lib-row + .dash-c-lib-row { border-top: 1px solid var(--bs-border-color); }
-.dash-c-lib-label { display: flex; flex-direction: column; min-width: 0; }
-.dash-c-lib-label small { color: var(--cs-color-text-muted, var(--dash-muted)); font-size: .78rem; }
+.dash-c-lib-label { display: grid; grid-template-columns: 1.25em minmax(0, 1fr); column-gap: 6px; align-items: baseline; min-width: 0; }
+.dash-c-lib-label > i { grid-row: 1 / span 2; text-align: center; }
+.dash-c-lib-label small { grid-column: 2; color: var(--cs-color-text-muted, var(--dash-muted)); font-size: .78rem; }
 .dash-customize { --bs-offcanvas-width: 400px; }

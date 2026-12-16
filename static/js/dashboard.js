@@ -64,12 +64,6 @@
         return m ? decodeURIComponent(m[1]) : '';
     }
 
-    function esc(value) {
-        return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
-            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
-        });
-    }
-
     function safeUrl(u) {
         // Links built here point only to paths on this site.
         return (typeof u === 'string' && u.charAt(0) === '/' && u.charAt(1) !== '/') ? u : '#';
@@ -116,6 +110,8 @@
             var size = sizeOf(article);
             q.set('w', size.w);
             q.set('h', size.h);
+            var fs = stateOf(article);
+            if (fs.fitRows && fs.fitSize === size.w + 'x' + size.h) q.set('fit', fs.fitRows);
             var s = article.getAttribute('data-settings');
             if (s && s !== '{}') q.set('settings', s);
             // Page parameters a widget reads (the Needs attention scope),
@@ -195,11 +191,63 @@
         st.mounted = false;
     }
 
-    function resizeOne(article) {
-        call(article, 'resize', sizeOf(article));
+    // Lists that do not fit the cell drop their last rows (not clipped
+    // mid-row and not scrolled): the server sends the rows for the cell's
+    // grid size, but a short window makes each grid row shorter. "View all"
+    // still opens every row.
+    var FIT_LISTS = 'ul.dw-list, ul.dw-bars';
+    function fitLists(article) {
+        var body = article.querySelector('.dash-w-body');
+        if (!body) return;
+        var items = [], lists = body.querySelectorAll(FIT_LISTS);
+        lists.forEach(function (l) {
+            Array.prototype.forEach.call(l.children, function (li) {
+                li.classList.remove('dash-fit-hidden');
+                items.push(li);
+            });
+        });
+        if (!items.length || article.classList.contains('is-expanded')
+            || root.getAttribute('data-dash-layout') === 'stacked') return;
+        var shown = items.length;
+        function over(el) { return el.scrollHeight > el.clientHeight + 1; }
+        while (shown > 1 && (over(body) || Array.prototype.some.call(lists, over))) {
+            shown -= 1;
+            items[shown].classList.add('dash-fit-hidden');
+        }
+        if (shown < items.length) return;
+        // Room for more rows: ask once more for this cell size (?fit=). The
+        // server adds rows only when it has them; the key stops a second
+        // request for the same size.
+        var st = stateOf(article), size = sizeOf(article);
+        var key = size.w + 'x' + size.h + ':' + body.clientHeight;
+        if (st.fitKey === key) return;
+        st.fitKey = key;
+        var top = items[0].getBoundingClientRect().top;
+        var itemH = (items[items.length - 1].getBoundingClientRect().bottom - top) / items.length;
+        if (!(itemH > 0)) return;
+        var holder = body.firstElementChild && body.firstElementChild.classList.contains('dw')
+            ? body.firstElementChild : body;
+        var bottom = 0;
+        Array.prototype.forEach.call(holder.children, function (c) {
+            bottom = Math.max(bottom, c.getBoundingClientRect().bottom);
+        });
+        var limit = body.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(body).paddingBottom) || 0);
+        var extra = Math.floor((limit - bottom) / itemH);
+        if (extra >= 1) {
+            st.fitRows = items.length + extra;
+            st.fitSize = size.w + 'x' + size.h;
+            // (after the current load has finished: loadBody joins a request
+            // that is still in flight)
+            setTimeout(function () { loadBody(article, false); }, 0);
+        }
     }
 
-    function resizeAll() { articles().forEach(resizeOne); invalidateMaps(); }
+    function resizeOne(article) {
+        call(article, 'resize', sizeOf(article));
+        fitLists(article);
+    }
+
+    function resizeAll() { articles().forEach(resizeOne); }
 
     // ------------------------------------------------------------------
     // Widget bodies
@@ -234,7 +282,6 @@
         }).then(function (html) {
             if (html == null) return;
             destroy(article);
-            destroyMaps(body);
             var scroll = body.scrollTop;
             body.innerHTML = html;
             body.scrollTop = scroll;
@@ -246,6 +293,7 @@
             article.setAttribute('data-updated', hhmm(new Date()));
             article.title = '';
             mount(article);
+            fitLists(article);
             article.dispatchEvent(new CustomEvent('dash:loaded', {bubbles: true}));
         }).catch(function () {
             if (first || manual === 'force') {
@@ -500,8 +548,59 @@
         fitTimer = setTimeout(function () { fitCells(); resizeAll(); }, 100);
     }
 
+    // Narrow screens (Phase 152.15): tablets get two columns, wide widgets
+    // (three quarters of the row or more) span both and side-by-side pairs
+    // share a row height; phones get one column in reading order. Only the
+    // narrow view changes: the saved layout is the 24-column one.
+    function byPos(a, b) { return (a.y - b.y) || (a.x - b.x); }
+    var fullLayout = {};   // gs-id -> the 24-column cell the page was given
+    function idOf(n) { return n.id || (n.el && n.el.getAttribute('gs-id')) || ''; }
+    function narrowLayout(column, oldColumn, out, nodes) {
+        var list = nodes.slice().sort(byPos), y = 0;
+        if (column === COLS) {
+            list.forEach(function (n) {
+                var o = fullLayout[idOf(n)];
+                if (o) { n.x = o.x; n.y = o.y; n.w = o.w; n.h = o.h; }
+                out.push(n);
+            });
+            return;
+        }
+        // Two columns only when each is wide enough (an expanded sidebar on a
+        // portrait tablet leaves about 500 px): one column otherwise.
+        var single = column !== 12 || (gridEl && gridEl.clientWidth < 640);
+        if (single) {
+            list.forEach(function (n) {
+                n.x = 0; n.w = column; n.y = y; y += n.h; out.push(n);
+            });
+            return;
+        }
+        var pending = null;
+        function flush() { if (pending) { y += pending.h; pending = null; } }
+        list.forEach(function (n) {
+            if (n.w / (oldColumn || COLS) >= 0.75) {
+                flush();
+                n.x = 0; n.w = 12; n.y = y; y += n.h;
+            } else if (pending) {
+                var h = Math.max(pending.h, n.h);
+                pending.h = h; n.h = h;
+                n.x = 6; n.w = 6; n.y = y;
+                y += h; pending = null;
+            } else {
+                n.x = 0; n.w = 6; n.y = y; pending = n;
+            }
+            out.push(n);
+        });
+        flush();
+    }
+
     function initGrid() {
         if (!window.GridStack || !gridEl) return;
+        gridEl.querySelectorAll(':scope > .grid-stack-item').forEach(function (el) {
+            fullLayout[el.getAttribute('gs-id')] = {
+                x: parseInt(el.getAttribute('gs-x'), 10) || 0, y: parseInt(el.getAttribute('gs-y'), 10) || 0,
+                w: parseInt(el.getAttribute('gs-w'), 10) || 1, h: parseInt(el.getAttribute('gs-h'), 10) || 1
+            };
+        });
         grid = window.GridStack.init({
             column: COLS,
             cellHeight: CELL_NARROW,
@@ -516,7 +615,7 @@
                 breakpointForWindow: true,
                 columnMax: COLS,
                 breakpoints: [{w: 1023, c: 12}, {w: 767, c: 1}],
-                layout: 'moveScale'
+                layout: narrowLayout
             }
         }, gridEl);
         grid.on('resizestop', function (e, el) {
@@ -528,6 +627,20 @@
             if (art) { markDirty(); resizeOne(art); }
         });
         grid.on('change', function () { if (editing) markDirty(); });
+        if (grid.getColumn() !== COLS) {
+            // Opened on a narrow screen: the cells arrived in 24-column units
+            // and were clamped; lay them out for this width.
+            var cells = [];
+            grid.getGridItems().forEach(function (el) {
+                var o = fullLayout[el.getAttribute('gs-id')];
+                if (o) cells.push({el: el, x: o.x, y: o.y, w: o.w, h: o.h});
+            });
+            var placed = [];
+            narrowLayout(grid.getColumn(), COLS, placed, cells);
+            grid.batchUpdate();
+            placed.forEach(function (n) { grid.update(n.el, {x: n.x, y: n.y, w: n.w, h: n.h}); });
+            grid.batchUpdate(false);
+        }
         fitCells();
         window.addEventListener('resize', scheduleFit);
         // The sidebar collapsed or expanded (static/js/app_nav.js, Phase 152.12).
@@ -607,241 +720,6 @@
     if (backdrop) backdrop.addEventListener('click', collapse);
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && expanded) collapse();
-    });
-
-    // ------------------------------------------------------------------
-    // Built-in location map (until a 'map' module is registered by
-    // static/js/dashboard_map.js, Phase 152.6). Leaflet (vendored) loads
-    // the first time a map is shown.
-    // ------------------------------------------------------------------
-    var maps = new WeakMap();
-
-    function destroyMaps(scope) {
-        scope.querySelectorAll('[data-dash-map]').forEach(function (el) {
-            var m = maps.get(el);
-            if (m && m.map) m.map.remove();
-            maps.delete(el);
-        });
-    }
-
-    function invalidateMaps() {
-        document.querySelectorAll('[data-dash-map]').forEach(function (el) {
-            var m = maps.get(el);
-            if (m && m.map) setTimeout(function () { m.map.invalidateSize(); }, 60);
-        });
-    }
-
-    var leafletLoading = null;
-    function loadLeaflet() {
-        if (window.L) return Promise.resolve(window.L);
-        if (leafletLoading) return leafletLoading;
-        function sameOrigin(u) {
-            try { return !!u && new URL(u, window.location.href).origin === window.location.origin; }
-            catch (e) { return false; }
-        }
-        var jsUrl = root.getAttribute('data-leaflet-js');
-        if (!sameOrigin(jsUrl)) return Promise.reject(new Error('Leaflet URL is not same-origin'));
-        leafletLoading = new Promise(function (resolve, reject) {
-            var css = root.getAttribute('data-leaflet-css');
-            if (sameOrigin(css) && !document.querySelector('link[data-leaflet]')) {
-                var link = document.createElement('link');
-                link.rel = 'stylesheet';
-                link.href = css;
-                link.setAttribute('data-leaflet', '');
-                document.head.appendChild(link);
-            }
-            var script = document.createElement('script');
-            script.src = jsUrl;
-            script.async = true;
-            script.onload = function () {
-                if (window.L) resolve(window.L); else reject(new Error('Leaflet did not load'));
-            };
-            script.onerror = function () { leafletLoading = null; reject(new Error('Leaflet did not load')); };
-            document.head.appendChild(script);
-        });
-        return leafletLoading;
-    }
-    window.Clientst0rDashboardLeaflet = loadLeaflet;
-
-    function locationColor(status, primary) {
-        if (primary) return 'primary';
-        return {active: 'active', inactive: 'inactive', planned: 'planned', closed: 'closed'}[status] || 'other';
-    }
-
-    function locationIcon(kind) {
-        return L.divIcon({
-            className: 'custom-map-marker',
-            html: '<div class="dash-map-pin dash-map-pin--' + kind + '"><div class="dash-map-pin__inner"><i class="fas fa-building"></i></div></div>',
-            iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34]
-        });
-    }
-
-    function deviceIcon(online) {
-        return L.divIcon({
-            className: 'custom-map-marker-device',
-            html: '<div class="dash-map-dot dash-map-dot--' + (online ? 'on' : 'off') + '"><i class="fas fa-laptop"></i></div>',
-            iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -10]
-        });
-    }
-
-    function initMap(el) {
-        if (maps.has(el)) return;
-        maps.set(el, {map: null, deviceMarkers: [], pending: true});
-        var msg = el.querySelector('[data-map-message]');
-        if (msg) msg.hidden = false;
-        loadLeaflet().then(function () {
-            if (msg) msg.hidden = true;
-            maps.delete(el);
-            if (document.body.contains(el)) buildMap(el);
-        }, function () {
-            maps.delete(el);
-            if (msg) {
-                msg.hidden = false;
-                msg.querySelector('span').textContent = 'The map could not be loaded. Reload the page to try again.';
-            }
-        });
-    }
-
-    function buildMap(el) {
-        if (maps.has(el) || typeof L === 'undefined') return;
-        var canvas = el.querySelector('[data-map-canvas]');
-        var message = el.querySelector('[data-map-message]');
-        var devBtn = el.querySelector('[data-map-devices]');
-        var dragBtn = el.querySelector('[data-map-drag]');
-        var zoom = parseInt(el.getAttribute('data-zoom'), 10) || 4;
-        var state = {map: null, deviceMarkers: []};
-        maps.set(el, state);
-
-        function showMessage(text) {
-            canvas.hidden = true;
-            var tools = el.querySelector('.dash-map-tools');
-            if (tools) tools.hidden = true;
-            message.hidden = false;
-            message.querySelector('span').textContent = text;
-        }
-
-        fetch(el.getAttribute('data-locations-url'), {credentials: 'same-origin'})
-            .then(function (r) {
-                if (!r.ok) throw new Error(String(r.status));
-                return r.json();
-            })
-            .then(function (data) {
-                if (!data.features || !data.features.length) {
-                    showMessage('No locations with coordinates yet. Locations with an address appear here once they have coordinates.');
-                    return;
-                }
-                var map = state.map = L.map(canvas, {
-                    dragging: el.getAttribute('data-dragging') === 'true',
-                    scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true,
-                    boxZoom: true, zoomControl: true
-                });
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-                    maxZoom: 19
-                }).addTo(map);
-                var markers = [];
-                data.features.forEach(function (f) {
-                    var c = f.geometry.coordinates, p = f.properties || {};
-                    var mk = L.marker([c[1], c[0]], {icon: locationIcon(locationColor(p.status, p.is_primary))}).addTo(map);
-                    mk.bindPopup(
-                        '<div class="dash-popup"><h6 class="mb-1"><strong>' + esc(p.name) + '</strong></h6>' +
-                        '<p class="mb-1 small">' + esc(p.address) + '</p>' +
-                        '<p class="mb-1"><span class="badge bg-secondary">' + esc(p.location_type) + '</span> ' +
-                        '<span class="badge bg-secondary">' + esc(p.status) + '</span></p>' +
-                        '<a href="' + esc(safeUrl(p.url)) + '" class="btn btn-sm btn-primary text-white">View details</a></div>');
-                    markers.push(mk);
-                });
-                var bounds = L.featureGroup(markers).getBounds();
-                if (markers.length === 1) map.setView(bounds.getCenter(), zoom);
-                else map.fitBounds(bounds.pad(0.1));
-                setTimeout(function () { map.invalidateSize(); }, 50);
-                if (dragBtn) {
-                    dragBtn.hidden = false;
-                    var syncDrag = function () {
-                        var on = map.dragging.enabled();
-                        dragBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-                        dragBtn.querySelector('span').textContent = on ? 'Dragging enabled' : 'Dragging disabled';
-                    };
-                    syncDrag();
-                    dragBtn.addEventListener('click', function () {
-                        if (map.dragging.enabled()) map.dragging.disable(); else map.dragging.enable();
-                        syncDrag();
-                    });
-                }
-                if (devBtn) {
-                    var showing = false;
-                    devBtn.addEventListener('click', function () {
-                        showing = !showing;
-                        devBtn.setAttribute('aria-pressed', showing ? 'true' : 'false');
-                        devBtn.querySelector('span').textContent = showing ? 'Hide devices' : 'Show devices';
-                        state.deviceMarkers.forEach(function (m) { map.removeLayer(m); });
-                        state.deviceMarkers = [];
-                        if (!showing) return;
-                        fetch(el.getAttribute('data-devices-url'), {credentials: 'same-origin'})
-                            .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-                            .then(function (d) {
-                                (d.features || []).forEach(function (f) {
-                                    var c = f.geometry.coordinates, p = f.properties || {};
-                                    var mk = L.marker([c[1], c[0]], {icon: deviceIcon(p.is_online)}).addTo(map);
-                                    mk.bindPopup('<div class="dash-popup"><strong>' + esc(p.name) + '</strong><br>' +
-                                        (p.is_online ? 'Online' : 'Offline') + '<br><a href="' + esc(safeUrl(p.url)) + '">View device</a></div>');
-                                    state.deviceMarkers.push(mk);
-                                });
-                            })
-                            .catch(function () {
-                                if (window.appToast) window.appToast('RMM devices could not be loaded for the map.', 'error');
-                            });
-                    });
-                }
-            })
-            .catch(function (err) {
-                showMessage(String(err && err.message) === '400'
-                    ? 'Select a customer to see its locations.'
-                    : 'The locations could not be loaded.');
-            });
-    }
-
-    // The built-in 'map' module (replaced when dashboard_map.js registers).
-    modules.map = {
-        mount: function (el) { el.querySelectorAll('[data-dash-map]').forEach(initMap); },
-        resize: function () { invalidateMaps(); },
-        destroy: function (el) { destroyMaps(el); }
-    };
-
-    // The client locations map in a dialog (Active clients figure).
-    var mapDialog = null, mapOpener = null;
-    function openMapDialog(btn) {
-        mapOpener = btn;
-        if (!mapDialog) {
-            mapDialog = document.createElement('dialog');
-            mapDialog.className = 'dash-mapdlg';
-            mapDialog.setAttribute('aria-labelledby', 'dash-mapdlg-title');
-            mapDialog.innerHTML =
-                '<div class="dash-mapdlg-head">' +
-                '<h2 class="dash-mapdlg-title" id="dash-mapdlg-title"><i class="fas fa-map-marked-alt" aria-hidden="true"></i> Client locations</h2>' +
-                '<a class="btn btn-sm btn-outline-secondary" href="' + esc(safeUrl(btn.getAttribute('data-more-url'))) + '">All locations</a>' +
-                '<button type="button" class="btn btn-sm btn-outline-secondary" data-mapdlg-close title="Close" aria-label="Close map"><i class="fas fa-xmark" aria-hidden="true"></i></button>' +
-                '</div><div class="dash-mapdlg-body">' +
-                '<div class="dash-map" data-dash-map data-locations-url="' + esc(safeUrl(btn.getAttribute('data-locations-url'))) + '"' +
-                ' data-zoom="' + esc(btn.getAttribute('data-zoom')) + '" data-dragging="' + esc(btn.getAttribute('data-dragging')) + '">' +
-                '<div class="dash-map-canvas" data-map-canvas></div>' +
-                '<div class="dash-w-state" data-map-message hidden><i class="fas fa-map-marker-alt" aria-hidden="true"></i> <span>Loading map…</span></div>' +
-                '</div></div>';
-            document.body.appendChild(mapDialog);
-            mapDialog.addEventListener('click', function (e) {
-                if (e.target === mapDialog || e.target.closest('[data-mapdlg-close]')) mapDialog.close();
-            });
-            mapDialog.addEventListener('close', function () {
-                if (mapOpener && document.body.contains(mapOpener)) mapOpener.focus();
-            });
-        }
-        mapDialog.showModal();
-        var el = mapDialog.querySelector('[data-dash-map]');
-        if (maps.has(el)) invalidateMaps(); else initMap(el);
-    }
-    document.addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-dash-map-open]');
-        if (btn) { e.preventDefault(); openMapDialog(btn); }
     });
 
     // ------------------------------------------------------------------
@@ -1291,6 +1169,20 @@
             return Promise.all(jobs);
         },
         reload: function (article) { return loadBody(article, true); },
+        // A widget's own menu (static/js/dashboard_attention.js: Needs
+        // attention scope, Today's schedule scope) sets one option: saved in
+        // the user's layout like the options menu, then the widget reloads.
+        setSetting: function (article, name, value) {
+            var art = article && article.closest ? article.closest('.dash-w') : null;
+            if (!art || typeof name !== 'string') return Promise.reject(new Error('No such widget'));
+            var obj = {};
+            obj[name] = value == null ? '' : String(value);
+            var sel = art.querySelector('[data-dash-setting="' + name.replace(/[^a-z0-9_-]/gi, '') + '"]');
+            if (sel) sel.value = obj[name];
+            return saveSettings(art, obj).then(function () { return loadBody(art, true); }, function () {
+                setStatus(art, 'The option could not be saved', true);
+            });
+        },
         saveSettings: function (key, obj) {
             var a = root.querySelector('.dash-w[data-key="' + key + '"]');
             return a ? saveSettings(a, obj) : Promise.reject(new Error('No such widget'));

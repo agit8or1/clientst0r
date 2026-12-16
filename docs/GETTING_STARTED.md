@@ -12,7 +12,7 @@ the application against a demo database; the customers and people in it are inve
 1. The sidebar: nine work sections. Only the current one is open; type in Jump to to filter every page you may open.
 2. Go to (Ctrl+K): open any page, setting or record by name.
 3. The customer switcher: the customer you are working for. Pages show that customer's records. Superusers can also choose Global View.
-4. Needs attention: the tickets someone has to act on, most urgent first, with a count per reason. Each count and View all opens the exact list.
+4. Needs attention: the tickets someone has to act on, most urgent first (critical outages and P1s before SLA breaches, customer replies and approvals). View all opens the same list in the same order.
 5. Customize: choose and arrange the dashboard panels.
 6. Clientst0r Docs: these guides, searchable, in the app.
 <!-- /guide-figure -->

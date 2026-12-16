@@ -430,6 +430,10 @@ def build_strip(request) -> dict:
     if not gate_strip(request):
         return {'strip': {'enabled': False, 'items': []}}
     items = _items(request)
+    if not items:
+        # Nothing configured that this user may see: the strip is not drawn
+        # (and the preference row is not read).
+        return {'strip': {'enabled': True, 'items': []}}
     prefs = get_prefs(request.user)
     shown, overflow, hidden = arrange(items, prefs)
     counts = {'total': len(items),

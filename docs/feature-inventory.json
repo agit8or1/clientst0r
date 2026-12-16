@@ -26551,8 +26551,8 @@
    "implementation_note": "Schema v2 (UserProfile.dashboard_layout_v2), validation, in-memory upgrade of v1 layouts (v1 columns kept), Global View and customer layouts apart, role defaults, widget contract registry with defensive imports of core.dashboard_ops / locations.dashboard_map / integrations.status_strip.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16).",
-   "reviewed": "2026-12-15 D1",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dashboard_grid.py::LayoutUpgradeTests",
@@ -26578,8 +26578,8 @@
    "implementation_note": "Edit mode in static/js/dashboard.js (GridStack drag/resize, keyboard nudges, add/remove/restore, options, compact, reset, save, cancel); server side: dashboard_layout_save and dashboard_widget_settings.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16). Touch drag not exercised on a real touch device.",
-   "reviewed": "2026-12-15 D1",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received. Touch drag not exercised on a real touch device.",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dashboard_grid.py::DashboardGridPageTests"
@@ -26601,8 +26601,8 @@
    "implementation_note": "core.dashboard_layout.recommended / fill; LEAD_KEYS and split_grid removed.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16).",
-   "reviewed": "2026-12-15 D1",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dashboard_grid.py::LayoutUpgradeTests",
@@ -26663,7 +26663,7 @@
    "title": "KPI cards"
   },
   "152.6": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "locations/dashboard_map.py",
     "locations/site_status.py",
@@ -26676,29 +26676,30 @@
     "static/vendor/leaflet.markercluster/1.5.3/leaflet.markercluster.js",
     "scripts/ux/dashboard_map_acceptance.py"
    ],
-   "implementation_note": "Scoped endpoint locations:dashboard_map_data (Global View: MSP staff with the global map on, reach intersected with assets_view; inside a customer: assets_view there); per-site status (critical/warning/healthy/unknown with reasons) from WAN checks, site-outage incidents, tickets and onsite visits by site, RMM devices and alerts and backup alerts on assets placed at the site, aggregate queries; remembered view per user and view (DashboardMapView, POST locations:dashboard_map_view); widget contract gate_map/build_map; dashboard_map.js module (mount/resize/refresh/destroy, diffed marker updates, Leaflet.markercluster 1.5.3 vendored, SVG teardrop pins, legend, filters, customer filter, hover summary, popup actions, fit/reset/fullscreen, OSM tiles darkened in dark mode, tile failure notice); location list ?coords=missing. Not yet registered in the dashboard grid: core.dashboard_widgets (152.1) must point the 'map' widget at locations.dashboard_map and load static/js/dashboard_map.js.",
+   "implementation_note": "Scoped endpoint locations:dashboard_map_data (Global View: MSP staff with the global map on, reach intersected with assets_view; inside a customer: assets_view there); per-site status (critical/warning/healthy/unknown with reasons) from WAN checks, site-outage incidents, tickets and onsite visits by site, RMM devices and alerts and backup alerts on assets placed at the site, aggregate queries; remembered view per user and view (DashboardMapView, POST locations:dashboard_map_view); widget contract gate_map/build_map; dashboard_map.js module (mount/resize/refresh/destroy, diffed marker updates, Leaflet.markercluster 1.5.3 vendored, SVG teardrop pins, legend, filters, customer filter, hover summary, popup actions, fit/reset/fullscreen, OSM tiles darkened in dark mode, tile failure notice); location list ?coords=missing. Registered as the dashboard's 'map' widget in both views (core.dashboard_widgets.contract_widgets; dashboard_map.js and dashboard_map.css load as widget assets); the pre-152 built-in map (core.dashboard_widgets.build_map, the Active clients map dialog in dashboard.js and its global endpoint use, dashboard_global.map_config / gate_g_map) removed in the merge; fit leaves room for the pins above their points.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Shown on the dashboard only after the layout engine (152.1) registers locations.dashboard_map and loads dashboard_map.js; visual acceptance against the owner's mockup (152.16) pending.",
-   "reviewed": "2026-12-15 D2",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received. Older location endpoints still unscoped (152.30).",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
     "locations/tests_dashboard_map.py::DashboardMapScopeTests",
     "locations/tests_dashboard_map.py::DashboardMapWidgetContractTests",
     "locations/tests_dashboard_map.py::DashboardMapViewSaveTests",
     "locations/tests_dashboard_map.py::SiteStatusTests",
-    "locations/tests_dashboard_map.py::DashboardMapQueryBudgetTests"
+    "locations/tests_dashboard_map.py::DashboardMapQueryBudgetTests",
+    "core/tests/test_dashboard_grid.py::MergedRegistryTests"
    ],
    "testing": "automated",
    "title": "Client locations map widget",
    "verification": {
     "by": "Claude Code (scripts/ux/dashboard_map_acceptance.py)",
     "date": "2026-12-15",
-    "note": "Headless Chromium against a disposable demo instance whose database is a backup-API copy of the installation database (6 locations, 5 with coordinates), widget mounted through the module self-host path, Professional Dark and Default Blue: all 5 mapped sites drawn and the missing-coordinates link shown, no style attributes outside Leaflet panes, healthy filter, hover tooltip, popup with Client 360/site/site sheet/monitoring/tickets/new ticket/directions, refresh kept the view and marker elements, full screen, view saved after a pan and forgotten by reset, destroy and remount clean, no console or page errors, no horizontal overflow at 390 px. With WANs added to the copy (fresh, down, check error, stale) the four pins were healthy, critical, warning and unknown (stale) as expected. Fixed during the run: popup height bounded to the map so it stays open in a short widget; destroy strips Leaflet classes."
+    "note": "Headless Chromium against a disposable demo instance whose database is a backup-API copy of the installation database (6 locations, 5 with coordinates), widget mounted through the module self-host path, Professional Dark and Default Blue: all 5 mapped sites drawn and the missing-coordinates link shown, no style attributes outside Leaflet panes, healthy filter, hover tooltip, popup with Client 360/site/site sheet/monitoring/tickets/new ticket/directions, refresh kept the view and marker elements, full screen, view saved after a pan and forgotten by reset, destroy and remount clean, no console or page errors, no horizontal overflow at 390 px. With WANs added to the copy (fresh, down, check error, stale) the four pins were healthy, critical, warning and unknown (stale) as expected. Fixed during the run: popup height bounded to the map so it stays open in a short widget; destroy strips Leaflet classes. | Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. Merged dashboard: 5 sites mapped in Global View and 1 for ACME, pins and legend drawn, sidebar collapse widened the map cell (952 -> 1059 px) and the canvas followed; no console errors."
    }
   },
   "152.7": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/dashboard_ops.py",
     "psa/attention.py",
@@ -26706,77 +26707,101 @@
     "static/js/dashboard_attention.js",
     "static/css/dashboard_widgets.css"
    ],
-   "implementation_note": "Urgency tiers in psa/attention.py (critical outage / P1 > breached SLA > high > at risk > unassigned > awaiting customer > approvals > reminders), live in the existing Needs attention panel and its ticket list; core.dashboard_ops.build_attention: size-aware compact rows (5 default), recorded duplicates / child tickets grouped, Mine/Team/All scope setting, View all count = destination queue. Not done: registration in the new grid host (152.1, package D1); outages without a ticket (152.40).",
+   "implementation_note": "Urgency tiers in psa/attention.py (critical outage / P1 > breached SLA > high > at risk > unassigned > awaiting customer > approvals > reminders), live in the existing Needs attention panel and its ticket list; core.dashboard_ops.build_attention: size-aware compact rows (5 default), recorded duplicates / child tickets grouped, Mine/Team/All scope setting, View all count = destination queue. Registered as the 'attention' widget (both views). Scope from the widget's options menu and from its own Mine / Team / All menu (dashboard_attention.js -> Clientst0rDashboard.setSetting, added in the merge) saved per user and honoured after reload (browser-checked). Rows that do not fit a short cell are dropped instead of clipped and an empty cell asks for more rows (dashboard.js fitLists, ?fit=). Outages without a ticket: 152.40.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not yet registered in the redesigned dashboard grid (152.1); no browser check.",
-   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received. Outages without a ticket (152.40).",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dashboard_ops.py::AttentionRankingTests",
-    "core/tests/test_dashboard_attention.py::AttentionReasonTests"
+    "core/tests/test_dashboard_attention.py::AttentionReasonTests",
+    "core/tests/test_dashboard_grid.py::MergedRegistryTests"
    ],
    "testing": "automated",
-   "title": "Needs Attention widget"
+   "title": "Needs Attention widget",
+   "verification": {
+    "by": "Claude Code (headless Chromium, integration run on dev/dash-int)",
+    "date": "2026-12-15",
+    "note": "Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. Widget rendered with real data from the copy, no console errors, no horizontal overflow."
+   }
   },
   "152.8": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/dashboard_ops.py",
     "templates/core/dashboard/_w_health.html",
     "static/css/dashboard_widgets.css",
     "health_score/permissions.py"
    ],
-   "implementation_note": "core.dashboard_ops.build_health: lowest authorised customers first from the stored CustomerHealthSnapshot through health_score.present.restrict + scoring.overall_from (no second algorithm; hidden_requirements takes the already-loaded config, so the query count does not grow with customers), unknown / stale / coverage shown, per-customer dimension view, links to the health detail, size-aware (3 rows default). No caller on this branch: the grid host (152.1, D1) registers it.",
+   "implementation_note": "core.dashboard_ops.build_health: lowest authorised customers first from the stored CustomerHealthSnapshot through health_score.present.restrict + scoring.overall_from (no second algorithm; hidden_requirements takes the already-loaded config, so the query count does not grow with customers), unknown / stale / coverage shown, per-customer dimension view, links to the health detail, size-aware (3 rows default). Registered as the 'health' widget (both views); rows fill the cell (dashboard.js fitLists, ?fit=).",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not yet registered in the redesigned dashboard grid (152.1); no browser check.",
-   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_dashboard_ops.py::ClientHealthTests"
+    "core/tests/test_dashboard_ops.py::ClientHealthTests",
+    "core/tests/test_dashboard_grid.py::MergedRegistryTests"
    ],
    "testing": "automated",
-   "title": "Client Health widget"
+   "title": "Client Health widget",
+   "verification": {
+    "by": "Claude Code (headless Chromium, integration run on dev/dash-int)",
+    "date": "2026-12-15",
+    "note": "Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. Widget rendered with real data from the copy, no console errors, no horizontal overflow."
+   }
   },
   "152.9": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/dashboard_ops.py",
     "templates/core/dashboard/_w_today.html",
     "static/css/dashboard_widgets.css"
    ],
-   "implementation_note": "core.dashboard_ops.build_schedule: scheduled TicketAppointments (remote and onsite visits), alert maintenance windows, scheduling.ScheduledTask due dates and ticket SLA deadlines still to come today in the viewer's timezone, cancelled excluded, deadlines marked apart, Mine/Everyone, next item named when today is empty, calendar link, size-aware (3 rows default). No caller on this branch: the grid host (152.1, D1) registers it.",
+   "implementation_note": "core.dashboard_ops.build_schedule: scheduled TicketAppointments (remote and onsite visits), alert maintenance windows, scheduling.ScheduledTask due dates and ticket SLA deadlines still to come today in the viewer's timezone, cancelled excluded, deadlines marked apart, Mine/Everyone, next item named when today is empty, calendar link, size-aware (3 rows default). Registered as the 'schedule' widget (template _w_today.html, both views); its Mine / Everyone menu is offered in the options menu too (dashboard_ops.SETTINGS_SCHEMAS).",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not yet registered in the redesigned dashboard grid (152.1); no browser check.",
-   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_dashboard_ops.py::TodayScheduleTests"
+    "core/tests/test_dashboard_ops.py::TodayScheduleTests",
+    "core/tests/test_dashboard_grid.py::MergedRegistryTests"
    ],
    "testing": "automated",
-   "title": "Today's Schedule widget"
+   "title": "Today's Schedule widget",
+   "verification": {
+    "by": "Claude Code (headless Chromium, integration run on dev/dash-int)",
+    "date": "2026-12-15",
+    "note": "Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. Widget rendered with real data from the copy, no console errors, no horizontal overflow."
+   }
   },
   "152.10": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/dashboard_ops.py",
     "templates/core/dashboard/_w_lib_list.html",
     "templates/core/dashboard/_w_lib_bars.html",
     "templates/core/dashboard/_w_lib_trend.html"
    ],
-   "implementation_note": "core.dashboard_ops.LIBRARY: eleven permission-gated, size-aware widgets for both views (my tickets, ticket trends, technician workload, SLA performance, monitoring health, RMM alerts, backup health, security alerts, upcoming expirations, pending approvals, recent customers). Contracts, quick actions, business overview and system status remain the existing widgets (Global View versions: 152.41). Not done: registration and the Add-widget picker (152.1/152.2, D1).",
+   "implementation_note": "core.dashboard_ops.LIBRARY: eleven permission-gated, size-aware widgets for both views (my tickets, ticket trends, technician workload, SLA performance, monitoring health, RMM alerts, backup health, security alerts, upcoming expirations, pending approvals, recent customers). Contracts, quick actions, business overview and system status remain the existing widgets (Global View versions: 152.41). Registered through core.dashboard_ops.LIBRARY and offered in the Customise drawer (browser-checked: added a widget in edit mode); each brings css/dashboard_widgets.css. Global View contracts / business overview: 152.41.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not yet registered in the dashboard (152.2 Add widget); Global View contracts / business overview (152.41); no browser check.",
-   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received. Global View contracts / business overview (152.41).",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_dashboard_ops.py::WidgetLibraryTests"
+    "core/tests/test_dashboard_ops.py::WidgetLibraryTests",
+    "core/tests/test_dashboard_grid.py::MergedRegistryTests"
    ],
    "testing": "automated",
-   "title": "Optional widget library"
+   "title": "Optional widget library",
+   "verification": {
+    "by": "Claude Code (headless Chromium, integration run on dev/dash-int)",
+    "date": "2026-12-15",
+    "note": "Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. Widget rendered with real data from the copy, no console errors, no horizontal overflow."
+   }
   },
   "152.11": {
    "implementation": "complete",
@@ -26814,7 +26839,7 @@
    "phase": "152",
    "readiness": "not_ready",
    "readiness_gap": "Spec dark sidebar colours need tokens (152.60); documentation figures still show the old sidebar (152.61); mockup comparison pending (152.16).",
-   "reviewed": "2026-12-15 D5",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_nav_shell.py::RegistryTests",
@@ -26826,13 +26851,13 @@
    "testing": "automated",
    "title": "Sidebar and top header",
    "verification": {
-    "by": "Claude Code (headless Chromium, Playwright)",
+    "by": "Claude Code (headless Chromium, integration run on dev/dash-int)",
     "date": "2026-12-15",
-    "note": "Disposable instance on a backup-API copy of the installation database: dashboard, tickets list and settings home at 1920x1080 and 390x844 in the dark (professional) and light (default) themes, expanded and rail, mobile drawer open; no horizontal overflow; screenshots checked by eye. Not compared with the owner's mockup (none received; 152.16)."
+    "note": "Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. Dashboard title and context in the top bar, Refresh / Customise / Actions there (one row, icons only below 1600 px), one + New Ticket, title readable on the coloured phone top bar (fixed in the merge)."
    }
   },
   "152.13": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "integrations/status_strip.py",
     "integrations/status_strip_views.py",
@@ -26842,11 +26867,11 @@
     "static/css/dashboard_integrations.css",
     "integrations/models.py"
    ],
-   "implementation_note": "gate_strip/build_strip read stored health only (health_overview.collect without counts); colour mapping, problems first, +N, tooltip, popover with stats/error/retry/settings, sanitised errors, per-user IntegrationStripPreference, 60 s JSON refresh. Not yet included by the dashboard header (152.4, package D1).",
+   "implementation_note": "gate_strip/build_strip read stored health only (health_overview.collect without counts); colour mapping, problems first, +N, tooltip, popover with stats/error/retry/settings, sanitised errors, per-user IntegrationStripPreference, 60 s JSON refresh. Included by the dashboard header (core/dashboard/_header.html via core.dashboard_widgets.header_strip).",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Shown on the dashboard only after the 152.4 header includes the fragment; no browser check yet (152.16).",
-   "reviewed": "2026-12-15 D4 implementation",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_status_strip.py::StripStateTests",
@@ -26854,7 +26879,12 @@
     "integrations/tests_status_strip.py::StripPreferenceTests"
    ],
    "testing": "automated",
-   "title": "Integration status strip"
+   "title": "Integration status strip",
+   "verification": {
+    "by": "Claude Code (headless Chromium, integration run on dev/dash-int)",
+    "date": "2026-12-15",
+    "note": "Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. The copy has two PSA connections, both turned off: strip hidden as specified. With both turned on in the disposable copy only (never synced): two indicators with grey dots, '2 integrations' summary on phones, no console errors."
+   }
   },
   "152.14": {
    "implementation": "complete",
@@ -26885,11 +26915,11 @@
     "static/js/dashboard.js",
     "static/css/dashboard.css"
    ],
-   "implementation_note": "GridStack column breakpoints (24 / 12 / 1), geometry saved only from 24 columns.",
+   "implementation_note": "GridStack column breakpoints (24 / 12 / 1), geometry saved only from 24 columns. Merge: tablets (12 columns) get two columns in reading order (wide widgets span both, pairs share a row height) and phones one column, also when the page opens narrow; going back to 24 columns restores the page's cells (dashboard.js narrowLayout).",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Awaiting merge with the D2 (map), D3 (attention, health, schedule, library) and D4 (integration strip) packages and the visual acceptance against the mockup (152.16).",
-   "reviewed": "2026-12-15 D1",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dashboard_grid.py::DashboardGridPageTests"
@@ -26897,23 +26927,30 @@
    "testing": "manual",
    "title": "Responsive dashboard",
    "verification": {
-    "by": "Claude Code (headless Chromium, Playwright)",
+    "by": "Claude Code (headless Chromium, integration run on dev/dash-int)",
     "date": "2026-12-15",
-    "note": "Disposable instance on a SQLite backup-API copy of the installation database (demo_settings, 127.0.0.1:8131), Global View as an administrator: recommended layout fits 1920x1080, 1600x900 and 1366x768 with no page scroll; 820x1180 and 390x844 stacked without horizontal overflow; a saved v1 layout shown upgraded with the apply-recommended notice; edit mode entered, map narrowed and shortened with Shift + arrow keys on its grip, saved and still in place after reload; no console or page errors."
+    "note": "Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. 768x1024 (rail sidebar): two columns map | attention, health | schedule; 390x844: one column, no horizontal overflow."
    }
   },
   "152.16": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "core/tests/test_dashboard_grid.py"
+   ],
+   "implementation_note": "Integration screenshots (not in the repository) of the merged dashboard at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844 in Professional Dark and Default Blue, Global View and a customer dashboard, edit mode and the Customise drawer, against a backup-API copy of the installation database; checked by eye and fixed in the merge (duplicate View all links, top-bar actions wrapping, clipped list rows, empty space under short lists, phone title contrast, tablet layout, map pins cut at the top, drawer icons). No console errors.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 planning",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [],
-   "testing": "none",
-   "title": "Visual acceptance"
+   "testing": "manual",
+   "title": "Visual acceptance",
+   "verification": {
+    "by": "Claude Code (headless Chromium, integration run on dev/dash-int)",
+    "date": "2026-12-15",
+    "note": "Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. Compared with the written spec only (Phase 152 text); the owner's mockup has not been received."
+   }
   },
   "152.60": {
    "implementation": "not_started",
@@ -26983,11 +27020,11 @@
   "152.30": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation_note": "Planned; no code. The older dashboard dialog that used locations:global_location_map_data was removed in the dev/dash-int merge; the location pages still call both endpoints.",
    "phase": "152",
    "readiness": "not_ready",
    "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 D2",
+   "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",

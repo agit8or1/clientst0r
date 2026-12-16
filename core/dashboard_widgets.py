@@ -468,25 +468,6 @@ def build_monitors(request, org):
             ]}
 
 
-def build_map(request, org):
-    if org is None:
-        # Global View (gate_g_map: users who reach every customer).
-        ctx = _dg.map_config(request)
-        ctx['devices_url'] = ''
-        return ctx
-    from core.models import SystemSetting
-    s = SystemSetting.get_settings_for_request()
-    devices = is_staff(request) and rmm_configured(request) and path_ok(
-        request, url('integrations:rmm_device_map_data') or '/integrations/rmm/') and _rmm_reaches(request)
-    return {
-        'map_default_zoom': s.map_default_zoom,
-        'map_dragging_enabled': s.map_dragging_enabled,
-        'locations_url': url('locations:location_map_data'),
-        'devices_url': url('integrations:rmm_device_map_data') if devices else '',
-        'more_url': url('locations:location_list'),
-    }
-
-
 def build_ticket_status(request, org):
     from psa.models import TicketStatus
     qs = visible_tickets(request, org).exclude(status__is_terminal=True)
@@ -1672,14 +1653,22 @@ class Widget:
     def schema(self):
         return dict(self.settings_schema)
 
-    def size_for(self, w=None, h=None):
+    # Most list rows a widget is asked for (?fit=, below).
+    MAX_FIT_ROWS = 25
+
+    def size_for(self, w=None, h=None, fit=None):
         """The `size` a size-aware builder receives: grid columns, grid rows
-        and the list rows that fit (one more per grid row above the default)."""
+        and the list rows that fit (one more per grid row above the default).
+        `fit`: the rows the browser measured room for in the cell (dashboard.js
+        asks again with ?fit= when a list leaves space empty); it can only add
+        rows, up to MAX_FIT_ROWS."""
         from core import dashboard_layout as dl
         min_w, min_h, def_w, def_h = dl.bounds(self)
         w = dl._int(w, min_w, dl.GRID_COLUMNS, def_w)
         h = dl._int(h, min_h, 60, def_h)
-        return {'w': w, 'h': h, 'rows': max(1, self.default_rows + (h - def_h))}
+        rows = max(1, self.default_rows + (h - def_h))
+        fit = dl._int(fit, 0, self.MAX_FIT_ROWS, 0) if fit not in (None, '') else 0
+        return {'w': w, 'h': h, 'rows': max(rows, fit)}
 
     def link_url(self, org, fallback=False):
         name = self.link_fallback if fallback else self.link
@@ -1889,13 +1878,9 @@ WIDGETS = (
     Widget('ticket_activity', 'Ticket trends', 'fa-chart-column', gate_tickets,
            build_ticket_activity, 'core/dashboard/_w_ticket_activity.html', size=2, lazy=True,
            link='psa:ticket_list', link_client=True),
-    # Phase 152.6: client locations, a widget again in both views (Global
-    # View: only users who reach every customer, _dg.gate_g_map). Replaced by
-    # locations.dashboard_map when that module is installed (below).
-    Widget('map', 'Client locations', 'fa-map-location-dot', gate_org, build_map,
-           'core/dashboard/_w_map.html', size=2, lazy=True, link='locations:location_list',
-           scope='both', gate_global=_dg.gate_g_map, min_w=6, min_h=4, default_w=14, default_h=8,
-           refresh_seconds=0),
+    # Phase 152.6: client locations ('map') is registered from
+    # locations.dashboard_map (contract_widgets below): a permission-scoped
+    # map in both views.
     Widget('recent_activity', 'Recent activity', 'fa-clock-rotate-left', gate_audit,
            build_recent_activity, 'core/dashboard/_w_recent_activity.html', lazy=True,
            link='audit:audit_log_list', description='The audit log of this customer.'),
@@ -2552,7 +2537,7 @@ def trace_kpi(key, ctx, request, org):
 #
 # Builders take (request, org, size, settings). A module that is not
 # installed is simply not there: its widgets are not offered (the built-in
-# 'attention', 'schedule' and 'map' widgets above stay), never replaced by
+# 'attention' and 'schedule' widgets above stay), never replaced by
 # placeholder content. A module that is installed is imported normally, so
 # an error in it is not hidden. Optional module attribute SETTINGS_SCHEMAS
 # ({key: {option: spec}}) overrides a widget's options.
@@ -2604,8 +2589,9 @@ def contract_widgets(ops=None, lmap=None):
                 continue
             extra = dict(extra)
             extra['settings_schema'] = _schema(ops, key, extra.get('settings_schema', ()))
-            if extra.get('link') and not url(extra['link']):
-                extra['link'] = ''
+            # Links resolve when rendered (Widget.link_url returns '' for an
+            # unknown name); reverse() here would import the URLconf while it
+            # is still importing this module.
             old = base.get(key)
             out.append(Widget(key, label, icon, gate, build, tpl, size=old.size if old else 1, lazy=True,
                               scope='both', size_aware=True,
@@ -2623,7 +2609,7 @@ def contract_widgets(ops=None, lmap=None):
                     default_rows=int(d.get('default_rows', 3)),
                     refresh_seconds=int(d.get('refresh_seconds', 120)),
                     settings_schema=_schema(ops, key, tuple((d.get('settings_schema') or {}).items())),
-                    assets=tuple(d.get('assets', ()) or ()), link=d.get('link', '') if url(d.get('link', '')) else '',
+                    assets=tuple(d.get('assets', ()) or ()), link=d.get('link', '') or '',
                     description=d.get('description', '')))
             except (KeyError, TypeError, ValueError):
                 continue

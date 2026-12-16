@@ -299,7 +299,7 @@
         var b = L.featureGroup(layers).getBounds();
         auto(state, function () {
             if (layers.length === 1) state.map.setView(b.getCenter(), Math.max(state.zoom, 12));
-            else state.map.fitBounds(b.pad(0.12), {maxZoom: 14});
+            else state.map.fitBounds(b.pad(0.12), {maxZoom: 14, paddingTopLeft: [16, 40], paddingBottomRight: [16, 8]});  // room for the pins above their points
         });
     }
 

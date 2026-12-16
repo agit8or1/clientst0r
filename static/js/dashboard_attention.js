@@ -28,7 +28,7 @@
 
     function panel(el) { return el ? el.closest('.dash-w[data-key$="attention"]') : null; }
     // Rows the page shows (dashboard.js hides the ones that don't fit).
-    function rowsOf(list) { return Array.prototype.slice.call(list.querySelectorAll('li:not([hidden]) > [data-att-row]')); }
+    function rowsOf(list) { return Array.prototype.slice.call(list.querySelectorAll('li:not([hidden]):not(.dash-fit-hidden) > [data-att-row]')); }
 
     function select(row, focus) {
         var list = row.closest('[data-att-list]');

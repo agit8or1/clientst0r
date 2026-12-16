@@ -9,7 +9,7 @@
 {# Phase 152.12: the top header's action slot (when base.html offers it); the dashboard header's own copy is then hidden by CSS. #}
 {% block page_header %}<div class="dash-topbar-title" data-dash-topbar-title>{% include "core/dashboard/_title.html" %}</div>{% endblock %}
 {# The top bar has its own + New Ticket (Phase 152.12): the copy there leaves it out. #}
-{% block header_actions %}<div class="dash-topbar-actions" data-dash-topbar-actions>{% include "core/dashboard/_header_actions.html" with in_topbar=True %}</div>{% endblock %}
+{% block header_actions %}<li class="nav-item dash-topbar-actions" data-dash-topbar-actions>{% include "core/dashboard/_header_actions.html" with in_topbar=True %}</li>{% endblock %}
 
 {% block extra_css %}
 <link href="{% static 'vendor/gridstack/gridstack.min.css' %}" rel="stylesheet">
@@ -24,8 +24,6 @@
      data-settings-url="{% url 'core:dashboard_widget_settings' 'WIDGET_KEY' %}"
      data-kpis-url="{% url 'core:dashboard_kpis' %}"
      data-save-url="{% url 'core:dashboard_layout_save' %}{% if global_view %}?scope=global{% endif %}"
-     data-leaflet-js="{% static 'vendor/leaflet/1.9.4/leaflet.js' %}"
-     data-leaflet-css="{% static 'vendor/leaflet/1.9.4/leaflet.css' %}"
      data-sortable-js="{% static 'vendor/sortablejs/Sortable.min.js' %}"
      {% if can_manage_role_defaults %}data-role-url="{% url 'core:dashboard_role_default_save' %}"{% endif %}>
 

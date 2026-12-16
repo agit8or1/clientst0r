@@ -1,4 +1,4 @@
-{% comment %}152.13 body of the integration status strip; re-rendered by integrations:status_strip on refresh.{% endcomment %}{% with p=strip.prefs c=strip.counts %}
+{% comment %}152.13 body of the integration status strip; re-rendered by integrations:status_strip on refresh.{% endcomment %}{% if strip.items %}{% with p=strip.prefs c=strip.counts %}
 {% if not p.visible %}
 <button type="button" class="int-strip-show" data-int-pref="visible" data-int-value="1" aria-label="Show integration status{% if c.problems %} ({{ c.problems }} with problems){% endif %}">
     <i class="fas fa-plug" aria-hidden="true"></i><span class="int-strip-show-text">Integrations</span>{% if c.critical %}<span class="int-dot int-dot--critical" aria-hidden="true"></span>{% elif c.warning %}<span class="int-dot int-dot--warning" aria-hidden="true"></span>{% endif %}
@@ -75,4 +75,4 @@
     <div class="int-pop-foot"><a href="{{ strip.health_url }}"><i class="fas fa-heart-pulse" aria-hidden="true"></i> Integration health</a></div>
     <p class="int-pop-status" role="status" aria-live="polite" data-int-msg></p>
 </div>
-{% endwith %}
+{% endwith %}{% endif %}

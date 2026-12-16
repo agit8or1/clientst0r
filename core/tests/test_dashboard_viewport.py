@@ -26,7 +26,7 @@ from psa.tests._base import TEST_MIDDLEWARE
 # Phase 152.3: the recommended Global View grid (map | attention, health |
 # schedule) for an administrator; without the client health and today's
 # schedule modules their cells go to the fallbacks.
-GLOBAL_PANELS = ['map', 'attention', 'g_monitors_down', 'g_top_clients']
+GLOBAL_PANELS = ['map', 'attention', 'health', 'schedule']
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
@@ -58,8 +58,10 @@ class DefaultLayoutTests(_Global):
         cells = {p.key: (p.x, p.y, p.w, p.h) for p in r.context['grid']}
         self.assertEqual(cells['attention'], (14, 0, 10, 8))
         self.assertEqual(cells['map'], (0, 0, 14, 8))
-        self.assertEqual(cells['g_monitors_down'], (0, 8, 12, 4))
-        self.assertEqual(cells['g_top_clients'], (12, 8, 12, 4))
+        # (Client health and today's schedule, D3; their fallbacks only when
+        # a viewer may not see them.)
+        self.assertEqual(cells['health'][:3], (0, 8, 12))
+        self.assertEqual(cells['schedule'][:3], (12, 8, 12))
         html = r.content.decode()
         self.assertIn('class="grid-stack dash-grid"', html)
         self.assertNotIn('data-dash-lead', html)
@@ -220,20 +222,20 @@ class PanelAccessTests(_Global):
             self.assertEqual(self.client.get(
                 reverse('core:dashboard_widget', args=[key])).status_code, 404, key)
 
-    def test_map_button_on_active_clients(self):
+    def test_client_map_widget_follows_the_global_map_setting(self):
+        # Phase 152.6: the client locations map is the 'map' widget
+        # (locations.dashboard_map, permission-scoped); the Active clients
+        # figure no longer opens the old all-clients map dialog.
         s = SystemSetting.get_settings()
         s.global_locations_map_enabled = True
         s.save()
         req = self._greq(self.root)
-        ctx = dw.build_widget(req, dw.get('g_kpi_clients'))
-        self.assertEqual(ctx['map']['locations_url'], reverse('locations:global_location_map_data'))
-        # Phase 152.6: the map is a widget of the recommended grid again;
-        # the figure (addable) keeps its map button.
+        self.assertNotIn('map', dw.build_widget(req, dw.get('g_kpi_clients')))
         r = self._page(self.root)
         self.assertIn('map', self._grid(r))
+        self.assertNotIn(b'data-dash-map-open', r.content)
         s.global_locations_map_enabled = False
         s.save()
-        self.assertNotIn('map', dw.build_widget(self._greq(self.root), dw.get('g_kpi_clients')))
         self.assertNotIn('map', self._grid(self._page(self.root)))
 
 
@@ -277,17 +279,20 @@ class MonitorHealthTests(_Global):
 class AttentionRowsTests(_Global):
 
     def test_panel_sends_enough_rows_and_the_true_total(self):
+        # 152.7 (core.dashboard_ops): the rows that fit the cell (five at the
+        # default size, more with ?fit= or a taller cell), the true total.
         for i in range(25):
             _ticket(self.org_a, f'Unassigned extra {i}')
         self._global(self.root)
         r = self.client.get(reverse('core:dashboard_widget', args=['g_attention']))
         self.assertEqual(r.status_code, 200)
         html = r.content.decode()
-        from core.dashboard_attention import DASH_ROWS
-        self.assertEqual(html.count('data-att-row'), DASH_ROWS)
+        self.assertEqual(html.count('data-att-row'), 5)
         self.assertIn('data-att-total="30"', html)
-        # The header part (scope switch, counts, View all) for the panel head.
+        # The header part (scope switch, View all) for the panel head.
         self.assertIn('data-dash-headx-src', html)
+        r = self.client.get(reverse('core:dashboard_widget', args=['g_attention']), {'fit': 12})
+        self.assertEqual(r.content.decode().count('data-att-row'), 12)
 
 
 class AssetAndBudgetTests(_Global):
@@ -297,10 +302,14 @@ class AssetAndBudgetTests(_Global):
         html = r.content.decode()
         self.assertNotRegex(html, r'<script[^>]+leaflet')
         self.assertNotRegex(html, r'<link[^>]+leaflet')
-        # Loaded on demand from the vendored copy (its address is on the
-        # dashboard root), never a CDN.
-        self.assertRegex(r.content.decode(), r'data-leaflet-js="[^"]*vendor/leaflet/1\.9\.4/leaflet[^"]*\.js"')
-        js = (Path(settings.BASE_DIR) / 'static' / 'js' / 'dashboard.js').read_text()
+        # Loaded on demand by the map widget (static/js/dashboard_map.js) from
+        # the vendored copy named in its fragment, never a CDN.
+        s = SystemSetting.get_settings()
+        s.global_locations_map_enabled = True
+        s.save()
+        frag = self.client.get(reverse('core:dashboard_widget', args=['map'])).content.decode()
+        self.assertRegex(frag, r'data-leaflet-js="[^"]*vendor/leaflet/1\.9\.4/leaflet[^"]*\.js"')
+        js = (Path(settings.BASE_DIR) / 'static' / 'js' / 'dashboard_map.js').read_text()
         self.assertIn("getAttribute('data-leaflet-js')", js)
         self.assertNotIn('unpkg.com', js)
         self.assertNotIn('cdn.', js)

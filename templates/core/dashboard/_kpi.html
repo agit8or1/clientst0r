@@ -7,15 +7,6 @@
             <span class="dash-kpi-label">{{ w.label }}{% if w.sub %} <span class="dash-kpi-sub{% if w.sub_tone %} dash-sub-{{ w.sub_tone }}{% endif %}">· {{ w.sub }}</span>{% endif %}</span>
         </span>
     </a>
-    {% if w.map %}
-    {# The client locations map, opened in a dialog; Leaflet loads only then (dashboard.js). #}
-    <button type="button" class="dash-kpi-btn" data-dash-map-open
-            data-locations-url="{{ w.map.locations_url }}" data-more-url="{{ w.map.more_url }}"
-            data-zoom="{{ w.map.map_default_zoom }}" data-dragging="{{ w.map.map_dragging_enabled|yesno:'true,false' }}"
-            aria-haspopup="dialog" aria-label="Show client locations on a map" title="Client locations map">
-        <i class="fas fa-map-location-dot" aria-hidden="true"></i>
-    </button>
-    {% endif %}
     {% if w.definition %}
     <button type="button" class="dash-kpi-def" popovertarget="kpi-def-{{ widget.key }}" aria-label="How “{{ w.label }}” is counted" title="How this is counted">
         <i class="fas fa-circle-info" aria-hidden="true"></i>

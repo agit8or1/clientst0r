@@ -388,6 +388,9 @@ def build_health(request, org, size=None, settings=None):
 SCHEDULE_ROWS = 3
 SCHEDULE_MAX = 20
 SCHEDULE_SCHEMA = {'scope': ('mine', 'all')}
+
+# Options offered in each widget's menu (core.dashboard_widgets._schema).
+SETTINGS_SCHEMAS = {'attention': ATTENTION_SCHEMA, 'schedule': SCHEDULE_SCHEMA}
 SOURCE_LIMIT = 60
 NEXT_DAYS = 14
 
@@ -954,7 +957,8 @@ def _lib(key, label, icon, gate, build, template=LIST_TPL, *, w=6, h=5, min_w=4,
          description=''):
     return {'key': key, 'label': label, 'icon': icon, 'gate': gate, 'build': build, 'template': template,
             'min_w': min_w, 'min_h': min_h, 'default_w': w, 'default_h': h, 'refresh_seconds': refresh,
-            'settings_schema': {}, 'size_aware': True, 'scope': 'both', 'description': description}
+            'settings_schema': {}, 'size_aware': True, 'scope': 'both', 'description': description,
+            'assets': ('css/dashboard_widgets.css',)}
 
 
 # The operational widgets' registration data (D1 registers them; the keys are

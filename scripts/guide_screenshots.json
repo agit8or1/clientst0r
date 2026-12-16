@@ -37,7 +37,7 @@
         },
         {
           "selector": "#dash-w-attention",
-          "note": "Needs attention: the tickets someone has to act on, most urgent first, with a count per reason. Each count and View all opens the exact list."
+          "note": "Needs attention: the tickets someone has to act on, most urgent first (critical outages and P1s before SLA breaches, customer replies and approvals). View all opens the same list in the same order."
         },
         {
           "selector": "#dash-customize-btn",
@@ -6192,7 +6192,7 @@
         },
         {
           "selector": "#dash-w-attention",
-          "note": "Needs attention: the tickets someone has to act on (SLA breaches, held replies, approvals, customer replies), most urgent first."
+          "note": "Needs attention: the tickets someone has to act on (critical outages and P1s, SLA breaches, customer replies, approvals), most urgent first."
         },
         {
           "selector": "#dash-w-my_queue",

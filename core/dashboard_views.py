@@ -394,7 +394,8 @@ def dashboard_widget(request, key):
     """One widget's body, for lazy loading, refresh and the expanded view.
     The widget's gate runs again here; a widget the user may not see is a
     404, the same answer as a key that doesn't exist. Phase 152: ?w= and
-    ?h= (grid columns and rows) size a size-aware widget; ?settings= (JSON)
+    ?h= (grid columns and rows) size a size-aware widget, ?fit= asks for more
+    list rows when the cell has room for them; ?settings= (JSON)
     previews options, validated against the widget's schema; without it the
     viewer's saved options apply."""
     from core import dashboard_widgets as dw
@@ -406,7 +407,7 @@ def dashboard_widget(request, key):
     if (org is None and widget.scope == 'client') or (org is not None and widget.scope == 'global'):
         raise Http404('Not available here')
     errors = []
-    size = widget.size_for(request.GET.get('w'), request.GET.get('h'))
+    size = widget.size_for(request.GET.get('w'), request.GET.get('h'), request.GET.get('fit'))
     settings_ = _query_settings(request, widget)
     if settings_ is None:
         settings_ = _stored_settings(request, widget) if widget.zone == 'grid' else {}

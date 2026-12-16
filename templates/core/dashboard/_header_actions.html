@@ -10,7 +10,7 @@
     <div class="btn-group btn-group-sm">
         {% if primary_action and not in_topbar %}<a href="{{ primary_action.url }}" class="btn btn-primary dash-act" data-dash-action="{{ primary_action.key }}"><i class="fas fa-plus" aria-hidden="true"></i> <span class="dash-act-text">{{ primary_action.label }}</span></a>{% endif %}
         {% if more_actions %}
-        <button type="button" class="btn {% if primary_action and not in_topbar %}btn-primary dropdown-toggle-split{% else %}btn-outline-secondary{% endif %} dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'More actions' %}" title="{% trans 'More actions' %}">{% if not primary_action or in_topbar %}{% trans "Actions" %}{% endif %}</button>
+        <button type="button" class="btn {% if primary_action and not in_topbar %}btn-primary dropdown-toggle-split{% else %}btn-outline-secondary{% endif %} dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'More actions' %}" title="{% trans 'More actions' %}">{% if not primary_action or in_topbar %}<i class="fas fa-bolt" aria-hidden="true"></i> <span class="dash-act-text">{% trans "Actions" %}</span>{% endif %}</button>
         <ul class="dropdown-menu dropdown-menu-end">
             {% for a in more_actions %}<li><a class="dropdown-item" href="{{ a.url }}" data-dash-action="{{ a.key }}"><i class="fas {{ a.icon }} fa-fw" aria-hidden="true"></i> {{ a.label }}</a></li>{% endfor %}
         </ul>
