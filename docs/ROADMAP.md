@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.3%** | 1169 complete, 23 substantial, 14 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1198 of 1214 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.7%** | 931 of 1214 features implemented, tested and without a known gap |
+| **Development completion** | **98.0%** | 1172 complete, 23 substantial, 14 partial, 0 early, 12 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.4%** | 1201 of 1221 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.2%** | 931 of 1221 features implemented, tested and without a known gap |
 
-1214 current features counted; 147 future and 3 withdrawn features are excluded (1364 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1221 current features counted; 147 future and 3 withdrawn features are excluded (1371 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 391 | 96.4% | 98.5% | 65.5% |
+| Security | 398 | 95.4% | 97.5% | 64.3% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 129 | 95.0% | 94.6% | 63.6% |
@@ -4747,6 +4747,13 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.102 Threat intelligence text cannot spoof what is displayed with bidirectional or invisible characters** *(shipped v3.17.906 — threat_exposure.intel.sanitize strips bidirectional controls (U+061C, U+200E/F, U+202A–U+202E, U+2066–U+2069) and zero-width / invisible format characters, also when they arrive as character references, and rejects them in URLs; zero-width joiners are kept between non-ASCII letters (Persian, Indic, emoji); Arabic, Hebrew and CJK text unchanged; the source holds escapes only)*
 - **117.141 Opening a high-security entry (`hp_fetch`) is a CSRF-checked POST** *(shipped v3.17.908 — the fetch spends a single-use approval, writes the disclosure audit row and feeds the detection counters; as a GET a cross-site link could do that for the signed-in user (the session cookie is SameSite=Lax); GET is now 405 and spends nothing, a POST without a token is refused)*
 - **117.143 Opening a high-security entry (`hp_fetch`) has a hard per-user rate limit like the server-side reveal (30/h)** *(shipped v3.17.908 — owner decision 2026-12-16: django-ratelimit, key user, 30 per hour, own counter (the reveal limit is unaffected); checked inside the disclosure transaction after the policy allows it and before the approval is claimed, so refused attempts are not counted; past the limit 429 `rate_limited` with a message the page shows, nothing delivered, no approval spent, audit row `hp_fetch_rate_limited`)*
+- **117.110 CI scanner environment advisories closed: mcp 1.29.0 → 1.30.0 (GHSA-qx49-fqc8-xw99 high; GHSA-w4fh-qvv9-3v23, GHSA-5h93-6whr-6q8j, GHSA-rwrf-2pqf-9j8j, GHSA-84m7-p3x7-pcfv), wcmatch 8.5.2 → 13.0.1 (GHSA-53pm-wgxf-c6qf), bracex 3.2.4 → 3.3** *(shipped v3.17.NEXT — semgrep 1.189.0, the newest release, pins mcp==1.29.0 and wcmatch~=8.3, so `scripts/ci/scanner-overrides.txt` overrides exactly those two with the advisories named and `scripts/ci/lock_scanner_requirements.sh` (uv pip compile --override --generate-hashes) regenerates the lock; every other package keeps its version and hashes; installs with --require-hashes on Python 3.12 and 3.13; semgrep (same 256 findings on 973 files as before with the CI rule sets), bandit, ruff, pip-audit and cyclonedx-py run; opentelemetry-api was already 1.45.3 (fixed in v3.17.906's semgrep 1.189.0 update))*
+- **117.111 Every hash lock audited on its own on every security run, the CI scanner environment included** *(shipped v3.17.NEXT — `security.yml` dependency-audit runs pip-audit --require-hashes on requirements-lock, -graphql-lock, -optional-lock, -build-lock and scripts/ci/scanner-requirements.txt, each through pip_audit_summary.py and the exceptions register (`--label` names the set); the scanner lock was audited by no step before; no ignore flags)*
+- **117.112 Unused dependencies removed: requests-oauthlib and oauthlib (core), graphene-file-upload and graphene-django-optimizer (GraphQL)** *(shipped v3.17.NEXT — none is imported anywhere in the code or settings; locks regenerated with pip-compile seeded from the current locks, so only those entries left (core 91 → 89, GraphQL 10 → 8 packages); existing installations keep the installed copies, which nothing loads)*
+- **117.113 Replace bleach, which upstream marks inactive (deprecated), with a maintained HTML sanitizer** *(planned — bleach 6.4.0 is current and has no open advisory, but receives no further development; its users are docs/models.py, contracts/sanitize.py and psa/email_parsing.py; needs a like-for-like allow-list port with the existing sanitizer tests)*
+- **117.114 Quill editor 2.0.3: no release since 2024-11 and GHSA-v3m3-f69x-jf25 (HTML export XSS, low) has no fixed version — decide on a maintained editor or keep the register exception (expires 2027-03-10)** *(planned)*
+- **117.115 Drop the scanner security overrides once semgrep itself allows mcp >= 1.30.0 and wcmatch >= 11.2** *(planned — until then `pip check` in the scanner venv reports the two overridden declarations; the CI install uses --no-deps from the lock)*
+- **117.116 Bring the in-app dependency scanner's pip-audit from 2.7.x to the current 2.10.x line** *(planned — the application range `pip-audit==2.7.*` keeps 2.7.3 and with it toml and html5lib; no advisory today)*
 
 **Sizing:** **XL**.
 

@@ -411,3 +411,68 @@ class Python313ContainerBaseTests(SimpleTestCase):
         self.assertIn("python-version: ['3.12', '3.13']", text)
         self.assertIn('python-version: ${{ matrix.python-version }}', text)
         self.assertIn('fail-fast: false', text)
+
+
+class ScannerEnvironmentAuditTests(SimpleTestCase):
+    """117.110: the CI scanner environment (scripts/ci/scanner-requirements.txt) is hash-locked, audited on every
+    run like the application locks, and its security overrides are explicit and justified."""
+
+    LOCKS = ('requirements-lock.txt', 'requirements-graphql-lock.txt', 'requirements-optional-lock.txt',
+             'requirements-build-lock.txt', 'scripts/ci/scanner-requirements.txt')
+
+    def _pins(self, path):
+        import re
+        return {m.group(1).lower(): m.group(2)
+                for m in re.finditer(r'^([A-Za-z0-9_.-]+)==(\S+) \\$', (ROOT / path).read_text(), re.M)}
+
+    def test_every_lock_is_audited_in_ci_with_hashes_and_through_the_gate(self):
+        import re
+        text = (ROOT / '.github' / 'workflows' / 'security.yml').read_text()
+        step = text.split('name: pip-audit of every hash-locked environment', 1)[1].split('\n      - ', 1)[0]
+        for lock in self.LOCKS:
+            self.assertIn(lock, step)
+        self.assertIn('pip-audit -r "$lock" --require-hashes --disable-pip', step)
+        self.assertIn('scripts/ci/pip_audit_summary.py', step)
+        self.assertIn('--exceptions .github/security-exceptions.toml', step)
+        self.assertIn('exit "$status"', step)
+        # No blanket suppression anywhere in the dependency audit, and no step that masks a failure.
+        self.assertNotRegex(text, r'--ignore-vuln|continue-on-error|\|\| true')
+        self.assertFalse(re.search(r'pip-audit[^\n]*--skip-editable', text))
+
+    def test_scanner_lock_is_fully_hashed_and_satisfies_the_overrides(self):
+        from packaging.requirements import Requirement
+        from packaging.version import Version
+        lock = _load().parse_lock((ROOT / 'scripts' / 'ci' / 'scanner-requirements.txt').read_text())
+        self.assertGreater(len(lock), 50)
+        overrides = (ROOT / 'scripts' / 'ci' / 'scanner-overrides.txt').read_text().splitlines()
+        reqs = [(i, Requirement(line)) for i, line in enumerate(overrides) if line.strip() and not line.startswith('#')]
+        self.assertTrue(reqs)
+        from packaging.utils import canonicalize_name
+        for i, req in reqs:
+            name = canonicalize_name(req.name)
+            self.assertIn(name, lock, f'override {req} names a package the scanner lock does not hold')
+            self.assertTrue(req.specifier.contains(Version(lock[name][0])),
+                            f'{name} {lock[name][0]} is outside its security override {req.specifier}')
+            # Each override states the advisories it closes in the comment block right above it.
+            comment = []
+            for line in reversed(overrides[:i]):
+                if not line.startswith('#'):
+                    break
+                comment.append(line)
+            self.assertRegex(' '.join(comment), r'GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}',
+                             f'override {req} needs the advisory it closes')
+
+    def test_scanner_lock_is_regenerated_with_hashes_and_the_overrides(self):
+        script = (ROOT / 'scripts' / 'ci' / 'lock_scanner_requirements.sh').read_text()
+        self.assertIn('--override scripts/ci/scanner-overrides.txt', script)
+        self.assertIn('--generate-hashes', script)
+        self.assertIn('scripts/ci/scanner-requirements.in', script)
+        head = (ROOT / 'scripts' / 'ci' / 'scanner-requirements.txt').read_text().splitlines()[0]
+        self.assertTrue(head.startswith('#'), 'the lock names how it is generated')
+
+    def test_scanner_tools_keep_their_pinned_versions(self):
+        pins = self._pins('scripts/ci/scanner-requirements.txt')
+        for line in (ROOT / 'scripts' / 'ci' / 'scanner-requirements.in').read_text().splitlines():
+            if '==' in line and not line.startswith('#'):
+                name, version = line.split('#', 1)[0].strip().split('==')
+                self.assertEqual(pins.get(name.lower()), version, name)

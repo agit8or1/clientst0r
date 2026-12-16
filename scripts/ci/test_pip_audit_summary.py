@@ -132,6 +132,19 @@ class SummaryOutcomeTests(unittest.TestCase):
         self.assertEqual(rc, S.VULNERABLE)
         self.assertIn('GHSA-78g4-xqwv-q3g8', summary.read_text())
 
+    def test_label_names_the_audited_set(self):
+        """117.110: each hash-locked environment is audited on its own and named in the result."""
+        import contextlib
+        summary = self.dir / 'summary.md'
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = S.main(['--report', str(self.write('r.json', VULN_REPORT)), '--scanner-exit', '1',
+                         '--summary', str(summary), '--label', 'scripts/ci/scanner-requirements.txt'])
+        self.assertEqual(rc, S.VULNERABLE)
+        self.assertIn('::error::Dependency audit result (scripts/ci/scanner-requirements.txt): vulnerable',
+                      out.getvalue())
+        self.assertIn('## Dependency audit (pip-audit) — scripts/ci/scanner-requirements.txt', summary.read_text())
+
     def test_repository_exception_file_is_valid(self):
         repo = Path(__file__).resolve().parents[2]
         # The file parses and holds no expired decision. It may be empty: the
