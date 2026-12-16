@@ -165,6 +165,25 @@ class ScannerConfigurationTests(SimpleTestCase):
         for tool, rule, where, reason in doc.inline_suppressions():
             self.assertTrue(rule and reason, f'{where}: {tool} suppression needs a rule id and "-- reason"')
 
+    def test_inline_suppressions_split_rules_and_strip_comment_closers(self):
+        # A Django template suppression naming two rules is listed once per rule, with the
+        # reason only (no comment closer). The marker is assembled here so this file itself
+        # does not appear in the register.
+        import tempfile
+        import subprocess as sp
+        import scanner_exceptions_doc as doc
+        marker = 'no' + 'semgrep:'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'x.html').write_text('<p>{# ' + marker + ' rule.one, rule.two -- why not #}</p>\n')
+            (root / 'y.py').write_text('x = 1  # ' + marker + ' rule.three -- py reason\n')
+            sp.run(['git', 'init', '-q'], cwd=root, check=True)
+            sp.run(['git', 'add', '.'], cwd=root, check=True)
+            rows = doc.inline_suppressions(root)
+        self.assertEqual(rows, [('semgrep', 'rule.one', 'x.html:1', 'why not'),
+                                ('semgrep', 'rule.two', 'x.html:1', 'why not'),
+                                ('semgrep', 'rule.three', 'y.py:1', 'py reason')])
+
     def test_exceptions_page_is_current(self):
         import scanner_exceptions_doc as doc
         self.assertEqual(doc.main(['--check']), 0, 'run python3 scripts/ci/scanner_exceptions_doc.py')

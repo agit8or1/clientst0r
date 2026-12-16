@@ -17,6 +17,8 @@ from django.conf import settings as django_settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import connection
+from django.db.models import CharField, Value
+from django.db.models.functions import Cast
 from django.test import Client, TestCase, override_settings
 from django_otp.oath import totp
 from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
@@ -32,17 +34,24 @@ TEST_MIDDLEWARE = [
 migration = importlib.import_module('accounts.migrations.0036_encrypt_otp_secrets')
 
 
-def _raw(table, col, pk):
-    with connection.cursor() as cur:
-        q = connection.ops.quote_name  # `key` is a reserved word on MySQL/MariaDB
-        cur.execute(f'SELECT {q(col)} FROM {q(table)} WHERE id = %s', [pk])
-        return cur.fetchone()[0]
+def _raw(model, field, pk):
+    """The text stored in the column, read past the field's decryption.
+
+    Cast to a plain CharField: the ORM quotes the column (`key` is a reserved word on
+    MySQL/MariaDB) and the field's from_db_value converter does not run, so this is the
+    ciphertext or hash exactly as stored. No hand-built SQL.
+    """
+    return (model.objects.filter(pk=pk)
+            .values_list(Cast(field, output_field=CharField(max_length=255)), flat=True).get())
 
 
-def _set_raw(table, col, pk, value):
-    with connection.cursor() as cur:
-        q = connection.ops.quote_name
-        cur.execute(f'UPDATE {q(table)} SET {q(col)} = %s WHERE id = %s', [value, pk])
+def _set_raw(model, field, pk, value):
+    """Store `value` in the column as is (a pre-0036 plaintext row), past the field's encryption.
+
+    A Value with a plain CharField output is compiled by that field, never by the model's
+    encrypting/hashing field; the value is a bound parameter.
+    """
+    model.objects.filter(pk=pk).update(**{field: Value(value, output_field=CharField())})
 
 
 def _run_migration():
@@ -65,18 +74,26 @@ class TOTPKeyStorageTests(TestCase):
     def test_key_encrypted_in_column_and_fits(self):
         device = TOTPDevice.objects.create(user=self.user, name='phone', confirmed=True)
         hex_key = TOTPDevice.objects.get(pk=device.pk).key
-        raw = _raw('otp_totp_totpdevice', 'key', device.pk)
+        raw = _raw(TOTPDevice, 'key', device.pk)
         self.assertTrue(raw.startswith('enc2h$'))
         self.assertNotIn(hex_key, raw)
         self.assertLessEqual(len(raw), 80)
         self.assertEqual(len(hex_key), 40)
+
+    def test_raw_helpers_bypass_the_field(self):
+        # The helpers above read and write the stored column, not the decrypted value.
+        device = TOTPDevice.objects.create(user=self.user, name='phone', confirmed=True)
+        self.assertNotEqual(_raw(TOTPDevice, 'key', device.pk), TOTPDevice.objects.get(pk=device.pk).key)
+        plain = '00' * 20
+        _set_raw(TOTPDevice, 'key', device.pk, plain)
+        self.assertEqual(_raw(TOTPDevice, 'key', device.pk), plain)
 
     def test_verify_token_with_encrypted_key(self):
         device = TOTPDevice.objects.create(user=self.user, name='phone', confirmed=True)
         device = TOTPDevice.objects.get(pk=device.pk)
         self.assertTrue(device.verify_token(_code(device)))
         # Saving (verify updates last_t/drift) re-encrypts, never writes plaintext.
-        self.assertTrue(_raw('otp_totp_totpdevice', 'key', device.pk).startswith('enc2h$'))
+        self.assertTrue(_raw(TOTPDevice, 'key', device.pk).startswith('enc2h$'))
 
     def test_config_url_uses_real_seed(self):
         device = TOTPDevice.objects.create(user=self.user, name='phone', confirmed=True)
@@ -87,11 +104,11 @@ class TOTPKeyStorageTests(TestCase):
     def test_existing_plaintext_key_migrated_and_still_verifies(self):
         device = TOTPDevice.objects.create(user=self.user, name='phone', confirmed=True)
         hex_key = TOTPDevice.objects.get(pk=device.pk).key
-        _set_raw('otp_totp_totpdevice', 'key', device.pk, hex_key)  # pre-0036 state
+        _set_raw(TOTPDevice, 'key', device.pk, hex_key)  # pre-0036 state
         # Readable before the migration (legacy fallback)
         self.assertEqual(TOTPDevice.objects.get(pk=device.pk).key, hex_key)
         _run_migration()
-        raw = _raw('otp_totp_totpdevice', 'key', device.pk)
+        raw = _raw(TOTPDevice, 'key', device.pk)
         self.assertTrue(raw.startswith('enc2h$'))
         device = TOTPDevice.objects.get(pk=device.pk)
         self.assertEqual(device.key, hex_key)
@@ -106,10 +123,10 @@ class TOTPKeyStorageTests(TestCase):
     def test_rotation_reencrypts_seed(self):
         from django.core.management import call_command
         device = TOTPDevice.objects.create(user=self.user, name='phone', confirmed=True)
-        before = _raw('otp_totp_totpdevice', 'key', device.pk)
+        before = _raw(TOTPDevice, 'key', device.pk)
         hex_key = TOTPDevice.objects.get(pk=device.pk).key
         call_command('rotate_encryption_key', stdout=open('/dev/null', 'w'))
-        after = _raw('otp_totp_totpdevice', 'key', device.pk)
+        after = _raw(TOTPDevice, 'key', device.pk)
         self.assertNotEqual(before, after)
         self.assertEqual(TOTPDevice.objects.get(pk=device.pk).key, hex_key)
 
@@ -121,7 +138,7 @@ class StaticTokenStorageTests(TestCase):
 
     def test_code_stored_hashed_and_verifies_once(self):
         tok = self.device.token_set.create(token='abcd2345')
-        raw = _raw('otp_static_statictoken', 'token', tok.pk)
+        raw = _raw(StaticToken, 'token', tok.pk)
         self.assertNotEqual(raw, 'abcd2345')
         self.assertTrue(sf.is_hashed_static_token(raw))
         self.assertTrue(self.device.verify_token('abcd2345'))
@@ -130,16 +147,16 @@ class StaticTokenStorageTests(TestCase):
 
     def test_existing_plaintext_code_migrated_and_still_verifies(self):
         tok = self.device.token_set.create(token='zzzz7777')
-        _set_raw('otp_static_statictoken', 'token', tok.pk, 'zzzz7777')  # pre-0036
+        _set_raw(StaticToken, 'token', tok.pk, 'zzzz7777')  # pre-0036
         _run_migration()
-        self.assertTrue(sf.is_hashed_static_token(_raw('otp_static_statictoken', 'token', tok.pk)))
+        self.assertTrue(sf.is_hashed_static_token(_raw(StaticToken, 'token', tok.pk)))
         self.assertTrue(self.device.verify_token('zzzz7777'))
 
     def test_check_secrets_storage_flags_plaintext(self):
         from io import StringIO
         from django.core.management import call_command
         tok = self.device.token_set.create(token='qqqq2222')
-        _set_raw('otp_static_statictoken', 'token', tok.pk, 'qqqq2222')
+        _set_raw(StaticToken, 'token', tok.pk, 'qqqq2222')
         out = StringIO()
         with self.assertRaises(SystemExit):
             call_command('check_secrets_storage', stdout=out)
@@ -198,7 +215,7 @@ class TwoFactorFlowTests(TestCase):
         })
         self.assertEqual(resp.status_code, 302, resp.content[:500] if hasattr(resp, 'content') else '')
         device = TOTPDevice.objects.get(user=self.user)
-        self.assertTrue(_raw('otp_totp_totpdevice', 'key', device.pk).startswith('enc2h$'))
+        self.assertTrue(_raw(TOTPDevice, 'key', device.pk).startswith('enc2h$'))
         self.assertEqual(base64.b32encode(device.bin_key).decode(), b32)
 
     def test_backup_tokens_shown_once(self):
@@ -243,6 +260,6 @@ class TwoFactorFlowTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(len(resp.context['fresh_tokens']), 10)
         device = TOTPDevice.objects.get(user=self.user, name='default')
-        raw = _raw('otp_totp_totpdevice', 'key', device.pk)
+        raw = _raw(TOTPDevice, 'key', device.pk)
         self.assertTrue(raw.startswith('enc2h$'))
         self.assertEqual(device.key, base64.b32decode(secret).hex())

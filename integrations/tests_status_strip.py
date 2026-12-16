@@ -7,7 +7,9 @@ respects customer scope, keeps per-user preferences server side; portal links
 are validated (https, no credentials, LAN http only when allowed) and open in
 a new tab with rel="noopener noreferrer".
 """
+import base64
 import json
+import re
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest import mock
@@ -30,6 +32,16 @@ from integrations.models import (AccountingConnection, IntegrationStripPreferenc
 from psa.tests._base import TEST_MIDDLEWARE
 
 SECRET = 'SECRET-KEY-98765'
+
+
+def synthetic_jwt():
+    """A TEST-ONLY dummy in the shape of a JWT (three base64url parts, header starting
+    `eyJ`), built at run time from placeholder text: unsigned (alg "none"), no key exists
+    for it and nothing accepts it. Only the redaction of token-shaped text is tested."""
+    def part(raw):
+        return base64.urlsafe_b64encode(raw).rstrip(b'=').decode('ascii')
+    return '.'.join((part(b'{"alg":"none","typ":"JWT"}'), part(b'{"sub":"test-only-dummy"}'),
+                     part(b'test-only-not-a-signature')))
 
 
 def make_rmm(org, name, **kw):
@@ -139,7 +151,7 @@ class StripStateTests(Base):
 
     def test_errors_are_sanitised(self):
         conn = make_rmm(self.a, 'RMM LEAKY')
-        jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U'
+        jwt = synthetic_jwt()
         health.record_sync(conn, 'rmm', status='error', error=(
             f'401 at https://admin:hunter22@rmm.example.test/api?api_key={SECRET}&x=1 '
             f'Authorization: Bearer {jwt} raw {SECRET} opaque ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef0123456789'))
@@ -376,6 +388,29 @@ class PortalLinkTests(Base):
         rmm = make_rmm(self.a, 'EDIT RMM')
         self.assertEqual(c.get(reverse('integrations:portal_link_edit', args=['rmm', rmm.pk])).status_code, 404)
         self.assertEqual(c.get(reverse('integrations:portal_link_edit', args=['m365', 999999])).status_code, 404)
+
+    def test_editor_form_carries_and_requires_the_csrf_token(self):
+        # Semgrep django-no-csrf-token on portal_link_form.html (audit 2026-12-16, 117.121) is a
+        # pattern-length false positive: the form has the token and a POST without it is refused.
+        m365 = M365Connection.objects.create(organization=self.a, name='Tenant CSRF', tenant_id='t5')
+        url = reverse('integrations:portal_link_edit', args=['m365', m365.pk])
+        c = Client(enforce_csrf_checks=True)
+        login(c, self.admin)
+        s = c.session
+        s['global_view_mode'] = True
+        s.save()
+        page = c.get(url)
+        self.assertEqual(page.status_code, 200)
+        form = page.content.decode().split('<form method="post"', 1)[1].split('</form>', 1)[0]
+        self.assertIn('name="csrfmiddlewaretoken"', form)
+        self.assertEqual(c.post(url, {'management_portal_url': 'https://csrf.example.com/'}).status_code, 403)
+        m365.refresh_from_db()
+        self.assertEqual(m365.management_portal_url, '')
+        token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', form)[1]
+        r = c.post(url, {'management_portal_url': 'https://csrf.example.com/', 'csrfmiddlewaretoken': token})
+        self.assertEqual(r.status_code, 302)
+        m365.refresh_from_db()
+        self.assertEqual(m365.management_portal_url, 'https://csrf.example.com/')
 
     def test_editor_inside_another_customer_is_404(self):
         m365_b = M365Connection.objects.create(organization=self.b, name='Tenant B', tenant_id='t4')

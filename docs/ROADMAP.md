@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.1%** | 1164 complete, 23 substantial, 14 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.5%** | 1193 of 1211 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.6%** | 928 of 1211 features implemented, tested and without a known gap |
+| **Development completion** | **98.1%** | 1165 complete, 23 substantial, 14 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.5%** | 1194 of 1212 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.7%** | 929 of 1212 features implemented, tested and without a known gap |
 
-1211 current features counted; 147 future and 3 withdrawn features are excluded (1361 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1212 current features counted; 147 future and 3 withdrawn features are excluded (1362 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 388 | 96.3% | 98.5% | 65.7% |
+| Security | 389 | 96.3% | 98.5% | 65.8% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 129 | 93.4% | 93.0% | 62.0% |
@@ -4718,6 +4718,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.101 Inventory fingerprints and inventory match keys use SHA-256, with a backward-compatible re-keying of stored rows** *(shipped v3.17.906 — threat_exposure/inventory/fingerprints.py; the writer and the correlation re-key a row found under its SHA-1 key in place (associations, matches, verification, manual status and history kept) or merge a duplicate pair; `manage.py threat_intel_inventory_rekey` re-keys provable rows in short, resumable batches (`--status`, `--dry-run`, `--rollback`, `--finalise`); threat_exposure 0022 adds two nullable columns that keep the old key until finalised)*
 - **117.102 Threat intelligence text cannot spoof what is displayed with bidirectional or invisible characters** *(shipped v3.17.906 — threat_exposure.intel.sanitize strips bidirectional controls (U+061C, U+200E/F, U+202A–U+202E, U+2066–U+2069) and zero-width / invisible format characters, also when they arrive as character references, and rejects them in URLs; zero-width joiners are kept between non-ASCII letters (Persian, Indic, emoji); Arabic, Hebrew and CJK text unchanged; the source holds escapes only)*
 - **117.120 Dashboard edit controls escape translated text; widget contract modules load from an allowlist; dashboard logging uses constant format strings** *(shipped — next release; audit 2026-12-16, branch dev/audit-semgrep — audit of the 20 Semgrep findings of security run 49788104311: the Customise drawer and widget panel aria-labels and layout notes are wrapped in a force_escape filter block (a translation can add no markup; the label is escaped exactly once), core.dashboard_widgets._load refuses any name outside CONTRACT_MODULES, dashboard.js logs with a constant format string; regression tests core/tests/test_dashboard_translation_escape.py and core/tests/test_dashboard_contract_imports.py)*
+- **117.121 Semgrep findings in test code removed at the source, reviewed false positives annotated and listed in the scanner exceptions register** *(shipped — next release; audit 2026-12-16, branch dev/audit-semgrep — the OTP storage tests read and write the stored column through the ORM (Cast / Value, no hand-built SQL); the vault codex cleanup test uses constant per-engine DDL; the status-strip redaction test builds an unsigned TEST-ONLY JWT-shaped value at run time instead of a committed token; four narrow `nosemgrep` annotations with reasons (identifier-only DDL in core/mysql_partial_unique.py, the import allowlist, a translate-as match that spans to an unrelated `as` tag, and a CSRF-token match the rule cannot span on a long form, backed by a test that a token-less POST is refused); scanner_exceptions_doc.py lists one row per named rule and strips template comment closers)*
 
 **Sizing:** **XL**.
 
