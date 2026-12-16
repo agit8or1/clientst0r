@@ -13,7 +13,7 @@
                 {% else %}<span data-testid="effective-portal">none — the connection's page in Clientst0r opens instead</span>{% endif %}</p>
         </div>
     </div>
-    <form method="post" class="card" novalidate>{% csrf_token %}
+    <form method="post" class="card" novalidate>{% csrf_token %}{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- the token is on this line; the rule's pattern cannot span a form longer than about ten lines #}
         <div class="card-body">
             {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
             <div class="mb-3">

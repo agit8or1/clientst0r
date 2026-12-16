@@ -147,7 +147,7 @@ def _drop(schema_editor, table, column, comment):
         keep = f'ADD INDEX IF NOT EXISTS {quote((name + "_fk")[-64:])} ({quote(row[0])}), '
     # Identifiers only (no values): table, index and column names from information_schema and this
     # module's own comments, quoted by the backend; DDL identifiers cannot be bound as parameters.
-    schema_editor.execute(f'ALTER TABLE {quote(table)} {keep}DROP INDEX {quote(name)}, DROP COLUMN {quote(column)}')  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- quoted identifiers only, no user input
+    schema_editor.execute(f'ALTER TABLE {quote(table)} {keep}DROP INDEX {quote(name)}, DROP COLUMN {quote(column)}')  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query, python.lang.security.audit.formatted-sql-query.formatted-sql-query -- quoted identifiers only, no user input
 
 
 def _table_names(connection):

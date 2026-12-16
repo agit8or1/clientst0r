@@ -26557,6 +26557,56 @@
    "testing": "automated",
    "title": "Bidirectional and invisible characters stripped from threat intelligence text"
   },
+  "117.120": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/core/dashboard/_customize.html",
+    "templates/core/dashboard/_customize_row.html",
+    "templates/core/dashboard/_panel.html",
+    "core/dashboard_widgets.py",
+    "static/js/dashboard.js"
+   ],
+   "implementation_note": "force_escape filter block around every blocktrans in the dashboard edit controls (label passed |safe so it is escaped once); _load raises ValueError outside CONTRACT_MODULES; console.error with a constant %s format.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 audit dev/audit-semgrep",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_dashboard_translation_escape.py::DashboardTranslationEscapeTests",
+    "core/tests/test_dashboard_contract_imports.py::ContractImportAllowlistTests",
+    "core/tests/test_dashboard_contract_imports.py::DashboardJsLogFormatTests"
+   ],
+   "testing": "automated",
+   "title": "Dashboard edit controls escape translated text; contract module allowlist; constant log format strings"
+  },
+  "117.121": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/tests_otp_storage.py",
+    "vault/tests_security_state.py",
+    "integrations/tests_status_strip.py",
+    "templates/core/_primary_nav.html",
+    "templates/integrations/portal_link_form.html",
+    "core/mysql_partial_unique.py",
+    "scripts/ci/scanner_exceptions_doc.py",
+    "docs/security/SCANNER_EXCEPTIONS.md"
+   ],
+   "implementation_note": "Test SQL through the ORM or constant DDL; runtime synthetic JWT; rule-specific nosemgrep annotations with reasons, listed in SCANNER_EXCEPTIONS.md.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 audit dev/audit-semgrep",
+   "scope": "current",
+   "test_evidence": [
+    "accounts/tests_otp_storage.py::TOTPKeyStorageTests",
+    "integrations/tests_status_strip.py::StripStateTests",
+    "integrations/tests_status_strip.py::PortalLinkTests",
+    "core/tests/test_security_scanning.py::ScannerConfigurationTests"
+   ],
+   "testing": "automated",
+   "title": "Semgrep findings in test code fixed, false positives annotated and registered"
+  },
   "117.100": {
    "implementation": "complete",
    "implementation_evidence": [

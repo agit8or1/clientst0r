@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.0%** | 1172 complete, 23 substantial, 14 partial, 0 early, 12 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.4%** | 1201 of 1221 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.2%** | 931 of 1221 features implemented, tested and without a known gap |
+| **Development completion** | **98.0%** | 1174 complete, 23 substantial, 14 partial, 0 early, 12 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.4%** | 1203 of 1223 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.3%** | 933 of 1223 features implemented, tested and without a known gap |
 
-1221 current features counted; 147 future and 3 withdrawn features are excluded (1371 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1223 current features counted; 147 future and 3 withdrawn features are excluded (1373 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 398 | 95.4% | 97.5% | 64.3% |
+| Security | 400 | 95.4% | 97.5% | 64.5% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 129 | 95.0% | 94.6% | 63.6% |
@@ -4754,6 +4754,8 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.114 Quill editor 2.0.3: no release since 2024-11 and GHSA-v3m3-f69x-jf25 (HTML export XSS, low) has no fixed version — decide on a maintained editor or keep the register exception (expires 2027-03-10)** *(planned)*
 - **117.115 Drop the scanner security overrides once semgrep itself allows mcp >= 1.30.0 and wcmatch >= 11.2** *(planned — until then `pip check` in the scanner venv reports the two overridden declarations; the CI install uses --no-deps from the lock)*
 - **117.116 Bring the in-app dependency scanner's pip-audit from 2.7.x to the current 2.10.x line** *(planned — the application range `pip-audit==2.7.*` keeps 2.7.3 and with it toml and html5lib; no advisory today)*
+- **117.120 Dashboard edit controls escape translated text; widget contract modules load from an allowlist; dashboard logging uses constant format strings** *(shipped — next release; audit 2026-12-16, branch dev/audit-semgrep — audit of the 20 Semgrep findings of security run 49788104311: the Customise drawer and widget panel aria-labels and layout notes are wrapped in a force_escape filter block (a translation can add no markup; the label is escaped exactly once), core.dashboard_widgets._load refuses any name outside CONTRACT_MODULES, dashboard.js logs with a constant format string; regression tests core/tests/test_dashboard_translation_escape.py and core/tests/test_dashboard_contract_imports.py)*
+- **117.121 Semgrep findings in test code removed at the source, reviewed false positives annotated and listed in the scanner exceptions register** *(shipped — next release; audit 2026-12-16, branch dev/audit-semgrep — the OTP storage tests read and write the stored column through the ORM (Cast / Value, no hand-built SQL); the vault codex cleanup test uses constant per-engine DDL; the status-strip redaction test builds an unsigned TEST-ONLY JWT-shaped value at run time instead of a committed token; four narrow `nosemgrep` annotations with reasons (identifier-only DDL in core/mysql_partial_unique.py, the import allowlist, a translate-as match that spans to an unrelated `as` tag, and a CSRF-token match the rule cannot span on a long form, backed by a test that a token-less POST is refused); scanner_exceptions_doc.py lists one row per named rule and strips template comment closers)*
 
 **Sizing:** **XL**.
 

@@ -31,6 +31,7 @@ INLINE_EXPIRES = '2027-06-30'
 INLINE = re.compile(r'#\s*(?P<kind>nosemgrep|nosec|noqa)\b:?\s*(?P<rest>.*)$')
 # Lines that describe the syntax rather than use it.
 DOC_ONLY = re.compile(r'<rule-id>')
+COMMENT_CLOSE = re.compile(r'\s*(?:#\}|-->|\*/).*$')
 FINGERPRINT = re.compile(r'^(?:[0-9a-f]{40}:)?[^:\s]+:[a-z0-9-]+:\d+$')
 
 
@@ -64,7 +65,11 @@ def inline_suppressions(root: Path = ROOT):
                 continue  # style codes, not a security exception
             rule, _, reason = rest.partition('--')
             tool = {'nosemgrep': 'semgrep', 'nosec': 'bandit', 'noqa': 'ruff'}[kind]
-            out.append((tool, rule.strip(), f'{name}:{no}', reason.strip()))
+            # A template comment ({# ... #}, <!-- ... -->) or block comment closes after the reason.
+            reason = COMMENT_CLOSE.sub('', reason.strip()).strip()
+            # One suppression may name several rules (`nosemgrep: rule-a, rule-b`): one row each.
+            for one in [r.strip() for r in rule.split(',')] if kind == 'nosemgrep' else [rule.strip()]:
+                out.append((tool, one, f'{name}:{no}', reason))
     return out
 
 

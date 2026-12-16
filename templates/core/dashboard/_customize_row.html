@@ -1,11 +1,11 @@
-{% load i18n %}<li class="dash-c-row" draggable="true" data-key="{{ p.key }}">
+{% load i18n %}{# Translated text is wrapped in a force_escape filter block (a translation can never add markup); the label passed into blocktrans is marked |safe there only so force_escape escapes it exactly once (core/tests/test_dashboard_translation_escape.py). #}<li class="dash-c-row" draggable="true" data-key="{{ p.key }}">
     <span class="dash-c-grip" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>
     <label class="dash-c-label"{% if p.widget.description %} title="{{ p.widget.description }}"{% endif %}>
         <input type="checkbox" class="form-check-input" data-dash-show {% if on %}checked{% endif %}>
         <i class="fas {{ p.widget.icon }}" aria-hidden="true"></i> {{ p.widget.label }}
     </label>
     <span class="dash-c-move">
-        <button type="button" class="btn btn-sm btn-link" data-dash-up aria-label="{% blocktrans with l=p.widget.label %}Move {{ l }} up{% endblocktrans %}"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
-        <button type="button" class="btn btn-sm btn-link" data-dash-down aria-label="{% blocktrans with l=p.widget.label %}Move {{ l }} down{% endblocktrans %}"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-link" data-dash-up aria-label="{% filter force_escape %}{% blocktrans with l=p.widget.label|safe %}Move {{ l }} up{% endblocktrans %}{% endfilter %}"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-link" data-dash-down aria-label="{% filter force_escape %}{% blocktrans with l=p.widget.label|safe %}Move {{ l }} down{% endblocktrans %}{% endfilter %}"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
     </span>
 </li>

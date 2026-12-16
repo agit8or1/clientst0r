@@ -1,4 +1,4 @@
-{% load i18n %}{# Customise drawer (Phase 152.2), opened from edit mode: add widgets, the figures (show, hide, order), the quick actions row, density, the recommended layout and role defaults. Every change applies to the page at once and is saved with Save in the edit bar (or dropped with Cancel). #}
+{% load i18n %}{# Customise drawer (Phase 152.2), opened from edit mode: add widgets, the figures (show, hide, order), the quick actions row, density, the recommended layout and role defaults. Every change applies to the page at once and is saved with Save in the edit bar (or dropped with Cancel). Translated text is wrapped in a force_escape filter block (a translation can never add markup); the label passed into blocktrans is marked |safe there only so force_escape escapes it exactly once (core/tests/test_dashboard_translation_escape.py). #}
 <div class="offcanvas offcanvas-end dash-customize" tabindex="-1" id="dash-customize" aria-labelledby="dash-customize-title" data-bs-scroll="true" data-bs-backdrop="false">
     <div class="offcanvas-header">
         <h2 class="offcanvas-title h5" id="dash-customize-title"><i class="fas fa-sliders" aria-hidden="true"></i> {% trans "Widgets and figures" %}</h2>
@@ -7,8 +7,8 @@
     <div class="offcanvas-body">
         <p class="dash-c-note">
             {% if layout_source == 'personal' %}{% trans "You are using your own layout." %}
-            {% elif layout_source == 'role' %}{% blocktrans with r=layout_preset_label %}You are using the default layout for <strong>{{ r }}</strong> set by an administrator.{% endblocktrans %}
-            {% else %}{% blocktrans with r=layout_preset_label %}You are using the recommended layout for <strong>{{ r }}</strong>.{% endblocktrans %}{% endif %}
+            {% elif layout_source == 'role' %}{% filter force_escape %}{% trans "You are using the default layout set by an administrator for:" %}{% endfilter %} <strong>{{ layout_preset_label }}</strong>.
+            {% else %}{% filter force_escape %}{% trans "You are using the recommended layout for:" %}{% endfilter %} <strong>{{ layout_preset_label }}</strong>.{% endif %}
             {% trans "Only widgets you have access to are listed." %}
         </p>
 
@@ -18,13 +18,13 @@
                 {% for p in grid_hidden %}
                 <li class="dash-c-lib-row" data-key="{{ p.key }}">
                     <span class="dash-c-lib-label"><i class="fas {{ p.widget.icon }}" aria-hidden="true"></i> {{ p.widget.label }}{% if p.widget.description %}<small>{{ p.widget.description }}</small>{% endif %}</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary" data-dash-add="{{ p.key }}" aria-label="{% blocktrans with l=p.widget.label %}Add {{ l }}{% endblocktrans %}"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add" %}</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-dash-add="{{ p.key }}" aria-label="{% filter force_escape %}{% blocktrans with l=p.widget.label|safe %}Add {{ l }}{% endblocktrans %}{% endfilter %}"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add" %}</button>
                 </li>
                 {% endfor %}
                 {% for p in grid %}
                 <li class="dash-c-lib-row" data-key="{{ p.key }}" hidden>
                     <span class="dash-c-lib-label"><i class="fas {{ p.widget.icon }}" aria-hidden="true"></i> {{ p.widget.label }}{% if p.widget.description %}<small>{{ p.widget.description }}</small>{% endif %}</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary" data-dash-add="{{ p.key }}" aria-label="{% blocktrans with l=p.widget.label %}Add {{ l }}{% endblocktrans %}"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add" %}</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-dash-add="{{ p.key }}" aria-label="{% filter force_escape %}{% blocktrans with l=p.widget.label|safe %}Add {{ l }}{% endblocktrans %}{% endfilter %}"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add" %}</button>
                 </li>
                 {% endfor %}
             </ul>
@@ -57,8 +57,8 @@
                         <i class="fas {{ a.icon }}" aria-hidden="true"></i> {{ a.label }}
                     </label>
                     <span class="dash-c-move">
-                        <button type="button" class="btn btn-sm btn-link" data-dash-up aria-label="{% blocktrans with l=a.label %}Move {{ l }} up{% endblocktrans %}"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
-                        <button type="button" class="btn btn-sm btn-link" data-dash-down aria-label="{% blocktrans with l=a.label %}Move {{ l }} down{% endblocktrans %}"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-link" data-dash-up aria-label="{% filter force_escape %}{% blocktrans with l=a.label|safe %}Move {{ l }} up{% endblocktrans %}{% endfilter %}"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-link" data-dash-down aria-label="{% filter force_escape %}{% blocktrans with l=a.label|safe %}Move {{ l }} down{% endblocktrans %}{% endfilter %}"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
                     </span>
                 </li>
                 {% endfor %}

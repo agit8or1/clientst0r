@@ -173,7 +173,7 @@
         try {
             return mod[name](body, arg === undefined ? ctxFor(article) : arg);
         } catch (err) {
-            if (window.console) console.error('dashboard widget ' + name + ' failed', err);
+            if (window.console) console.error('dashboard widget %s failed', name, err);
             return undefined;
         }
     }

@@ -86,7 +86,7 @@ Behaviour lives in static/js/app_nav.js:
         </button>
     </div>
     {% if pnav.settings %}{% with g=pnav.settings %}
-    <nav class="app-nav__pinned" aria-label="{% trans 'Administration' %}">
+    <nav class="app-nav__pinned" aria-label="{% trans 'Administration' %}">{# nosemgrep: python.django.security.audit.xss.template-translate-as-no-escape.template-translate-as-no-escape -- no translate-as here: the match runs from this trans tag to the nav_identity tag's "as me" below; me.* are model values, autoescaped #}
         <ul class="app-nav__groups app-nav__groups--settings">
             <li class="app-nav__group{% if g.active %} is-active{% endif %}" data-group="{{ g.key }}" data-href="{{ g.href }}" data-shortcut-key="{{ g.shortcut }}">
                 <a class="app-nav__link app-nav__admin-link{% if g.active %} active{% endif %}" href="{{ g.href }}" data-tip="{% trans 'Settings' %}"{% if g.href == request.path %} aria-current="page"{% endif %} aria-keyshortcuts="g {{ g.shortcut }}" title="{% trans 'Administration and settings' %}">
