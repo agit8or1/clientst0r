@@ -295,23 +295,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 96.3,
-        "features": 387,
+        "development_pct": 95.3,
+        "features": 397,
         "implementation": {
-          "complete": 350,
+          "complete": 355,
           "early": 0,
-          "not_started": 2,
-          "partial": 14,
+          "not_started": 6,
+          "partial": 15,
           "substantial": 21
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 65.6,
-        "ready": 254,
-        "tested": 381,
-        "tested_share_of_implemented_pct": 99.1,
-        "testing_pct": 98.4
+        "readiness_pct": 65.2,
+        "ready": 259,
+        "tested": 387,
+        "tested_share_of_implemented_pct": 99.2,
+        "testing_pct": 97.5
       },
       {
         "development_pct": 96.2,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.1,
-      "features": 1210,
+      "development_pct": 97.8,
+      "features": 1220,
       "implementation": {
-        "complete": 1163,
+        "complete": 1168,
         "early": 0,
-        "not_started": 10,
-        "partial": 14,
+        "not_started": 14,
+        "partial": 15,
         "substantial": 23
       },
       "implemented_untested": 7,
-      "readiness_pct": 76.6,
-      "ready": 927,
+      "readiness_pct": 76.4,
+      "ready": 932,
       "scope": {
-        "current": 1210,
+        "current": 1220,
         "future": 147,
         "withdrawn": 3
       },
-      "tested": 1192,
+      "tested": 1198,
       "tested_share_of_implemented_pct": 99.4,
-      "testing_pct": 98.5,
-      "total": 1360
+      "testing_pct": 98.2,
+      "total": 1370
     },
     "source": "docs/feature-inventory.json"
   },
