@@ -415,7 +415,9 @@ class CustomerScheduleTests(_OpsBase):
         self.cadmin = User.objects.create_user('attn_cadmin', 'cadmin@x.com', 'pw')
         Membership.objects.create(user=self.cadmin, organization=self.org_a, role=Role.EDITOR,
                                   role_template=_role('customer_admin'))
-        for u in (self.customer, self.cadmin):
+        # The dispatcher too: with the default zone, "now + 2 h" is tomorrow
+        # after 22:00 UTC and the staff test lost its task and deadline rows.
+        for u in (self.customer, self.cadmin, self.dispatcher):
             u.profile.timezone = self.tz_name
             u.profile.save()
         self.tech.first_name, self.tech.last_name = 'Tara', 'Techname'
