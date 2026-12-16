@@ -194,6 +194,18 @@ must also hold a key to the entry (someone who holds one shares it). Requests th
 server-side reveal of a high-security entry, `hp_fetch` of a Standard entry, another channel. Break-glass cannot open a
 high-security entry (it is refused, because it is a self-approval).
 
+**Opening is a POST, and it is rate limited** (117.141, 117.143). Fetching the ciphertext spends an approval, writes the
+disclosure audit row and feeds suspicious-access detection, so it is a CSRF-checked POST: a GET is refused with 405 and
+spends nothing, and a cross-site link cannot open an entry for a signed-in user. Each user may open at most **30
+high-security entries per hour** — the same hard limit, per user, as the server-side reveal of Standard entries, kept on a
+separate counter so neither limit uses up the other. Only openings the vault policy allows count (the check runs after
+the permission, approval and step-up checks and before the approval is spent); a refused attempt discloses nothing,
+spends nothing, is already audited as a refusal and counted by detection, and counting it would let someone lock
+themselves out without opening anything. An opening that was counted and then fails (audit outage, approval spent by a
+simultaneous request) still counts. Past the limit the answer is 429 `rate_limited` with a message the page shows;
+nothing is delivered, no approval is spent and an audit row (`hp_fetch_rate_limited`) records the refusal. The counter
+is a fixed one-hour window per user, kept in the rate-limit cache.
+
 **Recovery** (151.19, optional). Vault Security → High-security recovery. An install-wide vault security administrator
 with a confirmed identity generates a **recovery key** in the browser; its private half is downloaded once as a file
 protected by a passphrase they choose and is never stored on the server. Each user then decides on their key page

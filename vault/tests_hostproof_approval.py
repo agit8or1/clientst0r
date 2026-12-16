@@ -394,3 +394,115 @@ class FetchMethodAndCsrfTests(_GatedBase):
         # The approval was single use: a second POST is refused.
         self.assert_nothing_delivered(c.post(url, '{}', content_type='application/json',
                                              HTTP_X_CSRFTOKEN=token))
+
+
+class FetchRateLimitTests(_GatedBase):
+    """117.143 (owner decision 2026-12-16): opening a high-security entry has the
+    same hard per-user limit as the server-side reveal (30 per hour, django-
+    ratelimit, key 'user'), on its own counter. Only attempts the policy allows
+    are counted; the refused 31st attempt is 429 with a clear message, writes an
+    audit row, discloses nothing and leaves the approval unspent."""
+
+    two_person = False
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import caches
+        caches['ratelimit'].clear()
+        # The gated entry stays approval-gated; an ordinary high-security entry
+        # (no approval) lets one user open it repeatedly.
+        self.free = Password(organization=self.org, title='HP Switch', username='sw-admin')
+        self.free.set_password(SECRET)
+        self.free.save()
+        self.protect(self.free, recipients=[self.alice, self.bob])  # one fetch by Alice (verification)
+        self.plain = Password(organization=self.org, title='Plain entry', username='plain')
+        self.plain.set_password('plain-secret-143')
+        self.plain.save()
+
+    def open_free(self, client):
+        return client.post(reverse('vault:hp_fetch', args=[self.free.pk]))
+
+    def exhaust(self, client, user):
+        from vault.hostproof import HP_FETCH_RATE
+        limit = int(HP_FETCH_RATE.split('/')[0])
+        used = 1 if user == self.alice else 0     # protect() fetched once as Alice
+        for _ in range(limit - used):
+            self.assertEqual(self.open_free(client).status_code, 200)
+
+    def limited_rows(self, user):
+        return AuditLog.objects.filter(action='hp_fetch_rate_limited', user=user)
+
+    def test_limit_reached_is_429_with_message_and_audit_row(self):
+        c = self.client_for(self.alice)
+        self.exhaust(c, self.alice)
+        before = AuditLog.objects.filter(extra_data__operation='credential_disclosure',
+                                         object_id=self.free.pk).count()
+        r = self.open_free(c)
+        self.assertEqual(r.status_code, 429)
+        self.assertEqual(r.json()['code'], 'rate_limited')
+        self.assertIn('30 high-security entries per hour', r.json()['error'])
+        self.assert_nothing_delivered(r)
+        self.assertEqual(AuditLog.objects.filter(extra_data__operation='credential_disclosure',
+                                                 object_id=self.free.pk).count(), before)
+        row = self.limited_rows(self.alice).get()
+        self.assertEqual((row.object_id, row.extra_data.get('operation')),
+                         (self.free.pk, 'vault_hp_fetch_rate_limited'))
+
+    def test_limited_attempt_consumes_no_approval(self):
+        c = self.client_for(self.bob)
+        self.exhaust(c, self.bob)
+        req = self.approved_request(requester=self.bob)
+        before = self.disclosures().count()   # protect() verified the entry once
+        r = c.post(reverse('vault:hp_fetch', args=[self.entry.pk]))
+        self.assertEqual(r.status_code, 429)
+        self.assert_nothing_delivered(r)
+        req.refresh_from_db()
+        self.assertIsNone(req.revealed_at)
+        self.assertEqual(self.disclosures().count(), before)
+        self.assertEqual(self.limited_rows(self.bob).count(), 1)
+        # The unspent approval still opens the entry once the hour is over.
+        import time as _time
+        with mock.patch('django_ratelimit.core.time') as fake_time:
+            fake_time.time.return_value = _time.time() + 3601
+            r = c.post(reverse('vault:hp_fetch', args=[self.entry.pk]))
+        self.assertEqual(r.status_code, 200, r.content)
+        req.refresh_from_db()
+        self.assertIsNotNone(req.revealed_at)
+
+    def test_refused_attempts_are_not_counted(self):
+        # Without an approval the gated entry is refused (403): nothing is
+        # disclosed or spent, so it does not use up the limit.
+        c = self.client_for(self.bob)
+        for _ in range(35):
+            self.assertEqual(c.post(reverse('vault:hp_fetch', args=[self.entry.pk])).status_code, 403)
+        self.assertEqual(self.open_free(c).status_code, 200)
+
+    def test_users_are_independent(self):
+        self.exhaust(self.client_for(self.alice), self.alice)
+        self.assertEqual(self.open_free(self.client_for(self.alice)).status_code, 429)
+        self.assertEqual(self.open_free(self.client_for(self.bob)).status_code, 200)
+        self.assertFalse(self.limited_rows(self.bob).exists())
+
+    def test_window_resets(self):
+        import time as _time
+        c = self.client_for(self.alice)
+        self.exhaust(c, self.alice)
+        self.assertEqual(self.open_free(c).status_code, 429)
+        later = _time.time() + 3601
+        with mock.patch('django_ratelimit.core.time') as fake_time:
+            fake_time.time.return_value = later
+            self.assertEqual(self.open_free(c).status_code, 200)
+
+    def test_normal_reveal_limit_is_separate(self):
+        c = self.client_for(self.alice)
+        self.exhaust(c, self.alice)
+        self.assertEqual(self.open_free(c).status_code, 429)
+        r = c.post(reverse('vault:password_reveal', args=[self.plain.pk]))
+        self.assertEqual(r.status_code, 200, r.content)
+        # And the other way round: the reveal counter running out leaves the
+        # high-security counter of another user untouched.
+        cb = self.client_for(self.bob)
+        for _ in range(30):
+            cb.post(reverse('vault:password_reveal', args=[self.plain.pk]))
+        self.assertIn(cb.post(reverse('vault:password_reveal', args=[self.plain.pk])).status_code, (403, 429))
+        self.assertEqual(self.open_free(cb).status_code, 200)

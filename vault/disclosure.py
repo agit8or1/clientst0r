@@ -257,7 +257,7 @@ def _classified_access(request, password, channel, field):
 
 def disclose(request, password, *, description, channel, field='password',
              action='reveal', consume=True, extra=None, reveal=None, object_type='password',
-             access):
+             access, limit=None):
     """Audit the disclosure and spend the single-use approval, atomically,
     then (with `reveal`) read the secret.
 
@@ -278,6 +278,11 @@ def disclose(request, password, *, description, channel, field='password',
     rolled back (a decrypt failure is not recorded as a reveal) and
     DisclosureReadError is raised. Without `reveal`, call this after the
     secret has been read and before it is returned.
+
+    `limit` (117.143) is an optional callable run inside the transaction once
+    the policy allows the disclosure and before the approval is claimed: a
+    rate limit that counts only attempts that would disclose. Whatever it
+    raises propagates with nothing audited, claimed or read.
     """
     from . import permissions
     from .permissions import ApprovalAlreadyUsed
@@ -293,6 +298,8 @@ def disclose(request, password, *, description, channel, field='password',
                 decision = _decide_in_transaction(access)
                 if not decision.allowed:
                     raise _disclosure_denied(decision)
+            if limit is not None:
+                limit()
             # The approval is claimed first with one conditional UPDATE, so a
             # concurrent reveal that lost the race writes no audit row (117.72).
             # 151.12: the claim is bound to this channel and action; a TOTP code

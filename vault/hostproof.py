@@ -455,6 +455,48 @@ def create_protected(request, organization, data):
     return password
 
 
+# 117.143 (owner decision 2026-12-16): opening a high-security entry has the
+# same hard per-user limit as the server-side reveal (vault.views.password_reveal,
+# django-ratelimit, key 'user', 30 per hour), on its own counter so the two
+# limits do not eat into each other. Only attempts the policy allows are counted
+# (the check runs inside disclose() after decide() and before the approval is
+# claimed): a refused attempt (no permission, approval missing, step-up needed,
+# no wrapped key) discloses and spends nothing, is already audited as a denial
+# and fed to suspicious-access detection, and counting it would let a denied
+# user lock themselves out without ever opening anything. An attempt that is
+# counted but then fails (audit outage, lost approval race) discloses nothing
+# either; it stays counted, which only errs toward the limit.
+HP_FETCH_RATE = '30/h'
+HP_FETCH_RATE_GROUP = 'vault.hp_fetch'
+HP_FETCH_RATE_MESSAGE = ('Rate limit reached: you can open at most 30 high-security entries per hour. '
+                         'Nothing was opened and no approval was used. Try again later.')
+
+
+class FetchRateLimited(HostProofError):
+    def __init__(self):
+        super().__init__(HP_FETCH_RATE_MESSAGE, status=429, code='rate_limited')
+
+
+def _fetch_rate_limit(request):
+    from django_ratelimit.core import is_ratelimited
+    if is_ratelimited(request, group=HP_FETCH_RATE_GROUP, key='user', rate=HP_FETCH_RATE, increment=True):
+        raise FetchRateLimited()
+
+
+def _audit_fetch_rate_limited(request, password):
+    """The refusal is recorded; a failed audit write is reported (health) but
+    does not turn the refusal into a different answer."""
+    from audit.guard import AuditUnavailable
+    try:
+        _audit('vault_hp_fetch_rate_limited', request, user=request.user, password=password,
+               action='hp_fetch_rate_limited',
+               description=(f"High-security entry '{password.title}' not opened: rate limit "
+                            f"exceeded ({HP_FETCH_RATE.replace('/h', ' per hour')})"),
+               extra={'rate': HP_FETCH_RATE, 'outcome': 'rate_limited'})
+    except AuditUnavailable:
+        pass
+
+
 def fetch(request, password):
     """Ciphertext plus the caller's own wrapped key, through disclose() (policy,
     approvals, durable audit, detection counters): hp_fetch is a disclosure."""
@@ -479,9 +521,16 @@ def fetch(request, password):
             'wrapped_key': key.wrapped_key, 'keypair_version': key.keypair.version,
             'rekey_required': secret.rekey_required, 'rotate_at_source': secret.rotate_at_source,
         }
-    return disclose(request, password, channel='web', field='host_proof', action='hp_fetch',
-                    description=f"High-security entry '{password.title}' opened (ciphertext delivered)",
-                    reveal=_read, access=access, extra={'host_proof': True})
+    try:
+        return disclose(request, password, channel='web', field='host_proof', action='hp_fetch',
+                        description=f"High-security entry '{password.title}' opened (ciphertext delivered)",
+                        reveal=_read, access=access, extra={'host_proof': True},
+                        limit=lambda: _fetch_rate_limit(request))
+    except FetchRateLimited:
+        # disclose() rolled back: nothing audited as a disclosure, no approval
+        # claimed, nothing read. Record the refusal outside that transaction.
+        _audit_fetch_rate_limited(request, password)
+        raise
 
 
 def write(request, password, data):

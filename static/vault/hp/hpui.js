@@ -379,6 +379,10 @@
         if (err.code === 'approval_already_used') {
           throw new Error('Your approval was already used. Request a new one on the entry page to open this entry again.');
         }
+        // 117.143: the per-user hourly limit; nothing was opened and no approval was used.
+        if (err.code === 'rate_limited' || err.status === 429) {
+          throw new Error(err.message || 'Rate limit reached: you can open at most 30 high-security entries per hour. Try again later.');
+        }
         throw err;
       }).then(function (got) {
         item = got;

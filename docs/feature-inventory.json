@@ -27244,17 +27244,24 @@
    "title": "Opening a high-security entry (hp_fetch) is a CSRF-checked POST"
   },
   "117.143": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — owner decision: hp_fetch is counted by suspicious-access detection but has no hard per-user rate limit (2026-12-16 audit).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/hostproof.py",
+    "vault/disclosure.py",
+    "static/vault/hp/hpui.js",
+    "docs/VAULT_SECURITY.md"
+   ],
+   "implementation_note": "Owner decision 2026-12-16: hp_fetch has a 30/h per-user django-ratelimit limit (group vault.hp_fetch, separate from vault.reveal), checked inside disclose() after decide() allows it and before the approval claim; refused attempts are not counted; over the limit: 429 rate_limited, audit row hp_fetch_rate_limited, nothing disclosed or consumed.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started; needs an owner decision.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-12-16 v3.17.907",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Decide whether hp_fetch gets a hard per-user rate limit like the server-side reveal"
+   "test_evidence": [
+    "vault/tests_hostproof_approval.py::FetchRateLimitTests"
+   ],
+   "testing": "automated",
+   "title": "Opening a high-security entry (hp_fetch) has a hard per-user rate limit like the server-side reveal (30/h)"
   }
  },
  "schema": 1

@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.2%** | 1166 complete, 23 substantial, 14 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 1195 of 1212 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.7%** | 930 of 1212 features implemented, tested and without a known gap |
+| **Development completion** | **98.3%** | 1167 complete, 23 substantial, 14 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1196 of 1212 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.8%** | 931 of 1212 features implemented, tested and without a known gap |
 
 1212 current features counted; 147 future and 3 withdrawn features are excluded (1362 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 389 | 96.1% | 98.2% | 65.6% |
+| Security | 389 | 96.3% | 98.5% | 65.8% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 129 | 95.0% | 94.6% | 63.6% |
@@ -4718,7 +4718,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.101 Inventory fingerprints and inventory match keys use SHA-256, with a backward-compatible re-keying of stored rows** *(shipped v3.17.906 — threat_exposure/inventory/fingerprints.py; the writer and the correlation re-key a row found under its SHA-1 key in place (associations, matches, verification, manual status and history kept) or merge a duplicate pair; `manage.py threat_intel_inventory_rekey` re-keys provable rows in short, resumable batches (`--status`, `--dry-run`, `--rollback`, `--finalise`); threat_exposure 0022 adds two nullable columns that keep the old key until finalised)*
 - **117.102 Threat intelligence text cannot spoof what is displayed with bidirectional or invisible characters** *(shipped v3.17.906 — threat_exposure.intel.sanitize strips bidirectional controls (U+061C, U+200E/F, U+202A–U+202E, U+2066–U+2069) and zero-width / invisible format characters, also when they arrive as character references, and rejects them in URLs; zero-width joiners are kept between non-ASCII letters (Persian, Indic, emoji); Arabic, Hebrew and CJK text unchanged; the source holds escapes only)*
 - **117.141 Opening a high-security entry (`hp_fetch`) is a CSRF-checked POST** *(shipped v3.17.NEXT — the fetch spends a single-use approval, writes the disclosure audit row and feeds the detection counters; as a GET a cross-site link could do that for the signed-in user (the session cookie is SameSite=Lax); GET is now 405 and spends nothing, a POST without a token is refused)*
-- **117.143 Decide whether `hp_fetch` gets a hard per-user rate limit like the server-side reveal (30/h)** *(planned — 2026-12-16 audit note: hp_fetch is counted by suspicious-access detection (monitor mode by default) but has no django-ratelimit limit; it delivers only ciphertext and the caller's own wrapped key, so this needs an owner decision, not a silent change)*
+- **117.143 Opening a high-security entry (`hp_fetch`) has a hard per-user rate limit like the server-side reveal (30/h)** *(shipped v3.17.NEXT — owner decision 2026-12-16: django-ratelimit, key user, 30 per hour, own counter (the reveal limit is unaffected); checked inside the disclosure transaction after the policy allows it and before the approval is claimed, so refused attempts are not counted; past the limit 429 `rate_limited` with a message the page shows, nothing delivered, no approval spent, audit row `hp_fetch_rate_limited`)*
 
 **Sizing:** **XL**.
 
