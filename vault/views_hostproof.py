@@ -248,9 +248,14 @@ def rewrap(request):
 
 # --- JSON: entries -------------------------------------------------------------------
 
-@require_GET
+@require_POST
 @json_endpoint
 def entry_fetch(request, pk):
+    # POST (CSRF-checked), not GET: a fetch is a disclosure that spends a
+    # single-use approval, writes the disclosure audit row and feeds the
+    # detection counters. As a GET a cross-site link (SameSite=Lax sends the
+    # session cookie on top-level navigations) could do all three for the
+    # signed-in user (audit 2026-12-16, roadmap 117.141).
     return JsonResponse(hp.fetch(request, _entry(request, pk)))
 
 

@@ -348,7 +348,7 @@
           });
         }).then(function () {
           status('Verifying: fetching the stored ciphertext back and decrypting it here…');
-          return withStepUp(function () { return api(data('fetch-url')); });
+          return withStepUp(function () { return api(data('fetch-url'), {}); });
         }).then(function (got) {
           return HP.unwrapItemKey(got.wrapped_key, session.privateKey, session.keypair.public_key,
             session.keypair.fingerprint, entry.record_uuid, got.item_key_version, session.userId)
@@ -369,7 +369,7 @@
 
     function open() {
       status('Fetching the ciphertext…');
-      return withStepUp(function () { return api(data('fetch-url')); }).catch(function (err) {
+      return withStepUp(function () { return api(data('fetch-url'), {}); }).catch(function (err) {
         // 151.16: an approval-gated high-security entry needs an approved
         // "Open high-security entry" request, decided by someone else.
         if (err.code === 'approval_required') {

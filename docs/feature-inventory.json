@@ -27200,6 +27200,38 @@
     "date": "2026-12-16",
     "note": "Disposable demo instance (scripts/demo/demo_settings) on a SQLite backup-API copy of the installation database, Global View as an administrator, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768 and 390x844. Owner's copy: both PSA connections turned off -> two grey 'Off' tiles, header strip not drawn. Seeded in the copy only: failing (red), stale and partial (amber), OK (green), off (grey). No page scroll at 1920x1080, 1600x900 and 1366x768, no horizontal overflow, no console errors."
    }
+  },
+  "117.141": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/views_hostproof.py",
+    "static/vault/hp/hpui.js"
+   ],
+   "implementation_note": "entry_fetch is require_POST (CSRF-checked); the browser posts an empty JSON body with X-CSRFToken.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 v3.17.907",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_hostproof_approval.py::FetchMethodAndCsrfTests",
+    "vault/tests_hostproof_approval.py::HappyPathTests"
+   ],
+   "testing": "automated",
+   "title": "Opening a high-security entry (hp_fetch) is a CSRF-checked POST"
+  },
+  "117.143": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — owner decision: hp_fetch is counted by suspicious-access detection but has no hard per-user rate limit (2026-12-16 audit).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started; needs an owner decision.",
+   "reviewed": "2026-12-16 v3.17.907",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Decide whether hp_fetch gets a hard per-user rate limit like the server-side reveal"
   }
  },
  "schema": 1

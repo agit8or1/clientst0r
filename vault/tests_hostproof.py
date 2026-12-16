@@ -256,7 +256,7 @@ class _Base(TestCase):
         entry.refresh_from_db()
         self.assertEqual(entry.protection, 'server')          # nothing cleared before verification
         self.assertTrue(entry.encrypted_password)
-        got = c.get(reverse('vault:hp_fetch', args=[entry.pk])).json()
+        got = c.post(reverse('vault:hp_fetch', args=[entry.pk])).json()
         back = decrypt_item(got, self.keys[by.pk].open_item_key(got['wrapped_key'], entry.record_uuid, 1),
                             entry.organization_id, entry.record_uuid)
         self.assertEqual(back, payload)
@@ -547,13 +547,13 @@ class ServerPathsRefusedTests(_Base):
     def test_fetch_is_audited_and_web_only(self):
         c = self.client_for(self.alice)
         before = AuditLog.objects.filter(extra_data__operation='credential_disclosure').count()
-        r = c.get(reverse('vault:hp_fetch', args=[self.entry.pk]))
+        r = c.post(reverse('vault:hp_fetch', args=[self.entry.pk]))
         self.assertEqual(r.status_code, 200)
         self.assertIn('no-store', r['Cache-Control'])
         self.assertEqual(AuditLog.objects.filter(extra_data__operation='credential_disclosure').count(), before + 1)
         # Audit down: nothing delivered.
         with mock.patch('audit.guard._write', side_effect=RuntimeError('audit down')):
-            r = c.get(reverse('vault:hp_fetch', args=[self.entry.pk]))
+            r = c.post(reverse('vault:hp_fetch', args=[self.entry.pk]))
         self.assertEqual(r.status_code, 503)
         self.assertNotIn('ciphertext', r.json())
 
@@ -561,7 +561,7 @@ class ServerPathsRefusedTests(_Base):
         from vault.models_security import VaultLockdown
         VaultLockdown.objects.create(scope='customer', organization=self.org)
         policy_state.clear_snapshot_cache()
-        r = self.client_for(self.alice).get(reverse('vault:hp_fetch', args=[self.entry.pk]))
+        r = self.client_for(self.alice).post(reverse('vault:hp_fetch', args=[self.entry.pk]))
         self.assertEqual(r.status_code, 423)
         self.assertNotIn('ciphertext', r.json())
 
@@ -587,10 +587,10 @@ class SharingTests(_Base):
         return _post_json(self.client_for(self.alice), reverse('vault:hp_share', args=[self.entry.pk]), {'wrap': w})
 
     def test_share_then_recipient_decrypts(self):
-        r = self.client_for(self.bob).get(reverse('vault:hp_fetch', args=[self.entry.pk]))
+        r = self.client_for(self.bob).post(reverse('vault:hp_fetch', args=[self.entry.pk]))
         self.assertEqual((r.status_code, r.json()['code']), (403, 'no_wrapped_key'))
         self.assertEqual(self.share_bob().status_code, 200)
-        got = self.client_for(self.bob).get(reverse('vault:hp_fetch', args=[self.entry.pk])).json()
+        got = self.client_for(self.bob).post(reverse('vault:hp_fetch', args=[self.entry.pk])).json()
         ik = self.keys[self.bob.pk].open_item_key(got['wrapped_key'], self.entry.record_uuid, 1)
         self.assertEqual(decrypt_item(got, ik, self.org.pk, self.entry.record_uuid)['password'], SECRET)
         self.assertEqual(AuditLog.objects.filter(extra_data__operation='vault_hp_share').get()
@@ -616,7 +616,7 @@ class SharingTests(_Base):
         self.assertEqual((row.wrapped_key, row.revoked_by_id), ('', self.alice.pk))   # record kept
         secret = ProtectedSecret.objects.get(password=self.entry)
         self.assertTrue(secret.rekey_required and secret.rotate_at_source)
-        r = self.client_for(self.bob).get(reverse('vault:hp_fetch', args=[self.entry.pk]))
+        r = self.client_for(self.bob).post(reverse('vault:hp_fetch', args=[self.entry.pk]))
         self.assertEqual(r.json()['code'], 'no_wrapped_key')
         # Sharing again needs a re-key first; the last holder cannot be removed.
         self.assertEqual(self.share_bob().json()['code'], 'rekey_required')
@@ -632,7 +632,7 @@ class SharingTests(_Base):
         secret.refresh_from_db()
         self.assertEqual((secret.item_key_version, secret.rekey_required), (2, False))
         self.assertFalse(ProtectedSecretKey.objects.filter(item_key_version=1).exclude(wrapped_key='').exists())
-        got = c.get(reverse('vault:hp_fetch', args=[self.entry.pk])).json()
+        got = c.post(reverse('vault:hp_fetch', args=[self.entry.pk])).json()
         ik = self.keys[self.alice.pk].open_item_key(got['wrapped_key'], self.entry.record_uuid, 2)
         self.assertEqual(decrypt_item(got, ik, self.org.pk, self.entry.record_uuid), self.payload)
         # Bob's old item key does not open version 2.
@@ -642,7 +642,7 @@ class SharingTests(_Base):
     def test_recipient_who_loses_customer_access_is_refused(self):
         self.share_bob()
         Membership.objects.filter(user=self.bob).update(is_active=False)
-        r = self.client_for(self.bob).get(reverse('vault:hp_fetch', args=[self.entry.pk]))
+        r = self.client_for(self.bob).post(reverse('vault:hp_fetch', args=[self.entry.pk]))
         self.assertIn(r.status_code, (403, 404))
         self.assertNotIn('ciphertext', r.content.decode())
 
@@ -697,7 +697,7 @@ class RecoveryTests(_Base):
         record = c.get(reverse('vault:hostproof_state')).json()['keypair']
         self.assertTrue(record['must_change_passphrase'])
         unlocked = unlock_record(record, self.alice.pk, one_time)
-        got = c.get(reverse('vault:hp_fetch', args=[self.entry.pk])).json()
+        got = c.post(reverse('vault:hp_fetch', args=[self.entry.pk])).json()
         item_key = open_sealed(got['wrapped_key'], unlocked, key.public_b64,
                                f'cs0r-hp-ik-1|{self.entry.record_uuid}|1|{self.alice.pk}|{key.fingerprint}')
         self.assertEqual(decrypt_item(got, item_key, self.org.pk, self.entry.record_uuid), payload)
