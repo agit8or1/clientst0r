@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.5%** | 1187 complete, 23 substantial, 15 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.9%** | 1217 of 1243 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.1%** | 946 of 1243 features implemented, tested and without a known gap |
+| **Development completion** | **97.5%** | 1189 complete, 23 substantial, 15 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.9%** | 1219 of 1245 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.1%** | 948 of 1245 features implemented, tested and without a known gap |
 
-1243 current features counted; 147 future and 3 withdrawn features are excluded (1393 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1245 current features counted; 147 future and 3 withdrawn features are excluded (1395 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 410 | 94.5% | 96.6% | 64.1% |
+| Security | 412 | 94.5% | 96.6% | 64.3% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 139 | 93.9% | 93.5% | 64.7% |
@@ -4766,6 +4766,8 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.137 Naive datetime parsing review** *(planned — code-quality audit 2026-12-16: 24 `datetime.strptime()` calls without a zone in production code (PSA/RMM provider date parsing, audit and routing filters, resourcing shift views) and 73 `date.today()` calls; in-process they follow TIME_ZONE because Django sets TZ, but each should be made explicitly aware or local (`timezone.make_aware`, `timezone.localdate()`), with tests per provider)*
 - **117.138 Type checking for recently changed modules** *(planned — no type checker is configured in the repository; an information-only mypy 2.5 run over 15 recent modules found 19 diagnostics (8 missing annotations, 5 Optional-argument narrowing in core/upgrade/journal.py, IPv4/IPv6 union narrowing in integrations/portal_links.py, an `object`-typed default in integrations/status_strip.py), none a confirmed defect; adopting a checker with a baseline is an owner decision)*
 - **117.139 Azure / Entra ID sign-in with `response_mode=form_post`** *(planned — code-quality audit 2026-12-16: MSAL warns on every sign-in start that `form_post` is recommended (RFC 9700 §4.3.1); accounts/azure_auth.py uses the default query response. Moving needs a POST callback that keeps the flow state although SameSite=Lax cookies are not sent on a cross-site POST; design and tests first, no change made in the audit)*
+- **117.140 Regression tests for the existing security controls on the Phase 152 dashboard endpoints** *(shipped v3.17.NEXT — audit 2026-12-16: CSRF with the real CsrfViewMiddleware on layout save, widget options, role defaults, status strip preferences, map view and portal links (refused without a token and from a foreign Origin, accepted with one); idle and over-age sessions and sessions that never passed their second factor or must enrol first get no widget, figure, status strip or map data and save no layout (real SessionIdleTimeoutMiddleware and Enforce2FAMiddleware); coverage matrix of the 17 listed controls in the audit report)*
+- **117.142 Clearing a dashboard role default is audited like saving one** *(shipped v3.17.NEXT — `action: clear` on dashboard_role_default_save writes a `delete` audit row when a default existed)*
 
 **Sizing:** **XL**.
 
