@@ -92,6 +92,20 @@ class PlanTouchesTests(SimpleTestCase):
             self.assertLessEqual(len(mpu.column_name(c.name)), 64)
             self.assertLessEqual(len(c.name), 64, c.name)
 
+    def test_ddl_identifiers_are_checked(self):
+        # Django's MySQL quote_name does not escape backticks: only plain identifiers reach DDL.
+        editor = mock.MagicMock()
+        editor.quote_name.side_effect = lambda n: f'`{n}`'
+        quote = mpu._checked_quote(editor)
+        self.assertEqual(quote('te_invobs_current_unique'), '`te_invobs_current_unique`')
+        for bad in ('a`b', 'x y', '', 'a;DROP', 'a' * 65, None, 'é'):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                quote(bad)
+        for model, constraint in mpu.conditional_constraints(apps):
+            for name in [model._meta.db_table, constraint.name, mpu.column_name(constraint.name)] + \
+                    [model._meta.get_field(f).column for f in constraint.fields]:
+                self.assertRegex(name, mpu._IDENTIFIER, constraint.name)
+
     def test_rename_model_counts_under_both_names(self):
         # A forward plan names the table by the old model name, a reverse plan
         # (migrating back) by the new one: both must find the emulated table.
@@ -226,8 +240,7 @@ class EmulationAroundSchemaChangesTests(SimpleTestCase):
                 return mock.MagicMock(apps=OnlyProbe)
 
             def migrate(self, targets, plan=None, **kwargs):
-                # the table was released before the plan ran
-                assert mpu.existing(self.connection) == {}, 'emulation still present during the plan'
+                self.during_plan = mpu.existing(self.connection)   # released before the plan ran?
                 raise RuntimeError('interrupted')
 
         tmp = tempfile.mkdtemp(prefix='mpu-')
@@ -236,8 +249,10 @@ class EmulationAroundSchemaChangesTests(SimpleTestCase):
             conn = connections[self.ALIAS]
             mpu.reconcile(OnlyProbe, using=self.ALIAS)
             self.assertEqual(len(mpu.existing(conn)), 1)
+            failing = FailingExecutor(conn)
             with self.assertRaisesRegex(RuntimeError, 'interrupted'):
-                mpu.executor_migrate(FailingExecutor(conn), [('core', '0999_x')])
+                mpu.executor_migrate(failing, [('core', '0999_x')])
+            self.assertEqual(failing.during_plan, {})
             self.assertEqual(len(mpu.existing(conn)), 1)
         finally:
             scratch_db.remove(self.ALIAS)
