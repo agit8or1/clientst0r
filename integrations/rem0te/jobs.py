@@ -49,7 +49,7 @@ TERMINAL_EVENTS = {'job.succeeded': 'completed', 'job.partial': 'partial', 'job.
                    'job.expired': 'expired'}
 _CTRL = re.compile('[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]')
 # Rem0te's clean(): what it strips from ticket text before building segments.
-_REM0TE_CLEAN = re.compile('[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f​-‏‪-‮⁦-⁩]')
+_REM0TE_CLEAN = re.compile('[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]')
 
 
 def iso(dt) -> str:

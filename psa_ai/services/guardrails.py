@@ -121,7 +121,7 @@ def record_usage(organization, user, input_tokens: int, output_tokens: int):
 # joiners and BOMs that prompt-injection attacks commonly use to disguise
 # instructions; cap length to prevent runaway prompts.
 _BAD_CHARS = re.compile(
-    '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f​-‏‪-‮⁦-⁩﻿]'
+    '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]'
 )
 
 
