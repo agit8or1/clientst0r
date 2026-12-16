@@ -233,7 +233,30 @@ def ticket_list(request):
         'status_filter': status or '',
         'organization': m.organization,
         'announcements': _active_announcements(request, m.organization),
+        'schedule': _today_schedule(request, status),
     })
+
+
+def _today_schedule(request, status_filter):
+    """Phase 152.9: today's appointments, onsite visits and planned
+    maintenance for the active customer (portal.schedule: only what the
+    portal shows this user). ?sched=mine|all picks whose tickets, offered
+    only to a role that sees the organization's tickets."""
+    from urllib.parse import urlencode
+    from django.urls import reverse
+    from . import schedule as ps
+    m = request.portal_membership
+    scope, offered = ps.pick_scope([m], request.GET.get('sched'))
+    w = ps.build(request.user, [m], portal_tickets(request), scope=scope, offered=offered,
+                 ticket_url=lambda number: reverse('portal:ticket_detail', args=[number]),
+                 maintenance_orgs=[m.organization], maintenance_url=reverse('portal:status'),
+                 limit=ps.MAX_ROWS)
+    for s in w['scopes']:
+        q = {'sched': s['key']}
+        if status_filter:
+            q['status'] = status_filter
+        s['href'] = '?' + urlencode(q)
+    return w
 
 
 @portal_required

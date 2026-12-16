@@ -26738,9 +26738,13 @@
    "implementation_evidence": [
     "core/dashboard_ops.py",
     "templates/core/dashboard/_w_today.html",
-    "static/css/dashboard_widgets.css"
+    "static/css/dashboard_widgets.css",
+    "portal/schedule.py",
+    "portal/views.py",
+    "templates/portal/_today_schedule.html",
+    "core/dashboard_layout.py"
    ],
-   "implementation_note": "core.dashboard_ops.build_schedule: scheduled TicketAppointments (remote and onsite visits), alert maintenance windows, scheduling.ScheduledTask due dates and ticket SLA deadlines still to come today in the viewer's timezone, cancelled excluded, deadlines marked apart, Mine/Everyone, next item named when today is empty, calendar link, size-aware (3 rows default). Registered as the 'schedule' widget (template _w_today.html, both views); its Mine / Everyone menu is offered in the options menu too (dashboard_ops.SETTINGS_SCHEMAS).",
+   "implementation_note": "core.dashboard_ops.build_schedule: scheduled TicketAppointments (remote and onsite visits), alert maintenance windows, scheduling.ScheduledTask due dates and ticket SLA deadlines still to come today in the viewer's timezone, cancelled excluded, deadlines marked apart, Mine/Everyone, next item named when today is empty, calendar link, size-aware (3 rows default). Registered as the 'schedule' widget (template _w_today.html, both views); its Mine / Everyone menu is offered in the options menu too (dashboard_ops.SETTINGS_SCHEMAS). Customer and portal users (owner 2026-12-16, v3.17.NEXT): portal.schedule builds the customer-safe schedule (scheduled appointments and onsite visits on tickets matching psa.visibility.customer_ticket_q for the user's memberships at the selected customer, Mine = own_tickets_q, Everyone only with portal_tickets_view_org; planned maintenance from StatusPage.for_portal_user only where the user may open portal:status; no scheduled tasks, alert-routing maintenance, SLA deadlines, technician names or dispatch notes). Shown on the portal home (portal.views._today_schedule, ?sched=mine|all) with portal ticket links, and as the 'schedule' widget for customer users on the dashboard (gate: PSA on for the customer, tickets_view membership), default in the customer layout with Upcoming tasks as its fallback.",
    "phase": "152",
    "readiness": "not_ready",
    "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
@@ -26748,7 +26752,9 @@
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dashboard_ops.py::TodayScheduleTests",
-    "core/tests/test_dashboard_grid.py::MergedRegistryTests"
+    "core/tests/test_dashboard_grid.py::MergedRegistryTests",
+    "core/tests/test_dashboard_ops.py::CustomerScheduleTests",
+    "portal/tests_schedule.py::PortalTodayScheduleTests"
    ],
    "testing": "automated",
    "title": "Today's Schedule widget",

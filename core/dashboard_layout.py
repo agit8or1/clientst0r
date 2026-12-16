@@ -457,6 +457,10 @@ _FALLBACKS = {
             'schedule': ['tasks', 'my_queue']},
     'global': {'map': ['g_top_clients'], 'health': ['g_monitors_down'],
                'schedule': ['g_top_clients', 'system_status']},
+    # Customer users (152.9): Today's schedule holds the cell; where it is not
+    # available (PSA off for the customer, no ticket access) Upcoming tasks
+    # takes it, as before. Upcoming tasks stays addable either way.
+    'customer': {'schedule': ['tasks']},
 }
 SERVICE_KPIS = {
     'org': ('kpi_tickets', 'kpi_unassigned', 'kpi_critical', 'kpi_overdue', 'kpi_monitors_down'),
@@ -478,7 +482,7 @@ def recommended(preset, view):
     if view == 'global':
         grid, kpis, fallbacks = _SERVICE_GRID, SERVICE_KPIS['global'], _FALLBACKS['global']
     elif preset == dw.PRESET_CUSTOMER:
-        grid, kpis, fallbacks = _GRIDS['customer'], dw._PRESETS[dw.PRESET_CUSTOMER][:5], {}
+        grid, kpis, fallbacks = _GRIDS['customer'], dw._PRESETS[dw.PRESET_CUSTOMER][:5], _FALLBACKS['customer']
     elif preset == dw.PRESET_SALES:
         grid = _GRIDS['sales']
         kpis = tuple(k for k in dw._PRESETS[dw.PRESET_SALES] if k in dw.BY_KEY and dw.BY_KEY[k].zone == 'kpi')

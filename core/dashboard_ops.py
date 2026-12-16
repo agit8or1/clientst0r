@@ -398,10 +398,77 @@ NEXT_DAYS = 14
 def gate_schedule(request):
     """MSP staff, with at least one source whose page they may open: the
     ticket appointments (dispatch board / ticket list: PSA on, tickets_view
-    somewhere in scope) or scheduled tasks (/scheduling/)."""
-    if not _staff_view(request):
+    somewhere in scope) or scheduled tasks (/scheduling/). Customer users
+    (portal users included) get the customer schedule (portal.schedule) for
+    the selected customer: their tickets' page rule (PSA on, for this
+    customer too, and tickets_view on an active membership there)."""
+    if _staff_view(request):
+        return _appointments_ok(request) or _tasks_ok(request)
+    return bool(_customer_schedule_memberships(request))
+
+
+def _customer_schedule_memberships(request):
+    """A customer user's active memberships at the selected customer that
+    let them see its tickets, or [] (staff, no customer selected, PSA off for
+    the customer, no tickets_view). Memoised per request."""
+    dw = _dw()
+
+    def compute():
+        user = request.user
+        if not user.is_authenticated or dw.is_staff(request) or _is_global(request):
+            return []
+        org = dw.current_org(request)
+        if org is None or not dw.gate_tickets(request):
+            return []
+        from psa.feature_flags import is_psa_enabled_for_client
+        from psa.visibility import customer_memberships, membership_flag
+        mems = [m for m in customer_memberships(user)
+                if m.organization_id == org.pk and membership_flag(m, 'tickets_view', True)]
+        if not mems or not is_psa_enabled_for_client(org):
+            return []
+        return mems
+    return dw._memo(request, 'cust_sched_mems', compute)
+
+
+def _customer_portal_ok(request, org):
+    """Whether this customer user may open the portal pages of `org` (a
+    portal user whose membership there has the portal on)."""
+    from core.portal_surface import is_portal_user
+    if not is_portal_user(request.user):
         return False
-    return _appointments_ok(request) or _tasks_ok(request)
+    from psa.models import ClientPSASettings
+    return ClientPSASettings.objects.filter(organization=org, portal_enabled=True).exists()
+
+
+def _build_customer_schedule(request, org, size, settings):
+    """Today's schedule for a customer user (portal.schedule): their
+    organization's items the portal would show them, never MSP-internal ones.
+    Links open the portal ticket page when the user signs in on the portal,
+    otherwise the ticket page their ticket list opens (the same customer
+    rule, psa.views._scoped_ticket_qs)."""
+    from portal import schedule as ps
+    mems = _customer_schedule_memberships(request)
+    if org is None or not mems or any(m.organization_id != org.pk for m in mems):
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied('Not your organization.')
+    scope, offered = ps.pick_scope(mems, clean_settings(settings, SCHEDULE_SCHEMA).get('scope'))
+    on_portal = _customer_portal_ok(request, org)
+    if on_portal:
+        def ticket_url(number):
+            return _url('portal:ticket_detail', number)
+        maintenance_orgs, maintenance_url = [org], _url('portal:status')
+    else:
+        detail_ok = _dw().path_ok(request, _url('psa:ticket_list') or '/psa/')
+
+        def ticket_url(number):
+            return _url('psa:ticket_detail', number) if detail_ok else ''
+        # The status page is a portal page: without the portal there is no
+        # page that shows this customer its planned maintenance.
+        maintenance_orgs, maintenance_url = [], ''
+    limit = fit_rows(size, SCHEDULE_ROWS, SCHEDULE_MAX, default_h=5)
+    return ps.build(request.user, mems, _dw().visible_tickets(request, org), scope=scope, offered=offered,
+                    ticket_url=ticket_url, maintenance_orgs=maintenance_orgs,
+                    maintenance_url=maintenance_url, limit=limit)
 
 
 def _appointments_ok(request):
@@ -549,7 +616,9 @@ def build_schedule(request, org, size=None, settings=None):
     what is still to come today, earliest first; appointments, onsite visits
     and maintenance windows as time ranges, ticket and task deadlines marked
     as deadlines. With nothing left today, the next item within two weeks is
-    named."""
+    named. Customer users get their own schedule (_build_customer_schedule)."""
+    if not _dw().is_staff(request):
+        return _build_customer_schedule(request, org, size, settings)
     tz = _user_tz(request.user)
     now = timezone.now()
     local_now = now.astimezone(tz)

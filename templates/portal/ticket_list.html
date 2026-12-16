@@ -48,6 +48,8 @@
     {% endif %}
 </div>
 
+{% if schedule %}{% include "portal/_today_schedule.html" %}{% endif %}
+
 <div class="btn-group mb-3" role="group">
     <a href="?status=" class="btn btn-{% if not status_filter %}primary{% else %}outline-primary{% endif %} btn-sm">All</a>
     <a href="?status=open" class="btn btn-{% if status_filter == 'open' %}primary{% else %}outline-primary{% endif %} btn-sm">Open</a>

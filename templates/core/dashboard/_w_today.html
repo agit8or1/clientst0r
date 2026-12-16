@@ -1,4 +1,4 @@
-{# Today's schedule (Phase 152.9, core/dashboard_ops.build_schedule): ticket appointments and onsite visits (psa.TicketAppointment, scheduled only), alert maintenance windows, scheduled tasks and ticket deadlines still to come today, in the viewer's timezone. Deadlines are drawn differently from appointments. #}
+{# Today's schedule (Phase 152.9, core/dashboard_ops.build_schedule; customer users: portal.schedule, w.customer_view): ticket appointments and onsite visits (psa.TicketAppointment, scheduled only), alert maintenance windows, scheduled tasks and ticket deadlines still to come today, in the viewer's timezone. Deadlines are drawn differently from appointments. #}
 <div class="dw dw-sched" data-dw-schedule>
     <div class="dw-bar">
         {% if w.scopes %}
@@ -16,19 +16,19 @@
     <ul class="dw-list" aria-label="Still to come today, earliest first">
         {% for r in w.rows %}
         <li class="dw-item">
-            <a class="dw-row dw-sched-row{% if r.deadline %} dw-is-deadline{% endif %}{% if r.in_progress %} dw-is-now{% endif %}" href="{{ r.url }}"{% if not r.url %} aria-disabled="true"{% endif %}>
+            {% if r.url %}<a class="dw-row dw-sched-row{% if r.deadline %} dw-is-deadline{% endif %}{% if r.in_progress %} dw-is-now{% endif %}" href="{{ r.url }}">{% else %}<span class="dw-row dw-sched-row{% if r.deadline %} dw-is-deadline{% endif %}{% if r.in_progress %} dw-is-now{% endif %}">{% endif %}
                 <span class="dw-time">{% if r.deadline %}<span class="dw-due-tag">Due</span> {% endif %}<time datetime="{{ r.iso }}">{{ r.start_hm }}</time>{% if r.end_hm %}<span class="dw-muted">–{{ r.end_hm }}</span>{% endif %}</span>
                 <span class="dw-main">
                     <span class="dw-title">{{ r.title }}</span>
-                    <span class="dw-sub"><i class="fas {{ r.icon }}" aria-hidden="true"></i> {{ r.label }}{% if r.in_progress %} · now{% endif %} · {{ r.customer }}{% if r.where %} · {{ r.where }}{% endif %}{% if r.who %} · {{ r.who }}{% endif %}</span>
+                    <span class="dw-sub"><i class="fas {{ r.icon }}" aria-hidden="true"></i> {{ r.label }}{% if r.in_progress %} · now{% endif %}{% if not w.customer_view %} · {{ r.customer }}{% endif %}{% if r.where %} · {{ r.where }}{% endif %}{% if r.who %} · {{ r.who }}{% endif %}</span>
                 </span>
-                <i class="fas fa-chevron-right dw-chev" aria-hidden="true"></i>
-            </a>
+                {% if r.url %}<i class="fas fa-chevron-right dw-chev" aria-hidden="true"></i>
+            </a>{% else %}</span>{% endif %}
         </li>
         {% endfor %}
     </ul>
     {% if w.more %}<p class="dw-foot">{{ w.more }} more later today{% if w.calendar_url %} · <a href="{{ w.calendar_url }}">Calendar</a>{% endif %}</p>{% endif %}
     {% else %}
-    <div class="dw-empty"><i class="fas fa-calendar-check dw-ok" aria-hidden="true"></i> Nothing else scheduled today.{% if w.next %}<br><span class="dw-muted">Next: <a href="{{ w.next.url }}">{{ w.next.day_label }} {{ w.next.start_hm }} · {{ w.next.label }} · {{ w.next.customer }}</a></span>{% endif %}</div>
+    <div class="dw-empty"><i class="fas fa-calendar-check dw-ok" aria-hidden="true"></i> {% if w.customer_view %}No visits, appointments or planned maintenance for {% if w.scope == 'mine' %}your tickets{% else %}your organization{% endif %} today.{% else %}Nothing else scheduled today.{% endif %}{% if w.next %}<br><span class="dw-muted">Next: {% if w.next.url %}<a href="{{ w.next.url }}">{% endif %}{{ w.next.day_label }} {{ w.next.start_hm }} · {{ w.next.label }}{% if not w.customer_view %} · {{ w.next.customer }}{% endif %}{% if w.next.url %}</a>{% endif %}</span>{% endif %}</div>
     {% endif %}
 </div>
