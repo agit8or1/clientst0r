@@ -393,3 +393,21 @@ class UpdateScriptRehearsalTests(SimpleTestCase):
         self.assertIn('Step 2/5: Core dependencies installed', out)
         self.assertNotIn('dependency lock', out)
         self.assertNotIn('hash-locked Python dependencies failed', out)
+
+
+class Python313ContainerBaseTests(SimpleTestCase):
+    """51.141: the image builds and runs on CPython 3.13 (bookworm, pinned by digest) with the
+    same hash locks as the native 3.12 install, and CI exercises both interpreters."""
+
+    def test_both_stages_use_the_same_digest_pinned_313_base(self):
+        froms = [line.split()[1] for line in (ROOT / 'Dockerfile').read_text().splitlines()
+                 if line.startswith('FROM ')]
+        self.assertEqual(len(froms), 2)
+        self.assertEqual(len(set(froms)), 1, 'builder and runtime stages must use the same base image')
+        self.assertRegex(froms[0], r'^python:3\.13-slim-bookworm@sha256:[0-9a-f]{64}$')
+
+    def test_ci_runs_the_authz_inventory_on_312_and_313(self):
+        text = (ROOT / '.github' / 'workflows' / 'authz-inventory.yml').read_text()
+        self.assertIn("python-version: ['3.12', '3.13']", text)
+        self.assertIn('python-version: ${{ matrix.python-version }}', text)
+        self.assertIn('fail-fast: false', text)
