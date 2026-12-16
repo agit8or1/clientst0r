@@ -1,0 +1,22 @@
+# Security overrides for the CI scanner environment (scripts/ci/scanner-requirements.txt), roadmap 117.110.
+#
+# semgrep 1.189.0 (the newest release on 2026-12-16) declares mcp==1.29.0 and wcmatch~=8.3. Both versions have
+# advisories and neither range admits a fixed release, so the lock overrides the two declarations here
+# (`uv pip compile --override`, scripts/ci/lock_scanner_requirements.sh). Only these two packages are overridden;
+# everything else resolves from semgrep's own metadata. Each line names the advisories it closes.
+#
+# Remove a line once semgrep itself allows a fixed version, then re-run the lock script. The scanner audit in
+# .github/workflows/security.yml (job dependency-audit) fails if an overridden version gains a new advisory.
+#
+# Compatibility (2026-12-16): mcp 1.30.0 has the same dependency metadata as 1.29.0 and keeps the
+# mcp.server.fastmcp API semgrep imports at start-up; semgrep calls wcmatch only as
+# glob.globmatch(path, pattern, flags=GLOBSTAR | DOTGLOB) in semgrep/target_manager.py, which 9.0-13.0 left
+# unchanged on Linux (13.0's breaking change is Windows junctions). `pip check` in the scanner venv reports the two
+# overridden declarations; CI installs with --require-hashes --no-deps, so the lock, not the metadata, decides.
+
+# GHSA-qx49-fqc8-xw99 (high), GHSA-w4fh-qvv9-3v23, GHSA-5h93-6whr-6q8j, GHSA-rwrf-2pqf-9j8j,
+# GHSA-84m7-p3x7-pcfv (medium) - all fixed in 1.30.0. 2.x is a different API that semgrep does not support.
+mcp>=1.30.0,<2
+# GHSA-53pm-wgxf-c6qf (medium, ReDoS with multi-star patterns) - fixed in 11.2; 13.0/13.0.1 also fix further
+# GLOBSTAR and extended-glob slow paths.
+wcmatch>=13.0.1
