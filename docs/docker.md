@@ -351,7 +351,7 @@ something's wrong — usually a missing env var.
 **Image is huge.** It's ~600 MB on `linux/amd64`. Most of that is the
 Python runtime + native build deps. We don't compress further to
 keep the build simple. If you really need a slimmer image, switch the
-base from `python:3.12-slim` to `python:3.12-alpine` in `Dockerfile`,
+base from `python:3.13-slim-bookworm` to `python:3.13-alpine` in `Dockerfile`,
 but expect to pin `mysqlclient` and rebuild every wheel from source.
 
 **ARM (Raspberry Pi, Apple Silicon hosts).** The GitHub Actions

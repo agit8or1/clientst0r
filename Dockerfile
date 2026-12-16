@@ -1,6 +1,6 @@
 # Clientst0r — production Dockerfile
 #
-# Multi-stage Python 3.12 build. Stage 1 compiles wheels with a full
+# Multi-stage Python 3.13 build. Stage 1 compiles wheels with a full
 # toolchain into a venv. Stage 2 copies the venv into a slim runtime
 # image, runs the app as a non-root user.
 #
@@ -8,6 +8,9 @@
 # Run:    docker compose up -d   (see docker-compose.yml)
 
 # ─── Stage 1 — builder ────────────────────────────────────────────────
+# Python 3.13 (51.141; CPython 3.13.18 in this digest). The hash locks are
+# compiled on 3.12 and install unchanged on 3.13 (same package set when
+# compiled on 3.13); CI runs the authorization inventory on both versions.
 # Debian 12 (bookworm), pinned: python:3.12-slim moved to Debian 13, whose
 # MariaDB 11.8 client tools refuse a server without TLS, and the bundled db
 # service (mariadb:10.11) has none -- so the verified pre-migrate backup
@@ -17,7 +20,7 @@
 # image that was reviewed); Dependabot (.github/dependabot.yml, docker)
 # proposes digest updates, and the runtime stage installs Debian's security
 # updates on top, which the Trivy image scan in docker-image.yml checks.
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS builder
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -53,7 +56,7 @@ RUN python /tmp/deps/check_requirements_lock.py --lock /tmp/deps/requirements-lo
 
 
 # ─── Stage 2 — runtime ────────────────────────────────────────────────
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

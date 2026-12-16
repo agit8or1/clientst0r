@@ -14539,19 +14539,24 @@
    "title": "Dependency maintenance, December 2026: GitHub Actions and the hash lock"
   },
   "51.141": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
     "Dockerfile",
+    ".github/workflows/authz-inventory.yml",
+    "requirements-lock.txt",
     "requirements-build-lock.txt"
    ],
-   "implementation_note": "Partial (2026-12-15): runtime stage uninstalls the base image pip (its vendored urllib3/msgpack blocked Trivy on PR #227's 3.13 build); build/core/optional locks install on CPython 3.13.18 (maxminddb from source). FROM is still python:3.12. Local 3.13 run: 32 failures/errors vs 3 pre-existing on 3.12 — environment (graphene not installed) plus a 3.13 inspect.getsource tokenize error in core/tests/nav_landing_routes.py and unexplained content-type FK errors.",
+   "implementation_note": "Both Dockerfile stages use python:3.13-slim-bookworm pinned by digest (CPython 3.13.18, Debian 12). Authz inventory CI job runs on a 3.12/3.13 matrix. Locks unchanged: a 3.13 compile yields the same package set; they install on 3.13 with --require-hashes and PIP_BUILD_CONSTRAINT (mysqlclient, python-ldap, maxminddb build from source; no Linux cp313 wheels). Full suite on 3.13 (2026-12-16): no 3.13-only failures.",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Container still on 3.12: rerun the PR #227 image scan, fix 3.13-only test failures, switch FROM and compile the lock for 3.13.",
-   "reviewed": "2026-12-15 code review + local 3.13 test run",
+   "readiness_gap": "The 3.13 image build and its Trivy scan (docker-image.yml) were not run locally (no Docker on the dev host); they run in CI on the next push.",
+   "reviewed": "2026-12-16 implementation + full test suite on CPython 3.13.18",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dependency_lock.py::Python313ContainerBaseTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
    "title": "Python 3.13 container base (Dependabot PR #227)"
   },
   "51.145": {
