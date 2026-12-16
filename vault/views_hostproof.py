@@ -23,7 +23,9 @@ from audit.guard import AuditUnavailable
 from core.middleware import get_request_organization
 
 from . import hostproof as hp
-from .disclosure import DisclosureAuditError, DisclosureReadError, has_session_auth, no_store
+from .disclosure import (
+    ApprovalAlreadyUsedError, DisclosureAuditError, DisclosureReadError, has_session_auth, no_store,
+)
 from .models import Password
 from .models_hostproof import ProtectedSecret, VaultRecoveryKey, VaultUserKeypair
 from .permissions import RevealDenied, denial_body
@@ -92,6 +94,11 @@ def json_endpoint(view_func):
             response = JsonResponse({'error': str(exc), 'code': exc.code}, status=exc.status)
         except RevealDenied as denial:
             response = JsonResponse(denial_body(denial), status=denial.status)
+        except ApprovalAlreadyUsedError:
+            # A concurrent fetch spent the single-use approval first: nothing
+            # was recorded or delivered for this one (not an audit outage).
+            response = JsonResponse({'error': 'Your approval was already used. Request a new one to open this '
+                                              'entry again.', 'code': 'approval_already_used'}, status=403)
         except (AuditUnavailable, DisclosureAuditError):
             response = JsonResponse({'error': 'This could not be recorded in the audit log, so nothing was '
                                               'changed or shown. Try again shortly.', 'code': 'audit_unavailable'},

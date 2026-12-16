@@ -433,6 +433,11 @@ Per protected credential:
 - Authorization still applies: the server delivers ciphertext and the caller's wrapped key only after
   `decide(action='hp_fetch')` (lockdown, approvals, classification, suspension, audit all apply). Host-proof adds a
   cryptographic layer; it does not replace authorization.
+- Approval-gated host-proof entries (implemented, roadmap 151.16): the approval binding is `action='hp_fetch'`,
+  `channel='web'` (`vault.approvals.binding_refusal` refuses every other binding for a host-proof entry and `hp_fetch`
+  for a server-side entry; break-glass is refused for host-proof entries). `disclose()` claims the single-use approval
+  with the conditional UPDATE of `vault.approvals.claim`, writes the durable audit row, then reads the ciphertext, all
+  in one transaction; the losing concurrent claim answers 403 `approval_already_used` with nothing recorded.
 
 ### 3.4 Recovery
 

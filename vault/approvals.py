@@ -50,11 +50,19 @@ GRANT_CHANNELS = ('web', 'mobile', 'extension', 'api')
 CHANNEL_LABELS = {'web': 'Web', 'mobile': 'Mobile app', 'extension': 'Browser extension', 'api': 'REST API',
                   'portal': 'Customer portal', 'any': 'Any channel'}
 REQUEST_ACTIONS = ('reveal_password', 'reveal_license_key', 'reveal_secure_notes', 'totp_code', 'totp_seed',
-                   'edit_secret')
+                   'edit_secret', 'hp_fetch')
 ACTION_LABELS = {'reveal_password': 'Reveal password', 'reveal_license_key': 'Reveal license key',
                  'reveal_secure_notes': 'Reveal secure notes', 'totp_code': 'One-time code',
-                 'totp_seed': 'One-time code QR', 'edit_secret': 'Change secret', 'any': 'Any reveal'}
+                 'totp_seed': 'One-time code QR', 'edit_secret': 'Change secret',
+                 'hp_fetch': 'Open high-security entry', 'any': 'Any reveal'}
 ANY = 'any'
+# 151.16 / 151.19: a high-security (client-side encrypted) entry is only ever
+# opened by the browser fetching its ciphertext (`hp_fetch`, web channel);
+# every server-side reveal of it is refused by decide(), so an approval for
+# one could never be used. Requests for such an entry are bound to `hp_fetch`
+# on the web channel, and `hp_fetch` is refused for every other entry.
+HOST_PROOF_REQUEST_ACTIONS = ('hp_fetch',)
+HOST_PROOF_REQUEST_CHANNELS = ('web',)
 
 PENDING_TTL = timedelta(hours=24)
 DEFAULT_APPROVAL_SECONDS = 3600
@@ -272,6 +280,38 @@ def validate_request(policy, *, channel, action, grant_type):
     return ''
 
 
+def is_host_proof(password) -> bool:
+    return getattr(password, 'protection', 'server') == 'host_proof'
+
+
+def request_actions_for(password):
+    """The actions a request for `password` may name (without `any`)."""
+    if is_host_proof(password):
+        return HOST_PROOF_REQUEST_ACTIONS
+    return tuple(a for a in REQUEST_ACTIONS if a not in HOST_PROOF_REQUEST_ACTIONS)
+
+
+def request_channels_for(password):
+    """The channels a request for `password` may name (without `any`)."""
+    if is_host_proof(password):
+        return HOST_PROOF_REQUEST_CHANNELS
+    return REQUEST_CHANNELS
+
+
+def binding_refusal(password, *, channel, action):
+    """Refusal message when the binding can never be used for `password`
+    (a server-side reveal of a high-security entry, or an `hp_fetch` of an
+    ordinary one), or ''. `any` stays subject to validate_request."""
+    if action != ANY and action not in request_actions_for(password):
+        if is_host_proof(password):
+            return ('This entry is high-security (client-side encrypted): ask for approval to open it in the '
+                    'web app ("Open high-security entry").')
+        return 'This entry is not high-security; choose a reveal action.'
+    if channel != ANY and channel not in request_channels_for(password):
+        return 'High-security entries can only be opened in the web app.'
+    return ''
+
+
 def _ticket_for(ticket_id, password, user):
     if not ticket_id:
         return None
@@ -291,7 +331,8 @@ def create_request(http_request, password, *, justification, channel='web', acti
     from .models import VaultRevealRequest
     user = http_request.user
     policy = policy if policy is not None else policy_for(password, http_request)
-    problem = validate_request(policy, channel=channel, action=action, grant_type=grant_type)
+    problem = (validate_request(policy, channel=channel, action=action, grant_type=grant_type)
+               or binding_refusal(password, channel=channel, action=action))
     if problem:
         raise ApprovalError(problem)
     if policy.ticket_required and not ticket_id:
@@ -483,6 +524,12 @@ def break_glass(http_request, password, *, justification, action='reveal_passwor
     from .models import VaultRevealRequest
     user = http_request.user
     policy = policy if policy is not None else policy_for(password, http_request)
+    if is_host_proof(password) or action in HOST_PROOF_REQUEST_ACTIONS:
+        # A high-security entry is opened only with an approval decided by
+        # someone other than the requester; break-glass self-approval stays
+        # refused for it (fail closed).
+        raise ApprovalError('Break-glass cannot open a high-security entry; request an approval instead.',
+                            403, 'break_glass_not_allowed')
     if action not in REQUEST_ACTIONS or action == 'edit_secret':
         raise ApprovalError('Unknown action.')
     with transaction.atomic():

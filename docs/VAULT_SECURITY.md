@@ -179,6 +179,21 @@ access. Giving access wraps the item key for that person in your browser. Removi
 their key at once (the record of who had access stays) and flags the entry: **re-key** it (a new item key, re-encrypted
 and wrapped for the remaining people) and change the secret at its source, because they may have seen it.
 
+**Approval-gated high-security entries.** When a high-security entry also needs approval (the per-entry *requires
+approval* flag, or a classification or credential policy with approval or two-person approval), opening it needs an
+approved request for **Open high-security entry** (action `hp_fetch`, web only): on the entry page, *Access → Request
+approval*. The approval is decided like every other vault approval — by people other than the requester (self-approval
+is refused in the approval service itself, and an approver with the requester's e-mail address counts as the
+requester), two different people when the policy asks for two — and is bound to that entry, that person, that customer,
+the web channel and `hp_fetch`. A one-disclosure approval is spent by the first fetch of the ciphertext with one
+conditional database update, so two simultaneous fetches cannot both use it (the second gets `approval_already_used`);
+it expires with the policy's approval lifetime. The durable audit row naming the spent approval is written in the same
+transaction before the ciphertext is read; if it cannot be written nothing is delivered and the approval is not spent.
+The browser then decrypts as for any other high-security entry, so the approval is authorisation only: the requester
+must also hold a key to the entry (someone who holds one shares it). Requests that could never be used are refused: a
+server-side reveal of a high-security entry, `hp_fetch` of a Standard entry, another channel. Break-glass cannot open a
+high-security entry (it is refused, because it is a self-approval).
+
 **Recovery** (151.19, optional). Vault Security → High-security recovery. An install-wide vault security administrator
 with a confirmed identity generates a **recovery key** in the browser; its private half is downloaded once as a file
 protected by a passphrase they choose and is never stored on the server. Each user then decides on their key page
@@ -193,8 +208,8 @@ nobody — no administrator, no superuser, not the vendor — can decrypt that u
 unless another person also holds a key to them. Share critical entries with at least two people.
 
 **Not yet.** My Vault (personal notes) items cannot be high-security; the browser extension and mobile app cannot open
-high-security entries (they are refused); approvals bound to `hp_fetch` are requested through the normal reveal-request
-flow; user key-pair rotation re-wrapping every held item is not automated; organisational M-of-N recovery (split
+high-security entries (they are refused); break-glass cannot open a high-security entry (ask for an approval instead);
+user key-pair rotation re-wrapping every held item is not automated; organisational M-of-N recovery (split
 recovery key) and fingerprint pinning with key-change warnings are not built; these pages have not been run in an
 automated browser yet (151.23).
 
