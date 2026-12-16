@@ -27201,6 +27201,25 @@
     "note": "Disposable demo instance (scripts/demo/demo_settings) on a SQLite backup-API copy of the installation database, Global View as an administrator, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768 and 390x844. Owner's copy: both PSA connections turned off -> two grey 'Off' tiles, header strip not drawn. Seeded in the copy only: failing (red), stale and partial (amber), OK (green), off (grey). No page scroll at 1920x1080, 1600x900 and 1366x768, no horizontal overflow, no console errors."
    }
   },
+  "117.140": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/security/test_dashboard_controls.py"
+   ],
+   "implementation_note": "Audit 2026-12-16 phase 6: regression tests for CSRF, session expiry and MFA on the Phase 152 dashboard endpoints with the real middleware; coverage matrix in the audit report.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 v3.17.907",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_dashboard_controls.py::DashboardCsrfTests",
+    "core/tests/security/test_dashboard_controls.py::DashboardSessionExpiryTests",
+    "core/tests/security/test_dashboard_controls.py::DashboardMfaTests"
+   ],
+   "testing": "automated",
+   "title": "Regression tests for the existing security controls on the Phase 152 dashboard endpoints"
+  },
   "117.141": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -27219,6 +27238,23 @@
    ],
    "testing": "automated",
    "title": "Opening a high-security entry (hp_fetch) is a CSRF-checked POST"
+  },
+  "117.142": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_views.py"
+   ],
+   "implementation_note": "dashboard_role_default_save writes a delete audit row when a role default is cleared.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 v3.17.907",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_dashboard_controls.py::RoleDefaultAuditTests"
+   ],
+   "testing": "automated",
+   "title": "Clearing a dashboard role default is audited like saving one"
   },
   "117.143": {
    "implementation": "not_started",

@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.0%** | 1164 complete, 23 substantial, 14 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.4%** | 1193 of 1212 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.6%** | 928 of 1212 features implemented, tested and without a known gap |
+| **Development completion** | **98.0%** | 1166 complete, 23 substantial, 14 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.4%** | 1195 of 1214 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.6%** | 930 of 1214 features implemented, tested and without a known gap |
 
-1212 current features counted; 147 future and 3 withdrawn features are excluded (1362 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1214 current features counted; 147 future and 3 withdrawn features are excluded (1364 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 389 | 96.1% | 98.2% | 65.6% |
+| Security | 391 | 96.1% | 98.2% | 65.7% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 129 | 93.4% | 93.0% | 62.0% |
@@ -4717,7 +4717,9 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.100 Blocking Bandit and Ruff diagnostics of the 2026-12-15 audit fixed in code, without new register entries** *(shipped v3.17.906 — full-text relevance as an expression with allowlisted, quoted identifiers instead of RawSQL (core.search_ranking.Bm25Relevance); the catalog index stamp, the vault conversion and rollback tooling and the integration-secret counts through the ORM (vault/raw_columns.py: stored values typed as text, field names resolved by the ORM, every value bound) instead of hand-built SQL and `.extra()`; the ingestion example client HTTPS-only through http.client; bidirectional controls as escapes (117.102) and SHA-256 keys (117.101); the full-tree Bandit and Ruff security gates pass with the existing register)*
 - **117.101 Inventory fingerprints and inventory match keys use SHA-256, with a backward-compatible re-keying of stored rows** *(shipped v3.17.906 — threat_exposure/inventory/fingerprints.py; the writer and the correlation re-key a row found under its SHA-1 key in place (associations, matches, verification, manual status and history kept) or merge a duplicate pair; `manage.py threat_intel_inventory_rekey` re-keys provable rows in short, resumable batches (`--status`, `--dry-run`, `--rollback`, `--finalise`); threat_exposure 0022 adds two nullable columns that keep the old key until finalised)*
 - **117.102 Threat intelligence text cannot spoof what is displayed with bidirectional or invisible characters** *(shipped v3.17.906 — threat_exposure.intel.sanitize strips bidirectional controls (U+061C, U+200E/F, U+202A–U+202E, U+2066–U+2069) and zero-width / invisible format characters, also when they arrive as character references, and rejects them in URLs; zero-width joiners are kept between non-ASCII letters (Persian, Indic, emoji); Arabic, Hebrew and CJK text unchanged; the source holds escapes only)*
+- **117.140 Regression tests for the existing security controls on the Phase 152 dashboard endpoints** *(shipped v3.17.NEXT — audit 2026-12-16: CSRF with the real CsrfViewMiddleware on layout save, widget options, role defaults, status strip preferences, map view and portal links (refused without a token and from a foreign Origin, accepted with one); idle and over-age sessions and sessions that never passed their second factor or must enrol first get no widget, figure, status strip or map data and save no layout (real SessionIdleTimeoutMiddleware and Enforce2FAMiddleware); coverage matrix of the 17 listed controls in the audit report)*
 - **117.141 Opening a high-security entry (`hp_fetch`) is a CSRF-checked POST** *(shipped v3.17.NEXT — the fetch spends a single-use approval, writes the disclosure audit row and feeds the detection counters; as a GET a cross-site link could do that for the signed-in user (the session cookie is SameSite=Lax); GET is now 405 and spends nothing, a POST without a token is refused)*
+- **117.142 Clearing a dashboard role default is audited like saving one** *(shipped v3.17.NEXT — `action: clear` on dashboard_role_default_save writes a `delete` audit row when a default existed)*
 - **117.143 Decide whether `hp_fetch` gets a hard per-user rate limit like the server-side reveal (30/h)** *(planned — 2026-12-16 audit note: hp_fetch is counted by suspicious-access detection (monitor mode by default) but has no django-ratelimit limit; it delivers only ciphertext and the caller's own wrapped key, so this needs an owner decision, not a silent change)*
 
 **Sizing:** **XL**.

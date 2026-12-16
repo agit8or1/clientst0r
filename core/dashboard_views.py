@@ -611,7 +611,17 @@ def dashboard_role_default_save(request):
     if preset not in dw.PRESET_LABELS:
         return JsonResponse({'ok': False, 'errors': ['Unknown role.']}, status=400)
     if data.get('action') == 'clear':
-        DashboardRoleDefault.objects.filter(preset=preset).delete()
+        deleted, _ = DashboardRoleDefault.objects.filter(preset=preset).delete()
+        if deleted:
+            # Clearing a role default changes what every user of that role
+            # sees, like saving one: audited the same way (audit 2026-12-16).
+            try:
+                AuditLog.objects.create(
+                    user=request.user, username=request.user.username, action='delete',
+                    object_type='core.DashboardRoleDefault', object_repr=preset,
+                    description=f'Dashboard default layout cleared for {dw.PRESET_LABELS[preset]}')
+            except Exception:
+                pass
         return JsonResponse({'ok': True, 'preset': preset, 'cleared': True})
     raw = data.get('layout')
     if isinstance(raw, dict) and raw.get('version') == 2:
