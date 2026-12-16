@@ -39,6 +39,19 @@ def _body(response):
     return b''.join(response.streaming_content)
 
 
+def _close_file(response):
+    """Close the file a FileResponse streams, as the WSGI server does in
+    production. Like the test client's own closing wrapper, without the
+    request_finished handler that would close the test database connection."""
+    from django.core.signals import request_finished
+    from django.db import close_old_connections
+    request_finished.disconnect(close_old_connections)
+    try:
+        response.close()
+    finally:
+        request_finished.connect(close_old_connections)
+
+
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False,
                    MEDIA_ROOT=MEDIA_TMP)
 class MediaServingTests(TestCase):
@@ -120,7 +133,9 @@ class MediaServingTests(TestCase):
     def get(self, name, user=None):
         if user is not None:
             self.client.force_login(user)
-        return self.client.get('/media/' + name)
+        response = self.client.get('/media/' + name)
+        self.addCleanup(_close_file, response)
+        return response
 
     # --- ticket attachments ------------------------------------------------
 
@@ -252,6 +267,7 @@ class MediaServingTests(TestCase):
         session['current_organization_id'] = self.org_a.pk
         session.save()
         r = self.client.get(f'/files/serve/{att.pk}/')
+        self.addCleanup(_close_file, r)
         self.assertEqual(r.status_code, 200)
         self.assertEqual(_body(r), b'\x89PNG')
         self.assertNotIn('X-Accel-Redirect', r)
