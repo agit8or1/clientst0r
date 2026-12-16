@@ -133,17 +133,30 @@ class DashboardMapScopeTests(_MapData):
         self.assertNotContains(r, 'Alpha HQ qzx')
 
     def test_popup_actions_follow_permissions(self):
-        site = self.data(self.su, self.a).json()['sites'][0]
-        keys = {a['key'] for a in site['actions']}
+        # 152.72: each site lists the keys of its links ("acts"); the URLs are
+        # templates sent once per response ("actions").
+        data = self.data(self.su, self.a).json()
+        site = data['sites'][0]
+        keys = set(site['acts'])
         self.assertTrue({'c360', 'assets', 'tickets', 'new_ticket', 'directions'} <= keys, keys)
-        for a in site['actions']:
+        self.assertNotIn('actions', site)
+        templates = {a['key']: a for a in data['actions']}
+        self.assertTrue(keys <= set(templates))
+        for a in templates.values():
             if a['external']:
                 self.assertTrue(a['url'].startswith('https://www.openstreetmap.org/directions?'))
             else:
                 self.assertTrue(a['url'].startswith('/'))
+                self.assertFalse(set(a['url']) & {'<', '>', '"'})
+        self.assertIn('{org}', templates['c360']['url'])
+        self.assertIn('{site}', templates['assets']['url'])
+        self.assertEqual(templates['assets']['url'].replace('{site}', str(site['id'])),
+                         reverse('locations:location_detail', args=[site['id']]))
+        self.assertEqual(templates['site']['url'].replace('{org}', str(site['org_id'])).replace('{site}', str(site['id'])),
+                         reverse('customer360:site_sheet', args=[site['org_id'], site['id']]))
         cust = self.data(self.cust_admin, self.a)
         if cust.status_code == 200 and cust.json()['sites']:
-            ckeys = {a['key'] for a in cust.json()['sites'][0]['actions']}
+            ckeys = set(cust.json()['sites'][0]['acts'])
             self.assertNotIn('c360', ckeys)
             self.assertNotIn('tickets', ckeys)
 
@@ -454,6 +467,23 @@ class SiteStatusTests(TestCase):
                 ss.compute([loc.pk for loc in locs], self.full())
             return len(ctx.captured_queries)
         self.assertEqual(count(3), count(40))
+
+    def test_sites_selected_by_subquery_give_the_same_statuses(self):
+        # 152.75: map_data passes the mapped-site query instead of the id list
+        # (`within`); rows of sites outside `location_ids` are ignored.
+        other = Location.objects.create(organization=self.org, name='Other', latitude=2, longitude=2)
+        self.wan(status='down', alert_state='down')
+        WAN.objects.create(location=other, organization=self.org, name='o', wan_type='fiber', isp_name='i',
+                           monitoring_enabled=True, last_checked_at=timezone.now())
+        self.ticket('P1')
+        self.device(online=False, dtype='server', asset_name='sub1')
+        ids, now = [self.loc.pk], timezone.now()
+        by_ids = ss.compute(ids, self.full(), now=now)
+        within = Location.objects.filter(pk__in=[self.loc.pk, other.pk]).values('id')
+        by_query = ss.compute(ids, self.full(), now=now, within=within)
+        self.assertEqual(by_query, by_ids)
+        self.assertEqual(set(by_query), {self.loc.pk})
+        self.assertEqual(by_query[self.loc.pk]['status'], 'critical')
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

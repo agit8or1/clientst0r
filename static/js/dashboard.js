@@ -755,6 +755,7 @@
         dirty = false;
         removed = {};
         root.classList.add('is-editing');
+        loadTemplates();
         if (editbar) editbar.hidden = false;
         setEditButtons(true);
         if (geometryEditable()) {
@@ -851,13 +852,41 @@
         say(art.querySelector('.dash-w-title span').textContent + ' removed. Add it again from Widgets and figures.');
     }
 
+    // 152.70: the shells of the widgets that can be added are not part of the
+    // page; they are fetched once, when editing starts or the drawer opens.
+    var tplHolder = root.querySelector('[data-dash-tpls]');
+    var tplLoad = null;
+    function loadTemplates() {
+        if (tplLoad) return tplLoad;
+        var url = tplHolder ? safeUrl(tplHolder.getAttribute('data-url')) : '#';
+        if (url === '#') { tplLoad = Promise.resolve(); return tplLoad; }
+        tplLoad = fetch(url, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}})
+            .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.text();
+            }).then(function (html) {
+                tplHolder.innerHTML = html;
+            }).catch(function () {
+                tplLoad = null;   // try again on the next add
+                say('The widget list could not be loaded. Try again.');
+            });
+        return tplLoad;
+    }
+
     function addWidget(key) {
         if (!grid) return;
+        if (!removed[key] && !root.querySelector('template[data-dash-tpl="' + key + '"]')) {
+            loadTemplates().then(function () {
+                if (root.querySelector('template[data-dash-tpl="' + key + '"]')) addWidget(key);
+            });
+            return;
+        }
         var item = removed[key];
         delete removed[key];
         if (!item) {
             var tpl = root.querySelector('template[data-dash-tpl="' + key + '"]');
             if (!tpl) return;
+            if (root.querySelector('.grid-stack-item[gs-id="' + key + '"]')) return;   // already on the grid
             item = tpl.content.firstElementChild.cloneNode(true);
         }
         ['gs-x', 'gs-y'].forEach(function (a) { item.removeAttribute(a); });

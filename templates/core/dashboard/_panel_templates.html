@@ -1,0 +1,1 @@
+{# 152.70: the widgets that can be added from the Customise drawer, as inert templates (core:dashboard_panel_templates). #}{% for p in grid_hidden %}<template data-dash-tpl="{{ p.key }}">{% include "core/dashboard/_panel.html" with p=p %}</template>{% endfor %}

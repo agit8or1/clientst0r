@@ -293,6 +293,20 @@ def _viewer_score(snapshot, user, client, config):
     }
 
 
+def _variant_score(snapshot, hidden, config):
+    """_viewer_score from the snapshot's stored variants (no signal decoding),
+    or None when the snapshot has none for this combination."""
+    from health_score.present import variant_key
+    v = (snapshot.variants or {}).get(variant_key(hidden))
+    if not isinstance(v, list) or len(v) != 4:
+        return None
+    overall, known, total, stale = v
+    return {
+        'overall': overall, 'status': config.status_for(overall), 'known': known, 'total': total,
+        'coverage_pct': round(100 * known / total) if total else 0, 'stale': bool(stale),
+    }
+
+
 def _health_row(client, score, snapshot):
     from health_score.presentation_labels import LABEL
     overall = score['overall'] if score else None
@@ -361,23 +375,44 @@ def build_health(request, org, size=None, settings=None):
         clients = clients.filter(pk__in=allowed)
     latest = (CustomerHealthSnapshot.objects.filter(client=OuterRef('pk'))
               .order_by('-date', '-computed_at').values('pk')[:1])
-    clients = list(clients.annotate(snap_id=Subquery(latest)).order_by('name'))
-    snaps = CustomerHealthSnapshot.objects.in_bulk([c.snap_id for c in clients if c.snap_id])
-    rows = []
+    clients = list(clients.only('pk', 'name').annotate(snap_id=Subquery(latest)).order_by('name'))
+    # 152.73: the snapshots' headline figures per combination of hidden
+    # requirements (health_score.present.variants) instead of every signal;
+    # only snapshots stored before those existed are decoded in full.
+    snaps = (CustomerHealthSnapshot.objects.defer('dimensions')
+             .in_bulk([c.snap_id for c in clients if c.snap_id]))
+    hidden_for = permissions.hidden_requirements_reader(request.user)
+    scored, legacy = [], []
     for c in clients:
         snap = snaps.get(c.snap_id)
-        score = _viewer_score(snap, request.user, c, own.get(c.pk, default_cfg)) if snap else None
-        rows.append(_health_row(c, score, snap))
+        score = None
+        if snap is not None:
+            cfg = own.get(c.pk, default_cfg)
+            score = _variant_score(snap, hidden_for(c, cfg), cfg)
+            if score is None:
+                legacy.append((len(scored), c, snap, cfg))
+        scored.append((c, score, snap))
+    if legacy:
+        full = CustomerHealthSnapshot.objects.only('pk', 'dimensions').in_bulk([s.pk for _i, _c, s, _f in legacy])
+        for i, c, snap, cfg in legacy:
+            snap.dimensions = full[snap.pk].dimensions
+            scored[i] = (c, _viewer_score(snap, request.user, c, cfg), snap)
+
+    def value(item):
+        score = item[1]
+        return None if score is None or score['overall'] is None else int(round(score['overall']))
     # Lowest score first; clients without a score after those with one
-    # (health_score.views.client_list's "overall" order).
-    rows.sort(key=lambda r: (r['value'] is None, r['value'] if r['value'] is not None else 0,
-                             r['name'].lower()))
-    unknown = sum(1 for r in rows if r['value'] is None)
-    at_risk = sum(1 for r in rows if r['status'] in ('critical', 'warn'))
+    # (health_score.views.client_list's "overall" order). Rows are built only
+    # for the ones shown.
+    scored.sort(key=lambda it: (value(it) is None, value(it) if value(it) is not None else 0,
+                                it[0].name.lower()))
+    unknown = sum(1 for it in scored if value(it) is None)
+    at_risk = sum(1 for it in scored if value(it) is not None and it[1]['status'] in ('critical', 'warn'))
+    rows = [_health_row(c, score, snap) for c, score, snap in scored[:limit]]
     return {
-        'mode': 'all', 'rows': rows[:limit], 'total': len(rows), 'unknown': unknown, 'at_risk': at_risk,
+        'mode': 'all', 'rows': rows, 'total': len(scored), 'unknown': unknown, 'at_risk': at_risk,
         'more_url': list_url,
-        'state': 'none' if not rows else ('not_computed' if unknown == len(rows) else ''),
+        'state': 'none' if not scored else ('not_computed' if unknown == len(scored) else ''),
     }
 
 

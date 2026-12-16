@@ -89,6 +89,11 @@ class CustomerHealthSnapshot(models.Model):
     total_dimensions = models.PositiveSmallIntegerField(default=0)
     dimensions = models.JSONField(default=dict, blank=True,
                                   help_text='Per dimension: value, status, weight and every signal with its contributing records.')
+    # 152.73: [overall, known, total, stale] per combination of hidden
+    # requirements (health_score.present.variants); empty on snapshots stored
+    # before it existed, which are read from `dimensions` instead.
+    variants = models.JSONField(default=dict, blank=True,
+                                help_text='Headline figures per combination of permissions a viewer may lack.')
 
     class Meta:
         ordering = ['-date', '-computed_at']

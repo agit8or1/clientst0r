@@ -153,20 +153,26 @@ def _plural(n, word, plural=None):
     return f'{n} {word if n == 1 else (plural or word + "s")}'
 
 
-def compute(location_ids: Iterable[int], access: Access, now=None) -> dict:
-    """{location id: status dict} for `location_ids`, read under `access`."""
+def compute(location_ids: Iterable[int], access: Access, now=None, within=None) -> dict:
+    """{location id: status dict} for `location_ids`, read under `access`.
+
+    `within` (optional): a queryset of Location ids selecting the same sites,
+    used in the source queries instead of the id list (152.75: thousands of
+    ids bound into every source query cost more than the queries); rows of
+    sites not in `location_ids` are ignored either way."""
     now = now or timezone.now()
     ids = list(location_ids)
     out = {i: SiteStatus() for i in ids}
     if not ids:
         return {}
+    sel = ids if within is None else within
     if _on(access.wan):
-        _wan(out, ids, access.wan, now)
+        _wan(out, sel, access.wan, now)
     if _on(access.tickets):
-        _tickets(out, ids, access.tickets, now)
+        _tickets(out, sel, access.tickets, now)
     assets = None
     if access.rmm is not None or _on(access.backups):
-        assets = _site_assets(ids)
+        assets = _site_assets(sel)
     if access.rmm is not None:
         _rmm(out, assets, access.rmm, now)
     if _on(access.backups):
@@ -184,7 +190,9 @@ def _wan(out, ids, orgs, now):
         'location_id', 'name', 'status', 'monitoring_enabled', 'monitor_interval_minutes',
         'alert_state', 'last_check_result', 'last_checked_at')
     for r in rows:
-        s, name = out[r['location_id']], r['name']
+        s, name = out.get(r['location_id']), r['name']
+        if s is None:
+            continue
         s.wans += 1
         if r['status'] == 'down' or (r['monitoring_enabled'] and r['alert_state'] == 'down'):
             s.flag(CRITICAL, f'WAN {name} is down')
@@ -223,7 +231,9 @@ def _tickets(out, ids, orgs, now):
         s.open_tickets = 0
         s.urgent_tickets = 0
     for r in rows:
-        s = out[r['site_id']]
+        s = out.get(r['site_id'])
+        if s is None:
+            continue
         s.open_tickets, s.urgent_tickets = r['n'], r['urgent']
         if r['p1']:
             s.flag(CRITICAL, _plural(r['p1'], 'critical ticket') + ' open')
@@ -232,7 +242,9 @@ def _tickets(out, ids, orgs, now):
 
     incidents = _org_filter(AlertIncident.objects.filter(status='open', ticket__site_id__in=ids), orgs)
     for r in incidents.values('ticket__site_id', 'member_count', 'opened_at'):
-        s = out[r['ticket__site_id']]
+        s = out.get(r['ticket__site_id'])
+        if s is None:
+            continue
         s.flag(CRITICAL, 'Site outage: ' + _plural(r['member_count'] or 0, 'device') + ' offline together')
         s.seen(r['opened_at'])
 
@@ -240,7 +252,8 @@ def _tickets(out, ids, orgs, now):
         site_id__in=ids, mode='onsite', status=TicketAppointment.STATUS_SCHEDULED,
         end__gte=now, start__lte=now + VISIT_WINDOW), orgs)
     for r in visits.values('site_id').annotate(first=_min('start')).order_by():
-        out[r['site_id']].next_visit = r['first']
+        if r['site_id'] in out:
+            out[r['site_id']].next_visit = r['first']
 
 
 def _min(name):
