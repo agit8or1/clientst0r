@@ -186,22 +186,54 @@ def build_map(request, org, size=None, settings=None):
 # Endpoints
 # ---------------------------------------------------------------------------
 
-def _actions(request, scope, access, row, st):
-    """Links the viewer may follow from the popup; every page re-checks."""
-    loc_id, org_id = row['id'], row['org_id']
-    acts = [('assets', 'Site and assets', _url('locations:location_detail', loc_id), False)]
+# Popup links (audit 2026-12-16, 152.72): each site carries only the keys of
+# the links its viewer may follow ("acts"); the URLs come once per response as
+# templates ("actions": {site} / {org} / {lat} / {lng} filled in by
+# static/js/dashboard_map.js). Reversing six URLs per site was half of the
+# endpoint's time and the full URLs most of its size.
+_SITE, _ORG = 2147480001, 2147480002
+ACTION_LABELS = (
+    ('c360', 'Client 360', False), ('assets', 'Site and assets', False), ('site', 'Site sheet', False),
+    ('monitoring', 'Monitoring', False), ('tickets', 'Tickets', False), ('new_ticket', 'New ticket', False),
+    ('directions', 'Directions', True),
+)
+DIRECTIONS_URL = 'https://www.openstreetmap.org/directions?to={lat}%2C{lng}'
+
+
+def _template(url):
+    return url.replace(str(_SITE), '{site}').replace(str(_ORG), '{org}')
+
+
+def action_templates():
+    """{key: URL template} for the popup links (only routes that exist)."""
+    urls = {
+        'c360': _url('accounts:organization_detail', _ORG),
+        'assets': _url('locations:location_detail', _SITE),
+        'site': _url('customer360:site_sheet', _ORG, _SITE),
+        'monitoring': _url('locations:wan_list', _SITE),
+        'tickets': _url('psa:ticket_list', query=f'site={_SITE}'),
+        'new_ticket': _url('psa:ticket_create', query=f'client={_ORG}'),
+    }
+    out = {k: _template(u) for k, u in urls.items() if u}
+    out['directions'] = DIRECTIONS_URL
+    return out
+
+
+def _actions(request, scope, access, row, st, templates):
+    """Keys of the links the viewer may follow from the popup (every page
+    re-checks), in display order."""
+    org_id = row['org_id']
+    acts = ['assets']
     if scope.staff and org_id:
-        acts.insert(0, ('c360', 'Client 360', _url('accounts:organization_detail', org_id), False))
-        acts.append(('site', 'Site sheet', _url('customer360:site_sheet', org_id, loc_id), False))
+        acts = ['c360', 'assets', 'site']
     if st.get('wans'):
-        acts.append(('monitoring', 'Monitoring', _url('locations:wan_list', loc_id), False))
+        acts.append('monitoring')
     if org_id and _in(access.tickets, org_id):
-        acts.append(('tickets', 'Tickets', _url('psa:ticket_list', query=f'site={loc_id}'), False))
+        acts.append('tickets')
         if _in(_ticket_create_orgs(request, scope), org_id):
-            acts.append(('new_ticket', 'New ticket', _url('psa:ticket_create', query=f'client={org_id}'), False))
-    acts.append(('directions', 'Directions',
-                 f"https://www.openstreetmap.org/directions?to={row['lat']:.6f}%2C{row['lng']:.6f}", True))
-    return [{'key': k, 'label': lab, 'url': u, 'external': ext} for k, lab, u, ext in acts if u]
+            acts.append('new_ticket')
+    acts.append('directions')
+    return [k for k in acts if k in templates]
 
 
 def _in(ids, org_id):
@@ -238,8 +270,12 @@ def map_data(request):
         elif scope.orgs is not ss.ALL and r['organization_id'] not in scope.orgs:
             r['organization_id'], r['organization__name'] = None, ''
     access = _access(request, scope)
+    templates = action_templates()
     now = timezone.now()
-    statuses = ss.compute([r['id'] for r in rows], access, now=now)
+    # Not truncated: the source queries select the sites with this query
+    # (a subquery) instead of binding every id (152.75).
+    within = None if truncated else mapped_qs.order_by().values('id')
+    statuses = ss.compute([r['id'] for r in rows], access, now=now, within=within)
     sites, customers = [], {}
     for r in rows:
         st = statuses.get(r['id']) or {}
@@ -257,7 +293,7 @@ def map_data(request):
             'type': r['location_type'], 'site_status': r['status'], 'primary': r['is_primary'],
         }
         row.update({k: v for k, v in st.items() if k != 'wans'})
-        row['actions'] = _actions(request, scope, access, row, st)
+        row['acts'] = _actions(request, scope, access, row, st, templates)
         row['sig'] = hashlib.sha256(json.dumps(row, sort_keys=True, default=str).encode()).hexdigest()[:16]
         sites.append(row)
         if row['org_id']:
@@ -271,13 +307,29 @@ def map_data(request):
                                ('tickets', access.tickets is not None),
                                ('RMM devices and alerts', access.rmm is not None),
                                ('backup alerts', access.backups is not None)) if on]
-    resp = JsonResponse({
-        'generated_at': now.isoformat(),
+    payload = {
         'mapped': len(sites), 'missing': missing, 'truncated': truncated,
         'missing_url': _url('locations:location_list', query='coords=missing') if missing else '',
         'customers': [{'id': k, 'name': n} for k, n in sorted(customers.items(), key=lambda kv: kv[1].lower())],
-        'sources': sources, 'view': view, 'sites': sites,
-    })
+        'sources': sources, 'view': view,
+        'actions': [{'key': k, 'label': lab, 'url': templates[k], 'external': ext}
+                    for k, lab, ext in ACTION_LABELS if k in templates],
+        'sites': sites,
+    }
+    # 152.74: the map refreshes every two minutes; when nothing it shows has
+    # changed the answer is a 304 (the page sends the last ETag itself, the
+    # request is not cached), so the browser neither downloads nor redraws
+    # thousands of sites again. The ETag covers this user's own answer only.
+    body = json.dumps(payload, separators=(',', ':'), sort_keys=True, default=str)
+    etag = '"dm-' + hashlib.sha256(body.encode()).hexdigest()[:32] + '"'
+    if etag in [t.strip() for t in request.headers.get('If-None-Match', '').split(',')]:
+        resp = HttpResponse(status=304)
+    else:
+        # The body already encoded for the ETag, with the time it was made
+        # added (encoding thousands of sites twice cost a tenth of the time).
+        resp = HttpResponse(body[:-1] + ',"generated_at":' + json.dumps(now.isoformat()) + '}',
+                            content_type='application/json')
+    resp['ETag'] = etag
     resp['Cache-Control'] = 'no-store'
     return resp
 
