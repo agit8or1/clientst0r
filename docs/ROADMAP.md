@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1144 complete, 22 substantial, 14 partial, 1 early, 2 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **99.1%** | 1172 of 1183 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **78.3%** | 926 of 1183 features implemented, tested and without a known gap |
+| **Development completion** | **98.7%** | 1145 complete, 22 substantial, 14 partial, 1 early, 2 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **99.1%** | 1173 of 1184 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **78.2%** | 926 of 1184 features implemented, tested and without a known gap |
 
-1183 current features counted; 147 future and 3 withdrawn features are excluded (1333 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1184 current features counted; 147 future and 3 withdrawn features are excluded (1334 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 386 | 96.1% | 98.2% | 65.5% |
+| Security | 387 | 96.1% | 98.2% | 65.4% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 103 | 99.8% | 99.0% | 77.7% |
@@ -1704,6 +1704,28 @@ reconciling every historical review against the code):**
   scratch MariaDB database (`core/testing_scratch_db.py`); still SQLite-only with a reason: the multi-process lockdown
   test (copies a SQLite file) and the restore-into-clean-database tests (MariaDB dumps need 151.18). Remaining: a
   complete green CI run.
+- **51.157 Faster updates** *(shipped v3.17.NEXT — steps that cannot get in each other's way run side by side, the
+  rest got cheaper; the order verified backup → code → dependencies → migrations → reload, the rollback rules and the
+  single database writer are unchanged. Pre-upgrade backup: uploads archived by GNU tar (a leaner tarfile loop when it
+  is missing, same `media.tar` format) in a background thread while the database is copied and the keys saved, the
+  parts hashed side by side, and verification re-hashes and reads the archive while the database restore test runs;
+  vault root key exclusion resolved once per directory. Update script: the migration doctor runs alongside the backup
+  re-check (both read-only) and no longer renders model states (same findings on 423 operations compared), collectstatic
+  runs alongside `migrate` (files only; both must succeed before the reload, its "Step 4/5" lines are printed after the
+  migration so progress and the maintenance page see the old order; a failed migration puts the previous release's
+  static manifest back for the still-running old code), the optional steps run in one process
+  (`manage.py post_update_steps`, same order and log lines, a failing step warns and the next one runs, GeoIP check in a
+  background thread — file and network only), bytecode is pre-compiled through one process pool
+  (`scripts/precompile_bytecode.py`; `compileall -j 0` started a pool per package). `upgrade_restore` collects the
+  restored revision's static files again. Backup-size estimates count the overlap)* — measured on a disposable copy
+  (production-size uploads: 29k files / 440 MB; 12 pending migrations), see the timings below. Evaluated and not done:
+  reusing unchanged uploads from the previous snapshot by hard links — it changes the snapshot format that older
+  releases' restore, export/import and off-host copies read and makes retention's size accounting wrong, for little
+  gain once archiving takes seconds. Migrations stay sequential; nothing runs beside them that writes the database.
+  Timings (disposable copy, host busy with other test runs; two runs each, before → after): pre-upgrade backup
+  create 40.8 s → 5.6 s and verify 13.1 s → 4.9 s; checks before the migration 44–55 s → 14 s; collectstatic
+  8–9 s → hidden behind the migration; optional steps 47–58 s → 12 s; bytecode 10–11 s → 2 s; whole update script
+  224–279 s → 150–165 s, of which the migrations themselves (unchanged) took 108–138 s.
 - **51.158 Fast fresh install on MariaDB** *(partial — first speed-up v3.17.NEXT: `manage.py migrate` keeps one
   cache of the swappable-model lookup that Django otherwise empties on every model a migration state renders
   (`core/migration_speed.py`, same plan, operations and SQL); measured on a local MariaDB 10.11, fresh database, same

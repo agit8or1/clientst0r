@@ -26472,6 +26472,35 @@
    "testing": "automated",
    "title": "Full test suite on MariaDB in CI"
   },
+  "51.157": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/upgrade/snapshot.py",
+    "core/upgrade/doctor.py",
+    "core/management/commands/post_update_steps.py",
+    "scripts/precompile_bytecode.py",
+    "deploy/update_instructions.sh"
+   ],
+   "implementation_note": "Backup: media.tar by GNU tar (tarfile fallback, same format) in a thread alongside the database copy and keys; parts hashed concurrently; verify hashes/reads the archive while the restore test runs. Script: doctor alongside the backup re-check, collectstatic alongside migrate (Step 4/5 lines after the migration), one post_update_steps process, one-pool bytecode pre-compile; doctor reads ModelState instead of rendering; upgrade_restore re-collects static. Hard-link reuse of unchanged uploads evaluated and not done (snapshot format/retention).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Measured on a disposable copy only; not yet observed in a real update (takes effect for updates to the release that ships it, since the update script and the backup code of the running release are used).",
+   "reviewed": "2026-12-15 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_update_parallel.py::MediaArchiveTests",
+    "core/tests/test_update_parallel.py::ParallelBackupTests",
+    "core/tests/test_update_parallel.py::RestoreRecollectsStaticTests",
+    "core/tests/test_update_parallel.py::EstimateOverlapTests",
+    "core/tests/test_update_parallel.py::RetentionWithParallelSnapshotsTests",
+    "core/tests/test_update_parallel.py::PostUpdateStepsTests",
+    "core/tests/test_update_parallel.py::PrecompileTests",
+    "core/tests/test_update_parallel.py::UpdateScriptParallelTests",
+    "core/tests/test_update_parallel.py::DoctorWithoutRenderingTests"
+   ],
+   "testing": "automated",
+   "title": "Faster updates"
+  },
   "117.101": {
    "implementation": "complete",
    "implementation_evidence": [

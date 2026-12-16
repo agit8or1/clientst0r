@@ -32,13 +32,17 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from django.conf import settings
@@ -299,6 +303,204 @@ def _vault_check(cursor, key_values, engine):
 
 
 # ---------------------------------------------------------------------------
+# uploaded files (media.tar)
+# ---------------------------------------------------------------------------
+#
+# The archive used to be written with tarfile.add() for every file: pathlib,
+# a pax header and a passwd/group lookup per file made it CPU-bound (~36 s for
+# 29k files / 440 MB, minutes when the host was busy). Since 51.157 the files
+# are listed once here and archived by GNU tar when it is installed (a fraction
+# of the CPU), otherwise by a leaner tarfile loop. The archive format is
+# unchanged: a plain tar of regular files named media/<path>, which every
+# release's verify and restore read the same way.
+
+def _media_entries(media_root):
+    """[(absolute path, archive-relative posix path, size)] of the regular
+    files under media_root. Never follows a symlink (file or directory) and
+    never lists the vault root key (151.3)."""
+    from vault.keystore import backup_excluded_paths
+    root = str(media_root)
+    entries = []
+    if not os.path.isdir(root):
+        return entries
+    # vault.keystore.is_excluded_path(), evaluated per directory: it resolves
+    # every candidate (realpath), ~0.3 ms a file. For a regular file that is
+    # not a symlink, realpath(file) == realpath(its directory)/name, and
+    # os.walk never enters a symlinked directory, so one realpath per
+    # directory gives the same answer (tested against is_excluded_path).
+    rules = [os.path.split(p) for p in backup_excluded_paths()]
+
+    def excluded(dir_forms, name):
+        for rdir, rname in rules:
+            if rdir in dir_forms and (name == rname or name.startswith(rname + '.')
+                                      or name.startswith('.' + rname + '.tmp-')):
+                return True
+        return False
+    for dirpath, dirnames, filenames in os.walk(root):   # followlinks=False
+        dirnames.sort()
+        dir_forms = {os.path.abspath(dirpath), os.path.realpath(dirpath)}
+        for name in sorted(filenames):
+            path = os.path.join(dirpath, name)
+            try:
+                st = os.lstat(path)
+            except FileNotFoundError:
+                continue   # deleted while we looked
+            if not stat.S_ISREG(st.st_mode) or excluded(dir_forms, name):
+                continue
+            rel = os.path.relpath(path, root).replace(os.sep, '/')
+            entries.append((path, rel, st.st_size))
+    return entries
+
+
+_GNU_TAR = {}
+
+
+def _gnu_tar():
+    """Path of GNU tar >= 1.29 (--verbatim-files-from), or None."""
+    if 'path' not in _GNU_TAR:
+        found = None
+        tar = shutil.which('tar')
+        if tar and not getattr(settings, 'UPGRADE_BACKUP_PYTHON_TAR', False):
+            try:
+                r = subprocess.run([tar, '--version'], capture_output=True, text=True, timeout=10)
+                m = re.search(r'GNU tar\)?\s+(\d+)\.(\d+)', (r.stdout or '').splitlines()[0] if r.stdout else '')
+                if r.returncode == 0 and m and (int(m.group(1)), int(m.group(2))) >= (1, 29):
+                    found = tar
+            except (OSError, subprocess.SubprocessError, IndexError):
+                found = None
+        _GNU_TAR['path'] = found
+    return _GNU_TAR['path']
+
+
+class _MediaArchive(threading.Thread):
+    """Writes media.tar in the background while the database is copied.
+
+    Only files: it never touches the database, so it cannot contend for the
+    SQLite write lock. join() it before using the result; cancel() stops it
+    (the snapshot is being thrown away)."""
+
+    def __init__(self, media_root, dest):
+        super().__init__(name='snapshot-media', daemon=True)
+        self.media_root, self.dest = Path(media_root), Path(dest)
+        self.count = self.size = 0
+        self.archiver = ''
+        self.note = ''
+        self.error = None
+        self.seconds = 0.0
+        self._cancel = threading.Event()
+        self._proc = None
+
+    def cancel(self):
+        self._cancel.set()
+        proc = self._proc
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+
+    def run(self):
+        t0 = time.monotonic()
+        try:
+            entries = _media_entries(self.media_root)
+            tar = _gnu_tar() if entries else None
+            done = False
+            if tar:
+                done = self._gnu(tar, entries)
+            if not done and not self._cancel.is_set():
+                self._python(entries)
+        except BaseException as e:   # reported to the caller by join()
+            self.error = e
+        finally:
+            self.seconds = time.monotonic() - t0
+
+    def _gnu(self, tar, entries):
+        listing = b''.join(os.fsencode(rel) + b'\0' for _, rel, _ in entries)
+        cmd = [tar, '--create', f'--file={self.dest}', '--format=gnu', '--no-recursion',
+               '--hard-dereference', f'--directory={self.media_root}', '--transform=s,^,media/,',
+               '--null', '--verbatim-files-from', '--files-from=-']
+        try:
+            self._proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                          stderr=subprocess.PIPE, env={**os.environ, 'LC_ALL': 'C'})
+            _, err = self._proc.communicate(listing, timeout=6 * 3600)
+            rc = self._proc.returncode
+        except (OSError, subprocess.SubprocessError) as e:
+            rc, err = -1, str(e).encode()
+            if self._proc is not None:
+                try:
+                    self._proc.kill()
+                except OSError:
+                    pass
+        if rc == 0:
+            self.archiver = 'gnu-tar'
+            self.count = len(entries)
+            self.size = sum(size for _, _, size in entries)
+            return True
+        # Exit 1 = a file changed or vanished while it was read: archive again
+        # with Python (which records what it actually read) rather than keep
+        # an archive whose contents differ from the listing.
+        self.note = (err or b'').decode(errors='replace').strip().splitlines()[-1:] or ['']
+        self.note = f'GNU tar exited {rc} ({self.note[0][:200]}); archived with Python instead'
+        try:
+            self.dest.unlink()
+        except FileNotFoundError:
+            pass
+        return False
+
+    def _python(self, entries):
+        import grp
+        import pwd
+        users, groups = {}, {}
+
+        def uname(uid):
+            if uid not in users:
+                try:
+                    users[uid] = pwd.getpwuid(uid).pw_name
+                except KeyError:
+                    users[uid] = ''
+            return users[uid]
+
+        def gname(gid):
+            if gid not in groups:
+                try:
+                    groups[gid] = grp.getgrgid(gid).gr_name
+                except KeyError:
+                    groups[gid] = ''
+            return groups[gid]
+        count = size = 0
+        with tarfile.open(self.dest, 'w', copybufsize=1 << 20) as tar:
+            for path, rel, _ in entries:
+                if self._cancel.is_set():
+                    raise SnapshotError('media archive cancelled')
+                try:
+                    f = open(path, 'rb')
+                except FileNotFoundError:
+                    continue   # deleted since it was listed
+                with f:
+                    st = os.fstat(f.fileno())
+                    if not stat.S_ISREG(st.st_mode):
+                        continue
+                    ti = tarfile.TarInfo('media/' + rel)
+                    ti.size, ti.mtime, ti.mode = st.st_size, st.st_mtime, stat.S_IMODE(st.st_mode)
+                    ti.uid, ti.gid, ti.uname, ti.gname = st.st_uid, st.st_gid, uname(st.st_uid), gname(st.st_gid)
+                    tar.addfile(ti, f)
+                count += 1
+                size += st.st_size
+        self.archiver = 'python'
+        self.count, self.size = count, size
+
+
+def _hash_files(paths):
+    """{path: sha256} computed concurrently (hashlib and file reads release
+    the GIL, so the database and the media archive hash side by side)."""
+    paths = list(paths)
+    if len(paths) <= 1:
+        return {p: _sha256(p) for p in paths}
+    with ThreadPoolExecutor(max_workers=min(4, len(paths)), thread_name_prefix='snapshot-hash') as ex:
+        return dict(zip(paths, ex.map(_sha256, paths)))
+
+
+# ---------------------------------------------------------------------------
 # create
 # ---------------------------------------------------------------------------
 
@@ -330,6 +532,7 @@ def create(*, reason='', target=None, out=None, code_sha=None, code_version=None
         n += 1
         snap = root / f'snapshot-{stamp}-v{VERSION}-{n}'
     old_umask = os.umask(0o077)
+    media_job = None
     try:
         snap.mkdir(mode=0o700)
         manifest = {
@@ -343,8 +546,16 @@ def create(*, reason='', target=None, out=None, code_sha=None, code_version=None
             'files': {},
         }
         engine = db_engine()
+        media_root = Path(settings.MEDIA_ROOT)
+        # The uploads are archived in a background thread while the database
+        # is copied (51.157): files only, so it never competes for the SQLite
+        # write lock, and the database copy stays in this thread (MySQL uses
+        # Django's connection).
+        media_job = _MediaArchive(media_root, snap / 'media.tar')
         _phase(phase, 'database')
         _out(out, f'Backing up the database ({engine})...')
+        _out(out, 'Backing up uploaded files (alongside the database)...')
+        media_job.start()
         if engine == 'sqlite':
             src_path = str(_db()['NAME'])
             dst_path = snap / 'database.sqlite3'
@@ -399,28 +610,8 @@ def create(*, reason='', target=None, out=None, code_sha=None, code_version=None
             manifest['db'] = {'engine': 'mysql', 'file': 'database.sql', 'name': _db()['NAME']}
         else:
             raise SnapshotError(f'unsupported database engine {engine}')
-
         t_db = time.monotonic()
         db_bytes = dst_path.stat().st_size
-        _phase(phase, 'media')
-        _out(out, 'Backing up uploaded files...')
-        media_root = Path(settings.MEDIA_ROOT)
-        count = size = 0
-        with tarfile.open(snap / 'media.tar', 'w') as tar:
-            if media_root.is_dir():
-                from vault.keystore import is_excluded_path
-                for p in sorted(media_root.rglob('*')):
-                    if p.is_symlink() or is_excluded_path(p):
-                        continue   # never pack the vault root key (151.3)
-                    if p.is_file():
-                        tar.add(str(p), arcname='media/' + p.relative_to(media_root).as_posix(),
-                                recursive=False)
-                        count += 1
-                        size += p.stat().st_size
-        _private_file(snap / 'media.tar')
-        manifest['media'] = {'root': str(media_root), 'files': count, 'bytes': size}
-
-        t_media = time.monotonic()
         _out(out, 'Saving the keys needed to read the data...')
         (snap / 'keys.env').write_text(_key_lines())
         _private_file(snap / 'keys.env')
@@ -456,16 +647,33 @@ def create(*, reason='', target=None, out=None, code_sha=None, code_version=None
             'fingerprints': {k: key_fingerprint(k, _setting_or_env(k)) for k in REQUIRED_KEYS},
         }
 
-        for p in sorted(snap.iterdir()):
-            if p.is_file() and p.name not in ('manifest.json', 'verification.json'):
-                manifest['files'][p.name] = {'sha256': _sha256(p), 'size': p.stat().st_size}
+        _phase(phase, 'media')
+        media_job.join()
+        if media_job.error is not None:
+            raise media_job.error
+        if media_job.note:
+            _out(out, '  ' + media_job.note)
+        count, size = media_job.count, media_job.size
+        _private_file(snap / 'media.tar')
+        manifest['media'] = {'root': str(media_root), 'files': count, 'bytes': size,
+                             'archiver': media_job.archiver}
+        parts = [p for p in sorted(snap.iterdir())
+                 if p.is_file() and p.name not in ('manifest.json', 'verification.json')]
+        for p, digest in _hash_files(parts).items():
+            manifest['files'][p.name] = {'sha256': digest, 'size': p.stat().st_size}
         manifest['sizes'] = {'database_bytes': db_bytes, 'media_bytes': size}
+        # Each part's own duration; the media archive overlaps the database
+        # copy, so create_seconds is less than their sum (estimate() knows).
         manifest['timings'] = {'database_seconds': round(t_db - t_start, 2),
-                               'media_seconds': round(t_media - t_db, 2),
+                               'media_seconds': round(media_job.seconds, 2),
                                'create_seconds': round(time.monotonic() - t_start, 2)}
+        manifest['media_parallel'] = True
         (snap / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True))
         _private_file(snap / 'manifest.json')
     except BaseException:
+        if media_job is not None and media_job.is_alive():
+            media_job.cancel()
+            media_job.join()
         shutil.rmtree(snap, ignore_errors=True)
         raise
     finally:
@@ -488,7 +696,11 @@ def load_manifest(snap) -> dict:
 
 def _check_files(snap, manifest, checks, quick=False):
     ok = True
-    for name, meta in sorted(manifest.get('files', {}).items()):
+    items = sorted(manifest.get('files', {}).items())
+    to_hash = [snap / name for name, meta in items
+               if (snap / name).is_file() and not (quick and 'size' in meta)]
+    digests = _hash_files(to_hash)   # the parts are hashed side by side (51.157)
+    for name, meta in items:
         p = snap / name
         if not p.is_file():
             checks.append((f'file {name}', False, 'missing'))
@@ -497,7 +709,7 @@ def _check_files(snap, manifest, checks, quick=False):
             if p.stat().st_size != meta['size']:
                 checks.append((f'file {name}', False, 'size changed'))
                 ok = False
-        elif _sha256(p) != meta['sha256']:
+        elif digests.get(p) != meta['sha256']:
             checks.append((f'file {name}', False, 'checksum mismatch'))
             ok = False
     if ok:
@@ -729,22 +941,40 @@ def verify(snap, *, out=None) -> dict:
     manifest = load_manifest(snap)
     checks = []
     ok = _check_permissions(snap, checks)
-    ok = _check_files(snap, manifest, checks) and ok
-    keys_ok, key_values = _check_keys(snap, manifest, checks)
-    ok = keys_ok and ok
-    ok = _check_media(snap, manifest, checks) and ok
-    level = 'restore-test'
+    # The file checks (re-hashing every part, reading the whole media
+    # archive through) run in background threads while this thread runs the
+    # database restore test (51.157); they only read the snapshot's files. The
+    # report keeps the same order and the same rule as before: the database
+    # result counts only when every file check passed.
+    file_checks, key_checks, media_checks, db_checks = [], [], [], []
+    keys_ok, key_values = _check_keys(snap, manifest, key_checks)
+    with ThreadPoolExecutor(max_workers=2, thread_name_prefix='snapshot-verify') as ex:
+        files_f = ex.submit(_check_files, snap, manifest, file_checks)
+        media_f = ex.submit(_check_media, snap, manifest, media_checks)
+        level = 'restore-test'
+        db_ok = False
+        engine = manifest.get('db', {}).get('engine')
+        try:
+            if not keys_ok:
+                pass   # the restore test needs the stored keys; reported below
+            elif engine == 'sqlite':
+                db_ok = _verify_sqlite(snap, manifest, key_values, db_checks)
+            elif engine == 'mysql':
+                db_ok = _verify_mysql(snap, manifest, key_values, db_checks)
+                if any(name == 'dump structure' for name, _, _ in db_checks):
+                    level = 'structural'
+            else:
+                db_checks.append(('database', False, f'unsupported engine {engine}'))
+        except Exception as e:
+            db_ok = False
+            db_checks.append(('database', False, f'restore test failed: {e.__class__.__name__}: {e}'))
+        files_ok = files_f.result()
+        media_ok = media_f.result()
+    checks.extend(file_checks + key_checks + media_checks)
+    ok = ok and files_ok and keys_ok and media_ok
     if ok:
-        engine = manifest['db']['engine']
-        if engine == 'sqlite':
-            ok = _verify_sqlite(snap, manifest, key_values, checks)
-        elif engine == 'mysql':
-            ok = _verify_mysql(snap, manifest, key_values, checks)
-            if any(name == 'dump structure' for name, _, _ in checks):
-                level = 'structural'
-        else:
-            checks.append(('database', False, f'unsupported engine {engine}'))
-            ok = False
+        checks.extend(db_checks)
+        ok = db_ok
     report = {
         'ok': bool(ok),
         'level': level,
@@ -868,9 +1098,13 @@ def estimate(db_bytes, media_bytes) -> dict:
             basis = (f"based on the previous backup (v{m.get('app_version') or '?'}, "
                      f"took {format_duration(took)})")
     db_bytes, media_bytes = max(int(db_bytes or 0), 0), max(int(media_bytes or 0), 0)
+    db_s = max(1, round(db_bytes / rates['database']))
+    media_s = max(1, round(media_bytes / rates['media']))
     parts = {
-        'database': max(1, round(db_bytes / rates['database'])),
-        'media': max(1, round(media_bytes / rates['media'])),
+        'database': db_s,
+        # The uploads are archived while the database is copied (51.157):
+        # what is left of the media part once the database is done.
+        'media': max(1, media_s - db_s),
         'verify': max(1, round((db_bytes + media_bytes) / rates['verify'])),
     }
     return {**parts, 'total': sum(parts.values()), 'basis': basis,
@@ -1005,6 +1239,31 @@ def _restore_code(manifest, out):
                   f'{sys.executable} -m pip install {" ".join(args)}\n{r.stderr[-500:]}')
     else:
         _out(out, 'Dependencies for that revision installed.')
+    _collect_static(out)
+    return True
+
+
+def _collect_static(out):
+    """Static files of the revision just put back. The update script collects
+    the new release's static files while the migrations run (51.157), so an
+    upgrade that failed at the migration leaves the new release's manifest in
+    STATIC_ROOT; the restored code must not keep serving it. Runs the restored
+    revision's own manage.py; a failure is reported, never fatal."""
+    manage = Path(settings.BASE_DIR) / 'manage.py'
+    if not manage.is_file():
+        return False
+    try:
+        r = subprocess.run([sys.executable, str(manage), 'collectstatic', '--noinput'],
+                           capture_output=True, text=True, timeout=1800, cwd=str(settings.BASE_DIR))
+    except (OSError, subprocess.SubprocessError) as e:
+        _out(out, f'[WARN] collectstatic for the restored revision did not run ({e}); run it by hand: '
+                  f'{sys.executable} {manage} collectstatic --noinput')
+        return False
+    if r.returncode != 0:
+        _out(out, '[WARN] collectstatic for the restored revision failed; run it by hand: '
+                  f'{sys.executable} {manage} collectstatic --noinput\n{(r.stderr or r.stdout)[-500:]}')
+        return False
+    _out(out, 'Static files of that revision collected.')
     return True
 
 

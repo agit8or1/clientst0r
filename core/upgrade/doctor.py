@@ -72,14 +72,40 @@ def _column_of(op_field, name):
     return f.column, getattr(f, 'many_to_many', False)
 
 
+def _model_state(state, app, model_name):
+    return state.models.get((app, (model_name or '').lower()))
+
+
+def _table_of(state, app, model_name):
+    """The table of a model in `state`, read from its ModelState: rendering
+    the state's apps (state.apps) and forwarding operations through the
+    rendered registry re-renders every related model on each step, which made
+    `migration_doctor --check` take ~20 s on a large install (51.157)."""
+    ms = _model_state(state, app, model_name)
+    if ms is None:
+        return None
+    if ms.options.get('proxy'):
+        # A proxy has no table of its own; let the caller say "cannot tell".
+        return None
+    explicit = ms.options.get('db_table')
+    if explicit:
+        return explicit
+    from django.db.backends.utils import truncate_name
+    return truncate_name(f'{app}_{ms.name_lower}', connection.ops.max_name_length())
+
+
+def _state_field(state, app, model_name, name):
+    ms = _model_state(state, app, model_name)
+    if ms is None:
+        return None
+    return ms.fields.get(name)
+
+
 def _check_operation(op, app, state, tables):
     """(description, present) for one operation, evaluated against `state`
     (the project state just before this operation)."""
     def table_for(model_name):
-        try:
-            return state.apps.get_model(app, model_name)._meta.db_table
-        except LookupError:
-            return None
+        return _table_of(state, app, model_name)
 
     if isinstance(op, ops.CreateModel):
         table = (op.options or {}).get('db_table') or f'{app}_{op.name.lower()}'
@@ -95,26 +121,31 @@ def _check_operation(op, app, state, tables):
         return f'add column {table}.{column}', column in _columns(table)
     if isinstance(op, ops.RemoveField):
         table = table_for(op.model_name)
+        sf = _state_field(state, app, op.model_name, op.name)
+        if sf is None:
+            return f'remove field {op.model_name}.{op.name}', None
         try:
-            f = state.apps.get_model(app, op.model_name)._meta.get_field(op.name)
-            column = f.column
+            column, m2m = _column_of(sf, op.name)
         except Exception:
             return f'remove field {op.model_name}.{op.name}', None
-        if not table or table not in tables or getattr(f, 'many_to_many', False):
+        if not table or table not in tables or m2m:
             return f'remove field {op.model_name}.{op.name}', None
         return f'drop column {table}.{column}', column not in _columns(table)
     if isinstance(op, ops.RenameField):
         table = table_for(op.model_name)
         if not table or table not in tables:
             return f'rename field {op.model_name}.{op.old_name}', None
+        sf = _state_field(state, app, op.model_name, op.old_name)
+        if sf is None:
+            return f'rename field {op.model_name}.{op.old_name}', None
         try:
-            old = state.apps.get_model(app, op.model_name)._meta.get_field(op.old_name)
+            old_column, _ = _column_of(sf, op.old_name)
         except Exception:
             return f'rename field {op.model_name}.{op.old_name}', None
-        new_column = op.new_name if old.column == op.old_name else old.column
+        new_column = op.new_name if old_column == op.old_name else old_column
         cols = _columns(table)
-        return f'rename column {table}.{old.column} -> {new_column}', (
-            new_column in cols and old.column not in cols) if new_column != old.column else None
+        return f'rename column {table}.{old_column} -> {new_column}', (
+            new_column in cols and old_column not in cols) if new_column != old_column else None
     if isinstance(op, ops.AlterModelTable):
         return f'rename table to {op.table}', (op.table in tables) if op.table else None
     if isinstance(op, (ops.AddIndex, ops.AddConstraint)):

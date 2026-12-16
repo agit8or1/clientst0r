@@ -285,10 +285,34 @@ done
 # Step 3: Database migrations
 # =====================================================================
 log ""
+# Scratch space for the output of the steps that run side by side (51.157).
+PARALLEL_DIR=$(mktemp -d "${TMPDIR:-/tmp}/clientst0r-update.XXXXXX")
+chmod 700 "$PARALLEL_DIR"
+trap 'rm -rf "$PARALLEL_DIR"' EXIT
+
 # A pending migration that is already partly (or wholly) in the schema -- left by
 # an earlier crash on MySQL/MariaDB, #128/#129 -- makes migrate fail half way,
 # and a backup taken now would capture that damage. Stop and say so.
-if ! DOCTOR_OUT=$("$PY" "$BASE_DIR/manage.py" migration_doctor --check 2>&1); then
+#
+# No verified backup, no migration. In pinned mode the caller took and verified
+# it; re-check it with the new code. In legacy mode take it now (below): the
+# database is still the old one, untouched.
+#
+# 51.157: in pinned mode both checks only read (the schema; the backup's files),
+# so the backup re-check runs alongside the migration doctor instead of after it.
+VERIFY_PID=""
+if [ -n "$VERIFIED_BACKUP" ]; then
+    "$PY" "$BASE_DIR/manage.py" upgrade_backup --check-verified "$VERIFIED_BACKUP" \
+        >"$PARALLEL_DIR/check-verified.out" 2>&1 &
+    VERIFY_PID=$!
+fi
+DOCTOR_RC=0
+DOCTOR_OUT=$("$PY" "$BASE_DIR/manage.py" migration_doctor --check 2>&1) || DOCTOR_RC=$?
+VERIFY_RC=0
+if [ -n "$VERIFY_PID" ]; then
+    wait "$VERIFY_PID" || VERIFY_RC=$?
+fi
+if [ "$DOCTOR_RC" -ne 0 ]; then
     log "ERROR: the database already contains part of a migration this release would apply:"
     printf '%s\n' "$DOCTOR_OUT" | while IFS= read -r line; do log "  $line"; done
     log "ERROR: not migrating. Restore the backup taken before the earlier failed upgrade"
@@ -297,11 +321,9 @@ if ! DOCTOR_OUT=$("$PY" "$BASE_DIR/manage.py" migration_doctor --check 2>&1); th
     exit 3
 fi
 
-# No verified backup, no migration. In pinned mode the caller took and verified
-# it; re-check it with the new code. In legacy mode take it now: the database
-# is still the old one, untouched.
 if [ -n "$VERIFIED_BACKUP" ]; then
-    if ! "$PY" "$BASE_DIR/manage.py" upgrade_backup --check-verified "$VERIFIED_BACKUP"; then
+    cat "$PARALLEL_DIR/check-verified.out"
+    if [ "$VERIFY_RC" -ne 0 ]; then
         rollback_code "the pre-upgrade backup $VERIFIED_BACKUP is not verified; refusing to migrate"
     fi
 else
@@ -320,7 +342,33 @@ fi
 
 log "Step 3/5: Running database migrations..."
 journal stage=migrating
+# 51.157: collectstatic only reads the code and writes STATIC_ROOT (no
+# database access at all), so it runs alongside the migration. Both must
+# succeed before anything is reloaded: a failure of either fails the update
+# exactly as before. Its "Step 4/5" lines are printed only once the migration
+# has finished, so the progress view (and the maintenance page, which comes
+# down at "Step 4/5") see the same order as before.
+# The previous release's manifest is kept aside: if the migration fails, the
+# service keeps running the previous code, so its manifest is put back (the
+# hashed files it names are still there -- collectstatic never deletes).
+STATIC_MANIFEST="$BASE_DIR/static_collected/staticfiles.json"
+if [ -f "$STATIC_MANIFEST" ]; then
+    cp -p "$STATIC_MANIFEST" "$PARALLEL_DIR/staticfiles.json.before"
+fi
+"$VENV_DIR/bin/python" "$BASE_DIR/manage.py" collectstatic --noinput \
+    >"$PARALLEL_DIR/collectstatic.out" 2>&1 &
+STATIC_PID=$!
+log "Collecting static files alongside the migrations (files only, no database access)..."
 if ! "$VENV_DIR/bin/python" "$BASE_DIR/manage.py" migrate --noinput; then
+    wait "$STATIC_PID" 2>/dev/null || true   # never leave it writing STATIC_ROOT unseen
+    if [ -f "$PARALLEL_DIR/staticfiles.json.before" ]; then
+        if cp -p "$PARALLEL_DIR/staticfiles.json.before" "$STATIC_MANIFEST.tmp-restore" \
+                && mv -f "$STATIC_MANIFEST.tmp-restore" "$STATIC_MANIFEST"; then
+            log "The previous release's static files manifest was put back (the running service uses it)."
+        else
+            log "[WARN] Could not put the previous static files manifest back; restoring the backup re-collects it."
+        fi
+    fi
     log "ERROR: Database migration failed. The code is at ${TARGET_SHA:0:12}; the database may be"
     log "ERROR: partly migrated (MySQL/MariaDB cannot roll back schema changes)."
     log "ERROR: The service was NOT reloaded and still runs the previous code."
@@ -336,11 +384,14 @@ journal stage=migrated
 log "Step 3/5: Migrations completed"
 
 # =====================================================================
-# Step 4: Collect static files
+# Step 4: Collect static files (started together with the migrations)
 # =====================================================================
 log ""
-log "Step 4/5: Collecting static files..."
-if ! "$VENV_DIR/bin/python" "$BASE_DIR/manage.py" collectstatic --noinput; then
+log "Step 4/5: Collecting static files (started alongside the migrations)..."
+STATIC_RC=0
+wait "$STATIC_PID" || STATIC_RC=$?
+cat "$PARALLEL_DIR/collectstatic.out"
+if [ "$STATIC_RC" -ne 0 ]; then
     log "ERROR: collectstatic failed. The database is already migrated; fix the error and run"
     log "ERROR:   $PY $BASE_DIR/manage.py upgrade_apply --resume"
     journal status=failed "error=collectstatic failed"
@@ -378,13 +429,6 @@ fi
 log ""
 log "Running optional update steps..."
 
-# v3.17.598: local country database for the GeoIP firewall (monthly refresh).
-if [ "$SANDBOX" = "1" ]; then
-    log "[sandbox] skipping the GeoIP database download"
-elif "$VENV_DIR/bin/python" "$BASE_DIR/manage.py" update_geoip_db --max-age-days 25 2>&1 | tail -1 | sed "s/^/[$(date '+%Y-%m-%d %H:%M:%S')] /"; then
-    :
-fi
-
 # Gunicorn environment fix
 FIX_SCRIPT="$BASE_DIR/scripts/fix_gunicorn_env.sh"
 if [ "$SANDBOX" != "1" ] && [ -f "$FIX_SCRIPT" ]; then
@@ -401,35 +445,29 @@ if [ "$SANDBOX" != "1" ] && [ -f "$MOBILE_SETUP" ]; then
         || log "[WARN] Mobile build setup failed (non-critical)"
 fi
 
-# Diagram previews
-( "$VENV_DIR/bin/python" "$BASE_DIR/manage.py" generate_diagram_previews --force 2>&1 \
-    && log "Diagram previews generated" ) \
-    || log "[WARN] Diagram preview generation failed (non-critical)"
-
-# Workflow diagrams
-( "$VENV_DIR/bin/python" "$BASE_DIR/manage.py" generate_workflow_diagrams 2>&1 \
-    && log "Workflow diagrams generated" ) \
-    || log "[WARN] Workflow diagram generation failed (non-critical)"
-
-# PSA reference data — queues, statuses, priorities, types, service catalog.
-# Idempotent: skips rows that already exist.
-( "$VENV_DIR/bin/python" "$BASE_DIR/manage.py" psa_seed_defaults 2>&1 \
-    && log "PSA defaults seeded (queues, statuses, priorities, types, catalog)" ) \
-    || log "[WARN] PSA seed_defaults failed (non-critical)"
-
-# PSA sample workflows — installs starter rules (P1 escalation, sales-inquiry
-# follow-up, new-user onboarding, termination security routing, outage keyword
-# detection, unassigned triage, client-reply tagging) into every active org.
-# Idempotent: matches by (organization, rule name); existing rows skipped.
-( "$VENV_DIR/bin/python" "$BASE_DIR/manage.py" psa_seed_sample_workflows 2>&1 \
-    && log "PSA sample workflows installed" ) \
-    || log "[WARN] PSA sample workflows install failed (non-critical)"
-
-# Default reporting dashboard — "MSP Overview" with revenue / ticket / tech
-# KPI widgets. Idempotent (skips if dashboard already has widgets).
-( "$VENV_DIR/bin/python" "$BASE_DIR/manage.py" seed_default_dashboard 2>&1 \
-    && log "Default dashboard seeded" ) \
-    || log "[WARN] Default dashboard seed failed (non-critical)"
+# 51.157: the Django steps run in ONE process (manage.py post_update_steps)
+# instead of one manage.py each, in the same order and with the same log
+# lines; a step that fails logs a [WARN] and the next one still runs:
+#   diagram previews, workflow diagrams, PSA reference data (queues, statuses,
+#   priorities, types, catalog), PSA sample workflows, the default dashboard,
+#   and -- in a background thread, files and network only -- the GeoIP
+#   country database (v3.17.598, refreshed when older than 25 days).
+POST_ARGS=()
+if [ "$SANDBOX" = "1" ]; then
+    log "[sandbox] skipping the GeoIP database download"
+    POST_ARGS+=(--skip-geoip)
+fi
+# Its status lines come back as "@@step@@ message" and get this script's own
+# timestamp (Django switches that process to the configured time zone).
+"$VENV_DIR/bin/python" "$BASE_DIR/manage.py" post_update_steps --log-marker @@step@@ \
+        ${POST_ARGS[@]+"${POST_ARGS[@]}"} 2>&1 \
+    | while IFS= read -r line; do
+        case "$line" in
+            "@@step@@ "*) log "${line#@@step@@ }" ;;
+            *) printf '%s\n' "$line" ;;
+        esac
+    done \
+    || log "[WARN] Optional update steps failed (non-critical)"
 
 # fail2ban sudoers (install if fail2ban present and sudoers not yet configured)
 if [ "$SANDBOX" != "1" ] && command -v fail2ban-client >/dev/null 2>&1; then
@@ -536,8 +574,17 @@ if [ -n "$PKG_DIRS" ]; then
         log "[WARN] Fix with: sudo chown -R \$(whoami) \$(find $BASE_DIR -maxdepth 3 -type d -name __pycache__ | tr '\\n' ' ')"
     fi
 
-    # Unquoted on purpose: compileall takes the package dirs as separate args.
-    ( "$VENV_DIR/bin/python" -m compileall -q -j 0 $PKG_DIRS >/dev/null 2>&1 \
+    # 51.157: one process pool for every package (scripts/precompile_bytecode.py);
+    # `compileall -j 0 DIR...` started a new pool per directory, ~6-9 s of
+    # pool start-up for ~1 s of compiling. Unquoted on purpose: the package
+    # dirs are separate args.
+    PRECOMPILE="$BASE_DIR/scripts/precompile_bytecode.py"
+    if [ -f "$PRECOMPILE" ]; then
+        PRECOMPILE_CMD=("$VENV_DIR/bin/python" "$PRECOMPILE")
+    else
+        PRECOMPILE_CMD=("$VENV_DIR/bin/python" -m compileall -q -j 0)
+    fi
+    ( "${PRECOMPILE_CMD[@]}" $PKG_DIRS >/dev/null 2>&1 \
         && log "Bytecode pre-compiled — reloaded workers boot warm" ) \
         || log "[WARN] Bytecode pre-compile failed (non-critical — workers compile on demand)"
 else
