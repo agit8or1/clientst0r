@@ -17,6 +17,7 @@ from accounts.models import RoleTemplate
 from psa.tests._base import TEST_MIDDLEWARE
 from assets.models import Asset
 from core.models import ScheduledTask
+from core.testing_migrations import migrate_to, restore_latest_schema
 from threat_exposure import access, intel, jobs
 from threat_exposure.models import (Advisory, AdvisoryMatch, CampaignTarget, ExternalService, IntelFetchRun,
                                     IntelSource, InventoryObservation, Manufacturer, NewsItem, Observation,
@@ -383,15 +384,19 @@ class AdvisoryMatchMigrationTests(TransactionTestCase):
     migrate_to = [('threat_exposure', '0012_ti_foundation')]
 
     def tearDown(self):
-        # Leave the schema at the latest state for the following tests.
-        executor = MigrationExecutor(connection)
-        executor.loader.build_graph()
-        executor.migrate(executor.loader.graph.leaf_nodes())
-        super().tearDown()
+        # Leave the schema at the latest state for the following tests; if that
+        # fails (a half-applied migration on MariaDB) the schema is rebuilt and
+        # the failure reported, so later classes never run on a broken schema.
+        try:
+            restore_latest_schema()
+        finally:
+            super().tearDown()
 
     def test_existing_matches_rekeyed_without_loss(self):
+        # migrate_to handles the MariaDB conditional-unique emulation the way the
+        # migrate command does (a bare executor.migrate fails there with 1072).
+        migrate_to(self.migrate_from)
         executor = MigrationExecutor(connection)
-        executor.migrate(self.migrate_from)
         old = executor.loader.project_state(self.migrate_from).apps
         Org = old.get_model('core', 'Organization')
         OldAdvisory = old.get_model('threat_exposure', 'Advisory')
@@ -407,9 +412,8 @@ class AdvisoryMatchMigrationTests(TransactionTestCase):
                                     status=status, manual_status='mitigated' if adv is cve else '',
                                     manual_note='kept' if adv is cve else '')
 
+        migrate_to(self.migrate_to)
         executor = MigrationExecutor(connection)
-        executor.loader.build_graph()
-        executor.migrate(self.migrate_to)
         new = executor.loader.project_state(self.migrate_to).apps
         Advisory2 = new.get_model('threat_exposure', 'Advisory')
         Match2 = new.get_model('threat_exposure', 'AdvisoryMatch')

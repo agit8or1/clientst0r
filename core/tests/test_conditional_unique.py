@@ -90,3 +90,91 @@ class PlanTouchesTests(SimpleTestCase):
         for _m, c in mpu.conditional_constraints(apps):
             self.assertLessEqual(len(mpu.column_name(c.name)), 64)
             self.assertLessEqual(len(c.name), 64, c.name)
+
+    def test_rename_model_counts_under_both_names(self):
+        # A forward plan names the table by the old model name, a reverse plan
+        # (migrating back) by the new one: both must find the emulated table.
+        from django.db import migrations
+        from accounts.identity_models import AccessReview
+
+        class M(migrations.Migration):
+            operations = [migrations.RenameModel('OldReview', 'AccessReview')]
+        self.assertIn(AccessReview._meta.db_table, mpu.tables_touched([(M('0999_x', 'accounts'), True)], apps))
+
+    def test_nothing_drives_a_migration_executor_without_the_emulation(self):
+        # MigrationExecutor sends no pre/post_migrate: a bare executor.migrate()
+        # skips the emulation drop and fails on MariaDB (1072) when it removes a
+        # covered field. Use core.testing_migrations.migrate_to / mpu.executor_migrate.
+        import re
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[2]
+        allowed = {Path('core/mysql_partial_unique.py'), Path('core/testing_migrations.py'),
+                   Path('core/tests/test_conditional_unique.py')}
+        offenders = []
+        for path in root.rglob('*.py'):
+            rel = path.relative_to(root)
+            if rel.parts[0] in ('venv', 'node_modules') or rel.parts[0].startswith('.') or rel in allowed:
+                continue
+            text = path.read_text(errors='ignore')
+            if 'MigrationExecutor' in text and re.search(r'executor\.migrate\(', text):
+                offenders.append(str(rel))
+        self.assertEqual(offenders, [])
+
+
+class EmulationAroundSchemaChangesTests(SimpleTestCase):
+    """On MariaDB a unique index that still names a column blocks dropping it
+    (error 1072); the emulation must be dropped for the tables a plan alters,
+    in either direction, before the plan runs."""
+    ALIAS = 'mpu_scratch'
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.databases = frozenset({cls.ALIAS})   # the scratch database is created by the test
+
+    def test_removing_a_covered_field(self):
+        if connection.vendor != 'mysql':
+            self.skipTest('the emulation only exists on MariaDB/MySQL')
+        import tempfile
+        from django.db import OperationalError, connections, migrations, models
+        from django.test.utils import isolate_apps
+        from core import testing_scratch_db as scratch_db
+
+        with isolate_apps('core'):
+            class MpuProbe(models.Model):
+                org = models.IntegerField()
+                ref = models.CharField(max_length=20)
+                status = models.CharField(max_length=10)
+
+                class Meta:
+                    app_label = 'core'
+                    db_table = 'core_mpu_probe'
+                    constraints = [models.UniqueConstraint(fields=['org', 'ref'], condition=models.Q(status='open'),
+                                                           name='core_mpu_probe_open')]
+
+        class OnlyProbe:
+            @staticmethod
+            def get_models():
+                return [MpuProbe]
+
+        class M(migrations.Migration):
+            operations = [migrations.AddField('mpuprobe', 'org', models.IntegerField())]
+
+        tmp = tempfile.mkdtemp(prefix='mpu-')
+        try:
+            scratch_db.add(self.ALIAS, tmp, 'mpu', [MpuProbe])
+            self.assertEqual(mpu.reconcile(OnlyProbe, using=self.ALIAS)['created'], ['core_mpu_probe_open'])
+            field = MpuProbe._meta.get_field('org')
+            with self.assertRaises(OperationalError):   # what a bare reverse migration ran into
+                with connections[self.ALIAS].schema_editor(atomic=False) as editor:
+                    editor.remove_field(MpuProbe, field)
+            # Reverse plan of a migration that added the field: the table is cleared first.
+            dropped = mpu.drop_for_plan([(M('0999_x', 'core'), True)], OnlyProbe, using=self.ALIAS)
+            self.assertEqual(dropped, [('core_mpu_probe', mpu.column_name('core_mpu_probe_open'))])
+            with connections[self.ALIAS].schema_editor(atomic=False) as editor:
+                editor.remove_field(MpuProbe, field)
+            self.assertEqual(mpu.existing(connections[self.ALIAS]), {})
+        finally:
+            scratch_db.remove(self.ALIAS)
+            import shutil
+            shutil.rmtree(tmp, ignore_errors=True)

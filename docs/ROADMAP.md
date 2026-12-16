@@ -1704,7 +1704,9 @@ reconciling every historical review against the code):**
   backend-aware: quoted identifiers, raw SQL with reserved words, row order, file-database concurrency tests on a
   scratch MariaDB database (`core/testing_scratch_db.py`); still SQLite-only with a reason: the multi-process lockdown
   test (copies a SQLite file) and the restore-into-clean-database tests (MariaDB dumps need 151.18). Remaining: a
-  complete green CI run.
+  complete green CI run. Third CI run (v3.17.907): one test failed on shard 6 — the 0012 migration test's reverse
+  migration hit the conditional-unique emulation (error 1072) and its half-migrated schema broke the next class;
+  fixed v3.17.NEXT (51.159).
 - **51.157 Faster updates** *(shipped v3.17.907 — steps that cannot get in each other's way run side by side, the
   rest got cheaper; the order verified backup → code → dependencies → migrations → reload, the rollback rules and the
   single database writer are unchanged. Pre-upgrade backup: uploads archived by GNU tar (a leaner tarfile loop when it
@@ -1745,7 +1747,16 @@ reconciling every historical review against the code):**
   `IF(<condition>, 1, NULL)` and a unique index led by it, the same meaning as a partial unique index; tables a
   migration alters are released before it and rebuilt after; existing rows that already break a rule are never
   changed or deleted, the rule is reported instead (`manage.py check_conditional_unique`, exit 1 while one is not
-  enforced); no-op on SQLite and PostgreSQL)*
+  enforced); no-op on SQLite and PostgreSQL)* *(fixed v3.17.NEXT — migrations driven by a `MigrationExecutor` directly:
+  only the `migrate` command sends the signals that release a table before a migration alters it, so the 0012
+  re-key migration test (it migrates back to 0011) failed on MariaDB with error 1072 — MariaDB refuses to drop a
+  column that a multi-column unique index still names — and left the test schema half-migrated for the next class;
+  `mysql_partial_unique.executor_migrate()` does the same release/rebuild around an executor (forward and reverse),
+  `core/testing_migrations.py` uses it and rebuilds the test schema when migrating back fails; a reverse plan of a
+  `RenameModel` now finds the table under the new name too; a test refuses a bare `executor.migrate()` in the code.
+  Verified on a local MariaDB 10.11: the `migrate` command path already released the tables (`migrate
+  threat_exposure 0011_intel` and back on a v3.17.907 database, all 70 rules enforced afterwards); the migration test,
+  `vault.tests_migration_tools` and this module pass; a forced failure of migrating back rebuilt the schema)*
 
 </details>
 
