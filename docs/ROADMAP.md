@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1143 complete, 22 substantial, 13 partial, 1 early, 3 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.9%** | 1169 of 1182 features with test evidence; 8 implemented features awaiting tests |
-| **Production readiness** | **78.3%** | 926 of 1182 features implemented, tested and without a known gap |
+| **Development completion** | **98.7%** | 1144 complete, 22 substantial, 14 partial, 1 early, 2 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **99.1%** | 1172 of 1183 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **78.3%** | 926 of 1183 features implemented, tested and without a known gap |
 
-1182 current features counted; 147 future and 3 withdrawn features are excluded (1332 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1183 current features counted; 147 future and 3 withdrawn features are excluded (1333 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 385 | 96.0% | 97.7% | 65.7% |
+| Security | 386 | 96.1% | 98.2% | 65.5% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 103 | 99.8% | 99.0% | 77.7% |
@@ -1691,12 +1691,38 @@ reconciling every historical review against the code):**
   cloned test databases without tables and aborted on unpicklable errors, and the optional packages (LDAP) were missing;
   now eight shards of one process each with the optional lock installed. It found one real bug — ticket activity
   times came back as strings on MariaDB (COALESCE/GREATEST with a bound literal), fixed with a cast on MySQL/MariaDB;
-  a complete green run is not recorded yet.
-- **51.158 Fast fresh install on MariaDB** *(planned)* — a fresh MariaDB database takes 24 minutes (v3.17.905) to over
+  a complete green run is not recorded yet. Local MariaDB 10.11 and backend fixes (v3.17.NEXT): a user-space
+  MariaDB for development (`scripts/dev/local_mariadb.sh`, `docs/LOCAL_MARIADB.md`, 127.0.0.1 only) reproduced the
+  second CI run's ~50 failures; fixed in code: connections use the database's collation, so `CAST(id AS CHAR)` compares
+  with text columns (billing "is it invoiced" failed with "Illegal mix of collations" on every install created as
+  utf8mb4_unicode_ci, `core/db_session.py`); AI budget reservations no longer subtract from unsigned columns
+  (`psa_ai/services/budget.py`, error 1690); deleting a parent no longer fails a CheckConstraint because Django nulls
+  nullable CASCADE keys first on MariaDB (31 keys on `core.deletion.CASCADE_CHECKED`, no schema change: Office
+  revisions, access assignments, event links, ...); support-workflow and routing retries also treat MariaDB deadlocks
+  and lock wait timeouts as lock contention; conditional unique constraints enforced (51.159); `install.sh` loads the MariaDB time zone tables when they are empty (without them every date converted to the install's time zone is NULL) and system check `core.W051` warns when a server cannot convert. Tests made
+  backend-aware: quoted identifiers, raw SQL with reserved words, row order, file-database concurrency tests on a
+  scratch MariaDB database (`core/testing_scratch_db.py`); still SQLite-only with a reason: the multi-process lockdown
+  test (copies a SQLite file) and the restore-into-clean-database tests (MariaDB dumps need 151.18). Remaining: a
+  complete green CI run.
+- **51.158 Fast fresh install on MariaDB** *(partial — first speed-up v3.17.NEXT: `manage.py migrate` keeps one
+  cache of the swappable-model lookup that Django otherwise empties on every model a migration state renders
+  (`core/migration_speed.py`, same plan, operations and SQL); measured on a local MariaDB 10.11, fresh database, same
+  host: 64 min 35 s before, 48 min 41 s after (sum of per-migration times 3 861 s → 2 898 s; slowest
+  threat_exposure.0012 541 s → 417 s). Profile: nearly all of the time is Python re-rendering migration state
+  (~880 related models), not database work. Remaining: consolidating old migrations for new installs with the install
+  and upgrade rehearsals proving both paths)* — a fresh MariaDB database takes 24 minutes (v3.17.905) to over
   30 minutes (v3.17.906) to migrate in the Docker CI job, so a first install looks hung. Measure where the time goes
   and cut it (for example consolidating old migrations for new installs while upgrades keep the full history), with
   the install and upgrade rehearsals proving both paths. The container's start window was raised to 60 minutes
   meanwhile.
+- **51.159 Conditional unique constraints enforced on MariaDB** *(shipped v3.17.NEXT — `core/mysql_partial_unique.py`:
+  MariaDB has no partial indexes, so the 70 `UniqueConstraint(condition=...)` rules (one open access review per
+  customer, one running timer per user and ticket, one default price book, a vendor id once per customer, ...) were
+  not enforced on production installs (check models.W036). After every `migrate` each gets a virtual column
+  `IF(<condition>, 1, NULL)` and a unique index led by it, the same meaning as a partial unique index; tables a
+  migration alters are released before it and rebuilt after; existing rows that already break a rule are never
+  changed or deleted, the rule is reported instead (`manage.py check_conditional_unique`, exit 1 while one is not
+  enforced); no-op on SQLite and PostgreSQL)*
 
 </details>
 

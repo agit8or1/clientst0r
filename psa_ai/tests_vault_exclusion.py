@@ -609,7 +609,9 @@ class SupportPayloadTests(_LeakAssertions, TestCase):
 
     def test_bug_report_with_vault_ciphertext_refused(self):
         with connection.cursor() as cur:
-            cur.execute('SELECT license_key FROM passwords WHERE organization_id = %s LIMIT 1', [self.org.pk])
+            # A row that has one (row order without ORDER BY differs between databases).
+            cur.execute("SELECT license_key FROM passwords WHERE organization_id = %s AND license_key <> '' "
+                        'ORDER BY id LIMIT 1', [self.org.pk])
             cipher = cur.fetchone()[0]
         r = self.c.post('/core/report-bug/', {'title': 'x', 'description': f'value {cipher}'})
         self.assertEqual(r.status_code, 400)

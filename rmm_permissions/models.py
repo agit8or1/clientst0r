@@ -26,6 +26,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import catalog
+from core.deletion import CASCADE_CHECKED
 
 APPROVAL_LIFETIME = timedelta(hours=24)
 
@@ -47,9 +48,9 @@ class RMMPermissionOverride(models.Model):
                                      related_name='rmm_permission_overrides',
                                      help_text='Empty = every customer (deny / require approval only).')
     action = models.CharField(max_length=40, help_text="An RMM action key, or '*' (deny / require approval).")
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True,
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=CASCADE_CHECKED, null=True, blank=True,
                              related_name='rmm_permission_overrides')
-    role_template = models.ForeignKey('accounts.RoleTemplate', on_delete=models.CASCADE, null=True, blank=True,
+    role_template = models.ForeignKey('accounts.RoleTemplate', on_delete=CASCADE_CHECKED, null=True, blank=True,
                                       related_name='rmm_permission_overrides',
                                       help_text="Matches technicians whose global role is this template.")
     effect = models.CharField(max_length=20, choices=EFFECTS)

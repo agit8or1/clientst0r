@@ -6,6 +6,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from core.deletion import CASCADE_CHECKED
 
 WATCH_VISIBILITY = (('private', 'Only me'), ('team', 'My team'), ('everyone', 'Every technician'))
 WATCH_ENTRY_KINDS = (('manufacturer', 'Manufacturer'), ('product', 'Product'), ('cve', 'CVE'),
@@ -22,9 +23,9 @@ BRIEFING_CHANNELS = (('email', 'E-mail'), ('bell', 'Notification bell'))
 class Watchlist(models.Model):
     name = models.CharField(max_length=160)
     description = models.TextField(blank=True)
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True,
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=CASCADE_CHECKED, null=True, blank=True,
                               related_name='+')
-    team = models.ForeignKey('tech_access.TechnicianGroup', on_delete=models.CASCADE, null=True, blank=True,
+    team = models.ForeignKey('tech_access.TechnicianGroup', on_delete=CASCADE_CHECKED, null=True, blank=True,
                              related_name='+')
     visibility = models.CharField(max_length=8, choices=WATCH_VISIBILITY, default='private')
     is_suggested = models.BooleanField(default=False, help_text='Suggested by the system, not yet adopted.')

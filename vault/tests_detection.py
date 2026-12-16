@@ -18,6 +18,7 @@ from django.test import Client, RequestFactory, SimpleTestCase, TestCase, overri
 from django.urls import reverse
 from django.utils import timezone
 
+from core import testing_scratch_db as scratch_db
 from accounts.models import Membership, Role, RoleTemplate
 from core.models import Organization
 from psa.tests._base import _make_msp_tech
@@ -674,18 +675,10 @@ class FileDatabaseTests(SimpleTestCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.tmp = tempfile.mkdtemp(prefix='vault-wp09-')
-        options = dict(connections.databases['default'].get('OPTIONS') or {})
-        options.setdefault('timeout', 20)
-        options.setdefault('transaction_mode', 'IMMEDIATE')
-        options.setdefault('init_command', 'PRAGMA journal_mode=WAL;PRAGMA busy_timeout=20000')
-        connections.databases[ALIAS] = dict(connections.databases['default'],
-                                            NAME=os.path.join(cls.tmp, 'detect.sqlite3'), OPTIONS=options,
-                                            TEST={}, CONN_MAX_AGE=0, ATOMIC_REQUESTS=False)
         cls.databases = frozenset({ALIAS})
         try:
-            with connections[ALIAS].schema_editor() as editor:
-                for model in FILE_MODELS:
-                    editor.create_model(model)
+            # File SQLite with the production options, or a scratch MariaDB database.
+            scratch_db.add(ALIAS, cls.tmp, 'detect', FILE_MODELS)
             users = User.objects.db_manager(ALIAS)
             users.bulk_create([User(username='wp09-file-user', password='!')])
             cls.user = users.get(username='wp09-file-user')
@@ -695,15 +688,7 @@ class FileDatabaseTests(SimpleTestCase):
 
     @classmethod
     def tearDownClass(cls):
-        try:
-            connections[ALIAS].close()
-        except Exception:
-            pass
-        connections.databases.pop(ALIAS, None)
-        try:
-            delattr(connections._connections, ALIAS)
-        except AttributeError:
-            pass
+        scratch_db.remove(ALIAS)
         policy_state.clear_snapshot_cache()
         shutil.rmtree(cls.tmp, ignore_errors=True)
         super().tearDownClass()

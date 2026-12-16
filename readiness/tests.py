@@ -285,7 +285,9 @@ class RequirementKindTests(TestCase):
                 CaptureQueriesContext(connection) as ctx:
             res = only_result(self.org, std)
         self.assertEqual(res.status, scoring.MET)
-        vault_sql = [q['sql'] for q in ctx.captured_queries if '"passwords"' in q['sql']]
+        # Names normalised to double quotes (MariaDB/MySQL quote with backticks).
+        captured = [q['sql'].replace('`', '"') for q in ctx.captured_queries]
+        vault_sql = [sql for sql in captured if '"passwords"' in sql]
         self.assertTrue(vault_sql)
         for sql in vault_sql:
             for col in ('encrypted_password', 'otp_secret', 'license_key', '"username"', '"notes"'):

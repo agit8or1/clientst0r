@@ -26,6 +26,7 @@ from django.utils import timezone
 
 from core.models import BaseModel, Organization
 from vault.secret_fields import EncryptedTextField
+from core.deletion import CASCADE_CHECKED
 
 TARGET_FIELDS = ('document', 'attachment', 'ticket_attachment', 'office_file')
 
@@ -395,13 +396,13 @@ class FileRevision(models.Model):
         ('convert', 'Converted'),
     ]
 
-    document = models.ForeignKey('docs.Document', on_delete=models.CASCADE, null=True,
+    document = models.ForeignKey('docs.Document', on_delete=CASCADE_CHECKED, null=True,
                                  blank=True, related_name='office_revisions')
-    attachment = models.ForeignKey('files.Attachment', on_delete=models.CASCADE, null=True,
+    attachment = models.ForeignKey('files.Attachment', on_delete=CASCADE_CHECKED, null=True,
                                    blank=True, related_name='office_revisions')
-    ticket_attachment = models.ForeignKey('psa.TicketAttachment', on_delete=models.CASCADE,
+    ticket_attachment = models.ForeignKey('psa.TicketAttachment', on_delete=CASCADE_CHECKED,
                                           null=True, blank=True, related_name='office_revisions')
-    office_file = models.ForeignKey(OfficeFile, on_delete=models.CASCADE, null=True,
+    office_file = models.ForeignKey(OfficeFile, on_delete=CASCADE_CHECKED, null=True,
                                     blank=True, related_name='revisions')
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, null=True,
                                      blank=True, related_name='office_revisions')

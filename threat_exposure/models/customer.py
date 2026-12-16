@@ -12,6 +12,7 @@ from django.db import models
 
 from .. import vocab
 from .base import CustomerScoped, Provenanced
+from core.deletion import CASCADE_CHECKED
 
 
 class Assessment(CustomerScoped):
@@ -153,14 +154,14 @@ class CriticalityRating(CustomerScoped, Provenanced):
     own `assets.Service.criticality` is read when no rating exists
     (vocab.SERVICE_CRITICALITY_MAP); a rating here overrides it."""
     TARGETS = ('asset', 'service', 'location', 'vendor_account', 'process')
-    asset = models.ForeignKey('assets.Asset', on_delete=models.CASCADE, null=True, blank=True, related_name='+')
-    service = models.ForeignKey('assets.Service', on_delete=models.CASCADE, null=True, blank=True,
+    asset = models.ForeignKey('assets.Asset', on_delete=CASCADE_CHECKED, null=True, blank=True, related_name='+')
+    service = models.ForeignKey('assets.Service', on_delete=CASCADE_CHECKED, null=True, blank=True,
                                 related_name='+')
-    location = models.ForeignKey('locations.Location', on_delete=models.CASCADE, null=True, blank=True,
+    location = models.ForeignKey('locations.Location', on_delete=CASCADE_CHECKED, null=True, blank=True,
                                  related_name='+')
-    vendor_account = models.ForeignKey('customer360.CustomerVendorAccount', on_delete=models.CASCADE, null=True,
+    vendor_account = models.ForeignKey('customer360.CustomerVendorAccount', on_delete=CASCADE_CHECKED, null=True,
                                        blank=True, related_name='+')
-    process = models.ForeignKey(BusinessProcess, on_delete=models.CASCADE, null=True, blank=True,
+    process = models.ForeignKey(BusinessProcess, on_delete=CASCADE_CHECKED, null=True, blank=True,
                                 related_name='criticality_ratings')
     criticality = models.CharField(max_length=20, choices=vocab.CRITICALITY_CHOICES)
     rationale = models.TextField(blank=True)

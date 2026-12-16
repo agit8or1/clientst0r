@@ -45,6 +45,19 @@ class CoreConfig(AppConfig):
         # because altering a table on SQLite rebuilds it and drops its triggers.
         from django.db.models.signals import post_migrate
         post_migrate.connect(_ensure_search_indexes, sender=self, dispatch_uid='core.search_fts')
+        # 51.156: computed strings use the database's collation on MariaDB/MySQL
+        # (core.db_session). No-op on other databases.
+        from core import db_session
+        db_session.connect()
+        db_session.register_checks()
+        # 51.159: conditional unique constraints on MariaDB/MySQL, which has no
+        # partial indexes (core.mysql_partial_unique). No-op on other databases.
+        from django.db.models.signals import pre_migrate
+        from core import mysql_partial_unique
+        pre_migrate.connect(mysql_partial_unique.pre_migrate_handler, sender=self,
+                            dispatch_uid='core.mysql_partial_unique.pre')
+        post_migrate.connect(mysql_partial_unique.post_migrate_handler, sender=self,
+                             dispatch_uid='core.mysql_partial_unique.post')
 
 
 def _ensure_search_indexes(sender, using='default', verbosity=0, **kwargs):

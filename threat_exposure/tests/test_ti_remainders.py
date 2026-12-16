@@ -245,7 +245,7 @@ class SuppressionTests(WfBase):
 
     def test_sms_text_is_short_and_sent_to_profile_phones(self):
         m = self.kev(self.a)
-        ev = IntelAlertEvent.objects.create(organization=self.a, threat=m.threat, dedup_key='x', title='T' * 500,
+        ev = IntelAlertEvent.objects.create(organization=self.a, threat=m.threat, dedup_key='x', title='T' * 300,
                                             detail='SECRET DETAIL')
         profile = self.su.profile
         profile.phone = '+15550001111'

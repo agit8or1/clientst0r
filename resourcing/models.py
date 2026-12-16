@@ -19,6 +19,7 @@ and Phase 8.5 GPS off-shift suppression.
 """
 from django.conf import settings as django_settings
 from django.db import models
+from core.deletion import CASCADE_CHECKED
 
 
 class UserSkill(models.Model):
@@ -529,9 +530,9 @@ class ShiftAssignment(models.Model):
     end). Dispatch, on-call and routing availability read the schedule through
     resourcing/shifts.py."""
     template = models.ForeignKey(ShiftTemplate, on_delete=models.CASCADE, related_name='assignments')
-    user = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+    user = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=CASCADE_CHECKED,
                              null=True, blank=True, related_name='resourcing_shift_assignments')
-    team = models.ForeignKey('auth.Group', on_delete=models.CASCADE, null=True, blank=True,
+    team = models.ForeignKey('auth.Group', on_delete=CASCADE_CHECKED, null=True, blank=True,
                              related_name='resourcing_shift_assignments')
     weekdays = models.JSONField(default=list, help_text='0=Monday .. 6=Sunday')
     effective_from = models.DateField()

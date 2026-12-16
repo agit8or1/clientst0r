@@ -10,6 +10,7 @@ this layer; the sources stay authoritative.
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+from core.deletion import CASCADE_CHECKED
 
 SOURCE_SECURITY = 'security_alert'
 SOURCE_RMM = 'rmm'
@@ -114,8 +115,8 @@ class EventLink(models.Model):
     ORIGIN_MANUAL = 'manual'
     event = models.ForeignKey(OperationalEvent, on_delete=models.CASCADE, related_name='links')
     incident = models.ForeignKey('security_alerts.SecurityIncident', null=True, blank=True,
-                                 on_delete=models.CASCADE, related_name='event_links')
-    ticket = models.ForeignKey('psa.Ticket', null=True, blank=True, on_delete=models.CASCADE,
+                                 on_delete=CASCADE_CHECKED, related_name='event_links')
+    ticket = models.ForeignKey('psa.Ticket', null=True, blank=True, on_delete=CASCADE_CHECKED,
                                related_name='event_links')
     origin = models.CharField(max_length=10, default=ORIGIN_SOURCE,
                               choices=((ORIGIN_SOURCE, 'From the source'), (ORIGIN_MANUAL, 'Linked by a person')))

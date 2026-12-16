@@ -12,6 +12,7 @@ creates it. Every read goes through onboarding.access.
 """
 from django.conf import settings
 from django.db import models
+from core.deletion import CASCADE_CHECKED
 
 
 class OnboardingSession(models.Model):
@@ -60,7 +61,7 @@ class OnboardingSession(models.Model):
     OPEN_STATUSES = (DRAFT, IN_PROGRESS, AWAITING_APPROVAL, AWAITING_SIGNATURE)
 
     # Empty only for the install kind (check constraint below).
-    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+    organization = models.ForeignKey('core.Organization', on_delete=CASCADE_CHECKED,
                                      null=True, blank=True,
                                      related_name='onboarding_sessions',
                                      help_text='The tenant the session belongs to (empty for the Setup Assistant).')

@@ -162,7 +162,8 @@ class DocumentationAIGuardTests(_Base):
                 inner, guarded = self._guarded()
                 with CaptureQueriesContext(connection) as ctx:
                     result = guarded.generate(user_prompt=f'Wi-Fi uses {candidate}')
-                vault_queries = [q['sql'] for q in ctx.captured_queries if '"passwords"' in q['sql']]
+                vault_queries = [q['sql'] for q in ctx.captured_queries
+                                 if '"passwords"' in q['sql'].replace('`', '"')]
                 answers.append((result, len(inner.calls), vault_queries))
         self.assertEqual(answers[0][0], answers[1][0])
         self.assertEqual(answers[0][1], answers[1][1])

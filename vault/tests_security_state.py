@@ -17,7 +17,6 @@ MySQL row-lock behaviour (pending, no MySQL instance here).
 """
 from __future__ import annotations
 
-import os
 import shutil
 import tempfile
 import threading
@@ -27,10 +26,11 @@ from importlib import import_module
 from django.apps import apps as django_apps
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.db import connection, connections, transaction
+from django.db import connections, transaction
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
+from core import testing_scratch_db as scratch_db
 from accounts.models import Membership, Role, RoleTemplate, derive_legacy_flags
 from core.models import Organization
 from vault import counters, generation, policy_state
@@ -79,24 +79,14 @@ class FileDatabaseConcurrencyTests(SimpleTestCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.tmp = tempfile.mkdtemp(prefix='vault-wp03-')
-        options = dict(connections.databases['default'].get('OPTIONS') or {})
-        options.setdefault('timeout', 20)
-        options.setdefault('transaction_mode', 'IMMEDIATE')
-        options.setdefault('init_command', 'PRAGMA journal_mode=WAL;PRAGMA busy_timeout=20000')
-        base = dict(connections.databases['default'])
-        for alias, name in ((ALIAS, 'state.sqlite3'), (EMPTY_ALIAS, 'empty.sqlite3')):
-            cfg = dict(base, NAME=os.path.join(cls.tmp, name), OPTIONS=dict(options), TEST={},
-                       CONN_MAX_AGE=0, ATOMIC_REQUESTS=False)
-            connections.databases[alias] = cfg
         # Allow this class's own threaded connections to the file databases
         # (set after setUpClass so the runner does not try to create test
         # databases for them).
         cls.databases = frozenset({ALIAS, EMPTY_ALIAS})
         try:
-            conn = connections[ALIAS]
-            with conn.schema_editor() as editor:
-                for model in FILE_MODELS:
-                    editor.create_model(model)
+            # File SQLite with the production options, or scratch MariaDB databases.
+            scratch_db.add(ALIAS, cls.tmp, 'state', FILE_MODELS)
+            scratch_db.add(EMPTY_ALIAS, cls.tmp, 'empty')
             # bulk_create: no post_save receivers (they would write profiles
             # to the default database).
             users = User.objects.db_manager(ALIAS)
@@ -111,15 +101,7 @@ class FileDatabaseConcurrencyTests(SimpleTestCase):
     @classmethod
     def tearDownClass(cls):
         for alias in (ALIAS, EMPTY_ALIAS):
-            try:
-                connections[alias].close()
-            except Exception:
-                pass
-            connections.databases.pop(alias, None)
-            try:
-                delattr(connections._connections, alias)
-            except AttributeError:
-                pass
+            scratch_db.remove(alias)
         policy_state.clear_snapshot_cache()
         shutil.rmtree(cls.tmp, ignore_errors=True)
         super().tearDownClass()
@@ -128,6 +110,8 @@ class FileDatabaseConcurrencyTests(SimpleTestCase):
         policy_state.clear_snapshot_cache()
 
     def test_journal_mode_is_wal_like_production(self):
+        if not scratch_db.is_sqlite(ALIAS):
+            self.skipTest('SQLite journal mode; MariaDB has no journal_mode')
         with connections[ALIAS].cursor() as cursor:
             cursor.execute('PRAGMA journal_mode')
             self.assertEqual(cursor.fetchone()[0].lower(), 'wal')
@@ -472,29 +456,55 @@ class CounterAndDosTests(_Fixtures):
         self.assertEqual(counters.suspendable_count(self.bob, 'human_disclosure', 900, now=now), 0)
 
 
-class CodexTableCleanupTests(TestCase):
+CODEX_ALIAS = 'vault_wp03_codex'
+
+
+class CodexTableCleanupTests(SimpleTestCase):
     """vault 0019 drops the tables of the unreleased codex branch when an
-    install ever applied it, keeping its non-access events as audit rows."""
+    install ever applied it, keeping its non-access events as audit rows.
+
+    Runs on a database of its own (a file SQLite database, or a scratch
+    MariaDB database): MariaDB commits implicitly on CREATE/DROP TABLE, which
+    no test transaction on the shared test database could undo."""
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # Set after setUpClass: the alias is registered per test (setUp).
+        cls.databases = frozenset({CODEX_ALIAS})
+
+    def setUp(self):
+        from django.db.migrations.recorder import MigrationRecorder
+        from audit.models import AuditLog
+        self.tmp = tempfile.mkdtemp(prefix='vault-wp03-codex-')
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.addCleanup(scratch_db.remove, CODEX_ALIAS)
+        scratch_db.add(CODEX_ALIAS, self.tmp, 'codex', (User, Organization, AuditLog))
+        MigrationRecorder(connections[CODEX_ALIAS]).ensure_schema()
+        self.db = connections[CODEX_ALIAS]
 
     def _run(self):
         mig = import_module('vault.migrations.0019_security_state')
-        editor = connection.SchemaEditorClass(connection, atomic=False)
+        editor = self.db.SchemaEditorClass(self.db, atomic=False)
         mig.drop_codex_tables(django_apps, editor)
 
     def test_noop_on_a_clean_install(self):
         from audit.models import AuditLog
-        before = AuditLog.objects.count()
-        tables = set(connection.introspection.table_names())
+        before = AuditLog.objects.using(CODEX_ALIAS).count()
+        tables = set(self.db.introspection.table_names())
         self._run()
-        self.assertEqual(set(connection.introspection.table_names()), tables)
-        self.assertEqual(AuditLog.objects.count(), before)
+        self.assertEqual(set(self.db.introspection.table_names()), tables)
+        self.assertEqual(AuditLog.objects.using(CODEX_ALIAS).count(), before)
 
     def test_orphan_tables_dropped_and_events_kept(self):
         from audit.models import AuditLog
-        org = Organization.objects.create(name='WP03 codex', slug='wp03-codex')
-        with connection.cursor() as c:
-            c.execute('CREATE TABLE vault_vaultstate (id integer PRIMARY KEY, locked bool, generation bigint)')
-            c.execute('CREATE TABLE vault_vaultevent (id integer PRIMARY KEY, actor bigint, tenant bigint, '
+        Organization.objects.db_manager(CODEX_ALIAS).bulk_create([Organization(name='WP03 codex',
+                                                                               slug='wp03-codex')])
+        org = Organization.objects.using(CODEX_ALIAS).get(slug='wp03-codex')
+        User.objects.db_manager(CODEX_ALIAS).bulk_create([User(id=7, username='wp03-codex-actor', password='!')])
+        with self.db.cursor() as c:
+            pk = 'integer AUTO_INCREMENT PRIMARY KEY' if self.db.vendor == 'mysql' else 'integer PRIMARY KEY'
+            c.execute(f'CREATE TABLE vault_vaultstate (id {pk}, locked bool, generation bigint)')
+            c.execute(f'CREATE TABLE vault_vaultevent (id {pk}, actor bigint, tenant bigint, '
                       'entry bigint, kind varchar(32), at datetime)')
             c.execute("INSERT INTO vault_vaultevent (actor, tenant, entry, kind, at) VALUES "
                       "(7, %s, 3, 'access', '2026-12-12 10:00:00'), (7, %s, NULL, 'burst', "
@@ -503,13 +513,13 @@ class CodexTableCleanupTests(TestCase):
             c.execute("INSERT INTO django_migrations (app, name, applied) VALUES "
                       "('vault', '0019_vault_security', '2026-12-12 00:00:00')")
         self._run()
-        tables = set(connection.introspection.table_names())
+        tables = set(self.db.introspection.table_names())
         self.assertNotIn('vault_vaultevent', tables)
         self.assertNotIn('vault_vaultstate', tables)
-        with connection.cursor() as c:
+        with self.db.cursor() as c:
             c.execute("SELECT COUNT(*) FROM django_migrations WHERE app='vault' AND name='0019_vault_security'")
             self.assertEqual(c.fetchone()[0], 0)
-        kept = AuditLog.objects.filter(object_type='vault_security_event').order_by('id')
+        kept = AuditLog.objects.using(CODEX_ALIAS).filter(object_type='vault_security_event').order_by('id')
         self.assertEqual([r.extra_data['kind'] for r in kept], ['burst', 'lock'])
         self.assertEqual(kept[0].organization_id, org.pk)
 

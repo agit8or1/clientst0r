@@ -202,7 +202,7 @@ remove_path() {
 }
 
 # --- Argument parsing --------------------------------------------------------
-need_val() { [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value"; }
+need_val() { if [ $# -lt 2 ] || [ -z "$2" ]; then die "$1 needs a value"; fi; }
 
 parse_args() {
     [ $# -gt 0 ] || usage
@@ -529,7 +529,7 @@ preflight() {
     fi
 
     # Ports
-    local line port proc editor_installed="" reinstall=0
+    local port proc editor_installed="" reinstall=0
     editor_installed="$(pkg_version "$PKG")"
     [ -n "$editor_installed" ] && reinstall=1
     while read -r port proc; do
@@ -657,7 +657,7 @@ trap cleanup EXIT
 fetch_and_verify_key() {
     TMPDIR_RUN="${TMPDIR_RUN:-$(mktemp -d)}"
     local raw="$TMPDIR_RUN/key.raw" bin="$TMPDIR_RUN/key.gpg" home="$TMPDIR_RUN/gnupg" colons pubs fpr
-    mkdir -m 700 -p "$home"
+    [ -d "$home" ] || mkdir -m 700 "$home"   # TMPDIR_RUN exists (mktemp -d)
     say "Fetching the signing key from $KEY_URL"
     curl -fsSL --proto '=https' --tlsv1.2 --max-time 60 -o "$raw" "$KEY_URL" \
         || die "Could not download the signing key from $KEY_URL"
@@ -818,7 +818,7 @@ load_state() {
             CLIENTSTOR_URL) CLIENTSTOR_URL="$val" ;;
             CLIENTSTOR_IP) CLIENTSTOR_IP="$val" ;;
             VERSION) INSTALLED_VERSION="$val" ;;
-            BRAND_VERSION) INSTALLED_BRAND_VERSION="$val" ;;
+            BRAND_VERSION) : ;;  # written by write_state from $BRAND_VERSION; not needed when reading
             TLS) TLS="$val" ;;
             SITE_FILE) SITE_FILE="$val" ;;
             SITE_LINK) SITE_LINK="$val" ;;
@@ -1067,6 +1067,8 @@ nginx_site() {
     var="clientst0r_office_upgrade_$(printf '%s' "$HOSTNAME_ARG" | tr -c 'a-z0-9' '_')"
     printf '%s\n# Editor: %s  Host: %s\n# Only this file is managed; clientst0r'"'"'s own site is never edited.\n\n' \
         "$MARKER" "$PROVIDER_LABEL" "$HOSTNAME_ARG"
+    # nginx variables, written literally:
+    # shellcheck disable=SC2016
     printf 'map $http_upgrade $%s {\n    default upgrade;\n    %s close;\n}\n\n' "$var" "''"
     if [ "$tls_mode" = none-behind-proxy ]; then
         printf 'server {\n    listen 80;\n    listen [::]:80;\n    server_name %s;\n' "$HOSTNAME_ARG"
@@ -1078,6 +1080,8 @@ nginx_site() {
     else
         printf 'server {\n    listen 80;\n    listen [::]:80;\n    server_name %s;\n' "$HOSTNAME_ARG"
         printf '    location /.well-known/acme-challenge/ { root %s; }\n' "$ACME_DIR"
+        # nginx variables, written literally:
+        # shellcheck disable=SC2016
         printf '    location / { return 301 https://$host$request_uri; }\n}\n\n'
         printf 'server {\n    listen 443 ssl;\n    listen [::]:443 ssl;\n    server_name %s;\n' "$HOSTNAME_ARG"
         printf '    ssl_certificate %s;\n    ssl_certificate_key %s;\n' "$CERT_FILE" "$KEY_FILE"
@@ -1088,6 +1092,8 @@ nginx_site() {
     printf '    access_log /var/log/nginx/clientst0r-office-access.log;\n'
     printf '    error_log /var/log/nginx/clientst0r-office-error.log;\n\n'
     local common
+    # nginx variables, written literally:
+    # shellcheck disable=SC2016
     common="$(printf '        proxy_http_version 1.1;\n        proxy_set_header Upgrade $http_upgrade;\n        proxy_set_header Connection $%s;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-Host $host;\n        proxy_set_header X-Forwarded-Proto https;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_buffering off;\n' "$var")"
     if [ "$PROVIDER" = onlyoffice ]; then
         printf '    location / {\n        proxy_pass http://127.0.0.1:%s;\n%s\n        proxy_read_timeout 3600s;\n        proxy_send_timeout 3600s;\n    }\n' "$OO_PORT" "$common"
@@ -1344,7 +1350,7 @@ do_upgrade() {
     # Re-assert clientst0r's settings in case the package changed them.
     if [ "$PROVIDER" = onlyoffice ]; then configure_onlyoffice; else configure_collabora; fi
     restart_editor
-    INSTALLED_VERSION=$VERSION; INSTALLED_BRAND_VERSION=$BRAND_VERSION
+    INSTALLED_VERSION=$VERSION
     write_state
     local hrc=0
     health_check || hrc=$?

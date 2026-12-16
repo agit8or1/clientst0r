@@ -635,6 +635,13 @@ class MultiProcessLockdownTests(SimpleTestCase):
     databases = {'default'}
 
     def setUp(self):
+        if connections['default'].vendor != 'sqlite':
+            # The workers share a copy of the migrated test database made with
+            # the sqlite3 backup API and run with SQLite's production options;
+            # on MariaDB every worker reads the same server, and the
+            # cross-connection lockdown checks run in
+            # tests_security_state.FileDatabaseConcurrencyTests.
+            self.skipTest('multi-process copy of a SQLite file database (SQLite-specific)')
         self.tmp = tempfile.mkdtemp(prefix='wp10-workers-')
         self.addCleanup(shutil.rmtree, self.tmp, True)
         db = os.path.join(self.tmp, 'workers.sqlite3')

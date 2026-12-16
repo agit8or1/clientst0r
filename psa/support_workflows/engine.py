@@ -598,24 +598,26 @@ def _brief(value):
 
 # SQLite (the production default) reports "database is locked" when another
 # connection holds the write lock past the busy timeout; on its shared-cache
-# test database the same contention reads "database table is locked". Only
-# these are retried, and only when no caller transaction is open: after a
-# failed statement inside a transaction the whole transaction has to roll
-# back, so the error goes to its owner.
+# test database the same contention reads "database table is locked";
+# MariaDB/MySQL report a deadlock or a lock wait timeout
+# (core.db_session.is_lock_contention). Only these are retried, and only
+# when no caller transaction is open: after a failed statement inside a
+# transaction the whole transaction has to roll back, so the error goes to
+# its owner.
 LOCK_RETRIES = 5
 LOCK_BACKOFF = 0.05       # seconds; doubles per attempt, with jitter
 LOCK_BACKOFF_MAX = 1.0
-_LOCK_MESSAGES = ('database is locked', 'database table is locked')
 
 
 def _is_lock_contention(exc) -> bool:
-    return isinstance(exc, OperationalError) and any(m in str(exc).lower() for m in _LOCK_MESSAGES)
+    from core.db_session import is_lock_contention
+    return is_lock_contention(exc)
 
 
 def _retry_on_lock(unit):
     """Run `unit` — a complete short atomic block or one autocommit step —
-    and run it again, a bounded number of times with backoff, when SQLite
-    reports transient lock contention. Anything else is raised unchanged."""
+    and run it again, a bounded number of times with backoff, when the
+    database reports transient lock contention. Anything else is raised unchanged."""
     for attempt in range(LOCK_RETRIES):
         try:
             return unit()
