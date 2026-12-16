@@ -57,6 +57,18 @@ class TopbarShrinkRulesTests(SimpleTestCase):
         self.assertIn('.topbar-search-item { display: none !important; }', fold)
         self.assertIn('#orgDropdown { max-width: 130px; }', fold)
         self.assertIn('flex-basis: 160px', _block(part, '(min-width: 1440px) and (max-width: 1599.98px)'))
+        # Room for the customer name at 1440-1799 px (at least 14 characters from 1440 px).
+        self.assertIn('.topbar-cmdk__label', narrow)
+        self.assertIn('.topbar-new-ticket__btn { padding: 0 10px; }', narrow)
+        self.assertIn('#orgDropdown { max-width: 150px; }',
+                      _block(part, '(min-width: 1440px) and (max-width: 1799.98px)'))
+        tight = _block(part, '(min-width: 1440px) and (max-width: 1499.98px)')
+        self.assertIn('flex-basis: 146px', tight)   # 138 px is the least that shows the placeholder
+        self.assertIn('#orgDropdown { max-width: 130px; }', tight)
+        # The narrower bands come after the wider ones, so they win without !important.
+        self.assertLess(part.index('(min-width: 1440px) and (max-width: 1799.98px)'),
+                        part.index('(min-width: 1440px) and (max-width: 1499.98px)'))
+        self.assertIn('.dash-actions { gap: 2px; }', _block(DASH, '(min-width: 992px) and (max-width: 1799.98px)'))
         # The dashboard's Refresh / Customise / Actions labels: icons only below 2048 px.
         self.assertIn('.dash-act-text', _block(DASH, '(max-width: 2047.98px)'))
 

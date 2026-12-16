@@ -112,6 +112,10 @@ body:has([data-dash-topbar-title] .dash-head-title) .dash-head .dash-head-main >
    152.62: at 1600-2047 px the labels left no room for the page title). */
 .dash-topbar-actions { display: flex; align-items: center; }
 .dash-topbar-actions .dash-actions { flex-wrap: nowrap; gap: 6px; }
+@media (min-width: 992px) and (max-width: 1799.98px) {
+    .dash-topbar-actions .dash-actions { gap: 2px; }
+    .dash-topbar-actions .dash-actions .btn { padding-left: .5rem; padding-right: .5rem; }
+}
 @media (max-width: 2047.98px) {
     .dash-topbar-actions .dash-act-text {
         position: absolute; width: 1px; height: 1px; overflow: hidden;

@@ -1056,14 +1056,18 @@ main:has(.breadcrumb:not(.app-trail__list)) .app-trail { display: none; }
    The header shrinks (min-width 0 down the chain) and its customer name ends in
    an ellipsis (dashboard.css); the full name stays in the button's text (its
    accessible name) and its tooltip. + New Ticket keeps its text at every
-   desktop width (owner decision 2026-12-16); other things give way first:
-   the account name and the Go to key hint below 1800 px (the dashboard's
-   Refresh / Customise / Actions labels below 2048 px, dashboard.css); the
-   search box keeps a width that shows its whole placeholder and is folded
-   into Go to (Ctrl K), which searches too, below 1440 px, where the client
-   switcher is also capped at 130 px (its name ends in an ellipsis; the full
-   name is in its tooltip and menu). core/tests/test_topbar_layout.py checks
-   the bands. */
+   desktop width (owner decision 2026-12-16); other things give way first.
+   Below 1800 px: Go to is its icon only (label and key hint hidden), the
+   account name is hidden, the icon buttons, page actions and New Ticket are
+   padded more tightly, and the client switcher is capped (150 px from 1440,
+   130 px below 1500; its name ends in an ellipsis, the full name is in its
+   tooltip and menu). The dashboard's Refresh / Customise / Actions labels
+   go below 2048 px (dashboard.css). The search box keeps a width that shows
+   its whole placeholder (146 px at 1440-1499, 160 px to 1599, up to 200 px)
+   and is folded into Go to (Ctrl K), which searches too, below 1440 px.
+   From 1440 px a customer name keeps at least 14 characters in view.
+   core/tests/test_topbar_layout.py checks the bands;
+   scripts/ux/topbar_acceptance.py measures them in a browser. */
 @media (min-width: 992px) {
     .navbar.app-topbar--shell .topbar-page-head > * { min-width: 0; max-width: 100%; }
     .navbar.app-topbar--shell .navbar-collapse { flex: 0 0 auto; }
@@ -1077,8 +1081,18 @@ main:has(.breadcrumb:not(.app-trail__list)) .app-trail { display: none; }
 @media (min-width: 1440px) and (max-width: 1599.98px) {
     .navbar.app-topbar--shell .nav-search { flex-basis: 160px; max-width: 160px; }
 }
+@media (min-width: 1440px) and (max-width: 1799.98px) {
+    .navbar.app-topbar--shell .navbar-nav #orgDropdown { max-width: 150px; }
+}
+@media (min-width: 1440px) and (max-width: 1499.98px) {
+    .navbar.app-topbar--shell .nav-search { flex-basis: 146px; min-width: 146px; max-width: 146px; }
+    .navbar.app-topbar--shell .navbar-nav #orgDropdown { max-width: 130px; }
+}
 @media (min-width: 992px) and (max-width: 1799.98px) {
+    .navbar.app-topbar--shell .topbar-cmdk__label,
     .navbar.app-topbar--shell .topbar-cmdk__kbd { display: none; }
+    .navbar.app-topbar--shell .navbar-nav > .nav-item > .nav-link.nav-util { padding: 0 5px !important; }
+    .navbar.app-topbar--shell .topbar-new-ticket__btn { padding: 0 10px; }
     .navbar.app-topbar--shell .topbar-account__name {
         position: absolute; width: 1px; height: 1px; overflow: hidden;
         clip: rect(0 0 0 0); white-space: nowrap;

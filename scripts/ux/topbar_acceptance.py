@@ -14,6 +14,8 @@ by a long one in the page, nothing saved):
   (its accessible name) still hold the full name;
 - the + New Ticket button keeps its text at every width (owner decision
   2026-12-16);
+- from 1440 px the customer button shows at least 14 characters of the
+  name (or all of it);
 - the search box, where shown, is wide enough for its whole placeholder (below
   1366 px it is folded into Go to, which searches as well).
 
@@ -81,15 +83,28 @@ MEASURE = r"""() => {
     const room = search.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
     searchInfo = {width: Math.round(search.getBoundingClientRect().width),
                   placeholder_fits: c.measureText(search.getAttribute('placeholder') || '').width <= room + 0.5};
+    // Also the browser's own layout: type the placeholder in and see whether the field scrolls.
+    const before = search.value; search.value = search.getAttribute('placeholder') || '';
+    if (search.scrollWidth > search.clientWidth) searchInfo.placeholder_fits = false;
+    search.value = before;
   }
   const nt = document.querySelector('.topbar-new-ticket__text');
   let newTicket = 'missing';
   if (nt) { const r = nt.getBoundingClientRect(); const st = getComputedStyle(nt);
     newTicket = (vis(nt) && r.width >= nt.scrollWidth - 0.5 && st.clip === 'auto' && st.position !== 'absolute')
       ? 'visible' : 'hidden'; }
+  let visibleChars = null;
+  if (span && vis(span)) {
+    const t = span.textContent.trim(); const c2 = document.createElement('canvas').getContext('2d');
+    c2.font = getComputedStyle(span).font; const room = span.clientWidth;
+    if (c2.measureText(t).width <= room + 0.5) visibleChars = t.length;
+    else { const e = c2.measureText('\u2026').width; visibleChars = 0;
+      while (visibleChars < t.length && c2.measureText(t.slice(0, visibleChars + 1)).width + e <= room + 0.5) visibleChars++; }
+  }
   return {overlaps, outside, sideways: document.documentElement.scrollWidth - window.innerWidth,
           customer: head ? {text: span && span.textContent.trim(), truncated: span ? span.scrollWidth > span.clientWidth : false,
-                            tooltip: head.getAttribute('title') || '', name: head.textContent.replace(/\s+/g, ' ').trim()} : null,
+                            tooltip: head.getAttribute('title') || '', name: head.textContent.replace(/\s+/g, ' ').trim(),
+                            visible_chars: visibleChars} : null,
           search: searchInfo, new_ticket: newTicket};
 }"""
 
@@ -123,7 +138,11 @@ def set_theme(page, want):
     raise SystemExit(f'theme did not switch to {want}')
 
 
-def problems_of(m, case, full_name):
+MIN_VISIBLE_CHARS = 14   # from 1440 px a customer name shows at least this much (or all of it)
+MIN_VISIBLE_FROM = 1440
+
+
+def problems_of(m, case, full_name, width=0):
     out = []
     if m['overlaps']:
         out.append('overlap: ' + ', '.join(m['overlaps']))
@@ -136,6 +155,10 @@ def problems_of(m, case, full_name):
     if isinstance(m['search'], dict) and not m['search']['placeholder_fits']:
         out.append('search placeholder cut off')
     c = m['customer']
+    if c and case in ('customer', 'long-name') and width >= MIN_VISIBLE_FROM:
+        shown = c.get('visible_chars') or 0
+        if shown < min(MIN_VISIBLE_CHARS, len(c.get('text') or '')):
+            out.append(f'customer name shows only {shown} characters')
     if case == 'customer' and c:
         if full_name not in c['tooltip']:
             out.append('tooltip lacks the full customer name')
@@ -166,7 +189,7 @@ def main():
                     m = page.evaluate(MEASURE)
                     full = LONG_NAME if case == 'long-name' else (org or '')
                     # The long name is put into the button's text only; its tooltip still names the customer.
-                    probs = problems_of(m, 'customer' if case == 'customer' else case, full)
+                    probs = problems_of(m, 'customer' if case == 'customer' else case, full, width)
                     if case == 'long-name' and m['customer'] and LONG_NAME not in m['customer']['name']:
                         probs.append('accessible name lacks the full customer name')
                     page.locator('nav.app-topbar').screenshot(path=os.path.join(OUT, f'topbar-{case}-{theme}-{width}.png'))
