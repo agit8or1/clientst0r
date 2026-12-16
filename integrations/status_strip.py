@@ -317,6 +317,31 @@ def _item(request, row, now):
     }
 
 
+def summary_counts(items) -> dict:
+    """Counts behind the strip's and the Connected services widget's
+    summary line (152.63). ``all_clear`` (the "no problems" wording) is True
+    only when at least one connection has a current successful sync and
+    every connection that is not turned off has one: a never-synced (grey)
+    or retrying connection is not reported as healthy. ``never`` counts the
+    connections without a successful sync or use yet, ``active`` the ones
+    not turned off."""
+    items = list(items)
+    active = [i for i in items if i['state'] != 'off']
+    ok = sum(1 for i in active if i['state'] == 'ok')
+    return {
+        'total': len(items),
+        'active': len(active),
+        'problems': sum(1 for i in items if i['problem']),
+        'critical': sum(1 for i in items if i['tone'] == 'critical'),
+        'warning': sum(1 for i in items if i['tone'] == 'warning'),
+        'never': sum(1 for i in active if i['state'] == 'never'),
+        'syncing': sum(1 for i in active if i['state'] == 'syncing'),
+        'off': len(items) - len(active),
+        'healthy': ok,
+        'all_clear': bool(active) and ok == len(active),
+    }
+
+
 def _cache_key(request):
     org = getattr(request, 'current_organization', None)
     from accounts import authz_cache
@@ -451,10 +476,7 @@ def build_strip(request) -> dict:
         return {'strip': {'enabled': True, 'items': []}}
     prefs = get_prefs(request.user)
     shown, overflow, hidden = arrange(items, prefs)
-    counts = {'total': len(items),
-              'problems': sum(1 for i in items if i['problem']),
-              'critical': sum(1 for i in items if i['tone'] == 'critical'),
-              'warning': sum(1 for i in items if i['tone'] == 'warning')}
+    counts = summary_counts(items)
     all_sorted = sorted(items, key=lambda i: (SEVERITY.get(i['state'], 9), i['name'].lower()))
     return {'strip': {
         'enabled': True,

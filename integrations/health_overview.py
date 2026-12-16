@@ -182,6 +182,13 @@ def _provider_display(conn):
         return ''
 
 
+def _connect_provider(conn):
+    """Display label of a connected application's type (152.63), never the
+    raw code ("other", "rem0te")."""
+    from connect.catalog import app_type_label
+    return app_type_label(getattr(conn, 'remote_app_type', ''))
+
+
 def _legacy_fields(conn):
     """Status from the connection's own last_sync_* fields (health.health_for)."""
     h = health.health_for(conn, False)
@@ -664,7 +671,7 @@ SOURCES = (
            stale_after=_hours('poll_interval_minutes', 5, factor=12),
            retry_note='Mailboxes are polled by the scheduler every few minutes.'),
     Source('connect', 'Connected application', lambda: __import__('connect.models', fromlist=['x']).Connection,
-           _connect_qs, provider=lambda c: c.remote_app_type or 'Peer',
+           _connect_qs, provider=_connect_provider,
            detail_url=lambda c: _url('connect:detail', c.pk), active=_connect_active, legacy=_connect_legacy,
            stale_after=lambda c: None, enabled=_connect_enabled,
            retry_note='Connected applications reconnect by themselves with backoff; test from the connection page.'),

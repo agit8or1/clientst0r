@@ -189,13 +189,7 @@ def build_services(request, org, size=None, settings=None):
                 'configure_url': _url('integrations:integration_list') if _can_configure(request) else ''}
     severity = status_strip.SEVERITY
     items = sorted(items, key=lambda i: (severity.get(i['state'], 9), i['group'], i['name'].lower()))
-    counts = {
-        'total': len(items),
-        'critical': sum(1 for i in items if i['tone'] == 'critical'),
-        'warning': sum(1 for i in items if i['tone'] == 'warning'),
-        'off': sum(1 for i in items if i['state'] == 'off'),
-        'healthy': sum(1 for i in items if i['tone'] == 'healthy'),
-    }
+    counts = status_strip.summary_counts(items)
     problems_only = settings.get('show') == 'problems'
     pool = [i for i in items if i['problem'] or i['state'] == 'syncing'] if problems_only else items
     size = size if isinstance(size, dict) else {}

@@ -2,7 +2,7 @@
 <div class="dw dw-svc" data-dw-services data-total="{{ w.total }}">
     {% if w.mode == 'tiles' %}
     <div class="dw-bar">
-        <span class="dw-scope">{{ w.counts.total }} connection{{ w.counts.total|pluralize }}{% if w.counts.critical %} · <span class="svc-txt--critical">{{ w.counts.critical }} failing</span>{% endif %}{% if w.counts.warning %} · <span class="svc-txt--warning">{{ w.counts.warning }} warning{{ w.counts.warning|pluralize }}</span>{% endif %}{% if w.counts.off %} · {{ w.counts.off }} off{% endif %}{% if not w.counts.critical and not w.counts.warning %} · no problems{% endif %}</span>
+        <span class="dw-scope">{{ w.counts.total }} connection{{ w.counts.total|pluralize }}{% if w.counts.critical %} · <span class="svc-txt--critical">{{ w.counts.critical }} failing</span>{% endif %}{% if w.counts.warning %} · <span class="svc-txt--warning">{{ w.counts.warning }} warning{{ w.counts.warning|pluralize }}</span>{% endif %}{% if w.counts.never %} · {% if w.counts.never == w.counts.active %}not synced yet{% else %}{{ w.counts.never }} not synced yet{% endif %}{% endif %}{% if w.counts.syncing %} · {{ w.counts.syncing }} retrying{% endif %}{% if w.counts.off %} · {{ w.counts.off }} off{% endif %}{% if w.counts.all_clear %} · no problems{% endif %}</span>
         {% if w.health_url %}<a class="dw-all" href="{{ w.health_url }}"><span class="svc-more" data-svc-more data-more="{{ w.more }}"{% if not w.more %} hidden{% endif %}>+<span data-svc-more-n>{{ w.more }}</span> more · </span>View all <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
     </div>
     {% if w.tiles %}
@@ -24,7 +24,7 @@
         {% endfor %}
     </ul>
     {% else %}
-    <div class="dw-empty"><i class="fas fa-circle-check svc-txt--healthy" aria-hidden="true"></i> No connection has a problem.</div>
+    {% if w.counts.all_clear %}<div class="dw-empty"><i class="fas fa-circle-check svc-txt--healthy" aria-hidden="true"></i> No connection has a problem.</div>{% else %}<div class="dw-empty"><i class="fas fa-circle-info" aria-hidden="true"></i> No connection is failing or out of date{% if w.counts.never %}; {{ w.counts.never }} not synced yet{% endif %}.</div>{% endif %}
     {% endif %}
     <p class="svc-msg" role="status" aria-live="polite" data-svc-msg></p>
     {% elif w.configure_url %}

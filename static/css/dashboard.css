@@ -97,11 +97,22 @@
 body:has([data-dash-topbar-actions] .dash-actions) .dash-head > .dash-actions { display: none; }
 body:has([data-dash-topbar-title] .dash-head-title) .dash-head .dash-head-main > .dash-head-title { display: none; }
 .dash-topbar-title .dash-title { font-size: 1.375rem; margin: 0; }
-/* The top header's copy stays on one row; below 1600 px the buttons show
-   their icons only (the names stay for assistive tech and in the tooltips). */
+/* 152.62: in the top bar the title and the customer sit on one row; the
+   customer name ends in an ellipsis when the bar is crowded (full name in the
+   button's text and tooltip). The title never shrinks; the name keeps room for
+   a few characters. */
+.dash-topbar-title { min-width: 0; }
+.dash-topbar-title .dash-head-title { flex-wrap: nowrap; gap: 4px 10px; }
+.dash-topbar-title .dash-title { flex: 0 0 auto; white-space: nowrap; }
+.dash-topbar-title .dash-context { flex: 0 1 auto; min-width: 5.5rem; max-width: min(40ch, 100%); padding: 2px 9px; }
+.dash-topbar-title .dash-context > span { min-width: 0; }
+.dash-topbar-title .dash-context > i { flex: 0 0 auto; }
+/* The top header's copy stays on one row; below 2048 px the buttons show
+   their icons only (the names stay for assistive tech and in the tooltips;
+   152.62: at 1600-2047 px the labels left no room for the page title). */
 .dash-topbar-actions { display: flex; align-items: center; }
 .dash-topbar-actions .dash-actions { flex-wrap: nowrap; gap: 6px; }
-@media (max-width: 1599.98px) {
+@media (max-width: 2047.98px) {
     .dash-topbar-actions .dash-act-text {
         position: absolute; width: 1px; height: 1px; overflow: hidden;
         clip: rect(0 0 0 0); white-space: nowrap;

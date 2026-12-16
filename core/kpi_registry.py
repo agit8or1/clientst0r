@@ -414,11 +414,11 @@ def _plain(name, query=''):
 # The registry
 # ---------------------------------------------------------------------------
 
-_OPEN = ('Open tickets: not closed and in a status that is not final (psa.my_work.open_q).')
+_OPEN = ('Open tickets: not closed and in a status that is not final (the same rule as My Work).')
 _CUST_SCOPE = ('The selected customer only, limited to the tickets your role may see there '
-               '(tickets_view; customer users see only their own or shared tickets).')
+               '(the View tickets permission; customer users see only their own or shared tickets).')
 _G_SCOPE = ('Every customer you reach, the same scope as the ticket list (your client scope, '
-            'access groups and tickets_view per customer).')
+            'access groups and the View tickets permission per customer).')
 _SLA_TIME = ('The next SLA deadline: the first-response deadline while no first response has been '
              'sent, otherwise the resolution deadline. Compared with the time the figure was read; '
              'tickets in a status that pauses the SLA are left out.')
@@ -451,13 +451,12 @@ DEFINITIONS = (
                   _OPEN, 'None.', _CUST_SCOPE, r_open_tickets, TICKET_COLUMNS, _ticket_row,
                   _ticket_list(queue='open'), 'Open in the ticket list', True),
     KpiDefinition('kpi_critical', 'Critical / high',
-                  _OPEN + ' With a critical or high priority (P1 or P2, or a priority named Critical or High; '
-                  'psa.attention.urgent_priority_q).', 'None: every open ticket counts whatever its age.',
+                  _OPEN + ' With a critical or high priority (P1 or P2, or a priority named Critical or High).', 'None: every open ticket counts whatever its age.',
                   _CUST_SCOPE, r_critical, TICKET_COLUMNS, _ticket_row,
                   _ticket_list(queue='open'), 'Open in the ticket list', True),
     KpiDefinition('kpi_monitors_down', 'Monitors down',
                   'Website monitors of the selected customer whose state is down.',
-                  'State at the last check.', 'The selected customer, monitoring_view.', r_monitors_down,
+                  'State at the last check.', 'The selected customer, where your role may view monitors.', r_monitors_down,
                   (Column('name', 'Monitor'), Column('status', 'State'), Column('customer', 'Customer'),
                    Column('checked', 'Last checked', 'date')),
                   _monitor_row, _plain('monitoring:website_monitor_list', 'status=down'), 'Open Monitoring',
@@ -476,7 +475,7 @@ DEFINITIONS = (
                   'Customers with lines ready to draft on the Ready for Billing queue: tickets with '
                   'approved or ready lines, or account charges ready to bill.',
                   'Lines approved or ready now; held lines are counted only once their hold ends.',
-                  'Every customer you may bill (billing_view_invoices), the queue\'s first 100 customers.',
+                  'Every customer whose invoices you may view, the queue\'s first 100 customers.',
                   r_ready_to_invoice, (Column('customer', 'Customer'), Column('tickets', 'Tickets', 'number'),
                                        Column('charges', 'Account charges', 'number'),
                                        Column('ready_total', 'Ready before tax', 'money')),
@@ -484,11 +483,11 @@ DEFINITIONS = (
     KpiDefinition('kpi_crm_open', 'Open opportunities',
                   'Opportunities in an open stage (discovery, qualified, proposal, negotiation).',
                   'None: open deals count whatever their expected close date.',
-                  'The selected tenant\'s CRM records (superusers: every tenant), crm_view.',
+                  'The selected tenant\'s CRM records (superusers: every tenant), where your role may view the CRM.',
                   r_crm_open, OPP_COLUMNS, _opp_row, _plain('crm:opportunity_list'), 'Open the opportunity list'),
     KpiDefinition('kpi_crm_leads', 'Active leads',
                   'Leads whose status is new, contacted or qualified.', 'None.',
-                  'The selected tenant\'s CRM records (superusers: every tenant), crm_view.',
+                  'The selected tenant\'s CRM records (superusers: every tenant), where your role may view the CRM.',
                   r_crm_leads, (Column('company', 'Company'), Column('contact', 'Contact'), Column('status', 'Status'),
                                 Column('value', 'Estimated value', 'money'), Column('owner', 'Owner'),
                                 Column('created', 'Created', 'date')),
@@ -496,16 +495,16 @@ DEFINITIONS = (
     KpiDefinition('kpi_crm_won', 'Deals won',
                   'Opportunities closed as won.',
                   'Actual close date within the last 90 days (local date).',
-                  'The selected tenant\'s CRM records (superusers: every tenant), crm_view.',
+                  'The selected tenant\'s CRM records (superusers: every tenant), where your role may view the CRM.',
                   r_crm_won, OPP_COLUMNS, _opp_row, _plain('crm:opportunity_list', 'stage=closed_won'),
                   'Open the opportunity list'),
     KpiDefinition('kpi_quotes_open', 'Open quotes',
                   'Quotes in draft or sent (not accepted, rejected or expired).', 'None.',
-                  'Quotes of the selected organization (quotes_view).', r_quotes_open, QUOTE_COLUMNS,
+                  'Quotes of the selected organization, where your role may view quotes.', r_quotes_open, QUOTE_COLUMNS,
                   _quote_row, _plain('psa:quote_list'), 'Open the quote list'),
     KpiDefinition('kpi_quotes_waiting', 'Quotes awaiting customer',
                   'Quotes sent to the customer and not yet accepted or rejected.', 'None; the sent time is shown.',
-                  'Quotes of the selected organization (quotes_view).', r_quotes_waiting, QUOTE_COLUMNS,
+                  'Quotes of the selected organization, where your role may view quotes.', r_quotes_waiting, QUOTE_COLUMNS,
                   _quote_row, _plain('psa:quote_list', 'status=sent'), 'Open the quote list'),
     KpiDefinition('kpi_contracts_signing', 'Awaiting signature',
                   'Contract documents sent for signature and not fully signed yet.', 'None; the sent time is shown.',
@@ -523,7 +522,7 @@ DEFINITIONS = (
                   _contract_row, _plain('psa:contract_list'), 'Open the agreement list'),
     KpiDefinition('kpi_assets', 'Assets',
                   'Assets of the selected customer.', 'None.',
-                  'The selected customer and its sites, where your role has assets_view.', r_assets,
+                  'The selected customer and its sites, where your role may view assets.', r_assets,
                   (Column('name', 'Asset'), Column('type', 'Type'), Column('tag', 'Asset tag'),
                    Column('customer', 'Customer')),
                   lambda a: {'name': a.name, 'type': a.get_asset_type_display() if hasattr(a, 'get_asset_type_display')
@@ -534,7 +533,7 @@ DEFINITIONS = (
     KpiDefinition('kpi_documents', 'Documents',
                   'Published documents (not global knowledge-base articles or templates); customer users '
                   'never count internal-only documents.', 'None.',
-                  'The selected customer and the customers below it, where your role has docs_view.',
+                  'The selected customer and the customers below it, where your role may view documents.',
                   r_documents, (Column('title', 'Document'), Column('customer', 'Customer'),
                                 Column('published', 'Published', 'date')),
                   lambda d: {'title': d.title, 'customer': d.organization.name if d.organization_id else '',
@@ -542,7 +541,7 @@ DEFINITIONS = (
                   _plain('docs:document_list'), 'Open the document list'),
     KpiDefinition('kpi_passwords', 'Passwords',
                   'Vault entries (titles only; nothing is revealed).', 'None.',
-                  'The selected customer, where your role has vault_view (the vault list\'s rule).',
+                  'The selected customer, where your role may view passwords (the vault list\'s rule).',
                   r_passwords, (Column('title', 'Entry'), Column('customer', 'Customer')),
                   lambda p: {'title': p.title, 'customer': p.organization.name if p.organization_id else '',
                              'url': _url('vault:password_detail', p.pk)},
@@ -550,14 +549,14 @@ DEFINITIONS = (
     KpiDefinition('kpi_monitors', 'Monitors',
                   'Website monitors of the selected customer, whatever their state (the second line shows '
                   'how many are down or warning).', 'The last check time is shown, not filtered on.',
-                  'The selected customer, monitoring_view.', r_monitors,
+                  'The selected customer, where your role may view monitors.', r_monitors,
                   (Column('name', 'Monitor'), Column('status', 'State'), Column('customer', 'Customer'),
                    Column('checked', 'Last checked', 'date')),
                   _monitor_row, _plain('monitoring:website_monitor_list'), 'Open Monitoring'),
     KpiDefinition('kpi_rmm_alerts', 'RMM alerts',
                   'Active RMM alerts on devices of the selected customer (and the customers below it).',
                   'Active now; the time the RMM raised the alert is shown.',
-                  'Devices your RMM access rules let you see alerts for (integrations.rmm_visibility).',
+                  'Devices your RMM access rules let you see alerts for (the same rule as the RMM alert list).',
                   r_rmm_alerts, (Column('device', 'Device'), Column('customer', 'Customer'), Column('type', 'Alert'),
                                  Column('severity', 'Severity'), Column('triggered', 'Raised', 'date')),
                   _alert_row, _plain('integrations:rmm_alerts'), 'Open RMM alerts'),
@@ -570,14 +569,14 @@ DEFINITIONS = (
                   _task_row, _plain('scheduling:scheduling_dashboard'), 'Open Scheduling'),
     KpiDefinition('kpi_psa_companies', 'PSA companies',
                   'Companies imported from a connected PSA for the selected customer.',
-                  'As of their last sync.', 'The selected customer, integrations_view.', r_psa_companies,
+                  'As of their last sync.', 'The selected customer, where your role may view integrations.', r_psa_companies,
                   (Column('name', 'Company'), Column('synced', 'Last synced', 'date')),
                   lambda c: {'name': c.name, 'synced': _when(c.last_synced_at),
                              'url': _url('integrations:psa_company_detail', c.pk)},
                   _plain('integrations:psa_companies'), 'Open PSA companies'),
     KpiDefinition('kpi_psa_tickets', 'Active PSA tickets',
                   'Tickets imported from a connected PSA whose status is new or in progress.',
-                  'As of their last sync.', 'The selected customer, integrations_view.', r_psa_tickets,
+                  'As of their last sync.', 'The selected customer, where your role may view integrations.', r_psa_tickets,
                   (Column('number', 'Ticket'), Column('subject', 'Subject'), Column('status', 'Status'),
                    Column('synced', 'Last synced', 'date')),
                   lambda t: {'number': t.ticket_number, 'subject': t.subject, 'status': t.status,
@@ -625,7 +624,7 @@ DEFINITIONS = (
                   _alert_row, _plain('integrations:rmm_alerts'), 'Open RMM alerts'),
     KpiDefinition('g_kpi_monitors_down', 'Monitors down (all clients)',
                   'Website monitors whose state is down (the second line is every monitor).',
-                  'State at the last check.', 'Active customers you reach, where you have monitoring_view.',
+                  'State at the last check.', 'Active customers you reach, where your role may view monitors.',
                   r_g_monitors_down, (Column('name', 'Monitor'), Column('status', 'State'),
                                       Column('customer', 'Customer'), Column('checked', 'Last checked', 'date')),
                   _monitor_row, _plain('monitoring:website_monitor_list'), 'Open Monitoring'),

@@ -2,7 +2,7 @@
 <div class="dash-head-title">
     <h1 class="dash-title">{% trans "Dashboard" %}</h1>
     <button type="button" class="dash-context" data-dash-context aria-haspopup="true"
-            title="{% if current_organization %}{% trans 'Showing one customer. Switch customer or go to all clients.' %}{% else %}{% trans 'Showing every client you can reach. Pick one customer.' %}{% endif %}">
+            title="{% if current_organization %}{{ current_organization.name }} · {% trans 'Showing one customer. Switch customer or go to all clients.' %}{% else %}{% trans 'Showing every client you can reach. Pick one customer.' %}{% endif %}">
         {% if current_organization %}<i class="fas fa-building" aria-hidden="true"></i> <span>{{ current_organization.name }}</span>{% else %}<i class="fas fa-globe" aria-hidden="true"></i> <span>{% trans "All clients" %}</span>{% endif %}
         <i class="fas fa-chevron-down dash-context-caret" aria-hidden="true"></i>
     </button>

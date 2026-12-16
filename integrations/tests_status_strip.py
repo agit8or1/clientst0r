@@ -155,6 +155,78 @@ class StripStateTests(Base):
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, INTEGRATION_RETRY_INLINE=True)
+class StripSummaryWordingTests(Base):
+    """152.63: "no problems" only when every shown connection has a current
+    successful sync; never-synced (grey) connections are named as such."""
+
+    def summary(self, user):
+        strip = status_strip.build_strip(req(user))
+        html = render_to_string('core/dashboard/_integration_strip.html', strip)
+        return strip['strip']['counts'], html.split('int-strip-summary', 1)[1].split('</button>', 1)[0]
+
+    def test_all_grey_says_not_synced_yet(self):
+        make_rmm(self.a, 'GREY ONE')
+        make_rmm(self.a, 'GREY TWO')
+        counts, text = self.summary(self.superuser)
+        self.assertEqual((counts['never'], counts['active'], counts['all_clear']), (2, 2, False))
+        self.assertIn('2 integrations · not synced yet', text)
+        self.assertNotIn('no problems', text)
+
+    def test_mixed_counts_never_synced_and_retrying(self):
+        ok = make_rmm(self.a, 'MIX OK')
+        make_rmm(self.a, 'MIX GREY')
+        running = make_rmm(self.a, 'MIX RUNNING')
+        health.record_sync(ok, 'rmm', status='success')
+        health.record_sync(running, 'rmm', status='success')
+        cache.set(health_overview._lock_key('rmm', running.pk), 1, 60)
+        _counts, text = self.summary(self.superuser)
+        self.assertIn('1 not synced yet', text)
+        self.assertIn('1 retrying', text)
+        self.assertNotIn('no problems', text)
+
+    def test_failing_and_grey(self):
+        bad = make_rmm(self.a, 'MIX BAD')
+        make_rmm(self.a, 'MIX GREY 2')
+        health.record_sync(bad, 'rmm', status='error', error='boom')
+        _counts, text = self.summary(self.superuser)
+        self.assertIn('1 failing', text)
+        self.assertIn('1 not synced yet', text)
+        self.assertNotIn('no problems', text)
+
+    def test_all_current_says_no_problems(self):
+        ok = make_rmm(self.a, 'ALL OK')
+        health.record_sync(ok, 'rmm', status='success')
+        counts, text = self.summary(self.superuser)
+        self.assertTrue(counts['all_clear'])
+        self.assertIn('no problems', text)
+        self.assertNotIn('not synced', text)
+
+
+class ProviderLabelTests(TestCase):
+    """152.63: a connected application of type "other" (and every other
+    type) is shown with its display label, never the raw lower-case code."""
+
+    def test_app_type_labels(self):
+        from connect.catalog import app_type_label
+        self.assertEqual(app_type_label('other'), 'Other application')
+        self.assertEqual(app_type_label('rem0te'), 'Rem0te')
+        self.assertEqual(app_type_label('someapp'), 'Someapp')
+        self.assertEqual(app_type_label(''), 'Peer')
+
+    def test_connect_source_uses_the_label(self):
+        source = health_overview.SOURCES_BY_KEY['connect']
+        self.assertEqual(source.provider(SimpleNamespace(remote_app_type='other')), 'Other application')
+        self.assertEqual(source.provider(SimpleNamespace(remote_app_type='rem0te')), 'Rem0te')
+        # The strip's short name and the tiles' provider follow the label.
+        self.assertEqual(status_strip.abbreviate('Other application'), 'Other')
+
+    def test_choice_providers_use_display_labels(self):
+        # Every other source reads the model's choice label (get_provider*_display).
+        conn = SimpleNamespace(get_provider_type_display=lambda: 'Other')
+        self.assertEqual(health_overview._provider_display(conn), 'Other')
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, INTEGRATION_RETRY_INLINE=True)
 class StripAccessTests(Base):
 
     def setUp(self):

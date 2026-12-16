@@ -1860,7 +1860,7 @@ WIDGETS = (
     Widget('billing_summary', 'Billing summary', 'fa-file-invoice', gate_billing,
            build_billing_summary, 'core/dashboard/_w_billing_summary.html', lazy=True,
            link='psa:invoice_list',
-           description='Open and overdue invoices of this customer (billing_view_invoices).'),
+           description='Open and overdue invoices of this customer, for roles that may view invoices.'),
     Widget('reports', 'Reports', 'fa-chart-column', gate_reports, build_reports,
            'core/dashboard/_w_reports.html', lazy=True, expandable=False,
            description='The report pages your role may open.'),

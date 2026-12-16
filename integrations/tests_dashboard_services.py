@@ -64,7 +64,8 @@ class ServicesStateTests(Base):
         # Problems first, turned off last.
         self.assertEqual(ctx['tiles'][0]['name'], 'SVC FAILING')
         self.assertEqual(ctx['tiles'][-1]['name'], 'SVC OFF')
-        self.assertEqual(ctx['counts'], {'total': 6, 'critical': 1, 'warning': 2, 'off': 1, 'healthy': 1})
+        self.assertEqual(ctx['counts'], {'total': 6, 'active': 5, 'problems': 3, 'critical': 1, 'warning': 2,
+                                         'never': 1, 'syncing': 0, 'off': 1, 'healthy': 1, 'all_clear': False})
         # Never-configured kinds (no PSA connection here) are not shown.
         self.assertFalse([x for x in t.values() if x['group'] == 'PSA'])
         html = render_to_string('core/dashboard/_w_services.html', {'w': ctx})
@@ -135,6 +136,55 @@ class ServicesStateTests(Base):
         self.assertIn('Administration → Integrations',
                       render_to_string('core/dashboard/_w_services.html', {'w': ctx}))
         self.assertFalse(ds.gate_services(req(self.viewer)))
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, INTEGRATION_RETRY_INLINE=True)
+class ServicesSummaryWordingTests(Base):
+    """152.63: the summary line never reads as healthy while connections
+    have not synced yet."""
+
+    @staticmethod
+    def bar(ctx):
+        html = render_to_string('core/dashboard/_w_services.html', {'w': ctx})
+        return html.split('class="dw-scope">', 1)[1].split('</span>\n', 1)[0], html
+
+    def test_all_never_synced_says_not_synced_yet(self):
+        make_rmm(self.a, 'SVC GREY 1')
+        make_rmm(self.a, 'SVC GREY 2')
+        ctx, _t = tiles(self.superuser)
+        self.assertFalse(ctx['counts']['all_clear'])
+        bar, _html = self.bar(ctx)
+        self.assertIn('not synced yet', bar)
+        self.assertNotIn('no problems', bar)
+        # Problems only: nothing failing, but the empty state does not call it healthy.
+        ctx, _t = tiles(self.superuser, settings={'show': 'problems'})
+        _bar, html = self.bar(ctx)
+        self.assertNotIn('No connection has a problem', html)
+        self.assertIn('2 not synced yet', html)
+
+    def test_mixed_counts_the_never_synced(self):
+        ok = make_rmm(self.a, 'SVC MIX OK')
+        make_rmm(self.a, 'SVC MIX GREY')
+        health.record_sync(ok, 'rmm', status='success')
+        bar, _html = self.bar(tiles(self.superuser)[0])
+        self.assertIn('1 not synced yet', bar)
+        self.assertNotIn('no problems', bar)
+
+    def test_all_turned_off_is_not_no_problems(self):
+        make_rmm(self.a, 'SVC ALL OFF', is_active=False)
+        bar, _html = self.bar(tiles(self.superuser)[0])
+        self.assertIn('1 off', bar)
+        self.assertNotIn('no problems', bar)
+
+    def test_every_connection_current_says_no_problems(self):
+        ok = make_rmm(self.a, 'SVC ALL OK')
+        make_rmm(self.a, 'SVC ALL OK OFF', is_active=False)
+        health.record_sync(ok, 'rmm', status='success')
+        ctx = tiles(self.superuser)[0]
+        self.assertTrue(ctx['counts']['all_clear'])
+        bar, _html = self.bar(ctx)
+        self.assertIn('no problems', bar)
+        self.assertNotIn('not synced yet', bar)
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

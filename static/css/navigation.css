@@ -1056,3 +1056,33 @@ main:has(.breadcrumb:not(.app-trail__list)) .app-trail { display: none; }
     .navbar.app-topbar--shell .org-pill-global .org-pill-caret { color: var(--bs-secondary-color); }
     .navbar.app-topbar--shell #nav-clock { color: var(--bs-secondary-color) !important; }
 }
+
+/* 152.62: the page's header in the top bar gives way before the tools collide.
+   The header shrinks (min-width 0 down the chain) and its customer name ends in
+   an ellipsis (dashboard.css); the full name stays in the button's text (its
+   accessible name) and its tooltip. Secondary labels go first, widest band
+   last: the account name, the New Ticket text and the Go to key hint below
+   1800 px (the dashboard's Refresh / Customise / Actions labels below 2048 px,
+   dashboard.css); the search box keeps a width that shows its whole
+   placeholder and is folded into Go to (Ctrl K), which searches too, below
+   1366 px. core/tests/test_topbar_layout.py checks the bands. */
+@media (min-width: 992px) {
+    .navbar.app-topbar--shell .topbar-page-head > * { min-width: 0; max-width: 100%; }
+    .navbar.app-topbar--shell .navbar-collapse { flex: 0 0 auto; }
+    .navbar.app-topbar--shell #utilityNav { flex-wrap: nowrap; }
+    .navbar.app-topbar--shell .nav-search { flex: 0 1 200px; min-width: 160px; max-width: 200px; }
+}
+@media (min-width: 992px) and (max-width: 1365.98px) {
+    .navbar.app-topbar--shell .topbar-search-item { display: none !important; }
+}
+@media (min-width: 1366px) and (max-width: 1599.98px) {
+    .navbar.app-topbar--shell .nav-search { flex-basis: 160px; max-width: 160px; }
+}
+@media (min-width: 992px) and (max-width: 1799.98px) {
+    .navbar.app-topbar--shell .topbar-cmdk__kbd { display: none; }
+    .navbar.app-topbar--shell .topbar-account__name,
+    .navbar.app-topbar--shell .topbar-new-ticket__text {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+    }
+}

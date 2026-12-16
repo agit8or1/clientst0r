@@ -58,5 +58,21 @@ APPLICATIONS = [
 APPLICATIONS_BY_TYPE = {a['type']: a for a in APPLICATIONS}
 
 
+def app_type_label(app_type) -> str:
+    """The display label of a remote application type (152.63): the
+    catalog name of a known application, "Other application" for the
+    generic type, else the stored type with a capital first letter (never
+    the raw lower-case code)."""
+    t = (app_type or '').strip()
+    if not t:
+        return 'Peer'
+    if t == 'other':
+        return 'Other application'
+    known = APPLICATIONS_BY_TYPE.get(t)
+    if known:
+        return known['name']
+    return t if t[:1].isupper() else t[:1].upper() + t[1:]
+
+
 def tenant_id(org) -> str:
     return f'org-{getattr(org, "pk", org)}'

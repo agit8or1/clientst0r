@@ -27074,29 +27074,51 @@
    "title": "Navigation screenshots and legends after 152.12"
   },
   "152.62": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; found 2026-12-16 in the documentation screenshots (title/customer button overlaps Go to, search placeholder cut).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "static/css/navigation.css",
+    "static/css/dashboard.css",
+    "templates/core/dashboard/_title.html",
+    "scripts/ux/topbar_acceptance.py"
+   ],
+   "implementation_note": "Top bar degrades from 1024 to 1920 px: the page header shrinks (min-width 0 chain, tools keep their width) and the dashboard's customer button stays on the title's row with the name ending in an ellipsis (full name in the button text = accessible name, and in its tooltip); secondary labels give way in bands (Go to key hint, account name and New Ticket text below 1800 px; the dashboard's Refresh / Customise / Actions labels below 2048 px); search keeps 160-200 px so its placeholder shows whole and is folded into Go to (Ctrl K) below 1366 px. scripts/ux/topbar_acceptance.py measured 66 cases (11 widths 1024-1920, light and dark, Global View, Harbor Point Credit Union and a 58-character name) on a copy of the demo data 2026-12-16: no overlap, nothing outside the window, no sideways scroll, placeholder fits.",
    "phase": "152",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-12-16 docs-908",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_topbar_layout.py::TopbarShrinkRulesTests",
+    "core/tests/test_topbar_layout.py::CustomerButtonTests"
+   ],
+   "testing": "automated",
    "title": "Top bar at 1440 px with a long customer name"
   },
   "152.63": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; found 2026-12-16 (permission code name in a widget description, 'no problems' with only never-synced connections, lower-case 'other' provider label).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_widgets.py",
+    "core/kpi_registry.py",
+    "integrations/status_strip.py",
+    "integrations/dashboard_services.py",
+    "templates/integrations/_status_strip_body.html",
+    "templates/core/dashboard/_w_services.html",
+    "connect/catalog.py",
+    "integrations/health_overview.py"
+   ],
+   "implementation_note": "Billing summary description and every figure definition (counts, scope) rewritten without permission code names or code paths; status strip and Connected services summary from one status_strip.summary_counts: 'no problems' only when every connection that is on has a current successful sync, never-synced ones counted as 'not synced yet', running retries as 'retrying', the problems-only empty state no longer shows a healthy tick then; connected applications labelled from connect.catalog.app_type_label ('Other application', 'Rem0te') instead of the raw type code.",
    "phase": "152",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-12-16 docs-908",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_wording.py::DescriptionWordingTests",
+    "integrations/tests_status_strip.py::StripSummaryWordingTests",
+    "integrations/tests_status_strip.py::ProviderLabelTests",
+    "integrations/tests_dashboard_services.py::ServicesSummaryWordingTests"
+   ],
+   "testing": "automated",
    "title": "Dashboard wording found in the documentation pass"
   },
   "152.30": {

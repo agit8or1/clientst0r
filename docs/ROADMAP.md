@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.1%** | 1163 complete, 23 substantial, 14 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.5%** | 1192 of 1210 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.6%** | 927 of 1210 features implemented, tested and without a known gap |
+| **Development completion** | **98.3%** | 1165 complete, 23 substantial, 14 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1194 of 1210 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.8%** | 929 of 1210 features implemented, tested and without a known gap |
 
 1210 current features counted; 147 future and 3 withdrawn features are excluded (1360 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 387 | 96.3% | 98.4% | 65.6% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 129 | 93.4% | 93.0% | 62.0% |
+| Usability | 129 | 95.0% | 94.6% | 63.6% |
 
 <!-- /generated:progress -->
 
@@ -4943,8 +4943,8 @@ integration required.
 - **152.31 Site-linked website and service monitors** *(planned)* — website monitors have no site, so the map's site status reads WAN checks, RMM devices placed at the site, site outages, backup alerts and tickets only; an optional site on a monitor would let its result count for that site
 - **152.60 Shell dark palette tokens** *(planned)* — the owner's dark-theme values for the sidebar and top bar (sidebar #0D131D, panel #171D28, border #303B4A, primary #1683F8) as design tokens through the token process (version bump, contrast pairs, REM0TE_HANDOFF note); the sidebar uses the existing nav and action-primary tokens until then (found 2026-12-15 while building 152.12)
 - **152.61 Navigation screenshots and legends after 152.12** *(shipped v3.17.NEXT — the documentation screenshots (docs/screenshots.md and the README) and the guide figures recaptured on the demo instance with the new sidebar, rail and top bar, their alt text and legends rewritten in scripts/screenshot_manifest.json and scripts/guide_screenshots.json; new figures for the dashboard guide (docs/DASHBOARD.md): Global View, a customer, edit mode with the Customise drawer, the map popup, the integration strip and the phone layout; the capture now fails on console and script errors; the dashboard figures are retaken once the Connected services widget (152.17) lands; dashboard figures retaken after the 152.17 Connected services merge, the strip figure replaced by guide-dash-services / dashboard-connected-services-light, and the portal home figure shows Today's schedule)* — recapture the sidebar, rail and top-bar figures (docs/screenshots.md, guide figures such as guide-x1-what-dashboard) and update their legends in scripts/guide_screenshots.json; the current images still show the 2026-11 sidebar
-- **152.62 Top bar at 1440 px with a long customer name** *(planned)* — found 2026-12-16 while recapturing the documentation: at 1440 px the dashboard title's customer button runs into Go to (Harbor Point Credit Union overlaps the Ctrl K button) and the search placeholder is cut to "Search... ("; the top bar needs to shorten or wrap the page header before the tools
-- **152.63 Dashboard wording found in the documentation pass** *(planned)* — found 2026-12-16: the Customise drawer shows a permission code name in the Billing summary description ("(billing_view_invoices)"); the integration strip's summary reads "no problems" when every connection is grey (never synced), which reads as healthy; a connection whose provider is Other is labelled "other" in lower case
+- **152.62 Top bar at 1440 px with a long customer name** *(shipped v3.17.NEXT — the page header shrinks before the tools: the dashboard's customer button stays on the title's row and its name ends in an ellipsis (full name in the button text, its accessible name, and in the tooltip); the Go to key hint, the account name and the New Ticket text give way below 1800 px and the dashboard's Refresh / Customise / Actions labels below 2048 px; the search box keeps 160–200 px so its placeholder shows whole and folds into Go to (Ctrl K) below 1366 px. scripts/ux/topbar_acceptance.py checked 66 cases on a copy of the demo data 2026-12-16 (1024–1920 px, light and dark, Global View, Harbor Point Credit Union and a 58-character name): no overlap, nothing outside the window, no sideways scroll; core/tests/test_topbar_layout.py pins the rules; dashboard documentation images recaptured)* — found 2026-12-16 while recapturing the documentation: at 1440 px the dashboard title's customer button runs into Go to (Harbor Point Credit Union overlaps the Ctrl K button) and the search placeholder is cut to "Search... ("; the top bar needs to shorten or wrap the page header before the tools
+- **152.63 Dashboard wording found in the documentation pass** *(shipped v3.17.NEXT — the Billing summary description and every figure definition (counts and scope on the KPI cards) use plain wording instead of permission code names and code paths, checked across the registries by core/tests/test_dashboard_wording.py; the integration strip and the Connected services widget share one summary count: "no problems" only when every connection that is on has a current successful sync, never-synced ones are counted as "not synced yet" and running retries as "retrying", and the problems-only view no longer shows a healthy tick then; connected applications are labelled from the application catalog ("Other application", "Rem0te") instead of the raw type code on the strip, the widget's tiles and the integration health page)* — found 2026-12-16: the Customise drawer shows a permission code name in the Billing summary description ("(billing_view_invoices)"); the integration strip's summary reads "no problems" when every connection is grey (never synced), which reads as healthy; a connection whose provider is Other is labelled "other" in lower case
 
 </details>
 

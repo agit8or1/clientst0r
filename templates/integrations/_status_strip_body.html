@@ -6,7 +6,7 @@
 {% else %}
 <button type="button" class="int-strip-summary" data-int-pop="all" aria-haspopup="dialog" aria-expanded="false" aria-controls="int-pop-all">
     <i class="fas fa-plug" aria-hidden="true"></i>
-    <span>{{ c.total }} integration{{ c.total|pluralize }}{% if c.critical %} · <span class="int-txt--critical">{{ c.critical }} failing</span>{% endif %}{% if c.warning %} · <span class="int-txt--warning">{{ c.warning }} warning{{ c.warning|pluralize }}</span>{% endif %}{% if not c.problems %} · no problems{% endif %}</span>
+    <span>{{ c.total }} integration{{ c.total|pluralize }}{% if c.critical %} · <span class="int-txt--critical">{{ c.critical }} failing</span>{% endif %}{% if c.warning %} · <span class="int-txt--warning">{{ c.warning }} warning{{ c.warning|pluralize }}</span>{% endif %}{% if c.never %} · {% if c.never == c.active %}not synced yet{% else %}{{ c.never }} not synced yet{% endif %}{% endif %}{% if c.syncing %} · {{ c.syncing }} retrying{% endif %}{% if c.all_clear %} · no problems{% endif %}</span>
 </button>
 <ul class="int-strip-list{% if p.icons_only %} is-icons-only{% endif %}">
     {% for i in strip.shown %}
