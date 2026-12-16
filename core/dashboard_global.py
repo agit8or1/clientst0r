@@ -109,22 +109,6 @@ def gate_g_system(request):
     return gate_global(request) and request.user.is_superuser
 
 
-def gate_g_map(request):
-    # locations.views.global_location_map_data returns every customer's
-    # locations, so the map is offered only to users who reach every
-    # customer, and only when the global map is switched on. Since the
-    # dashboard redesign (2026-12-13) the map is no longer a panel: the
-    # Active clients figure carries a map button that opens it in a dialog
-    # (build_g_kpi_clients), loading Leaflet only then.
-    if not (gate_global(request) and unrestricted(request)):
-        return False
-    from core.models import SystemSetting
-    try:
-        return bool(SystemSetting.get_settings().global_locations_map_enabled)
-    except Exception:
-        return False
-
-
 # ---------------------------------------------------------------------------
 # Builders (org is always None here)
 # ---------------------------------------------------------------------------
@@ -144,7 +128,7 @@ def open_tickets(request):
 def ticket_counts(request):
     def compute():
         dw = _dw()
-        from psa.my_work import sla_bucket_qs
+        from psa.my_work import due_today_q, sla_bucket_qs
         now, _soon, _end = dw._sla_window()
         b = sla_bucket_qs('dash_due', now)
         return dw._with_deadline(open_tickets(request)).aggregate(
@@ -152,6 +136,10 @@ def ticket_counts(request):
             unassigned=Count('id', filter=Q(assigned_to__isnull=True)),
             at_risk=Count('id', filter=b['at_risk']),
             breached=Count('id', filter=b['breached']),
+            # Phase 152.5: the remaining figures from the same one query.
+            critical=Count('id', filter=dw.urgent_q()),
+            mine=Count('id', filter=Q(assigned_to=request.user)),
+            due_today=Count('id', filter=due_today_q('dash_due', now)),
         )
     return _dw()._memo(request, 'g_ticket_counts', compute)
 
@@ -169,8 +157,43 @@ def build_g_kpi_open(request, org):
 
 def build_g_kpi_unassigned(request, org):
     n = ticket_counts(request)['unassigned']
-    return _dw()._kpi(n, 'Unassigned tickets', 'fa-inbox', _list(view='unassigned'),
-                      tone='warning' if n else 'secondary')
+    return _dw()._kpi(n, 'Unassigned', 'fa-user', _list(view='unassigned'), tone='warning')
+
+
+def build_g_kpi_critical(request, org):
+    dw = _dw()
+    n = ticket_counts(request)['critical']
+    return dw._kpi(n, 'Critical / high', 'fa-triangle-exclamation',
+                   dw._critical_href(None, dw._memo(request, 'urgent_ids', dw.urgent_priority_ids)),
+                   tone='danger')
+
+
+def build_g_kpi_my_open(request, org):
+    n = ticket_counts(request)['mine']
+    return _dw()._kpi(n, 'Assigned to me', 'fa-user-check', _list(assigned='me', queue='open'),
+                      tone='primary')
+
+
+def build_g_kpi_due_today(request, org):
+    n = ticket_counts(request)['due_today']
+    return _dw()._kpi(n, 'Due today', 'fa-calendar-day', _list(due='today'),
+                      tone='info' if n else 'secondary')
+
+
+def gate_g_approvals(request):
+    # My Work's approval queues (psa.views._my_work_approvals) for MSP staff
+    # with PSA on; each queue applies its own approval rights.
+    dw = _dw()
+    return gate_global(request) and dw.psa_on(request) and dw.path_ok(request, dw.url('psa:my_work') or '/psa/')
+
+
+def build_g_kpi_approvals(request, org):
+    dw = _dw()
+    queues = [q for q in dw._approval_queues(request) if q['count']]
+    n = sum(q['count'] for q in queues)
+    href = queues[0]['url'] if len(queues) == 1 else dw.url('psa:my_work') + '#mw-approvals'
+    return dw._kpi(n, 'Pending approvals', 'fa-circle-check', href,
+                   tone='warning' if n else 'secondary')
 
 
 def build_g_kpi_sla_risk(request, org):
@@ -181,8 +204,8 @@ def build_g_kpi_sla_risk(request, org):
 
 def build_g_kpi_breached(request, org):
     n = ticket_counts(request)['breached']
-    return _dw()._kpi(n, 'SLA breached', 'fa-circle-exclamation', _list(view='sla', sla='breached'),
-                      tone='danger' if n else 'secondary')
+    return _dw()._kpi(n, 'SLA breached', 'fa-clock', _list(view='sla', sla='breached'),
+                      tone='danger')
 
 
 def _rmm_alerts(request):
@@ -213,9 +236,9 @@ def _monitors(request):
 
 def build_g_kpi_monitors_down(request, org):
     c = _monitors(request).aggregate(total=Count('id'), down=Count('id', filter=Q(status='down')))
-    return _dw()._kpi(c['down'], 'Monitors down', 'fa-globe',
+    return _dw()._kpi(c['down'], 'Monitors down', 'fa-heart-pulse',
                       _dw().url('monitoring:website_monitor_list'),
-                      tone='danger' if c['down'] else 'secondary', sub=f"of {c['total']}")
+                      tone='danger' if c['down'] else 'success', sub=f"of {c['total']}")
 
 
 def _clients(request):
@@ -228,13 +251,9 @@ def _clients(request):
 def build_g_kpi_clients(request, org):
     dw = _dw()
     n = _clients(request).count()
-    ctx = dw._kpi(n, 'Active clients', 'fa-building', dw.url('accounts:organization_list'),
-                  tone='primary')
-    # The client locations map, opened from this figure (the map panel's
-    # rule: gate_g_map).
-    if gate_g_map(request):
-        ctx['map'] = map_config(request)
-    return ctx
+    # (The client locations map is the 'map' widget, Phase 152.6.)
+    return dw._kpi(n, 'Active clients', 'fa-building', dw.url('accounts:organization_list'),
+                   tone='primary')
 
 
 def build_g_top_clients(request, org):
@@ -294,17 +313,3 @@ def build_g_rmm_alerts(request, org):
     alerts.sort(key=lambda a: (order.get(a.severity, 9), -a.triggered_at.timestamp()))
     return {'alerts': alerts[:LIST_ROWS], 'more_url': _dw().url('integrations:rmm_alerts'),
             'rmm_configured': bool(alerts) or _dw().rmm_configured(request)}
-
-
-def map_config(request):
-    """What the client locations map dialog needs (the all-clients map data
-    endpoint re-checks access when it is fetched)."""
-    dw = _dw()
-    from core.models import SystemSetting
-    s = SystemSetting.get_settings()
-    return {
-        'map_default_zoom': s.map_default_zoom,
-        'map_dragging_enabled': s.map_dragging_enabled,
-        'locations_url': dw.url('locations:global_location_map_data'),
-        'more_url': dw.url('locations:location_list'),
-    }

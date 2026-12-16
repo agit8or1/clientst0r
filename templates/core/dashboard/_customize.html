@@ -1,51 +1,54 @@
-<div class="offcanvas offcanvas-end dash-customize" tabindex="-1" id="dash-customize" aria-labelledby="dash-customize-title">
+{% load i18n %}{# Customise drawer (Phase 152.2), opened from edit mode: add widgets, the figures (show, hide, order), the quick actions row, density, the recommended layout and role defaults. Every change applies to the page at once and is saved with Save in the edit bar (or dropped with Cancel). #}
+<div class="offcanvas offcanvas-end dash-customize" tabindex="-1" id="dash-customize" aria-labelledby="dash-customize-title" data-bs-scroll="true" data-bs-backdrop="false">
     <div class="offcanvas-header">
-        <h2 class="offcanvas-title h5" id="dash-customize-title"><i class="fas fa-sliders" aria-hidden="true"></i> Customize dashboard</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        <h2 class="offcanvas-title h5" id="dash-customize-title"><i class="fas fa-sliders" aria-hidden="true"></i> {% trans "Widgets and figures" %}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
     </div>
     <div class="offcanvas-body">
         <p class="dash-c-note">
-            {% if layout_source == 'personal' %}You are using your own layout.
-            {% elif layout_source == 'role' %}You are using the default layout for <strong>{{ layout_preset_label }}</strong> set by an administrator.
-            {% else %}You are using the built-in layout for <strong>{{ layout_preset_label }}</strong>.{% endif %}
-            Drag rows or use the arrow buttons to reorder. Only panels you have access to are listed.
+            {% if layout_source == 'personal' %}{% trans "You are using your own layout." %}
+            {% elif layout_source == 'role' %}{% blocktrans with r=layout_preset_label %}You are using the default layout for <strong>{{ r }}</strong> set by an administrator.{% endblocktrans %}
+            {% else %}{% blocktrans with r=layout_preset_label %}You are using the recommended layout for <strong>{{ r }}</strong>.{% endblocktrans %}{% endif %}
+            {% trans "Only widgets you have access to are listed." %}
         </p>
-        <div class="alert alert-danger py-2 small" role="alert" id="dash-c-error" hidden></div>
-        <div class="alert alert-success py-2 small" role="status" id="dash-c-ok" hidden></div>
 
         <fieldset class="dash-c-section">
-            <legend>Density</legend>
-            <div class="btn-group btn-group-sm" role="group" aria-label="Density">
-                <input type="radio" class="btn-check" name="dash-density" id="dash-density-compact" value="compact" {% if ui_density != 'comfortable' %}checked{% endif %}>
-                <label class="btn btn-outline-secondary" for="dash-density-compact">Compact</label>
-                <input type="radio" class="btn-check" name="dash-density" id="dash-density-comfortable" value="comfortable" {% if ui_density == 'comfortable' %}checked{% endif %}>
-                <label class="btn btn-outline-secondary" for="dash-density-comfortable">Comfortable</label>
-            </div>
+            <legend>{% trans "Add a widget" %}</legend>
+            <ul class="dash-c-lib" data-dash-library>
+                {% for p in grid_hidden %}
+                <li class="dash-c-lib-row" data-key="{{ p.key }}">
+                    <span class="dash-c-lib-label"><i class="fas {{ p.widget.icon }}" aria-hidden="true"></i> {{ p.widget.label }}{% if p.widget.description %}<small>{{ p.widget.description }}</small>{% endif %}</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-dash-add="{{ p.key }}" aria-label="{% blocktrans with l=p.widget.label %}Add {{ l }}{% endblocktrans %}"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add" %}</button>
+                </li>
+                {% endfor %}
+                {% for p in grid %}
+                <li class="dash-c-lib-row" data-key="{{ p.key }}" hidden>
+                    <span class="dash-c-lib-label"><i class="fas {{ p.widget.icon }}" aria-hidden="true"></i> {{ p.widget.label }}{% if p.widget.description %}<small>{{ p.widget.description }}</small>{% endif %}</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-dash-add="{{ p.key }}" aria-label="{% blocktrans with l=p.widget.label %}Add {{ l }}{% endblocktrans %}"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add" %}</button>
+                </li>
+                {% endfor %}
+            </ul>
+            <p class="dash-c-note" data-dash-library-empty{% if grid_hidden %} hidden{% endif %}>{% trans "Every widget available to you is on the dashboard." %}</p>
         </fieldset>
 
-        {% if customize.kpi %}
+        {% if kpis or kpi_hidden %}
         <fieldset class="dash-c-section">
-            <legend>Key figures</legend>
+            <legend>{% trans "Figures" %}</legend>
             <ol class="dash-c-list" data-dash-list="kpi">
-                {% for p in customize.kpi %}{% include "core/dashboard/_customize_row.html" with p=p sizes=False %}{% endfor %}
+                {% for p in kpis %}{% include "core/dashboard/_customize_row.html" with p=p on=True %}{% endfor %}
+                {% for p in kpi_hidden %}{% include "core/dashboard/_customize_row.html" with p=p on=False %}{% endfor %}
             </ol>
         </fieldset>
         {% endif %}
 
         <fieldset class="dash-c-section">
-            <legend>Panels</legend>
-            <ol class="dash-c-list" data-dash-list="grid">
-                {% for p in customize.grid %}{% include "core/dashboard/_customize_row.html" with p=p sizes=True %}{% endfor %}
-            </ol>
-        </fieldset>
-
-        <fieldset class="dash-c-section">
-            <legend>Quick actions</legend>
+            <legend>{% trans "Quick actions row" %}</legend>
             <ol class="dash-c-list" data-dash-list="toolbar">
-                {% for p in customize.toolbar %}{% include "core/dashboard/_customize_row.html" with p=p sizes=False %}{% endfor %}
+                {% for p in toolbar %}{% include "core/dashboard/_customize_row.html" with p=p on=True %}{% endfor %}
+                {% for p in toolbar_hidden %}{% include "core/dashboard/_customize_row.html" with p=p on=False %}{% endfor %}
             </ol>
             {% if quick_action_options %}
-            <ol class="dash-c-list dash-c-sub" data-dash-list="qa" aria-label="Quick action buttons">
+            <ol class="dash-c-list dash-c-sub" data-dash-list="qa" aria-label="{% trans 'Quick action buttons' %}">
                 {% for a in quick_action_options %}
                 <li class="dash-c-row" draggable="true" data-key="{{ a.key }}">
                     <span class="dash-c-grip" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>
@@ -54,37 +57,47 @@
                         <i class="fas {{ a.icon }}" aria-hidden="true"></i> {{ a.label }}
                     </label>
                     <span class="dash-c-move">
-                        <button type="button" class="btn btn-sm btn-link" data-dash-up aria-label="Move {{ a.label }} up"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
-                        <button type="button" class="btn btn-sm btn-link" data-dash-down aria-label="Move {{ a.label }} down"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-link" data-dash-up aria-label="{% blocktrans with l=a.label %}Move {{ l }} up{% endblocktrans %}"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-link" data-dash-down aria-label="{% blocktrans with l=a.label %}Move {{ l }} down{% endblocktrans %}"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
                     </span>
                 </li>
                 {% endfor %}
             </ol>
-            {% else %}
-            <p class="dash-c-note">No quick actions are available to your role here.</p>
             {% endif %}
         </fieldset>
 
-        <div class="dash-c-actions">
-            <button type="button" class="btn btn-primary btn-sm" id="dash-c-save"><i class="fas fa-check" aria-hidden="true"></i> Save</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="dash-c-reset"
-                    title="Forget your own layout and use your role's default (the built-in layout when no default is set)"><i class="fas fa-rotate-left" aria-hidden="true"></i> Reset to default layout</button>
-        </div>
+        <fieldset class="dash-c-section">
+            <legend>{% trans "Density" %}</legend>
+            <div class="btn-group btn-group-sm" role="group" aria-label="{% trans 'Density' %}">
+                <input type="radio" class="btn-check" name="dash-density" id="dash-density-compact" value="compact" {% if ui_density != 'comfortable' %}checked{% endif %}>
+                <label class="btn btn-outline-secondary" for="dash-density-compact">{% trans "Compact" %}</label>
+                <input type="radio" class="btn-check" name="dash-density" id="dash-density-comfortable" value="comfortable" {% if ui_density == 'comfortable' %}checked{% endif %}>
+                <label class="btn btn-outline-secondary" for="dash-density-comfortable">{% trans "Comfortable" %}</label>
+            </div>
+        </fieldset>
+
+        <fieldset class="dash-c-section">
+            <legend>{% trans "Layout" %}</legend>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-dash-reset
+                    title="{% trans 'Forget your own layout for this view and use the recommended one (or your role default)' %}"><i class="fas fa-rotate-left" aria-hidden="true"></i> {% trans "Apply recommended layout" %}</button>
+        </fieldset>
 
         {% if can_manage_role_defaults %}
         <fieldset class="dash-c-section dash-c-admin">
-            <legend>Role defaults</legend>
-            <p class="dash-c-note">Save the layout above as the default for everyone in a role who has not customized their own. Each panel still checks the viewer's own permissions.</p>
+            <legend>{% trans "Role defaults" %}</legend>
+            <p class="dash-c-note">{% trans "Save the layout on screen as the default for everyone in a role who has not customised their own. Each widget still checks the viewer's own permissions." %}</p>
             <div class="d-flex gap-2 flex-wrap align-items-center">
-                <label class="visually-hidden" for="dash-c-preset">Role</label>
+                <label class="visually-hidden" for="dash-c-preset">{% trans "Role" %}</label>
                 <select class="form-select form-select-sm w-auto" id="dash-c-preset">
                     {% for key, label in preset_choices %}<option value="{{ key }}"{% if key == layout_preset %} selected{% endif %}>{{ label }}</option>{% endfor %}
                 </select>
-                <button type="button" class="btn btn-outline-primary btn-sm" id="dash-c-role-save">Save as role default</button>
-                <button type="button" class="btn btn-outline-danger btn-sm" id="dash-c-role-clear">Clear role default</button>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="dash-c-role-save">{% trans "Save as role default" %}</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" id="dash-c-role-clear">{% trans "Clear role default" %}</button>
             </div>
-            <p class="dash-c-note mt-2 mb-0"><a href="{% url 'core:dashboard_role_settings' %}?preset={{ layout_preset }}">Role dashboards</a>: available panels, landing page, sidebar and actions per role.</p>
+            <p class="dash-c-note mt-2 mb-0"><a href="{% url 'core:dashboard_role_settings' %}?preset={{ layout_preset }}">{% trans "Role dashboards" %}</a>: {% trans "available widgets, landing page, sidebar and actions per role." %}</p>
         </fieldset>
         {% endif %}
+        <div class="alert alert-danger py-2 small" role="alert" id="dash-c-error" hidden></div>
+        <div class="alert alert-success py-2 small" role="status" id="dash-c-ok" hidden></div>
     </div>
 </div>

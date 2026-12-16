@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load portal_link_tags %}
 {% load static %}
 {% block title %}{% if instance %}Edit{% else %}Add{% endif %} {{ provider.label }} connection{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
@@ -10,7 +11,8 @@
 {% include "mdm/_form_fields.html" %}
 <button class="btn btn-primary btn-sm">Save{% if instance %} (and test when credentials change){% endif %}</button>
 <a class="btn btn-sm btn-outline-secondary" href="{% url 'mdm:connection_list' %}">Cancel</a>
-</form></div></div></div>
+</form>
+{% portal_link_card 'mdm' instance %}</div></div></div>
 <div class="col-lg-5 small">
 <div class="card"><div class="card-body">
 <h3 class="h6">Read-only credentials</h3>

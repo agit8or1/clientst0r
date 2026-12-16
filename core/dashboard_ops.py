@@ -1,0 +1,1032 @@
+"""Operational dashboard widgets (Phase 152, package D3: 152.7-152.10).
+
+Builders for the redesigned dashboard's operational widgets. The dashboard
+host (core.dashboard_widgets / core.dashboard_views, package D1) registers
+them; every builder here reads the application's own queries, scoped to what
+the viewer may open, for the selected customer (``org``) or, in Global View
+(``org is None``), every customer the viewer reaches. Nothing is invented: a
+figure that does not exist is reported as unknown / unavailable.
+
+Contract (docs: the D-package brief):
+
+    gate_attention(request)                     -> bool
+    build_attention(request, org, size, settings) -> dict  (_w_attention.html)
+    gate_health(request) / build_health(...)              (_w_health.html)
+    gate_schedule(request) / build_schedule(...)          (_w_today.html)
+    LIBRARY                                     -> list of widget dicts
+
+``size`` is ``{'w': cols, 'h': rows, 'rows': list rows that fit}`` from the
+grid cell; builders show as many rows as fit (``fit_rows``). ``settings`` is
+the widget's saved options, validated against each widget's
+``settings_schema``; an unknown value falls back to the default.
+
+Every gate repeats the check of the page its data comes from (the widget
+endpoint re-checks it on every fetch), and every builder narrows its rows to
+that page's scope, so calling a widget directly never shows more than the
+pages would.
+"""
+from __future__ import annotations
+
+from datetime import datetime, time, timedelta
+from urllib.parse import urlencode
+
+from django.db.models import Count, OuterRef, Q, Subquery
+from django.utils import timezone
+
+
+# ---------------------------------------------------------------------------
+# Shared helpers
+# ---------------------------------------------------------------------------
+
+def _dw():
+    from core import dashboard_widgets as dw
+    return dw
+
+
+def _dg():
+    from core import dashboard_global as dg
+    return dg
+
+
+def fit_rows(size, default, maximum=25, default_h=None):
+    """How many list rows to show for a widget cell.
+
+    ``size['rows']`` (rows that fit, computed by the host) wins; otherwise
+    the default is scaled by the cell height against the widget's default
+    height. Never below 1 or above `maximum`."""
+    n = None
+    if isinstance(size, dict):
+        rows = size.get('rows')
+        if isinstance(rows, int) and not isinstance(rows, bool) and rows > 0:
+            n = rows
+        elif default_h and isinstance(size.get('h'), int) and size['h'] > 0:
+            n = round(default * size['h'] / default_h)
+    if n is None:
+        n = default
+    return max(1, min(int(n), maximum))
+
+
+def clean_settings(settings, schema):
+    """Saved widget options limited to `schema` ({option: allowed values});
+    anything else is dropped."""
+    out = {}
+    if not isinstance(settings, dict):
+        return out
+    for key, allowed in schema.items():
+        value = settings.get(key)
+        if value in allowed:
+            out[key] = value
+    return out
+
+
+def _url(name, *args, query=''):
+    return _dw().url(name, *args, query=query)
+
+
+def _is_global(request):
+    return _dw().current_org(request) is None
+
+
+def _tickets(request, org):
+    """The ticket list's own scope (psa.views._scoped_ticket_qs), narrowed to
+    the selected customer; so a figure equals the list it opens."""
+    from psa.views import _scoped_ticket_qs
+    qs = _scoped_ticket_qs(request)
+    if org is not None:
+        qs = qs.filter(organization_id=org.pk)
+    return qs
+
+
+def _ticket_list(org, **params):
+    if org is not None:
+        params = dict(client=org.pk, **params)
+    return _url('psa:ticket_list', query=urlencode(params))
+
+
+def org_in_reach(request, org):
+    """The selected customer is one this viewer reaches (client scope): a
+    membership outside a scoped technician's client scope does not count."""
+    if org is None:
+        return True
+    ids = _dg().reach(request)
+    return ids is None or org.pk in ids
+
+
+def scoped_build(build):
+    """Builders refuse a customer outside the viewer's reach, whoever calls
+    them (the widget endpoint re-checks the gate; this is the second line)."""
+    from functools import wraps
+
+    @wraps(build)
+    def inner(request, org, size=None, settings=None):
+        if not org_in_reach(request, org):
+            from django.core.exceptions import PermissionDenied
+            raise PermissionDenied('Customer outside your client scope.')
+        return build(request, org, size, settings)
+    return inner
+
+
+def _gate_ticket_widget(request):
+    """Needs attention's gate: the ticket list for MSP staff (customer users
+    never get the operational widgets)."""
+    dw = _dw()
+    if _is_global(request):
+        return _dg().gate_g_tickets(request)
+    return dw.gate_staff_tickets(request) and org_in_reach(request, dw.current_org(request))
+
+
+def _staff_view(request):
+    """Signed-in MSP staff in Global View, or with a customer selected."""
+    dw = _dw()
+    if not request.user.is_authenticated or not dw.is_staff(request):
+        return False
+    if _is_global(request):
+        return _dg().gate_global(request)
+    return dw.gate_org(request) and org_in_reach(request, dw.current_org(request))
+
+
+def _user_tz(user):
+    from resourcing.shifts import user_tz
+    return user_tz(user)
+
+
+# ---------------------------------------------------------------------------
+# Needs attention (152.7)
+# ---------------------------------------------------------------------------
+
+ATTENTION_ROWS = 5
+ATTENTION_MAX = 15
+ATTENTION_SCHEMA = {'scope': ('mine', 'team', 'all')}
+
+
+def gate_attention(request):
+    return _gate_ticket_widget(request)
+
+
+def attention_scope(request, settings=None):
+    """The saved scope when it is one this viewer is offered, else
+    ``?ascope=``, else the default (core.dashboard_attention: technicians
+    Mine, dispatchers Team, administrators All)."""
+    from core import dashboard_attention as da
+    offered = da.scopes_for(request)
+    want = clean_settings(settings, ATTENTION_SCHEMA).get('scope')
+    if want in offered:
+        return want
+    return da.chosen_scope(request)
+
+
+def group_rows(rows):
+    """Fold tickets that are recorded as the same incident into one row: a
+    ticket marked a duplicate of another (Ticket.duplicate_of) and the child
+    tickets of one parent (Ticket.parent_ticket) show once, at the most urgent
+    member's place, with ``related`` counting the others. Nothing is grouped
+    by subject or by guess."""
+    out, by_key = [], {}
+    for r in rows:
+        keys = [k for k in (r.get('duplicate_of_id'), r.get('parent_id'), r['pk']) if k]
+        hit = next((by_key[k] for k in keys if k in by_key), None)
+        if hit is not None:
+            hit['related'] += 1
+            hit['related_numbers'].append(r['number'])
+            for k in keys:
+                by_key.setdefault(k, hit)
+            continue
+        row = dict(r, related=0, related_numbers=[])
+        out.append(row)
+        for k in keys:
+            by_key.setdefault(k, row)
+    return out
+
+
+@scoped_build
+def build_attention(request, org, size=None, settings=None):
+    from core import dashboard_attention as da
+    from psa import attention as att
+    now = timezone.now()
+    scope = attention_scope(request, settings)
+    prepared = att.prepare(request, _tickets(request, org), scope, now)
+    c = att.counts(prepared)
+    limit = fit_rows(size, ATTENTION_ROWS, ATTENTION_MAX, default_h=8)
+    # Read a few more than shown so grouped duplicates do not leave the
+    # widget short (two queries whatever the limit).
+    rows = group_rows(att.rows(prepared, limit=min(limit * 3, 45), now=now))[:limit]
+    offered = da.scopes_for(request)
+    dash = _url('core:dashboard')
+    scopes = [{'key': k, 'label': ('Everyone here' if (k == 'all' and org is not None) else att.SCOPES[k]),
+               'url': f'{dash}?ascope={k}', 'current': k == scope} for k in offered]
+    if scope == 'mine':
+        empty = 'Nothing needs you right now.'
+    elif scope == 'team':
+        empty = 'Nothing needs your team right now.'
+    else:
+        empty = 'No open ticket needs attention.'
+    return {
+        'scope': scope,
+        'scope_name': next(s['label'] for s in scopes if s['current']),
+        'scope_label': da._scope_label(request, org),
+        'scopes': scopes if len(scopes) > 1 else [],
+        'total': c['total'],
+        'critical': c.get('critical', 0),
+        'rows': rows,
+        'limit': limit,
+        'more_url': da.list_url(org, scope),
+        'empty': empty,
+        'only_mine_note': len(offered) == 1,
+        'errors': [da.ERROR_LABELS.get(k, k) for k in prepared.viewer.errors],
+        'global': org is None,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Client health (152.8)
+# ---------------------------------------------------------------------------
+
+HEALTH_ROWS = 3
+HEALTH_MAX = 20
+HEALTH_TONE = {'ok': 'success', 'warn': 'warning', 'critical': 'danger', 'unknown': 'neutral',
+               'stale': 'neutral'}
+
+
+def gate_health(request):
+    """Customer health pages (health_score.views.staff_required +
+    _client_or_404): MSP staff, the client_health module on, the
+    /client-health/ section, and the selected customer in reach."""
+    dw = _dw()
+    if not _staff_view(request):
+        return False
+    from health_score import permissions
+    if not permissions.can_use(request):
+        return False
+    if not dw.path_ok(request, _url('health_score:list') or '/client-health/'):
+        return False
+    org = dw.current_org(request)
+    if org is None:
+        return permissions.client_ids(request) != set()
+    return permissions.can_view_client(request, org)
+
+
+def _configs():
+    """Every saved HealthScoreConfig in one query: (default, {org_id: config})."""
+    from health_score.models import HealthScoreConfig
+    own, default = {}, None
+    for cfg in HealthScoreConfig.objects.order_by('pk'):
+        if cfg.organization_id is None:
+            default = default or cfg
+        else:
+            own.setdefault(cfg.organization_id, cfg)
+    return default or HealthScoreConfig(), own
+
+
+def _viewer_score(snapshot, user, client, config):
+    """The overall score this viewer is shown on the Customer Health pages
+    (health_score.present.present: signals the viewer may not see removed,
+    then scoring.overall_from), without the history present() also loads."""
+    from health_score import permissions, present, scoring
+    hidden = permissions.hidden_requirements(user, client, config)
+    dims = present.restrict(snapshot.dimensions, config, hidden)
+    overall, status, known, total = scoring.overall_from(dims, config)
+    return {
+        'overall': overall, 'status': status, 'known': known, 'total': total,
+        'coverage_pct': round(100 * known / total) if total else 0,
+        'stale': any(d.get('status') == 'stale' for d in dims.values()),
+        'dimensions': dims,
+    }
+
+
+def _health_row(client, score, snapshot):
+    from health_score.presentation_labels import LABEL
+    overall = score['overall'] if score else None
+    status = score['status'] if score else 'unknown'
+    if overall is None:
+        status = 'unknown'
+    return {
+        'pk': client.pk,
+        'name': client.name,
+        'value': None if overall is None else int(round(overall)),
+        'pct': 0 if overall is None else max(0, min(100, int(round(overall)))),
+        'status': status,
+        'status_label': LABEL.get(status, status),
+        'tone': HEALTH_TONE.get(status, 'neutral'),
+        'stale': bool(score and score['stale']),
+        'coverage_pct': score['coverage_pct'] if score else 0,
+        'computed': snapshot is not None,
+        'date': snapshot.date if snapshot is not None else None,
+        'url': _url('health_score:detail', client.pk),
+    }
+
+
+@scoped_build
+def build_health(request, org, size=None, settings=None):
+    from core.models import Organization
+    from health_score import permissions, registry
+    from health_score.models import CustomerHealthSnapshot
+    from health_score.presentation_labels import LABEL
+    limit = fit_rows(size, HEALTH_ROWS, HEALTH_MAX, default_h=5)
+    default_cfg, own = _configs()
+    list_url = _url('health_score:list')
+    if org is not None:
+        # One customer: its dimensions, lowest first (what the detail page
+        # lists as contributing factors).
+        from health_score import scoring
+        snap = scoring.latest_snapshot(org)
+        if snap is None:
+            return {'mode': 'client', 'client': org.name, 'rows': [], 'overall': None,
+                    'detail_url': _url('health_score:detail', org.pk), 'more_url': list_url,
+                    'state': 'not_computed'}
+        score = _viewer_score(snap, request.user, org, own.get(org.pk, default_cfg))
+        names = dict(registry.DIMENSIONS)
+        dims = []
+        for key in registry.DIMENSION_KEYS:
+            d = score['dimensions'].get(key)
+            if d is None:
+                continue
+            value = d.get('value')
+            st = d.get('status') or 'unknown'
+            dims.append({
+                'key': key, 'name': d.get('label') or names.get(key, key.replace('_', ' ').title()),
+                'value': None if value is None else int(round(value)),
+                'pct': 0 if value is None else max(0, min(100, int(round(value)))),
+                'status': st, 'status_label': LABEL.get(st, st), 'tone': HEALTH_TONE.get(st, 'neutral'),
+                'url': _url('health_score:detail', org.pk) + f'#dim-{key}',
+            })
+        dims.sort(key=lambda d: (d['value'] is None, d['value'] if d['value'] is not None else 0, d['name']))
+        head = _health_row(org, score, snap)
+        return {'mode': 'client', 'client': org.name, 'head': head, 'rows': dims[:limit],
+                'more_rows': max(0, len(dims) - limit), 'overall': head['value'],
+                'detail_url': head['url'], 'more_url': list_url, 'state': ''}
+
+    allowed = permissions.client_ids(request)
+    clients = Organization.objects.filter(is_active=True)
+    if allowed is not None:
+        clients = clients.filter(pk__in=allowed)
+    latest = (CustomerHealthSnapshot.objects.filter(client=OuterRef('pk'))
+              .order_by('-date', '-computed_at').values('pk')[:1])
+    clients = list(clients.annotate(snap_id=Subquery(latest)).order_by('name'))
+    snaps = CustomerHealthSnapshot.objects.in_bulk([c.snap_id for c in clients if c.snap_id])
+    rows = []
+    for c in clients:
+        snap = snaps.get(c.snap_id)
+        score = _viewer_score(snap, request.user, c, own.get(c.pk, default_cfg)) if snap else None
+        rows.append(_health_row(c, score, snap))
+    # Lowest score first; clients without a score after those with one
+    # (health_score.views.client_list's "overall" order).
+    rows.sort(key=lambda r: (r['value'] is None, r['value'] if r['value'] is not None else 0,
+                             r['name'].lower()))
+    unknown = sum(1 for r in rows if r['value'] is None)
+    at_risk = sum(1 for r in rows if r['status'] in ('critical', 'warn'))
+    return {
+        'mode': 'all', 'rows': rows[:limit], 'total': len(rows), 'unknown': unknown, 'at_risk': at_risk,
+        'more_url': list_url,
+        'state': 'none' if not rows else ('not_computed' if unknown == len(rows) else ''),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Today's schedule (152.9)
+# ---------------------------------------------------------------------------
+
+SCHEDULE_ROWS = 3
+SCHEDULE_MAX = 20
+SCHEDULE_SCHEMA = {'scope': ('mine', 'all')}
+
+# Options offered in each widget's menu (core.dashboard_widgets._schema).
+SETTINGS_SCHEMAS = {'attention': ATTENTION_SCHEMA, 'schedule': SCHEDULE_SCHEMA}
+SOURCE_LIMIT = 60
+NEXT_DAYS = 14
+
+
+def gate_schedule(request):
+    """MSP staff, with at least one source whose page they may open: the
+    ticket appointments (dispatch board / ticket list: PSA on, tickets_view
+    somewhere in scope) or scheduled tasks (/scheduling/)."""
+    if not _staff_view(request):
+        return False
+    return _appointments_ok(request) or _tasks_ok(request)
+
+
+def _appointments_ok(request):
+    dw = _dw()
+    if _is_global(request):
+        return _dg().gate_g_tickets(request)
+    return dw.gate_tickets(request)
+
+
+def _tasks_ok(request):
+    return _dw().path_ok(request, _url('scheduling:scheduling_dashboard') or '/scheduling/')
+
+
+def _maintenance_ok(request):
+    """psa.routing alert maintenance windows: the page's own rule
+    (require_psa_enabled + routing_manage_rules)."""
+    dw = _dw()
+    if not dw.psa_on(request):
+        return False
+    path = _url('ticket_routing:alert_maintenance')
+    if not path or not dw.path_ok(request, path):
+        return False
+    try:
+        from psa.routing.permissions import can_manage
+    except Exception:  # noqa: BLE001
+        return False
+    return bool(can_manage(request.user))
+
+
+def schedule_scope(request, settings=None):
+    from psa import attention as att
+    offered = ('mine', 'all') if att.is_dispatcher(request.user) else ('mine',)
+    want = clean_settings(settings, SCHEDULE_SCHEMA).get('scope')
+    if want in offered:
+        return want, offered
+    return ('all' if len(offered) > 1 else 'mine'), offered
+
+
+def _reach_ids(request, org):
+    """Customer ids for the non-ticket sources: the selected customer, or
+    every customer reached in Global View (None = all)."""
+    if org is not None:
+        return {org.pk}
+    return _dg().reach(request)
+
+
+def _task_link(request, task):
+    """scheduling:task_detail opens the task of the selected customer only;
+    from Global View the link switches to its customer first."""
+    detail = _url('scheduling:task_detail', task.pk)
+    if not _is_global(request) or not detail:
+        return detail
+    switch = _url('accounts:switch_organization', task.organization_id)
+    return f'{switch}?{urlencode({"next": detail})}' if switch else ''
+
+
+def _schedule_items(request, org, scope, start, end, now):
+    """Every scheduled item overlapping [start, end) that has not ended,
+    cancelled ones excluded, as flat dicts sorted by time."""
+    items = []
+    user = request.user
+    if _appointments_ok(request):
+        from psa.models import TicketAppointment
+        from psa.my_work import open_q
+        tickets = _tickets(request, org)
+        appts = (TicketAppointment.objects
+                 .filter(status=TicketAppointment.STATUS_SCHEDULED, start__lt=end, end__gt=max(start, now),
+                         ticket__in=tickets)
+                 .select_related('ticket', 'organization', 'site', 'technician'))
+        if scope == 'mine':
+            appts = appts.filter(technician=user)
+        for a in appts.order_by('start', 'pk')[:SOURCE_LIMIT]:
+            onsite = a.mode == 'onsite'
+            items.append({
+                'kind': 'visit' if onsite else 'appointment', 'deadline': False,
+                'start': a.start, 'end': a.end,
+                'title': a.ticket.subject,
+                'label': 'Onsite visit' if onsite else 'Remote appointment',
+                'customer': a.organization.name,
+                'where': a.site.name if (onsite and a.site_id) else '',
+                'who': (a.technician.get_full_name() or a.technician.get_username()) if a.technician_id else '',
+                'icon': 'fa-location-dot' if onsite else 'fa-headset',
+                'url': _url('psa:ticket_detail', a.ticket.ticket_number),
+            })
+        # Ticket deadlines due in the window (the next SLA deadline, as the
+        # ticket list's ?due= filter reads it), open tickets only.
+        from psa.my_work import annotate_activity
+        due = annotate_activity(tickets.filter(open_q())).filter(
+            status__pauses_sla=False, sla_due_at__gte=max(start, now), sla_due_at__lt=end)
+        if scope == 'mine':
+            due = due.filter(assigned_to=user)
+        for t in due.select_related('organization').order_by('sla_due_at', 'pk')[:SOURCE_LIMIT]:
+            first = t.first_response_at is None and t.first_response_due_at is not None
+            items.append({
+                'kind': 'deadline', 'deadline': True, 'start': t.sla_due_at, 'end': None,
+                'title': t.subject,
+                'label': 'First response due' if first else 'Resolution due',
+                'customer': t.organization.name, 'where': '', 'who': '',
+                'icon': 'fa-flag-checkered',
+                'url': _url('psa:ticket_detail', t.ticket_number),
+            })
+    ids = _reach_ids(request, org)
+    if _tasks_ok(request):
+        from scheduling.models import ScheduledTask
+        tasks = ScheduledTask.objects.filter(
+            due_date__gte=max(start, now), due_date__lt=end, status__in=('pending', 'in_progress'),
+            is_template=False, organization__is_active=True)
+        if ids is not None:
+            tasks = tasks.filter(organization_id__in=ids)
+        if scope == 'mine':
+            tasks = tasks.filter(task_assignments__user=user).distinct()
+        for task in tasks.select_related('organization').order_by('due_date', 'pk')[:SOURCE_LIMIT]:
+            items.append({
+                'kind': 'task', 'deadline': True, 'start': task.due_date, 'end': None,
+                'title': task.title, 'label': 'Scheduled task due',
+                'customer': task.organization.name, 'where': '', 'who': '',
+                'icon': 'fa-list-check', 'url': _task_link(request, task),
+            })
+    if _maintenance_ok(request):
+        from accounts.permission_utils import orgs_with_perm
+        from psa.routing.models import AlertMaintenanceWindow
+        from psa.routing.permissions import PERM_MANAGE
+        wins = AlertMaintenanceWindow.objects.filter(is_cancelled=False, starts_at__lt=end,
+                                                     ends_at__gt=max(start, now),
+                                                     organization__is_active=True)
+        manage = None if user.is_superuser else orgs_with_perm(user, PERM_MANAGE)
+        if manage is not None:
+            wins = wins.filter(organization_id__in=manage)
+        if ids is not None:
+            wins = wins.filter(organization_id__in=ids)
+        for w in wins.select_related('organization').order_by('starts_at', 'pk')[:SOURCE_LIMIT]:
+            items.append({
+                'kind': 'maintenance', 'deadline': False, 'start': w.starts_at, 'end': w.ends_at,
+                'title': w.reason or 'Maintenance window', 'label': 'Maintenance window',
+                'customer': w.organization.name, 'where': w.site_name, 'who': '',
+                'icon': 'fa-screwdriver-wrench', 'url': _url('ticket_routing:alert_maintenance'),
+            })
+    items.sort(key=lambda i: (i['start'], i['deadline'], i['title']))
+    return items
+
+
+@scoped_build
+def build_schedule(request, org, size=None, settings=None):
+    """Today's schedule in the viewer's own timezone (UserProfile.timezone):
+    what is still to come today, earliest first; appointments, onsite visits
+    and maintenance windows as time ranges, ticket and task deadlines marked
+    as deadlines. With nothing left today, the next item within two weeks is
+    named."""
+    tz = _user_tz(request.user)
+    now = timezone.now()
+    local_now = now.astimezone(tz)
+    day_start = datetime.combine(local_now.date(), time.min, tzinfo=tz)
+    day_end = day_start + timedelta(days=1)
+    scope, offered = schedule_scope(request, settings)
+    limit = fit_rows(size, SCHEDULE_ROWS, SCHEDULE_MAX, default_h=5)
+    items = _schedule_items(request, org, scope, day_start, day_end, now)
+    rows = [_schedule_row(i, tz, now) for i in items[:limit]]
+    nxt = None
+    if not items:
+        later = _schedule_items(request, org, scope, day_end, day_end + timedelta(days=NEXT_DAYS), now)
+        if later:
+            nxt = _schedule_row(later[0], tz, now, with_day=True)
+    if _appointments_ok(request) and _dw().path_ok(request, _url('psa:dispatch_board') or '/psa/'):
+        calendar_url = _url('psa:dispatch_board')
+    elif org is not None and _tasks_ok(request):
+        calendar_url = _url('scheduling:task_calendar')
+    else:
+        calendar_url = ''
+    return {
+        'rows': rows, 'total': len(items), 'more': max(0, len(items) - limit),
+        'next': nxt, 'scope': scope,
+        'scopes': [{'key': k, 'label': {'mine': 'Mine', 'all': 'Everyone'}[k], 'current': k == scope}
+                   for k in offered] if len(offered) > 1 else [],
+        'tz_name': str(getattr(tz, 'key', tz)),
+        'today': local_now.date(),
+        'today_label': local_now.strftime('%A %-d %B'),
+        'calendar_url': calendar_url,
+    }
+
+
+def _schedule_row(item, tz, now, with_day=False):
+    start = item['start'].astimezone(tz)
+    end = item['end'].astimezone(tz) if item.get('end') else None
+    in_progress = bool(end and item['start'] <= now < item['end'])
+    # Formatted here: the template's date filter would convert back to the
+    # server's timezone.
+    return dict(item, start_local=start, end_local=end, in_progress=in_progress, with_day=with_day,
+                start_hm=start.strftime('%H:%M'), end_hm=end.strftime('%H:%M') if end else '',
+                day_label=start.strftime('%a %-d %b'), iso=start.isoformat())
+
+
+# ---------------------------------------------------------------------------
+# Library widgets (152.10)
+# ---------------------------------------------------------------------------
+
+LIST_TPL = 'core/dashboard/_w_lib_list.html'
+BARS_TPL = 'core/dashboard/_w_lib_bars.html'
+LIB_ROWS = 5
+LIB_MAX = 20
+
+
+def _item(title, *, sub='', right='', url='', icon='fa-circle', tone='neutral', right_tone=''):
+    return {'title': title, 'sub': sub, 'right': right, 'url': url, 'icon': icon, 'tone': tone,
+            'right_tone': right_tone or ''}
+
+
+# -- My assigned tickets ------------------------------------------------------
+
+def gate_my_tickets(request):
+    return _gate_ticket_widget(request)
+
+
+@scoped_build
+def build_my_tickets(request, org, size=None, settings=None):
+    from psa.my_work import open_q
+    limit = fit_rows(size, LIB_ROWS, LIB_MAX, default_h=5)
+    qs = _tickets(request, org).filter(open_q(), assigned_to=request.user)
+    total = qs.count()
+    dw = _dw()
+    rows = []
+    for r in dw._queue_rows(qs)[:limit]:
+        rows.append(_item(r['subject'], sub=' · '.join(x for x in (r['priority'], r['status']) if x),
+                          right=('overdue' if r['late'] else (f"in {r['due_in']}" if r['due_in'] else '')),
+                          right_tone='danger' if r['late'] else '', url=r['url'], icon='fa-ticket',
+                          tone='danger' if r['late'] else 'info'))
+    return {'rows': rows, 'total': total, 'more_url': _ticket_list(org, assigned='me', queue='open'),
+            'empty': 'Nothing assigned to you.'}
+
+
+# -- SLA performance ----------------------------------------------------------
+
+@scoped_build
+def build_sla_performance(request, org, size=None, settings=None):
+    from psa.my_work import open_q, sla_bucket_qs
+    dw = _dw()
+    now = timezone.now()
+    qs = dw._with_deadline(_tickets(request, org).filter(open_q()))
+    b = sla_bucket_qs('dash_due', now)
+    c = qs.aggregate(open=Count('id'), breached=Count('id', filter=b['breached']),
+                     at_risk=Count('id', filter=b['at_risk']), on_track=Count('id', filter=b['on_track']),
+                     paused=Count('id', filter=b['paused']), no_sla=Count('id', filter=b['no_sla']))
+    total = c['open'] or 0
+    spec = (('breached', 'Breached', 'danger'), ('at_risk', 'At risk', 'warning'),
+            ('on_track', 'On track', 'success'), ('paused', 'Paused', 'neutral'), ('no_sla', 'No SLA', 'neutral'))
+    rows = [{'label': label, 'value': c[k], 'pct': round(100 * c[k] / total) if total else 0, 'tone': tone,
+             'url': _ticket_list(org, view='sla', sla=k) if k in ('breached', 'at_risk', 'on_track') else ''}
+            for k, label, tone in spec]
+    timed = total - c['paused'] - c['no_sla']
+    compliance = round(100 * (timed - c['breached']) / timed) if timed > 0 else None
+    return {'rows': rows, 'total': total, 'headline': None if compliance is None else f'{compliance}%',
+            'headline_label': 'of timed open tickets within SLA', 'more_url': _ticket_list(org, queue='open'),
+            'empty': 'No open tickets.'}
+
+
+# -- Ticket trends -------------------------------------------------------------
+
+TREND_DAYS = 14
+
+
+@scoped_build
+def build_ticket_trends(request, org, size=None, settings=None):
+    from django.db.models.functions import TruncDate
+    tz = _user_tz(request.user)
+    today = timezone.now().astimezone(tz).date()
+    first = today - timedelta(days=TREND_DAYS - 1)
+    since = datetime.combine(first, time.min, tzinfo=tz)
+    qs = _tickets(request, org)
+    opened = dict(qs.filter(created_at__gte=since).annotate(d=TruncDate('created_at', tzinfo=tz))
+                  .values('d').annotate(n=Count('id')).values_list('d', 'n'))
+    closed = dict(qs.filter(closed_at__gte=since).annotate(d=TruncDate('closed_at', tzinfo=tz))
+                  .values('d').annotate(n=Count('id')).values_list('d', 'n'))
+    days = [first + timedelta(days=i) for i in range(TREND_DAYS)]
+    peak = max([opened.get(d, 0) for d in days] + [closed.get(d, 0) for d in days] + [1])
+    cols = [{'day': d, 'opened': opened.get(d, 0), 'closed': closed.get(d, 0),
+             'opened_pct': round(100 * opened.get(d, 0) / peak), 'closed_pct': round(100 * closed.get(d, 0) / peak)}
+            for d in days]
+    return {'cols': cols, 'opened': sum(c['opened'] for c in cols), 'closed': sum(c['closed'] for c in cols),
+            'days': TREND_DAYS, 'more_url': _ticket_list(org)}
+
+
+# -- Technician workload --------------------------------------------------------
+
+def gate_workload(request):
+    from psa import attention as att
+    return _gate_ticket_widget(request) and att.is_dispatcher(request.user)
+
+
+@scoped_build
+def build_workload(request, org, size=None, settings=None):
+    from django.contrib.auth import get_user_model
+    from psa.my_work import open_q
+    dw = _dw()
+    now = timezone.now()
+    limit = fit_rows(size, LIB_ROWS, LIB_MAX, default_h=5)
+    qs = dw._with_deadline(_tickets(request, org).filter(open_q()))
+    agg = list(qs.values('assigned_to').annotate(
+        n=Count('id'), late=Count('id', filter=~Q(status__pauses_sla=True) & Q(dash_due__lt=now)),
+    ).order_by('-n', 'assigned_to'))
+    names = {u.pk: (u.get_full_name() or u.get_username())
+             for u in get_user_model().objects.filter(pk__in=[r['assigned_to'] for r in agg if r['assigned_to']])}
+    peak = max([r['n'] for r in agg] or [1])
+    rows = [{'label': names.get(r['assigned_to'], '?') if r['assigned_to'] else 'Unassigned',
+             'value': r['n'], 'pct': round(100 * r['n'] / peak),
+             'tone': 'warning' if not r['assigned_to'] else ('danger' if r['late'] else 'info'),
+             'note': f"{r['late']} overdue" if r['late'] else '',
+             'url': _ticket_list(org, assigned=r['assigned_to'] or 'unassigned', queue='open')}
+            for r in agg[:limit]]
+    return {'rows': rows, 'total': sum(r['n'] for r in agg), 'more_url': _url('psa:dispatch_board'),
+            'empty': 'No open tickets.'}
+
+
+# -- Pending approvals ----------------------------------------------------------
+
+def gate_approvals(request):
+    dw = _dw()
+    if not (_staff_view(request) and dw.psa_on(request)):
+        return False
+    return dw.path_ok(request, _url('psa:my_work') or '/psa/')
+
+
+@scoped_build
+def build_approvals(request, org, size=None, settings=None):
+    from psa.views import _my_work_approvals
+    limit = fit_rows(size, LIB_ROWS, LIB_MAX, default_h=5)
+    queues = _my_work_approvals(request)
+    rows = []
+    for q in queues:
+        for it in q.get('items', []):
+            rows.append(_item(it['title'], sub=' · '.join(x for x in (q['label'], it.get('context')) if x),
+                              url=it.get('url') or q['url'], icon=q.get('icon') or 'fa-circle-check', tone='info'))
+    total = sum(q['count'] for q in queues)
+    return {'rows': rows[:limit], 'total': total,
+            'chips': [{'label': q['label'], 'count': q['count'], 'url': q['url']} for q in queues if q['count']],
+            'more_url': _url('psa:my_work') + '#mw-approvals', 'empty': 'No approvals are waiting for you.'}
+
+
+# -- Monitoring health ------------------------------------------------------------
+
+def gate_monitoring(request):
+    dw = _dw()
+    if not org_in_reach(request, dw.current_org(request)):
+        return False
+    if _is_global(request):
+        return _dg().gate_g_monitoring(request)
+    return dw.gate_monitoring(request)
+
+
+def _monitor_qs(request, org):
+    from accounts.permission_utils import filter_by_org_perm
+    from monitoring.models import WebsiteMonitor
+    if org is None:
+        return _dg()._monitors(request)
+    return filter_by_org_perm(WebsiteMonitor.objects.filter(organization=org), request.user, 'monitoring_view')
+
+
+@scoped_build
+def build_monitoring(request, org, size=None, settings=None):
+    limit = fit_rows(size, LIB_ROWS, LIB_MAX, default_h=5)
+    qs = _monitor_qs(request, org)
+    nodata = Q(status='unknown') | Q(last_checked_at__isnull=True)
+    c = qs.aggregate(total=Count('id'), down=Count('id', filter=Q(status='down')),
+                     warning=Count('id', filter=Q(status='warning')),
+                     healthy=Count('id', filter=Q(status='active', last_checked_at__isnull=False)),
+                     nodata=Count('id', filter=nodata & ~Q(status__in=('down', 'warning'))))
+    rows = []
+    for m in (qs.filter(status__in=('down', 'warning')).select_related('organization')
+              .order_by('status', 'organization__name', 'name')[:limit]):
+        down = m.status == 'down'
+        rows.append(_item(m.name, sub=m.organization.name if m.organization_id else '',
+                          right='Down' if down else 'Warning', right_tone='danger' if down else 'warning',
+                          url=_url('monitoring:website_monitor_detail', m.pk),
+                          icon='fa-circle-xmark' if down else 'fa-triangle-exclamation',
+                          tone='danger' if down else 'warning'))
+    chips = [{'label': 'Down', 'count': c['down'], 'tone': 'danger'},
+             {'label': 'Warning', 'count': c['warning'], 'tone': 'warning'},
+             {'label': 'Healthy', 'count': c['healthy'], 'tone': 'success'},
+             {'label': 'No data', 'count': c['nodata'], 'tone': 'neutral'}]
+    empty = ('No monitors are set up.' if not c['total'] else
+             'No monitor has reported yet.' if c['nodata'] == c['total'] else 'Every checked monitor is up.')
+    return {'rows': rows, 'total': c['down'] + c['warning'], 'chips': chips,
+            'more_url': _url('monitoring:website_monitor_list'), 'empty': empty}
+
+
+# -- RMM alerts ---------------------------------------------------------------------
+
+def gate_rmm(request):
+    dw = _dw()
+    if not org_in_reach(request, dw.current_org(request)):
+        return False
+    if _is_global(request):
+        return _dg().gate_g_rmm(request)
+    return dw.gate_rmm(request)
+
+
+SEVERITY_ORDER = {'critical': 0, 'error': 1, 'warning': 2, 'info': 3}
+
+
+@scoped_build
+def build_rmm(request, org, size=None, settings=None):
+    limit = fit_rows(size, LIB_ROWS, LIB_MAX, default_h=5)
+    qs = _dg()._rmm_alerts(request) if org is None else _dw()._rmm_alerts_qs(request, org)
+    c = qs.aggregate(total=Count('id'), critical=Count('id', filter=Q(severity='critical')))
+    alerts = list(qs.select_related('device', 'device__organization').order_by('-triggered_at')[:40])
+    alerts.sort(key=lambda a: (SEVERITY_ORDER.get(a.severity, 9), -a.triggered_at.timestamp()))
+    tones = {'critical': 'danger', 'error': 'danger', 'warning': 'warning'}
+    rows = [_item((a.message or a.alert_type or 'Alert')[:120],
+                  sub=' · '.join(x for x in ((a.device.name if a.device_id else ''),
+                                             (a.device.organization.name if a.device_id and a.device.organization_id
+                                              else '')) if x),
+                  right=(a.severity or '').title(), right_tone=tones.get(a.severity, ''),
+                  url=_url('integrations:rmm_alerts'), icon='fa-triangle-exclamation',
+                  tone=tones.get(a.severity, 'info'))
+            for a in alerts[:limit]]
+    return {'rows': rows, 'total': c['total'],
+            'chips': [{'label': 'Critical', 'count': c['critical'], 'tone': 'danger'}] if c['critical'] else [],
+            'more_url': _url('integrations:rmm_alerts'), 'empty': 'No active RMM alerts.'}
+
+
+# -- Backup health --------------------------------------------------------------------
+
+def gate_backups(request):
+    dw = _dw()
+    if not _staff_view(request):
+        return False
+    if not dw.path_ok(request, _url('backup_monitoring:dashboard') or '/backup-monitoring/'):
+        return False
+    from accounts.permission_utils import orgs_with_perm
+    from backup_monitoring.access import VIEW
+    return orgs_with_perm(request.user, VIEW) != set()
+
+
+@scoped_build
+def build_backups(request, org, size=None, settings=None):
+    from backup_monitoring.access import visible
+    from backup_monitoring.models import BackupAlert, BackupJob
+    limit = fit_rows(size, LIB_ROWS, LIB_MAX, default_h=5)
+    jobs = BackupJob.objects.filter(visible(request.user))
+    alerts = BackupAlert.objects.filter(visible(request.user), status__in=['open', 'acknowledged'])
+    if org is not None:
+        jobs, alerts = jobs.filter(organization=org), alerts.filter(organization=org)
+    else:
+        ids = _dg().reach(request)
+        if ids is not None:
+            jobs = jobs.filter(Q(organization_id__in=ids) | Q(organization__isnull=True))
+            alerts = alerts.filter(Q(organization_id__in=ids) | Q(organization__isnull=True))
+    jc = jobs.aggregate(total=Count('id'), failed=Count('id', filter=Q(last_status__in=('failed', 'missed'))),
+                        warning=Count('id', filter=Q(last_status='warning')),
+                        ok=Count('id', filter=Q(last_status='success')))
+    rows = []
+    for a in alerts.select_related('organization', 'job').order_by('-last_seen_at')[:limit]:
+        rows.append(_item(a.title,
+                          sub=a.organization.name if a.organization_id else 'Not mapped to a customer',
+                          right=a.get_status_display(), url=_url('backup_monitoring:alert_list'),
+                          icon='fa-database', tone='danger'))
+    chips = [{'label': 'Failed jobs', 'count': jc['failed'], 'tone': 'danger'},
+             {'label': 'Warnings', 'count': jc['warning'], 'tone': 'warning'},
+             {'label': 'Succeeded', 'count': jc['ok'], 'tone': 'success'}]
+    return {'rows': rows, 'total': alerts.count(), 'chips': chips if jc['total'] else [],
+            'more_url': _url('backup_monitoring:dashboard'),
+            'empty': 'No backup jobs are monitored yet.' if not jc['total'] else 'No open backup alerts.'}
+
+
+# -- Security alerts ---------------------------------------------------------------------
+
+def gate_security(request):
+    dw = _dw()
+    if not _staff_view(request):
+        return False
+    if not dw.path_ok(request, _url('security_alerts:alert_list') or '/security/'):
+        return False
+    from accounts.permission_utils import user_has_perm
+    return bool(user_has_perm(request.user, 'security_alerts_view'))
+
+
+@scoped_build
+def build_security(request, org, size=None, settings=None):
+    from security_alerts.models import SecurityAlert
+    from security_alerts.overview import OPEN_ALERT
+    from security_alerts.views import _by_customer
+    limit = fit_rows(size, LIB_ROWS, LIB_MAX, default_h=5)
+    qs = _by_customer(SecurityAlert.objects.all(), request.user).filter(status__in=OPEN_ALERT)
+    if org is not None:
+        qs = qs.filter(Q(client_org=org) | Q(client_org__isnull=True, organization=org))
+    c = qs.aggregate(total=Count('id'), critical=Count('id', filter=Q(severity='critical')),
+                     high=Count('id', filter=Q(severity='high')))
+    order = {'critical': 0, 'high': 1, 'medium': 2, 'low': 3, 'info': 4}
+    alerts = list(qs.select_related('client_org', 'organization').order_by('-seen_at', '-pk')[:40])
+    alerts.sort(key=lambda a: (order.get(a.severity, 9), -(a.seen_at.timestamp() if a.seen_at else 0)))
+    tones = {'critical': 'danger', 'high': 'danger', 'medium': 'warning'}
+    rows = []
+    for a in alerts[:limit]:
+        cust = a.client_org if a.client_org_id else a.organization
+        rows.append(_item(a.title, sub=cust.name if cust else '', right=(a.severity or '').title(),
+                          right_tone=tones.get(a.severity, ''), url=_url('security_alerts:alert_detail', a.pk),
+                          icon='fa-shield-halved', tone=tones.get(a.severity, 'info')))
+    chips = [x for x in ({'label': 'Critical', 'count': c['critical'], 'tone': 'danger'},
+                         {'label': 'High', 'count': c['high'], 'tone': 'danger'}) if x['count']]
+    return {'rows': rows, 'total': c['total'], 'chips': chips,
+            'more_url': _url('security_alerts:alert_list'), 'empty': 'No open security alerts.'}
+
+
+# -- Upcoming expirations -----------------------------------------------------------------
+
+def gate_expirations(request):
+    return _staff_view(request)
+
+
+@scoped_build
+def build_expirations(request, org, size=None, settings=None):
+    """Expiring passwords, tracked expirations and certificates
+    (core.dashboard_panels._expiring_rows: each source filtered by the
+    permission of its own page), within the customers in reach."""
+    from core.dashboard_panels import _expiring_rows
+    limit = fit_rows(size, LIB_ROWS, LIB_MAX, default_h=5)
+    dw = _dw()
+    # The vault and monitoring sections' own gates, on top of the per-row
+    # permission filter (_expiring_rows: vault_view / monitoring_view, which
+    # orgs_with_perm already bounds by the technician's client scope).
+    sources = {'password': dw.section_ok(request, 'vault_view'),
+               'expiration': dw.section_ok(request, 'monitoring_view'),
+               'ssl': dw.section_ok(request, 'monitoring_view')}
+    rows = [r for r in _expiring_rows(org, request.user) if sources.get(r.kind)]
+    rows.sort(key=lambda r: r.due)
+    out = []
+    for r in rows[:limit]:
+        days = r.days_until
+        right = 'expired' if (days is not None and days < 0) else ('today' if days == 0 else f'in {days}d')
+        out.append(_item(r.title, sub=r.context, right=right,
+                         right_tone='danger' if (days is not None and days <= 7) else 'warning',
+                         url=r.url, icon=r.icon, tone='danger' if (days is not None and days < 0) else 'warning'))
+    return {'rows': out, 'total': len(rows), 'more_url': _url('monitoring:expiration_list'),
+            'empty': 'Nothing expires in the next 30 days.'}
+
+
+# -- Recent customers -------------------------------------------------------------------
+
+def gate_recent_customers(request):
+    return _staff_view(request)
+
+
+@scoped_build
+def build_recent_customers(request, org, size=None, settings=None):
+    from core.client_switcher import recent_clients
+    limit = fit_rows(size, LIB_ROWS, LIB_MAX, default_h=5)
+    rows = [_item(o.name, url=_url('accounts:switch_organization', o.pk), icon='fa-building', tone='info')
+            for o in recent_clients(request, limit=limit)]
+    return {'rows': rows, 'total': len(rows), 'more_url': '', 'empty': 'No recently opened customers.'}
+
+
+# -- Registry entries ---------------------------------------------------------------------
+
+def _lib(key, label, icon, gate, build, template=LIST_TPL, *, w=6, h=5, min_w=4, min_h=3, refresh=120,
+         description=''):
+    return {'key': key, 'label': label, 'icon': icon, 'gate': gate, 'build': build, 'template': template,
+            'min_w': min_w, 'min_h': min_h, 'default_w': w, 'default_h': h, 'refresh_seconds': refresh,
+            'settings_schema': {}, 'size_aware': True, 'scope': 'both', 'description': description,
+            'assets': ('css/dashboard_widgets.css',)}
+
+
+# The operational widgets' registration data (D1 registers them; the keys are
+# the contract's 'attention', 'health', 'schedule').
+CORE = (
+    dict(_lib('attention', 'Needs attention', 'fa-bell', gate_attention, build_attention,
+              'core/dashboard/_w_attention.html', w=10, h=8, min_w=6, min_h=4, refresh=60,
+              description='Tickets that need someone to act, most urgent first.'),
+         settings_schema=ATTENTION_SCHEMA),
+    _lib('health', 'Client health', 'fa-heart-pulse', gate_health, build_health,
+         'core/dashboard/_w_health.html', w=12, h=5, min_w=6, min_h=3, refresh=300,
+         description='Customer health scores, lowest first.'),
+    dict(_lib('schedule', "Today's schedule", 'fa-calendar-day', gate_schedule, build_schedule,
+              'core/dashboard/_w_today.html', w=12, h=5, min_w=6, min_h=3, refresh=120,
+              description='Appointments, visits, maintenance and deadlines still to come today.'),
+         settings_schema=SCHEDULE_SCHEMA),
+)
+
+LIBRARY = [
+    _lib('lib_my_tickets', 'My assigned tickets', 'fa-user-check', gate_my_tickets, build_my_tickets,
+         description='Open tickets assigned to you, soonest deadline first.'),
+    _lib('lib_ticket_trends', 'Ticket trends', 'fa-chart-column', gate_my_tickets, build_ticket_trends,
+         'core/dashboard/_w_lib_trend.html', w=8,
+         description='Tickets opened and closed per day, last 14 days.'),
+    _lib('lib_workload', 'Technician workload', 'fa-people-group', gate_workload, build_workload, BARS_TPL,
+         description='Open tickets per technician.'),
+    _lib('lib_sla', 'SLA performance', 'fa-stopwatch', gate_my_tickets, build_sla_performance, BARS_TPL,
+         description='Open tickets by SLA state.'),
+    _lib('lib_monitoring', 'Monitoring health', 'fa-globe', gate_monitoring, build_monitoring,
+         description='Monitors down or warning.'),
+    _lib('lib_rmm_alerts', 'RMM alerts', 'fa-triangle-exclamation', gate_rmm, build_rmm,
+         description='Active RMM alerts, most severe first.'),
+    _lib('lib_backups', 'Backup health', 'fa-database', gate_backups, build_backups,
+         description='Backup job results and open backup alerts.'),
+    _lib('lib_security', 'Security alerts', 'fa-shield-halved', gate_security, build_security,
+         description='Open security alerts, most severe first.'),
+    _lib('lib_expirations', 'Upcoming expirations', 'fa-hourglass-half', gate_expirations, build_expirations,
+         description='Passwords, tracked expirations and certificates expiring within 30 days.'),
+    _lib('lib_approvals', 'Pending approvals', 'fa-circle-check', gate_approvals, build_approvals,
+         description='Approvals waiting for you.'),
+    _lib('lib_recent_customers', 'Recent customers', 'fa-clock-rotate-left', gate_recent_customers,
+         build_recent_customers, description='Customers you opened recently.'),
+]
+
+LIBRARY_KEYS = tuple(x['key'] for x in LIBRARY)
+
+
+def entry(key):
+    for x in CORE + tuple(LIBRARY):
+        if x['key'] == key:
+            return x
+    return None
+
+
+def render_context(key, request, org, size=None, settings=None):
+    """Convenience for the host and tests: gate, then build. None when the
+    gate refuses."""
+    e = entry(key)
+    if e is None:
+        return None
+    try:
+        allowed = bool(e['gate'](request))
+    except Exception:  # noqa: BLE001 — fail closed
+        allowed = False
+    if not allowed:
+        return None
+    return e['build'](request, org, size, clean_settings(settings, e['settings_schema']))
+
+
+__all__ = ['gate_attention', 'build_attention', 'gate_health', 'build_health', 'gate_schedule',
+           'build_schedule', 'LIBRARY', 'CORE', 'fit_rows', 'group_rows', 'render_context']

@@ -1,7 +1,7 @@
 # Inventory, tools and vehicles
 
 How the MSP keeps track of its own stock (spare parts, hardware, consumables), the durable tools technicians
-take to jobs, and its service vehicles. Everything here is in **Assets & Network** in the sidebar, under
+take to jobs, and its service vehicles. Everything here is in **Assets** in the sidebar, under
 **Inventory** and **Vehicles**, and is for MSP staff only: customer users never see these pages. The numbers
 in each screenshot match the list under it. Every screenshot is a capture of the application against a demo
 database; the customers and people in it are invented.
@@ -25,10 +25,10 @@ items, categories, locations and tools needs an Admin or Owner role.
 
 ## The inventory dashboard
 
-**Assets & Network → Inventory → Dashboard** (`/inventory/`). A summary of the selected organization's stock.
+**Assets → Inventory → Dashboard** (`/inventory/`). A summary of the selected organization's stock.
 
 <!-- guide-figure: guide-stock-dashboard -->
-![The inventory dashboard with numbered callouts on the item count, the low stock count, the categories and locations counts, the recent transactions and the Add Item button](images/guides/guide-stock-dashboard.png "Assets & Network → Inventory → Dashboard.")
+![The inventory dashboard with numbered callouts on the item count, the low stock count, the categories and locations counts, the recent transactions and the Add Item button](images/guides/guide-stock-dashboard.png "Assets → Inventory → Dashboard.")
 
 1. How many items this customer's inventory holds. Click to open All Items.
 2. Items at or below their minimum quantity. Click to open Low Stock.
@@ -46,10 +46,10 @@ items, categories, locations and tools needs an Admin or Owner role.
 
 ## All items and Low Stock
 
-**Assets & Network → Inventory → All Items** (`/inventory/items/`). Every item, sorted by name.
+**Assets → Inventory → All Items** (`/inventory/items/`). Every item, sorted by name.
 
 <!-- guide-figure: guide-stock-items -->
-![The inventory item list with numbered callouts on the filters, Low Stock Only, an item name, a red low-stock quantity and the row buttons](images/guides/guide-stock-items.png "Assets & Network → Inventory → All Items.")
+![The inventory item list with numbered callouts on the filters, Low Stock Only, an item name, a red low-stock quantity and the row buttons](images/guides/guide-stock-items.png "Assets → Inventory → All Items.")
 
 1. Search by name, SKU or description, and filter by type and category.
 2. Show only items at or below their minimum.
@@ -117,12 +117,12 @@ there is less stock than the kit asks for. The kit is a packing list: it reserve
 
 ## Tools
 
-**Assets & Network → Inventory → Tools** (`/inventory/tools/`). Durable equipment that goes out to a job and
+**Assets → Inventory → Tools** (`/inventory/tools/`). Durable equipment that goes out to a job and
 comes back: testers, crimpers, ladders, label printers. Consumables belong in items, where quantities go
 down.
 
 <!-- guide-figure: guide-stock-tools -->
-![The tool list with numbered callouts on the search and Include retired switch, a tool code, where it is normally kept, its condition and Add tool](images/guides/guide-stock-tools.png "Assets & Network → Inventory → Tools.")
+![The tool list with numbered callouts on the search and Include retired switch, a tool code, where it is normally kept, its condition and Add tool](images/guides/guide-stock-tools.png "Assets → Inventory → Tools.")
 
 1. Search by name or code. Include retired also lists tools you have taken out of use.
 2. The tool's code, for example its asset tag.
@@ -140,7 +140,7 @@ down.
 
 ## Vehicles
 
-**Assets & Network → Vehicles → All Vehicles** (`/vehicles/vehicles/`). The MSP's own fleet. Vehicles are
+**Assets → Vehicles → All Vehicles** (`/vehicles/vehicles/`). The MSP's own fleet. Vehicles are
 not tied to any customer: every MSP staff member sees the same fleet whichever customer is selected, and any
 MSP staff member may add, edit or delete a vehicle and its records. Customer users are refused.
 
@@ -155,7 +155,7 @@ map coordinates, who it is assigned to, notes, and a diagram type (cargo van or 
 Open a vehicle from the list.
 
 <!-- guide-figure: guide-stock-vehicle -->
-![A vehicle page on its Service tab with numbered callouts on the health score, Take Inventory, the tabs, the service schedules and Add Schedule](images/guides/guide-stock-vehicle.png "Assets & Network → Vehicles → All Vehicles → a vehicle, Service tab.")
+![A vehicle page on its Service tab with numbered callouts on the health score, Take Inventory, the tabs, the service schedules and Add Schedule](images/guides/guide-stock-vehicle.png "Assets → Vehicles → All Vehicles → a vehicle, Service tab.")
 
 1. Health score out of 100, from the vehicle's condition, open damage, overdue maintenance and pending service alerts.
 2. Take Inventory: count the van's stock by scanning QR labels.
@@ -191,7 +191,7 @@ log the way inventory items are.
 
 ## Service alerts
 
-**Assets & Network → Vehicles → Service Alerts** (`/vehicles/service-alerts/`). Pending service alerts for the
+**Assets → Vehicles → Service Alerts** (`/vehicles/service-alerts/`). Pending service alerts for the
 whole fleet, plus the last 20 completed. The demo has none pending, so there is no screenshot.
 
 - An alert comes from a **service schedule** on the vehicle's Service tab: an interval in miles, days or both,
@@ -209,7 +209,7 @@ registration expiring within 30 days and overdue maintenance.
 
 ## Vehicle Inventory
 
-**Assets & Network → Vehicles → Vehicle Inventory** (`/vehicles/inventory/`). Stock carried in vehicles and
+**Assets → Vehicles → Vehicle Inventory** (`/vehicles/inventory/`). Stock carried in vehicles and
 kept in the shop, in one place. The demo has none, so there is no screenshot.
 
 - **All**, **Vehicles (flat)**, **By Vehicle** and **Shop** switch the view; search covers name and category.

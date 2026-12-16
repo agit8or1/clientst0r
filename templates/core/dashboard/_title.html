@@ -1,0 +1,10 @@
+{% load i18n %}{# Dashboard title and customer context (Phase 152.4). In the dashboard header, and in the top bar's {% block page_header %} when base.html offers it (Phase 152.12); then the copy in the dashboard header is hidden by CSS. #}
+<div class="dash-head-title">
+    <h1 class="dash-title">{% trans "Dashboard" %}</h1>
+    <button type="button" class="dash-context" data-dash-context aria-haspopup="true"
+            title="{% if current_organization %}{% trans 'Showing one customer. Switch customer or go to all clients.' %}{% else %}{% trans 'Showing every client you can reach. Pick one customer.' %}{% endif %}">
+        {% if current_organization %}<i class="fas fa-building" aria-hidden="true"></i> <span>{{ current_organization.name }}</span>{% else %}<i class="fas fa-globe" aria-hidden="true"></i> <span>{% trans "All clients" %}</span>{% endif %}
+        <i class="fas fa-chevron-down dash-context-caret" aria-hidden="true"></i>
+    </button>
+    <a class="dash-context-fallback visually-hidden-focusable" href="{% url 'accounts:organization_list' %}">{% trans "Choose a customer" %}</a>
+</div>

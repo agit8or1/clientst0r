@@ -823,6 +823,19 @@ class UserProfile(BaseModel):
         default=dict, blank=True,
         help_text='Per-user Global View dashboard widget order, hidden widgets and sizes.',
     )
+    # Phase 152.1: layout schema v2, both views in one document:
+    # {"version": 2, "views": {"org": {...}, "global": {...}}}, each view
+    # {"widgets": [{"key", "x", "y", "w", "h", "visible", "settings"}],
+    #  "kpis": [keys in order], "hidden_kpis": [...], "toolbar": [...],
+    #  "responsive": {...}} on a 24-column grid (core.dashboard_layout).
+    # A view missing here is read from the v1 field above (upgraded in
+    # memory, never rewritten until the user saves); the v1 fields are kept
+    # as they were.
+    dashboard_layout_v2 = models.JSONField(
+        default=dict, blank=True,
+        help_text='Per-user dashboard grid layouts (schema v2): positions, sizes, visibility, '
+                  'widget settings and figure order for the customer and Global View dashboards.',
+    )
     # 116.27: Customer 360 section keys this user keeps in the customer
     # page's "More" menu instead of the tab strip (still reachable there).
     workspace_tucked_tabs = models.JSONField(

@@ -68,16 +68,25 @@
     {% nav_state as nav %}
     {% if user.is_authenticated %}{% primary_nav as pnav %}{% nav_notifications as nav_bell %}{% endif %}
     {% comment %}
+    The shell (152.12). With a sidebar (pnav.groups): the sidebar runs the
+    full height on the left with the brand at its top, and the top bar sits
+    above the content beside it. Without one (signed out, or nothing to
+    navigate), the bar spans the page as before.
+
     Top bar (built from core.navigation like the sidebar; docs/navigation-map.md):
-    brand, shortcuts to the main sidebar entries (each drawn only when that
-    entry is in this user's sidebar), search, notifications (core.notifications:
+    the page's own header (block page_header, empty by default), then Go to
+    (Ctrl K), Favorites, Recent, search, notifications (core.notifications:
     existing counts only, each behind its page's own check), help, the
-    Administration gear, the client switcher and the account menu.
-    It expands from 992px; below that the sidebar is a drawer (☰) and the
-    toggler opens search, client and account controls. Between 992px and
-    1400px the shortcuts are icons with their names as labels and tooltips.
+    Administration gear, the client switcher (block topbar_client_switcher),
+    page actions (block header_actions), + New Ticket (only with the ticket
+    form's own checks) and the account menu. It expands from 992px; below
+    that the sidebar is a drawer (☰) and the toggler opens search, client and
+    account controls.
     {% endcomment %}
-    <nav class="navbar navbar-expand-lg navbar-dark app-topbar">
+    <div class="app-layout{% if pnav.groups %} has-app-nav{% endif %}">
+    {% if pnav.groups %}{% include "core/_primary_nav.html" %}{% endif %}
+    <div class="app-main">
+    <nav class="navbar navbar-expand-lg navbar-dark app-topbar{% if pnav.groups %} app-topbar--shell{% endif %}" aria-label="{% trans 'Top bar' %}">
         <div class="container-fluid navbar-container">
             {% if pnav.groups %}
             <button type="button" class="app-nav-open btn btn-link nav-link" id="appNavOpen"
@@ -103,23 +112,21 @@
                 <span class="update-pill__ver">v{{ update_badge.version }}</span>
             </a>
             {% endif %}
+            {% if user.is_authenticated %}
+            {% comment %}
+            The page's own header in the bar (152.12): a page fills
+            page_header with its title and context (the dashboard: title,
+            customer context and daily summary). Empty by default. From 992px
+            it sits on the left of the bar; below that it wraps onto its own
+            row under the brand. Text inherits the bar's colour.
+            {% endcomment %}
+            <div class="topbar-page-head" id="topbarPageHead">{% block page_header %}{% endblock page_header %}</div>
+            {% endif %}
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{% if user.is_authenticated %}{% trans 'Toggle search, client and account controls' %}{% else %}{% trans 'Toggle navigation' %}{% endif %}">
                 {% if user.is_authenticated %}<i class="fas fa-ellipsis-vertical topbar-more-icon" aria-hidden="true"></i>{% else %}<span class="navbar-toggler-icon"></span>{% endif %}
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 {% if user.is_authenticated %}
-                {% if pnav.topbar %}
-                <ul class="navbar-nav topbar-shortcuts d-none d-lg-flex" id="topbarShortcuts" aria-label="{% trans 'Shortcuts' %}">
-                    {% for t in pnav.topbar %}
-                    <li class="nav-item">
-                        <a class="nav-link topbar-link{% if t.active %} active{% endif %}" href="{{ t.href }}" data-topbar="{{ t.key }}"
-                           title="{{ t.label }}"{% if t.href == request.path %} aria-current="page"{% endif %}>
-                            <i class="{{ t.icon }} fa-fw" aria-hidden="true"></i><span class="topbar-link__text">{{ t.label }}</span>
-                        </a>
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% endif %}
                 <ul class="navbar-nav ms-auto align-items-lg-center" id="utilityNav">
                     {% include "core/_topbar_quick.html" %}
                     <li class="nav-item topbar-search-item">
@@ -169,7 +176,16 @@
                     <li class="nav-item topbar-clock d-none d-xxl-flex align-items-center px-2">
                         <span id="nav-clock" class="text-white-50 nav-clock" data-bs-toggle="tooltip" data-bs-placement="bottom" title=""></span>
                     </li>
-                    {% include "core/_client_switcher.html" %}
+                    {% block topbar_client_switcher %}{% include "core/_client_switcher.html" %}{% endblock topbar_client_switcher %}
+                    {# Page actions (the dashboard's Customise button) and + New Ticket (152.12). #}
+                    {% block header_actions %}{% endblock header_actions %}
+                    {% nav_new_ticket as new_ticket_url %}{% if new_ticket_url %}
+                    <li class="nav-item topbar-new-ticket">
+                        <a class="btn btn-primary btn-sm topbar-new-ticket__btn" href="{{ new_ticket_url }}" id="topbarNewTicket" title="{% trans 'Create a ticket' %}">
+                            <i class="fas fa-plus" aria-hidden="true"></i><span class="topbar-new-ticket__text">{% trans "New Ticket" %}</span>
+                        </a>
+                    </li>
+                    {% endif %}
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle topbar-account{% if nav.menu == 'account' %} active{% endif %}" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ user.username }}">
                             <i class="fas fa-circle-user" aria-hidden="true"></i><span class="topbar-account__name">{{ user.username }}</span>
@@ -218,9 +234,6 @@
             </div>
         </div>
     </nav>
-    <div class="app-layout{% if pnav.groups %} has-app-nav{% endif %}">
-    {% if pnav.groups %}{% include "core/_primary_nav.html" %}{% endif %}
-    <div class="app-main">
 
     <main id="main-content" class="{% block main_class %}container mt-2{% endblock %}" tabindex="-1">
         {% csrf_token %}

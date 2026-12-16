@@ -452,13 +452,13 @@ Staff Users (your MSP techs):
 
 **Setup:**
 1. **Global Knowledge Base:**
-   - Navigate to **Knowledge & Vault → Knowledge Base** (the global KB, `/docs/kb/`; staff only)
+   - Navigate to **Knowledge → Knowledge Base** (the global KB, `/docs/kb/`; staff only)
    - Create internal articles: "Onboarding Process", "Escalation Procedures"
    - These are **NOT** visible to any organization users
 
 2. **Client-Specific Docs:**
    - Switch to client org (e.g., "Acme Corp")
-   - Navigate to **Knowledge & Vault → Documentation**
+   - Navigate to **Knowledge → Documentation**
    - Create: "Acme Backup Procedures" (visible to Acme only)
 
 **Result:**

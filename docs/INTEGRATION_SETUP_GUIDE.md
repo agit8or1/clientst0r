@@ -553,7 +553,7 @@ Clientst0r supports contract revisions 1 to 3 (Rem0te 0.26 and later); see `docs
 
 ## Device management (MDM) integrations
 
-Menu: **Assets & Network → Device Management**. Clientst0r reads managed-device inventory and compliance from
+Menu: **Assets → Device Management**. Clientst0r reads managed-device inventory and compliance from
 Microsoft Intune (with Entra ID devices), Jamf Pro, Kandji, Apple Business Manager and Android Enterprise. It is
 read-only: no lock, retire or wipe command is ever sent.
 
@@ -577,7 +577,7 @@ Full details: [Device management](DEVICE_MANAGEMENT.md).
 ## Monitoring health (is the integration really collecting?)
 
 Security connectors, RMM connections and polled backup connections record whether each collection actually
-worked, separately from what it found. **Security & Monitoring → Monitoring reliability** lists every
+worked, separately from what it found. **Security → Monitoring reliability** lists every
 monitoring source per customer with its state — Healthy / quiet, Healthy / alerts, Degraded, Permission denied,
 Source unavailable, Ingestion failed, Stale or Unknown — the last successful collection and the record counts.
 
@@ -638,7 +638,7 @@ happened?) in separate columns, each with an icon, a text label and a tooltip:
   a later outage gets its own entry.
 
   ![Coverage history: an open gap, a Partial Recovery with alerts delivered late, recovered backup windows and an Unrecoverable Gap, with outage times, late counts, maximum delay and backfill state](images/github/monitoring-coverage-history-light.png)
-- *Notifications.* **Security & Monitoring → Events → Ingestion health → Monitoring coverage**: e-mail technicians
+- *Notifications.* **Security → Events → Ingestion health → Monitoring coverage**: e-mail technicians
   once when a critical source has been interrupted longer than a threshold (default 60 minutes, 0 = off) and once
   when a gap cannot be fully recovered (default on); switch backfill off or cap how far back it asks (default 168
   hours). Changes are recorded in the audit log.
@@ -649,6 +649,43 @@ happened?) in separate columns, each with an icon, a text label and a tooltip:
   ![Security & Alerts wallboard in dark theme with the Monitoring coverage table](images/github/wallboard-security-dark.png)
 - *JSON feed.* `/security/events/sources.json` (schema 1.1.0) adds a `coverage` object per source; see the
   [standard](standards/MONITORING_HEALTH_STANDARD.md#65-coverage-gaps-recovery-and-backfill-110).
+
+## Dashboard integration status strip and management portal links
+
+The dashboard shows a compact strip of the configured integration connections you may see, next to the daily
+summary (MSP staff only; inside a customer, people with an integration permission for that customer; technicians
+limited to some customers see only those customers' connections). Every indicator comes from the health the last
+sync stored, the same data as **Integrations → Integration health**; the strip refreshes every 60 seconds and never
+contacts a provider to do so.
+
+| Dot | Meaning |
+| --- | --- |
+| Green | The last sync succeeded and is within the connection's sync interval. This is the last successful sync, not a live connection check. |
+| Amber | The last sync was partial, or the last success is older than the interval allows (stale). |
+| Red | The latest sync attempt failed. |
+| Grey | Never synced (or, for on-demand lookups, not used yet). |
+| Blue | A retry you or a colleague started is running now. |
+
+Connections that are turned off are not shown, and with nothing configured the strip is not drawn. Problems come
+first; up to six indicators are shown, then **+N**. Hover an indicator for the connection, its status, last success,
+last attempt and a short error summary (credentials, tokens and URL parameters are removed). Click the dot for
+details: recent sync counts, the latest error, **View integration**, **Retry sync** (with the integration sync
+permission), **Settings** (with the integration configure permission) and the Integration health page. The sliders
+button lists every connection: pin, hide or reorder them, and choose icons only, problems only, or hide the strip;
+these choices are saved to your account.
+
+Clicking a provider's name opens its **management portal** in a new tab. Each connection's settings page has a
+**Management portal** card. The address used is, in order: the address set for that connection (**Change portal
+link**; the RMM connection uses its *Web console address* field and backup monitoring its *Console address*); the
+provider's standard console where it is the same for everyone (for example the Microsoft 365 admin center,
+QuickBooks Online, Xero, Stripe, Intune, Microsoft Defender, Sophos Central, Pax8, UniFi Site Manager); the
+connection's own instance address where that is the console (for example HaloPSA, ITFlow, Freshservice, Zendesk,
+Jamf Pro, SentinelOne, Proxmox Backup Server, Comet, Omada and GWN controllers), reduced to its address without a
+path. Otherwise the connection's page in Clientst0r opens. Portal addresses must use https; plain http is accepted
+only for an appliance on your own network (a private address or a local name) with **Allow plain http** ticked. A
+portal address may not contain a user name, password, token, key or signature, or any of the connection's stored
+credentials. E-mail intake mailboxes and connected applications have no address of their own: Microsoft 365
+mailboxes open the Exchange admin center and a connected application opens its own address.
 
 ## Troubleshooting
 

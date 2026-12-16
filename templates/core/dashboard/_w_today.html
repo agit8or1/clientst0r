@@ -1,0 +1,34 @@
+{# Today's schedule (Phase 152.9, core/dashboard_ops.build_schedule): ticket appointments and onsite visits (psa.TicketAppointment, scheduled only), alert maintenance windows, scheduled tasks and ticket deadlines still to come today, in the viewer's timezone. Deadlines are drawn differently from appointments. #}
+<div class="dw dw-sched" data-dw-schedule>
+    <div class="dw-bar">
+        {% if w.scopes %}
+        <details class="dw-menu" data-dw-menu>
+            <summary class="dw-menu-btn">{% for s in w.scopes %}{% if s.current %}<span>{{ s.label }}</span>{% endif %}{% endfor %} <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+            <nav class="dw-menu-list" aria-label="Whose schedule">
+                {% for s in w.scopes %}<a href="#" class="dw-menu-item" data-dw-setting="scope" data-dw-value="{{ s.key }}"{% if s.current %} aria-current="true"{% endif %}>{% if s.current %}<i class="fas fa-check" aria-hidden="true"></i> {% endif %}{{ s.label }}</a>{% endfor %}
+            </nav>
+        </details>
+        {% endif %}
+        <span class="dw-scope">{{ w.today_label }} <span class="dw-muted">({{ w.tz_name }})</span></span>
+        {% if w.calendar_url %}<a class="dw-all" href="{{ w.calendar_url }}">Calendar <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
+    </div>
+    {% if w.rows %}
+    <ul class="dw-list" aria-label="Still to come today, earliest first">
+        {% for r in w.rows %}
+        <li class="dw-item">
+            <a class="dw-row dw-sched-row{% if r.deadline %} dw-is-deadline{% endif %}{% if r.in_progress %} dw-is-now{% endif %}" href="{{ r.url }}"{% if not r.url %} aria-disabled="true"{% endif %}>
+                <span class="dw-time">{% if r.deadline %}<span class="dw-due-tag">Due</span> {% endif %}<time datetime="{{ r.iso }}">{{ r.start_hm }}</time>{% if r.end_hm %}<span class="dw-muted">–{{ r.end_hm }}</span>{% endif %}</span>
+                <span class="dw-main">
+                    <span class="dw-title">{{ r.title }}</span>
+                    <span class="dw-sub"><i class="fas {{ r.icon }}" aria-hidden="true"></i> {{ r.label }}{% if r.in_progress %} · now{% endif %} · {{ r.customer }}{% if r.where %} · {{ r.where }}{% endif %}{% if r.who %} · {{ r.who }}{% endif %}</span>
+                </span>
+                <i class="fas fa-chevron-right dw-chev" aria-hidden="true"></i>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% if w.more %}<p class="dw-foot">{{ w.more }} more later today{% if w.calendar_url %} · <a href="{{ w.calendar_url }}">Calendar</a>{% endif %}</p>{% endif %}
+    {% else %}
+    <div class="dw-empty"><i class="fas fa-calendar-check dw-ok" aria-hidden="true"></i> Nothing else scheduled today.{% if w.next %}<br><span class="dw-muted">Next: <a href="{{ w.next.url }}">{{ w.next.day_label }} {{ w.next.start_hm }} · {{ w.next.label }} · {{ w.next.customer }}</a></span>{% endif %}</div>
+    {% endif %}
+</div>

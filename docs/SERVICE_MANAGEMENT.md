@@ -1,6 +1,6 @@
 # Service management: catalog, changes, problems and releases
 
-The Service Management pages (**Service Desk → Service Management**) hold the formal side of the service desk: the
+The Service Management pages (**Tickets → Service Management**) hold the formal side of the service desk: the
 service catalog that pre-fills tickets, approval of catalog edits, change requests with a change advisory board
 (CAB), problem records for recurring incidents, release windows that bundle changes, and the approvals queue. The
 section appears while the native service desk (`psa_enabled`) is on; each tab then needs its own permission, as
@@ -15,14 +15,14 @@ application against a demo database; the customers and people in it are invented
 | Problems | The cause behind recurring incidents | *View problems* |
 | Releases | Release windows that bundle several changes | *View release windows* |
 | Approvals | Sign-offs waiting on someone (expenses, quotes, time, actions) | MSP staff |
-| Knowledge Base | The global knowledge base (its home is Knowledge & Vault) | MSP staff |
+| Knowledge Base | The global knowledge base (its home is Knowledge) | MSP staff |
 
 The permissions are set on roles; see [Roles and access](ROLES_AND_ACCESS.md).
 
 ## Service Catalog
 
 <!-- guide-figure: guide-service-catalog -->
-![The service catalog with numbered callouts on the tile and list switch, a catalog tile, its Edit button, Portal request types and forms, and New Catalog Item](images/guides/guide-service-catalog.png "Service Desk → Service Management → Service Catalog.")
+![The service catalog with numbered callouts on the tile and list switch, a catalog tile, its Edit button, Portal request types and forms, and New Catalog Item](images/guides/guide-service-catalog.png "Tickets → Service Management → Service Catalog.")
 
 1. Show the catalog as tiles or as a table. The page remembers your choice.
 2. A catalog item. Click it to open a new ticket already filled in from this item; the badges show its default priority, queue and type.
@@ -61,7 +61,7 @@ shows approved, rejected, cancelled or all proposals, with who proposed each one
 ## Change Requests
 
 <!-- guide-figure: guide-change-requests -->
-![The change request list with numbered callouts on the status and risk filters, a change's ticket number, its risk and status, and the CAB columns](images/guides/guide-change-requests.png "Service Desk → Service Management → Change Requests.")
+![The change request list with numbered callouts on the status and risk filters, a change's ticket number, its risk and status, and the CAB columns](images/guides/guide-change-requests.png "Tickets → Service Management → Change Requests.")
 
 1. Filter by where the change is: draft, pending CAB approval, approved, implementing, verified and so on.
 2. Filter by risk: low, medium, high or emergency.
@@ -159,7 +159,7 @@ These pages are for MSP staff only. Customer users see their own approvals in th
 
 ## Knowledge Base
 
-This tab opens the global knowledge base, whose home is **Knowledge & Vault → Knowledge Base**. It lists the
+This tab opens the global knowledge base, whose home is **Knowledge → Knowledge Base**. It lists the
 global articles by category, with search over titles and text. MSP staff only. People who edit the knowledge base
 also see drafts and articles waiting for review, and can add articles, manage categories, move articles between
 categories and choose which customers may see them, as their permissions allow.

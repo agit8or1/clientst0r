@@ -43,7 +43,7 @@ Administration → Roles.
 
 ## The Vault Security dashboard
 
-**Knowledge & Vault → Password Vault → Vault Security** (`/vault/security/`). One read-only page:
+**Knowledge → Password Vault → Vault Security** (`/vault/security/`). One read-only page:
 
 - encryption: legacy mode or root key, the active key id, whether a verified recovery kit covers the current keys,
   whether new entries are written in envelope format;

@@ -1,28 +1,60 @@
-{# One dashboard panel (core/dashboard_modern.html). is_lead: the Needs attention panel, which takes the rest of the window; its scope switch, counts and "View all" move into this header when it loads ([data-dash-headx]). #}
-<article class="dash-w{% if is_lead %} dash-w-lead{% endif %}" id="dash-w-{{ p.key }}" data-key="{{ p.key }}" data-size="{{ p.size }}"
-         {% if is_lead %}data-dash-lead {% endif %}{% if p.widget.pass_params %}data-dash-pass="{{ p.widget.pass_params|join:' ' }}" {% endif %}aria-labelledby="dash-w-{{ p.key }}-title">
+{% load i18n %}{# One dashboard widget on the 24-column grid (Phase 152.1; core/dashboard_modern.html). GridStack reads the gs-* attributes; the body is fetched from core:dashboard_widget (gate re-checked) with the cell's size. In edit mode the grip moves it (arrow keys move, Shift + arrow keys resize) and the menu offers move, resize and remove buttons. #}
+<div class="grid-stack-item" gs-id="{{ p.key }}" gs-x="{{ p.x }}" gs-y="{{ p.y }}" gs-w="{{ p.w }}" gs-h="{{ p.h }}"
+     gs-min-w="{{ p.widget.min_w }}" gs-min-h="{{ p.widget.min_h }}" data-key="{{ p.key }}">
+<article class="grid-stack-item-content dash-w" id="dash-w-{{ p.key }}" data-key="{{ p.key }}"
+         data-refresh="{{ p.widget.refresh_seconds }}" data-settings="{{ p.settings_json }}"
+         {% if p.widget.pass_params %}data-dash-pass="{{ p.widget.pass_params|join:' ' }}" {% endif %}aria-labelledby="dash-w-{{ p.key }}-title">
     <header class="dash-w-head">
+        <button type="button" class="dash-w-drag dash-edit-only" data-dash-drag
+                aria-label="{% blocktrans with l=p.widget.label %}Move {{ l }}: arrow keys move it, Shift and arrow keys resize it{% endblocktrans %}"
+                title="{% trans 'Drag to move. Arrow keys move, Shift + arrow keys resize.' %}">
+            <i class="fas fa-grip-vertical" aria-hidden="true"></i>
+        </button>
         <h2 class="dash-w-title" id="dash-w-{{ p.key }}-title">
-            <i class="fas {{ p.widget.icon }}" aria-hidden="true"></i> {{ p.widget.label }}
+            <i class="fas {{ p.widget.icon }}" aria-hidden="true"></i> <span>{{ p.widget.label }}</span>
         </h2>
-        {% if is_lead %}<div class="dash-w-headx" data-dash-headx></div>{% endif %}
+        <div class="dash-w-headx" data-dash-headx></div>
         <div class="dash-w-tools">
-            {% if p.link %}<a href="{{ p.link }}" class="dash-w-link">View all</a>{% endif %}
-            {% if p.widget.expandable %}
-            <button type="button" class="dash-w-btn" data-dash-expand aria-expanded="false"
-                    title="Expand" aria-label="Expand {{ p.widget.label }}">
-                <i class="fas fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
-            </button>
-            {% endif %}
+            <span class="dash-w-status" data-dash-status></span>
+            {% if p.link %}<a href="{{ p.link }}" class="dash-w-link" data-dash-viewall>{% trans "View all" %} <i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
+            <div class="dropdown">
+                <button type="button" class="dash-w-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                        aria-label="{% blocktrans with l=p.widget.label %}Options for {{ l }}{% endblocktrans %}" title="{% trans 'Options' %}">
+                    <i class="fas fa-ellipsis" aria-hidden="true"></i>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end dash-w-menu">
+                    <button type="button" class="dropdown-item" data-dash-refresh-one><i class="fas fa-rotate" aria-hidden="true"></i> {% trans "Refresh" %}</button>
+                    {% if p.widget.expandable %}<button type="button" class="dropdown-item" data-dash-expand aria-expanded="false"><i class="fas fa-up-right-and-down-left-from-center" aria-hidden="true"></i> <span>{% trans "Full screen" %}</span></button>{% endif %}
+                    {% for o in p.options %}
+                    <div class="dash-w-opt">
+                        <label class="form-label" for="dash-opt-{{ p.key }}-{{ o.name }}">{{ o.label }}</label>
+                        <select class="form-select form-select-sm" id="dash-opt-{{ p.key }}-{{ o.name }}" data-dash-setting="{{ o.name }}">
+                            <option value=""{% if not o.value %} selected{% endif %}>{% trans "Default" %}</option>
+                            {% for v, l in o.choices %}<option value="{{ v }}"{% if o.value == v %} selected{% endif %}>{{ l }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    {% endfor %}
+                    <div class="dash-edit-only dash-w-arrange" role="group" aria-label="{% trans 'Arrange' %}">
+                        <div class="dash-w-arrange-row">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-dash-nudge="left" aria-label="{% trans 'Move left' %}" title="{% trans 'Move left' %}"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-dash-nudge="up" aria-label="{% trans 'Move up' %}" title="{% trans 'Move up' %}"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-dash-nudge="down" aria-label="{% trans 'Move down' %}" title="{% trans 'Move down' %}"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-dash-nudge="right" aria-label="{% trans 'Move right' %}" title="{% trans 'Move right' %}"><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="dash-w-arrange-row">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-dash-nudge="narrower" title="{% trans 'Narrower' %}">{% trans "Narrower" %}</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-dash-nudge="wider" title="{% trans 'Wider' %}">{% trans "Wider" %}</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-dash-nudge="shorter" title="{% trans 'Shorter' %}">{% trans "Shorter" %}</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-dash-nudge="taller" title="{% trans 'Taller' %}">{% trans "Taller" %}</button>
+                        </div>
+                        <button type="button" class="dropdown-item text-danger" data-dash-hide><i class="fas fa-eye-slash" aria-hidden="true"></i> {% trans "Remove from dashboard" %}</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </header>
-    <div class="dash-w-body"{% if p.widget.lazy %} data-dash-lazy{% endif %}>
-        {% if p.widget.lazy %}
-        <div class="dash-w-state"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Loading…</div>
-        {% elif p.ctx.load_error %}
-        <div class="dash-w-state text-danger"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> This panel could not be loaded.</div>
-        {% else %}
-        {% include p.widget.template with w=p.ctx widget=p.widget %}
-        {% endif %}
+    <div class="dash-w-body" data-dash-lazy>
+        <div class="dash-w-state"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> {% trans "Loading…" %}</div>
     </div>
 </article>
+</div>

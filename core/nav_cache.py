@@ -180,7 +180,7 @@ _html_lock = threading.Lock()
 # entries (e) and their nested pages (c). core.tests.test_page_budgets checks
 # the template against these lists, so a field added to the template without
 # adding it here fails a test instead of drawing stale HTML.
-GROUP_FIELDS = ('key', 'label', 'icon', 'shortcut', 'href', 'active')
+GROUP_FIELDS = ('key', 'label', 'icon', 'shortcut', 'href', 'active', 'direct')
 ENTRY_FIELDS = ('pin', 'label', 'keywords', 'shortcut', 'active', 'href', 'icon', 'children')
 CHILD_FIELDS = ('label', 'keywords', 'href', 'active')
 

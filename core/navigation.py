@@ -3,15 +3,18 @@
 Everything that links one page to another at the application level is built
 from this module:
 
-* the sidebar (``PRIMARY``: nine work sections, plus ``ADMIN`` pinned at its
-  foot as one link to the settings center),
+* the sidebar (``PRIMARY``: eight work sections — Dashboard, My Work,
+  Tickets, Customers, Assets, Projects, Schedule, Reports — then, under a
+  divider, Business, Knowledge and Security; ``ADMIN`` is pinned at its foot
+  as the Settings link to the settings center; 152.12),
 * the section tabs above a page's content (``SECTIONS``), with an overflow
   "More" menu and a per-section "Configure" menu (``Section.configure``),
 * the breadcrumb trail (section › workspace › page),
 * the settings center (``core:settings_home``) and the settings workspace
   header on every settings page (ten ``SETTINGS_CATEGORIES``, rendered by
   ``core/_settings_menu.html``),
-* the top bar's shortcuts (``TOPBAR``) and the account menu,
+* the account menu (the top bar's shortcuts were dropped in 152.12: the
+  sidebar's first sections are the same pages),
 * ``destinations_for(ctx)``: every destination the user may open, flat.
 
 A *section* is a landing page plus the handful of sibling pages that belong
@@ -1670,6 +1673,8 @@ class Group:
     entries: tuple
     shortcut: str = ''     # "g <key>" opens the group's landing page
     gate: object = None
+    # Drawn under the sidebar's divider (Business, Knowledge, Security).
+    secondary: bool = False
 
 
 PRIMARY = (
@@ -1709,16 +1714,13 @@ PRIMARY = (
         Entry(_('My Billable Target'), url_name='resourcing:my_billable_target', icon='fa-bullseye',
               keywords='utilization target'),
     )),
-    Group('service_desk', _('Service Desk'), 'fa-headset', shortcut='t', entries=(
+    # Tickets (152.12: the Service Desk group without Projects and the
+    # scheduling pages, which have their own groups below).
+    Group('service_desk', _('Tickets'), 'fa-ticket', shortcut='t', entries=(
         Entry(_('Tickets'), section='psa_tickets', icon='fa-ticket',
-              keywords='psa helpdesk queue ai inbox'),
+              keywords='psa helpdesk queue ai inbox service desk'),
         Entry(_('Dispatch Board'), section='psa_dispatch', icon='fa-table-list', nest=False,
               keywords='schedule routing triage heatmap'),
-        Entry(_('Scheduling'), section='ops_scheduling', icon='fa-calendar-alt',
-              keywords='tasks calendar wallboard'),
-        Entry(_('Shifts & Locations'), section='psa_shifts', icon='fa-user-clock',
-              keywords='shift schedule templates rota on-call dispatch location sharing consent geo timeclock'),
-        Entry(_('Projects'), section='psa_projects', icon='fa-diagram-project'),
         Entry(_('Service Management'), section='psa_service', icon='fa-th',
               keywords='itil catalog change problem release approvals'),
         Entry(_('Workflows'), section='ops_workflows', icon='fa-diagram-next',
@@ -1735,7 +1737,7 @@ PRIMARY = (
         Entry(_('Customer Operations'), url_name='core:customer_ops_current', icon='fa-binoculars',
               keywords='sla uptime renewals invoices aging'),
     )),
-    Group('assets', _('Assets & Network'), 'fa-server', shortcut='d', entries=(
+    Group('assets', _('Assets'), 'fa-server', shortcut='d', entries=(
         Entry(_('All Assets'), section='assets_all', icon='fa-box',
               keywords='devices inventory serial relationships'),
         Entry(_('RMM Devices'), url_name='integrations:rmm_devices', icon='fa-desktop',
@@ -1756,7 +1758,22 @@ PRIMARY = (
         Entry(_('Inventory'), section='ops_inventory', icon='fa-boxes', keywords='stock tools low'),
         Entry(_('Vehicles'), section='ops_vehicles', icon='fa-truck-pickup', keywords='fleet'),
     )),
-    Group('business', _('Business'), 'fa-briefcase', shortcut='b', entries=(
+    Group('projects', _('Projects'), 'fa-diagram-project', shortcut='p', entries=(
+        Entry(_('Projects'), section='psa_projects', icon='fa-diagram-project',
+              keywords='project milestones tasks gantt'),
+    )),
+    Group('schedule', _('Schedule'), 'fa-calendar-days', shortcut='e', entries=(
+        Entry(_('Scheduling'), section='ops_scheduling', icon='fa-calendar-alt',
+              keywords='tasks calendar wallboard appointments schedule'),
+        Entry(_('Shifts & Locations'), section='psa_shifts', icon='fa-user-clock',
+              keywords='shift schedule templates rota on-call dispatch location sharing consent geo timeclock'),
+    )),
+    Group('reports', _('Reports'), 'fa-chart-column', shortcut='r', entries=(
+        Entry(_('Reports'), section='mod_reports', icon='fa-chart-bar',
+              keywords='dashboards wallboards analytics compliance history'),
+    )),
+    # Under the divider.
+    Group('business', _('Business'), 'fa-briefcase', shortcut='b', secondary=True, entries=(
         Entry(_('CRM'), section='mod_crm', icon='fa-chart-pie',
               keywords='sales pipeline leads opportunities campaigns commissions'),
         Entry(_('Contracts'), section='mod_contracts', icon='fa-file-signature',
@@ -1775,7 +1792,7 @@ PRIMARY = (
         Entry(_('Customer Health'), section='mod_health', icon='fa-heart-circle-check',
               keywords='client health customer health score churn risk unknown stale weights'),
     )),
-    Group('knowledge', _('Knowledge & Vault'), 'fa-book-open', shortcut='k', entries=(
+    Group('knowledge', _('Knowledge'), 'fa-book-open', shortcut='k', secondary=True, entries=(
         Entry(_('Documentation'), section='docs_documents', icon='fa-file-alt',
               keywords='docs documents office templates'),
         Entry(_('Knowledge Base'), section='docs_kb', icon='fa-book', keywords='kb articles'),
@@ -1789,7 +1806,7 @@ PRIMARY = (
               keywords='personal passwords'),
         Entry(_('Secure Notes'), section='vault_notes', icon='fa-lock', keywords='inbox share secret links'),
     )),
-    Group('security', _('Security & Monitoring'), 'fa-shield-halved', shortcut='a', entries=(
+    Group('security', _('Security'), 'fa-shield-halved', shortcut='a', secondary=True, entries=(
         # Read-only summary of the pages below. Same gates as the Security
         # Alerts / Incidents sections; the view's require_perm
         # ('security_alerts_view') and the staff-only /security/ prefix are
@@ -1820,10 +1837,6 @@ PRIMARY = (
         Entry(_('Monitoring'), section='ops_monitoring', icon='fa-globe',
               keywords='uptime websites wan expirations status pages config backups'),
     )),
-    Group('reports', _('Reports'), 'fa-chart-column', shortcut='r', entries=(
-        Entry(_('Reports'), section='mod_reports', icon='fa-chart-bar',
-              keywords='dashboards wallboards analytics compliance history'),
-    )),
 )
 
 # Administration, pinned at the sidebar's foot: one link to the settings
@@ -1843,19 +1856,6 @@ SETTINGS = ADMIN
 
 ALL_GROUPS = PRIMARY + (ADMIN,)
 
-# Top-bar shortcuts: (entry key, label, icon). Each is drawn only when that
-# entry is in this user's sidebar, with the sidebar's href.
-TOPBAR = (
-    ('core:dashboard', _('Dashboard'), 'fa-tachometer-alt'),
-    ('psa:my_work', _('My Work'), 'fa-clipboard-check'),
-    ('psa_tickets', _('Tickets'), 'fa-ticket'),
-    ('clients_all', _('Customers'), 'fa-building'),
-    ('assets_all', _('Assets'), 'fa-server'),
-    ('psa_projects', _('Projects'), 'fa-diagram-project'),
-    ('mod_reports', _('Reports'), 'fa-chart-bar'),
-)
-
-
 def _build_group_index():
     index = {}
     for group in ALL_GROUPS:
@@ -1872,7 +1872,7 @@ GROUP_INDEX = _build_group_index()
 # Pages outside any section or entry still light up a group.
 NAMESPACE_GROUP = {
     'psa': 'service_desk', 'psa_ai': 'service_desk', 'ticket_routing': 'service_desk',
-    'processes': 'service_desk', 'scheduling': 'service_desk', 'field_ops': 'service_desk',
+    'processes': 'service_desk', 'scheduling': 'schedule', 'field_ops': 'service_desk',
     'support_workflows': 'service_desk',
     'resourcing': 'my_work',
     'inventory': 'assets', 'vehicles': 'assets',
@@ -1888,6 +1888,8 @@ NAMESPACE_GROUP = {
 # PSA pages that are commercial rather than service work.
 _PSA_BUSINESS_PREFIXES = ('invoice', 'quote', 'contract', 'aging', 'billing', 'requisition',
                           'po_', 'purchase', 'back_order', 'vendor', 'credit_memo')
+# PSA pages that belong to a project (152.12: Projects has its own group).
+_PSA_PROJECT_PREFIXES = ('project', 'milestone')
 # Integrations pages a technician works in daily, not configuration.
 _WORK_PAGES = {
     'integrations:rmm_devices': 'assets', 'integrations:rmm_device_detail': 'assets',
@@ -1927,6 +1929,8 @@ def group_for(view_name):
         return 'knowledge'
     if namespace == 'psa' and url_name.startswith(_PSA_BUSINESS_PREFIXES):
         return 'business'
+    if namespace == 'psa' and url_name.startswith(_PSA_PROJECT_PREFIXES):
+        return 'projects'
     if namespace == 'psa' and url_name.startswith('kb_'):
         return 'knowledge'
     if namespace == 'accounts' and url_name.startswith('organization'):
@@ -2276,7 +2280,7 @@ def _account_menu(ctx, workspace, nav_section, view_name=''):
 
 def _empty_primary():
     return {'groups': [], 'settings': None, 'active_group': '', 'breadcrumbs': [],
-            'workspace': {'categories': [], 'current': None}, 'topbar': [], 'account': [],
+            'workspace': {'categories': [], 'current': None}, 'account': [],
             'shortcuts': [], 'pin_edit': '', 'extra': [], 'destinations': [], 'links': []}
 
 
@@ -2284,7 +2288,7 @@ def primary_nav(ctx):
     """The sidebar, top bar and account menu for this request.
 
     Returns ``{'groups', 'settings', 'active_group', 'breadcrumbs',
-    'workspace', 'topbar', 'account', 'shortcuts', 'pin_edit', 'extra',
+    'workspace', 'account', 'shortcuts', 'pin_edit', 'extra',
     'destinations', 'links'}``. ``links`` are the custom menu links this user
     may see (core.menu_links, Settings → General → Menu Links; 113.37), drawn
     as the sidebar's Links group only when there is at least one. Each group is ``{key, label, icon, shortcut, href,
@@ -2332,9 +2336,20 @@ def primary_nav(ctx):
             'href': entries[0]['href'],
             'active': group.key == active_group,
             'entries': entries,
+            'secondary': group.secondary,
+            # One entry (Projects, Reports): the group is a plain link to it,
+            # not a button that opens a list of one (152.12).
+            'direct': len(entries) == 1 and group.key != 'dashboard',
+            'divider': False,
         }
 
     state['groups'] = [g for g in (build(g) for g in PRIMARY) if g is not None]
+    # The divider goes above the first secondary group that follows a
+    # primary one (Business, Knowledge, Security).
+    for i, g in enumerate(state['groups']):
+        if g['secondary']:
+            g['divider'] = i > 0
+            break
     state['settings'] = build(ADMIN)
     if state['settings'] is not None:
         state['settings']['href'] = settings_home_url() or state['settings']['href']
@@ -2342,12 +2357,6 @@ def primary_nav(ctx):
     state['workspace'] = settings_workspace(ctx, probe, match)
     state['breadcrumbs'] = _breadcrumbs(state, path, view_name)
 
-    by_key = {e['key']: e for g in state['groups'] for e in g['entries']}
-    state['topbar'] = [
-        {'key': key, 'label': label, 'icon': f'fas {icon}', 'href': by_key[key]['href'],
-         'active': by_key[key]['active']}
-        for key, label, icon in TOPBAR if key in by_key
-    ]
     state['account'] = _account_menu(ctx, state['workspace'], current_section.key
                                      if current_section else '', view_name)
     state['shortcuts'] = _shortcuts(state['groups'] + ([state['settings']] if state['settings'] else []))
@@ -2554,3 +2563,95 @@ def request_context(request):
     for name in _FLAG_FIELDS:
         ctx[name] = bool(getattr(settings_row, name, name != 'psa_enabled'))
     return ctx
+
+
+# =============================================================================
+# The shell around every page (152.12): who is signed in (the sidebar's foot)
+# and the top header's "+ New Ticket" button. Both are read once per request.
+# =============================================================================
+
+def _initials(user, name):
+    first = (getattr(user, 'first_name', '') or '').strip()
+    last = (getattr(user, 'last_name', '') or '').strip()
+    if first and last:
+        return (first[0] + last[0]).upper()
+    words = [w for w in str(name).replace('.', ' ').replace('_', ' ').replace('@', ' ').split() if w]
+    if len(words) >= 2:
+        return (words[0][0] + words[1][0]).upper()
+    return (str(name)[:2] or '?').upper()
+
+
+def _role_label(user, ctx):
+    """A short label for the user's role: Administrator for superusers, the
+    global role of MSP staff (or Technician), else the membership role in the
+    selected customer (or Customer). Presentation only."""
+    if user.is_superuser:
+        return _('Administrator')
+    from psa.visibility import is_msp_staff
+    if is_msp_staff(user):
+        profile = getattr(user, 'profile', None)
+        role = getattr(profile, 'global_role_template', None) if profile is not None else None
+        name = (getattr(role, 'name', '') or '').strip()
+        return name or _('Technician')
+    org = _current_org(ctx)
+    if org is not None:
+        from accounts.models import Membership
+        m = (Membership.objects.filter(user=user, organization=org, is_active=True)
+             .only('role').first())
+        if m is not None:
+            return m.get_role_display()
+    return _('Customer')
+
+
+def user_identity(ctx):
+    """``{name, initials, role, avatar}`` for the signed-in user, or None.
+    Memoised on the request."""
+    user = _user(ctx)
+    if user is None or not user.is_authenticated:
+        return None
+    request = ctx.get('request')
+    memo = getattr(request, '_nav_identity', None) if request is not None else None
+    if memo is not None:
+        return memo
+    name = (user.get_full_name() or '').strip() or user.get_username()
+    try:
+        role = _role_label(user, ctx)
+    except Exception:  # pragma: no cover - a label never takes the page down
+        role = ''
+    avatar = ''
+    profile = getattr(user, 'profile', None)
+    try:
+        if profile is not None and getattr(profile, 'avatar', None):
+            avatar = profile.avatar.url
+    except (ValueError, AttributeError):
+        avatar = ''
+    out = {'name': name, 'initials': _initials(user, name), 'role': str(role), 'avatar': avatar}
+    if request is not None:
+        request._nav_identity = out
+    return out
+
+
+def new_ticket_href(ctx):
+    """The ticket form's URL when this user may create a ticket in the
+    selected customer (the dashboard header's check: PSA on, write access and
+    tickets_create, and not switched off for the role), else ''."""
+    request = ctx.get('request')
+    user = _user(ctx)
+    if request is None or user is None or not user.is_authenticated:
+        return ''
+    memo = getattr(request, '_nav_new_ticket', None)
+    if memo is not None:
+        return memo
+    href = ''
+    try:
+        from core import dashboard_widgets as dw
+        if dw.action_enabled(request, 'header:new_ticket') and dw._can_new_ticket(request):
+            candidate = reverse('psa:ticket_create')
+            if _PermProbe(ctx).allows(candidate):
+                href = candidate
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('new ticket check failed')
+        href = ''
+    request._nav_new_ticket = href
+    return href

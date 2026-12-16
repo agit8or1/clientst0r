@@ -2,7 +2,7 @@
 
 A security and exposure profile for each customer: what the customer has, what is reachable from the internet,
 which safeguards are really in place, what is missing, and a risk score built from those answers. MSP staff work
-with it on each customer's Customer 360 page and on an MSP-wide dashboard under **Security & Monitoring →
+with it on each customer's Customer 360 page and on an MSP-wide dashboard under **Security →
 Threat & Exposure**. Customers see none of it unless an administrator turns on customer-facing visibility.
 
 The screenshot in this guide is a capture of the application against a demo database; the customers and
@@ -237,12 +237,12 @@ improvement timeline for customer meetings.
 
 ## The MSP dashboard
 
-**Security & Monitoring → Threat & Exposure** (`/threat-exposure/dashboard/`). Shown to MSP staff with *View
+**Security → Threat & Exposure** (`/threat-exposure/dashboard/`). Shown to MSP staff with *View
 global dashboard* while the module and the *MSP risk dashboard* switch are on. Everything on it is limited to the
 customers you can reach and read from stored scores and records.
 
 <!-- guide-figure: guide-tea-dashboard -->
-![The Threat & Exposure dashboard with numbered callouts on the customer table and CSV export buttons, the average residual risk, the improving and deteriorating customers, the unverified safeguards, the risk distribution, the recent significant changes, the most common gaps and the named queries](images/guides/guide-tea-dashboard.png "Security & Monitoring → Threat & Exposure.")
+![The Threat & Exposure dashboard with numbered callouts on the customer table and CSV export buttons, the average residual risk, the improving and deteriorating customers, the unverified safeguards, the risk distribution, the recent significant changes, the most common gaps and the named queries](images/guides/guide-tea-dashboard.png "Security → Threat & Exposure.")
 
 1. Customer table: every customer with its scores, sortable and filterable. Export CSV next to it needs the Export permission and is audited.
 2. Average residual risk of the customers with a score, with its band. Customers with insufficient data are left out, never counted as 0.
@@ -353,7 +353,7 @@ In the **Threat Intelligence** section of the navigation (MSP staff with *See pu
 - **Intelligence Health** — described below.
 
 <!-- guide-figure: guide-ti-overview -->
-![The Threat Intelligence overview with numbered callouts on the page navigation, the key figures, the latest threats, customer impact by status, the most affected products and the source and settings links](images/guides/guide-ti-overview.png "Security & Monitoring → Threat Intelligence.")
+![The Threat Intelligence overview with numbered callouts on the page navigation, the key figures, the latest threats, customer impact by status, the most affected products and the source and settings links](images/guides/guide-ti-overview.png "Security → Threat Intelligence.")
 
 1. The Threat Intelligence pages: overview, live newsfeed, CVE explorer, customer impact, health and dismissals.
 2. Key figures limited to your customers. Every figure opens the matching list.
@@ -364,14 +364,14 @@ In the **Threat Intelligence** section of the navigation (MSP staff with *See pu
 <!-- /guide-figure -->
 
 <!-- guide-figure: guide-ti-newsfeed -->
-![The live threat newsfeed with numbered callouts on the filters and a threat with its badges and customer impact](images/guides/guide-ti-newsfeed.png "Security & Monitoring → Threat Intelligence → Live newsfeed.")
+![The live threat newsfeed with numbered callouts on the filters and a threat with its badges and customer impact](images/guides/guide-ti-newsfeed.png "Security → Threat Intelligence → Live newsfeed.")
 
 1. Search, relevant to my customers or all intelligence, severity and known exploited only.
 2. Threats by recency with their source, severity and CVSS badges, the affected products and the impact on your customers. Follow, bookmark or open each.
 <!-- /guide-figure -->
 
 <!-- guide-figure: guide-ti-explorer -->
-![The CVE explorer with numbered callouts on the saved views, the filters, Export CSV and the threat table](images/guides/guide-ti-explorer.png "Security & Monitoring → Threat Intelligence → CVE explorer.")
+![The CVE explorer with numbered callouts on the saved views, the filters, Export CSV and the threat table](images/guides/guide-ti-explorer.png "Security → Threat Intelligence → CVE explorer.")
 
 1. Saved views: all threats, known exploited, critical in the last 7 days, assigned to me and overdue.
 2. Filters: severity, exploitation, CVSS, EPSS, first seen and sorting; More filters adds vendor, product, customer, exposure, confidence, status and more.
@@ -380,7 +380,7 @@ In the **Threat Intelligence** section of the navigation (MSP staff with *See pu
 <!-- /guide-figure -->
 
 <!-- guide-figure: guide-ti-threat -->
-![A threat's page with numbered callouts on the impact summary, the section tabs, what happened, the triage actions and the triage history](images/guides/guide-ti-threat.png "Security & Monitoring → Threat Intelligence → a threat.")
+![A threat's page with numbered callouts on the impact summary, the section tabs, what happened, the triage actions and the triage history](images/guides/guide-ti-threat.png "Security → Threat Intelligence → a threat.")
 
 1. Tabs: customer impact, affected assets, exposure and safeguards, remediation, tickets, timeline, evidence and sources.
 2. What happened: the advisory summary, exploitation, ransomware use, CVSS, EPSS and whether a fix is available.
@@ -394,7 +394,7 @@ customer and threat (never one per asset, never with another customer's details)
 customer communication text is a draft: nothing is sent automatically.
 
 <!-- guide-figure: guide-ti-campaign -->
-![A remediation campaign with numbered callouts on the instructions and checklist, the progress figures, the per-customer targets and Add newly affected customers](images/guides/guide-ti-campaign.png "Security & Monitoring → Threat Intelligence → Campaigns → a campaign.")
+![A remediation campaign with numbered callouts on the instructions and checklist, the progress figures, the per-customer targets and Add newly affected customers](images/guides/guide-ti-campaign.png "Security → Threat Intelligence → Campaigns → a campaign.")
 
 1. Instructions and the verification checklist for every customer target.
 2. Progress: customers, verified or closed, deadlines met or missed, overdue and average exposure.
@@ -422,7 +422,7 @@ When any source or integration is not current the page says so at the top: threa
 down may not be matched yet, and stale inventory is treated as uncertain.
 
 <!-- guide-figure: guide-ti-health -->
-![Intelligence Health with numbered callouts on the key figures, the sources table, recent failed fetches, scheduled tasks, integration failures and retention](images/guides/guide-ti-health.png "Security & Monitoring → Threat Intelligence → Health.")
+![Intelligence Health with numbered callouts on the key figures, the sources table, recent failed fetches, scheduled tasks, integration failures and retention](images/guides/guide-ti-health.png "Security → Threat Intelligence → Health.")
 
 1. Current, failing, stale and rate-limited sources, queued reassessments, pending imports and unmatched products.
 2. Every source with its state, last attempt, imported and updated records and the last error (stored redacted).

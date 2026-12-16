@@ -33,14 +33,16 @@ def can_view_client(request, client):
     return allowed is None or client.pk in allowed
 
 
-def hidden_requirements(user, client):
+def hidden_requirements(user, client, config=None):
     """Signal requirements (`Signal.requires`) this user may not see for
     `client`: 'billing' (invoices, renewals, payments: billing_view_invoices
     or reports_view_financial at the client) and 'profitability' (labour cost
-    and margin: the MSP-wide view_profitability permission, staff only)."""
+    and margin: the MSP-wide view_profitability permission, staff only).
+    `config`: the HealthScoreConfig that applies to `client`, when the caller
+    already loaded it (saves a query per client in lists)."""
     hidden = set()
     if not is_msp_staff(user):
-        return {'billing', 'profitability'} | ({'threat'} if threat_component_on(client) else set())
+        return {'billing', 'profitability'} | ({'threat'} if threat_component_on(client, config) else set())
     if not (user.is_superuser or user_has_org_perm(user, client, 'billing_view_invoices')
             or user_has_org_perm(user, client, 'reports_view_financial')):
         hidden.add('billing')
@@ -54,12 +56,12 @@ def hidden_requirements(user, client):
     # 118.27: while the optional Threat & Exposure component is part of the
     # computation it follows the module's own permission (threat_view_scores at
     # the customer); while it is off it is not part of the methodology at all.
-    if threat_component_on(client) and not _can_see_threat(user, client):
+    if threat_component_on(client, config) and not _can_see_threat(user, client):
         hidden.add('threat')
     return hidden
 
 
-def threat_component_on(client):
+def threat_component_on(client, config=None):
     """True while the Threat & Exposure module is on and the health score
     configuration that applies to `client` includes its component."""
     from django.apps import apps
@@ -69,7 +71,9 @@ def threat_component_on(client):
     if not access.module_enabled():
         return False
     from .models import HealthScoreConfig
-    return bool(HealthScoreConfig.for_client(client).include_threat_exposure)
+    if config is None:
+        config = HealthScoreConfig.for_client(client)
+    return bool(config.include_threat_exposure)
 
 
 def _can_see_threat(user, client):

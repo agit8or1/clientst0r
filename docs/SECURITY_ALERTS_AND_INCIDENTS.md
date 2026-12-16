@@ -2,7 +2,7 @@
 
 How the MSP receives security alerts from its endpoint, antivirus, firewall and log tools, triages them, turns
 them into tickets, and handles the serious ones as incidents. It covers two sidebar sections under
-**Security & Monitoring**: **Security Alerts** (the alert list, plus Vendor Connections, Auto-Ticket Rules,
+**Security**: **Security Alerts** (the alert list, plus Vendor Connections, Auto-Ticket Rules,
 SIEM Endpoints and Weekly Digest under its **Configure** menu) and **Security Incidents** (Incidents, Incident
 Playbooks, Threat Overview and Alert Response Times). Everything here is for MSP staff only: customer users
 never see these pages. The numbers in each screenshot match the list under it. Every screenshot is a capture of
@@ -377,7 +377,7 @@ in, and each is protected by its own token or signature.
 
 ## Module switches and webhook limits
 
-**Security & Monitoring → Events → Ingestion health → Module switches and webhook limits** (needs
+**Security → Events → Ingestion health → Module switches and webhook limits** (needs
 `events_manage_ingestion` for every customer) holds install-wide switches next to the ingestion switch. All are
 on after an upgrade; every change is audit-logged with the old and new values.
 

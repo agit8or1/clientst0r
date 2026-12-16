@@ -158,6 +158,14 @@ def r_open_tickets(request, org):
     return _tickets(_cust_open(request, org))
 
 
+def r_critical(request, org):
+    return _tickets(_cust_open(request, org).filter(_dw().urgent_q()))
+
+
+def r_monitors_down(request, org):
+    return r_monitors(request, org).filter(status='down')
+
+
 def r_approvals(request, org):
     rows = []
     for q in _dw()._approval_queues(request):
@@ -354,6 +362,20 @@ def r_g_unassigned(request, org):
     return _tickets(_g_open(request, org).filter(assigned_to__isnull=True))
 
 
+def r_g_critical(request, org):
+    return _tickets(_g_open(request, org).filter(_dw().urgent_q()))
+
+
+def r_g_my_open(request, org):
+    return _tickets(_g_open(request, org).filter(assigned_to=request.user))
+
+
+def r_g_due_today(request, org):
+    from psa.my_work import due_today_q
+    qs = _dw()._with_deadline(_g_open(request, org))
+    return _tickets(qs.filter(due_today_q('dash_due', timezone.now())))
+
+
 def r_g_rmm(request, org):
     return _dg()._rmm_alerts(request).select_related('device', 'organization').order_by('-triggered_at', 'pk')
 
@@ -428,6 +450,18 @@ DEFINITIONS = (
     KpiDefinition('kpi_tickets', 'Open tickets',
                   _OPEN, 'None.', _CUST_SCOPE, r_open_tickets, TICKET_COLUMNS, _ticket_row,
                   _ticket_list(queue='open'), 'Open in the ticket list', True),
+    KpiDefinition('kpi_critical', 'Critical / high',
+                  _OPEN + ' With a critical or high priority (P1 or P2, or a priority named Critical or High; '
+                  'psa.attention.urgent_priority_q).', 'None: every open ticket counts whatever its age.',
+                  _CUST_SCOPE, r_critical, TICKET_COLUMNS, _ticket_row,
+                  _ticket_list(queue='open'), 'Open in the ticket list', True),
+    KpiDefinition('kpi_monitors_down', 'Monitors down',
+                  'Website monitors of the selected customer whose state is down.',
+                  'State at the last check.', 'The selected customer, monitoring_view.', r_monitors_down,
+                  (Column('name', 'Monitor'), Column('status', 'State'), Column('customer', 'Customer'),
+                   Column('checked', 'Last checked', 'date')),
+                  _monitor_row, _plain('monitoring:website_monitor_list', 'status=down'), 'Open Monitoring',
+                  True),
     KpiDefinition('kpi_approvals', 'Pending approvals',
                   'Approvals waiting for you: pending service-desk approvals, timesheets waiting for '
                   'approval, change votes you have not cast, invoices on hold for approval and RMM '
@@ -563,6 +597,26 @@ DEFINITIONS = (
     KpiDefinition('g_kpi_breached', 'SLA breached (all clients)', _OPEN + ' Whose next SLA deadline has passed.',
                   _SLA_TIME, _G_SCOPE, _sla_bucket(_g_open, 'breached'), TICKET_COLUMNS, _ticket_row,
                   _ticket_list(view='sla', sla='breached'), 'Open in the ticket list', True),
+    KpiDefinition('g_kpi_critical', 'Critical / high (all clients)',
+                  _OPEN + ' With a critical or high priority (P1 or P2, or a priority named Critical or High).',
+                  'None.', _G_SCOPE, r_g_critical, TICKET_COLUMNS, _ticket_row,
+                  _ticket_list(queue='open'), 'Open in the ticket list', True),
+    KpiDefinition('g_kpi_my_open', 'Assigned to me (all clients)', _OPEN + ' Assigned to you.', 'None.',
+                  _G_SCOPE, r_g_my_open, TICKET_COLUMNS, _ticket_row,
+                  _ticket_list(assigned='me', queue='open'), 'Open in the ticket list', True),
+    KpiDefinition('g_kpi_due_today', 'Due today (all clients)',
+                  _OPEN + ' Whose next SLA deadline falls between now and midnight tonight.',
+                  _SLA_TIME + ' "Today" ends at local midnight.', _G_SCOPE, r_g_due_today, TICKET_COLUMNS,
+                  _ticket_row, _ticket_list(due='today'), 'Open in the ticket list', True),
+    KpiDefinition('g_kpi_approvals', 'Pending approvals (all clients)',
+                  'Approvals waiting for you: the queues on My Work (service-desk approvals, timesheets, '
+                  'change votes, invoices on hold, RMM requests).',
+                  'Pending now; the request time is shown, not filtered on.',
+                  'Every customer you reach for service-desk approvals and invoices; the other queues follow '
+                  'your own approval rights.',
+                  r_approvals, (Column('queue', 'Queue'), Column('title', 'Item'), Column('context', 'Detail'),
+                                Column('when', 'Requested', 'date')),
+                  None, _plain('psa:my_work'), 'Open My Work'),
     KpiDefinition('g_kpi_rmm', 'Active RMM alerts (all clients)',
                   'Active RMM alerts on devices of active customers.', 'Active now; the raise time is shown.',
                   'Every customer you reach, narrowed by your RMM access rules.', r_g_rmm,

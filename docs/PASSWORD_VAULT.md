@@ -1,6 +1,6 @@
 # Password Vault, My Vault and Secure Notes
 
-Where Clientst0r keeps credentials and passes secrets on. Everything here is in **Knowledge & Vault** in the
+Where Clientst0r keeps credentials and passes secrets on. Everything here is in **Knowledge** in the
 sidebar: **Password Vault** holds each customer's shared credentials, **My Vault** holds your own private notes,
 and **Secure Notes** sends encrypted messages to colleagues or as one-time secret links. Who can open the
 vault depends on the role at each customer (see [Who sees the vault](#who-sees-the-vault)); My Vault and
@@ -39,7 +39,7 @@ Seeing an entry and revealing its secret are separate permissions, both checked 
 
 ## Passwords
 
-**Knowledge & Vault → Password Vault → Passwords** (`/vault/`). Every vault entry of the selected customer
+**Knowledge → Password Vault → Passwords** (`/vault/`). Every vault entry of the selected customer
 (and its sub-organizations).
 
 <!-- guide-figure: guide-vault-list -->
@@ -133,7 +133,7 @@ at the entry's customer.
 
 ## Reveal requests and approval
 
-**Knowledge & Vault → Password Vault → Reveal Requests** (`/vault/reveal-requests/`). For entries marked
+**Knowledge → Password Vault → Reveal Requests** (`/vault/reveal-requests/`). For entries marked
 *requires approval to reveal*, a reveal needs an approval as well as the permission. The page is for
 superusers and MSP staff, and lists requests only for customers where you hold *View vault*.
 
@@ -181,7 +181,7 @@ codes and QR codes, the REST and mobile APIs and the browser extension.
 
 ## My Vault
 
-**Knowledge & Vault → My Vault** (`/vault/personal/`). Private encrypted notes for yourself, such as bridge
+**Knowledge → My Vault** (`/vault/personal/`). Private encrypted notes for yourself, such as bridge
 numbers or console commands.
 
 <!-- guide-figure: guide-vault-personal -->
@@ -202,7 +202,7 @@ numbers or console commands.
 
 ## Secure Notes
 
-**Knowledge & Vault → Secure Notes** (`/core/secure-notes/`). Encrypted messages to colleagues, or secret links
+**Knowledge → Secure Notes** (`/core/secure-notes/`). Encrypted messages to colleagues, or secret links
 for anyone. A superuser can switch the module off in **Administration → Modules → Feature Toggles** (*Secure Notes*); its pages
 then answer 404, but secret links already sent keep working until they expire.
 
@@ -253,7 +253,7 @@ then answer 404, but secret links already sent keep working until they expire.
 - Secure messages sent with a ticket reply are secret links as well; their recipient can answer securely
   from the message page.
 
-**Knowledge & Vault → Secure Notes → Secret Links** (`/core/secure-notes/links-dashboard/`) lists the links you
+**Knowledge → Secure Notes → Secret Links** (`/core/secure-notes/links-dashboard/`) lists the links you
 created.
 
 <!-- guide-figure: guide-vault-secret-links -->

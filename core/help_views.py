@@ -314,8 +314,8 @@ def help_getting_started(request):
     </ul>
 
     <div class="help-screenshot mt-3 mb-4">
-      <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="The application layout: the top bar with Go to (Ctrl K), search, alerts, help, settings, the client switcher and the account menu; the sidebar with its sections and Administration at the foot; the client switcher open on Acme Corp, with Global View and the client list.">
-        <title>The application layout: the top bar with Go to (Ctrl K), search, alerts, help, settings, the client switcher and the account menu; the sidebar with its sections and Administration at the foot; the client switcher open on Acme Corp, with Global View and the client list.</title>
+      <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="The application layout: the top bar with Go to (Ctrl K), search, alerts, help, settings, the client switcher and the account menu; the sidebar with its sections and Settings (Administration) at the foot; the client switcher open on Acme Corp, with Global View and the client list.">
+        <title>The application layout: the top bar with Go to (Ctrl K), search, alerts, help, settings, the client switcher and the account menu; the sidebar with its sections and Settings (Administration) at the foot; the client switcher open on Acme Corp, with Global View and the client list.</title>
         <!-- app frame: v3.17.680 layout -->
         <rect width="700" height="250" rx="6" fill="#0e131a" stroke="#2a3443"/>
         <rect width="700" height="26" fill="#0a0e14"/>
@@ -351,37 +351,42 @@ def help_getting_started(request):
         <rect x="10" y="36" width="9" height="9" rx="2" fill="#1f2f48"/>
         <text x="26" y="44" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Dashboard</text>
         <text x="152" y="44" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
-        <rect x="10" y="51" width="9" height="9" rx="2" fill="#1f2f48"/>
-        <text x="26" y="59" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">My Work</text>
-        <text x="152" y="59" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
-        <rect x="10" y="66" width="9" height="9" rx="2" fill="#1f2f48"/>
-        <text x="26" y="74" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Service Desk</text>
-        <text x="152" y="74" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
-        <rect x="10" y="81" width="9" height="9" rx="2" fill="#2563eb"/>
-        <text x="26" y="89" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Customers</text>
-        <text x="152" y="89" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▴</text>
-        <rect x="6" y="95" width="146" height="12" rx="3" fill="#12303c"/>
-        <text x="30" y="104" fill="#e5e9f0" font-size="8.5" font-family="sans-serif">All Customers</text>
-        <text x="30" y="117" fill="#aab4c3" font-size="8.5" font-family="sans-serif">Customer Workspace</text>
-        <text x="30" y="130" fill="#aab4c3" font-size="8.5" font-family="sans-serif">Customer Operations</text>
-        <rect x="10" y="137" width="9" height="9" rx="2" fill="#1f2f48"/>
-        <text x="26" y="145" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Assets &amp; Network</text>
-        <text x="152" y="145" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
-        <rect x="10" y="152" width="9" height="9" rx="2" fill="#1f2f48"/>
-        <text x="26" y="160" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Business</text>
-        <text x="152" y="160" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
-        <rect x="10" y="167" width="9" height="9" rx="2" fill="#1f2f48"/>
-        <text x="26" y="175" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Knowledge &amp; Vault</text>
-        <text x="152" y="175" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
-        <rect x="10" y="182" width="9" height="9" rx="2" fill="#1f2f48"/>
-        <text x="26" y="190" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Security &amp; Monitoring</text>
-        <text x="152" y="190" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
-        <rect x="10" y="197" width="9" height="9" rx="2" fill="#1f2f48"/>
-        <text x="26" y="205" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Reports</text>
-        <text x="152" y="205" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="49" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="57" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">My Work</text>
+        <text x="152" y="57" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="62" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="70" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Tickets</text>
+        <text x="152" y="70" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="75" width="9" height="9" rx="2" fill="#2563eb"/>
+        <text x="26" y="83" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Customers</text>
+        <text x="152" y="83" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▴</text>
+        <rect x="6" y="88" width="146" height="12" rx="3" fill="#12303c"/>
+        <text x="30" y="97" fill="#e5e9f0" font-size="8.5" font-family="sans-serif">All Customers</text>
+        <text x="30" y="109" fill="#aab4c3" font-size="8.5" font-family="sans-serif">Customer Workspace</text>
+        <text x="30" y="121" fill="#aab4c3" font-size="8.5" font-family="sans-serif">Customer Operations</text>
+        <rect x="10" y="125" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="133" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Assets</text>
+        <text x="152" y="133" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="138" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="146" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Projects</text>
+        <rect x="10" y="151" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="159" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Schedule</text>
+        <text x="152" y="159" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="164" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="172" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Reports</text>
+        <line x1="10" y1="178" x2="148" y2="178" stroke="#1f2f48"/>
+        <rect x="10" y="181" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="189" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Business</text>
+        <text x="152" y="189" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="194" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="202" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Knowledge</text>
+        <text x="152" y="202" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="207" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="215" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Security</text>
+        <text x="152" y="215" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
         <line x1="0" y1="224" x2="158" y2="224" stroke="#1f2f48"/>
         <circle cx="15" cy="237" r="4.5" fill="#1f2f48"/>
-        <text x="26" y="240" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Administration</text>
+        <text x="26" y="240" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Settings</text>
         <text x="166" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Customers</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">All Customers</tspan></text>
         <rect x="166" y="48" width="62" height="16" rx="4" fill="#2563eb"/>
         <text x="173" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">All Customers</text>
@@ -690,8 +695,8 @@ def help_assets(request):
     </ul>
 
     <div class="help-screenshot mt-3 mb-4">
-      <svg viewBox="0 0 700 266" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets &amp; Network, All Assets: the asset list with the yellow Reorder badge on a flagged asset.">
-        <title>Assets &amp; Network, All Assets: the asset list with the yellow Reorder badge on a flagged asset.</title>
+      <svg viewBox="0 0 700 266" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets, All Assets: the asset list with the yellow Reorder badge on a flagged asset.">
+        <title>Assets, All Assets: the asset list with the yellow Reorder badge on a flagged asset.</title>
         <!-- app frame: v3.17.680 layout -->
         <rect width="700" height="266" rx="6" fill="#0e131a" stroke="#2a3443"/>
         <rect width="700" height="26" fill="#0a0e14"/>
@@ -735,7 +740,7 @@ def help_assets(request):
         <line x1="4" y1="240" x2="26" y2="240" stroke="#1f2f48"/>
         <circle cx="15" cy="252" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="252" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets &amp; Network</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">All Assets</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">All Assets</tspan></text>
         <rect x="42" y="48" width="68" height="16" rx="4" fill="#2563eb"/>
         <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">All Assets</text>
         <rect x="114" y="48" width="84" height="16" rx="4" fill="none"/>
@@ -804,8 +809,8 @@ def help_assets(request):
     </ul>
 
     <div class="help-screenshot mt-3 mb-4">
-      <svg viewBox="0 0 700 341" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets &amp; Network, Infrastructure, Racks: a 42U rack layout with devices by U position, power draw and temperature.">
-        <title>Assets &amp; Network, Infrastructure, Racks: a 42U rack layout with devices by U position, power draw and temperature.</title>
+      <svg viewBox="0 0 700 341" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets, Infrastructure, Racks: a 42U rack layout with devices by U position, power draw and temperature.">
+        <title>Assets, Infrastructure, Racks: a 42U rack layout with devices by U position, power draw and temperature.</title>
         <!-- app frame: v3.17.680 layout -->
         <rect width="700" height="341" rx="6" fill="#0e131a" stroke="#2a3443"/>
         <rect width="700" height="26" fill="#0a0e14"/>
@@ -849,7 +854,7 @@ def help_assets(request):
         <line x1="4" y1="315" x2="26" y2="315" stroke="#1f2f48"/>
         <circle cx="15" cy="327" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="327" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets &amp; Network</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Infrastructure</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Racks</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Infrastructure</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Racks</tspan></text>
         <rect x="42" y="48" width="41" height="16" rx="4" fill="#2563eb"/>
         <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">Racks</text>
         <rect x="87" y="48" width="95" height="16" rx="4" fill="none"/>
@@ -940,8 +945,8 @@ def help_assets(request):
     </ul>
 
     <div class="help-screenshot mt-3 mb-4">
-      <svg viewBox="0 0 700 228" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets &amp; Network, Infrastructure, Port Configurations: per-port mode, native VLAN, tagged VLANs and status.">
-        <title>Assets &amp; Network, Infrastructure, Port Configurations: per-port mode, native VLAN, tagged VLANs and status.</title>
+      <svg viewBox="0 0 700 228" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets, Infrastructure, Port Configurations: per-port mode, native VLAN, tagged VLANs and status.">
+        <title>Assets, Infrastructure, Port Configurations: per-port mode, native VLAN, tagged VLANs and status.</title>
         <!-- app frame: v3.17.680 layout -->
         <rect width="700" height="228" rx="6" fill="#0e131a" stroke="#2a3443"/>
         <rect width="700" height="26" fill="#0a0e14"/>
@@ -985,7 +990,7 @@ def help_assets(request):
         <line x1="4" y1="202" x2="26" y2="202" stroke="#1f2f48"/>
         <circle cx="15" cy="214" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="214" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets &amp; Network</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Infrastructure</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Port Configurations</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Infrastructure</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Port Configurations</tspan></text>
         <rect x="42" y="48" width="41" height="16" rx="4" fill="none"/>
         <text x="49" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Racks</text>
         <rect x="87" y="48" width="95" height="16" rx="4" fill="none"/>
@@ -1132,8 +1137,8 @@ def help_vehicles(request):
     </ul>
 
     <div class="help-screenshot mt-3 mb-4">
-      <svg viewBox="0 0 700 285" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets &amp; Network, Vehicles, All Vehicles, one vehicle: its service history with an overdue oil change in red.">
-        <title>Assets &amp; Network, Vehicles, All Vehicles, one vehicle: its service history with an overdue oil change in red.</title>
+      <svg viewBox="0 0 700 285" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets, Vehicles, All Vehicles, one vehicle: its service history with an overdue oil change in red.">
+        <title>Assets, Vehicles, All Vehicles, one vehicle: its service history with an overdue oil change in red.</title>
         <!-- app frame: v3.17.680 layout -->
         <rect width="700" height="285" rx="6" fill="#0e131a" stroke="#2a3443"/>
         <rect width="700" height="26" fill="#0a0e14"/>
@@ -1177,7 +1182,7 @@ def help_vehicles(request):
         <line x1="4" y1="259" x2="26" y2="259" stroke="#1f2f48"/>
         <circle cx="15" cy="271" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="271" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets &amp; Network</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">All Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Van 01</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">All Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Van 01</tspan></text>
         <rect x="42" y="48" width="79" height="16" rx="4" fill="#2563eb"/>
         <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">All Vehicles</text>
         <rect x="125" y="48" width="90" height="16" rx="4" fill="none"/>
@@ -1250,8 +1255,8 @@ def help_vehicles(request):
     </ul>
 
     <div class="help-screenshot mt-3 mb-4">
-      <svg viewBox="0 0 700 247" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets &amp; Network, Vehicles, All Vehicles, one vehicle: fuel figures and an MPG trend over the last eight fill-ups.">
-        <title>Assets &amp; Network, Vehicles, All Vehicles, one vehicle: fuel figures and an MPG trend over the last eight fill-ups.</title>
+      <svg viewBox="0 0 700 247" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets, Vehicles, All Vehicles, one vehicle: fuel figures and an MPG trend over the last eight fill-ups.">
+        <title>Assets, Vehicles, All Vehicles, one vehicle: fuel figures and an MPG trend over the last eight fill-ups.</title>
         <!-- app frame: v3.17.680 layout -->
         <rect width="700" height="247" rx="6" fill="#0e131a" stroke="#2a3443"/>
         <rect width="700" height="26" fill="#0a0e14"/>
@@ -1295,7 +1300,7 @@ def help_vehicles(request):
         <line x1="4" y1="221" x2="26" y2="221" stroke="#1f2f48"/>
         <circle cx="15" cy="233" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="233" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets &amp; Network</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">All Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Van 01</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">All Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Van 01</tspan></text>
         <rect x="42" y="48" width="79" height="16" rx="4" fill="#2563eb"/>
         <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">All Vehicles</text>
         <rect x="125" y="48" width="90" height="16" rx="4" fill="none"/>
@@ -1425,8 +1430,8 @@ def help_vault(request):
     </ul>
 
     <div class="help-screenshot mt-3 mb-4">
-      <svg viewBox="0 0 700 238" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Knowledge &amp; Vault, Password Vault, Passwords: an entry with a Breached badge, Reveal and Copy buttons and a live TOTP code.">
-        <title>Knowledge &amp; Vault, Password Vault, Passwords: an entry with a Breached badge, Reveal and Copy buttons and a live TOTP code.</title>
+      <svg viewBox="0 0 700 238" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Knowledge, Password Vault, Passwords: an entry with a Breached badge, Reveal and Copy buttons and a live TOTP code.">
+        <title>Knowledge, Password Vault, Passwords: an entry with a Breached badge, Reveal and Copy buttons and a live TOTP code.</title>
         <!-- app frame: v3.17.680 layout -->
         <rect width="700" height="238" rx="6" fill="#0e131a" stroke="#2a3443"/>
         <rect width="700" height="26" fill="#0a0e14"/>
@@ -1470,7 +1475,7 @@ def help_vault(request):
         <line x1="4" y1="212" x2="26" y2="212" stroke="#1f2f48"/>
         <circle cx="15" cy="224" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="224" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Knowledge &amp; Vault</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Password Vault</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Passwords</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Knowledge</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Password Vault</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Passwords</tspan></text>
         <rect x="42" y="48" width="63" height="16" rx="4" fill="#2563eb"/>
         <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">Passwords</text>
         <rect x="109" y="48" width="95" height="16" rx="4" fill="none"/>
@@ -1594,7 +1599,7 @@ def help_monitoring(request):
 
     <h5 class="mt-4" id="overview"><i class="fas fa-wifi"></i> Overview</h5>
     <ul>
-        <li><strong>Website monitors</strong> (<em>Security &amp; Monitoring &rarr; Monitoring &rarr; Website Monitors</em>): an <code>http://</code> or <code>https://</code> URL, checked on a schedule and on <strong>Check Now</strong>, with down and recovery alerts, certificate expiry emails, and a stored check history.</li>
+        <li><strong>Website monitors</strong> (<em>Security &rarr; Monitoring &rarr; Website Monitors</em>): an <code>http://</code> or <code>https://</code> URL, checked on a schedule and on <strong>Check Now</strong>, with down and recovery alerts, certificate expiry emails, and a stored check history.</li>
         <li><strong>WAN connection checks</strong> (on a location's WAN connection): pings to the WAN's monitor target at its interval and on <strong>Check Status</strong>, with down and recovery alerts and a stored check history.</li>
         <li>There are no TCP port, DNS or keyword-match checks.</li>
     </ul>
@@ -1620,13 +1625,13 @@ def help_monitoring(request):
     <h5 class="mt-4" id="ssl-monitoring"><i class="fas fa-certificate"></i> Certificate and Domain Expiry</h5>
     <ul>
         <li><strong>Certificates:</strong> a daily job emails once when a certificate enters its warning window (the larger of the monitor's and the global setting) and once more when it expires. A renewed certificate starts over.</li>
-        <li><strong>Domains:</strong> there is no WHOIS lookup. Enter domains on <em>Security &amp; Monitoring &rarr; Monitoring &rarr; Expirations</em>; the same daily job emails about them.</li>
+        <li><strong>Domains:</strong> there is no WHOIS lookup. Enter domains on <em>Security &rarr; Monitoring &rarr; Expirations</em>; the same daily job emails about them.</li>
     </ul>
 
     <h5 class="mt-4" id="wan-checks"><i class="fas fa-network-wired"></i> WAN Connection Checks</h5>
     <ul>
         <li>Turn on monitoring for the WAN connection and set a monitor target (IP or hostname).</li>
-        <li><strong>Check Status</strong> runs a check immediately. The WAN page shows the last result, failed checks in a row and 30-day uptime; <em>Security &amp; Monitoring &rarr; Monitoring &rarr; WAN Connections</em> lists every monitored WAN.</li>
+        <li><strong>Check Status</strong> runs a check immediately. The WAN page shows the last result, failed checks in a row and 30-day uptime; <em>Security &rarr; Monitoring &rarr; WAN Connections</em> lists every monitored WAN.</li>
         <li><strong>Schedule:</strong> each WAN is checked at its own interval (default 5 minutes); the scheduler looks for due WANs every minute. A check sends 3 pings and any answer counts as up.</li>
         <li><strong>Alerts:</strong> after 2 checks in a row with no answer (setting <code>WAN_DOWN_ALERT_THRESHOLD</code>) the WAN is marked Down and one email goes to superusers and the customer's admins and owners; the first answer after that sends one recovery email. Webhooks: <code>wan.check_failed</code>, <code>wan.down</code>, <code>wan.up</code>.</li>
         <li><strong>Paused:</strong> WANs set to Inactive, Planned or Under Maintenance are not checked on the schedule; use Under Maintenance to silence alerts during planned work.</li>
@@ -2157,7 +2162,7 @@ def help_workflows(request):
         <li>An assigned role (who is responsible)</li>
         <li>A required flag (must complete before moving on)</li>
     </ul>
-    <p>Manage processes at <em>Service Desk → Workflows → Runbooks</em>.</p>
+    <p>Manage processes at <em>Tickets → Workflows → Runbooks</em>.</p>
 
     <div class="help-screenshot mt-3 mb-4">
       <svg viewBox="0 0 700 322" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Service Desk, Workflows, Runbooks: a running Employee Onboarding process with two stages done, one active and one pending.">
@@ -2283,7 +2288,7 @@ def help_workflows(request):
         <li><strong>Reassignment</strong> — assign individual stages to specific users</li>
         <li><strong>Due dates</strong> — overall and per-stage deadlines</li>
     </ul>
-    <p>View all active and completed executions with <em>View All Executions</em> on <em>Service Desk → Workflows → Runbooks</em>.</p>
+    <p>View all active and completed executions with <em>View All Executions</em> on <em>Tickets → Workflows → Runbooks</em>.</p>
 
     <h5 class="mt-4" id="global-processes"><i class="fas fa-globe"></i> Global Processes</h5>
     <p><strong>Global Processes</strong> are available across all organizations — ideal for standardized IT procedures:</p>
@@ -2320,7 +2325,7 @@ def help_documentation(request):
     <p class="lead">Create, organize, and share technical documentation, runbooks, knowledge base articles, and network diagrams — with WYSIWYG or Markdown editors.</p>
 
     <h5 class="mt-4" id="documents"><i class="fas fa-file-alt"></i> Documents</h5>
-    <p>Documents are rich-content pages scoped to your organization. Navigate to <em>Knowledge &amp; Vault → Documentation</em> to create and manage them.</p>
+    <p>Documents are rich-content pages scoped to your organization. Navigate to <em>Knowledge → Documentation</em> to create and manage them.</p>
     <div class="table-responsive mt-2">
         <table class="table table-sm table-bordered">
             <thead><tr><th>Field</th><th>Description</th></tr></thead>
@@ -2332,11 +2337,11 @@ def help_documentation(request):
             </tbody>
         </table>
     </div>
-    <p>Upload existing files (PDF, DOCX, images) with <em>Upload files</em> on <em>Knowledge &amp; Vault → Documentation</em>. Files are served through authenticated views only.</p>
+    <p>Upload existing files (PDF, DOCX, images) with <em>Upload files</em> on <em>Knowledge → Documentation</em>. Files are served through authenticated views only.</p>
 
     <div class="help-screenshot mt-3 mb-4">
-      <svg viewBox="0 0 700 304" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Knowledge &amp; Vault, Documentation, Documents: a runbook open beside its categories and tags.">
-        <title>Knowledge &amp; Vault, Documentation, Documents: a runbook open beside its categories and tags.</title>
+      <svg viewBox="0 0 700 304" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Knowledge, Documentation, Documents: a runbook open beside its categories and tags.">
+        <title>Knowledge, Documentation, Documents: a runbook open beside its categories and tags.</title>
         <!-- app frame: v3.17.680 layout -->
         <rect width="700" height="304" rx="6" fill="#0e131a" stroke="#2a3443"/>
         <rect width="700" height="26" fill="#0a0e14"/>
@@ -2380,7 +2385,7 @@ def help_documentation(request):
         <line x1="4" y1="278" x2="26" y2="278" stroke="#1f2f48"/>
         <circle cx="15" cy="290" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="290" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Knowledge &amp; Vault</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Documentation</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Documents</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Knowledge</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Documentation</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Documents</tspan></text>
         <rect x="42" y="48" width="63" height="16" rx="4" fill="#2563eb"/>
         <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">Documents</text>
         <rect x="109" y="48" width="100" height="16" rx="4" fill="none"/>
@@ -2437,7 +2442,7 @@ def help_documentation(request):
         <li><strong>Onboarding docs</strong> — "New Employee IT Setup" checklist</li>
         <li><strong>Change requests</strong> — structured change request form</li>
     </ul>
-    <p>Templates support the same WYSIWYG and Markdown editors as documents. Manage at <em>Knowledge &amp; Vault → Documentation → Organize → Templates</em>.</p>
+    <p>Templates support the same WYSIWYG and Markdown editors as documents. Manage at <em>Knowledge → Documentation → Organize → Templates</em>.</p>
 
     <h5 class="mt-4" id="knowledge-base"><i class="fas fa-book"></i> Knowledge Base</h5>
     <p>The Knowledge Base is a searchable article library for reference material within your organization:</p>
@@ -2450,7 +2455,7 @@ def help_documentation(request):
     </ul>
 
     <h5 class="mt-4" id="diagrams"><i class="fas fa-project-diagram"></i> Network Diagrams</h5>
-    <p>Create interactive network topology diagrams with a drag-and-drop canvas at <em>Knowledge &amp; Vault → Diagrams</em>:</p>
+    <p>Create interactive network topology diagrams with a drag-and-drop canvas at <em>Knowledge → Diagrams</em>:</p>
     <ul>
         <li><strong>Node types</strong> — servers, switches, routers, firewalls, workstations, cloud, and more</li>
         <li><strong>Connections</strong> — labeled links with cable type and bandwidth</li>
@@ -2460,8 +2465,8 @@ def help_documentation(request):
     </ul>
 
     <div class="help-screenshot mt-3 mb-4">
-      <svg viewBox="0 0 700 304" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Knowledge &amp; Vault, Diagrams: a network diagram from the internet through the firewall and core switch to servers, workstations and Wi-Fi.">
-        <title>Knowledge &amp; Vault, Diagrams: a network diagram from the internet through the firewall and core switch to servers, workstations and Wi-Fi.</title>
+      <svg viewBox="0 0 700 304" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Knowledge, Diagrams: a network diagram from the internet through the firewall and core switch to servers, workstations and Wi-Fi.">
+        <title>Knowledge, Diagrams: a network diagram from the internet through the firewall and core switch to servers, workstations and Wi-Fi.</title>
         <!-- app frame: v3.17.680 layout -->
         <rect width="700" height="304" rx="6" fill="#0e131a" stroke="#2a3443"/>
         <rect width="700" height="26" fill="#0a0e14"/>
@@ -2505,7 +2510,7 @@ def help_documentation(request):
         <line x1="4" y1="278" x2="26" y2="278" stroke="#1f2f48"/>
         <circle cx="15" cy="290" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="290" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Knowledge &amp; Vault</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Diagrams</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Knowledge</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Diagrams</tspan></text>
         <rect x="42" y="48" width="57" height="16" rx="4" fill="#2563eb"/>
         <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">Diagrams</text>
         <rect x="103" y="48" width="111" height="16" rx="4" fill="none"/>
@@ -2555,7 +2560,7 @@ def help_documentation(request):
     </div>
 
     <h5 class="mt-4" id="ai-assistant"><i class="fas fa-robot"></i> AI Writing Assistant</h5>
-    <p>The built-in AI assistant helps write and improve documentation (OPTIONAL AI) with <em>AI Assistant</em> on <em>Knowledge &amp; Vault → Documentation</em>:</p>
+    <p>The built-in AI assistant helps write and improve documentation (OPTIONAL AI) with <em>AI Assistant</em> on <em>Knowledge → Documentation</em>:</p>
     <div class="table-responsive mt-2">
         <table class="table table-sm table-bordered">
             <thead><tr><th>Feature</th><th>What It Does</th></tr></thead>
@@ -2593,7 +2598,7 @@ def help_locations(request):
     <p class="lead">Manage physical sites and the internet (WAN) connections serving each location.</p>
 
     <h5 class="mt-4" id="locations"><i class="fas fa-map-marker-alt"></i> Locations</h5>
-    <p>A <strong>Location</strong> represents a physical site where equipment is installed or staff work. Open <em>Locations</em> at <code>/locations/</code>; <em>Security &amp; Monitoring → Monitoring → WAN Connections</em> links to it.</p>
+    <p>A <strong>Location</strong> represents a physical site where equipment is installed or staff work. Open <em>Locations</em> at <code>/locations/</code>; <em>Security → Monitoring → WAN Connections</em> links to it.</p>
     <div class="table-responsive mt-2">
         <table class="table table-sm table-bordered">
             <thead><tr><th>Field</th><th>Description</th></tr></thead>
@@ -2609,8 +2614,8 @@ def help_locations(request):
     <p>Locations provide a physical grouping for assets — assets can be further organized by rack or room within a location.</p>
 
     <div class="help-screenshot mt-3 mb-4">
-      <svg viewBox="0 0 700 284" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="The Locations page (Assets &amp; Network): site cards with asset and WAN link counts, and one site&#x27;s details.">
-        <title>The Locations page (Assets &amp; Network): site cards with asset and WAN link counts, and one site's details.</title>
+      <svg viewBox="0 0 700 284" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="The Locations page (Assets): site cards with asset and WAN link counts, and one site&#x27;s details.">
+        <title>The Locations page (Assets): site cards with asset and WAN link counts, and one site's details.</title>
         <!-- app frame: v3.17.680 layout -->
         <rect width="700" height="284" rx="6" fill="#0e131a" stroke="#2a3443"/>
         <rect width="700" height="26" fill="#0a0e14"/>
@@ -2654,7 +2659,7 @@ def help_locations(request):
         <line x1="4" y1="258" x2="26" y2="258" stroke="#1f2f48"/>
         <circle cx="15" cy="270" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="270" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets &amp; Network</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Locations</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Locations</tspan></text>
         <!-- page content -->
         <g transform="translate(38 50) scale(0.94)">
           <rect width="700" height="240" rx="6" fill="#0d1117" stroke="#30363d"/>
@@ -2781,7 +2786,7 @@ def help_locations(request):
         <line x1="4" y1="229" x2="26" y2="229" stroke="#1f2f48"/>
         <circle cx="15" cy="241" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="241" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets &amp; Network</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Locations</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Head Office</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">WAN Connections</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Locations</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Head Office</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">WAN Connections</tspan></text>
         <!-- page content -->
         <g transform="translate(38 50) scale(0.94)">
           <rect width="700" height="210" rx="6" fill="#0d1117" stroke="#30363d"/>
@@ -2891,7 +2896,7 @@ def help_locations(request):
         <line x1="4" y1="258" x2="26" y2="258" stroke="#1f2f48"/>
         <circle cx="15" cy="270" r="6" fill="#1f2f48"/>
         <circle cx="15" cy="270" r="2" fill="#0f1a2b"/>
-        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets &amp; Network</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Locations</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Head Office</tspan></text>
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Locations</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Head Office</tspan></text>
         <!-- page content -->
         <g transform="translate(38 50) scale(0.94)">
           <rect width="700" height="240" rx="6" fill="#0d1117" stroke="#30363d"/>

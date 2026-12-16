@@ -1,0 +1,78 @@
+{% comment %}152.13 body of the integration status strip; re-rendered by integrations:status_strip on refresh.{% endcomment %}{% if strip.items %}{% with p=strip.prefs c=strip.counts %}
+{% if not p.visible %}
+<button type="button" class="int-strip-show" data-int-pref="visible" data-int-value="1" aria-label="Show integration status{% if c.problems %} ({{ c.problems }} with problems){% endif %}">
+    <i class="fas fa-plug" aria-hidden="true"></i><span class="int-strip-show-text">Integrations</span>{% if c.critical %}<span class="int-dot int-dot--critical" aria-hidden="true"></span>{% elif c.warning %}<span class="int-dot int-dot--warning" aria-hidden="true"></span>{% endif %}
+</button>
+{% else %}
+<button type="button" class="int-strip-summary" data-int-pop="all" aria-haspopup="dialog" aria-expanded="false" aria-controls="int-pop-all">
+    <i class="fas fa-plug" aria-hidden="true"></i>
+    <span>{{ c.total }} integration{{ c.total|pluralize }}{% if c.critical %} · <span class="int-txt--critical">{{ c.critical }} failing</span>{% endif %}{% if c.warning %} · <span class="int-txt--warning">{{ c.warning }} warning{{ c.warning|pluralize }}</span>{% endif %}{% if not c.problems %} · no problems{% endif %}</span>
+</button>
+<ul class="int-strip-list{% if p.icons_only %} is-icons-only{% endif %}">
+    {% for i in strip.shown %}
+    <li class="int-ind int-ind--{{ i.tone }}" data-int-key="{{ i.key }}" data-state="{{ i.state }}">
+        {% if i.portal_url %}
+        <a class="int-ind-name" href="{{ i.portal_url }}" target="_blank" rel="noopener noreferrer" aria-describedby="int-tip-{{ i.source }}-{{ i.pk }}" aria-label="{{ i.provider }} {{ i.name }}: open the management portal (new tab)">
+            <i class="fas {{ i.icon }}" aria-hidden="true"></i><span class="int-ind-abbr">{{ i.abbr }}</span><i class="fas fa-arrow-up-right-from-square int-ext" aria-hidden="true"></i>
+        </a>
+        {% else %}
+        <a class="int-ind-name" href="{{ i.detail_url|default:strip.health_url }}" aria-describedby="int-tip-{{ i.source }}-{{ i.pk }}" aria-label="{{ i.provider }} {{ i.name }}: open the integration in Clientst0r">
+            <i class="fas {{ i.icon }}" aria-hidden="true"></i><span class="int-ind-abbr">{{ i.abbr }}</span>
+        </a>
+        {% endif %}
+        <button type="button" class="int-dot-btn" data-int-pop="{{ i.source }}-{{ i.pk }}" aria-haspopup="dialog" aria-expanded="false" aria-controls="int-pop-{{ i.source }}-{{ i.pk }}" aria-label="{{ i.name }}: {{ i.status }}. Show details">
+            <span class="int-dot int-dot--{{ i.tone }}" aria-hidden="true"></span>
+        </button>
+        <div class="int-tip" role="tooltip" id="int-tip-{{ i.source }}-{{ i.pk }}">
+            <div class="int-tip-title">{{ i.provider }} · {{ i.name }}</div>
+            <div class="int-txt--{{ i.tone }}">{{ i.status }}</div>
+            <dl class="int-dl">
+                <dt>Last success</dt><dd>{% if i.last_success_at %}{{ i.last_success_at|date:"Y-m-d H:i" }} ({{ i.since_success }} ago){% else %}never{% endif %}</dd>
+                <dt>Last attempt</dt><dd>{% if i.last_attempt_at %}{{ i.last_attempt_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</dd>
+                {% if i.error %}<dt>Latest error</dt><dd class="int-err">{{ i.error }}</dd>{% endif %}
+            </dl>
+            {% if i.portal_url %}<div class="int-tip-hint"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> Click the name to open the management portal</div>{% endif %}
+        </div>
+        {% include "integrations/_status_strip_popover.html" %}
+    </li>
+    {% endfor %}
+    {% if strip.overflow %}
+    <li class="int-ind int-ind--more">
+        <button type="button" class="int-more" data-int-pop="all" aria-haspopup="dialog" aria-expanded="false" aria-controls="int-pop-all" aria-label="{{ strip.overflow|length }} more integration{{ strip.overflow|length|pluralize }}: show all">+{{ strip.overflow|length }}</button>
+    </li>
+    {% endif %}
+    <li class="int-ind int-ind--menu">
+        <button type="button" class="int-more int-more--icon" data-int-pop="all" aria-haspopup="dialog" aria-expanded="false" aria-controls="int-pop-all" aria-label="All integrations and strip settings"><i class="fas fa-sliders" aria-hidden="true"></i></button>
+    </li>
+</ul>
+{% endif %}
+<div class="int-pop int-pop--all" id="int-pop-all" role="dialog" aria-label="All integrations" hidden>
+    <div class="int-pop-head">
+        <strong>Integrations</strong>
+        <button type="button" class="int-pop-close" data-int-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <ol class="int-all" data-int-order>
+        {% for i in strip.all %}
+        <li class="int-all-row{% if i.hidden %} is-hidden{% endif %}" data-int-key="{{ i.key }}" data-pinned="{{ i.pinned|yesno:'1,0' }}" data-hidden="{{ i.hidden|yesno:'1,0' }}">
+            <span class="int-dot int-dot--{{ i.tone }}" aria-hidden="true"></span>
+            <span class="int-all-name">{% if i.portal_url %}<a href="{{ i.portal_url }}" target="_blank" rel="noopener noreferrer">{{ i.provider }} · {{ i.name }} <i class="fas fa-arrow-up-right-from-square int-ext" aria-hidden="true"></i><span class="visually-hidden"> (management portal, new tab)</span></a>{% else %}<a href="{{ i.detail_url|default:strip.health_url }}">{{ i.provider }} · {{ i.name }}</a>{% endif %}
+                <span class="int-all-status int-txt--{{ i.tone }}">{{ i.status }}</span></span>
+            <span class="int-all-actions">
+                <button type="button" class="int-icon-btn" data-int-act="pin" aria-pressed="{{ i.pinned|yesno:'true,false' }}" aria-label="{% if i.pinned %}Unpin{% else %}Pin{% endif %} {{ i.name }}"><i class="fas fa-thumbtack" aria-hidden="true"></i></button>
+                <button type="button" class="int-icon-btn" data-int-act="hide" aria-pressed="{{ i.hidden|yesno:'true,false' }}" aria-label="{% if i.hidden %}Show{% else %}Hide{% endif %} {{ i.name }} on the strip"><i class="fas {% if i.hidden %}fa-eye-slash{% else %}fa-eye{% endif %}" aria-hidden="true"></i></button>
+                <button type="button" class="int-icon-btn" data-int-act="up" aria-label="Move {{ i.name }} up"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                <button type="button" class="int-icon-btn" data-int-act="down" aria-label="Move {{ i.name }} down"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+            </span>
+        </li>
+        {% endfor %}
+    </ol>
+    <fieldset class="int-prefs">
+        <legend class="visually-hidden">Strip settings</legend>
+        <label><input type="checkbox" data-int-pref="icons_only"{% if p.icons_only %} checked{% endif %}> Icons only</label>
+        <label><input type="checkbox" data-int-pref="problems_only"{% if p.problems_only %} checked{% endif %}> Problems only</label>
+        <label><input type="checkbox" data-int-pref="visible"{% if p.visible %} checked{% endif %}> Show the strip</label>
+    </fieldset>
+    <div class="int-pop-foot"><a href="{{ strip.health_url }}"><i class="fas fa-heart-pulse" aria-hidden="true"></i> Integration health</a></div>
+    <p class="int-pop-status" role="status" aria-live="polite" data-int-msg></p>
+</div>
+{% endwith %}{% endif %}

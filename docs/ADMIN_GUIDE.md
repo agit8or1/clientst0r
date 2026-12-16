@@ -36,20 +36,20 @@ screenshot is a capture of the application against a demo database; the customer
 | Integration owner (platform or one customer) | Administration → Integrations → Integrations, in global view → Add (Owner); existing connections: "Make platform-owned" or `manage.py integrations_ownership` | New connections in global view are platform-owned; existing ones keep their customer | su, Django staff, or MSP staff whose global role grants `integrations_configure` |
 | Rem0te pairing (Ed25519) | Administration → Integrations → RMM · Rem0te (`/integrations/rmm/rem0te/setup/`) | Not paired: no identity keys until created | su |
 | RMM service lists (Tactical RMM only) | Administration → Integrations → Integrations → the RMM connection → Edit → "Collect services" | Off | MSP staff who are administrators of the selected customer |
-| Refresh from RMM (one device) | Assets & Network → Device Workspace → Refresh from RMM | Available; once per device every 5 minutes | MSP technicians allowed `device.view` for that device |
+| Refresh from RMM (one device) | Assets → Device Workspace → Refresh from RMM | Available; once per device every 5 minutes | MSP technicians allowed `device.view` for that device |
 | RMM permission levels (L1 / L2 / L3) | Administration → Security → RMM Permissions (`/settings/security/rmm-permissions/`); levels are set on the user's global role | No level assigned | `policy.manage`; giving or changing a level also needs a second administrator to approve |
-| Ticket routing | Service Desk → Dispatch Board → Configure → Ticket Routing (`/psa/routing/`; MSP default), per customer under Customers | Off; customers inherit the MSP default | PSA on + `routing_manage_rules` |
-| Alert-to-ticket policy | Security & Monitoring → Alert Policies (`/psa/routing/alerts/`) | Legacy: one ticket per Rem0te alert, no policy; synced RMM alerts not included | PSA on + `routing_manage_rules` |
-| Support workflows | Service Desk → Workflows → Support Workflows (`/psa/workflows/`) | Twelve built-in workflows, active | PSA on + `routing_manage_rules` |
+| Ticket routing | Tickets → Dispatch Board → Configure → Ticket Routing (`/psa/routing/`; MSP default), per customer under Customers | Off; customers inherit the MSP default | PSA on + `routing_manage_rules` |
+| Alert-to-ticket policy | Security → Alert Policies (`/psa/routing/alerts/`) | Legacy: one ticket per Rem0te alert, no policy; synced RMM alerts not included | PSA on + `routing_manage_rules` |
+| Support workflows | Tickets → Workflows → Support Workflows (`/psa/workflows/`) | Twelve built-in workflows, active | PSA on + `routing_manage_rules` |
 | AI features (master switch) **OPTIONAL AI** | Administration → General → Service Desk (`/psa/settings/`) → `psa_ai_enabled` | Off | su |
 | AI Troubleshoot per customer **OPTIONAL AI** | Administration → AI Configuration → Ticket AI models (`/psa/ai/profiles/`) → the customer's policy | Off; 50 runs a day per customer, 20 per technician; network identifiers and contact names not shared | su |
 | Installation-wide AI cap and command allowlist **OPTIONAL AI** | Administration → AI Configuration → Ticket AI models (`/psa/ai/profiles/`) → Installation-wide limits | No cap; no allowlist (built-in denylist always applies) | su |
-| Geo-aware dispatch | Service Desk → Shifts & Locations → Configure → Dispatch Locations | Off | su who is MSP staff |
-| Sharing my position with dispatch | Service Desk → Shifts & Locations → Location Sharing | Not shared | Each technician, for themselves |
-| Shift templates | Service Desk → Shifts & Locations → Configure → Shift Templates | None | Staff with `resourcing_approve_leave` or `routing_manage_rules`, or su |
+| Geo-aware dispatch | Schedule → Shifts & Locations → Configure → Dispatch Locations | Off | su who is MSP staff |
+| Sharing my position with dispatch | Schedule → Shifts & Locations → Location Sharing | Not shared | Each technician, for themselves |
+| Shift templates | Schedule → Shifts & Locations → Configure → Shift Templates | None | Staff with `resourcing_approve_leave` or `routing_manage_rules`, or su |
 | LDAP group mappings | Administration → Users & Access → Directory Services → Group mappings (`/accounts/ldap/group-mappings/`) | None | su |
 | LDAP background sync | Administration → Automation → Task Scheduler → LDAP Group Mapping Sync | On, every 15 minutes; does nothing without LDAP sign-in and mappings | su |
-| Weekly security digest | Security & Monitoring → Security Alerts → Configure → Weekly Digest (`/security/digest/`) | No contacts subscribed | `security_alerts_view` to view; `security_alerts_manage_connections` to change |
+| Weekly security digest | Security → Security Alerts → Configure → Weekly Digest (`/security/digest/`) | No contacts subscribed | `security_alerts_view` to view; `security_alerts_manage_connections` to change |
 | "All clear" digest e-mail | Same page, per customer | Off | `security_alerts_manage_connections` for that customer |
 | Agreement reminders | Each agreement's settings | On, every 7 days | Staff who manage agreements |
 | Portal for a customer | Administration → General → Service Desk → per-customer settings (`/psa/settings/client/`) | As before | su |

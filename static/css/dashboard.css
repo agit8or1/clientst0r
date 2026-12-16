@@ -1,20 +1,17 @@
 /*
- * Compact dashboard (Phase 67; viewport redesign 2026-12-13). Loaded by
- * templates/core/dashboard_modern.html (the KPI tile styles are shared with
- * the Threat & Exposure dashboard and the component showcase).
+ * Dashboard (Phase 152; loaded by templates/core/dashboard_modern.html; the
+ * KPI tile styles are shared with the Threat & Exposure dashboard and the
+ * component showcase).
  *
- * Layout on a desktop window (`.dash-fit`, set by dashboard.js when the
- * window is at least 1100 x 560): one header row, the figures in one row,
- * the lead panel (Needs attention) taking the rest of the height, and one
- * bottom row of panels (--dash-bottom-h, 150-240px, measured by
- * dashboard.js). dashboard.js shows only the list rows that fit completely
- * and says how many of the total are shown; nothing is clipped or hidden
- * with overflow, and no zoom or scaling is used. When the window is smaller
- * than that, too short for three ticket rows, or zoomed in, the page simply
- * scrolls with panels at their natural height; phones stack one column.
- *
- * Colours come from the theme (Bootstrap variables and the theme's
- * --surface / --primary-color when present); nothing here defines a palette.
+ * Header (title, customer context, daily summary, integration strip,
+ * actions), the figures row and the widget grid: GridStack on 24 columns
+ * (static/vendor/gridstack). dashboard.js sets the grid's row height from
+ * the window so the default layout fits a 1920x1080 screen without page
+ * scrolling; a taller custom layout scrolls. Widgets are panels with ~10px
+ * corners, a subtle border and line icons; colours are the design tokens
+ * (static/css/tokens.css, light and dark), never a palette of our own.
+ * Content adapts to the widget's size on the server (more or fewer rows),
+ * never by scaling text or clipping.
  */
 
 .dash-main {
@@ -23,14 +20,14 @@
 }
 
 .dash, .dash-w.is-expanded, .dash-customize {
-    --dash-gap: 8px;
-    --dash-pad: 8px 10px;
-    --dash-radius: 8px;
-    --dash-surface: var(--surface, var(--bs-body-bg, #fff));
-    --dash-border: var(--bs-border-color, rgba(0, 0, 0, .14));
-    --dash-muted: var(--bs-secondary-color, #6c757d);
-    --dash-accent: var(--primary-color, var(--bs-primary, #0d6efd));
-    --dash-row-pad: 4px;
+    --dash-gap: 12px;
+    --dash-pad: 8px 14px;
+    --dash-radius: 10px;
+    --dash-surface: var(--cs-color-bg-surface, var(--surface, var(--bs-body-bg, #fff)));
+    --dash-border: var(--cs-color-border-default, var(--bs-border-color, rgba(0, 0, 0, .14)));
+    --dash-muted: var(--cs-color-text-secondary, var(--bs-secondary-color, #6c757d));
+    --dash-accent: var(--cs-color-accent-text, var(--primary-color, var(--bs-primary, #0d6efd)));
+    --dash-row-pad: 5px;
 }
 .dash {
     display: flex;
@@ -38,10 +35,10 @@
     gap: var(--dash-gap);
     min-height: 0;
     min-width: 0;
-    font-size: .875rem;
+    font-size: .9375rem;
 }
 .dash[data-dash-density="comfortable"] {
-    --dash-gap: 14px;
+    --dash-gap: 16px;
     --dash-pad: 12px 14px;
     --dash-row-pad: 7px;
     font-size: .9375rem;
@@ -50,61 +47,84 @@
 /* ── Header ───────────────────────────────────────────── */
 .dash-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 6px 12px;
+    gap: 6px 16px;
     flex: 0 0 auto;
-    container-type: inline-size;
-    container-name: dash-head;
-    /* A surface of its own: the title and actions stay readable over any
-       theme wallpaper, like the panels below. */
-    padding: 5px 8px 5px 12px;
-    border: 1px solid var(--dash-border);
-    border-radius: var(--dash-radius);
-    background: var(--dash-surface);
-}
-.dash-title {
-    font-size: 1.15rem;
-    font-weight: 600;
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
     min-width: 0;
 }
-.dash-org {
-    font-size: .8125rem;
-    font-weight: 500;
-    padding: 2px 10px;
+.dash-head-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 520px; }
+.dash-head-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
+.dash-title {
+    font-size: clamp(1.5rem, 1.2rem + .6vw, 1.875rem);
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0;
+    color: var(--cs-color-text-primary, inherit);
+}
+.dash-context {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 40ch;
+    padding: 3px 10px;
+    border: 1px solid var(--cs-color-border-default, var(--dash-border));
     border-radius: 999px;
-    border: 1px solid var(--dash-border);
-    background: var(--dash-surface);
-    max-width: 32ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    background: var(--cs-color-bg-surface, transparent);
+    color: var(--cs-color-text-primary, inherit);
+    font-size: .9375rem;
+    font-weight: 500;
     white-space: nowrap;
 }
-.dash-head-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; min-width: 0; }
-.dash-greet { font-size: .8125rem; color: var(--dash-muted); white-space: nowrap; }
-.dash-head-actions { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-.dash-head-qa, .dash-head-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.dash-head-qa .btn, .dash-head-tools .btn { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.dash-head-tools { padding-left: 10px; border-left: 1px solid var(--dash-border); }
-/* The header keeps to one line: the secondary tools go icon-only first,
-   then the other header actions (New Ticket keeps its name); every button's
-   name stays in its title and aria-label. */
-@container dash-head (max-width: 1300px) {
-    .dash-head-tools .dash-btn-text { display: none; }
+.dash-context > span { overflow: hidden; text-overflow: ellipsis; }
+.dash-context i { color: var(--cs-color-text-secondary, var(--dash-muted)); font-size: .8125rem; }
+.dash-context:hover, .dash-context:focus-visible { border-color: var(--cs-color-border-strong, var(--dash-accent)); background: var(--cs-color-bg-hover, transparent); }
+.dash-context:focus-visible { outline: var(--cs-border-width-focus, 2px) solid var(--cs-color-focus-ring, #2563eb); outline-offset: 1px; }
+.dash-head-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
+.dash-summary {
+    margin: 0;
+    font-size: .9375rem;
+    color: var(--cs-color-text-secondary, var(--dash-muted));
+    flex: 1 1 360px;
+    min-width: 0;
 }
-@container dash-head (max-width: 1060px) {
-    .dash-head-qa .btn:not(.btn-primary) .dash-act-text { display: none; }
+.dash-strip-slot { flex: 0 1 auto; margin-left: auto; min-width: 0; }
+.dash-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 0 0 auto; }
+.dash-actions .btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; min-height: 34px; }
+.dash-actions [data-dash-edit].active { background: var(--cs-color-bg-selected, var(--bs-secondary-bg)); border-color: var(--cs-color-border-strong, var(--dash-accent)); }
+/* When the top header shows the actions (Phase 152.12), the copy here goes. */
+body:has([data-dash-topbar-actions] .dash-actions) .dash-head > .dash-actions { display: none; }
+body:has([data-dash-topbar-title] .dash-head-title) .dash-head .dash-head-main > .dash-head-title { display: none; }
+.dash-topbar-title .dash-title { font-size: 1.375rem; margin: 0; }
+/* The top header's copy stays on one row; below 1600 px the buttons show
+   their icons only (the names stay for assistive tech and in the tooltips). */
+.dash-topbar-actions { display: flex; align-items: center; }
+.dash-topbar-actions .dash-actions { flex-wrap: nowrap; gap: 6px; }
+@media (max-width: 1599.98px) {
+    .dash-topbar-actions .dash-act-text {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+    }
 }
-@container dash-head (max-width: 640px) {
-    .dash-head-qa .dash-act-text { display: none; }
-}
-
+/* On phones the title sits on the coloured top bar: use its text colour. */
+/* (Themes colour every heading with !important.) */
+.app-topbar .topbar-page-head .dash-title { color: inherit !important; }
+/* Rows a short cell cannot hold (dashboard.js fitLists). */
+#dash .dash-fit-hidden { display: none !important; }
+/* A widget whose body carries its own "View all" (Needs attention, Client
+   health, Today's schedule, library widgets) drops the header's copy. */
+.dash-w:has(.dw-all) .dash-w-tools > .dash-w-link { display: none; }
 .dash-banner { margin: 0; padding-top: 6px; padding-bottom: 6px; flex: 0 0 auto; }
+.dash-notice {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+    padding: 8px 12px; border-radius: var(--dash-radius);
+    border: 1px solid var(--cs-color-status-info-border, var(--dash-border));
+    background: var(--cs-color-status-info-subtle, var(--dash-surface));
+    color: var(--cs-color-text-primary, inherit); font-size: .875rem;
+}
+.dash-notice > i { color: var(--cs-color-status-info-text, var(--dash-accent)); }
+.dash-notice > span { flex: 1 1 320px; }
 
 /* ── KPI row ──────────────────────────────────────────── */
 .dash-kpis {
@@ -207,77 +227,66 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
 .dash-sub-warning { color: var(--bs-warning-text-emphasis, #997404); font-weight: 600; }
 .dash-sub-success { color: var(--bs-success-text-emphasis, #146c43); font-weight: 600; }
 
-/* The Overview's figures (#dash): one row of tiles about 52px tall, the
-   value beside a label that wraps to a second line instead of being cut.
-   A long personal list wraps to a second row rather than squeezing every
-   tile. Nonzero warning / critical counts get a tinted tile; a count of
-   zero with nothing to act on is subdued. */
-#dash .dash-kpis { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+/* The dashboard's figures (#dash, Phase 152.5): five equal cards in one
+   row: icon in a tinted circle, a 28-32px number and the label; the card's
+   status colour is its tone (blue open, amber unassigned, red critical and
+   breached, green or red monitors down). Hover lifts the border only. */
+#dash .dash-kpis { grid-template-columns: repeat(var(--dash-kpi-count, 5), minmax(0, 1fr)); gap: var(--dash-gap); }
 #dash .dash-kpi {
-    --tone-text: var(--cs-color-text-primary, inherit);
     container-type: inline-size;
-    height: 52px;
-    padding: 4px 4px 4px 10px;
-    gap: 4px;
+    position: relative;
+    min-height: 76px;
+    padding: 10px 12px 10px 16px;
+    gap: 6px;
+    border-left-width: 1px;
+    border-radius: var(--dash-radius);
+    transition: border-color .15s ease, background-color .15s ease;
 }
-#dash .dash-kpi-link { gap: 8px; height: 100%; }
-#dash .dash-kpi-icon { width: 28px; height: 28px; font-size: .8125rem; }
-#dash .dash-kpi-value { font-size: 1.375rem; line-height: 1; flex: 0 0 auto; color: var(--tone-text); }
+#dash .dash-kpi[hidden] { display: none; }
+#dash .dash-kpi-link { gap: 14px; height: 100%; }
+#dash .dash-kpi-icon { width: 44px; height: 44px; font-size: 1.125rem; }
+#dash .dash-kpi-value {
+    font-size: clamp(1.625rem, 1.3rem + .5vw, 2rem);
+    font-weight: 700;
+    line-height: 1.05;
+    color: var(--cs-color-text-primary, inherit);
+    font-variant-numeric: tabular-nums;
+}
 #dash .dash-kpi-label {
-    font-size: var(--cs-font-size-xs, 12px);
-    line-height: 1.25;
+    font-size: .875rem;
+    line-height: 1.3;
     color: var(--cs-color-text-secondary, var(--dash-muted));
-    white-space: normal;
-    overflow-wrap: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    white-space: nowrap;
     overflow: hidden;
-    min-width: 0;
+    text-overflow: ellipsis;
 }
 #dash .dash-kpi-sub { color: var(--cs-color-text-muted, var(--dash-muted)); }
-#dash .dash-kpi.dash-tone-danger:not(.is-clear) {
-    --tone-text: var(--cs-color-status-danger-text);
-    background: var(--cs-color-status-danger-subtle, var(--dash-surface));
-    border-color: var(--cs-color-status-danger-border, var(--tone));
+#dash .dash-tone-primary { --tone: var(--cs-color-status-info-graphic, var(--bs-primary)); }
+#dash .dash-tone-success { --tone: var(--cs-color-status-success-graphic, var(--bs-success)); }
+#dash .dash-tone-warning { --tone: var(--cs-color-status-warning-graphic, var(--bs-warning)); }
+#dash .dash-tone-danger { --tone: var(--cs-color-status-danger-graphic, var(--bs-danger)); }
+#dash .dash-tone-info { --tone: var(--cs-color-status-info-graphic, var(--bs-info)); }
+#dash .dash-tone-secondary { --tone: var(--cs-color-status-neutral-graphic, var(--bs-secondary)); }
+#dash .dash-kpi:has(> .dash-kpi-link[href]:hover), #dash .dash-kpi:has(> .dash-kpi-link[href]:focus-visible) {
+    border-color: var(--tone);
+    box-shadow: none;
+    background: var(--cs-color-bg-hover, var(--dash-surface));
 }
-#dash .dash-kpi.dash-tone-warning:not(.is-clear) {
-    --tone-text: var(--cs-color-status-warning-text);
-    background: var(--cs-color-status-warning-subtle, var(--dash-surface));
-    border-color: var(--cs-color-status-warning-border, var(--tone));
-}
-#dash .dash-kpi.is-clear {
-    --tone: var(--cs-color-border-default, var(--dash-border));
-    --tone-text: var(--cs-color-text-muted, var(--dash-muted));
-}
-#dash .dash-kpi.is-clear .dash-kpi-icon { color: var(--cs-color-text-muted, var(--dash-muted)); }
-#dash .dash-kpi-def, .dash-kpi-btn { align-self: center; }
-.dash-kpi-btn {
-    flex: 0 0 auto;
-    border: 1px solid var(--cs-color-border-default, var(--dash-border));
-    background: var(--cs-color-bg-surface, transparent);
-    color: var(--cs-color-text-link, var(--dash-accent));
-    border-radius: var(--cs-radius-sm, 4px);
-    min-width: 26px;
-    min-height: 26px;
-    padding: 0 4px;
-    line-height: 1;
-}
-.dash-kpi-btn:hover, .dash-kpi-btn:focus-visible { background: var(--cs-color-bg-hover, transparent); color: var(--cs-color-text-link-hover, var(--dash-accent)); }
-.dash-kpi-btn:focus-visible, #dash .dash-kpi-def:focus-visible {
+#dash .dash-kpi-link:focus-visible { outline: var(--cs-border-width-focus, 2px) solid var(--cs-color-focus-ring, #2563eb); outline-offset: 4px; border-radius: 6px; }
+#dash .dash-kpi.is-stale, #dash .dash-kpis.is-stale .dash-kpi { opacity: .75; }
+.is-editing #dash .dash-kpi, #dash.is-editing .dash-kpi { cursor: grab; outline: 1px dashed var(--cs-color-border-strong, var(--dash-border)); outline-offset: 2px; }
+#dash .dash-kpi-def { position: absolute; top: 4px; right: 4px; min-width: 22px; min-height: 22px; font-size: .75rem; }
+#dash .dash-kpi-def:focus-visible {
     outline: var(--cs-border-width-focus, 2px) solid var(--cs-color-focus-ring, #2563eb);
     outline-offset: 1px;
 }
-/* Narrow tiles drop the icon first, then the definition button moves to
-   the corner, so the label keeps its words. */
-#dash .dash-kpi { position: relative; }
-@container (max-width: 170px) {
-    #dash .dash-kpi-icon { display: none; }
+/* Narrow cards drop the icon first, so the label keeps its words. */
+@container (max-width: 190px) {
+    #dash .dash-kpi-icon { width: 34px; height: 34px; font-size: .9375rem; }
+    #dash .dash-kpi-link { gap: 10px; }
 }
 @container (max-width: 150px) {
-    #dash .dash-kpi { padding-right: 12px; }
-    #dash .dash-kpi-def { position: absolute; top: 1px; right: 1px; min-width: 18px; min-height: 18px; font-size: .6875rem; }
-    #dash .dash-kpi-link { gap: 6px; }
+    #dash .dash-kpi-icon { display: none; }
 }
 
 /* ── Quick actions toolbar ────────────────────────────── */
@@ -323,34 +332,10 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
 }
 .dash-qa-empty { font-size: .8125rem; color: var(--dash-muted); }
 
-/* ── Grid ─────────────────────────────────────────────── */
-.dash-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-flow: row dense;
-    gap: var(--dash-gap);
-    min-width: 0;
-}
-.dash-fit .dash-grid {
-    flex: 1 1 auto;
-    min-height: 0;
-    /* Rows share the height. If the panels don't fit at this minimum,
-       dashboard.js lets the page scroll instead (no scrolling grid). */
-    grid-auto-rows: minmax(160px, 1fr);
-}
-/* With the lead panel: it takes what the bottom row leaves. */
-.dash-grid.has-lead { display: flex; flex-direction: column; gap: var(--dash-gap); }
-.dash-fit .dash-grid.has-lead > .dash-w-lead { flex: 1 1 auto; min-height: 0; }
-.dash-bottom {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--dash-gap);
-    min-width: 0;
-}
-.dash-bottom.has-cols { grid-template-columns: var(--dash-bottom-cols); }
-.dash-bottom.has-cols > .dash-w { grid-column: auto; }
-.dash-fit .dash-bottom { flex: 0 0 auto; grid-auto-rows: var(--dash-bottom-h, clamp(150px, 20dvh, 210px)); }
-.dash-bottom .dash-w-body { padding: 6px 10px; }
+/* ── Grid (GridStack, 24 columns) ─────────────────────── */
+.dash-gridwrap { position: relative; min-width: 0; margin: 0 -6px; }
+.dash-grid { min-width: 0; }
+.dash-grid > .grid-stack-item > .grid-stack-item-content { inset: 6px; overflow: hidden; }
 .dash-w {
     display: flex;
     flex-direction: column;
@@ -361,27 +346,34 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
     background: var(--dash-surface);
     overflow: hidden;
 }
-/* Scrolling layout: panels as tall as their content (the chart and the
-   map fill a box of their own). */
-.dash:not(.dash-fit) .dash-w { min-height: 140px; }
-.dash:not(.dash-fit) .dash-w[data-key="map"] { height: 380px; }
-.dash:not(.dash-fit) .dash-w[data-key="ticket_activity"] { height: 260px; }
-.dash-w[data-size="2"] { grid-column: span 2; }
-.dash-w[data-size="3"] { grid-column: span 3; }
+.dash-w.is-stale .dash-w-body { opacity: .8; }
+.dash-w-status { font-size: .8125rem; color: var(--cs-color-text-muted, var(--dash-muted)); }
+.dash-w-status.is-stale { color: var(--cs-color-status-warning-text, inherit); }
+.dash-w-status:empty { display: none; }
+.dash-w.is-refreshing .dash-w-btn > i { opacity: .6; }
+/* Stacked layouts (12 / 1 columns, smaller windows): the grid sets the
+   height from each widget's rows; phones get one column. */
+.dash[data-dash-layout="stacked"] .dash-w { min-height: 0; }
 
 .dash-w-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 5px 10px;
-    border-bottom: 1px solid var(--dash-border);
+    padding: 8px 10px 8px 14px;
     flex: 0 0 auto;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    min-width: 0;
 }
-.dash[data-dash-density="comfortable"] .dash-w-head { padding: 9px 14px; }
+.dash[data-dash-density="comfortable"] .dash-w-head { padding: 11px 12px 11px 16px; }
 .dash-w-title {
-    font-size: .875rem;
+    font-size: clamp(1.0625rem, .9rem + .35vw, 1.3125rem);
     font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
@@ -389,21 +381,76 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
 }
 .dash-w-title i { color: var(--dash-accent); margin-right: 2px; }
 .dash-w-tools { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-.dash-w-head .dash-w-title { flex: 0 1 auto; }
-/* The lead panel's header carries its scope switch, counts and View all. */
-.dash-w-headx { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
+.dash-w-head .dash-w-title { flex: 0 1 auto; max-width: 100%; }
+.dash-w-head .dash-w-title > span { overflow: hidden; text-overflow: ellipsis; }
+/* Needs attention's scope switch and counts sit in the header. */
+.dash-w-headx { flex: 1 1 280px; min-width: 0; display: flex; justify-content: flex-end; order: 2; }
 .dash-w-headx:empty { display: none; }
-.dash-w-lead > .dash-w-head { flex-wrap: nowrap; align-items: flex-start; padding-top: 4px; padding-bottom: 4px; }
-.dash-w-lead > .dash-w-head > .dash-w-title, .dash-w-lead > .dash-w-head > .dash-w-tools { min-height: 24px; display: flex; align-items: center; gap: 4px; }
-.dash-w-lead > .dash-w-head > .dash-w-title { flex: 0 0 auto; overflow: visible; }
-.dash-w-link { font-size: .78rem; text-decoration: none; }
+.dash-w-head > .dash-w-tools { order: 1; margin-left: auto; }
+.dash-w-head > .dash-w-drag, .dash-w-head > .dash-w-title { order: 0; }
+.dash-w-link { font-size: .875rem; font-weight: 500; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.dash-w-link i { font-size: .6875rem; }
+.dash-w-drag {
+    display: none;
+    border: 1px solid var(--cs-color-border-default, var(--dash-border));
+    background: var(--cs-color-bg-sunken, transparent);
+    color: var(--cs-color-text-secondary, var(--dash-muted));
+    border-radius: 6px;
+    min-width: 28px;
+    min-height: 28px;
+    cursor: grab;
+    touch-action: none;
+}
+.dash-w-drag:focus-visible { outline: var(--cs-border-width-focus, 2px) solid var(--cs-color-focus-ring, #2563eb); outline-offset: 1px; }
+.dash-edit-only { display: none !important; }
+.dash.is-editing .dash-edit-only { display: block !important; }
+.dash.is-editing .dash-w-drag.dash-edit-only { display: inline-flex !important; align-items: center; justify-content: center; }
+.dash.is-editing .dash-w { border-style: dashed; border-color: var(--cs-color-border-strong, var(--dash-border)); }
+.dash.is-editing .grid-stack-item.ui-draggable-dragging .dash-w,
+.dash.is-editing .grid-stack-item.ui-resizable-resizing .dash-w { box-shadow: var(--cs-shadow-2, 0 6px 18px rgba(0, 0, 0, .2)); }
+/* Grid guides while editing: the 24 columns behind the widgets. */
+.dash.is-editing .dash-grid {
+    background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(100% / 24 - 1px),
+        var(--cs-color-border-subtle, rgba(0, 0, 0, .08)) calc(100% / 24 - 1px), var(--cs-color-border-subtle, rgba(0, 0, 0, .08)) calc(100% / 24));
+    border-radius: var(--dash-radius);
+}
+.dash-grid .grid-stack-placeholder > .placeholder-content {
+    border: 2px dashed var(--cs-color-accent-graphic, var(--dash-accent));
+    border-radius: var(--dash-radius);
+    background: var(--cs-color-bg-selected, rgba(0, 0, 0, .05));
+}
+.dash-grid .ui-resizable-handle { z-index: 5; }
+.dash-grid .ui-resizable-se { width: 18px; height: 18px; }
+.dash-w-menu { min-width: 240px; font-size: .875rem; }
+.dash-w-opt { padding: 4px 16px; }
+.dash-w-opt .form-label { font-size: .8125rem; margin-bottom: 2px; color: var(--cs-color-text-secondary, var(--dash-muted)); }
+.dash-w-arrange { padding: 4px 12px 0; border-top: 1px solid var(--cs-color-border-subtle, var(--dash-border)); margin-top: 4px; }
+.dash-w-arrange-row { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0; }
+.dash-w-arrange-row .btn { min-width: 34px; min-height: 32px; }
+/* Edit bar */
+.dash-editbar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+    padding: 8px 12px; border-radius: var(--dash-radius);
+    border: 1px solid var(--cs-color-border-strong, var(--dash-border));
+    background: var(--cs-color-bg-raised, var(--dash-surface));
+    position: sticky; top: 0; z-index: 20;
+}
+.dash-editbar[hidden] { display: none; }
+.dash-editbar-text { flex: 1 1 320px; font-size: .875rem; color: var(--cs-color-text-secondary, var(--dash-muted)); }
+.dash-editbar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.dash-editbar-actions .btn { min-height: 34px; }
+.dash-editbar-msg { flex-basis: 100%; font-size: .8125rem; color: var(--cs-color-text-secondary, var(--dash-muted)); }
+.dash-editbar-msg:empty { display: none; }
+.dash-editbar-msg.is-error { color: var(--cs-color-status-danger-text, #b02a37); }
 .dash-w-btn {
     border: 0;
     background: transparent;
     color: var(--dash-muted);
+    min-width: 30px;
+    min-height: 30px;
     padding: 2px 6px;
-    border-radius: 4px;
-    font-size: .8125rem;
+    border-radius: 6px;
+    font-size: .9375rem;
     line-height: 1;
 }
 .dash-w-btn:hover, .dash-w-btn:focus-visible { color: var(--dash-accent); background: color-mix(in srgb, var(--dash-accent) 12%, transparent); }
@@ -420,11 +467,11 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
     color: var(--dash-muted);
     text-align: center;
     padding: 18px 8px;
-    font-size: .8125rem;
+    font-size: .875rem;
 }
 .dash-w-foot { font-size: .78rem; color: var(--dash-muted); margin-top: 6px; }
+.dash-empty[hidden] { display: none; }
 .dash-empty {
-    grid-column: 1 / -1;
     text-align: center;
     color: var(--dash-muted);
     padding: 40px 0;
@@ -450,15 +497,15 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
     padding: var(--dash-row-pad) 0;
     color: inherit;
     text-decoration: none;
-    font-size: .8125rem;
+    font-size: .9375rem;
     min-width: 0;
 }
 a.dash-row:hover .dash-row-title, a.dash-row:focus-visible .dash-row-title { color: var(--dash-accent); text-decoration: underline; }
 .dash-row-main { min-width: 0; }
 .dash-row-icon { color: var(--dash-muted); margin-right: 4px; }
 .dash-row-title { overflow-wrap: anywhere; }
-.dash-row-sub { display: block; font-size: .75rem; color: var(--dash-muted); overflow-wrap: anywhere; }
-.dash-row-meta { flex: 0 0 auto; font-size: .75rem; color: var(--dash-muted); white-space: nowrap; }
+.dash-row-sub { display: block; font-size: .8125rem; color: var(--dash-muted); overflow-wrap: anywhere; }
+.dash-row-meta { flex: 0 0 auto; font-size: .8125rem; color: var(--dash-muted); white-space: nowrap; }
 
 .dash-stat-list { list-style: none; margin: 0; padding: 0; }
 .dash-stat {
@@ -552,28 +599,6 @@ a.dash-bar-row:hover .dash-bar-label { color: var(--dash-accent); text-decoratio
 .dash-sev-warning { background: var(--bs-warning, #ffc107); color: #111; }
 .dash-sev-info { background: var(--bs-secondary, #6c757d); color: #fff; }
 
-/* Map: its height follows the grid cell */
-.dash-map { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; container-type: inline-size; }
-/* A one-column map keeps its buttons on one row: icons only. */
-@container (max-width: 460px) {
-    .dash-map-tools .btn span { display: none; }
-}
-.dash-map-tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 5px 8px;
-    border-bottom: 1px solid var(--dash-border);
-    flex: 0 0 auto;
-}
-.dash-map-tools .btn { font-size: .78rem; padding: 2px 8px; }
-.dash-map-canvas { flex: 1 1 auto; min-height: 140px; position: relative; z-index: 1; cursor: grab; }
-.dash-popup { min-width: 200px; }
-[data-bs-theme="dark"] .dash .leaflet-popup-content-wrapper,
-[data-bs-theme="dark"] .dash .leaflet-popup-tip,
-[data-bs-theme="dark"] .dash-w.is-expanded .leaflet-popup-content-wrapper,
-[data-bs-theme="dark"] .dash-w.is-expanded .leaflet-popup-tip { background-color: #2b3035; color: #dee2e6; }
-
 /* ── Expanded widget ──────────────────────────────────── */
 .dash-backdrop {
     position: fixed;
@@ -626,32 +651,30 @@ body.dash-page .app-main > footer .container { padding-top: 0; padding-bottom: 0
 .dash-c-actions { display: flex; gap: 8px; margin: 4px 0 18px; }
 .dash-c-admin { border-top: 1px solid var(--bs-border-color); padding-top: 12px; }
 
-/* ── Smaller windows: page scroll, fixed panel heights ─ */
+/* ── Smaller windows ──────────────────────────────────── */
+/* 1366x768 and 1600x900: the header and figures take less height so the
+   grid keeps its rows (dashboard.js sizes the rows from what is left). */
+@media (max-height: 920px) and (min-width: 1024px) {
+    #dash .dash-kpi { min-height: 64px; padding-top: 6px; padding-bottom: 6px; }
+    #dash .dash-kpi-icon { width: 38px; height: 38px; font-size: 1rem; }
+    #dash .dash-kpi-value { font-size: 1.625rem; }
+    .dash { --dash-gap: 10px; }
+}
 @media (max-width: 1199.98px) {
-    .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .dash-w[data-size="3"] { grid-column: span 2; }
+    #dash .dash-kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 }
 @media (max-width: 767.98px) {
     .dash-main { padding: 8px 12px 0; }
-    .dash-grid { grid-template-columns: minmax(0, 1fr); }
-    .dash-w[data-size="2"], .dash-w[data-size="3"] { grid-column: auto; }
-    .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .dash-btn-text, .dash-act-text { display: none; }
-    .dash-head-actions { flex-wrap: wrap; }
-    .dash-head-tools { padding-left: 0; border-left: 0; }
-    .dash-head-qa .btn, .dash-head-tools .btn { min-height: 36px; min-width: 36px; justify-content: center; }
-    .dash-head-actions form { display: inline-flex !important; width: auto !important; margin: 0; }
-    .dash-head-actions .btn { width: auto !important; display: inline-flex !important; align-items: center; gap: 4px; margin: 0 !important; }
+    #dash .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    #dash .dash-kpi { min-height: 58px; padding: 6px 8px 6px 10px; }
+    #dash .dash-kpi-icon { width: 32px; height: 32px; font-size: .875rem; }
+    #dash .dash-kpi-value { font-size: 1.375rem; }
+    .dash-act-text { display: none; }
+    .dash-actions .btn { min-height: 40px; min-width: 40px; justify-content: center; width: auto !important; flex: 0 0 auto; }
+    .dash-actions { flex-wrap: nowrap; }
+    .dash-actions .btn-group { width: auto !important; flex: 0 0 auto; }
     .dash-w.is-expanded { inset: 8px; }
-    /* Phones: a panel is as tall as its content (scrolling inside past
-       360px), so an empty list doesn't leave a tall blank box. The chart
-       and the map keep a fixed height because they fill their box. */
-    .dash:not(.dash-fit) .dash-w { height: auto; }
-    .dash:not(.dash-fit) .dash-w[data-key="ticket_activity"] { height: 240px; }
-    .dash:not(.dash-fit) .dash-w[data-key="map"] { height: 340px; max-height: none; }
-    /* mobile.css stretches buttons to the full row; the map's three tools
-       stay on one line. */
-    .dash-map-tools .btn { width: auto !important; flex: 0 0 auto; }
+    .dash-w-drag, .dash-w-btn { min-width: 40px; min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .dash-kpi, .dash-qa-btn { transition: none; }
@@ -675,7 +698,7 @@ body.dash-page .app-main > footer .container { padding-top: 0; padding-bottom: 0
 /* ── Needs attention (Batch 2) ────────────────────────────
    The working queue: first panel, full width. Colours are the shared
    semantic tokens (static/css/tokens.css, set per theme in themes.css). */
-.dash:not(.dash-fit) .dash-w.dash-w-lead { height: auto; min-height: 200px; }
+
 .att { display: flex; flex-direction: column; gap: var(--cs-space-1, 4px); min-height: 0; }
 .att-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cs-space-1, 4px) var(--cs-space-2, 8px); }
 .dash-w-headx .att-bar { justify-content: flex-end; font-weight: var(--cs-font-weight-regular, 400); }
@@ -890,38 +913,6 @@ body.att-has-preview { overflow: hidden; }
 .dash-sys-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font-size: var(--cs-font-size-xs, 12px); color: var(--cs-color-text-muted, var(--dash-muted)); white-space: nowrap; }
 .dash-sys-foot span { overflow: hidden; text-overflow: ellipsis; }
 
-/* The client locations map dialog (opened from the Active clients figure) */
-.dash-mapdlg {
-    width: min(1200px, calc(100vw - 32px)); height: min(820px, calc(100dvh - 32px));
-    max-width: none; max-height: none; padding: 0;
-    border: 1px solid var(--cs-color-border-default, rgba(0, 0, 0, .15)); border-radius: var(--cs-radius-lg, 8px);
-    background: var(--cs-color-bg-raised, #fff); color: var(--cs-color-text-primary, inherit);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, .35);
-}
-.dash-mapdlg[open] { display: flex; flex-direction: column; }
-.dash-mapdlg::backdrop { background: var(--cs-color-bg-backdrop, rgba(0, 0, 0, .5)); }
-.dash-mapdlg:fullscreen { width: 100vw; height: 100vh; border-radius: 0; }
-.dash-mapdlg-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--cs-color-border-subtle, rgba(0, 0, 0, .1)); flex: 0 0 auto; }
-.dash-mapdlg-title { font-size: 1rem; font-weight: var(--cs-font-weight-semibold, 600); margin: 0 auto 0 0; }
-.dash-mapdlg-title i { color: var(--dash-accent, var(--cs-color-text-link)); }
-.dash-mapdlg-body { flex: 1 1 auto; min-height: 0; display: flex; }
-.dash-mapdlg-body > .dash-map { flex: 1 1 auto; }
-[data-bs-theme="dark"] .dash-mapdlg .leaflet-popup-content-wrapper,
-[data-bs-theme="dark"] .dash-mapdlg .leaflet-popup-tip { background-color: var(--cs-color-bg-raised, #2b3035); color: var(--cs-color-text-primary, #dee2e6); }
-
-/* Below the fitted width: two bottom panels a row, then one. */
-@media (max-width: 1099.98px) {
-    .dash-bottom, .dash-bottom.has-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .dash-bottom > .dash-w[data-size="3"] { grid-column: span 2; }
-}
-@media (max-width: 767.98px) {
-    .dash-bottom, .dash-bottom.has-cols { grid-template-columns: minmax(0, 1fr); }
-    .dash-bottom > .dash-w[data-size] { grid-column: auto; }
-    .dash-w-lead > .dash-w-head { align-items: flex-start; }
-    .dash-w-headx { flex-basis: 100%; order: 3; justify-content: flex-start; }
-    #dash .dash-kpi { height: auto; min-height: 52px; }
-}
-
 /* The themes colour every link with !important (see the Needs attention
    block above); the bottom panels' cells and rows are coloured here. */
 .dash-health a.dash-health-cell:not(.btn):not(.nav-link):not(.badge),
@@ -931,9 +922,12 @@ body.att-has-preview { overflow: hidden; }
 .dash-health a.dash-h-warning.is-on:not(.btn):not(.nav-link):not(.badge) { color: var(--cs-color-status-warning-text) !important; }
 #dash .dash-kpi a.dash-kpi-link:not(.btn):not(.nav-link):not(.badge) { color: inherit !important; }
 
-/* Map markers (were style attributes in dashboard.js, roadmap 117.74); the fill comes from data-ui-bg. */
-.dash-map-pin { width: 25px; height: 25px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid var(--bs-white); box-shadow: 0 2px 5px rgba(var(--bs-black-rgb), .3); }
-.dash-map-pin__inner { transform: rotate(45deg); margin-top: 4px; margin-left: 7px; }
-.dash-map-pin__inner .fas { font-size: 10px; color: var(--bs-white); }
-.dash-map-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bs-white); box-shadow: 0 2px 5px rgba(var(--bs-black-rgb), .3); display: flex; align-items: center; justify-content: center; }
-.dash-map-dot .fas { font-size: 8px; color: var(--bs-white); }
+/* Customise drawer: the widget library */
+.dash-c-lib { list-style: none; margin: 0; padding: 0; border: 1px solid var(--bs-border-color); border-radius: 6px; }
+.dash-c-lib-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; font-size: .875rem; }
+.dash-c-lib-row[hidden] { display: none; }
+.dash-c-lib-row + .dash-c-lib-row { border-top: 1px solid var(--bs-border-color); }
+.dash-c-lib-label { display: grid; grid-template-columns: 1.25em minmax(0, 1fr); column-gap: 6px; align-items: baseline; min-width: 0; }
+.dash-c-lib-label > i { grid-row: 1 / span 2; text-align: center; }
+.dash-c-lib-label small { grid-column: 2; color: var(--cs-color-text-muted, var(--dash-muted)); font-size: .78rem; }
+.dash-customize { --bs-offcanvas-width: 400px; }

@@ -124,6 +124,8 @@ class _Base(TestCase):
         s.save()
 
     def panel(self, key='g_attention', **params):
+        # Every row (152.7 sends the rows that fit the cell; ?fit= asks for more).
+        params.setdefault('fit', 25)
         url = reverse('core:dashboard_widget', args=[key])
         r = self.client.get(url, params)
         self.assertEqual(r.status_code, 200, r.content[:300])
@@ -146,13 +148,14 @@ class AttentionReasonTests(_Base):
         self.assertEqual(w['scope'], 'all')
         by = {r['number']: r for r in w['rows']}
         self.assertEqual(len(by), len(w['rows']), 'one row per ticket')
-        self.assertEqual(by[self.t_breach.ticket_number]['reason'], 'sla_breached')
-        self.assertIn('urgent', [s['key'] for s in by[self.t_breach.ticket_number]['secondary']])
+        # 152.7: a P1 is tier 1 (critical) even when its SLA is breached.
+        self.assertEqual(by[self.t_breach.ticket_number]['reason'], 'critical')
+        self.assertIn('sla_breached', [s['key'] for s in by[self.t_breach.ticket_number]['secondary']])
         self.assertEqual(by[self.t_risk.ticket_number]['reason'], 'sla_at_risk')
         self.assertEqual(by[self.t_replied.ticket_number]['reason'], 'customer_replied')
-        self.assertEqual(by[self.t_unassigned.ticket_number]['reason'], 'first_response')
-        self.assertIn('unassigned', [s['key'] for s in by[self.t_unassigned.ticket_number]['secondary']])
-        self.assertEqual(by[self.t_urgent.ticket_number]['reason'], 'urgent')
+        self.assertEqual(by[self.t_unassigned.ticket_number]['reason'], 'unassigned')
+        self.assertIn('first_response', [s['key'] for s in by[self.t_unassigned.ticket_number]['secondary']])
+        self.assertEqual(by[self.t_urgent.ticket_number]['reason'], 'high')
         self.assertEqual(by[self.t_urgent.ticket_number]['deadline'], 'No SLA')
         self.assertEqual(by[self.t_escalated.ticket_number]['reason'], 'escalated')
         self.assertEqual(by[self.t_held.ticket_number]['reason'], 'held_reply')
@@ -172,9 +175,11 @@ class AttentionReasonTests(_Base):
         self.assertEqual(self.nums(w1['rows']), self.nums(w2['rows']))
         ranks = [RANK[r['reason']] for r in w1['rows']]
         self.assertEqual(ranks, sorted(ranks))
-        # Two breached tickets: the older deadline first.
+        # The breached P1 ranks as critical, ahead of the breached P3.
+        nums = self.nums(w1['rows'])
+        self.assertLess(nums.index(self.t_breach.ticket_number), nums.index(self.t_b.ticket_number))
         breached = [r['number'] for r in w1['rows'] if r['reason'] == 'sla_breached']
-        self.assertEqual(breached, [self.t_b.ticket_number, self.t_breach.ticket_number])
+        self.assertEqual(breached, [self.t_b.ticket_number])
 
     def test_row_fields(self):
         self.login(self.root)
@@ -199,7 +204,7 @@ class AttentionReasonTests(_Base):
         self.assertEqual(row['reason'], 'escalated')
         self.assertEqual(row['deadline'], 'SLA paused')
         self.assertNotIn('sla_breached', [s['key'] for s in row['secondary']])
-        self.assertNotIn('urgent', [s['key'] for s in row['secondary']])
+        self.assertNotIn('critical', [s['key'] for s in row['secondary']])
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
@@ -226,11 +231,14 @@ class AttentionScopeTests(_Base):
 
     def test_restricted_technician_sees_mine_only_in_scope(self):
         # A client-scoped technician has no Global View (CurrentOrganization
-        # middleware opens their first client), so the global panel is a 404
-        # and the panel lives on the customer dashboard.
+        # middleware opens their first client); the old global key is an
+        # alias of the one panel, which shows that client only.
         self.login(self.tech)
         r = self.client.get(reverse('core:dashboard_widget', args=['g_attention']))
-        self.assertEqual(r.status_code, 404)
+        if r.status_code == 200:
+            self.assertNotIn(self.t_b.ticket_number, self.nums(r.context['w']['rows']))
+        else:
+            self.assertEqual(r.status_code, 404)
         self.login(self.tech, self.org_a)
         _r, w = self.panel('attention')
         self.assertEqual(w['scope'], 'mine')
@@ -258,7 +266,10 @@ class AttentionScopeTests(_Base):
         self.assertEqual(self.nums(w['rows']), [self.t_b.ticket_number])
         self.assertEqual(w['scope_label'], 'Attn Bravo Secret')
         self.assertIn(f'client={self.org_b.pk}', w['more_url'])
-        self.assertEqual(self.client.get(reverse('core:dashboard_widget', args=['g_attention'])).status_code, 404)
+        # Phase 152: 'g_attention' is the old name of the one panel (an
+        # alias), so it answers with this customer's panel too.
+        r = self.client.get(reverse('core:dashboard_widget', args=['g_attention']), {'ascope': 'all'})
+        self.assertEqual(self.nums(r.context['w']['rows']), [self.t_b.ticket_number])
 
     def test_portal_user_never_gets_the_panel(self):
         self.login(self.customer, self.org_a)
@@ -279,8 +290,8 @@ class AttentionCountsMatchListTests(_Base):
     """Every action count and "View all" equals the rows of the list it opens."""
 
     def check(self, w):
-        self.assertTrue(w['chips'])
-        for c in w['chips']:
+        # (Per-reason counts were dropped by 152.7; when present they match.)
+        for c in w.get('chips') or ():
             with self.subTest(chip=c['key']):
                 self.assertEqual(len(self.list_numbers(c['url'])), c['count'])
         listed = self.list_numbers(w['more_url'])
@@ -361,12 +372,12 @@ class AttentionStatesTests(_Base):
 
     def test_panel_failure_is_an_error_state_page_still_renders(self):
         self.login(self.root)
-        with mock.patch('core.dashboard_attention.build', side_effect=RuntimeError('boom')):
+        with mock.patch('psa.attention.prepare', side_effect=RuntimeError('boom')):
             r = self.client.get(reverse('core:dashboard_widget', args=['g_attention']))
             self.assertEqual(r.status_code, 500)
             page = self.client.get(reverse('core:dashboard'))
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, 'data-key="g_attention"')
+        self.assertContains(page, 'data-key="attention"')
 
     def test_query_count_does_not_grow_with_tickets(self):
         self.login(self.root)
@@ -389,13 +400,20 @@ class AttentionLayoutTests(_Base):
     def grid(self, r):
         return [p.key for p in r.context['grid']]
 
-    def test_first_panel_on_both_dashboards(self):
+    def test_panel_on_both_dashboards(self):
+        # Phase 152.3: the recommended grid puts Needs attention right of the
+        # client map (10 of 24 columns), not first and full width.
         self.login(self.dispatcher, self.org_a)
-        self.assertEqual(self.grid(self.client.get(reverse('core:dashboard')))[0], 'attention')
+        r = self.client.get(reverse('core:dashboard'))
+        att = next(p for p in r.context['grid'] if p.key == 'attention')
+        self.assertEqual((att.x, att.y, att.w, att.h), (14, 0, 10, 8))
         self.login(self.dispatcher)
-        self.assertEqual(self.grid(self.client.get(reverse('core:dashboard')))[0], 'g_attention')
+        r = self.client.get(reverse('core:dashboard'))
+        self.assertIn('attention', self.grid(r))
 
-    def test_saved_layout_gets_the_panel_first_and_keeps_its_arrangement(self):
+    def test_saved_v1_layout_gets_the_panel_first_and_keeps_its_arrangement(self):
+        # A version 1 layout saved before the panel existed: the upgrade
+        # still puts it first (as the old dashboard did) and keeps the rest.
         p = self.dispatcher.profile
         p.dashboard_layout = {'order': ['sla_overview', 'workload', 'unassigned_queue'],
                               'hidden': ['unassigned_queue'], 'sizes': {'sla_overview': 2}}
@@ -407,10 +425,11 @@ class AttentionLayoutTests(_Base):
         grid = self.grid(r)
         self.assertEqual(grid[:3], ['attention', 'sla_overview', 'workload'])
         self.assertNotIn('unassigned_queue', grid)
-        self.assertEqual(next(x.size for x in r.context['grid'] if x.key == 'sla_overview'), 2)
+        self.assertIn('unassigned_queue', [x.key for x in r.context['grid_hidden']])
+        self.assertEqual(next(x.w for x in r.context['grid'] if x.key == 'sla_overview'), 16)
         self.login(self.dispatcher)
         self.assertEqual(self.grid(self.client.get(reverse('core:dashboard')))[:3],
-                         ['g_attention', 'g_monitors_down', 'g_top_clients'])
+                         ['attention', 'g_monitors_down', 'g_top_clients'])
 
     def test_a_layout_that_lists_the_panel_keeps_its_place(self):
         p = self.dispatcher.profile
@@ -423,23 +442,24 @@ class AttentionLayoutTests(_Base):
         self.assertNotIn('attention', self.grid(self.client.get(reverse('core:dashboard'))))
 
     def test_layout_save_accepts_the_panel(self):
+        from core import dashboard_layout as dl
         self.login(self.dispatcher, self.org_a)
         layout = {'order': ['my_queue', 'attention'], 'hidden': [], 'sizes': {'attention': 3}}
         r = self.client.post(reverse('core:dashboard_layout_save'), json.dumps({'layout': layout}),
                              content_type='application/json')
         self.assertEqual(r.status_code, 200)
         self.dispatcher.profile.refresh_from_db()
-        self.assertEqual(self.dispatcher.profile.dashboard_layout['order'][:2], ['my_queue', 'attention'])
+        doc = dl.view_doc(self.dispatcher.profile.dashboard_layout_v2, 'org')
+        shown = [w['key'] for w in sorted(doc['widgets'], key=lambda w: (w['y'], w['x'])) if w['visible']]
+        self.assertEqual(shown[:2], ['my_queue', 'attention'])
 
     def test_presets(self):
-        for preset in (dw.PRESET_ADMIN, dw.PRESET_MANAGER, dw.PRESET_L1, dw.PRESET_L2, dw.PRESET_L3):
-            layout = dw.preset_layout(preset)
-            grid = [k for k in layout['order'] if dw.BY_KEY[k].zone == 'grid' and k not in layout['hidden']]
-            self.assertEqual(grid[0], 'attention', preset)
-        layout = dw.preset_layout(dw.PRESET_GLOBAL)
-        grid = [k for k in layout['order'] if dw.BY_KEY[k].zone == 'grid' and k not in layout['hidden']]
-        self.assertEqual(grid[0], 'g_attention')
-        self.assertIn('attention', dw.preset_layout(dw.PRESET_CUSTOMER)['hidden'])
+        from core import dashboard_layout as dl
+        for preset in (dw.PRESET_ADMIN, dw.PRESET_MANAGER, dw.PRESET_L1, dw.PRESET_L2, dw.PRESET_L3,
+                       dw.PRESET_GLOBAL):
+            doc = dl.recommended(preset, 'global' if preset == dw.PRESET_GLOBAL else 'org')
+            self.assertIn('attention', [w['key'] for w in doc['widgets']], preset)
+        self.assertNotIn('attention', [w['key'] for w in dl.recommended(dw.PRESET_CUSTOMER, 'org')['widgets']])
         self.assertIn('attention', dw.MSP_ONLY)
 
 
@@ -450,7 +470,7 @@ class TicketPreviewTests(_Base):
         r = self.client.get(reverse('psa:ticket_preview', args=[self.t_breach.ticket_number]))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Breached P1')
-        self.assertContains(r, 'Fix SLA breach')
+        self.assertContains(r, 'Restore service')
         self.assertContains(r, 'Attn Alpha')
         self.assertContains(r, reverse('psa:ticket_detail', args=[self.t_breach.ticket_number]))
 

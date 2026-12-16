@@ -1,0 +1,25 @@
+{# Library widget, list form (Phase 152.10, core/dashboard_ops): rows of the source page's own scoped query, as many as fit the cell. #}
+<div class="dw dw-lib">
+    {% if w.chips or w.more_url %}
+    <div class="dw-bar">
+        {% if w.chips %}<ul class="dw-chips" aria-label="Counts">{% for c in w.chips %}<li class="dw-chip dw-tone-{{ c.tone|default:'info' }}">{% if c.url %}<a href="{{ c.url }}">{{ c.label }} <strong>{{ c.count }}</strong></a>{% else %}{{ c.label }} <strong>{{ c.count }}</strong>{% endif %}</li>{% endfor %}</ul>{% endif %}
+        {% if w.more_url %}<a class="dw-all" href="{{ w.more_url }}">View all{% if w.total %} <span class="dw-count">{{ w.total }}</span>{% endif %} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
+    </div>
+    {% endif %}
+    {% if w.rows %}
+    <ul class="dw-list">
+        {% for r in w.rows %}
+        <li class="dw-item">
+            <a class="dw-row" href="{{ r.url }}">
+                <span class="dw-ico dw-tone-{{ r.tone }}"><i class="fas {{ r.icon }}" aria-hidden="true"></i></span>
+                <span class="dw-main"><span class="dw-title">{{ r.title }}</span>{% if r.sub %}<span class="dw-sub">{{ r.sub }}</span>{% endif %}</span>
+                {% if r.right %}<span class="dw-right{% if r.right_tone %} dw-due-{{ r.right_tone }}{% endif %}">{{ r.right }}</span>{% endif %}
+                <i class="fas fa-chevron-right dw-chev" aria-hidden="true"></i>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="dw-empty"><i class="fas fa-circle-check dw-ok" aria-hidden="true"></i> {{ w.empty }}</div>
+    {% endif %}
+</div>

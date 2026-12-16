@@ -152,15 +152,15 @@
         "blocked": 0,
         "completed": 5,
         "deferred": 0,
-        "in_progress": 3,
+        "in_progress": 4,
         "operational": 0,
         "partial": 0,
         "planned": 0
       },
       "key": "usability",
       "label": "Usability",
-      "percent_complete": 62.5,
-      "total": 8
+      "percent_complete": 55.6,
+      "total": 9
     }
   ],
   "categories": [
@@ -352,23 +352,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 99.8,
-        "features": 103,
+        "development_pct": 94.0,
+        "features": 126,
         "implementation": {
-          "complete": 102,
+          "complete": 117,
           "early": 0,
-          "not_started": 0,
+          "not_started": 7,
           "partial": 0,
-          "substantial": 1
+          "substantial": 2
         },
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 77.7,
+        "readiness_pct": 63.5,
         "ready": 80,
-        "tested": 102,
-        "tested_share_of_implemented_pct": 99.0,
-        "testing_pct": 99.0
+        "tested": 118,
+        "tested_share_of_implemented_pct": 99.1,
+        "testing_pct": 93.7
       }
     ],
     "method": {
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.7,
-      "features": 1184,
+      "development_pct": 98.1,
+      "features": 1207,
       "implementation": {
-        "complete": 1145,
+        "complete": 1160,
         "early": 1,
-        "not_started": 2,
+        "not_started": 9,
         "partial": 14,
-        "substantial": 22
+        "substantial": 23
       },
       "implemented_untested": 7,
-      "readiness_pct": 78.2,
+      "readiness_pct": 76.7,
       "ready": 926,
       "scope": {
-        "current": 1184,
+        "current": 1207,
         "future": 147,
         "withdrawn": 3
       },
-      "tested": 1173,
+      "tested": 1189,
       "tested_share_of_implemented_pct": 99.4,
-      "testing_pct": 99.1,
-      "total": 1334
+      "testing_pct": 98.5,
+      "total": 1357
     },
     "source": "docs/feature-inventory.json"
   },
@@ -422,7 +422,7 @@
   "overall": {
     "activity": {
       "active": 16,
-      "inactive": 25,
+      "inactive": 26,
       "not_started": 18
     },
     "completed": 56,
@@ -431,13 +431,13 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 34,
+      "in_progress": 35,
       "operational": 0,
       "partial": 6,
       "planned": 18
     },
-    "percent_complete": 47.9,
-    "total": 117
+    "percent_complete": 47.5,
+    "total": 118
   },
   "phases": [
     {
@@ -1730,6 +1730,17 @@
       "number": "151",
       "title": "Vault security hardening and host-proof encryption",
       "workstream": "F"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "usability"
+      ],
+      "category": "in_progress",
+      "last_activity_version": null,
+      "number": "152",
+      "title": "Operations dashboard redesign",
+      "workstream": "I"
     }
   ],
   "reference_version": "3.17.906",

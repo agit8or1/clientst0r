@@ -22,6 +22,15 @@ ALL_ON = dict(vault_view=True, docs_view=True, assets_view=True, files_view=True
               monitoring_view=True, integrations_view=True, tickets_view=True)
 
 
+def _org_doc(profile):
+    from core.dashboard_layout import view_doc
+    return view_doc(profile.dashboard_layout_v2, 'org')
+
+
+def _shown(doc):
+    return [w['key'] for w in sorted(doc['widgets'], key=lambda w: (w['y'], w['x'])) if w['visible']]
+
+
 def _req(user, org):
     """What the gates read: the user and the selected customer."""
     return SimpleNamespace(user=user, current_organization=org, session={})
@@ -94,7 +103,9 @@ class WidgetGateTests(_Base):
         allowed = self._allowed(self.reader)
         for key in ('kpi_rmm_alerts', 'rmm_alerts', 'system_status', 'recent_activity'):
             self.assertNotIn(key, allowed)
-        self.assertIn('schedule', allowed)
+        # Phase 152.9: Today's schedule is the MSP team's (staff only); a
+        # customer user keeps their organization's upcoming tasks.
+        self.assertNotIn('schedule', allowed)
         self.assertIn('tasks', allowed)
 
     def test_role_without_section_flags(self):
@@ -146,7 +157,8 @@ class DashboardViewTests(_Base):
     def test_hidden_widget_is_not_built(self):
         self._login(self.root, self.org_a)
         self._set_layout(self.root, {'order': [], 'hidden': ['kpi_monitors', 'monitors'], 'sizes': {}})
-        with mock.patch.object(dw, '_monitor_counts', side_effect=AssertionError('built')) as m:
+        # (The daily summary still reads the monitors-down count.)
+        with mock.patch.object(dw, 'build_kpi_monitors', side_effect=AssertionError('built')) as m:
             r = self.client.get(reverse('core:dashboard'))
         self.assertEqual(r.status_code, 200)
         m.assert_not_called()
@@ -321,10 +333,17 @@ class LayoutSaveTests(_Base):
         }, 'density': 'comfortable', 'quick_actions': ['add_asset', 'add_asset', 'zzz']})
         self.assertEqual(r.status_code, 200, r.content)
         p = UserProfile.objects.get(user=self.tech)
-        self.assertEqual(p.dashboard_layout['order'], ['tasks', 'map'])
-        # The 2FA warning can't be hidden.
-        self.assertEqual(p.dashboard_layout['hidden'], ['map'])
-        self.assertEqual(p.dashboard_layout['sizes'], {'map': 3, 'tasks': 1})
+        # Phase 152.1: an old client's v1 post is validated as before, then
+        # upgraded and saved as schema v2 (the v1 column is not written).
+        doc = _org_doc(p)
+        # (Needs attention, which the posted v1 layout doesn't list, goes
+        # first as the v1 dashboard put it.)
+        self.assertEqual(_shown(doc)[:2], ['attention', 'tasks'])
+        by = {w['key']: w for w in doc['widgets']}
+        self.assertEqual(by['tasks']['w'], 8)
+        self.assertFalse(by['map']['visible'])
+        self.assertNotIn('bogus', by)
+        self.assertEqual(p.dashboard_layout, {})
         self.assertEqual(p.ui_density, 'comfortable')
         self.assertEqual(p.quick_actions_config, ['add_asset'])
 
@@ -342,8 +361,9 @@ class LayoutSaveTests(_Base):
     def test_lists_are_capped(self):
         self._login(self.tech, self.org_a)
         self._post({'layout': {'order': list(dw.KEYS) * 20}})
-        p = UserProfile.objects.get(user=self.tech)
-        self.assertEqual(len(p.dashboard_layout['order']), len(dw.KEYS))
+        keys = [w['key'] for w in _org_doc(UserProfile.objects.get(user=self.tech))['widgets']]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertLessEqual(len(keys), len(dw.KEYS))
 
     def test_only_own_layout(self):
         other = UserProfile.objects.get(user=self.reader)
@@ -354,13 +374,16 @@ class LayoutSaveTests(_Base):
                     'user_id': self.reader.pk})
         other.refresh_from_db()
         self.assertEqual(other.dashboard_layout['order'], ['tasks'])
-        self.assertEqual(UserProfile.objects.get(user=self.tech).dashboard_layout['order'], ['map'])
+        self.assertEqual(other.dashboard_layout_v2, {})
+        self.assertEqual(_shown(_org_doc(UserProfile.objects.get(user=self.tech)))[:2], ['attention', 'map'])
 
     def test_reset(self):
         self._login(self.tech, self.org_a)
         self._post({'layout': {'order': ['map']}})
         self._post({'action': 'reset'})
-        self.assertEqual(UserProfile.objects.get(user=self.tech).dashboard_layout, {})
+        p = UserProfile.objects.get(user=self.tech)
+        self.assertEqual(p.dashboard_layout, {})
+        self.assertIsNone(_org_doc(p))
 
     def test_csrf_required(self):
         from django.test import Client
@@ -453,10 +476,12 @@ class RoleDefaultTests(_Base):
         self.assertEqual(r.status_code, 200, r.content)
         layout, source, preset = dw.effective_layout(_req(self.tech, self.org_a))
         self.assertEqual(source, 'role')
-        # Needs attention (a lead panel the saved default doesn't list) goes
-        # first; the saved order follows unchanged.
-        self.assertEqual(layout['order'][:3], ['attention', 'map', 'tasks'])
-        self.assertIn('schedule', layout['hidden'])
+        # A version 1 role default, upgraded as it is read: Needs attention
+        # (which the saved default doesn't list) goes first, as before the
+        # grid; the saved order follows unchanged.
+        shown = [w['key'] for w in sorted(layout['widgets'], key=lambda w: (w['y'], w['x'])) if w['visible']]
+        self.assertEqual(shown[:3], ['attention', 'map', 'tasks'])
+        self.assertNotIn('schedule', shown)
         # A personal layout wins.
         p = UserProfile.objects.get(user=self.tech)
         p.dashboard_layout = {'order': ['tasks'], 'hidden': [], 'sizes': {}}

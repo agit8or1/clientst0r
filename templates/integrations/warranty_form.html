@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load portal_link_tags %}
 {% load static provider_screens %}
 {% block title %}{% if conn %}{{ conn.name }}{% else %}Add {{ provider.label }}{% endif %} — Warranty Lookup{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
@@ -48,5 +49,6 @@
         <a href="{% url 'integrations:warranty_list' %}" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
+{% portal_link_card 'warranty' item %}
 </div></div>
 {% endblock %}

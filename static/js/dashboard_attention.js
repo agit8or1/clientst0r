@@ -7,6 +7,10 @@
  * ticket (it is a link), P or Space opens the preview. In the preview Esc
  * closes it and focus returns to the same row. The data always comes from
  * the server (the widget endpoint and psa:ticket_preview re-check access).
+ *
+ * Phase 152: also the compact widget menus ([data-dw-menu]) and widget
+ * options ([data-dw-setting]) of the operational widgets (Needs attention,
+ * Today's schedule), and the module registration with the dashboard host.
  */
 (function () {
     'use strict';
@@ -24,7 +28,7 @@
 
     function panel(el) { return el ? el.closest('.dash-w[data-key$="attention"]') : null; }
     // Rows the page shows (dashboard.js hides the ones that don't fit).
-    function rowsOf(list) { return Array.prototype.slice.call(list.querySelectorAll('li:not([hidden]) > [data-att-row]')); }
+    function rowsOf(list) { return Array.prototype.slice.call(list.querySelectorAll('li:not([hidden]):not(.dash-fit-hidden) > [data-att-row]')); }
 
     function select(row, focus) {
         var list = row.closest('[data-att-list]');
@@ -167,6 +171,11 @@
         if (row2) { select(row2, false); remember(row2); return; }
         var keep = e.target.closest('[data-att-keep]');
         if (keep) { remember(null); return; }
+        var setting = e.target.closest('[data-dw-setting]');
+        if (setting && !e.ctrlKey && !e.metaKey && !e.shiftKey && applySetting(setting)) {
+            e.preventDefault();
+            return;
+        }
         var link = e.target.closest('[data-att-scope-link]');
         if (link && window.DashWidgets && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
             var art = panel(link);
@@ -181,6 +190,43 @@
                 if (cur) cur.focus();
             });
         }
+    });
+
+    // ------------------------------------------------------ widget settings
+    // Phase 152: a widget option chosen from the compact widget menu
+    // ([data-dw-setting]: scope Mine / Team / All, schedule Mine / Everyone)
+    // is handed to the dashboard host, which saves it in the user's layout
+    // (server side) and re-fetches the widget. Without the host the
+    // attention scope falls back to its ?ascope= link.
+    function widgetOf(el) { return el.closest('.dash-w[data-key], [data-gs-id], .grid-stack-item'); }
+    function applySetting(el) {
+        var art = widgetOf(el);
+        var key = el.getAttribute('data-dw-setting'), value = el.getAttribute('data-dw-value');
+        var menu = el.closest('details');
+        if (menu) menu.open = false;
+        if (!art) return false;
+        var api = window.Clientst0rDashboard;
+        if (api && typeof api.setSetting === 'function') {
+            write(null);
+            api.setSetting(art, key, value);
+            return true;
+        }
+        var ev = new CustomEvent('dash:widget-setting', {bubbles: true, cancelable: true,
+            detail: {key: key, value: value}});
+        // A host listener that handles it calls preventDefault().
+        return !art.dispatchEvent(ev);
+    }
+
+    // Compact widget menus: one open at a time; Esc or a click outside closes.
+    document.addEventListener('click', function (e) {
+        document.querySelectorAll('details[data-dw-menu][open]').forEach(function (d) {
+            if (!d.contains(e.target)) d.open = false;
+        });
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var open = document.querySelector('details[data-dw-menu][open]');
+        if (open) { open.open = false; var s = open.querySelector('summary'); if (s) s.focus(); }
     });
 
     // A row reached by Tab (or a click) becomes the selected row.
@@ -224,6 +270,22 @@
             }
         }
     }
+
+    // Phase 152 module registry (dashboard host, static/js/dashboard.js). The
+    // handlers above are delegated on document and bound once, so mount and
+    // refresh only restore the selection; nothing is bound per widget.
+    function register() {
+        var api = window.Clientst0rDashboard;
+        if (!api || typeof api.register !== 'function') return false;
+        api.register('attention', {
+            mount: function (el) { restore(el); },
+            refresh: function () {},  // never moves the focus on an automatic refresh
+            resize: function () {},
+            destroy: function () { closePreview(); }
+        });
+        return true;
+    }
+    if (!register()) document.addEventListener('DOMContentLoaded', register, {once: true});
 
     document.addEventListener('dash:loaded', function (e) {
         var art = e.target;

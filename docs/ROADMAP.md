@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1145 complete, 22 substantial, 14 partial, 1 early, 2 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **99.1%** | 1173 of 1184 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **78.2%** | 926 of 1184 features implemented, tested and without a known gap |
+| **Development completion** | **98.1%** | 1160 complete, 23 substantial, 14 partial, 1 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.5%** | 1189 of 1207 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.7%** | 926 of 1207 features implemented, tested and without a known gap |
 
-1184 current features counted; 147 future and 3 withdrawn features are excluded (1334 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1207 current features counted; 147 future and 3 withdrawn features are excluded (1357 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 387 | 96.1% | 98.2% | 65.4% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 103 | 99.8% | 99.0% | 77.7% |
+| Usability | 126 | 94.0% | 93.7% | 63.5% |
 
 <!-- /generated:progress -->
 
@@ -49,11 +49,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **117** in total |
-| Phases complete (records) | **47.9%** — 56 of 117 phases ([how this is counted](#maintaining)) |
+| Phases | **118** in total |
+| Phases complete (records) | **47.5%** — 56 of 118 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 34 |
+| 🔵 In progress | 35 |
 | 🟡 Partial | 6 |
 | ⬜ Planned | 18 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -404,6 +404,7 @@ unchanged. Click a feature for its details.
 | 59 | [Verified installs and upgrades](#phase-59) | — | 🔵 In progress | updater, root helper | 59.7 LTS channel |
 | 96 | [First-install setup wizard and interactive onboarding](#phase-96) | P0 | 🔵 In progress | 59, 64, 67 | 96.5 sample data |
 | 113 | [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 67 | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed |
+| 152 | [Operations dashboard redesign](#phase-152) | P1 | 🔵 In progress | 67 | — |
 
 <details markdown="1">
 <summary>6 completed phases</summary>
@@ -4900,6 +4901,51 @@ specification, the audit, the requirement checklist and the provider and source 
 ---
 
 <a id="release-history"></a>
+
+<a id="phase-152"></a>
+## Phase 152 — Operations dashboard redesign **(XL · P1 · usability)** [in progress]
+<!-- phase: ws=I area=usability deps=67 -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** 67
+
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+Requested 2026-12-15 with a mockup. Redesigns the existing dashboard (no second dashboard): a 24-column grid of
+draggable, resizable widgets saved per user on the server, a restored client locations map, a compact Needs Attention
+list, client health and today's schedule, five KPI cards, a personalised daily summary, a compact integration status
+strip with management portal links, and a simplified collapsible navigation that keeps every existing page reachable.
+Every widget reads the installation's own records through the existing permission-scoped queries; nothing is
+hard-coded or sampled, and missing information shows as unknown or empty. Works standalone, with no optional
+integration required.
+
+- **152.1 Dashboard layout engine** *(shipped v3.17.NEXT — GridStack 14.1.1 vendored; schema v2 in UserProfile.dashboard_layout_v2 with server-side validation (core/dashboard_layout.py); v1 layouts upgraded in memory and never rewritten, retired keys reported, 'g_map' is the map widget again; Global View and customer layouts apart; role defaults accept v2; widget contract registry for the D2–D4 modules)* — 24-column draggable, resizable grid (GridStack, vendored), schema v2 (x, y, w, h, visibility, widget settings, KPI order, responsive layouts, version), server-side validation, backward-compatible upgrade of saved layouts, separate Global View and customer layouts, role defaults, one-click recommended layout
+- **152.2 Edit mode** *(shipped v3.17.NEXT — Customise: drag by grip, resize, add, remove, restore, full screen, per-widget options menu, compact, reset to recommended, save, cancel; keyboard: arrow keys move and Shift + arrows resize a focused grip, plus move and size buttons in each widget menu; touch through GridStack; geometry edited only on the 24-column grid)* — drag and resize handles, add, remove, hide and restore widgets, fullscreen, per-widget options, reset, save and cancel, keyboard and touch alternatives, collision prevention and optional compaction
+- **152.3 Recommended default layout from the 2026-12 mockup** *(shipped v3.17.NEXT — map 14 | needs attention 10 columns, health 12 | schedule 12 below, cells taken by fallbacks or closed when a widget is unavailable; LEAD_KEYS, split_grid and the lead-panel viewport rules removed; row height fitted to the window, no page scroll at 1920x1080, 1600x900 and 1366x768 on a copy of the installation's data)* — client locations and needs attention on row 1 (about 58/42), client health and today's schedule on row 2, fitting 1920x1080 without page scrolling; Needs Attention no longer forced to dominate (LEAD_KEYS and viewport fitting reviewed)
+- **152.4 Dashboard header and daily summary** *(shipped v3.17.NEXT — title, customer context button opening the client switcher, deterministic summary from the figures' own counts (core/dashboard_summary.py), refresh, Customise and New Ticket actions, integration strip slot)* — title, customer context switcher, a deterministic personalised operational summary (greeting, critical and high tickets, SLA breaches, outages, approvals) with correct singular and plural
+- **152.5 KPI cards** *(shipped v3.17.NEXT — five defaults in both views (new Critical / high and Monitors down figures; Global View also gains assigned to me, due today and pending approvals), every figure in core/kpi_registry.py, count equal to the list it opens, order and visibility saved per view)* — five default cards (open tickets, unassigned, critical or high, SLA breached, monitors down) whose counts equal their filtered destinations; optional cards (SLA at risk, active clients, pending approvals, assigned to me, due today, RMM alerts); reorderable
+- **152.6 Client locations map widget** *(shipped v3.17.NEXT — scoped map endpoint, per-site status service, remembered view and the widget module (clustering, filters, hover and popup actions, fit, reset, fullscreen, light and dark tiles), registered as the dashboard's map widget in both views; the old all-clients map dialog removed; browser-checked 2026-12-15 on a copy of the installation data; mockup comparison with 152.16)* — restored as a first-class widget; permission-scoped location endpoint; per-site status from monitoring, outages, incidents, RMM alerts, backups and urgent tickets (unknown or stale never green); clustering, filters, hover and click popups with actions, fit, reset, fullscreen, remembered view, light and dark tiles
+- **152.7 Needs Attention widget** *(shipped v3.17.NEXT — compact ranked list (critical outages / P1 > breached SLA > high > at risk > unassigned > awaiting customer > approvals > other), grouped duplicates, View all with the queue's count, Mine/Team/All from the widget menu saved per user; rows fit the cell; outages without a ticket are 152.40)* — compact five-row actionable list ranked by operational urgency (critical outages and P1 first), grouped duplicates, View all to the matching queue, Mine/Team/All scope menu, healthy empty state
+- **152.8 Client Health widget** *(shipped v3.17.NEXT — lowest authorised customers first from the stored health snapshots (no second algorithm), dimension view inside a customer, rows fill the cell)* — lowest-scoring customers first with bars from the existing health score (thresholds, unknown, stale, coverage kept), size-aware rows, links to health details
+- **152.9 Today's Schedule widget** *(shipped v3.17.NEXT — ticket appointments and onsite visits, alert maintenance windows, scheduled tasks and ticket deadlines in the user's time zone, Mine/Everyone, calendar link)* — today's appointments, visits, maintenance and scheduled tasks in the user's time zone, deadlines distinguished, cancelled excluded, calendar link, size-aware rows
+- **152.10 Optional widget library** *(shipped v3.17.NEXT — eleven size-aware library widgets for both views in the Customise drawer (my tickets, ticket trends, workload, SLA performance, monitoring health, RMM alerts, backup health, security alerts, expirations, approvals, recent customers) next to the existing widgets; Global View contracts and business overview are 152.41)* — existing widgets plus my tickets, ticket trends, workload, SLA performance, monitoring health, RMM alerts, backup health, security alerts, expirations, contracts, approvals, recent customers, quick actions, business overview and system status, each permission-gated
+- **152.40 Needs Attention: outages without a ticket** *(planned)* — monitors down and RMM site outages that have no ticket yet shown as rows above ticket work (today only ticket-linked outages, psa.routing AlertIncident, rank as critical)
+- **152.41 Global View contracts and business overview widgets** *(planned)* — the contract renewals and billing summary widgets read the selected customer only; versions across every customer in reach for the widget library
+- **152.11 Widget refresh** *(shipped v3.17.NEXT — per-widget fragment refresh on each widget's interval and the figures row plus summary every minute (core:dashboard_kpis); paused while the tab is hidden, in edit mode or with a widget menu open; one request per widget at a time; failed refreshes keep the content and say since when it is stale)* — per-widget refresh without page reload, paused when the tab is hidden, no duplicate requests, map view and layout preserved, loading, empty, stale and error states
+- **152.12 Sidebar and top header** *(shipped v3.17.NEXT — sidebar regrouped on core.navigation (Tickets, Projects and Schedule split out of Service Desk, Reports moved up, divider before Business, Knowledge and Security, one-page groups as links, brand at the top, Settings and the signed-in user at the foot, selected page in the primary colour); top bar beside the sidebar with page_header / header_actions / topbar_client_switcher blocks and a permission-gated + New Ticket; clientst0r:sidebar-toggled event; spec dark sidebar colours wait for 152.60)* — simplified collapsible sidebar (Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule, Reports; Business, Knowledge, Security; Settings and user) with every existing page reachable through groups; top header with search, notifications, customise and New Ticket
+- **152.13 Integration status strip** *(shipped v3.17.NEXT — strip builder, fragment, JSON refresh, preferences, retry and settings links, on the dashboard header beside the daily summary; browser-checked 2026-12-15)* — compact per-connection health indicators from the stored integration health records, problems first, +N overflow, tooltip and details popover, retry and settings when authorised, per-user preferences, hidden when nothing is configured
+- **152.14 Management portal links for integrations** *(shipped v3.17.NEXT — per-connection portal URL (new field, RMM and backup keep their console fields), provider defaults and instance consoles, validated editor and settings-page card, strip links)* — a validated HTTPS management portal URL per connection with provider defaults and overrides; indicators open the portal in a new tab (noopener, noreferrer), else the integration's page
+- **152.50 Portal link override for e-mail intake mailboxes and connected applications** *(planned)* — they use the provider console (Microsoft 365 mailboxes: Exchange admin center) or the peer's own address only; an override field needs psa and connect migrations
+- **152.15 Responsive dashboard** *(shipped v3.17.NEXT — 24 columns from 1024 px, 12 columns on tablets, one column on phones (tablets: two columns in reading order, 2026-12-15 merge); layout changes are saved only from the 24-column grid, so a phone never overwrites the desktop layout)* — optimised for 1920x1080, 1600x900 and 1366x768, two columns on tablets, single column on phones, mobile changes never overwrite the desktop layout
+- **152.16 Visual acceptance** *(partial — integration screenshots at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844 in both themes on a copy of the installation data checked and fixed 2026-12-15, no console errors; comparison with the owner's mockup remaining (image not received))* — automated browser screenshots at 1920x1080, 1600x900, 1366x768, tablet and phone in both themes against a copy of the installation's data, compared with the mockup; no console errors
+- **152.30 Align the older location map endpoints with the scoped map** *(planned)* — locations:location_map_data and locations:global_location_map_data (location pages; the older dashboard dialog was removed in the 2026-12-15 merge) check reach but not assets_view or inactive customers the way locations:dashboard_map_data does; move them onto the same scope or retire them once nothing calls them
+- **152.31 Site-linked website and service monitors** *(planned)* — website monitors have no site, so the map's site status reads WAN checks, RMM devices placed at the site, site outages, backup alerts and tickets only; an optional site on a monitor would let its result count for that site
+- **152.60 Shell dark palette tokens** *(planned)* — the owner's dark-theme values for the sidebar and top bar (sidebar #0D131D, panel #171D28, border #303B4A, primary #1683F8) as design tokens through the token process (version bump, contrast pairs, REM0TE_HANDOFF note); the sidebar uses the existing nav and action-primary tokens until then (found 2026-12-15 while building 152.12)
+- **152.61 Navigation screenshots and legends after 152.12** *(planned)* — recapture the sidebar, rail and top-bar figures (docs/screenshots.md, guide figures such as guide-x1-what-dashboard) and update their legends in scripts/guide_screenshots.json; the current images still show the 2026-11 sidebar
+
+</details>
+
+---
 
 ## Release history
 

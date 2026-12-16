@@ -1,7 +1,7 @@
 # Website monitors, WAN connections and expirations
 
 How to watch a customer's websites and internet connections, and how to keep a list of things that expire.
-These pages are in **Security & Monitoring → Monitoring** in the sidebar, on the tabs **Website Monitors**,
+These pages are in **Security → Monitoring** in the sidebar, on the tabs **Website Monitors**,
 **WAN Connections** and **Expirations**. The other two tabs of that section, **Status Pages** and
 **Configuration Backups**, are described in
 [Status pages and configuration backups](STATUS_PAGES_AND_CONFIG_BACKUPS.md). The numbers in each screenshot
@@ -18,7 +18,7 @@ if it works from your own network.
 
 ## Website Monitors
 
-**Security & Monitoring → Monitoring → Website Monitors** (`/monitoring/websites/`). One row per monitor, sorted
+**Security → Monitoring → Website Monitors** (`/monitoring/websites/`). One row per monitor, sorted
 by customer and name.
 
 <!-- guide-figure: guide-mon-websites -->
@@ -105,7 +105,7 @@ Certificate and domain warnings are separate emails, described under [Expiry ema
 
 ## WAN Connections
 
-**Security & Monitoring → Monitoring → WAN Connections** (`/monitoring/wans/`). The internet and circuit
+**Security → Monitoring → WAN Connections** (`/monitoring/wans/`). The internet and circuit
 connections that have monitoring switched on. A WAN connection is a record on a customer's location: you
 create and edit them on the WAN tab of the customer's location page, and tick **Monitoring enabled** there.
 This page only lists, filters and checks them; it has no Add button.
@@ -149,7 +149,7 @@ How a check works:
 
 ## Expirations
 
-**Security & Monitoring → Monitoring → Expirations** (`/monitoring/expirations/`). A list of dates you enter
+**Security → Monitoring → Expirations** (`/monitoring/expirations/`). A list of dates you enter
 by hand, soonest first.
 
 <!-- guide-figure: guide-mon-expirations -->
@@ -225,7 +225,7 @@ the scheduled tasks list stops those checks and alerts. A task that fails shows 
 
 ## Monitoring reliability
 
-**Security & Monitoring → Monitoring reliability** is a different page: it belongs to the Events area, not to
+**Security → Monitoring reliability** is a different page: it belongs to the Events area, not to
 this section, and shows whether each alert source (backup, RMM and other connectors) is really being read.
 It does not report on website monitors or WAN checks.
 

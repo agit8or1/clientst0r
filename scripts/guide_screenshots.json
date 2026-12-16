@@ -37,7 +37,7 @@
         },
         {
           "selector": "#dash-w-attention",
-          "note": "Needs attention: the tickets someone has to act on, most urgent first, with a count per reason. Each count and View all opens the exact list."
+          "note": "Needs attention: the tickets someone has to act on, most urgent first (critical outages and P1s before SLA breaches, customer replies and approvals). View all opens the same list in the same order."
         },
         {
           "selector": "#dash-customize-btn",
@@ -436,7 +436,7 @@
       "annotate": [
         {
           "selector": "a.app-nav__link[aria-current=page]",
-          "note": "My Schedule in the sidebar opens this page. Managers also find it under Service Desk → Shifts & Locations, next to Location Sharing and Timeclock; Configure holds shift templates and dispatch locations."
+          "note": "My Schedule in the sidebar opens this page. Managers also find it under Schedule → Shifts & Locations, next to Location Sharing and Timeclock; Configure holds shift templates and dispatch locations."
         },
         {
           "selector": "a.btn:has-text(\"Previous\")",
@@ -455,7 +455,7 @@
           "note": "Shift managers add a shift template to a technician or team on chosen weekdays. Until a template exists, it asks you to create one first."
         }
       ],
-      "caption": "Service Desk → Shifts & Locations → Shift Schedule."
+      "caption": "Schedule → Shifts & Locations → Shift Schedule."
     },
     {
       "name": "guide-scheduled-tasks",
@@ -486,7 +486,7 @@
           "note": "A recurring task. When it is completed, the next occurrence is created."
         }
       ],
-      "caption": "Service Desk → Scheduling → All Tasks."
+      "caption": "Schedule → Scheduling → All Tasks."
     },
     {
       "name": "guide-ticket-list",
@@ -517,7 +517,7 @@
           "note": "New ticket."
         }
       ],
-      "caption": "Service Desk → Tickets → All Tickets."
+      "caption": "Tickets → All Tickets."
     },
     {
       "name": "guide-ticket-unassigned",
@@ -540,7 +540,7 @@
           "note": "Open the Dispatch Board to plan the week instead."
         }
       ],
-      "caption": "Service Desk → Tickets → Unassigned."
+      "caption": "Tickets → Unassigned."
     },
     {
       "name": "guide-ticket-work",
@@ -643,7 +643,7 @@
           "note": "Drag a ticket onto a technician's day to schedule it, or press Enter on it for the quick view."
         }
       ],
-      "caption": "Service Desk → Dispatch Board, Week view."
+      "caption": "Tickets → Dispatch Board, Week view."
     },
     {
       "name": "guide-dispatch-day",
@@ -674,7 +674,7 @@
           "note": "Full screen folds the navigation away. Refresh reloads the board; it also reloads by itself when another dispatcher changes something."
         }
       ],
-      "caption": "Service Desk → Dispatch Board, Day view."
+      "caption": "Tickets → Dispatch Board, Day view."
     },
     {
       "name": "guide-dispatch-twoweeks",
@@ -693,7 +693,7 @@
           "note": "Drag to widen or narrow the queue; the arrow in the queue's header folds it away."
         }
       ],
-      "caption": "Service Desk → Dispatch Board, Two weeks view, dark theme."
+      "caption": "Tickets → Dispatch Board, Two weeks view, dark theme."
     },
     {
       "name": "guide-dispatch-weights",
@@ -761,7 +761,7 @@
           "note": "Tickets in this project."
         }
       ],
-      "caption": "Service Desk → Projects → a project."
+      "caption": "Projects → a project."
     },
     {
       "name": "guide-service-catalog",
@@ -792,7 +792,7 @@
           "note": "Add a catalog item."
         }
       ],
-      "caption": "Service Desk → Service Management → Service Catalog."
+      "caption": "Tickets → Service Management → Service Catalog."
     },
     {
       "name": "guide-change-requests",
@@ -819,7 +819,7 @@
           "note": "Required CAB: how many approvers the change needs. Votes: how many have voted so far."
         }
       ],
-      "caption": "Service Desk → Service Management → Change Requests."
+      "caption": "Tickets → Service Management → Change Requests."
     },
     {
       "name": "guide-change-request",
@@ -905,7 +905,7 @@
           "note": "Write a new runbook for the selected customer."
         }
       ],
-      "caption": "Service Desk → Workflows → Runbooks."
+      "caption": "Tickets → Workflows → Runbooks."
     },
     {
       "name": "guide-runbook",
@@ -964,7 +964,7 @@
           "note": "Edit it, turn it off or on, or Reset a customised built-in."
         }
       ],
-      "caption": "Service Desk → Workflows → Support Workflows."
+      "caption": "Tickets → Workflows → Support Workflows."
     },
     {
       "name": "guide-assets-onboarding",
@@ -1026,7 +1026,7 @@
           "note": "View or edit the asset."
         }
       ],
-      "caption": "Assets & Network → All Assets."
+      "caption": "Assets → All Assets."
     },
     {
       "name": "guide-assets-detail",
@@ -1057,7 +1057,7 @@
           "note": "Relationships this asset starts, by kind (Depends On, Related and so on)."
         }
       ],
-      "caption": "Assets & Network → All Assets → an asset."
+      "caption": "Assets → All Assets → an asset."
     },
     {
       "name": "guide-assets-serials",
@@ -1088,7 +1088,7 @@
           "note": "The RMA returns list."
         }
       ],
-      "caption": "Assets & Network → All Assets → Serial Search."
+      "caption": "Assets → All Assets → Serial Search."
     },
     {
       "name": "guide-assets-subnet",
@@ -1119,7 +1119,7 @@
           "note": "The asset using the address. It opens the asset."
         }
       ],
-      "caption": "Assets & Network → IPAM → Subnets & IPs → a subnet."
+      "caption": "Assets → IPAM → Subnets & IPs → a subnet."
     },
     {
       "name": "guide-assets-vlans",
@@ -1150,7 +1150,7 @@
           "note": "View or edit."
         }
       ],
-      "caption": "Assets & Network → IPAM → VLANs."
+      "caption": "Assets → IPAM → VLANs."
     },
     {
       "name": "guide-infra-rack-list",
@@ -1186,7 +1186,7 @@
           "note": "Allocated against capacity power, shown only when the rack has a power capacity."
         }
       ],
-      "caption": "Assets & Network → Infrastructure → Racks."
+      "caption": "Assets → Infrastructure → Racks."
     },
     {
       "name": "guide-infra-rack-detail",
@@ -1221,7 +1221,7 @@
           "note": "The elevation. A device with a catalog model is drawn from its artwork; anything else is a plain face with its saved name. Drag a device to another unit to move it; click it for details and Edit."
         }
       ],
-      "caption": "Assets & Network → Infrastructure → Racks → a rack."
+      "caption": "Assets → Infrastructure → Racks → a rack."
     },
     {
       "name": "guide-infra-rack-elevation",
@@ -1252,7 +1252,7 @@
           "note": "Every placement with its units, face, depth and hardware model. A name links to the hardware device when there is one."
         }
       ],
-      "caption": "Assets & Network → Hardware & Ports → a rack."
+      "caption": "Assets → Hardware & Ports → a rack."
     },
     {
       "name": "guide-infra-closet-detail",
@@ -1288,7 +1288,7 @@
           "note": "Patch Panel Port Map: one grid for each placement whose name contains patch or panel. A port with a wiring connection is Patched; the rest are Empty."
         }
       ],
-      "caption": "Assets & Network → Infrastructure → Network Closets → a closet.",
+      "caption": "Assets → Infrastructure → Network Closets → a closet.",
       "width": 1800
     },
     {
@@ -1325,7 +1325,7 @@
           "note": "A link is one or more documented cables; a red dashed mark is a path that continues but is not documented."
         }
       ],
-      "caption": "Assets & Network → Network Diagrams → Physical Connectivity.",
+      "caption": "Assets → Network Diagrams → Physical Connectivity.",
       "actions": [
         {
           "wait_for": "#dg-legend span"
@@ -1356,7 +1356,7 @@
           "note": "A solid line is native or untagged membership, a dashed one tagged or voice; U/T/V count the ports of each kind."
         }
       ],
-      "caption": "Assets & Network → Network Diagrams → VLAN View.",
+      "caption": "Assets → Network Diagrams → VLAN View.",
       "actions": [
         {
           "wait_for": "#dg-legend span"
@@ -1394,7 +1394,7 @@
           "note": "Tick cables, then print their labels."
         }
       ],
-      "caption": "Assets & Network → Hardware & Ports → Cables."
+      "caption": "Assets → Hardware & Ports → Cables."
     },
     {
       "name": "guide-infra-vlan-ports",
@@ -1426,7 +1426,7 @@
           "note": "Add a VLAN or a VLAN group. Shown only to people who can edit assets; saving also needs permission to create monitoring records."
         }
       ],
-      "caption": "Assets & Network → Hardware & Ports → VLAN Ports."
+      "caption": "Assets → Hardware & Ports → VLAN Ports."
     },
     {
       "name": "guide-stock-dashboard",
@@ -1458,7 +1458,7 @@
           "note": "Add an inventory item."
         }
       ],
-      "caption": "Assets & Network → Inventory → Dashboard."
+      "caption": "Assets → Inventory → Dashboard."
     },
     {
       "name": "guide-stock-items",
@@ -1490,7 +1490,7 @@
           "note": "View, Adjust Stock, Edit and Delete."
         }
       ],
-      "caption": "Assets & Network → Inventory → All Items."
+      "caption": "Assets → Inventory → All Items."
     },
     {
       "name": "guide-stock-item",
@@ -1546,7 +1546,7 @@
           "note": "Add a tool."
         }
       ],
-      "caption": "Assets & Network → Inventory → Tools."
+      "caption": "Assets → Inventory → Tools."
     },
     {
       "name": "guide-stock-vehicle",
@@ -1583,7 +1583,7 @@
           "note": "Add a schedule, such as an oil change every 5,000 miles or 180 days."
         }
       ],
-      "caption": "Assets & Network → Vehicles → All Vehicles → a vehicle, Service tab."
+      "caption": "Assets → Vehicles → All Vehicles → a vehicle, Service tab."
     },
     {
       "name": "guide-stock-backup-dashboard",
@@ -1622,7 +1622,7 @@
           "note": "Open alerts; the number opens the Alerts tab."
         }
       ],
-      "caption": "Assets & Network → Backup Monitoring → Dashboard."
+      "caption": "Assets → Backup Monitoring → Dashboard."
     },
     {
       "name": "guide-stock-backup-alerts",
@@ -1657,7 +1657,7 @@
           "note": "Acknowledge, Create ticket or Resolve. Shown to people who may manage backup integrations for that customer."
         }
       ],
-      "caption": "Assets & Network → Backup Monitoring → Alerts."
+      "caption": "Assets → Backup Monitoring → Alerts."
     },
     {
       "name": "guide-crm-overview",
@@ -6192,7 +6192,7 @@
         },
         {
           "selector": "#dash-w-attention",
-          "note": "Needs attention: the tickets someone has to act on (SLA breaches, held replies, approvals, customer replies), most urgent first."
+          "note": "Needs attention: the tickets someone has to act on (critical outages and P1s, SLA breaches, customer replies, approvals), most urgent first."
         },
         {
           "selector": "#dash-w-my_queue",
@@ -6311,7 +6311,7 @@
           "note": "How many requirements are not met. The number opens the repair queue for that customer."
         }
       ],
-      "caption": "Knowledge & Vault, Documentation Readiness."
+      "caption": "Knowledge, Documentation Readiness."
     },
     {
       "name": "guide-x1-office-file",
@@ -7889,7 +7889,7 @@
           "note": "Queries: 19 ready-made questions. Each opens the matching customers and the records behind the match."
         }
       ],
-      "caption": "Security & Monitoring → Threat & Exposure."
+      "caption": "Security → Threat & Exposure."
     },
     {
       "name": "guide-tea-customer-overview",
@@ -8024,7 +8024,7 @@
           "note": "Intelligence sources, the technology catalog and inventory, the capability registry and the module settings."
         }
       ],
-      "caption": "Security & Monitoring → Threat Intelligence."
+      "caption": "Security → Threat Intelligence."
     },
     {
       "name": "guide-ti-newsfeed",
@@ -8044,7 +8044,7 @@
           "note": "Threats by recency with their source, severity and CVSS badges, the affected products and the impact on your customers. Follow, bookmark or open each."
         }
       ],
-      "caption": "Security & Monitoring → Threat Intelligence → Live newsfeed."
+      "caption": "Security → Threat Intelligence → Live newsfeed."
     },
     {
       "name": "guide-ti-explorer",
@@ -8072,7 +8072,7 @@
           "note": "Each threat with confirmed and potentially affected customers, affected items, items to verify and remediation progress."
         }
       ],
-      "caption": "Security & Monitoring → Threat Intelligence → CVE explorer."
+      "caption": "Security → Threat Intelligence → CVE explorer."
     },
     {
       "name": "guide-ti-threat",
@@ -8100,7 +8100,7 @@
           "note": "The triage history of this threat."
         }
       ],
-      "caption": "Security & Monitoring → Threat Intelligence → a threat."
+      "caption": "Security → Threat Intelligence → a threat."
     },
     {
       "name": "guide-ti-health",
@@ -8132,7 +8132,7 @@
           "note": "Retention periods and what the next retention run would prune."
         }
       ],
-      "caption": "Security & Monitoring → Threat Intelligence → Health."
+      "caption": "Security → Threat Intelligence → Health."
     },
     {
       "name": "guide-ti-campaign",
@@ -8160,7 +8160,7 @@
           "note": "Add customers a later correlation run found affected. Once the campaign is active, Create customer tickets opens one staff-only ticket per customer and threat, never with another customer's details. Nothing is sent to customers automatically."
         }
       ],
-      "caption": "Security & Monitoring → Threat Intelligence → Campaigns → a campaign."
+      "caption": "Security → Threat Intelligence → Campaigns → a campaign."
     }
   ]
 }
