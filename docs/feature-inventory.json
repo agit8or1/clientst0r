@@ -27239,6 +27239,28 @@
    "testing": "automated",
    "title": "Every hash lock audited, CI scanner environment included"
   },
+  "117.112": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "requirements.txt",
+    "requirements-lock.txt",
+    "requirements-graphql.txt",
+    "requirements-graphql-lock.txt"
+   ],
+   "implementation_note": "requests-oauthlib and oauthlib (core) and graphene-file-upload and graphene-django-optimizer (GraphQL) are imported by no module, setting or template (SECURITY.md already recorded that oauthlib is not used). Locks re-compiled with pip-compile 7.7.0 seeded from the current locks: only those entries and their 'via' lines changed. Verified 2026-12-16: check_requirements_lock.py passes for all locks; core+GraphQL+LDAP locks install with --require-hashes on CPython 3.12.3 and 3.13.18 (pip check clean, verify_requirements 50 checked / 0 unsatisfied, manage.py check clean, requests_oauthlib not importable); api.tests_graphql_modules, api.tests_view_permissions and api.tests_security_hardening pass (52 tests) in the 3.13 venv without the removed packages.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Docker build and install-upgrade CI run after a push.",
+   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_dependency_lock.py::LockCheckTests",
+    "core/tests/test_dependency_lock.py::OptionalLockCheckTests",
+    "api/tests_graphql_modules.py::GraphQLModuleSwitchTests"
+   ],
+   "testing": "automated",
+   "title": "Unused dependencies removed"
+  },
   "117.113": {
    "implementation": "not_started",
    "implementation_evidence": [],
