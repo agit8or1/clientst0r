@@ -2565,14 +2565,19 @@ CONTRACT_MODULES = ('core.dashboard_ops', 'locations.dashboard_map', 'integratio
 
 
 def _load(name):
+    """The contract module `name` if it is installed, else None. Only the fixed
+    CONTRACT_MODULES names are ever imported (no name from a request, setting or
+    database reaches this); anything else is a programming error."""
     import importlib
     import importlib.util
+    if name not in CONTRACT_MODULES:
+        raise ValueError(f'not a dashboard contract module: {name!r}')
     try:
         if importlib.util.find_spec(name) is None:
             return None
     except (ImportError, ValueError):
         return None
-    return importlib.import_module(name)
+    return importlib.import_module(name)  # nosemgrep: python.lang.security.audit.non-literal-import.non-literal-import -- name is checked against the fixed CONTRACT_MODULES allowlist above
 
 
 def _schema(mod, key, default=()):
