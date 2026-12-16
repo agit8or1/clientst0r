@@ -109,7 +109,7 @@
       "total": 23
     },
     {
-      "active": 4,
+      "active": 3,
       "completed": 1,
       "counts": {
         "awaiting_verification": 0,
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 17,
-      "inactive": 25,
+      "active": 16,
+      "inactive": 26,
       "not_started": 18
     },
     "completed": 56,
@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.907",
+      "last_activity_version": "3.17.908",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1267,7 +1267,7 @@
       "workstream": "H"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "integrations"
       ],
@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.906",
+      "last_activity_version": "3.17.908",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"
@@ -1737,13 +1737,13 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.907",
+      "last_activity_version": "3.17.908",
       "number": "152",
       "title": "Operations dashboard redesign",
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.907",
+  "reference_version": "3.17.908",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

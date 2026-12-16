@@ -5,6 +5,25 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.908] - 2026-12-16
+
+Connected services dashboard widget, today's schedule for customer and portal users, top bar fixes for long customer names, recaptured documentation screenshots, MariaDB migration fixes, and two high-security vault hardening changes.
+
+### Added
+- **Connected services widget** (152.17): one tile per configured integration connection, from the stored sync health (no provider call when the dashboard loads or refreshes): status, last successful sync, failed records and a stale marker. Green only for a current successful sync; failing, partial, stale, never-synced and turned-off connections are shown as such. A problems-only option; the header status strip is not drawn while the widget is on the dashboard.
+- **Today's schedule for customer and portal users** (152.9): their own organization's appointments and onsite visits on tickets the portal lets them see, plus status-page maintenance, on the customer dashboard and the portal home. No internal tasks, SLA deadlines or technician workload are shown.
+- Migration reversal and advancement regression tests with test-schema recovery (51.160) and a check of the catalog seed against its historical models (51.161).
+
+### Changed
+- **Top bar with long customer names** (152.62): the customer button keeps its row and ends in an ellipsis (full name in the tooltip and accessible name); **+ New Ticket** keeps its text at every desktop width while Go to, the account name and spacing give way below 1800 px.
+- Dashboard wording (152.63): plain descriptions instead of permission code names on figures and the Billing summary; the status strip and the Connected services widget share one summary count.
+- Documentation screenshots and guide figures recaptured with the new sidebar, rail and top bar, with new figures for the dashboard guide (152.61).
+- Opening a high-security vault entry is limited to 30 per user per hour, like the server-side reveal, on its own counter (117.143). Only openings the vault policy allows are counted; past the limit nothing is delivered, no approval is spent and the refusal is audited.
+
+### Fixed
+- Opening a high-security vault entry (`hp_fetch`) now requires a CSRF-checked POST; a GET is refused and spends no approval (117.141).
+- MariaDB: migrations run directly through Django's migration executor (such as reverse migrations in tests) release the conditional-unique emulation before altering a table, so they no longer fail with error 1072; only plain identifiers reach the emulation's DDL (51.159).
+
 ## [3.17.907] - 2026-12-16
 
 Redesigned operations dashboard with a client locations map and draggable, resizable widgets; a simpler sidebar and top header; integration status strip with management portal links; MariaDB fixes; approval-gated high-security vault entries; faster updates; Python 3.13 container base.
