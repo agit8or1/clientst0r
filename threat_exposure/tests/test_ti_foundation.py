@@ -11,13 +11,13 @@ from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.http import Http404, HttpResponse
-from django.test import Client, RequestFactory, TransactionTestCase, override_settings
+from django.test import Client, RequestFactory, TestCase, TransactionTestCase, override_settings
 
 from accounts.models import RoleTemplate
 from psa.tests._base import TEST_MIDDLEWARE
 from assets.models import Asset
 from core.models import ScheduledTask
-from core.testing_migrations import migrate_to, restore_latest_schema
+from core.testing_migrations import migrate_to, restore_latest_schema, schema_differences
 from threat_exposure import access, intel, jobs
 from threat_exposure.models import (Advisory, AdvisoryMatch, CampaignTarget, ExternalService, IntelFetchRun,
                                     IntelSource, InventoryObservation, Manufacturer, NewsItem, Observation,
@@ -377,30 +377,54 @@ def _runner(write, **options):
 
 
 class AdvisoryMatchMigrationTests(TransactionTestCase):
-    """0012_ti_foundation re-keys existing 118.25 matches: rows built on the
-    0011 schema keep their manual status and get the advisory's threat."""
+    """Reversal to 0011 and advancement back to the latest state (roadmap 51.160).
+
+    0012_ti_foundation re-keys existing 118.25 matches: rows built on the 0011
+    schema keep their manual status and get the advisory's threat. Around it the
+    supported reversal and the upgrade path keep customer data outside the
+    reversed migrations, the catalog seed (0013_catalog_seed) rebuilds the same
+    manufacturer aliases against its historical models, the settings row keeps
+    working, and the schema ends up matching the models with every MariaDB
+    conditional unique rule enforced. One reverse/forward cycle: each costs
+    minutes (tens of minutes on MariaDB).
+    """
     serialized_rollback = True
     migrate_from = [('threat_exposure', '0011_intel')]
     migrate_to = [('threat_exposure', '0012_ti_foundation')]
 
     def tearDown(self):
         # Leave the schema at the latest state for the following tests; if that
-        # fails (a half-applied migration on MariaDB) the schema is rebuilt and
-        # the failure reported, so later classes never run on a broken schema.
+        # fails (a half-applied migration on MariaDB) or the tables do not match
+        # the models, the schema is rebuilt and the failure reported, so later
+        # classes never run on a broken schema.
         try:
             restore_latest_schema()
         finally:
             super().tearDown()
 
     def test_existing_matches_rekeyed_without_loss(self):
-        # migrate_to handles the MariaDB conditional-unique emulation the way the
-        # migrate command does (a bare executor.migrate fails there with 1072).
+        from core.models import Organization
+        from threat_exposure.models import ManufacturerAlias
+        # Customer data and settings at the latest state, before the reversal.
+        keep = Organization.objects.create(name='MIG-KEEP', slug='mig-keep')
+        kept_asset = Asset.objects.create(organization=keep, name='Keep-1')
+        st = ThreatExposureSettings.get()
+        st.intel_dashboard_cache_seconds = 123
+        st.save()
+        aliases_before = set(ManufacturerAlias.objects.filter(origin='builtin')
+                             .values_list('normalized_alias', 'manufacturer__normalized_name'))
+        self.assertTrue(aliases_before)
+
+        # Supported reversal. migrate_to handles the MariaDB conditional-unique
+        # emulation the way the migrate command does (a bare executor.migrate
+        # fails there with 1072 on 0012's RemoveField of an emulated column).
         migrate_to(self.migrate_from)
         executor = MigrationExecutor(connection)
         old = executor.loader.project_state(self.migrate_from).apps
         Org = old.get_model('core', 'Organization')
         OldAdvisory = old.get_model('threat_exposure', 'Advisory')
         OldMatch = old.get_model('threat_exposure', 'AdvisoryMatch')
+        self.assertTrue(Org.objects.filter(pk=keep.pk).exists())
         org = Org.objects.create(name='MIG-A', slug='mig-a')
         cve = OldAdvisory.objects.create(key='CVE-2026-7777', title='Old CVE', product='Widget', severity='high',
                                          exploited=True)
@@ -412,6 +436,7 @@ class AdvisoryMatchMigrationTests(TransactionTestCase):
                                     status=status, manual_status='mitigated' if adv is cve else '',
                                     manual_note='kept' if adv is cve else '')
 
+        # Historical advancement 0011 -> 0012: existing matches re-keyed, nothing lost.
         migrate_to(self.migrate_to)
         executor = MigrationExecutor(connection)
         new = executor.loader.project_state(self.migrate_to).apps
@@ -431,4 +456,55 @@ class AdvisoryMatchMigrationTests(TransactionTestCase):
         for match in Match2.objects.all():
             self.assertEqual(match.threat_id, match.advisory.threat_id)
         self.assertEqual(Threat2.objects.count(), 3)
-        Org.objects.filter(pk=org.pk).delete()
+
+        # Upgrade to the latest state (0013_catalog_seed runs on its historical models).
+        executor.loader.build_graph()
+        migrate_to(executor.loader.graph.leaf_nodes())
+        self.assertEqual(schema_differences(), [])
+        matches = AdvisoryMatch.objects.filter(organization_id=org.pk)
+        self.assertEqual(matches.count(), 3)
+        self.assertEqual(set(matches.values_list('organization__slug', flat=True)), {'mig-a'})
+        self.assertEqual(matches.get(advisory__key='CVE-2026-7777').manual_note, 'kept')
+        self.assertFalse(matches.filter(threat__isnull=True).exists())
+        # Customer data outside the reversed migrations is untouched.
+        self.assertTrue(Asset.objects.filter(pk=kept_asset.pk, organization=keep, name='Keep-1').exists())
+        # The seeded manufacturer aliases come back identical, each with its manufacturer.
+        self.assertEqual(set(ManufacturerAlias.objects.filter(origin='builtin')
+                             .values_list('normalized_alias', 'manufacturer__normalized_name')), aliases_before)
+        self.assertFalse(ManufacturerAlias.objects.filter(manufacturer__isnull=True).exists())
+        # The settings row survives; a column the reversal removed comes back at its default.
+        st = ThreatExposureSettings.objects.get(pk=1)
+        self.assertEqual(st.intel_dashboard_cache_seconds,
+                         ThreatExposureSettings._meta.get_field('intel_dashboard_cache_seconds').default)
+        if connection.vendor == 'mysql':
+            out = StringIO()
+            call_command('check_conditional_unique', stdout=out)
+            self.assertIn('All conditional unique constraints are enforced.', out.getvalue())
+        Organization.objects.filter(pk__in=[org.pk, keep.pk]).delete()
+
+
+class CatalogSeedHistoricalStateTests(TestCase):
+    """0013_catalog_seed runs `catalog.seed.apply(apps)` with the historical models
+    of 0013_catalog, while the same function also serves the live models. Every
+    field the seed names must exist in that historical state, or a fresh install
+    (or a reversal and re-advancement) breaks the moment the seed changes."""
+
+    def test_seed_runs_against_its_historical_models(self):
+        from django.db.migrations.loader import MigrationLoader
+        from threat_exposure.catalog import seed as catalog_seed
+        state = MigrationLoader(None, ignore_no_migrations=True).project_state(('threat_exposure', '0013_catalog'))
+        historical = state.apps
+
+        class _Rollback(Exception):
+            pass
+        try:
+            with transaction.atomic():
+                # get_or_create validates the names in `defaults` too (FieldError otherwise).
+                self.assertGreater(catalog_seed.apply(historical), 0)
+                raise _Rollback
+        except _Rollback:
+            pass
+        # Live models give the same products (idempotent: nothing new on a seeded database).
+        before = Product.objects.count()
+        catalog_seed.apply()
+        self.assertEqual(Product.objects.count(), before)

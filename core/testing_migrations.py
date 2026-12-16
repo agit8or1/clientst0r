@@ -6,7 +6,8 @@
   which a bare `executor.migrate()` skips: on MariaDB/MySQL a reverse migration
   that removes a covered field would otherwise fail with error 1072.
 * `restore_latest_schema()` is for tearDown: it migrates forward to the latest
-  state and, when that fails (MariaDB runs DDL outside transactions, so a failed
+  state, checks that every model's table and columns exist (`schema_differences`),
+  and, when either fails (MariaDB runs DDL outside transactions, so a failed
   migration can leave a table half-changed with the migration still recorded),
   rebuilds the test database's schema from scratch, so one failed migration test
   never breaks the classes that run after it. It then raises, so the failure is
@@ -35,13 +36,43 @@ def restore_latest_schema(using='default'):
     executor.loader.build_graph()
     try:
         executor_migrate(executor, executor.loader.graph.leaf_nodes())
-        return
     except Exception as exc:
         logger.exception('migrating the test database back to the latest state failed; rebuilding its schema')
-        failure = exc
+        failure = f'{type(exc).__name__}: {exc}'
+        cause = exc
+    else:
+        # Every migration recorded as applied does not prove the tables match: a
+        # migration that failed half-way on MariaDB stays recorded with columns gone.
+        missing = schema_differences(using)
+        if not missing:
+            return
+        failure, cause = 'schema differs from the models: ' + '; '.join(missing[:10]), None
+        logger.error('test database %s; rebuilding its schema', failure)
     _rebuild_schema(using)
     raise AssertionError(f'the test database could not be migrated back to the latest state '
-                         f'({type(failure).__name__}: {failure}); its schema was rebuilt') from failure
+                         f'({failure}); its schema was rebuilt') from cause
+
+
+def schema_differences(using='default'):
+    """Tables and columns the current models need that the database lacks."""
+    from django.apps import apps
+    from django.db import router
+    connection = connections[using]
+    with connection.cursor() as cursor:
+        tables = set(connection.introspection.table_names(cursor))
+        missing = []
+        for model in apps.get_models(include_auto_created=True):
+            meta = model._meta
+            if meta.proxy or not meta.managed or meta.swapped or not router.allow_migrate_model(using, model):
+                continue
+            if meta.db_table not in tables:
+                missing.append(f'table {meta.db_table}')
+                continue
+            have = {col.name for col in connection.introspection.get_table_description(cursor, meta.db_table)}
+            for field in meta.local_concrete_fields:
+                if field.column and field.column not in have:
+                    missing.append(f'column {meta.db_table}.{field.column}')
+    return missing
 
 
 def _rebuild_schema(using):

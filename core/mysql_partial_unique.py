@@ -258,7 +258,21 @@ def executor_migrate(executor, targets, **kwargs):
     if _applies(connection) and plan:
         drop_for_plan(plan, executor._create_project_state(with_applied_migrations=True).apps,
                       using=connection.alias)
-    state = executor.migrate(targets, plan=plan, **kwargs)
+    try:
+        state = executor.migrate(targets, plan=plan, **kwargs)
+    except Exception:
+        # MariaDB runs DDL outside transactions: the plan may have stopped half-way.
+        # Put the rules back on every table that still matches the recorded
+        # migrations (a constraint whose columns are gone is skipped and logged)
+        # and let the migration error propagate.
+        if _applies(connection):
+            try:
+                executor.loader.build_graph()
+                reconcile(executor._create_project_state(with_applied_migrations=True).apps,
+                          using=connection.alias)
+            except Exception:
+                logger.exception('conditional unique constraints could not be reconciled after a failed migration')
+        raise
     if _applies(connection):
         state.clear_delayed_apps_cache()
         reconcile(state.apps, using=connection.alias)

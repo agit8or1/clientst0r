@@ -27124,6 +27124,46 @@
     "date": "2026-12-15",
     "note": "Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. Dashboard title and context in the top bar, Refresh / Customise / Actions there (one row, icons only below 1600 px), one + New Ticket, title readable on the coloured phone top bar (fixed in the merge)."
    }
+  },
+  "51.160": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/testing_migrations.py",
+    "core/mysql_partial_unique.py",
+    "threat_exposure/tests/test_ti_foundation.py"
+   ],
+   "implementation_note": "migrate_to/restore_latest_schema/schema_differences; executor_migrate reconciles after an interrupted plan; one reversal/advancement cycle covering advisory matches, organisations, customer data, manufacturer aliases, settings and MariaDB rules; fresh-install schema checks.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "No green GitHub Actions MariaDB run recorded yet (local MariaDB 10.11 shards only).",
+   "reviewed": "2026-12-16 audit phase 1",
+   "scope": "current",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_foundation.py::AdvisoryMatchMigrationTests",
+    "core/tests/test_testing_migrations.py::RestoreLatestSchemaTests",
+    "core/tests/test_testing_migrations.py::FreshInstallSchemaTests",
+    "core/tests/test_conditional_unique.py::EmulationAroundSchemaChangesTests"
+   ],
+   "testing": "automated",
+   "title": "Migration reversal and advancement regression tests, test-schema recovery"
+  },
+  "51.161": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/catalog/seed.py",
+    "threat_exposure/migrations/0013_catalog_seed.py"
+   ],
+   "implementation_note": "Test runs catalog.seed.apply() with the 0013_catalog historical models in a rolled-back transaction.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "No green GitHub Actions MariaDB run recorded yet.",
+   "reviewed": "2026-12-16 audit phase 1",
+   "scope": "current",
+   "test_evidence": [
+    "threat_exposure/tests/test_ti_foundation.py::CatalogSeedHistoricalStateTests"
+   ],
+   "testing": "automated",
+   "title": "Catalog seed checked against its historical models"
   }
  },
  "schema": 1

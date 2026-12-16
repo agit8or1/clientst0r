@@ -6,6 +6,7 @@ on both (the MariaDB CI job runs this module too).
 """
 from datetime import timedelta
 from io import StringIO
+from unittest import mock
 
 from django.apps import apps
 from django.core.management import call_command
@@ -132,9 +133,14 @@ class EmulationAroundSchemaChangesTests(SimpleTestCase):
         super().setUpClass()
         cls.databases = frozenset({cls.ALIAS})   # the scratch database is created by the test
 
+    def _no_op_elsewhere(self):
+        # SQLite/PostgreSQL enforce partial indexes natively: the emulation must do nothing there.
+        self.assertEqual(mpu.drop_for_plan([(object(), False)], apps), [])
+        self.assertEqual(mpu.reconcile(apps), {'created': [], 'kept': [], 'dropped': [], 'skipped': []})
+
     def test_removing_a_covered_field(self):
         if connection.vendor != 'mysql':
-            self.skipTest('the emulation only exists on MariaDB/MySQL')
+            return self._no_op_elsewhere()
         import tempfile
         from django.db import OperationalError, connections, migrations, models
         from django.test.utils import isolate_apps
@@ -174,6 +180,65 @@ class EmulationAroundSchemaChangesTests(SimpleTestCase):
             with connections[self.ALIAS].schema_editor(atomic=False) as editor:
                 editor.remove_field(MpuProbe, field)
             self.assertEqual(mpu.existing(connections[self.ALIAS]), {})
+        finally:
+            scratch_db.remove(self.ALIAS)
+            import shutil
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_failed_migration_puts_the_rules_back(self):
+        # Interrupted migration: executor_migrate released the table, the plan
+        # failed half-way; the rules are reconciled again before the error propagates.
+        if connection.vendor != 'mysql':
+            return self._no_op_elsewhere()
+        import tempfile
+        from django.db import connections, migrations, models
+        from django.test.utils import isolate_apps
+        from core import testing_scratch_db as scratch_db
+
+        with isolate_apps('core'):
+            class MpuProbe2(models.Model):
+                org = models.IntegerField()
+                status = models.CharField(max_length=10)
+
+                class Meta:
+                    app_label = 'core'
+                    db_table = 'core_mpu_probe2'
+                    constraints = [models.UniqueConstraint(fields=['org'], condition=models.Q(status='open'),
+                                                           name='core_mpu_probe2_open')]
+
+        class OnlyProbe:
+            @staticmethod
+            def get_models():
+                return [MpuProbe2]
+
+        class M(migrations.Migration):
+            operations = [migrations.AlterField('mpuprobe2', 'org', models.IntegerField())]
+
+        class FailingExecutor:
+            def __init__(self, conn):
+                self.connection = conn
+                self.loader = mock.MagicMock()
+
+            def migration_plan(self, targets):
+                return [(M('0999_x', 'core'), False)]
+
+            def _create_project_state(self, with_applied_migrations=False):
+                return mock.MagicMock(apps=OnlyProbe)
+
+            def migrate(self, targets, plan=None, **kwargs):
+                # the table was released before the plan ran
+                assert mpu.existing(self.connection) == {}, 'emulation still present during the plan'
+                raise RuntimeError('interrupted')
+
+        tmp = tempfile.mkdtemp(prefix='mpu-')
+        try:
+            scratch_db.add(self.ALIAS, tmp, 'mpu2', [MpuProbe2])
+            conn = connections[self.ALIAS]
+            mpu.reconcile(OnlyProbe, using=self.ALIAS)
+            self.assertEqual(len(mpu.existing(conn)), 1)
+            with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+                mpu.executor_migrate(FailingExecutor(conn), [('core', '0999_x')])
+            self.assertEqual(len(mpu.existing(conn)), 1)
         finally:
             scratch_db.remove(self.ALIAS)
             import shutil

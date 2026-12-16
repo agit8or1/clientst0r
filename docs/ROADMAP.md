@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.2%** | 1161 complete, 23 substantial, 14 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 1190 of 1207 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.7%** | 926 of 1207 features implemented, tested and without a known gap |
+| **Development completion** | **98.2%** | 1163 complete, 23 substantial, 14 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 1192 of 1209 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.6%** | 926 of 1209 features implemented, tested and without a known gap |
 
-1207 current features counted; 147 future and 3 withdrawn features are excluded (1357 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1209 current features counted; 147 future and 3 withdrawn features are excluded (1359 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 387 | 96.3% | 98.4% | 65.4% |
+| Security | 389 | 96.3% | 98.5% | 65.0% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 126 | 94.0% | 93.7% | 63.5% |
@@ -1757,6 +1757,23 @@ reconciling every historical review against the code):**
   Verified on a local MariaDB 10.11: the `migrate` command path already released the tables (`migrate
   threat_exposure 0011_intel` and back on a v3.17.907 database, all 70 rules enforced afterwards); the migration test,
   `vault.tests_migration_tools` and this module pass; a forced failure of migrating back rebuilt the schema)*
+- **51.160 Migration reversal and advancement regression tests, test-schema recovery** *(shipped v3.17.NEXT —
+  audit 2026-12-16 phase 1: the third MariaDB CI run's three shard-6 errors were one failure and two cascades — the
+  0012 migration test's reverse migration stopped half-way (51.159, error 1072), so `manufacturer_id` was gone while
+  0012 stayed recorded (1054 in the test's own tearDown) and the next class's serialized-data restore hit the
+  missing `intel_dashboard_cache_seconds` column (1054). `core/testing_migrations.py`: `migrate_to()` (executor with
+  the emulation handled), `restore_latest_schema()` for tearDown (migrates forward, then compares every model's tables
+  and columns with the database — `schema_differences()` — and rebuilds the test schema and fails when either step
+  fails), and `executor_migrate()` reconciles the rules again when a plan is interrupted. The reversal test now covers
+  one full cycle latest → 0011 → 0012 → latest: existing advisory matches re-keyed with manual status, notes and
+  organisation kept, customer data outside the reversed migrations untouched, seeded manufacturer aliases rebuilt
+  identically, the settings row kept (a reversed column returns at its default), schema matching the models and every
+  conditional unique rule enforced on MariaDB; fresh-install checks (no pending migration, tables match the models)
+  run on every engine. No migration was changed)*
+- **51.161 Catalog seed checked against its historical models** *(shipped v3.17.NEXT — `0013_catalog_seed` calls the
+  live `threat_exposure.catalog.seed.apply()` with the 0013_catalog historical models; a test runs it against that
+  state (inside a rolled-back transaction) so a later change to the seed that names a newer field fails in CI instead
+  of on a fresh install or a re-advancement)*
 
 </details>
 
