@@ -19,7 +19,7 @@ Support workflows. The numbers in the screenshot match the list under it. Every 
 application against a demo database; the customers and people in it are invented.
 
 <!-- guide-figure: guide-x1-routing-overview -->
-![Ticket Routing: the MSP-wide default mode, reroute options, rules and customer overrides](images/guides/guide-x1-routing-overview.png "Service Desk, Dispatch Board, Configure, Ticket Routing.")
+![Ticket Routing: the MSP-wide default mode, reroute options, rules and customer overrides](images/guides/guide-x1-routing-overview.png "Tickets, Dispatch Board, Configure, Ticket Routing.")
 
 1. The MSP-wide default: Off, Suggest only or Automatic. Every customer inherits it unless overridden.
 2. Customers: pick one to set Inherit, Off, Suggest only or Automatic, or to limit routing to a list of technicians.

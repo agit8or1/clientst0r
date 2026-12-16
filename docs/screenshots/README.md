@@ -2,8 +2,8 @@
 
 > **This is the archive.** The current visual tour lives at
 > [`docs/screenshots.md`](../screenshots.md), captured against the current interface
-> (v3.17.680: the ten-section sidebar, Go to / Ctrl+K, the client workspace and the KPI
-> dashboard). The 59 images indexed below span **v2.24.52 to v3.17.475** and show older
+> (v3.17.907: the simplified sidebar and top bar, Go to / Ctrl+K, the client workspace and the
+> operations dashboard with its client locations map). The 59 images indexed below span **v2.24.52 to v3.17.475** and show older
 > styling and the old top navigation bar, but
 > they cover ground the current tour does not: racks, VLANs and IPAM, floor plan import,
 > diagrams, secure notes, security alert ingestion and its auto-ticket rules, UniFi and

@@ -7,16 +7,20 @@ the application against a demo database; the customers and people in it are inve
 ## The dashboard and navigation
 
 <!-- guide-figure: guide-dashboard -->
-![The dashboard with numbered callouts on the sidebar, Go to, the customer switcher, the Needs attention panel, Customize and the Clientst0r Docs link](images/guides/guide-dashboard.png "The dashboard, sidebar and top bar.")
+![The dashboard with numbered callouts on the sidebar, Go to, the customer switcher, the Needs attention widget, Customise and the Clientst0r Docs link](images/guides/guide-dashboard.png "The dashboard, sidebar and top bar.")
 
-1. The sidebar: nine work sections. Only the current one is open; type in Jump to to filter every page you may open.
+1. The sidebar: Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule and Reports, then Business, Knowledge and Security. Only the current group is open; type in Jump to to filter every page you may open.
 2. Go to (Ctrl+K): open any page, setting or record by name.
 3. The customer switcher: the customer you are working for. Pages show that customer's records. Superusers can also choose Global View.
 4. Needs attention: the tickets someone has to act on, most urgent first (critical outages and P1s before SLA breaches, customer replies and approvals). View all opens the same list in the same order.
-5. Customize: choose and arrange the dashboard panels.
+5. Customise: move, resize, add and remove widgets. See The dashboard guide.
 6. Clientst0r Docs: these guides, searchable, in the app.
 <!-- /guide-figure -->
 
+- **The dashboard** puts the client locations map, Needs attention, client health and today's schedule on one
+  screen, with five key figures and the integration status strip above them. **Customise** moves, resizes,
+  adds and removes widgets; the layout is saved for you, separately for Global View and the customer view.
+  Everything about it, including what the map colours mean, is in [The dashboard](DASHBOARD.md).
 - **Needs attention.** A compact list of the tickets someone has to act on (in Global View and for a selected
   customer): five rows by default, more when the widget is made taller. Each row shows an icon for the reason,
   the subject, the customer and the next deadline (or the age); a ticket recorded as a duplicate of another, or
@@ -45,8 +49,9 @@ the application against a demo database; the customers and people in it are inve
   opened last.
 - **One dashboard for everyone.** The older Classic dashboard was retired in v3.17.885; anyone who had
   chosen it now opens this one, and old links (`?layout=classic`, the former Global View page) land here.
-  To bring back its count cards, open **Customize** and show Passwords, Assets, Documents and Monitors
-  (plus Schedule, Tasks, Monitors and the map), or ask an administrator to save that as your role's default.
+  To bring back its count cards, open **Customise** → **Widgets and figures** and tick the Passwords, Assets,
+  Documents and Monitors figures (and add the Schedule, Upcoming tasks and Service health widgets), or ask an
+  administrator to save that as your role's default.
 
 ## Searching
 

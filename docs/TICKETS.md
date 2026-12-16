@@ -239,7 +239,7 @@ the Sales roles do not.
 
 ### SLA calendars
 
-**Service Desk → Settings → SLA calendars** (administrators) decides when SLA clocks run.
+**Administration → General → Service Desk → SLA calendars** (administrators) decides when SLA clocks run.
 
 ![The SLA calendars list with the install default, a weekdays calendar and an around-the-clock calendar](images/sla-calendars/calendars-default-1280.png "Service Desk settings → SLA calendars.")
 
@@ -414,7 +414,7 @@ rest.
   Location Sharing), technician rows show how old their position is.
 
 <!-- guide-figure: guide-dispatch-weights -->
-![Service Desk Settings, Technician suggestions: the points for each factor behind the suggested technicians, with their defaults](images/guides/guide-dispatch-weights.png "Service Desk → Settings → Technician suggestions.")
+![Service Desk Settings, Technician suggestions: the points for each factor behind the suggested technicians, with their defaults](images/guides/guide-dispatch-weights.png "Administration → General → Service Desk → Technician suggestions.")
 
 1. Points added for each skill keyword found in the ticket's subject or description.
 2. How many open tickets count as busy; busy technicians lose the points set beside it.

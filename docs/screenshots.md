@@ -1,6 +1,6 @@
 # Clientst0r — screenshot gallery
 
-140 views of the running application — 78 in the light theme (Default Blue), 62 in Professional Dark, the default theme. Every one is a capture of Clientst0r against an isolated demo database; no mockups, no composites.
+143 views of the running application — 81 in the light theme (Default Blue), 62 in Professional Dark, the default theme. Every one is a capture of Clientst0r against an isolated demo database; no mockups, no composites.
 
 All organizations, people, hostnames, addresses and credentials below are invented. Domains use the reserved `.example` TLD and addresses are RFC 1918. Nothing is masked after the fact because nothing needed masking — the application never renders a secret into a list, a ticket or a report.
 
@@ -11,7 +11,7 @@ All organizations, people, hostnames, addresses and credentials below are invent
 ## Contents
 
 - [Finding your way](#finding-your-way) — 7 views
-- [Overview and dashboards](#overview-and-dashboards) — 8 views
+- [Overview and dashboards](#overview-and-dashboards) — 11 views
 - [Visual insights and monitoring](#visual-insights-and-monitoring) — 19 views
 - [Hardware and cabling](#hardware-and-cabling) — 16 views
 - [Everyday workflows](#everyday-workflows) — 22 views
@@ -28,23 +28,23 @@ All organizations, people, hostnames, addresses and credentials below are invent
 
 ## Finding your way
 
-The ten-section sidebar and its icon rail, Go to (Ctrl+K), Favorites and Recent, and the same frame on a phone.
+The collapsible sidebar and its icon rail, the top bar, Go to (Ctrl+K), Favorites and Recent, and the same frame on a phone.
 
-### Ten-section sidebar
+### Sidebar
 
 **Professional Dark theme**
 
-[![Ticket list in the Professional Dark theme with the navy sidebar expanded: a Jump to filter, the Dashboard, My Work and Service Desk sections with Service Desk open on Tickets, Dispatch Board, Shifts and Locations, Scheduling, Projects, Service Management and Workflows, the remaining sections collapsed and Administration at the foot](images/github/nav-sidebar-dark.png)](images/github/nav-sidebar-dark.png)
+[![Ticket list in the Professional Dark theme with the sidebar expanded: the Clientst0r brand and collapse button, the Jump to filter, Dashboard, My Work and Tickets with Tickets open on All Tickets and its views, Dispatch Board, Service Management and Workflows, then Customers, Assets, Projects, Schedule and Reports, Clientst0r Docs, Keyboard shortcuts, Settings and the signed-in user Jordan Reyes, Administrator; the top bar with Go to, Favorites, Recent, search, notifications, the customer switcher and New Ticket](images/github/nav-sidebar-dark.png)](images/github/nav-sidebar-dark.png)
 
-Nine work sections — Dashboard, My Work, Service Desk, Clients, Assets & Network, Business, Knowledge & Vault, Security & Monitoring and Reports — with Administration pinned at the foot. Only the current section starts open; its pages carry their own tabs and a Configure menu, and the breadcrumb reads Section › Workspace › Page. The filter at the top also finds tabs, Configure pages and settings.
+Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule and Reports, then — under a divider — Business, Knowledge and Security, with Clientst0r Docs, Settings and the signed-in user at the foot. Only the current group starts open; its pages carry their own tabs and a Configure menu. The Jump to filter at the top also finds tabs, Configure pages and settings. The top bar beside it holds Go to, Favorites, Recent, search, notifications, the client switcher and + New Ticket.
 
 ### Icon rail and flyouts
 
 **Light theme**
 
-[![Asset list in light theme with the sidebar collapsed to a 64-pixel icon rail and the Knowledge and Vault flyout open beside it, listing Documentation, Knowledge Base, Diagrams, Review and Publishing, Documentation Readiness, Password Vault, My Vault and Secure Notes](images/github/nav-rail-flyout-light.png)](images/github/nav-rail-flyout-light.png)
+[![Asset list in light theme with the sidebar collapsed to an icon rail and the Knowledge flyout open beside it, listing Documentation, Knowledge Base, Diagrams, Review & Publishing, Documentation Readiness, Password Vault, My Vault and Secure Notes; Settings and the user's initials at the foot of the rail](images/github/nav-rail-flyout-light.png)](images/github/nav-rail-flyout-light.png)
 
-The sidebar collapses to an icon rail (the default on tablets, remembered once you choose). A section's icon opens its pages as a flyout — by click, Enter or Space, with arrow keys inside and Escape to close.
+The sidebar collapses to an icon rail with the « button or the [ key (the default on tablets, remembered once you choose). A group's icon opens its pages as a flyout — by click, Enter or Space, with arrow keys inside and Escape to close.
 
 ### Go to (Ctrl+K)
 
@@ -66,17 +66,17 @@ Star any page from the top bar and it is one click away. A favorite disappears b
 
 **Professional Dark theme**
 
-[![Dashboard at 390 pixels wide in the Professional Dark theme: a one-row top bar with the menu button, the dashboard header with its quick actions and the KPI tiles two to a row](images/github/phone-dashboard-dark.png)](images/github/phone-dashboard-dark.png)
+[![Dashboard at 390 pixels wide in the Professional Dark theme: a top bar with the menu button, the logo, search and a more menu, the Dashboard title with Northwind Logistics, the daily summary, a 3 integrations · no problems summary, five figure cards two to a row and the client locations map](images/github/phone-dashboard-dark.png)](images/github/phone-dashboard-dark.png)
 
-At phone width the top bar stays on one row with a menu button, KPI tiles wrap two to a row and panels take phone-sized heights.
+At phone width the top bar keeps the menu button, search and a menu of the top-bar tools; the dashboard title and customer sit below it, the integration strip folds into one summary, figures wrap two to a row and widgets stack in one column. Changes made here never overwrite the desktop layout.
 
 ### Navigation drawer on a phone
 
 **Professional Dark theme**
 
-[![The navigation drawer open at 390 pixels wide over a dimmed dashboard: the Jump to filter, a close button and the ten sections with Dashboard open](images/github/phone-drawer-dark.png)](images/github/phone-drawer-dark.png)
+[![The navigation drawer open at 390 pixels wide over the dashboard: the brand and close button, the Jump to filter, Dashboard open on Overview, Favorites, Business Overview and pinned pages, the other groups collapsed, then Clientst0r Docs, Keyboard shortcuts, Settings and Jordan Reyes, Administrator](images/github/phone-drawer-dark.png)](images/github/phone-drawer-dark.png)
 
-Below 768 pixels the sidebar becomes a drawer opened from the menu button, with the same sections, filter and Administration link; focus stays inside it until it closes.
+Below 768 pixels the sidebar becomes a drawer opened from the menu button, with the same groups, filter, Settings and user; focus stays inside it until it closes.
 
 ### Recently opened
 
@@ -96,17 +96,17 @@ Where a technician starts the day, and where an owner looks at the whole book of
 
 **Light theme**
 
-[![Dashboard in light theme with Northwind Logistics selected: the navy ten-section sidebar, the top bar with Go to, Favorites, Recent and the customer switcher, a header with New Ticket, Log Time, Add Client, Create Project and Dispatch Board, seven KPI tiles, the Needs attention panel with six tickets and a count per reason, My ticket queue with three tickets and their SLA due times, an SLA overview at 67 percent, technician workload, upcoming tasks and system status](images/github/client-dashboard-light.png)](images/github/client-dashboard-light.png)
+[![Dashboard in light theme with Northwind Logistics selected: the navy sidebar with Dashboard open, the top bar with the page title, client, Go to, search, notifications, the client switcher, Refresh, Customise and New Ticket, a daily summary and integration indicators, five figure cards, a client locations map with a red critical pin at Columbus and a grey unmonitored pin at Dayton, Needs attention with five overdue tickets, client health dimensions and an empty today's schedule](images/github/client-dashboard-light.png)](images/github/client-dashboard-light.png)
 
-The dashboard for the client you have selected: quick actions in the header, a KPI row of what needs you (open tickets, SLA at risk, overdue, unassigned, pending approvals, due today, RMM alerts), then Needs attention — the tickets someone has to act on, most urgent first, with the action needed, owner and next deadline — then your ticket queue, the SLA overview, technician workload, upcoming tasks and system status. The layout follows your role.
+The dashboard for the client you have selected: the page title and client in the top bar with Refresh, Customise and + New Ticket, a daily summary and the integration status strip, five figures whose counts equal the lists they open (open tickets, unassigned, critical or high, SLA breached, monitors down), then the client locations map beside Needs attention, and client health and today's schedule below. Every widget can be moved, resized, added or removed under Customise.
 
 ### Client dashboard (dark)
 
 **Professional Dark theme**
 
-[![Dashboard in dark theme for Northwind Logistics with KPI tiles, the Needs attention panel, the technician's ticket queue, SLA overview, technician workload, upcoming tasks and system status](images/github/client-dashboard-dark.png)](images/github/client-dashboard-dark.png)
+[![Dashboard in the Professional Dark theme for Northwind Logistics: five figure cards, the client locations map with a critical and an unmonitored site, Needs attention with overdue tickets, client health and today's schedule](images/github/client-dashboard-dark.png)](images/github/client-dashboard-dark.png)
 
-The technician home in the Professional Dark theme: Needs attention, queue, SLA overview, workload, upcoming tasks and system status for the selected customer.
+The same customer dashboard in the Professional Dark theme: the map tiles are darkened, pin colours keep their meaning.
 
 ### My Work
 
@@ -116,13 +116,37 @@ The technician home in the Professional Dark theme: Needs attention, queue, SLA 
 
 Everything waiting on one technician: a running timer with a stop button, open tickets in SLA order, tickets where the customer has replied, the waiting-on-us and waiting-on-customer queues, pending approvals and the week's appointments. Each count matches the list its link opens.
 
-### Every client at once
+### Every client at once (Global View)
 
 **Professional Dark theme**
 
-[![Cross-tenant dashboard in the Professional Dark theme with a Quick Actions row and a Customize button, the Needs attention panel across all clients, counts for organizations, users, assets, documents and monitors, a thirty-day health summary, and a map of client sites across the United States](images/github/global-dashboard-dark.png)](images/github/global-dashboard-dark.png)
+[![Global View dashboard in the Professional Dark theme: figures across all customers, a map with every mapped client site coloured by status, Needs attention across customers, client health ranking the lowest-scoring customers and today's schedule](images/github/global-dashboard-dark.png)](images/github/global-dashboard-dark.png)
 
-The MSP-wide view: Needs attention across every client you may reach, then totals across all tenants, thirty-day health, and a map of every client site.
+Global View: the same dashboard across every customer you may reach, with its own saved layout. The map shows every mapped site, Needs attention lists work across customers and Client health ranks the customers with the lowest scores first.
+
+### Customising the dashboard
+
+**Light theme**
+
+[![Dashboard in light theme in edit mode: the edit bar's hint about grips and keyboard moves with the Widgets and figures button, widgets outlined with drag grips, and the Widgets and figures drawer open on the right, stating the layout in use and listing widgets to add such as My ticket queue, Unassigned tickets, SLA overview and Technician workload](images/github/dashboard-customise-light.png)](images/github/dashboard-customise-light.png)
+
+Customise turns on edit mode: drag a widget by its grip, resize it from the corner, or use the arrow keys on a focused grip. The edit bar opens Widgets and figures (add a widget, show and order the figures, density, Apply recommended layout), Compact, Reset to recommended, Cancel and Save. Layouts are saved per user, separately for Global View and the customer view.
+
+### Client locations map
+
+**Light theme**
+
+[![The client locations widget in light theme with a popup open on a red critical site in Columbus: the site name and status, the reasons, open and urgent tickets, devices, and action links, with a grey unmonitored site at Dayton and the legend below](images/github/dashboard-map-popup-light.png)](images/github/dashboard-map-popup-light.png)
+
+Each site is coloured from what is current: red for an active outage or critical alert, amber for something that needs attention, green only when current monitoring data shows it healthy, grey when nothing monitors the site or the data is stale. Selecting a pin opens the reasons, ticket and device counts and links to Client 360, the site, its tickets, New ticket and directions.
+
+### Integration status strip
+
+**Light theme**
+
+[![The dashboard header in Global View, light theme: the daily summary, the integration status strip with HaloPSA and another connection failing in red, ConnectWise Manage, NinjaOne and Tactical RMM amber, Defender grey and +6 more, and the tooltip of the first indicator showing the connection, its failed status, last success never, the last attempt and the latest error](images/github/dashboard-integration-strip-light.png)](images/github/dashboard-integration-strip-light.png)
+
+One indicator per configured connection, problems first: green for a recent successful sync, amber for partial or stale, red for a failed attempt, grey for never synced. Hovering shows the last success, last attempt and latest error; the name opens the connection's management portal in a new tab.
 
 ### Client workspace
 
@@ -132,21 +156,21 @@ The MSP-wide view: Needs attention across every client you may reach, then total
 
 Open a client and it becomes your current client and a workspace: quick actions (create a ticket, add a contact, asset or document, open the RMM, create a project or quote), a KPI row, tabs for Overview, Tickets, Assets, RMM, Contacts, Documents, Passwords (names only), Contracts, Billing, Projects and more, and links back to all clients and the MSP-wide view.
 
-### Dashboard: administrator layout
+### Dashboard: administrator
 
 **Professional Dark theme**
 
-[![Dashboard in the Professional Dark theme for an administrator with Ridgeline Dental Group selected: New Ticket, Log Time, Add Client, Create Project and Dispatch Board, seven KPI tiles, the Needs attention panel with a count per reason, a My ticket queue panel, an SLA overview, technician workload bars, upcoming tasks and a system status panel](images/github/dashboard-admin-dark.png)](images/github/dashboard-admin-dark.png)
+[![Dashboard in the Professional Dark theme for an administrator with Ridgeline Dental Group selected: the daily summary and integration indicators, five figure cards, the client locations map, Needs attention, client health and today's schedule](images/github/dashboard-admin-dark.png)](images/github/dashboard-admin-dark.png)
 
-An administrator's default layout: New Ticket, Log Time, Add Client, Create Project and Dispatch Board in the header, a KPI row (my open tickets, SLA at risk, overdue, unassigned, pending approvals, due today, RMM alerts), then Needs attention (the tickets someone has to act on, most urgent first), the ticket queue, SLA overview, technician workload, tasks and system status. Every widget checks its own permission on the server.
+An administrator sees the same recommended layout as every staff role: five figures, the client locations map beside Needs attention, client health and today's schedule. Every widget checks its own permission on the server; administrators can also save a layout as a role's default from the Customise drawer.
 
-### Dashboard: technician layout
+### Dashboard: technician
 
 **Light theme**
 
-[![Dashboard in light theme for technician Priya Patel with Harbor Point Credit Union selected: KPI tiles for my open tickets, SLA at risk, overdue, due today, unassigned and my open tasks, then Needs attention, My ticket queue, SLA overview, upcoming tasks, RMM alerts and recently updated tickets](images/github/dashboard-technician-light.png)](images/github/dashboard-technician-light.png)
+[![Dashboard in light theme for technician Priya Patel with Harbor Point Credit Union selected: five figure cards, the client locations map with an amber warning site in Portland, Needs attention in Team scope with three tickets, client health dimensions and today's schedule](images/github/dashboard-technician-light.png)](images/github/dashboard-technician-light.png)
 
-A technician's default layout follows the role: Needs attention with their own tickets, their queue and SLA warnings first, then tasks, RMM alerts and recently updated tickets. Anyone can rearrange, resize or hide panels; administrators can save a role's default.
+A technician starts on the same recommended layout; the figures and lists only count what the technician may see. Panels such as My ticket queue, Technician workload and My time this week are in the widget library under Add widget.
 
 ### Client workspace: Tickets tab
 
@@ -1210,9 +1234,9 @@ Alerts that need handling become incidents with a severity, a status, the client
 
 **Light theme**
 
-[![Top bar in light theme: the Clientst0r logo with an amber Update Available v3.17.681 pill beside it, then Go to with its Ctrl K hint, Favorites, Recent, the customer switcher, the notifications bell, Help, the settings gear and the account menu](images/github/update-badge-light.png)](images/github/update-badge-light.png)
+[![Top bar in light theme with an amber Update Available v3.18.0 pill, the page title and client, Go to with its Ctrl K hint, Favorites, Recent, search, notifications, Help, the settings gear, the customer switcher, the dashboard's Refresh and Customise buttons, New Ticket and the account menu](images/github/update-badge-light.png)](images/github/update-badge-light.png)
 
-When the scheduled update check finds a newer release, superusers see a glowing amber Update Available pill beside the logo, at every window width, and an entry in the notifications bell; both link to Administration → System → System Updates. Pages never contact GitHub while loading, and other users never see it.
+When the scheduled update check finds a newer release, superusers see a glowing amber Update Available pill in the top bar, at every window width, and an entry in the notifications bell; both link to Administration → System → System Updates. Pages never contact GitHub while loading, and other users never see it.
 
 ### API access control
 

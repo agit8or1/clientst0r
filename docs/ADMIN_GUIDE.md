@@ -92,7 +92,7 @@ skipped ("Not in the basic path"); switching to advanced reopens them.
 | Modules: one switch per module with what it covers | Advanced | No | Administration → Modules (same dependency checks and audit rows) |
 | Technicians, access groups and roles: counts and links to Add a user, Users, Roles, Access groups | Advanced | No | Those pages (their approvals and rules apply) |
 | First customer, or links to Data Import, customer onboarding and a new lead | Basic | No | Organizations → New (you become the owner) |
-| Service desk mail: SMTP server with Send test; incoming mailboxes (e-mail to ticket) | Basic | No | Administration → SMTP / Email; Service Desk → Email Ingestion |
+| Service desk mail: SMTP server with Send test; incoming mailboxes (e-mail to ticket) | Basic | No | Administration → SMTP / Email; Tickets → Configure → Email Ingestion |
 | Routing and notifications: the MSP default routing mode, expiry warnings, new-user e-mails | Advanced | No | Ticket Routing; Administration → SMTP / Email |
 | Optional integrations: RMM (Rem0te and others), external PSA, connected applications, AI assistance **OPTIONAL AI** | Advanced | No | Each integration's own page and Test button |
 | Backups and health: the install readiness check | Basic | No | Administration (readiness card) |

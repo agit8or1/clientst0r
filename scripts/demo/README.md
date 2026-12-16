@@ -59,6 +59,10 @@ DEMO_DIR=/var/tmp/clientst0r-demo DEMO_PORT=8099 \
   bash scripts/demo/recapture.sh ticket-queue-dark   # just these entries
 ```
 
+`scripts/demo/recapture_dashboard.sh` (same `DEMO_DIR` / `DEMO_PORT`) retakes only the images that show the
+dashboard, from both the gallery manifest and the guide manifest, and rebuilds `docs/screenshots.md` and the
+guide figure blocks. It reuses a demo server already running on `DEMO_PORT`, or starts one for the run.
+
 `PYTHON` picks the interpreter (default `venv/bin/python`) and
 `PLAYWRIGHT_PYTHONPATH` adds a directory holding the `playwright` package when
 it is not installed in that interpreter. `--walkthrough DIR` also records the

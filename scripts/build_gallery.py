@@ -20,7 +20,7 @@ IMG_DIR = ROOT / 'docs' / 'images' / 'github'
 
 GROUPS = [
     ('navigation', 'Finding your way',
-     'The ten-section sidebar and its icon rail, Go to (Ctrl+K), Favorites and Recent, and the same frame on a phone.'),
+     'The collapsible sidebar and its icon rail, the top bar, Go to (Ctrl+K), Favorites and Recent, and the same frame on a phone.'),
     ('overview',   'Overview and dashboards',
      'Where a technician starts the day, and where an owner looks at the whole book of business.'),
     ('insights',   'Visual insights and monitoring',

@@ -14544,20 +14544,26 @@
     "Dockerfile",
     ".github/workflows/authz-inventory.yml",
     "requirements-lock.txt",
-    "requirements-build-lock.txt"
+    "requirements-build-lock.txt",
+    ".github/dependabot.yml"
    ],
    "implementation_note": "Both Dockerfile stages use python:3.13-slim-bookworm pinned by digest (CPython 3.13.18, Debian 12). Authz inventory CI job runs on a 3.12/3.13 matrix. Locks unchanged: a 3.13 compile yields the same package set; they install on 3.13 with --require-hashes and PIP_BUILD_CONSTRAINT (mysqlclient, python-ldap, maxminddb build from source; no Linux cp313 wheels). Full suite on 3.13 (2026-12-16): no 3.13-only failures.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "The 3.13 image build and its Trivy scan (docker-image.yml) were not run locally (no Docker on the dev host); they run in CI on the next push.",
-   "reviewed": "2026-12-16 implementation + full test suite on CPython 3.13.18",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 CI image build + Trivy scan on a0acbe45b",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dependency_lock.py::Python313ContainerBaseTests",
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
    ],
    "testing": "automated",
-   "title": "Python 3.13 container base (Dependabot PR #227)"
+   "title": "Python 3.13 container base (Dependabot PR #227)",
+   "verification": {
+    "by": "GitHub Actions (docker-image workflow, run 49788104201)",
+    "date": "2026-12-16",
+    "note": "CI on the v3.17.907 release commit a0acbe45b: the python:3.13-slim-bookworm image built, the blocking Trivy image scan (vuln, secret, misconfig; scripts/ci/scan_gate.py trivy) passed, the cosign signature verified, installed packages matched requirements.txt and the dependency audit passed."
+   }
   },
   "51.145": {
    "implementation": "complete",
@@ -26994,7 +27000,7 @@
     "core/dashboard_layout.py",
     "static/js/dashboard.js"
    ],
-   "implementation_note": "core.dashboard_layout.recommended / fill; LEAD_KEYS and split_grid removed.",
+   "implementation_note": "core.dashboard_layout.recommended / fill; LEAD_KEYS and split_grid removed. Owner decision 2026-12-16: all staff roles keep the same recommended default layout; role-specific panels (my ticket queue, workload, team utilization, my time) stay available under Add widget.",
    "phase": "152",
    "readiness": "not_ready",
    "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
@@ -27039,17 +27045,53 @@
    }
   },
   "152.61": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/screenshot_manifest.json",
+    "scripts/guide_screenshots.json",
+    "scripts/capture_screenshots.py",
+    "docs/DASHBOARD.md",
+    "docs/screenshots.md"
+   ],
+   "implementation_note": "Documentation screenshots and guide figures recaptured on the isolated demo instance (scripts/demo) with the 152.12 sidebar, rail and top bar; alt text, captions and legends rewritten in the two manifests; new dashboard guide figures (Global View, customer, edit mode with the Customise drawer, map popup, integration strip, phone). capture_screenshots.py now reports console and script errors as failures. Dashboard figures are retaken after the Connected services widget (152.17) merges.",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Phase 152 visual acceptance against the owner's mockup (152.16) is pending: the mockup image has not been received; dashboard figures to be retaken after 152.17.",
+   "reviewed": "2026-12-16 docs-908",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_guide_coverage.py::FigureCoverageTests",
+    "core/tests/test_doc_integrity.py::DocumentReferenceTests",
+    "core/tests/test_screenshot_manifest.py::ScreenshotManifestHeadingTests"
+   ],
+   "testing": "automated",
+   "title": "Navigation screenshots and legends after 152.12"
+  },
+  "152.62": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Planned; current figures show the 2026-11 sidebar.",
+   "implementation_note": "Planned; found 2026-12-16 in the documentation screenshots (title/customer button overlaps Go to, search placeholder cut).",
    "phase": "152",
    "readiness": "not_ready",
    "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 D5",
+   "reviewed": "2026-12-16 docs-908",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
-   "title": "Navigation screenshots and legends after 152.12"
+   "title": "Top bar at 1440 px with a long customer name"
+  },
+  "152.63": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned; found 2026-12-16 (permission code name in a widget description, 'no problems' with only never-synced connections, lower-case 'other' provider label).",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-16 docs-908",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Dashboard wording found in the documentation pass"
   },
   "152.30": {
    "implementation": "not_started",
@@ -27104,7 +27146,7 @@
    "implementation_note": "v3.17.907: PRIMARY regrouped (Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule, Reports; divider; Business, Knowledge, Security); Projects and Schedule split out of Service Desk, every earlier destination kept (test_nav_shell.RegistryTests); one-page groups drawn as links; brand at the top, Settings and the signed-in user (avatar or initials, name, role) at the foot; selected item on the action-primary token; top bar beside the sidebar with page_header / header_actions / topbar_client_switcher blocks and a + New Ticket gated by the dashboard's new-ticket check plus the ticket form's permission probe; topbar shortcuts dropped (same pages are the first sidebar groups); rail/expanded modes, persisted collapse state and custom menu links unchanged; window event clientst0r:sidebar-toggled after collapse/expand. Spec dark colours are 152.60; refreshed figures are 152.61.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Spec dark sidebar colours need tokens (152.60); documentation figures still show the old sidebar (152.61); mockup comparison pending (152.16).",
+   "readiness_gap": "Spec dark sidebar colours need tokens (152.60); mockup comparison pending (152.16).",
    "reviewed": "2026-12-15 integration (dev/dash-int)",
    "scope": "current",
    "test_evidence": [

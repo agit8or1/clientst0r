@@ -17,12 +17,12 @@ screenshot match the list under it. Every screenshot is a capture of the applica
 database; the customers and people in it are invented.
 
 <!-- guide-figure: guide-x1-what-dashboard -->
-![The dashboard with callouts on the sidebar sections, the client switcher, the Needs attention panel, the ticket queue and the Clientst0r Docs link](images/guides/guide-x1-what-dashboard.png "The dashboard: where the parts of Clientst0r are reached.")
+![The dashboard with callouts on the sidebar groups, the client switcher, the client locations map, Needs attention, Go to and the Clientst0r Docs link](images/guides/guide-x1-what-dashboard.png "The dashboard: where the parts of Clientst0r are reached.")
 
-1. The sidebar: Dashboard, My Work, Service Desk, Clients, Assets & Network, Business, Knowledge & Vault, Security & Monitoring and Reports, with Administration at the foot. You see only what your role allows.
+1. The sidebar: Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule and Reports, then Business, Knowledge and Security, with Settings and your name at the foot. You see only what your role allows.
 2. The client switcher. Every customer is an organization; pages show the selected customer's records.
-3. Needs attention: the tickets someone has to act on (critical outages and P1s, SLA breaches, customer replies, approvals), most urgent first.
-4. Your ticket queue: the service desk is built in, with SLA due times.
+3. Client locations: the customer's sites, coloured from monitoring, alerts and tickets; grey when nothing current is known.
+4. Needs attention: the tickets someone has to act on (critical outages and P1s, SLA breaches, customer replies, approvals), most urgent first.
 5. Go to (Ctrl+K): open any page or record by name.
 6. Clientst0r Docs: the guides, searchable, inside the application.
 <!-- /guide-figure -->

@@ -21,11 +21,11 @@
       "route": "/core/dashboard/",
       "theme": "light",
       "max_h": 1000,
-      "alt": "The dashboard with numbered callouts on the sidebar, Go to, the customer switcher, the Needs attention panel, Customize and the Clientst0r Docs link",
+      "alt": "The dashboard with numbered callouts on the sidebar, Go to, the customer switcher, the Needs attention widget, Customise and the Clientst0r Docs link",
       "annotate": [
         {
           "selector": "#appNavList",
-          "note": "The sidebar: nine work sections. Only the current one is open; type in Jump to to filter every page you may open."
+          "note": "The sidebar: Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule and Reports, then Business, Knowledge and Security. Only the current group is open; type in Jump to to filter every page you may open."
         },
         {
           "selector": "#cmdkOpen",
@@ -40,8 +40,8 @@
           "note": "Needs attention: the tickets someone has to act on, most urgent first (critical outages and P1s before SLA breaches, customer replies and approvals). View all opens the same list in the same order."
         },
         {
-          "selector": "#dash-customize-btn",
-          "note": "Customize: choose and arrange the dashboard panels."
+          "selector": ".dash-topbar-actions [data-dash-edit]",
+          "note": "Customise: move, resize, add and remove widgets. See The dashboard guide."
         },
         {
           "selector": ".app-nav__docs",
@@ -49,6 +49,216 @@
         }
       ],
       "caption": "The dashboard, sidebar and top bar."
+    },
+    {
+      "name": "guide-dash-global",
+      "guide": "docs/DASHBOARD.md",
+      "route": "/core/dashboard/",
+      "theme": "dark",
+      "organization": "GLOBAL",
+      "max_h": 1000,
+      "alt": "The Global View dashboard in the Professional Dark theme with callouts on the client switcher set to Global View, the daily summary, the integration status strip, the figures, the client locations map with its customer filter, Needs attention and client health",
+      "caption": "Global View: every customer you may reach.",
+      "annotate": [
+        {
+          "selector": "#orgDropdown",
+          "note": "Global View is chosen in the client switcher. It keeps its own layout, apart from the customer dashboard."
+        },
+        {
+          "selector": "[data-dash-summary]",
+          "note": "The daily summary, written from the same counts as the figures."
+        },
+        {
+          "selector": "[data-integration-strip]",
+          "note": "The integration status strip: one indicator per configured connection, problems first."
+        },
+        {
+          "selector": "[data-dash-kpis]",
+          "note": "Five figures. Each count equals the list it opens."
+        },
+        {
+          "selector": "#dash-w-map",
+          "note": "Client locations: every mapped site of every customer, with a filter by status and by customer."
+        },
+        {
+          "selector": "#dash-w-attention",
+          "note": "Needs attention across customers, most urgent first."
+        },
+        {
+          "selector": "#dash-w-health",
+          "note": "Client health: the customers with the lowest scores first."
+        }
+      ]
+    },
+    {
+      "name": "guide-dash-customer",
+      "guide": "docs/DASHBOARD.md",
+      "route": "/core/dashboard/",
+      "theme": "light",
+      "max_h": 1000,
+      "alt": "The dashboard for Northwind Logistics in light theme with callouts on the header actions, the figures, the map legend, client health and today's schedule",
+      "caption": "The dashboard for one customer.",
+      "annotate": [
+        {
+          "selector": ".dash-topbar-actions [data-dash-actions]",
+          "note": "Refresh every widget, and Customise the layout. + New Ticket opens a ticket for this customer."
+        },
+        {
+          "selector": "[data-dash-kpis]",
+          "note": "The figures for this customer."
+        },
+        {
+          "selector": "#dash-w-map .dmap-legend",
+          "note": "The map legend: critical, warning, healthy and unknown or not monitored, with the number of sites in each and the sources the status was read from."
+        },
+        {
+          "selector": "#dash-w-health",
+          "note": "Client health: inside a customer, the customer's health dimensions."
+        },
+        {
+          "selector": "#dash-w-schedule",
+          "note": "Today's schedule: appointments, visits, maintenance and scheduled tasks in your time zone; Mine or Everyone."
+        }
+      ]
+    },
+    {
+      "name": "guide-dash-map",
+      "guide": "docs/DASHBOARD.md",
+      "route": "/core/dashboard/",
+      "theme": "light",
+      "height": 1300,
+      "actions": [
+        {
+          "wait_for": ".dmap-marker"
+        },
+        {
+          "click": ".dmap-marker:has(.dmap-pin--critical)",
+          "wait_ms": 900
+        },
+        {
+          "wait_for": ".dmap-popup"
+        }
+      ],
+      "keep_open": true,
+      "selector": "#dash-w-map",
+      "tight": true,
+      "pad": 8,
+      "alt": "The client locations widget with a popup open on a critical site: callouts on the status filter, the site count, the map controls, the popup's reason and actions, and the legend",
+      "caption": "A site's popup on the client locations map.",
+      "annotate": [
+        {
+          "selector": "#dash-w-map [data-dmap-filter]",
+          "note": "Show all sites, one status, sites with open tickets or with an onsite visit in the next seven days."
+        },
+        {
+          "selector": "#dash-w-map .dmap-ctl",
+          "note": "Fit every site, reset the saved view, full screen."
+        },
+        {
+          "selector": ".dmap-popup .leaflet-popup-content-wrapper",
+          "note": "The site's status and why: here a WAN link is down. Counts, the last update and links to Client 360, the site, its tickets, a new ticket and directions."
+        },
+        {
+          "selector": "#dash-w-map .dmap-legend",
+          "note": "Grey means unknown or not monitored: nothing current says the site is working, so it is never shown green."
+        }
+      ]
+    },
+    {
+      "name": "guide-dash-strip",
+      "guide": "docs/DASHBOARD.md",
+      "route": "/core/dashboard/",
+      "theme": "light",
+      "organization": "GLOBAL",
+      "actions": [
+        {
+          "hover": ".int-ind-name >> nth=0",
+          "wait_ms": 800
+        }
+      ],
+      "keep_open": true,
+      "selector": "#dash",
+      "pad": 0,
+      "max_h": 430,
+      "alt": "The dashboard header in Global View with the integration status strip: callouts on the summary button, a failing indicator with its tooltip, the +6 overflow and the strip options",
+      "caption": "The integration status strip.",
+      "annotate": [
+        {
+          "selector": "[data-integration-strip] .int-ind >> nth=0",
+          "note": "A connection whose latest sync failed (red). Its name opens the management portal in a new tab; its dot opens Retry sync and Settings."
+        },
+        {
+          "selector": ".int-tip >> visible=true",
+          "note": "Hover for the last success, the last attempt and the latest error."
+        },
+        {
+          "selector": "[data-integration-strip] .int-ind--more",
+          "note": "+N: more connections than fit; problems are always shown first."
+        }
+      ]
+    },
+    {
+      "name": "guide-dash-edit",
+      "guide": "docs/DASHBOARD.md",
+      "route": "/core/dashboard/",
+      "theme": "light",
+      "actions": [
+        {
+          "click": ".dash-topbar-actions [data-dash-edit]",
+          "wait_ms": 700
+        },
+        {
+          "click": "[data-dash-editbar] [data-bs-target='#dash-customize']",
+          "wait_ms": 900
+        },
+        {
+          "wait_for": "#dash-customize.show"
+        }
+      ],
+      "keep_open": true,
+      "viewport_only": true,
+      "height": 1000,
+      "alt": "The dashboard in edit mode with the Widgets and figures drawer open: callouts on the edit bar, a widget's drag grip and the drawer's widget list",
+      "caption": "Customising the dashboard.",
+      "annotate": [
+        {
+          "selector": "[data-dash-editbar]",
+          "note": "The edit bar: how to move and resize, Widgets and figures, Compact, Reset to recommended, Cancel and Save."
+        },
+        {
+          "selector": "#dash-w-map [data-dash-drag]",
+          "note": "Drag a widget by its grip, or focus the grip and use the arrow keys (Shift + arrows resize)."
+        },
+        {
+          "selector": "#dash-customize [data-dash-library]",
+          "note": "Add a widget: only the widgets you have access to are listed. Further down: the figures, the quick actions row, density and Apply recommended layout."
+        }
+      ]
+    },
+    {
+      "name": "guide-dash-phone",
+      "guide": "docs/DASHBOARD.md",
+      "route": "/core/dashboard/",
+      "theme": "dark",
+      "width": 390,
+      "height": 844,
+      "viewport_only": true,
+      "alt": "The dashboard at phone width in the Professional Dark theme: the menu button, the title and customer, the summary, the integration summary and the figures two to a row",
+      "caption": "The dashboard on a phone.",
+      "annotate": [
+        {
+          "selector": "#appNavOpen",
+          "note": "The menu button opens the sidebar as a drawer."
+        },
+        {
+          "selector": "[data-integration-strip]",
+          "note": "The integration strip folds into one summary."
+        },
+        {
+          "selector": "[data-dash-kpis]",
+          "note": "Figures wrap two to a row; widgets follow in one column."
+        }
+      ]
     },
     {
       "name": "guide-docs-viewer",
@@ -721,7 +931,7 @@
           "note": "Restore the defaults puts back the original points."
         }
       ],
-      "caption": "Service Desk → Settings → Technician suggestions."
+      "caption": "Administration → General → Service Desk → Technician suggestions."
     },
     {
       "name": "guide-project",
@@ -6180,23 +6390,23 @@
       "route": "/core/dashboard/",
       "theme": "light",
       "max_h": 1000,
-      "alt": "The dashboard with callouts on the sidebar sections, the client switcher, the Needs attention panel, the ticket queue and the Clientst0r Docs link",
+      "alt": "The dashboard with callouts on the sidebar groups, the client switcher, the client locations map, Needs attention, Go to and the Clientst0r Docs link",
       "annotate": [
         {
           "selector": "#appNavList",
-          "note": "The sidebar: Dashboard, My Work, Service Desk, Clients, Assets & Network, Business, Knowledge & Vault, Security & Monitoring and Reports, with Administration at the foot. You see only what your role allows."
+          "note": "The sidebar: Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule and Reports, then Business, Knowledge and Security, with Settings and your name at the foot. You see only what your role allows."
         },
         {
           "selector": "#orgDropdown",
           "note": "The client switcher. Every customer is an organization; pages show the selected customer's records."
         },
         {
-          "selector": "#dash-w-attention",
-          "note": "Needs attention: the tickets someone has to act on (critical outages and P1s, SLA breaches, customer replies, approvals), most urgent first."
+          "selector": "#dash-w-map",
+          "note": "Client locations: the customer's sites, coloured from monitoring, alerts and tickets; grey when nothing current is known."
         },
         {
-          "selector": "#dash-w-my_queue",
-          "note": "Your ticket queue: the service desk is built in, with SLA due times."
+          "selector": "#dash-w-attention",
+          "note": "Needs attention: the tickets someone has to act on (critical outages and P1s, SLA breaches, customer replies, approvals), most urgent first."
         },
         {
           "selector": "#cmdkOpen",
@@ -6388,7 +6598,7 @@
           "note": "Saving changes the default only. Existing tickets are never reassigned."
         }
       ],
-      "caption": "Service Desk, Dispatch Board, Configure, Ticket Routing."
+      "caption": "Tickets, Dispatch Board, Configure, Ticket Routing."
     },
     {
       "name": "guide-x1-ai-profiles",

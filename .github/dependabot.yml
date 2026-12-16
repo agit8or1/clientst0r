@@ -22,3 +22,10 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 3
+    # The Python version of the base image is chosen deliberately and moved only
+    # after a full test run on the new interpreter (3.13 in v3.17.907, roadmap
+    # 51.141). Dependabot keeps proposing patch releases and digest rebuilds of
+    # the pinned tag, never a jump to another Python minor or major version.
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

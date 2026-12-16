@@ -44,6 +44,9 @@ GUIDES = (
     # Getting started
     Guide('getting-started', 'docs/GETTING_STARTED.md', 'Getting started',
           'Finding your way: dashboard, a customer, a ticket, these docs.'),
+    Guide('dashboard', 'docs/DASHBOARD.md', 'Getting started',
+          'The dashboard: layout, the client map and its colours, figures, widgets, customising, refresh, '
+          'integration status and portal links.'),
     Guide('what-is-clientst0r', 'docs/what-is-clientst0r.md', 'Getting started',
           'What the product is for and how it fits together.'),
     Guide('features', 'FEATURES.md', 'Getting started', 'The full feature list.'),

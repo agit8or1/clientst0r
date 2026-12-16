@@ -70,7 +70,7 @@ docker compose version
 
 | File                       | Purpose                                               |
 |----------------------------|-------------------------------------------------------|
-| `Dockerfile`               | Multi-stage production image. Runs as non-root.       |
+| `Dockerfile`               | Multi-stage production image on `python:3.13-slim-bookworm` (pinned by digest; Debian 12 for the MariaDB client tools). Runs as non-root. |
 | `docker-compose.yml`       | Production stack: `app`, `scheduler`, `db`. Optional proxy, cache, AI gateway. |
 | `docker-compose.dev.yml`   | Dev override — source-mount + `--reload`.             |
 | `docker-entrypoint.sh`     | DB wait, migrations, collectstatic, optional superuser. |
@@ -292,6 +292,13 @@ Put the printed `CLIENTST0R_IMAGE=...@sha256:...` in `.env` so Compose runs exac
 verified (a tag can be moved; a digest cannot). Exit status 1 means no valid signature from the image
 workflow: do not run that image. The same check runs in the workflow right after the push. Images published
 before signing started are unsigned and fail the check.
+
+**Python version.** Since v3.17.907 the image runs Python 3.13 (it was 3.12). Nothing changes for a
+Compose stack: the new image brings its own interpreter and packages, and data volumes are untouched. A
+local build (`docker compose build`) compiles `mysqlclient`, `python-ldap` and `maxminddb` from source in
+the builder stage, which has the headers they need. Each image is scanned with Trivy before it is
+published. The Python version moves only after a full test run on the new interpreter; Dependabot is set
+to propose patch releases and digest rebuilds of the pinned base image, not a new Python minor version.
 
 The entrypoint re-runs `migrate --noinput` on every boot, so schema
 changes are applied automatically. When the new image brings migrations

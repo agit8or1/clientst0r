@@ -533,6 +533,11 @@ def run_pass(entries, defaults, args, failures) -> None:
                     if r.resource_type in ('stylesheet', 'script', 'font', 'document') else None)
             page.on('response', lambda r: bad.append(f'HTTP {r.status} {r.url}')
                     if r.status >= 400 else None)
+            # Script errors and console errors on the captured page: a capture
+            # must show the page working, so they are reported as failures.
+            page.on('pageerror', lambda exc: bad.append(f'page error: {exc}'))
+            page.on('console', lambda m: bad.append(f'console error: {m.text}')
+                    if m.type == 'error' else None)
             for entry in group:
                 bad.clear()
                 try:

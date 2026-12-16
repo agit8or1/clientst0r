@@ -15,6 +15,7 @@ Start at the [README](../README.md) for positioning, screenshots and install ste
 ## Using it
 
 * [Getting started: finding your way](GETTING_STARTED.md) — the dashboard, a customer's workspace, a ticket, and these docs, with annotated screenshots
+* [The dashboard](DASHBOARD.md) — layout, the client locations map and why unknown is grey, figures, widgets, customising and saved layouts, refresh, integration status strip and portal links, tablets and phones
 * [Feature list](../FEATURES.md)
 * [Screenshots](screenshots.md)
 * [Billing, prepaid hours and contracts](BILLING.md) — Time & Charges, Ready for Billing, consolidated invoices, Administration → General → Billing, contract e-signature

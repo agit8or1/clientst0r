@@ -22,9 +22,9 @@ infrastructure documentation, Service Intelligence and business operations, in o
 
 </div>
 
-[![The Clientst0r dashboard in the Professional Dark theme for the customer Northwind Logistics: the ten-section sidebar, the top bar with Go to (Ctrl K), Favorites, Recent and the customer switcher, a KPI row of open, at-risk, overdue and unassigned tickets, the Needs attention panel, the ticket queue, SLA overview, technician workload, upcoming tasks and system status. All data is synthetic demo data.](docs/images/github/client-dashboard-dark.png)](docs/screenshots.md)
+[![The Clientst0r dashboard in the Professional Dark theme for the customer Northwind Logistics: the sidebar with Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule and Reports, then Business, Knowledge and Security; the top bar with the page title, Go to (Ctrl K), search, the customer switcher, Customise and New Ticket; a daily summary with integration indicators, five figures, a client locations map with a critical and an unmonitored site, Needs attention, client health and today's schedule. All data is synthetic demo data.](docs/images/github/client-dashboard-dark.png)](docs/screenshots.md)
 
-<p align="center"><sub>The technician dashboard in the Professional Dark theme, with synthetic demo data. Click for the full screenshot gallery.</sub></p>
+<p align="center"><sub>The operations dashboard in the Professional Dark theme, with synthetic demo data. Click for the full screenshot gallery.</sub></p>
 
 ## What is Clientst0r?
 
@@ -571,7 +571,7 @@ layout. A few more:
 </tr>
 <tr>
 <td valign="top"><a href="docs/images/github/security-overview-dark.png"><img src="docs/images/github/security-overview-dark.png" alt="Security Overview: alerts, incidents, RMM security and monitoring scoped to the customers the role covers, with response times for the last thirty days"></a><b>Security Overview</b> · Dark</td>
-<td valign="top"><a href="docs/images/github/client-dashboard-light.png"><img src="docs/images/github/client-dashboard-light.png" alt="The technician dashboard in the light theme with the KPI row, Needs attention, queue, SLA overview and workload"></a><b>Dashboard</b> · Light</td>
+<td valign="top"><a href="docs/images/github/client-dashboard-light.png"><img src="docs/images/github/client-dashboard-light.png" alt="The dashboard in the light theme with five figures, the client locations map, Needs attention, client health and today's schedule"></a><b>Dashboard</b> · Light</td>
 <td valign="top"><a href="docs/images/github/si-visit-phone-dark.png"><img src="docs/images/github/si-visit-phone-dark.png" alt="An onsite visit sheet on a phone-width screen in the Professional Dark theme: the site details and the pre-visit, onsite and post-visit steps"></a><b>Visit sheet on a phone</b> · Dark</td>
 </tr>
 </table>
@@ -726,11 +726,11 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.2%** | 1161 complete, 23 substantial, 14 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 1190 of 1207 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.7%** | 926 of 1207 features implemented, tested and without a known gap |
+| **Development completion** | **98.1%** | 1162 complete, 23 substantial, 14 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.5%** | 1191 of 1209 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.7%** | 927 of 1209 features implemented, tested and without a known gap |
 
-1207 current features counted; 147 future and 3 withdrawn features are excluded (1357 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1209 current features counted; 147 future and 3 withdrawn features are excluded (1359 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -739,10 +739,10 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 387 | 96.3% | 98.4% | 65.4% |
+| Security | 387 | 96.3% | 98.4% | 65.6% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 126 | 94.0% | 93.7% | 63.5% |
+| Usability | 128 | 93.4% | 93.0% | 62.5% |
 
 <!-- /generated:progress -->
 
@@ -753,7 +753,16 @@ live AI providers). Each gap is listed per feature in the inventory and the [roa
 ## Recent releases
 
 Release-by-release detail is in the [changelog](CHANGELOG.md) and on the
-[releases page](https://github.com/agit8or1/clientst0r/releases). Highlights from the v3.17.8xx series:
+[releases page](https://github.com/agit8or1/clientst0r/releases). New in v3.17.907:
+
+- **Operations dashboard** (Phase 152): a grid of draggable, resizable widgets saved per user, a client locations
+  map whose pins are grey (never green) when a site has no current monitoring data, a compact Needs attention list,
+  client health, today's schedule, five figures whose counts match the lists they open, and an integration status
+  strip that opens each connection's management portal. See [The dashboard](docs/DASHBOARD.md).
+- **Simpler sidebar and top bar**: Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule and Reports,
+  then Business, Knowledge and Security; every page is still reachable, and **+ New Ticket** sits in the top bar.
+
+Highlights from the v3.17.8xx series:
 
 - **Service Intelligence** (Phase 115): reply rules and response review, communication preferences, branching
   checklists with process flows, closure requirements, onsite visit sheets, quality and knowledge-reuse reports, and
