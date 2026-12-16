@@ -12,6 +12,8 @@ by a long one in the page, nothing saved):
 - no item sits outside the window and the page does not scroll sideways;
 - a long customer name ends in an ellipsis and the button's tooltip and text
   (its accessible name) still hold the full name;
+- the + New Ticket button keeps its text at every width (owner decision
+  2026-12-16);
 - the search box, where shown, is wide enough for its whole placeholder (below
   1366 px it is folded into Go to, which searches as well).
 
@@ -80,10 +82,15 @@ MEASURE = r"""() => {
     searchInfo = {width: Math.round(search.getBoundingClientRect().width),
                   placeholder_fits: c.measureText(search.getAttribute('placeholder') || '').width <= room + 0.5};
   }
+  const nt = document.querySelector('.topbar-new-ticket__text');
+  let newTicket = 'missing';
+  if (nt) { const r = nt.getBoundingClientRect(); const st = getComputedStyle(nt);
+    newTicket = (vis(nt) && r.width >= nt.scrollWidth - 0.5 && st.clip === 'auto' && st.position !== 'absolute')
+      ? 'visible' : 'hidden'; }
   return {overlaps, outside, sideways: document.documentElement.scrollWidth - window.innerWidth,
           customer: head ? {text: span && span.textContent.trim(), truncated: span ? span.scrollWidth > span.clientWidth : false,
                             tooltip: head.getAttribute('title') || '', name: head.textContent.replace(/\s+/g, ' ').trim()} : null,
-          search: searchInfo};
+          search: searchInfo, new_ticket: newTicket};
 }"""
 
 
@@ -124,6 +131,8 @@ def problems_of(m, case, full_name):
         out.append('outside the window: ' + ', '.join(m['outside']))
     if m['sideways'] > 0:
         out.append(f"page scrolls sideways by {m['sideways']} px")
+    if m['new_ticket'] != 'visible':
+        out.append('+ New Ticket text ' + m['new_ticket'])
     if isinstance(m['search'], dict) and not m['search']['placeholder_fits']:
         out.append('search placeholder cut off')
     c = m['customer']

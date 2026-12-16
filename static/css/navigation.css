@@ -992,13 +992,8 @@ main:has(.breadcrumb:not(.app-trail__list)) .app-trail { display: none; }
     .navbar.app-topbar .topbar-new-ticket { margin-left: 4px; }
     .navbar.app-topbar .topbar-new-ticket__btn { height: 34px; padding: 0 12px; }
 }
-@media (min-width: 992px) and (max-width: 1279.98px) {
-    /* Icon only; the name stays for assistive tech and in the tooltip. */
-    .topbar-new-ticket__text {
-        position: absolute; width: 1px; height: 1px; overflow: hidden;
-        clip: rect(0 0 0 0); white-space: nowrap;
-    }
-}
+/* + New Ticket keeps its text at every desktop width (owner decision
+   2026-12-16); other top-bar items give way first (152.62 block below). */
 
 @media (min-width: 992px) {
     .navbar.app-topbar--shell {
@@ -1060,28 +1055,31 @@ main:has(.breadcrumb:not(.app-trail__list)) .app-trail { display: none; }
 /* 152.62: the page's header in the top bar gives way before the tools collide.
    The header shrinks (min-width 0 down the chain) and its customer name ends in
    an ellipsis (dashboard.css); the full name stays in the button's text (its
-   accessible name) and its tooltip. Secondary labels go first, widest band
-   last: the account name, the New Ticket text and the Go to key hint below
-   1800 px (the dashboard's Refresh / Customise / Actions labels below 2048 px,
-   dashboard.css); the search box keeps a width that shows its whole
-   placeholder and is folded into Go to (Ctrl K), which searches too, below
-   1366 px. core/tests/test_topbar_layout.py checks the bands. */
+   accessible name) and its tooltip. + New Ticket keeps its text at every
+   desktop width (owner decision 2026-12-16); other things give way first:
+   the account name and the Go to key hint below 1800 px (the dashboard's
+   Refresh / Customise / Actions labels below 2048 px, dashboard.css); the
+   search box keeps a width that shows its whole placeholder and is folded
+   into Go to (Ctrl K), which searches too, below 1440 px, where the client
+   switcher is also capped at 130 px (its name ends in an ellipsis; the full
+   name is in its tooltip and menu). core/tests/test_topbar_layout.py checks
+   the bands. */
 @media (min-width: 992px) {
     .navbar.app-topbar--shell .topbar-page-head > * { min-width: 0; max-width: 100%; }
     .navbar.app-topbar--shell .navbar-collapse { flex: 0 0 auto; }
     .navbar.app-topbar--shell #utilityNav { flex-wrap: nowrap; }
     .navbar.app-topbar--shell .nav-search { flex: 0 1 200px; min-width: 160px; max-width: 200px; }
 }
-@media (min-width: 992px) and (max-width: 1365.98px) {
+@media (min-width: 992px) and (max-width: 1439.98px) {
     .navbar.app-topbar--shell .topbar-search-item { display: none !important; }
+    .navbar.app-topbar--shell .navbar-nav #orgDropdown { max-width: 130px; }
 }
-@media (min-width: 1366px) and (max-width: 1599.98px) {
+@media (min-width: 1440px) and (max-width: 1599.98px) {
     .navbar.app-topbar--shell .nav-search { flex-basis: 160px; max-width: 160px; }
 }
 @media (min-width: 992px) and (max-width: 1799.98px) {
     .navbar.app-topbar--shell .topbar-cmdk__kbd { display: none; }
-    .navbar.app-topbar--shell .topbar-account__name,
-    .navbar.app-topbar--shell .topbar-new-ticket__text {
+    .navbar.app-topbar--shell .topbar-account__name {
         position: absolute; width: 1px; height: 1px; overflow: hidden;
         clip: rect(0 0 0 0); white-space: nowrap;
     }
