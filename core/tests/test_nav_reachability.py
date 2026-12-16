@@ -29,6 +29,7 @@ BASE_HTML = {
 
 ALLOWED_UNLINKED = {
     'core:dashboard_kpis': 'JSON endpoint polled by the dashboard (the figures row and daily summary refresh), not a page (152.5 / 152.11)',
+    'core:dashboard_panel_templates': 'HTML fragment fetched by the dashboard in edit mode (widget templates for the Customise drawer), not a page (152.70)',
     'vault:hostproof_state': 'JSON state endpoint polled by the high-security vault pages, not a page (151.14; 151.16)',
     'vault:hp_keys': 'reached from the Password Vault list (My vault key button) and every high-security entry page (151.16)',
     'vault:hp_recovery': 'reached from the Vault Security dashboard (High-security recovery button) and setup-guide step 10 (151.19)',
