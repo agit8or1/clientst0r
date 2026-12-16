@@ -167,5 +167,8 @@ class AttentionServiceIntelligenceHoldTests(_AttentionBase):
         _r, w = self.panel(ascope='all')
         listed = self.list_numbers(reverse('psa:ticket_list') + '?attention=approval&ascope=all')
         self.assertIn(self.t_quiet.ticket_number, listed)
-        chip = next(c for c in w['chips'] if c['key'] == 'approval')
-        self.assertEqual(chip['count'], len(listed))
+        # 152.7 dropped the per-reason counts from the panel; when one is shown it matches the list.
+        chip = next((c for c in w.get('chips') or () if c['key'] == 'approval'), None)
+        if chip is not None:
+            self.assertEqual(chip['count'], len(listed))
+        self.assertIn('approval', self.reasons_for(self.root, self.t_quiet))
