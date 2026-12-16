@@ -50,6 +50,10 @@ class CoreConfig(AppConfig):
         from core import db_session
         db_session.connect()
         db_session.register_checks()
+        # security.W003 replacement: Django's check matches only its own CSRF
+        # middleware path, not the subclass configured here (core.csrf_middleware).
+        from core import security_checks
+        security_checks.register_checks()
         # 51.159: conditional unique constraints on MariaDB/MySQL, which has no
         # partial indexes (core.mysql_partial_unique). No-op on other databases.
         from django.db.models.signals import pre_migrate

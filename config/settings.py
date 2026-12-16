@@ -591,6 +591,12 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = (
 )
 SECURE_HSTS_PRELOAD = os.getenv('SECURE_HSTS_PRELOAD', 'False').lower() == 'true'  # Only enable after 1 year+ HSTS
 
+# security.W003 matches only Django's own CSRF middleware path and so always
+# fired for core.csrf_middleware.MultiDomainCsrfViewMiddleware (a subclass).
+# core.security_checks.check_csrf_middleware (core.E052) replaces it: an error,
+# on every check, when MIDDLEWARE holds no CsrfViewMiddleware subclass.
+SILENCED_SYSTEM_CHECKS = ['security.W003']
+
 # Proxy SSL Header (for Gunicorn behind nginx/caddy)
 # Set this if you're behind a reverse proxy that terminates SSL
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if not DEBUG else None
