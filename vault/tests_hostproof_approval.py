@@ -64,7 +64,7 @@ class _GatedBase(_Base):
         policy_state.clear_snapshot_cache()
 
     def fetch(self, user):
-        return self.client_for(user).get(reverse('vault:hp_fetch', args=[self.entry.pk]))
+        return self.client_for(user).post(reverse('vault:hp_fetch', args=[self.entry.pk]))
 
     def request_open(self, user, **data):
         body = {'justification': JUSTIFICATION, 'channel': 'web', 'action': 'hp_fetch', **data}
@@ -279,7 +279,7 @@ class CrossCustomerTests(_GatedBase):
         self.assertEqual(self.decide(self.carol, req).status_code, 403)
         req.refresh_from_db()
         self.assertEqual((req.status, req.approvals_received), ('pending', 0))
-        self.assert_nothing_delivered(self.client_for(self.carol).get(reverse('vault:hp_fetch',
+        self.assert_nothing_delivered(self.client_for(self.carol).post(reverse('vault:hp_fetch',
                                                                               args=[self.entry.pk])))
 
     def test_approval_stops_working_when_the_entry_is_in_another_customer(self):
@@ -340,3 +340,57 @@ class ConcurrentHostProofClaimTests(_wp08.ConcurrentConsumptionTests):
         self.assertIsNotNone(row.revealed_at)
         self.assertEqual(row.consumed_channel, 'web')
 
+
+
+class FetchMethodAndCsrfTests(_GatedBase):
+    """Audit 2026-12-16 (117.141): hp_fetch spends a single-use approval, writes
+    the disclosure audit row and feeds the detection counters, so it is a POST
+    with the CSRF check. As a GET a cross-site link (the session cookie is
+    SameSite=Lax, sent on top-level navigations) could spend the approval."""
+
+    def csrf_client(self, user):
+        from django.middleware.csrf import _get_new_csrf_string
+        from django.test import Client
+        from vault.tests_hostproof import _login, _step_up
+        c = Client(enforce_csrf_checks=True)
+        _login(c, user, self.org)
+        _step_up(c)
+        token = _get_new_csrf_string()
+        c.cookies['csrftoken'] = token
+        return c, token
+
+    def test_get_is_refused_and_spends_nothing(self):
+        req = self.approved_request()
+        before = self.disclosures().count()
+        r = self.client_for(self.bob).get(reverse('vault:hp_fetch', args=[self.entry.pk]))
+        self.assertEqual(r.status_code, 405)
+        self.assert_nothing_delivered(r)
+        req.refresh_from_db()
+        self.assertIsNone(req.revealed_at)
+        self.assertEqual(self.disclosures().count(), before)
+
+    def test_post_without_csrf_token_is_refused_and_spends_nothing(self):
+        req = self.approved_request()
+        before = self.disclosures().count()
+        c, _token = self.csrf_client(self.bob)
+        r = c.post(reverse('vault:hp_fetch', args=[self.entry.pk]), '{}', content_type='application/json')
+        self.assertEqual(r.status_code, 403)
+        self.assert_nothing_delivered(r)
+        req.refresh_from_db()
+        self.assertIsNone(req.revealed_at)
+        self.assertEqual(self.disclosures().count(), before)
+
+    def test_post_with_csrf_token_opens_once(self):
+        req = self.approved_request()
+        c, token = self.csrf_client(self.bob)
+        url = reverse('vault:hp_fetch', args=[self.entry.pk])
+        r = c.post(url, '{}', content_type='application/json', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(r.status_code, 200, r.content)
+        got = r.json()
+        ik = self.keys[self.bob.pk].open_item_key(got['wrapped_key'], self.entry.record_uuid, 1)
+        self.assertEqual(decrypt_item(got, ik, self.org.pk, self.entry.record_uuid)['password'], SECRET)
+        req.refresh_from_db()
+        self.assertIsNotNone(req.revealed_at)
+        # The approval was single use: a second POST is refused.
+        self.assert_nothing_delivered(c.post(url, '{}', content_type='application/json',
+                                             HTTP_X_CSRFTOKEN=token))
