@@ -145,7 +145,7 @@
       "total": 9
     },
     {
-      "active": 2,
+      "active": 3,
       "completed": 5,
       "counts": {
         "awaiting_verification": 0,
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 16,
-      "inactive": 26,
+      "active": 17,
+      "inactive": 25,
       "not_started": 18
     },
     "completed": 56,
@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.906",
+      "last_activity_version": "3.17.907",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1726,24 +1726,24 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.906",
+      "last_activity_version": "3.17.907",
       "number": "151",
       "title": "Vault security hardening and host-proof encryption",
       "workstream": "F"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.907",
       "number": "152",
       "title": "Operations dashboard redesign",
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.906",
+  "reference_version": "3.17.907",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

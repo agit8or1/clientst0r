@@ -24992,11 +24992,11 @@
     "vault/templatetags/vault_approvals.py",
     "templates/vault/access/_credential_card.html"
    ],
-   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there. v3.17.NEXT: approval-gated high-security entries open after an approved hp_fetch request (web only, decided by others, single-use claim in the disclose() transaction after the audit row; break-glass refused).",
+   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there. v3.17.907: approval-gated high-security entries open after an approved hp_fetch request (web only, decided by others, single-use claim in the disclose() transaction after the audit row; break-glass refused).",
    "phase": "151",
    "readiness": "not_ready",
    "readiness_gap": "No automated or manual real-browser run of the pages yet, including the approval-gated open (only the crypto module under Node and the server side under Django tests); My Vault items, extension/mobile clients and user key-pair rotation not built; MySQL not run.",
-   "reviewed": "2026-12-15 v3.17.NEXT",
+   "reviewed": "2026-12-15 v3.17.907",
    "scope": "current",
    "test_evidence": [
     "vault/tests_hostproof.py::EnrolTests",
@@ -26461,10 +26461,10 @@
     "psa_ai/services/budget.py",
     "install.sh"
    ],
-   "implementation_note": "complete — full suite on a MariaDB 10.11 service in eight shards, one process each, optional lock installed like production; migrations applied and checked; resolved versions recorded. v3.17.NEXT: local user-space MariaDB (scripts/dev/local_mariadb.sh) reproduced the second CI run; backend bugs fixed in code (connection collation, unsigned budget arithmetic, CASCADE null-out against CheckConstraints, MariaDB lock errors retried, conditional unique constraints 51.159, time zone tables loaded by install.sh and checked by core.W051); tests made backend-aware.",
+   "implementation_note": "complete — full suite on a MariaDB 10.11 service in eight shards, one process each, optional lock installed like production; migrations applied and checked; resolved versions recorded. v3.17.907: local user-space MariaDB (scripts/dev/local_mariadb.sh) reproduced the second CI run; backend bugs fixed in code (connection collation, unsigned budget arithmetic, CASCADE null-out against CheckConstraints, MariaDB lock errors retried, conditional unique constraints 51.159, time zone tables loaded by install.sh and checked by core.W051); tests made backend-aware.",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "No complete green run of the CI job recorded yet; locally the eight shards were run against MariaDB 10.11 (results in the v3.17.NEXT notes). Still SQLite-only: the multi-process lockdown test and restoring MariaDB dumps (151.18).",
+   "readiness_gap": "No complete green run of the CI job recorded yet; locally the eight shards were run against MariaDB 10.11 (results in the v3.17.907 notes). Still SQLite-only: the multi-process lockdown test and restoring MariaDB dumps (151.18).",
    "reviewed": "2026-12-15 local MariaDB run",
    "scope": "current",
    "test_evidence": [
@@ -26727,7 +26727,7 @@
    "phase": "152",
    "readiness": "not_ready",
    "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
+   "reviewed": "2026-12-15 v3.17.907 (D3)",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -26834,7 +26834,7 @@
    "phase": "152",
    "readiness": "not_ready",
    "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 v3.17.NEXT (D3)",
+   "reviewed": "2026-12-15 v3.17.907 (D3)",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -27101,7 +27101,7 @@
     "docs/navigation-map.md",
     "core/help_views.py"
    ],
-   "implementation_note": "v3.17.NEXT: PRIMARY regrouped (Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule, Reports; divider; Business, Knowledge, Security); Projects and Schedule split out of Service Desk, every earlier destination kept (test_nav_shell.RegistryTests); one-page groups drawn as links; brand at the top, Settings and the signed-in user (avatar or initials, name, role) at the foot; selected item on the action-primary token; top bar beside the sidebar with page_header / header_actions / topbar_client_switcher blocks and a + New Ticket gated by the dashboard's new-ticket check plus the ticket form's permission probe; topbar shortcuts dropped (same pages are the first sidebar groups); rail/expanded modes, persisted collapse state and custom menu links unchanged; window event clientst0r:sidebar-toggled after collapse/expand. Spec dark colours are 152.60; refreshed figures are 152.61.",
+   "implementation_note": "v3.17.907: PRIMARY regrouped (Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule, Reports; divider; Business, Knowledge, Security); Projects and Schedule split out of Service Desk, every earlier destination kept (test_nav_shell.RegistryTests); one-page groups drawn as links; brand at the top, Settings and the signed-in user (avatar or initials, name, role) at the foot; selected item on the action-primary token; top bar beside the sidebar with page_header / header_actions / topbar_client_switcher blocks and a + New Ticket gated by the dashboard's new-ticket check plus the ticket form's permission probe; topbar shortcuts dropped (same pages are the first sidebar groups); rail/expanded modes, persisted collapse state and custom menu links unchanged; window event clientst0r:sidebar-toggled after collapse/expand. Spec dark colours are 152.60; refreshed figures are 152.61.",
    "phase": "152",
    "readiness": "not_ready",
    "readiness_gap": "Spec dark sidebar colours need tokens (152.60); documentation figures still show the old sidebar (152.61); mockup comparison pending (152.16).",

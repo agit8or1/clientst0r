@@ -5,6 +5,47 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.907] - 2026-12-16
+
+Redesigned operations dashboard with a client locations map and draggable, resizable widgets; a simpler sidebar and top header; integration status strip with management portal links; MariaDB fixes; approval-gated high-security vault entries; faster updates; Python 3.13 container base.
+
+### Added
+- **Operations dashboard redesign** (Phase 152, 152.1–152.15):
+  - A 24-column grid of widgets you can drag, resize, add, hide and restore (Customise), with keyboard and touch alternatives. Layouts are saved per user, separately for Global View and each customer. Saved layouts from earlier versions are upgraded when read and never rewritten; **Apply recommended layout** resets to the new default.
+  - Recommended layout: client locations map beside Needs attention, client health and today's schedule below, fitting 1920x1080, 1600x900 and 1366x768 without scrolling. Two columns on tablets, one on phones; changes made on a phone never overwrite the desktop layout.
+  - Header with a daily summary and five figures (open tickets, unassigned, critical or high, SLA breached, monitors down). Each figure's count equals the list it opens.
+  - **Client locations map**: one pin per site, coloured from WAN monitoring, tickets, RMM devices and alerts and backup alerts. Sites without current data are grey, never green. Clustering, filters, popups with actions, full screen and a remembered view. Only customers the user may see are shown.
+  - **Needs attention**: a compact list ranked by urgency (critical outages and P1 first, then breached SLAs, high priority, at risk, unassigned, awaiting customer, approvals), with Mine, Team and All.
+  - **Client health** (lowest scores first) and **Today's schedule** (appointments, visits, maintenance windows, scheduled tasks and deadlines in your time zone).
+  - Eleven optional widgets in the Customise drawer: my tickets, ticket trends, workload, SLA performance, monitoring health, RMM alerts, backup health, security alerts, expirations, approvals and recent customers.
+  - Widgets refresh on their own without reloading the page, pause while the tab is hidden or while you edit, and say since when content is stale if a refresh fails.
+- **Integration status strip** (152.13) on the dashboard header: one indicator per configured connection, problems first, with details, retry and settings for those allowed. Hidden when nothing is configured.
+- **Management portal links** (152.14): each integration connection can have an HTTPS portal address (provider defaults where known); the strip opens it in a new tab. Plain http is accepted only for addresses on the local network.
+- **High-security vault entries that require approval can now be opened** (151.19) once someone other than the requester approves an **Open high-security entry** request (two approvers when the policy asks for two). Each approval opens the entry once, and the server still never sees the decrypted value.
+- **Local MariaDB for development and testing** (51.158): `scripts/dev/local_mariadb.sh` runs a user-space MariaDB 10.11 on 127.0.0.1 only; see `docs/LOCAL_MARIADB.md`. `manage.py check_conditional_unique` reports unique rules the database does not enforce.
+
+### Changed
+- **Sidebar and top header** (152.12): Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule and Reports, then Business, Knowledge and Security; Settings and the signed-in user at the foot. Every page that was in the sidebar is still reachable. A **+ New Ticket** button appears for people allowed to create tickets. The row of shortcut links in the top bar was removed because the same pages now lead the sidebar.
+- All staff roles start on the same recommended dashboard. Panels some roles had by default (my ticket queue, workload, team utilization, my time) are available under Add widget.
+- The old all-clients map dialog on the dashboard is replaced by the map widget. The map no longer plots individual RMM devices; site popups show device counts.
+- **Faster updates** (51.157): the pre-update backup archives uploads while the database is copied, checks run side by side, static files are collected during migrations, and the optional steps run in one process. The update script took 150–165 s instead of 224–279 s in a test on a copy of the database (migrations themselves unchanged). This takes effect from the update after this one.
+- **Docker image on Python 3.13** (51.141): both stages use `python:3.13-slim-bookworm` pinned by digest. The authorization inventory CI job runs on Python 3.12 and 3.13.
+- `migrate` is faster on MariaDB (51.158): a fresh migration took about 49 instead of 65 minutes in a local test.
+
+### Fixed
+- **MariaDB / MySQL** (51.156, 51.159):
+  - Billing's "is this ticket invoiced" check failed on databases created with `utf8mb4_unicode_ci` (what `install.sh` creates). Connections now use the database's own collation.
+  - Deleting a record with linked rows (for example a document or Office file with revisions, a user with access assignments, a ticket with event links) failed. This release adds 10 migrations that change no SQL.
+  - The 70 "unique only when…" rules were not enforced on MariaDB. They are now enforced after every migrate.
+  - AI budget reservations failed, and retries did not recognise MariaDB deadlocks and lock wait timeouts.
+  - Without the database's time zone tables, dates converted to the install's time zone were empty. `install.sh` now loads them, and a new system check (`core.W051`) warns when they are missing.
+- A failed migration during an update no longer leaves the new release's static file manifest in place while the old code keeps serving.
+
+### Known limitations
+- The dashboard has not yet been compared with the design mockup (152.16).
+- Customer portal users do not get Today's schedule; they keep Upcoming tasks.
+- Restoring MariaDB dumps is still planned (151.18).
+
 ## [3.17.906] - 2026-12-15
 
 Remediation of the 2026-12-15 security audit; customer-boundary fixes for technicians limited to some customers; vault encryption, access-policy, audit, approval and backup-integrity improvements; an optional high-security (browser-encrypted) vault mode; threat intelligence scoring, alert and campaign additions; and a Content Security Policy step that removes every inline style attribute. Upgrade through **Settings → Updates** as usual: no stored secret is migrated unless an administrator starts the vault migration.
