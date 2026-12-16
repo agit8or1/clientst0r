@@ -5,7 +5,8 @@
     "under the image, in the same order. Capture against the isolated demo instance with:",
     "  DEMO_DIR=/var/tmp/clientst0r-demo DJANGO_SETTINGS_MODULE=demo_settings PYTHONPATH=scripts/demo:. \\",
     "    python scripts/capture_screenshots.py --manifest scripts/guide_screenshots.json --out docs/images/guides",
-    "Selectors are Playwright selectors, so :has-text() and :text-is() work."
+    "Selectors are Playwright selectors, so :has-text() and :text-is() work.",
+    "The dashboard map-popup entry stays last: opening the popup pans the map, and the map's position is saved per user."
   ],
   "defaults": {
     "user": "demo.tech",
@@ -57,7 +58,7 @@
       "theme": "dark",
       "organization": "GLOBAL",
       "max_h": 1000,
-      "alt": "The Global View dashboard in the Professional Dark theme with callouts on the client switcher set to Global View, the daily summary, the integration status strip, the figures, the client locations map with its customer filter, Needs attention and client health",
+      "alt": "The Global View dashboard in the Professional Dark theme with callouts on the client switcher set to Global View, the daily summary, the figures, the client locations map with its customer filter, Needs attention, client health and Connected services",
       "caption": "Global View: every customer you may reach.",
       "annotate": [
         {
@@ -67,10 +68,6 @@
         {
           "selector": "[data-dash-summary]",
           "note": "The daily summary, written from the same counts as the figures."
-        },
-        {
-          "selector": "[data-integration-strip]",
-          "note": "The integration status strip: one indicator per configured connection, problems first."
         },
         {
           "selector": "[data-dash-kpis]",
@@ -87,6 +84,10 @@
         {
           "selector": "#dash-w-health",
           "note": "Client health: the customers with the lowest scores first."
+        },
+        {
+          "selector": "#dash-w-services",
+          "note": "Connected services: one tile per configured connection, problems first (the header strip is hidden while this widget is shown)."
         }
       ]
     },
@@ -122,78 +123,32 @@
       ]
     },
     {
-      "name": "guide-dash-map",
-      "guide": "docs/DASHBOARD.md",
-      "route": "/core/dashboard/",
-      "theme": "light",
-      "height": 1300,
-      "actions": [
-        {
-          "wait_for": ".dmap-marker"
-        },
-        {
-          "click": ".dmap-marker:has(.dmap-pin--critical)",
-          "wait_ms": 900
-        },
-        {
-          "wait_for": ".dmap-popup"
-        }
-      ],
-      "keep_open": true,
-      "selector": "#dash-w-map",
-      "tight": true,
-      "pad": 8,
-      "alt": "The client locations widget with a popup open on a critical site: callouts on the status filter, the site count, the map controls, the popup's reason and actions, and the legend",
-      "caption": "A site's popup on the client locations map.",
-      "annotate": [
-        {
-          "selector": "#dash-w-map [data-dmap-filter]",
-          "note": "Show all sites, one status, sites with open tickets or with an onsite visit in the next seven days."
-        },
-        {
-          "selector": "#dash-w-map .dmap-ctl",
-          "note": "Fit every site, reset the saved view, full screen."
-        },
-        {
-          "selector": ".dmap-popup .leaflet-popup-content-wrapper",
-          "note": "The site's status and why: here a WAN link is down. Counts, the last update and links to Client 360, the site, its tickets, a new ticket and directions."
-        },
-        {
-          "selector": "#dash-w-map .dmap-legend",
-          "note": "Grey means unknown or not monitored: nothing current says the site is working, so it is never shown green."
-        }
-      ]
-    },
-    {
-      "name": "guide-dash-strip",
+      "name": "guide-dash-services",
       "guide": "docs/DASHBOARD.md",
       "route": "/core/dashboard/",
       "theme": "light",
       "organization": "GLOBAL",
-      "actions": [
-        {
-          "hover": ".int-ind-name >> nth=0",
-          "wait_ms": 800
-        }
-      ],
-      "keep_open": true,
-      "selector": "#dash",
-      "pad": 0,
-      "max_h": 430,
-      "alt": "The dashboard header in Global View with the integration status strip: callouts on the summary button, a failing indicator with its tooltip, the +6 overflow and the strip options",
-      "caption": "The integration status strip.",
+      "selector": "#dash-w-services",
+      "tight": true,
+      "pad": 40,
+      "alt": "The Connected services widget in Global View with callouts on the summary line, View all, a failing connection's tile and its retry button",
+      "caption": "Connected services.",
       "annotate": [
         {
-          "selector": "[data-integration-strip] .int-ind >> nth=0",
-          "note": "A connection whose latest sync failed (red). Its name opens the management portal in a new tab; its dot opens Retry sync and Settings."
+          "selector": "#dash-w-services .dw-bar .dw-scope",
+          "note": "How many connections, and how many are failing, warning or switched off."
         },
         {
-          "selector": ".int-tip >> visible=true",
-          "note": "Hover for the last success, the last attempt and the latest error."
+          "selector": "#dash-w-services .dw-all",
+          "note": "+N more counts the tiles that do not fit; View all opens the integration health page."
         },
         {
-          "selector": "[data-integration-strip] .int-ind--more",
-          "note": "+N: more connections than fit; problems are always shown first."
+          "selector": "#dash-w-services .svc-tile >> nth=0",
+          "note": "Problems first. A tile opens the management portal (or the integration's page); hover for the last attempt and the latest error."
+        },
+        {
+          "selector": "#dash-w-services .svc-retry >> nth=0",
+          "note": "Retry sync, for people who may run it."
         }
       ]
     },
@@ -243,16 +198,12 @@
       "width": 390,
       "height": 844,
       "viewport_only": true,
-      "alt": "The dashboard at phone width in the Professional Dark theme: the menu button, the title and customer, the summary, the integration summary and the figures two to a row",
+      "alt": "The dashboard at phone width in the Professional Dark theme: the menu button, the title and customer, the summary and the figures two to a row",
       "caption": "The dashboard on a phone.",
       "annotate": [
         {
           "selector": "#appNavOpen",
           "note": "The menu button opens the sidebar as a drawer."
-        },
-        {
-          "selector": "[data-integration-strip]",
-          "note": "The integration strip folds into one summary."
         },
         {
           "selector": "[data-dash-kpis]",
@@ -5922,7 +5873,7 @@
       "route": "/portal/",
       "theme": "light",
       "max_h": 1050,
-      "alt": "My Tickets with numbered callouts on the menu, the announcements, Request a service, the All Open Closed filter, a ticket number, a status badge and New Ticket",
+      "alt": "My Tickets with numbered callouts on the menu, the announcements, Request a service, Today's schedule, the All Open Closed filter, a ticket number, a status badge and New Ticket",
       "annotate": [
         {
           "selector": "nav.portal-nav",
@@ -5935,6 +5886,10 @@
         {
           "selector": "a:has-text('Request a service')",
           "note": "Request a service: the list of request types."
+        },
+        {
+          "selector": ".portal-sched",
+          "note": "Today's schedule: appointments, onsite visits and planned maintenance still to come today on the tickets you may see, in your time zone; the next item when today is empty."
         },
         {
           "selector": ".btn-group[role=group]",
@@ -8371,6 +8326,49 @@
         }
       ],
       "caption": "Security → Threat Intelligence → Campaigns → a campaign."
+    },
+    {
+      "name": "guide-dash-map",
+      "guide": "docs/DASHBOARD.md",
+      "route": "/core/dashboard/",
+      "theme": "light",
+      "height": 1300,
+      "actions": [
+        {
+          "wait_for": ".dmap-marker"
+        },
+        {
+          "click": ".dmap-marker:has(.dmap-pin--critical)",
+          "wait_ms": 900
+        },
+        {
+          "wait_for": ".dmap-popup"
+        }
+      ],
+      "keep_open": true,
+      "selector": "#dash-w-map",
+      "tight": true,
+      "pad": 8,
+      "alt": "The client locations widget with a popup open on a critical site: callouts on the status filter, the site count, the map controls, the popup's reason and actions, and the legend",
+      "caption": "A site's popup on the client locations map.",
+      "annotate": [
+        {
+          "selector": "#dash-w-map [data-dmap-filter]",
+          "note": "Show all sites, one status, sites with open tickets or with an onsite visit in the next seven days."
+        },
+        {
+          "selector": "#dash-w-map .dmap-ctl",
+          "note": "Fit every site, reset the saved view, full screen."
+        },
+        {
+          "selector": ".dmap-popup .leaflet-popup-content-wrapper",
+          "note": "The site's status and why: here a WAN link is down. Counts, the last update and links to Client 360, the site, its tickets, a new ticket and directions."
+        },
+        {
+          "selector": "#dash-w-map .dmap-legend",
+          "note": "Grey means unknown or not monitored: nothing current says the site is working, so it is never shown green."
+        }
+      ]
     }
   ]
 }

@@ -439,20 +439,28 @@ def shown_keys(doc):
 
 # Service desk (every MSP technician preset and Global View): client
 # locations | needs attention on the first two thirds, client health |
-# today's schedule below. `fallbacks`: when a widget is not available to the
-# viewer (no permission, module off, feature not installed), the first
-# available candidate takes its cell; with none, its row neighbour widens.
+# today's schedule | connected services (152.17) below. `fallbacks`: when a
+# widget is not available to the viewer (no permission, module off, feature
+# not installed), the first available candidate takes its cell; with none,
+# its row neighbours widen. Connected services takes its cell only with a
+# configured connection (Widget.default_gate); otherwise its neighbours share
+# the row (12 | 12).
 _SERVICE_GRID = (
     ('map', 0, 0, 14, 8),
     ('attention', 14, 0, 10, 8),
-    ('health', 0, 8, 12, 4),
-    ('schedule', 12, 8, 12, 4),
+    ('health', 0, 8, 8, 4),
+    ('schedule', 8, 8, 8, 4),
+    ('services', 16, 8, 8, 4),
 )
 _FALLBACKS = {
     'org': {'map': ['ticket_status'], 'health': ['monitors', 'sla_overview'],
             'schedule': ['tasks', 'my_queue']},
     'global': {'map': ['g_top_clients'], 'health': ['g_monitors_down'],
                'schedule': ['g_top_clients', 'system_status']},
+    # Customer users (152.9): Today's schedule holds the cell; where it is not
+    # available (PSA off for the customer, no ticket access) Upcoming tasks
+    # takes it, as before. Upcoming tasks stays addable either way.
+    'customer': {'schedule': ['tasks']},
 }
 SERVICE_KPIS = {
     'org': ('kpi_tickets', 'kpi_unassigned', 'kpi_critical', 'kpi_overdue', 'kpi_monitors_down'),
@@ -474,7 +482,7 @@ def recommended(preset, view):
     if view == 'global':
         grid, kpis, fallbacks = _SERVICE_GRID, SERVICE_KPIS['global'], _FALLBACKS['global']
     elif preset == dw.PRESET_CUSTOMER:
-        grid, kpis, fallbacks = _GRIDS['customer'], dw._PRESETS[dw.PRESET_CUSTOMER][:5], {}
+        grid, kpis, fallbacks = _GRIDS['customer'], dw._PRESETS[dw.PRESET_CUSTOMER][:5], _FALLBACKS['customer']
     elif preset == dw.PRESET_SALES:
         grid = _GRIDS['sales']
         kpis = tuple(k for k in dw._PRESETS[dw.PRESET_SALES] if k in dw.BY_KEY and dw.BY_KEY[k].zone == 'kpi')

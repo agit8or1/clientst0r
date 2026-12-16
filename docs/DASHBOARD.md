@@ -24,15 +24,15 @@ Each view keeps its own layout. Arranging the Global View dashboard never change
 the other way round.
 
 <!-- guide-figure: guide-dash-global -->
-![The Global View dashboard in the Professional Dark theme with callouts on the client switcher set to Global View, the daily summary, the integration status strip, the figures, the client locations map with its customer filter, Needs attention and client health](images/guides/guide-dash-global.png "Global View: every customer you may reach.")
+![The Global View dashboard in the Professional Dark theme with callouts on the client switcher set to Global View, the daily summary, the figures, the client locations map with its customer filter, Needs attention, client health and Connected services](images/guides/guide-dash-global.png "Global View: every customer you may reach.")
 
 1. Global View is chosen in the client switcher. It keeps its own layout, apart from the customer dashboard.
 2. The daily summary, written from the same counts as the figures.
-3. The integration status strip: one indicator per configured connection, problems first.
-4. Five figures. Each count equals the list it opens.
-5. Client locations: every mapped site of every customer, with a filter by status and by customer.
-6. Needs attention across customers, most urgent first.
-7. Client health: the customers with the lowest scores first.
+3. Five figures. Each count equals the list it opens.
+4. Client locations: every mapped site of every customer, with a filter by status and by customer.
+5. Needs attention across customers, most urgent first.
+6. Client health: the customers with the lowest scores first.
+7. Connected services: one tile per configured connection, problems first (the header strip is hidden while this widget is shown).
 <!-- /guide-figure -->
 
 ## The layout
@@ -43,7 +43,8 @@ From the top:
   short daily summary and, on the right, **Refresh**, **Customise** and **+ New Ticket**. The summary is
   written from the same counts the figures use: a greeting, then critical and high tickets, breached SLAs,
   sites with an outage and approvals waiting for you, with nothing invented and nothing left out.
-- **Integration status strip.** One small indicator per configured connection (see below).
+- **Integration status strip.** One small indicator per configured connection (see below). It is hidden while
+  the Connected services widget is on the dashboard.
 - **Figures.** Five key figures by default: open tickets, unassigned, critical or high, SLA breached and
   monitors down. Each number equals the length of the list it opens: select a figure and the list shows
   exactly those records. More figures can be shown in Customise (SLA at risk, active clients, pending
@@ -51,7 +52,9 @@ From the top:
   passwords and monitors, plus sales, contract and billing figures where your role has them) and the order
   is yours.
 - **Widgets.** A 24-column grid. The recommended layout puts **Client locations** and **Needs attention**
-  side by side on the first row and **Client health**, **Today's schedule** and **Connected services** below,
+  side by side on the first row and **Client health**, **Today's schedule** and **Connected services** below
+(Connected services takes its third of the row only when at least one integration is configured; otherwise
+client health and the schedule share the row),
   fitting a 1920 x 1080, 1600 x 900 or 1366 x 768 window without scrolling.
 
 Every staff role starts on the same recommended layout. Panels that some roles used to get by default (my
@@ -128,6 +131,9 @@ arrives. A customer's overall health score is not used for the map: it is not si
 customer it shows that customer's health dimensions. **Today's schedule** lists today's ticket appointments,
 onsite visits, maintenance windows and scheduled tasks in your time zone, with ticket deadlines marked apart
 and cancelled items left out; switch between **Mine** and **Everyone** in the widget menu.
+Customer users see only appointments and onsite visits on the tickets the portal lets them see and the
+planned maintenance on their status page, never technician names, internal tasks or SLA deadlines (the same
+card is on the portal home; see [Customer portal](CUSTOMER_PORTAL.md#the-home-page-my-tickets)).
 
 ### Connected services and the integration status strip
 
@@ -155,16 +161,22 @@ provider's console by default, or the HTTPS address an administrator set on the 
 (Administration → Integrations, the connection's **Management portal URL**). Without a portal it opens the
 integration's page in Clientst0r.
 
-The **Connected services** widget (roadmap 152.17) shows the same connections as a widget on the grid, with
-room for each connection's name, status and last sync. When the widget is on the dashboard the header strip
-is hidden, so the information is not shown twice.
+The **Connected services** widget (roadmap 152.17) shows the same stored health as tiles on the grid, problems
+first: each connection's icon, name, status (with a clock when the data is stale), last successful sync and
+the number of records that failed in the last attempt. The colours are the strip's, plus blue while a retry
+runs and grey **Off** for a connection that is switched off. A tile opens the management portal (or the
+integration's page), its tooltip gives the last attempt and latest error, and **Retry sync** is offered to
+people who may run it. Tiles that do not fit the cell are counted in **+N more**, and **View all** opens the
+integration health page. When the widget is on the dashboard the header strip is hidden, so the information is
+not shown twice.
 
-<!-- guide-figure: guide-dash-strip -->
-![The dashboard header in Global View with the integration status strip: callouts on the summary button, a failing indicator with its tooltip, the +6 overflow and the strip options](images/guides/guide-dash-strip.png "The integration status strip.")
+<!-- guide-figure: guide-dash-services -->
+![The Connected services widget in Global View with callouts on the summary line, View all, a failing connection's tile and its retry button](images/guides/guide-dash-services.png "Connected services.")
 
-1. A connection whose latest sync failed (red). Its name opens the management portal in a new tab; its dot opens Retry sync and Settings.
-2. Hover for the last success, the last attempt and the latest error.
-3. +N: more connections than fit; problems are always shown first.
+1. How many connections, and how many are failing, warning or switched off.
+2. +N more counts the tiles that do not fit; View all opens the integration health page.
+3. Problems first. A tile opens the management portal (or the integration's page); hover for the last attempt and the latest error.
+4. Retry sync, for people who may run it.
 <!-- /guide-figure -->
 
 ## Customising the dashboard
@@ -233,11 +245,10 @@ The dashboard keeps itself current without reloading the page:
   desktop layout.
 
 <!-- guide-figure: guide-dash-phone -->
-![The dashboard at phone width in the Professional Dark theme: the menu button, the title and customer, the summary, the integration summary and the figures two to a row](images/guides/guide-dash-phone.png "The dashboard on a phone.")
+![The dashboard at phone width in the Professional Dark theme: the menu button, the title and customer, the summary and the figures two to a row](images/guides/guide-dash-phone.png "The dashboard on a phone.")
 
 1. The menu button opens the sidebar as a drawer.
-2. The integration strip folds into one summary.
-3. Figures wrap two to a row; widgets follow in one column.
+2. Figures wrap two to a row; widgets follow in one column.
 <!-- /guide-figure -->
 
 ## Related

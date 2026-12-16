@@ -235,8 +235,8 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
 #dash .dash-kpi {
     container-type: inline-size;
     position: relative;
-    min-height: 76px;
-    padding: 10px 12px 10px 16px;
+    min-height: 68px;
+    padding: 8px 12px 8px 16px;
     gap: 6px;
     border-left-width: 1px;
     border-radius: var(--dash-radius);
@@ -244,7 +244,7 @@ a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
 }
 #dash .dash-kpi[hidden] { display: none; }
 #dash .dash-kpi-link { gap: 14px; height: 100%; }
-#dash .dash-kpi-icon { width: 44px; height: 44px; font-size: 1.125rem; }
+#dash .dash-kpi-icon { width: 40px; height: 40px; font-size: 1.0625rem; }
 #dash .dash-kpi-value {
     font-size: clamp(1.625rem, 1.3rem + .5vw, 2rem);
     font-weight: 700;
@@ -655,8 +655,8 @@ body.dash-page .app-main > footer .container { padding-top: 0; padding-bottom: 0
 /* 1366x768 and 1600x900: the header and figures take less height so the
    grid keeps its rows (dashboard.js sizes the rows from what is left). */
 @media (max-height: 920px) and (min-width: 1024px) {
-    #dash .dash-kpi { min-height: 64px; padding-top: 6px; padding-bottom: 6px; }
-    #dash .dash-kpi-icon { width: 38px; height: 38px; font-size: 1rem; }
+    #dash .dash-kpi { min-height: 58px; padding-top: 5px; padding-bottom: 5px; }
+    #dash .dash-kpi-icon { width: 34px; height: 34px; font-size: .9375rem; }
     #dash .dash-kpi-value { font-size: 1.625rem; }
     .dash { --dash-gap: 10px; }
 }

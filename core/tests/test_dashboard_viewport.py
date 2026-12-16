@@ -24,9 +24,11 @@ from core.tests.test_dashboard_r681 import GlobalViewTests as _GlobalBase, _tick
 from psa.tests._base import TEST_MIDDLEWARE
 
 # Phase 152.3: the recommended Global View grid (map | attention, health |
-# schedule) for an administrator; without the client health and today's
-# schedule modules their cells go to the fallbacks.
-GLOBAL_PANELS = ['map', 'attention', 'health', 'schedule']
+# schedule | connected services, 152.17) for an administrator; without the
+# client health and today's schedule modules their cells go to the
+# fallbacks. The fixture has an RMM connection, so Connected services takes
+# its cell.
+GLOBAL_PANELS = ['map', 'attention', 'health', 'schedule', 'services']
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
@@ -60,8 +62,9 @@ class DefaultLayoutTests(_Global):
         self.assertEqual(cells['map'], (0, 0, 14, 8))
         # (Client health and today's schedule, D3; their fallbacks only when
         # a viewer may not see them.)
-        self.assertEqual(cells['health'][:3], (0, 8, 12))
-        self.assertEqual(cells['schedule'][:3], (12, 8, 12))
+        self.assertEqual(cells['health'][:3], (0, 8, 8))
+        self.assertEqual(cells['schedule'][:3], (8, 8, 8))
+        self.assertEqual(cells['services'], (16, 8, 8, 4))
         html = r.content.decode()
         self.assertIn('class="grid-stack dash-grid"', html)
         self.assertNotIn('data-dash-lead', html)
@@ -103,7 +106,8 @@ class DefaultLayoutTests(_Global):
             with self.subTest(preset=preset):
                 self.assertEqual([(w['key'], w['x'], w['y'], w['w'], w['h']) for w in doc['widgets']],
                                  [('map', 0, 0, 14, 8), ('attention', 14, 0, 10, 8),
-                                  ('health', 0, 8, 12, 4), ('schedule', 12, 8, 12, 4)])
+                                  ('health', 0, 8, 8, 4), ('schedule', 8, 8, 8, 4),
+                                  ('services', 16, 8, 8, 4)])
 
 
 class SavedLayoutTests(_Global):

@@ -26744,9 +26744,13 @@
    "implementation_evidence": [
     "core/dashboard_ops.py",
     "templates/core/dashboard/_w_today.html",
-    "static/css/dashboard_widgets.css"
+    "static/css/dashboard_widgets.css",
+    "portal/schedule.py",
+    "portal/views.py",
+    "templates/portal/_today_schedule.html",
+    "core/dashboard_layout.py"
    ],
-   "implementation_note": "core.dashboard_ops.build_schedule: scheduled TicketAppointments (remote and onsite visits), alert maintenance windows, scheduling.ScheduledTask due dates and ticket SLA deadlines still to come today in the viewer's timezone, cancelled excluded, deadlines marked apart, Mine/Everyone, next item named when today is empty, calendar link, size-aware (3 rows default). Registered as the 'schedule' widget (template _w_today.html, both views); its Mine / Everyone menu is offered in the options menu too (dashboard_ops.SETTINGS_SCHEMAS).",
+   "implementation_note": "core.dashboard_ops.build_schedule: scheduled TicketAppointments (remote and onsite visits), alert maintenance windows, scheduling.ScheduledTask due dates and ticket SLA deadlines still to come today in the viewer's timezone, cancelled excluded, deadlines marked apart, Mine/Everyone, next item named when today is empty, calendar link, size-aware (3 rows default). Registered as the 'schedule' widget (template _w_today.html, both views); its Mine / Everyone menu is offered in the options menu too (dashboard_ops.SETTINGS_SCHEMAS). Customer and portal users (owner 2026-12-16, v3.17.NEXT): portal.schedule builds the customer-safe schedule (scheduled appointments and onsite visits on tickets matching psa.visibility.customer_ticket_q for the user's memberships at the selected customer, Mine = own_tickets_q, Everyone only with portal_tickets_view_org; planned maintenance from StatusPage.for_portal_user only where the user may open portal:status; no scheduled tasks, alert-routing maintenance, SLA deadlines, technician names or dispatch notes). Shown on the portal home (portal.views._today_schedule, ?sched=mine|all) with portal ticket links, and as the 'schedule' widget for customer users on the dashboard (gate: PSA on for the customer, tickets_view membership), default in the customer layout with Upcoming tasks as its fallback.",
    "phase": "152",
    "readiness": "not_ready",
    "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
@@ -26754,7 +26758,9 @@
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dashboard_ops.py::TodayScheduleTests",
-    "core/tests/test_dashboard_grid.py::MergedRegistryTests"
+    "core/tests/test_dashboard_grid.py::MergedRegistryTests",
+    "core/tests/test_dashboard_ops.py::CustomerScheduleTests",
+    "portal/tests_schedule.py::PortalTodayScheduleTests"
    ],
    "testing": "automated",
    "title": "Today's Schedule widget",
@@ -27056,7 +27062,7 @@
    "implementation_note": "Documentation screenshots and guide figures recaptured on the isolated demo instance (scripts/demo) with the 152.12 sidebar, rail and top bar; alt text, captions and legends rewritten in the two manifests; new dashboard guide figures (Global View, customer, edit mode with the Customise drawer, map popup, integration strip, phone). capture_screenshots.py now reports console and script errors as failures. Dashboard figures are retaken after the Connected services widget (152.17) merges.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Phase 152 visual acceptance against the owner's mockup (152.16) is pending: the mockup image has not been received; dashboard figures to be retaken after 152.17.",
+   "readiness_gap": "Phase 152 visual acceptance against the owner's mockup (152.16) is pending: the mockup image has not been received. Dashboard figures retaken after the 152.17 merge on 2026-12-16 (scripts/demo/recapture_dashboard.sh).",
    "reviewed": "2026-12-16 docs-908",
    "scope": "current",
    "test_evidence": [
@@ -27162,6 +27168,37 @@
     "by": "Claude Code (headless Chromium, integration run on dev/dash-int)",
     "date": "2026-12-15",
     "note": "Integration run 2026-12-15 on dev/dash-int (D1-D5 merged): disposable demo instance (scripts/demo/demo_settings) whose database is a SQLite backup-API copy of the installation database, headless Chromium, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844, Global View and a customer dashboard, edit mode and the Customise drawer. Dashboard title and context in the top bar, Refresh / Customise / Actions there (one row, icons only below 1600 px), one + New Ticket, title readable on the coloured phone top bar (fixed in the merge)."
+   }
+  },
+  "152.17": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/dashboard_services.py",
+    "integrations/status_strip.py",
+    "core/dashboard_widgets.py",
+    "core/dashboard_layout.py",
+    "core/dashboard_views.py",
+    "templates/core/dashboard/_w_services.html",
+    "static/js/dashboard_services.js",
+    "static/css/dashboard_services.css"
+   ],
+   "implementation_note": "gate_services/build_services/default_services registered through core.dashboard_widgets.contract_widgets (key 'services', size-aware, 60 s refresh, problems-only option); tiles from status_strip.all_items (stored health incl. turned-off connections). Widget.default_gate keeps it out of built-in and role layouts when nothing is configured. Recommended row 2: health 8 | schedule 8 | services 8. Header strip omitted while the widget is on the grid.",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Visual comparison with the owner's mockup (152.16) pending: the mockup image has not been received.",
+   "reviewed": "2026-12-16 dev/dash-services",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_dashboard_services.py::ServicesStateTests",
+    "integrations/tests_dashboard_services.py::ServicesScopeTests",
+    "integrations/tests_dashboard_services.py::ServicesLayoutTests"
+   ],
+   "testing": "automated",
+   "title": "Connected services widget",
+   "verification": {
+    "by": "Claude Code (headless Chromium, dev/dash-services)",
+    "date": "2026-12-16",
+    "note": "Disposable demo instance (scripts/demo/demo_settings) on a SQLite backup-API copy of the installation database, Global View as an administrator, Professional Dark and Default Blue at 1920x1080, 1600x900, 1366x768 and 390x844. Owner's copy: both PSA connections turned off -> two grey 'Off' tiles, header strip not drawn. Seeded in the copy only: failing (red), stale and partial (amber), OK (green), off (grey). No page scroll at 1920x1080, 1600x900 and 1366x768, no horizontal overflow, no console errors."
    }
   }
  },

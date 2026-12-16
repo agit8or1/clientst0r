@@ -138,15 +138,16 @@ Other things that decide which pages a customer sees:
 **Menu → My Tickets** (`/portal/`).
 
 <!-- guide-figure: guide-portal-home -->
-![My Tickets with numbered callouts on the menu, the announcements, Request a service, the All Open Closed filter, a ticket number, a status badge and New Ticket](images/guides/guide-portal-home.png "The portal home page, My Support Tickets.")
+![My Tickets with numbered callouts on the menu, the announcements, Request a service, Today's schedule, the All Open Closed filter, a ticket number, a status badge and New Ticket](images/guides/guide-portal-home.png "The portal home page, My Support Tickets.")
 
 1. The portal menu. Which items appear depends on the customer's settings and the person's role.
 2. Announcements your provider posted for this customer. A person can dismiss one for the rest of the session.
 3. Request a service: the list of request types.
-4. Show all, open or closed tickets.
-5. The ticket number opens the ticket.
-6. The status is one of five plain phrases, not the internal status name.
-7. New Ticket: pick what you need help with.
+4. Today's schedule: appointments, onsite visits and planned maintenance still to come today on the tickets you may see, in your time zone; the next item when today is empty.
+5. Show all, open or closed tickets.
+6. The ticket number opens the ticket.
+7. The status is one of five plain phrases, not the internal status name.
+8. New Ticket: pick what you need help with.
 <!-- /guide-figure -->
 
 - Lists up to 200 tickets, newest first, with number, subject, priority, **status** and created time. The
@@ -163,6 +164,15 @@ Other things that decide which pages a customer sees:
 - **Announcements** appear above the list while the Announcements switch is on, posted per customer with a
   severity, an optional expiry and an optional dismiss button (a dismissed banner stays hidden for that session).
 - A customer with the Service Desk switched off lands on the Knowledge Base instead.
+- **Today's schedule.** A card above the list shows what is still to come today, earliest first, in the
+  person's own time zone: appointments and onsite visits on the tickets they may see (their own tickets, or the
+  customer's shared tickets for a role with `portal_tickets_view_org`), and planned maintenance from the
+  customer's status page for people who may open that page. Each row has the time, the kind of item and, for a
+  ticket, its number and a link to it. A **Mine / Everyone** switch appears only for roles that see the
+  customer's tickets. When nothing is left today, the card names the next item within the coming 14 days. The
+  card never shows technician names, dispatch notes, SLA deadlines, internal scheduled tasks or alert
+  maintenance windows. Customer users without the portal who open the dashboard get the same items in its
+  Today's schedule widget.
 
 Tickets get into the portal in these ways: the customer raised them there, they arrived by e-mail from a known
 requester, or they came from a guided request (all of these are shared automatically), or a technician shared
@@ -477,6 +487,9 @@ Checked against the code, in the order a customer could try to reach it:
 - **Internal money fields.** Draft invoices, cost, GL codes, approval and accounting fields and internal notes.
 - **Credentials** not marked client visible, personal entries, and entries the person is not on the list for.
 - **Monitor names and addresses** behind status page services.
+- **The MSP's schedule.** Today's schedule shows only appointments and onsite visits on tickets the person may
+  see and the status page's planned maintenance. Internal scheduled tasks, alert-routing maintenance windows,
+  SLA deadlines, technician names, dispatch notes and other customers' items never appear.
 
 ## Known limits
 

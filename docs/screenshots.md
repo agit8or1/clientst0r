@@ -66,9 +66,9 @@ Star any page from the top bar and it is one click away. A favorite disappears b
 
 **Professional Dark theme**
 
-[![Dashboard at 390 pixels wide in the Professional Dark theme: a top bar with the menu button, the logo, search and a more menu, the Dashboard title with Northwind Logistics, the daily summary, a 3 integrations · no problems summary, five figure cards two to a row and the client locations map](images/github/phone-dashboard-dark.png)](images/github/phone-dashboard-dark.png)
+[![Dashboard at 390 pixels wide in the Professional Dark theme: a top bar with the menu button, the logo, search and a more menu, the Dashboard title with Northwind Logistics, the daily summary, five figure cards two to a row and the client locations map](images/github/phone-dashboard-dark.png)](images/github/phone-dashboard-dark.png)
 
-At phone width the top bar keeps the menu button, search and a menu of the top-bar tools; the dashboard title and customer sit below it, the integration strip folds into one summary, figures wrap two to a row and widgets stack in one column. Changes made here never overwrite the desktop layout.
+At phone width the top bar keeps the menu button, search and a menu of the top-bar tools; the dashboard title and customer sit below it, figures wrap two to a row and widgets stack in one column. Changes made here never overwrite the desktop layout.
 
 ### Navigation drawer on a phone
 
@@ -96,15 +96,15 @@ Where a technician starts the day, and where an owner looks at the whole book of
 
 **Light theme**
 
-[![Dashboard in light theme with Northwind Logistics selected: the navy sidebar with Dashboard open, the top bar with the page title, client, Go to, search, notifications, the client switcher, Refresh, Customise and New Ticket, a daily summary and integration indicators, five figure cards, a client locations map with a red critical pin at Columbus and a grey unmonitored pin at Dayton, Needs attention with five overdue tickets, client health dimensions and an empty today's schedule](images/github/client-dashboard-light.png)](images/github/client-dashboard-light.png)
+[![Dashboard in light theme with Northwind Logistics selected: the navy sidebar with Dashboard open, the top bar with the page title, client, Go to, search, notifications, the client switcher, Refresh, Customise and New Ticket, a daily summary, five figure cards, the client locations map, Needs attention with five overdue tickets, client health dimensions, an empty today's schedule and Connected services tiles for the customer's connections](images/github/client-dashboard-light.png)](images/github/client-dashboard-light.png)
 
-The dashboard for the client you have selected: the page title and client in the top bar with Refresh, Customise and + New Ticket, a daily summary and the integration status strip, five figures whose counts equal the lists they open (open tickets, unassigned, critical or high, SLA breached, monitors down), then the client locations map beside Needs attention, and client health and today's schedule below. Every widget can be moved, resized, added or removed under Customise.
+The dashboard for the client you have selected: the page title and client in the top bar with Refresh, Customise and + New Ticket, a daily summary, five figures whose counts equal the lists they open (open tickets, unassigned, critical or high, SLA breached, monitors down), then the client locations map beside Needs attention, and client health, today's schedule and Connected services below. Every widget can be moved, resized, added or removed under Customise.
 
 ### Client dashboard (dark)
 
 **Professional Dark theme**
 
-[![Dashboard in the Professional Dark theme for Northwind Logistics: five figure cards, the client locations map with a critical and an unmonitored site, Needs attention with overdue tickets, client health and today's schedule](images/github/client-dashboard-dark.png)](images/github/client-dashboard-dark.png)
+[![Dashboard in the Professional Dark theme for Northwind Logistics: five figure cards, the client locations map, Needs attention with overdue tickets, client health, today's schedule and Connected services](images/github/client-dashboard-dark.png)](images/github/client-dashboard-dark.png)
 
 The same customer dashboard in the Professional Dark theme: the map tiles are darkened, pin colours keep their meaning.
 
@@ -120,9 +120,9 @@ Everything waiting on one technician: a running timer with a stop button, open t
 
 **Professional Dark theme**
 
-[![Global View dashboard in the Professional Dark theme: figures across all customers, a map with every mapped client site coloured by status, Needs attention across customers, client health ranking the lowest-scoring customers and today's schedule](images/github/global-dashboard-dark.png)](images/github/global-dashboard-dark.png)
+[![Global View dashboard in the Professional Dark theme: figures across all customers, a map with every mapped client site coloured by status, Needs attention across customers, client health ranking the lowest-scoring customers, today's schedule and Connected services](images/github/global-dashboard-dark.png)](images/github/global-dashboard-dark.png)
 
-Global View: the same dashboard across every customer you may reach, with its own saved layout. The map shows every mapped site, Needs attention lists work across customers and Client health ranks the customers with the lowest scores first.
+Global View: the same dashboard across every customer you may reach, with its own saved layout. The map shows every mapped site, Needs attention lists work across customers and Client health ranks the customers with the lowest scores first. Connected services lists every configured connection, problems first.
 
 ### Customising the dashboard
 
@@ -132,21 +132,13 @@ Global View: the same dashboard across every customer you may reach, with its ow
 
 Customise turns on edit mode: drag a widget by its grip, resize it from the corner, or use the arrow keys on a focused grip. The edit bar opens Widgets and figures (add a widget, show and order the figures, density, Apply recommended layout), Compact, Reset to recommended, Cancel and Save. Layouts are saved per user, separately for Global View and the customer view.
 
-### Client locations map
+### Connected services
 
 **Light theme**
 
-[![The client locations widget in light theme with a popup open on a red critical site in Columbus: the site name and status, the reasons, open and urgent tickets, devices, and action links, with a grey unmonitored site at Dayton and the legend below](images/github/dashboard-map-popup-light.png)](images/github/dashboard-map-popup-light.png)
+[![The Connected services widget in Global View, light theme: a count of connections with how many are failing, warning or off, View all, and tiles for each connection with its name, status, last sync and a retry button](images/github/dashboard-connected-services-light.png)](images/github/dashboard-connected-services-light.png)
 
-Each site is coloured from what is current: red for an active outage or critical alert, amber for something that needs attention, green only when current monitoring data shows it healthy, grey when nothing monitors the site or the data is stale. Selecting a pin opens the reasons, ticket and device counts and links to Client 360, the site, its tickets, New ticket and directions.
-
-### Integration status strip
-
-**Light theme**
-
-[![The dashboard header in Global View, light theme: the daily summary, the integration status strip with HaloPSA and another connection failing in red, ConnectWise Manage, NinjaOne and Tactical RMM amber, Defender grey and +6 more, and the tooltip of the first indicator showing the connection, its failed status, last success never, the last attempt and the latest error](images/github/dashboard-integration-strip-light.png)](images/github/dashboard-integration-strip-light.png)
-
-One indicator per configured connection, problems first: green for a recent successful sync, amber for partial or stale, red for a failed attempt, grey for never synced. Hovering shows the last success, last attempt and latest error; the name opens the connection's management portal in a new tab.
+One tile per configured connection from the stored integration health, problems first: green for a recent successful sync, amber for partial or stale, red for a failed attempt, grey for never synced, grey Off when switched off. A tile opens the connection's management portal in a new tab; Retry sync is offered to those who may run it. While this widget is on the dashboard the header's integration strip is hidden.
 
 ### Client workspace
 
@@ -160,15 +152,15 @@ Open a client and it becomes your current client and a workspace: quick actions 
 
 **Professional Dark theme**
 
-[![Dashboard in the Professional Dark theme for an administrator with Ridgeline Dental Group selected: the daily summary and integration indicators, five figure cards, the client locations map, Needs attention, client health and today's schedule](images/github/dashboard-admin-dark.png)](images/github/dashboard-admin-dark.png)
+[![Dashboard in the Professional Dark theme for an administrator with Ridgeline Dental Group selected: the daily summary, five figure cards, the client locations map, Needs attention, client health, today's schedule and Connected services](images/github/dashboard-admin-dark.png)](images/github/dashboard-admin-dark.png)
 
-An administrator sees the same recommended layout as every staff role: five figures, the client locations map beside Needs attention, client health and today's schedule. Every widget checks its own permission on the server; administrators can also save a layout as a role's default from the Customise drawer.
+An administrator sees the same recommended layout as every staff role: five figures, the client locations map beside Needs attention, client health, today's schedule and Connected services. Every widget checks its own permission on the server; administrators can also save a layout as a role's default from the Customise drawer.
 
 ### Dashboard: technician
 
 **Light theme**
 
-[![Dashboard in light theme for technician Priya Patel with Harbor Point Credit Union selected: five figure cards, the client locations map with an amber warning site in Portland, Needs attention in Team scope with three tickets, client health dimensions and today's schedule](images/github/dashboard-technician-light.png)](images/github/dashboard-technician-light.png)
+[![Dashboard in light theme for technician Priya Patel with Harbor Point Credit Union selected: five figure cards, the client locations map with an amber warning site in Portland, Needs attention in Team scope with three tickets, client health dimensions, today's schedule and Connected services](images/github/dashboard-technician-light.png)](images/github/dashboard-technician-light.png)
 
 A technician starts on the same recommended layout; the figures and lists only count what the technician may see. Panels such as My ticket queue, Technician workload and My time this week are in the widget library under Add widget.
 
@@ -179,6 +171,14 @@ A technician starts on the same recommended layout; the figures and lists only c
 [![Northwind Logistics client workspace in the Professional Dark theme on the Tickets tab: the client header with quick actions, a KPI row, the tab bar from Overview to Members and the client's tickets with status, priority, assignee and age](images/github/client-workspace-tickets-dark.png)](images/github/client-workspace-tickets-dark.png)
 
 Each tab of the client workspace is the client's slice of a list you already know — here its tickets — with the KPI row and quick actions kept above it. Tabs appear only for what you may open; Passwords lists names only.
+
+### Client locations map
+
+**Light theme**
+
+[![The client locations widget in light theme with a popup open on a red critical site in Columbus: the site name and status, the reasons, open and urgent tickets, devices, and action links, with a grey unmonitored site at Dayton and the legend below](images/github/dashboard-map-popup-light.png)](images/github/dashboard-map-popup-light.png)
+
+Each site is coloured from what is current: red for an active outage or critical alert, amber for something that needs attention, green only when current monitoring data shows it healthy, grey when nothing monitors the site or the data is stale. Selecting a pin opens the reasons, ticket and device counts and links to Client 360, the site, its tickets, New ticket and directions.
 
 ---
 

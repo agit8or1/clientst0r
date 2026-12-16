@@ -32,11 +32,11 @@ BASE="http://127.0.0.1:$DEMO_PORT"
 
 # The entries that show the dashboard page (github set, then guide set).
 GITHUB=(client-dashboard-light client-dashboard-dark global-dashboard-dark dashboard-customise-light
-        dashboard-map-popup-light dashboard-integration-strip-light dashboard-admin-dark
+        dashboard-map-popup-light dashboard-connected-services-light dashboard-admin-dark
         dashboard-technician-light phone-dashboard-dark phone-drawer-dark update-badge-light
         command-palette-dark recent-menu-dark)
 GUIDES=(guide-dashboard guide-x1-what-dashboard guide-dash-global guide-dash-customer guide-dash-map
-        guide-dash-strip guide-dash-edit guide-dash-phone)
+        guide-dash-services guide-dash-edit guide-dash-phone)
 
 if ! curl -fsS -o /dev/null "$BASE/health/" 2>/dev/null; then
   LOG="$DEMO_DIR/runserver-dashboard.log"
@@ -49,8 +49,21 @@ if ! curl -fsS -o /dev/null "$BASE/health/" 2>/dev/null; then
   curl -fsS -o /dev/null "$BASE/health/" || { echo "demo server did not start; see $LOG" >&2; exit 1; }
 fi
 
+# The map remembers where each user left it (locations.DashboardMapView); a
+# popup capture pans it. Forget the saved views before each pass so every
+# capture starts from the map's own fit of the sites.
+clear_map_views() {
+  "$PYTHON" -c "import os, django; django.setup()
+from django.conf import settings
+assert str(settings.DATABASES['default']['NAME']).startswith(os.environ['DEMO_DIR']), 'not the demo database'
+from locations.models import DashboardMapView
+DashboardMapView.objects.all().delete()"
+}
+
 status=0
+clear_map_views
 "$PYTHON" scripts/capture_screenshots.py --out docs/images/github --base "$BASE" --only "${GITHUB[@]}" || status=$?
+clear_map_views
 "$PYTHON" scripts/capture_screenshots.py --manifest scripts/guide_screenshots.json --out docs/images/guides \
   --base "$BASE" --only "${GUIDES[@]}" || status=$?
 "$PYTHON" scripts/build_gallery.py || status=$?

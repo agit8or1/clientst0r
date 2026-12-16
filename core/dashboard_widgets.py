@@ -1648,6 +1648,10 @@ class Widget:
     # Optional per-view gates for scope='both' widgets that have one rule
     # per view (customer dashboard / Global View).
     gate_global: Callable = None
+    # Optional: built-in and role layouts give the widget its cell only when
+    # this passes too (152.17 Connected services: only with something
+    # configured); a user's own layout shows it whenever `gate` passes.
+    default_gate: Callable = None
 
     @property
     def schema(self):
@@ -2434,6 +2438,18 @@ def arrange(request, layout=None, source=None):
             cache[key] = bool(w is not None and dl.in_view(w, view) and widget_available(request, w))
         return cache[key]
 
+    def ok_default(key):
+        # Built-in / role layouts: also the widget's default_gate (fail closed).
+        if not ok(key):
+            return False
+        w = BY_KEY[key]
+        if w.default_gate is None:
+            return True
+        try:
+            return bool(w.default_gate(request))
+        except Exception:
+            return False
+
     out = {z: [] for z in ('banner', 'kpi', 'toolbar', 'grid', 'kpi_hidden', 'toolbar_hidden', 'grid_hidden')}
     for w in WIDGETS:
         if w.zone == 'banner' and ok(w.key):
@@ -2446,7 +2462,7 @@ def arrange(request, layout=None, source=None):
             out['toolbar'].append(Placed(widget=BY_KEY[k], size=1, hidden=False))
     entries = layout.get('widgets', [])
     if source != 'personal' or layout.get('fallbacks'):
-        entries = dl.fill(entries, ok, layout.get('fallbacks') or {})
+        entries = dl.fill(entries, ok if source == 'personal' else ok_default, layout.get('fallbacks') or {})
     extra = layout.get('widget_settings') or {}
     placed = set()
     # Shown entries first: a fallback that takes a cell wins over its own
@@ -2534,6 +2550,8 @@ def trace_kpi(key, ctx, request, org):
 #   locations.dashboard_map   gate_map / build_map
 #   integrations.status_strip gate_strip / build_strip (the header strip;
 #                             not a grid widget: header_strip() below)
+#   integrations.dashboard_services gate_services / build_services /
+#                             default_services (152.17 Connected services)
 #
 # Builders take (request, org, size, settings). A module that is not
 # installed is simply not there: its widgets are not offered (the built-in
@@ -2542,7 +2560,8 @@ def trace_kpi(key, ctx, request, org):
 # an error in it is not hidden. Optional module attribute SETTINGS_SCHEMAS
 # ({key: {option: spec}}) overrides a widget's options.
 
-CONTRACT_MODULES = ('core.dashboard_ops', 'locations.dashboard_map', 'integrations.status_strip')
+CONTRACT_MODULES = ('core.dashboard_ops', 'locations.dashboard_map', 'integrations.status_strip',
+                    'integrations.dashboard_services')
 
 
 def _load(name):
@@ -2564,7 +2583,7 @@ def _schema(mod, key, default=()):
     return default
 
 
-def contract_widgets(ops=None, lmap=None):
+def contract_widgets(ops=None, lmap=None, svc=None):
     """Widget entries for the contract modules given (None: not installed)."""
     out = []
     if ops is not None:
@@ -2624,6 +2643,20 @@ def contract_widgets(ops=None, lmap=None):
                 ('filter', ('all', 'critical', 'warning', 'healthy', 'unknown', 'tickets', 'visits')))),
             assets=('js/dashboard_map.js', 'css/dashboard_map.css'),
             description='Customer sites on a map, coloured by their current status.'))
+    if svc is not None and callable(getattr(svc, 'gate_services', None)) \
+            and callable(getattr(svc, 'build_services', None)):
+        # 152.17: one tile per configured connection (integrations
+        # .dashboard_services, stored health of the status strip).
+        out.append(Widget(
+            'services', 'Connected services', 'fa-plug', svc.gate_services, svc.build_services,
+            'core/dashboard/_w_services.html', lazy=True, scope='both', size_aware=True,
+            min_w=4, min_h=3, default_w=8, default_h=4, default_rows=getattr(svc, 'DEFAULT_ROWS', 3),
+            refresh_seconds=60, link='integrations:health',
+            settings_schema=_schema(svc, 'services', getattr(svc, 'SETTINGS_SCHEMA', ())),
+            assets=('js/dashboard_services.js', 'css/dashboard_widgets.css', 'css/dashboard_services.css'),
+            default_gate=getattr(svc, 'default_services', None),
+            description='Status of each configured integration: last successful sync, failures, '
+                        'stale and turned-off connections.'))
     return out
 
 
@@ -2641,11 +2674,12 @@ def _register(widgets):
     KEYS = tuple(BY_KEY)
     CUSTOMIZABLE_KEYS = tuple(w.key for w in WIDGETS if w.hideable)
     UNDISABLEABLE = frozenset(w.key for w in WIDGETS if not w.hideable)
-    MSP_ONLY = MSP_ONLY | frozenset(w.key for w in widgets if w.key in ('attention', 'health'))
+    MSP_ONLY = MSP_ONLY | frozenset(w.key for w in widgets if w.key in ('attention', 'health', 'services'))
 
 
 _STRIP = _load('integrations.status_strip')
-_register(contract_widgets(_load('core.dashboard_ops'), _load('locations.dashboard_map')))
+_register(contract_widgets(_load('core.dashboard_ops'), _load('locations.dashboard_map'),
+                           _load('integrations.dashboard_services')))
 
 
 def header_strip(request):

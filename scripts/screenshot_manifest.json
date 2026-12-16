@@ -5,7 +5,8 @@
     "the set can be regenerated without guesswork. Capture with:",
     "  scripts/demo/setup_demo.py   (build the isolated demo instance)",
     "  scripts/capture_screenshots.py --out docs/images/github",
-    "Themes are switched through the application's own toggle, not injected CSS."
+    "Themes are switched through the application's own toggle, not injected CSS.",
+    "The dashboard map-popup entry stays last: opening the popup pans the map, and the map's position is saved per user."
   ],
   "defaults": {
     "user": "demo.tech",
@@ -21,8 +22,8 @@
       "theme": "light",
       "group": "overview",
       "heading": "Dashboard",
-      "caption": "The dashboard for the client you have selected: the page title and client in the top bar with Refresh, Customise and + New Ticket, a daily summary and the integration status strip, five figures whose counts equal the lists they open (open tickets, unassigned, critical or high, SLA breached, monitors down), then the client locations map beside Needs attention, and client health and today's schedule below. Every widget can be moved, resized, added or removed under Customise.",
-      "alt": "Dashboard in light theme with Northwind Logistics selected: the navy sidebar with Dashboard open, the top bar with the page title, client, Go to, search, notifications, the client switcher, Refresh, Customise and New Ticket, a daily summary and integration indicators, five figure cards, a client locations map with a red critical pin at Columbus and a grey unmonitored pin at Dayton, Needs attention with five overdue tickets, client health dimensions and an empty today's schedule",
+      "caption": "The dashboard for the client you have selected: the page title and client in the top bar with Refresh, Customise and + New Ticket, a daily summary, five figures whose counts equal the lists they open (open tickets, unassigned, critical or high, SLA breached, monitors down), then the client locations map beside Needs attention, and client health, today's schedule and Connected services below. Every widget can be moved, resized, added or removed under Customise.",
+      "alt": "Dashboard in light theme with Northwind Logistics selected: the navy sidebar with Dashboard open, the top bar with the page title, client, Go to, search, notifications, the client switcher, Refresh, Customise and New Ticket, a daily summary, five figure cards, the client locations map, Needs attention with five overdue tickets, client health dimensions, an empty today's schedule and Connected services tiles for the customer's connections",
       "max_h": 1200
     },
     {
@@ -32,7 +33,7 @@
       "group": "overview",
       "heading": "Client dashboard (dark)",
       "caption": "The same customer dashboard in the Professional Dark theme: the map tiles are darkened, pin colours keep their meaning.",
-      "alt": "Dashboard in the Professional Dark theme for Northwind Logistics: five figure cards, the client locations map with a critical and an unmonitored site, Needs attention with overdue tickets, client health and today's schedule",
+      "alt": "Dashboard in the Professional Dark theme for Northwind Logistics: five figure cards, the client locations map, Needs attention with overdue tickets, client health, today's schedule and Connected services",
       "max_h": 1200
     },
     {
@@ -52,8 +53,8 @@
       "theme": "dark",
       "group": "overview",
       "heading": "Every client at once (Global View)",
-      "caption": "Global View: the same dashboard across every customer you may reach, with its own saved layout. The map shows every mapped site, Needs attention lists work across customers and Client health ranks the customers with the lowest scores first.",
-      "alt": "Global View dashboard in the Professional Dark theme: figures across all customers, a map with every mapped client site coloured by status, Needs attention across customers, client health ranking the lowest-scoring customers and today's schedule",
+      "caption": "Global View: the same dashboard across every customer you may reach, with its own saved layout. The map shows every mapped site, Needs attention lists work across customers and Client health ranks the customers with the lowest scores first. Connected services lists every configured connection, problems first.",
+      "alt": "Global View dashboard in the Professional Dark theme: figures across all customers, a map with every mapped client site coloured by status, Needs attention across customers, client health ranking the lowest-scoring customers, today's schedule and Connected services",
       "organization": "GLOBAL",
       "max_h": 1060
     },
@@ -84,51 +85,17 @@
       "alt": "Dashboard in light theme in edit mode: the edit bar's hint about grips and keyboard moves with the Widgets and figures button, widgets outlined with drag grips, and the Widgets and figures drawer open on the right, stating the layout in use and listing widgets to add such as My ticket queue, Unassigned tickets, SLA overview and Technician workload"
     },
     {
-      "name": "dashboard-map-popup-light",
-      "route": "/core/dashboard/",
-      "theme": "light",
-      "group": "overview",
-      "organization": "Northwind Logistics",
-      "actions": [
-        {
-          "wait_for": ".dmap-marker"
-        },
-        {
-          "click": ".dmap-marker:has(.dmap-pin--critical)",
-          "wait_ms": 900
-        },
-        {
-          "wait_for": ".dmap-popup"
-        }
-      ],
-      "keep_open": true,
-      "selector": "#dash-w-map",
-      "pad": 8,
-      "heading": "Client locations map",
-      "caption": "Each site is coloured from what is current: red for an active outage or critical alert, amber for something that needs attention, green only when current monitoring data shows it healthy, grey when nothing monitors the site or the data is stale. Selecting a pin opens the reasons, ticket and device counts and links to Client 360, the site, its tickets, New ticket and directions.",
-      "alt": "The client locations widget in light theme with a popup open on a red critical site in Columbus: the site name and status, the reasons, open and urgent tickets, devices, and action links, with a grey unmonitored site at Dayton and the legend below",
-      "tight": true,
-      "height": 1300
-    },
-    {
-      "name": "dashboard-integration-strip-light",
+      "name": "dashboard-connected-services-light",
       "route": "/core/dashboard/",
       "theme": "light",
       "group": "overview",
       "organization": "GLOBAL",
-      "actions": [
-        {
-          "hover": ".int-ind-name >> nth=0",
-          "wait_ms": 800
-        }
-      ],
-      "keep_open": true,
-      "selector": "#dash",
-      "pad": 0,
-      "heading": "Integration status strip",
-      "caption": "One indicator per configured connection, problems first: green for a recent successful sync, amber for partial or stale, red for a failed attempt, grey for never synced. Hovering shows the last success, last attempt and latest error; the name opens the connection's management portal in a new tab.",
-      "alt": "The dashboard header in Global View, light theme: the daily summary, the integration status strip with HaloPSA and another connection failing in red, ConnectWise Manage, NinjaOne and Tactical RMM amber, Defender grey and +6 more, and the tooltip of the first indicator showing the connection, its failed status, last success never, the last attempt and the latest error",
-      "max_h": 430
+      "selector": "#dash-w-services",
+      "tight": true,
+      "pad": 8,
+      "heading": "Connected services",
+      "caption": "One tile per configured connection from the stored integration health, problems first: green for a recent successful sync, amber for partial or stale, red for a failed attempt, grey for never synced, grey Off when switched off. A tile opens the connection's management portal in a new tab; Retry sync is offered to those who may run it. While this widget is on the dashboard the header's integration strip is hidden.",
+      "alt": "The Connected services widget in Global View, light theme: a count of connections with how many are failing, warning or off, View all, and tiles for each connection with its name, status, last sync and a retry button"
     },
     {
       "name": "client-overview-light",
@@ -1212,8 +1179,8 @@
       "height": 844,
       "viewport_only": true,
       "heading": "Phone layout",
-      "caption": "At phone width the top bar keeps the menu button, search and a menu of the top-bar tools; the dashboard title and customer sit below it, the integration strip folds into one summary, figures wrap two to a row and widgets stack in one column. Changes made here never overwrite the desktop layout.",
-      "alt": "Dashboard at 390 pixels wide in the Professional Dark theme: a top bar with the menu button, the logo, search and a more menu, the Dashboard title with Northwind Logistics, the daily summary, a 3 integrations · no problems summary, five figure cards two to a row and the client locations map"
+      "caption": "At phone width the top bar keeps the menu button, search and a menu of the top-bar tools; the dashboard title and customer sit below it, figures wrap two to a row and widgets stack in one column. Changes made here never overwrite the desktop layout.",
+      "alt": "Dashboard at 390 pixels wide in the Professional Dark theme: a top bar with the menu button, the logo, search and a more menu, the Dashboard title with Northwind Logistics, the daily summary, five figure cards two to a row and the client locations map"
     },
     {
       "name": "phone-drawer-dark",
@@ -1243,8 +1210,8 @@
       "organization": "Ridgeline Dental Group",
       "max_h": 1100,
       "heading": "Dashboard: administrator",
-      "caption": "An administrator sees the same recommended layout as every staff role: five figures, the client locations map beside Needs attention, client health and today's schedule. Every widget checks its own permission on the server; administrators can also save a layout as a role's default from the Customise drawer.",
-      "alt": "Dashboard in the Professional Dark theme for an administrator with Ridgeline Dental Group selected: the daily summary and integration indicators, five figure cards, the client locations map, Needs attention, client health and today's schedule"
+      "caption": "An administrator sees the same recommended layout as every staff role: five figures, the client locations map beside Needs attention, client health, today's schedule and Connected services. Every widget checks its own permission on the server; administrators can also save a layout as a role's default from the Customise drawer.",
+      "alt": "Dashboard in the Professional Dark theme for an administrator with Ridgeline Dental Group selected: the daily summary, five figure cards, the client locations map, Needs attention, client health, today's schedule and Connected services"
     },
     {
       "name": "dashboard-technician-light",
@@ -1256,7 +1223,7 @@
       "max_h": 1100,
       "heading": "Dashboard: technician",
       "caption": "A technician starts on the same recommended layout; the figures and lists only count what the technician may see. Panels such as My ticket queue, Technician workload and My time this week are in the widget library under Add widget.",
-      "alt": "Dashboard in light theme for technician Priya Patel with Harbor Point Credit Union selected: five figure cards, the client locations map with an amber warning site in Portland, Needs attention in Team scope with three tickets, client health dimensions and today's schedule"
+      "alt": "Dashboard in light theme for technician Priya Patel with Harbor Point Credit Union selected: five figure cards, the client locations map with an amber warning site in Portland, Needs attention in Team scope with three tickets, client health dimensions, today's schedule and Connected services"
     },
     {
       "name": "client-workspace-tickets-dark",
@@ -1823,6 +1790,33 @@
       "heading": "Backup coverage and disaster recovery",
       "caption": "What is backed up and how, the disaster recovery plan with its recovery objectives, and when a restore was last tested.",
       "alt": "Customer 360 Backup and DR tab in the light theme for Northwind Logistics: backup coverage per system, the disaster recovery plan with recovery objectives and the latest restore test"
+    },
+    {
+      "name": "dashboard-map-popup-light",
+      "route": "/core/dashboard/",
+      "theme": "light",
+      "group": "overview",
+      "organization": "Northwind Logistics",
+      "actions": [
+        {
+          "wait_for": ".dmap-marker"
+        },
+        {
+          "click": ".dmap-marker:has(.dmap-pin--critical)",
+          "wait_ms": 900
+        },
+        {
+          "wait_for": ".dmap-popup"
+        }
+      ],
+      "keep_open": true,
+      "selector": "#dash-w-map",
+      "pad": 8,
+      "heading": "Client locations map",
+      "caption": "Each site is coloured from what is current: red for an active outage or critical alert, amber for something that needs attention, green only when current monitoring data shows it healthy, grey when nothing monitors the site or the data is stale. Selecting a pin opens the reasons, ticket and device counts and links to Client 360, the site, its tickets, New ticket and directions.",
+      "alt": "The client locations widget in light theme with a popup open on a red critical site in Columbus: the site name and status, the reasons, open and urgent tickets, devices, and action links, with a grey unmonitored site at Dayton and the legend below",
+      "tight": true,
+      "height": 1300
     }
   ]
 }

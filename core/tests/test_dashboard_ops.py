@@ -165,8 +165,11 @@ class AttentionRankingTests(_OpsBase):
 
     def test_portal_user_gets_no_operational_widget(self):
         request = self.req(self.customer, self.org_a)
-        for gate in (ops.gate_attention, ops.gate_health, ops.gate_schedule):
+        for gate in (ops.gate_attention, ops.gate_health):
             self.assertFalse(gate(request), gate.__name__)
+        # 152.9 (owner 2026-12-16): customer users get their own Today's
+        # schedule (CustomerScheduleTests), never the staff one.
+        self.assertTrue(ops.gate_schedule(request))
         for e in ops.LIBRARY:
             with self.subTest(key=e['key']):
                 self.assertFalse(e['gate'](request))
@@ -391,6 +394,153 @@ class TodayScheduleTests(_OpsBase):
             TicketAppointment.objects.create(organization=self.org_a, ticket=self.t_quiet, technician=self.tech,
                                              start=now + timedelta(minutes=10 + i), end=now + timedelta(hours=2))
         self.assertEqual(count(), n)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class CustomerScheduleTests(_OpsBase):
+    """152.9 for customer users (owner 2026-12-16): only their own
+    organization's appointments and visits on the tickets they may see (own
+    tickets, or the organization's with portal_tickets_view_org), never
+    internal tasks, alert-routing maintenance, SLA deadlines, technician names,
+    dispatch notes or another customer; staff behaviour unchanged."""
+
+    def setUp(self):
+        from accounts.models import Membership, Role
+        from django.contrib.auth.models import User
+        from psa.models import TicketAppointment
+        from psa.routing.models import AlertMaintenanceWindow
+        from scheduling.models import ScheduledTask
+        from core.tests.test_dashboard_roles import _role
+        self.tz_name, self.tz = _tz_with_local_hour(9)
+        self.cadmin = User.objects.create_user('attn_cadmin', 'cadmin@x.com', 'pw')
+        Membership.objects.create(user=self.cadmin, organization=self.org_a, role=Role.EDITOR,
+                                  role_template=_role('customer_admin'))
+        for u in (self.customer, self.cadmin):
+            u.profile.timezone = self.tz_name
+            u.profile.save()
+        self.tech.first_name, self.tech.last_name = 'Tara', 'Techname'
+        self.tech.save()
+        now = timezone.now()
+        self.own = _mk(self.org_a, 'Customer own printer visit', client_can_view=True, created_by=self.customer,
+                       due=now + timedelta(hours=2))
+        self.coworker = _mk(self.org_a, 'Coworker laptop call', client_can_view=True)
+        self.internal = _mk(self.org_a, 'Internal only server work', client_can_view=False)
+        self.bravo = _mk(self.org_b, 'Bravo shared visit', client_can_view=True)
+
+        def appt(ticket, start_h, mode='remote', status='scheduled'):
+            return TicketAppointment.objects.create(
+                organization=ticket.organization, ticket=ticket, technician=self.tech, mode=mode, status=status,
+                notes='dispatch secret note', start=now + timedelta(hours=start_h),
+                end=now + timedelta(hours=start_h + 1))
+        self.a_own = appt(self.own, 1, mode='onsite')
+        self.a_coworker = appt(self.coworker, 2)
+        appt(self.internal, 3)
+        appt(self.bravo, 1)
+        appt(self.coworker, 4, status='cancelled')
+        ScheduledTask.objects.create(organization=self.org_a, title='Internal patch task',
+                                     due_date=now + timedelta(hours=2))
+        AlertMaintenanceWindow.objects.create(organization=self.org_a, reason='Routing suppression secret',
+                                              starts_at=now + timedelta(hours=1), ends_at=now + timedelta(hours=2))
+
+    def sched(self, user, settings=None, size=None):
+        request = self.req(user, self.org_a, key='schedule')
+        self.assertTrue(ops.gate_schedule(request))
+        w = ops.build_schedule(request, self.org_a, size or {'rows': 20}, settings or {})
+        return request, w
+
+    def test_own_tickets_only_user_sees_their_own_and_no_toggle(self):
+        _r, w = self.sched(self.customer, {'scope': 'all'})
+        titles = [r['title'] for r in w['rows']]
+        self.assertEqual(titles, [self.own.subject])
+        self.assertEqual(w['scope'], 'mine')
+        self.assertEqual(w['scopes'], [])
+        self.assertTrue(w['customer_view'])
+        self.assertEqual(w['tz_name'], self.tz_name)
+        row = w['rows'][0]
+        self.assertEqual(row['label'], 'Onsite visit')
+        self.assertFalse(row['deadline'])
+        self.assertEqual(row['who'], '')
+        self.assertEqual(row['start_hm'], self.a_own.start.astimezone(self.tz).strftime('%H:%M'))
+
+    def test_organization_wide_user_gets_everyone_and_mine(self):
+        _r, w = self.sched(self.cadmin)
+        self.assertEqual(w['scope'], 'all')
+        self.assertEqual([s['key'] for s in w['scopes']], ['mine', 'all'])
+        titles = [r['title'] for r in w['rows']]
+        self.assertEqual(titles, [self.own.subject, self.coworker.subject])
+        _r, w = self.sched(self.cadmin, {'scope': 'mine'})
+        self.assertEqual(w['rows'], [])     # none of these tickets is theirs
+
+    def test_no_internal_or_other_customer_item_ever(self):
+        _r, w = self.sched(self.cadmin)
+        html = render_to_string('core/dashboard/_w_today.html', {'w': w})
+        for secret in ('Internal only server work', 'Bravo shared visit', 'Internal patch task',
+                       'Routing suppression secret', 'dispatch secret note', 'Techname', 'Due',
+                       'Attn Bravo Secret'):
+            self.assertNotIn(secret, html)
+        self.assertNotIn('style=', html)
+        self.assertEqual({r['kind'] for r in w['rows']}, {'visit', 'appointment'})
+        self.assertEqual(w['calendar_url'], '')
+
+    def test_another_customer_is_refused(self):
+        from django.core.exceptions import PermissionDenied
+        request = self.req(self.customer, self.org_a, key='schedule')
+        with self.assertRaises(PermissionDenied):
+            ops.build_schedule(request, self.org_b, None, {})
+
+    def test_links_open_the_ticket_page_the_customer_may_open(self):
+        # Not a portal user (org_a has no portal): the customer-ruled ticket
+        # page (psa.views._scoped_ticket_qs), never a staff-only list.
+        _r, w = self.sched(self.customer)
+        url = w['rows'][0]['url']
+        self.assertEqual(url, reverse('psa:ticket_detail', args=[self.own.ticket_number]))
+        self.login(self.customer, self.org_a)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.get(reverse('psa:ticket_detail',
+                                                 args=[self.coworker.ticket_number])).status_code, 404)
+
+    def test_widget_endpoint_and_friendly_empty_state(self):
+        from psa.models import TicketAppointment
+        TicketAppointment.objects.all().delete()
+        self.login(self.customer, self.org_a)
+        r = self.client.get(reverse('core:dashboard_widget', args=['schedule']))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'No visits, appointments or planned maintenance for your tickets today.')
+        self.assertNotContains(r, 'Nothing else scheduled today')
+
+    def test_staff_schedule_unchanged(self):
+        request = self.req(self.dispatcher, self.org_a, key='schedule')
+        w = ops.build_schedule(request, self.org_a, {'rows': 20}, {'scope': 'all'})
+        kinds = {r['kind'] for r in w['rows']}
+        self.assertTrue({'task', 'deadline'} <= kinds)
+        self.assertNotIn('customer_view', w)
+        self.assertIn('Internal only server work', [r['title'] for r in w['rows']])
+
+    def test_default_customer_layout_has_schedule_with_tasks_fallback(self):
+        from core import dashboard_layout as dl
+        from core import dashboard_widgets as dw
+        doc = dl.recommended(dw.PRESET_CUSTOMER, 'org')
+        self.assertIn('schedule', [w['key'] for w in doc['widgets']])
+        self.assertEqual(doc['fallbacks'].get('schedule'), ['tasks'])
+        self.assertIn('schedule', dw._PRESETS[dw.PRESET_CUSTOMER])
+        self.assertNotIn('schedule', dw.MSP_ONLY)
+        # No PSA access → Upcoming tasks takes the cell.
+        filled = dl.fill(doc['widgets'], lambda k: k != 'schedule', doc['fallbacks'])
+        self.assertIn('tasks', [w['key'] for w in filled])
+
+    def test_query_count_does_not_grow_with_appointments(self):
+        from psa.models import TicketAppointment
+
+        def count():
+            request = self.req(self.cadmin, self.org_a, key='schedule')
+            return self.counted(request, ops.build_schedule, self.org_a, {'rows': 20}, {})
+        n = count()
+        now = timezone.now()
+        for i in range(6):
+            TicketAppointment.objects.create(organization=self.org_a, ticket=self.coworker, technician=self.tech,
+                                             start=now + timedelta(minutes=10 + i), end=now + timedelta(hours=2))
+        self.assertEqual(count(), n)
+        self.assertLessEqual(n, 25)
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

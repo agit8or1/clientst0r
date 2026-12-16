@@ -1,0 +1,33 @@
+{# Phase 152.9: today's schedule on the portal home (portal.views._today_schedule, portal.schedule): appointments and onsite visits on the tickets this user may see, and planned maintenance from the customer's status page. Times in the user's timezone. No technician names, notes, SLA targets or internal tasks. #}
+<section class="card portal-sched mb-4" aria-labelledby="portal-sched-h">
+    <div class="card-body">
+        <div class="portal-sched-head">
+            <h2 class="h6 mb-0" id="portal-sched-h"><i class="fas fa-calendar-day me-1" aria-hidden="true"></i>Today's schedule</h2>
+            <span class="portal-sched-day">{{ schedule.today_label }} <span class="text-muted">({{ schedule.tz_name }})</span></span>
+            {% if schedule.scopes %}
+            <nav class="btn-group btn-group-sm ms-auto" aria-label="Whose tickets">
+                {% for s in schedule.scopes %}<a href="{{ s.href }}" class="btn btn-{% if s.current %}primary{% else %}outline-primary{% endif %}"{% if s.current %} aria-current="true"{% endif %}>{{ s.label }}</a>{% endfor %}
+            </nav>
+            {% endif %}
+        </div>
+        {% if schedule.rows %}
+        <ul class="portal-sched-list" aria-label="Still to come today, earliest first">
+            {% for r in schedule.rows %}
+            <li>
+                {% if r.url %}<a class="portal-sched-row{% if r.in_progress %} is-now{% endif %}" href="{{ r.url }}">{% else %}<span class="portal-sched-row{% if r.in_progress %} is-now{% endif %}">{% endif %}
+                    <span class="portal-sched-time"><time datetime="{{ r.iso }}">{{ r.start_hm }}</time>{% if r.end_hm %}<span class="text-muted">–{{ r.end_hm }}</span>{% endif %}</span>
+                    <span class="portal-sched-main">
+                        <span class="portal-sched-title">{{ r.title }}</span>
+                        <span class="portal-sched-sub"><i class="fas {{ r.icon }}" aria-hidden="true"></i> {{ r.label }}{% if r.in_progress %} · now{% endif %}{% if r.number %} · {{ r.number }}{% endif %}{% if r.where %} · {{ r.where }}{% endif %}</span>
+                    </span>
+                {% if r.url %}<i class="fas fa-chevron-right portal-sched-chev" aria-hidden="true"></i></a>{% else %}</span>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% if schedule.more %}<p class="portal-sched-foot text-muted mb-0">{{ schedule.more }} more later today</p>{% endif %}
+        {% else %}
+        <p class="portal-sched-empty text-muted mb-0">No visits, appointments or planned maintenance {% if schedule.scope == 'mine' %}on your tickets{% else %}for your organization{% endif %} today.{% if schedule.next %}
+            <br>Next: {% if schedule.next.url %}<a href="{{ schedule.next.url }}">{% endif %}{{ schedule.next.day_label }} {{ schedule.next.start_hm }} · {{ schedule.next.label }} · {{ schedule.next.title }}{% if schedule.next.url %}</a>{% endif %}{% endif %}</p>
+        {% endif %}
+    </div>
+</section>
