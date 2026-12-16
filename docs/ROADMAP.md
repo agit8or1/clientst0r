@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.3%** | 1167 complete, 23 substantial, 14 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1196 of 1212 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.8%** | 931 of 1212 features implemented, tested and without a known gap |
+| **Development completion** | **98.3%** | 1169 complete, 23 substantial, 14 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1198 of 1214 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.7%** | 931 of 1214 features implemented, tested and without a known gap |
 
-1212 current features counted; 147 future and 3 withdrawn features are excluded (1362 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1214 current features counted; 147 future and 3 withdrawn features are excluded (1364 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 389 | 96.3% | 98.5% | 65.8% |
+| Security | 391 | 96.4% | 98.5% | 65.5% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 129 | 95.0% | 94.6% | 63.6% |
@@ -1704,7 +1704,9 @@ reconciling every historical review against the code):**
   backend-aware: quoted identifiers, raw SQL with reserved words, row order, file-database concurrency tests on a
   scratch MariaDB database (`core/testing_scratch_db.py`); still SQLite-only with a reason: the multi-process lockdown
   test (copies a SQLite file) and the restore-into-clean-database tests (MariaDB dumps need 151.18). Remaining: a
-  complete green CI run.
+  complete green CI run. Third CI run (v3.17.907): one test failed on shard 6 — the 0012 migration test's reverse
+  migration hit the conditional-unique emulation (error 1072) and its half-migrated schema broke the next class;
+  fixed v3.17.NEXT (51.159).
 - **51.157 Faster updates** *(shipped v3.17.907 — steps that cannot get in each other's way run side by side, the
   rest got cheaper; the order verified backup → code → dependencies → migrations → reload, the rollback rules and the
   single database writer are unchanged. Pre-upgrade backup: uploads archived by GNU tar (a leaner tarfile loop when it
@@ -1745,7 +1747,33 @@ reconciling every historical review against the code):**
   `IF(<condition>, 1, NULL)` and a unique index led by it, the same meaning as a partial unique index; tables a
   migration alters are released before it and rebuilt after; existing rows that already break a rule are never
   changed or deleted, the rule is reported instead (`manage.py check_conditional_unique`, exit 1 while one is not
-  enforced); no-op on SQLite and PostgreSQL)*
+  enforced); no-op on SQLite and PostgreSQL)* *(fixed v3.17.NEXT — migrations driven by a `MigrationExecutor` directly:
+  only the `migrate` command sends the signals that release a table before a migration alters it, so the 0012
+  re-key migration test (it migrates back to 0011) failed on MariaDB with error 1072 — MariaDB refuses to drop a
+  column that a multi-column unique index still names — and left the test schema half-migrated for the next class;
+  `mysql_partial_unique.executor_migrate()` does the same release/rebuild around an executor (forward and reverse),
+  `core/testing_migrations.py` uses it and rebuilds the test schema when migrating back fails; a reverse plan of a
+  `RenameModel` now finds the table under the new name too; a test refuses a bare `executor.migrate()` in the code.
+  Verified on a local MariaDB 10.11: the `migrate` command path already released the tables (`migrate
+  threat_exposure 0011_intel` and back on a v3.17.907 database, all 70 rules enforced afterwards); the migration test,
+  `vault.tests_migration_tools` and this module pass; a forced failure of migrating back rebuilt the schema)*
+- **51.160 Migration reversal and advancement regression tests, test-schema recovery** *(shipped v3.17.NEXT —
+  audit 2026-12-16 phase 1: the third MariaDB CI run's three shard-6 errors were one failure and two cascades — the
+  0012 migration test's reverse migration stopped half-way (51.159, error 1072), so `manufacturer_id` was gone while
+  0012 stayed recorded (1054 in the test's own tearDown) and the next class's serialized-data restore hit the
+  missing `intel_dashboard_cache_seconds` column (1054). `core/testing_migrations.py`: `migrate_to()` (executor with
+  the emulation handled), `restore_latest_schema()` for tearDown (migrates forward, then compares every model's tables
+  and columns with the database — `schema_differences()` — and rebuilds the test schema and fails when either step
+  fails), and `executor_migrate()` reconciles the rules again when a plan is interrupted. The reversal test now covers
+  one full cycle latest → 0011 → 0012 → latest: existing advisory matches re-keyed with manual status, notes and
+  organisation kept, customer data outside the reversed migrations untouched, seeded manufacturer aliases rebuilt
+  identically, the settings row kept (a reversed column returns at its default), schema matching the models and every
+  conditional unique rule enforced on MariaDB; fresh-install checks (no pending migration, tables match the models)
+  run on every engine. No migration was changed)*
+- **51.161 Catalog seed checked against its historical models** *(shipped v3.17.NEXT — `0013_catalog_seed` calls the
+  live `threat_exposure.catalog.seed.apply()` with the 0013_catalog historical models; a test runs it against that
+  state (inside a rolled-back transaction) so a later change to the seed that names a newer field fails in CI instead
+  of on a fresh install or a re-advancement)*
 
 </details>
 

@@ -28,13 +28,20 @@ Reconciled after every `migrate` (post_migrate, from the migrated state, so
 it follows the constraints the migrations define, including added, changed and
 removed ones). Before a migrate, the emulation is dropped from the tables that
 migration plan alters, so a field change never collides with the extra column,
-and it is rebuilt afterwards. Existing rows that already break a rule are not
+and it is rebuilt afterwards. That matters in both directions: MariaDB refuses to
+drop or rename a column that a multi-column unique index or a virtual column's
+expression still names (error 1072 / 1054), and Django's RemoveConstraint is a
+no-op there for conditional constraints, so a migration that removes a covered
+field (or a reverse migration that un-adds one) would fail half-way through.
+Only the `migrate` command sends pre_migrate/post_migrate: code that drives a
+MigrationExecutor itself (migration tests) must call `executor_migrate()`. Existing rows that already break a rule are not
 touched or deleted: that constraint is skipped with a warning naming it, and
 `manage.py check_conditional_unique` reports it until the duplicates are resolved.
 No-op on every other database.
 """
 import hashlib
 import logging
+import re
 
 from django.db import connections, router
 from django.db.models import UniqueConstraint
@@ -44,6 +51,19 @@ logger = logging.getLogger('core')
 COMMENT_PREFIX = 'clientst0r conditional unique '
 LAYOUT = 2  # 2: the virtual column leads the index
 COLUMN_PREFIX = 'pu_'
+
+
+_IDENTIFIER = re.compile(r'^[A-Za-z0-9_$]{1,64}$')
+
+
+def _checked_quote(schema_editor):
+    """quote_name that refuses anything but a plain MySQL identifier: the backend
+    does not escape backticks, and DDL identifiers cannot be bound as parameters."""
+    def quote(name):
+        if not isinstance(name, str) or not _IDENTIFIER.match(name):
+            raise ValueError(f'refusing an unexpected SQL identifier: {name!r}')
+        return schema_editor.quote_name(name)
+    return quote
 
 
 def _applies(connection):
@@ -68,7 +88,7 @@ def conditional_constraints(apps):
 
 def _wanted(model, constraint, schema_editor):
     """The DDL pieces for one constraint (raises on anything it cannot express)."""
-    quote = schema_editor.quote_name
+    quote = _checked_quote(schema_editor)
     condition = constraint._get_condition_sql(model, schema_editor)
     columns = [model._meta.get_field(name).column for name in constraint.fields]
     col = column_name(constraint.name)
@@ -109,7 +129,7 @@ def existing(connection, tables=None):
 
 
 def _drop(schema_editor, table, column, comment):
-    quote = schema_editor.quote_name
+    quote = _checked_quote(schema_editor)
     name = comment[len(COMMENT_PREFIX):].rsplit(' ', 1)[0]
     keep = ''
     with schema_editor.connection.cursor() as cursor:
@@ -207,9 +227,10 @@ def tables_touched(plan, apps):
             if kind in ('RunSQL', 'RunPython', 'SeparateDatabaseAndState') or not name:
                 whole_apps.add(migration.app_label)
                 continue
-            if kind == 'RenameModel':
-                name = operation.old_name
             touched.add((migration.app_label, name.lower()))
+            if kind == 'RenameModel':
+                # A forward plan names the table by the old name, a reverse plan by the new one.
+                touched.add((migration.app_label, operation.new_name.lower()))
     tables = set()
     for model, _constraint in conditional_constraints(apps):
         key = (model._meta.app_label, model._meta.model_name)
@@ -233,6 +254,43 @@ def drop_for_plan(plan, apps, using='default'):
         for (table, column), comment in have.items():
             _drop(editor, table, column, comment)
     return sorted(have)
+
+
+def executor_migrate(executor, targets, **kwargs):
+    """`executor.migrate(targets)` with the emulation handled as the `migrate`
+    command handles it: dropped from the tables the plan alters before, and
+    reconciled with the resulting state after (forward and reverse plans).
+
+    MigrationExecutor sends no pre_migrate/post_migrate signal, so without this
+    a reverse migration that removes a field covered by an emulated constraint
+    fails on MariaDB/MySQL with error 1072 and leaves the schema half-migrated.
+    Returns the executor's resulting project state. Same as executor.migrate on
+    every other database.
+    """
+    connection = executor.connection
+    plan = executor.migration_plan(targets)
+    if _applies(connection) and plan:
+        drop_for_plan(plan, executor._create_project_state(with_applied_migrations=True).apps,
+                      using=connection.alias)
+    try:
+        state = executor.migrate(targets, plan=plan, **kwargs)
+    except Exception:
+        # MariaDB runs DDL outside transactions: the plan may have stopped half-way.
+        # Put the rules back on every table that still matches the recorded
+        # migrations (a constraint whose columns are gone is skipped and logged)
+        # and let the migration error propagate.
+        if _applies(connection):
+            try:
+                executor.loader.build_graph()
+                reconcile(executor._create_project_state(with_applied_migrations=True).apps,
+                          using=connection.alias)
+            except Exception:
+                logger.exception('conditional unique constraints could not be reconciled after a failed migration')
+        raise
+    if _applies(connection):
+        state.clear_delayed_apps_cache()
+        reconcile(state.apps, using=connection.alias)
+    return state
 
 
 def pre_migrate_handler(sender, app_config=None, using='default', plan=None, apps=None, **kwargs):
