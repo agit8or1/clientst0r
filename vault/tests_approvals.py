@@ -500,6 +500,9 @@ class ConcurrentConsumptionTests(SimpleTestCase):
 
     @classmethod
     def setUpClass(cls):
+        # A subclass (vault.tests_hostproof_approval) inherits the alias set below; it
+        # is not defined until scratch_db.add, so validate with no databases first.
+        cls.databases = frozenset()
         super().setUpClass()
         cls.tmp = tempfile.mkdtemp(prefix='vault-wp08-')
         cls.databases = frozenset({ALIAS})

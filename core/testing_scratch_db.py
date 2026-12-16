@@ -82,7 +82,7 @@ def _admin(sql, db_name):
     raw = wrapper.Database.connect(**params)
     try:
         cursor = raw.cursor()
-        cursor.execute(sql.format(wrapper.ops.quote_name(db_name)))
+        cursor.execute(sql.format(wrapper.ops.quote_name(db_name)))  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- test helper: fixed statement, quoted test database name from settings
         cursor.close()
     finally:
         raw.close()
