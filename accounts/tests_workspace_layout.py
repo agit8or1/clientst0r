@@ -94,5 +94,6 @@ class WorkspaceLayoutTests(TestCase):
         self.assertLessEqual(ids['standard'], ids['advanced'])
         from django.conf import settings
         import os
-        js = open(os.path.join(settings.BASE_DIR, 'static/js/workspace_layout.js')).read()
+        with open(os.path.join(settings.BASE_DIR, 'static/js/workspace_layout.js')) as fh:
+            js = fh.read()
         self.assertIn("'More'", js); self.assertIn('aria-expanded', js)

@@ -190,10 +190,10 @@ class QuotaTests(TestCase):
 
     def test_record_usage_creates_buckets(self):
         record_usage(self.org, self.user, 100, 50)
-        org_b = AIUsageBucket.objects.get(scope='org', organization=self.org, day=timezone.now().date())
+        org_b = AIUsageBucket.objects.get(scope='org', organization=self.org, day=timezone.localdate())
         self.assertEqual(org_b.input_tokens, 100)
         self.assertEqual(org_b.output_tokens, 50)
-        user_b = AIUsageBucket.objects.get(scope='user', user=self.user, day=timezone.now().date())
+        user_b = AIUsageBucket.objects.get(scope='user', user=self.user, day=timezone.localdate())
         self.assertEqual(user_b.input_tokens, 100)
 
 

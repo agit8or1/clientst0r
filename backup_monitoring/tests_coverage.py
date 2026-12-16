@@ -331,7 +331,7 @@ class CoverageTests(Base):
         self.assertEqual(row['restore']['state'], 'none')         # no restore test: not "verified"
         self.assertEqual(row['replication']['state'], 'none')
         self.assertEqual(row['verification']['state'], 'none')
-        RestoreTest.objects.create(organization=self.org_a, system=job.system, tested_on=timezone.now().date(),
+        RestoreTest.objects.create(organization=self.org_a, system=job.system, tested_on=timezone.localdate(),
                                    result='passed')
         self.assertEqual(self.rows()['srv01']['restore']['state'], 'ok')
 
@@ -393,11 +393,11 @@ class CoverageAlertTests(Base):
 
     def test_restore_failed_until_later_pass(self):
         RestoreTest.objects.create(organization=self.org_a, system_name='srv01', result='failed',
-                                   tested_on=timezone.now().date() - timedelta(days=2))
+                                   tested_on=timezone.localdate() - timedelta(days=2))
         evaluate_customers()
         self.assertEqual(self.kinds(), {'restore_failed'})
         RestoreTest.objects.create(organization=self.org_a, system_name='SRV01', result='passed',
-                                   tested_on=timezone.now().date())
+                                   tested_on=timezone.localdate())
         evaluate_customers()
         self.assertEqual(self.kinds(), set())
 

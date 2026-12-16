@@ -4,8 +4,8 @@ Real Django test client and the real SQLite engine; the concurrency and
 snapshot tests use a separate file SQLite database with WAL and real threads
 (as vault.tests_security_state does). Synthetic customers, users and secrets.
 """
+import io
 import datetime
-import os
 import shutil
 import tempfile
 import threading
@@ -516,7 +516,7 @@ class PruneTests(_Base):
         old = timezone.now() - datetime.timedelta(days=2)
         counters.increment('human_disclosure', actor_id=self.tech.pk, at=old)
         counters.increment('human_disclosure', actor_id=self.tech.pk)
-        call_command('vault_detection_prune', stdout=open(os.devnull, 'w'))
+        call_command('vault_detection_prune', stdout=io.StringIO())
         self.assertEqual(VaultAccessCounter.objects.count(), 1)
 
 
@@ -624,7 +624,7 @@ class DigestTests(_Base):
                                 dedupe_key='d:p', occurrences=3, first_seen=now - datetime.timedelta(minutes=4),
                                 last_seen=now - datetime.timedelta(minutes=1))
         with patch('vault.notify._send_email', return_value=1):
-            call_command('vault_detection_prune', stdout=open(os.devnull, 'w'))
+            call_command('vault_detection_prune', stdout=io.StringIO())
         self.assertIsNotNone(VaultDetectionSettings.get_solo().last_digest_at)
 
 

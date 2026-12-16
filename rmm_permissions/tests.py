@@ -2,6 +2,7 @@
 Phase 8 RMM permissions: role matrices, overrides, deny-wins, second-person
 approval, tenant boundaries, Rem0te refusal, audit, upgrade safety, pages.
 """
+import io
 import importlib
 from datetime import timedelta
 from unittest import mock
@@ -89,7 +90,7 @@ class BuiltinTemplateTests(Base):
 
     def test_existing_templates_have_no_tier(self):
         from django.core.management import call_command
-        call_command('init_role_templates', verbosity=0, stdout=open('/dev/null', 'w'))
+        call_command('init_role_templates', verbosity=0, stdout=io.StringIO())
         self.assertEqual(RoleTemplate.objects.exclude(rmm_tier='').count(), 4)
         for name in ('Owner', 'Administrator', 'Technician', 'Tech Manager', 'Full Admin', 'Read-Only'):
             self.assertEqual(RoleTemplate.objects.get(name=name, organization=None).rmm_tier, '', name)

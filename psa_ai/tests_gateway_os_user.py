@@ -7,6 +7,7 @@ Python side needs for that: an unreadable .env is tolerated by the worker
 only, the worker keeps DB_PASSWORD (and nothing else secret), logs to the
 console only, and keygen can make the key directory group-readable.
 """
+import io
 import json
 import os
 import stat
@@ -88,7 +89,7 @@ class GroupReadableKeyDirTests(SimpleTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / 'gw'
             with self.settings(AI_GATEWAY_KEY_DIR=str(target)):
-                call_command('ai_gateway_keygen', '--group-readable', stdout=open(os.devnull, 'w'))
+                call_command('ai_gateway_keygen', '--group-readable', stdout=io.StringIO())
             self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o750)
 
 

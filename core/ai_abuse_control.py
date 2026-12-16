@@ -7,6 +7,7 @@ import logging
 from django.core.cache import cache
 from django.conf import settings
 from django.http import JsonResponse
+from django.utils import timezone
 from django.urls import Resolver404, resolve
 from decimal import Decimal
 
@@ -249,8 +250,8 @@ class AIAbuseControlMiddleware:
 
     def _get_hours_until_reset(self):
         """Calculate hours until daily limit resets."""
-        from datetime import datetime, timedelta
-        now = datetime.now()
+        from datetime import timedelta
+        now = timezone.localtime()
         tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
         delta = tomorrow - now
         return round(delta.total_seconds() / 3600, 1)

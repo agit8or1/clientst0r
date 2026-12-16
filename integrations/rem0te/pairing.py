@@ -56,7 +56,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from functools import lru_cache
 from typing import Any, Dict, List, Tuple
 
@@ -116,7 +116,7 @@ def tested_versions() -> list:
 
 
 def _now():
-    return datetime.utcnow().replace(microsecond=0).isoformat() + 'Z'
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
 def is_rem0te(connection) -> bool:

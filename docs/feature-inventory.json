@@ -27467,6 +27467,185 @@
    "test_evidence": [],
    "testing": "none",
    "title": "In-app dependency scanner pip-audit 2.7 to 2.10"
+  },
+  "117.131": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/security.yml",
+    "core/guide_coverage.py",
+    "integrations/rem0te/actions.py",
+    "portal/views.py",
+    "psa/views.py",
+    "vault/views_access.py"
+   ],
+   "implementation_note": "Blocking ruff step F811,F601,F632,PLE2502,DTZ003,B006 over production code; passes locally with scanner-requirements ruff 0.17.7.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 code-quality audit",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_quality_audit_117.py::CorrectnessRuleGateTests"
+   ],
+   "testing": "automated",
+   "title": "Correctness lint rules kept at zero in production code by CI"
+  },
+  "117.132": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/halo.py",
+    "integrations/rem0te/pairing.py",
+    "integrations/ticket_rmm.py",
+    "backup_monitoring/forms.py",
+    "assets/domain_models.py",
+    "field_ops/models.py",
+    "field_ops/management/commands/prune_technician_locations.py",
+    "psa_ai/services/guardrails.py",
+    "core/upgrade/retention.py",
+    "monitoring/models.py",
+    "core/ai_abuse_control.py"
+   ],
+   "implementation_note": "utcnow() replaced with aware UTC; timezone.now().date() replaced with timezone.localdate() in production code; monotonic response timing.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 code-quality audit",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_quality_audit_117.py::AwareUtcTimestampTests",
+    "core/tests/test_quality_audit_117.py::LocalDayBoundaryTests"
+   ],
+   "testing": "automated",
+   "title": "Timezone-correct timestamps and day boundaries"
+  },
+  "117.133": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/upgrade/snapshot.py",
+    "office/net.py"
+   ],
+   "implementation_note": "Context managers for the snapshot export spooled file and the certifi bundle read; other SIM115 sites are FileResponse-owned or try/finally-closed.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 code-quality audit",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_quality_audit_117.py::ClosedHandleTests",
+    "core/tests/test_upgrade_pipeline.py::SnapshotTests"
+   ],
+   "testing": "automated",
+   "title": "File and temporary-file handles closed"
+  },
+  "117.134": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/security_checks.py",
+    "core/apps.py",
+    "config/settings.py"
+   ],
+   "implementation_note": "security.W003 silenced and replaced by core.E052 (check_csrf_middleware), registered under Tags.security on every check.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 code-quality audit",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_quality_audit_117.py::CsrfMiddlewareCheckTests"
+   ],
+   "testing": "automated",
+   "title": "CSRF middleware system check that understands the configured subclass"
+  },
+  "117.135": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/rem0te/jobs.py",
+    "psa_ai/services/guardrails.py"
+   ],
+   "implementation_note": "Literal U+200B-U+200F, U+202A-U+202E, U+2066-U+2069, U+FEFF written as escapes; compiled patterns verified identical.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-16 code-quality audit",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_quality_audit_117.py::InvisibleCharacterPatternTests"
+   ],
+   "testing": "automated",
+   "title": "Sanitising patterns without literal invisible characters"
+  },
+  "117.136": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "19 functions over McCabe 25 in recently changed modules (ruff C901); not started.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-16 code-quality audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Reduce the most complex request handlers"
+  },
+  "117.137": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "24 strptime without zone (DTZ007) and 73 date.today() (DTZ011) in production code; not started.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-16 code-quality audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Naive datetime parsing review"
+  },
+  "117.138": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No type checker configured; information-only mypy run recorded in the audit report.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-16 code-quality audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Type checking for recently changed modules"
+  },
+  "117.130": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "core/upgrade/apply.py",
+    "core/tests/test_media_serving.py",
+    "core/tests/test_image_safety.py",
+    "integrations/ticket_rmm.py"
+   ],
+   "implementation_note": "Project-caused DeprecationWarning/ResourceWarning locations from the full suite fixed; detached rehearsal Popen (by design), msal response_mode notice (117.139) and test-environment static_collected UserWarning remain.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Remaining warnings listed in the roadmap note (117.139 open).",
+   "reviewed": "2026-12-16 code-quality audit",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_quality_audit_117.py::ClosedHandleTests",
+    "core/tests/test_quality_audit_117.py::AwareUtcTimestampTests"
+   ],
+   "testing": "automated",
+   "title": "Full test suite runs without the project's own deprecation and resource warnings"
+  },
+  "117.139": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "accounts/azure_auth.py initiate_auth_code_flow without response_mode=form_post; MSAL UserWarning.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-16 code-quality audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Azure / Entra ID sign-in with response_mode=form_post"
   }
  },
  "schema": 1

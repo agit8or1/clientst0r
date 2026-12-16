@@ -7,6 +7,7 @@ ImageField (avatars, logos, rack/location photos), the attachment upload
 view — while the accepted formats still upload, optimize and thumbnail.
 """
 import io
+import warnings
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -34,7 +35,12 @@ def _foreign_files():
     for fmt in ('TIFF', 'PCX', 'XBM', 'EPS', 'TGA', 'PPM', 'SGI', 'IM', 'DDS'):
         try:
             mode = '1' if fmt == 'XBM' else 'RGB'
-            files[fmt] = _img_bytes(fmt, mode=mode)
+            with warnings.catch_warnings():
+                # Pillow 13 deprecates the IM writer; the fixture still needs an
+                # IM file to prove it is refused. Only that one message is muted.
+                warnings.filterwarnings('ignore', message='IM image format is deprecated',
+                                        category=DeprecationWarning)
+                files[fmt] = _img_bytes(fmt, mode=mode)
         except (KeyError, OSError, ValueError):
             continue  # encoder not built in this Pillow
     return files

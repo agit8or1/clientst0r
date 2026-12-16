@@ -1313,11 +1313,11 @@ def export(snap, dest, passphrase: str) -> Path:
     if len(passphrase) < 12:
         raise SnapshotError('use a passphrase of at least 12 characters')
     snap = Path(snap)
-    buf = tempfile.SpooledTemporaryFile(max_size=64 << 20)
-    with tarfile.open(fileobj=buf, mode='w:gz') as tar:
-        tar.add(str(snap), arcname=snap.name)
-    buf.seek(0)
-    data = buf.read()
+    with tempfile.SpooledTemporaryFile(max_size=64 << 20) as buf:
+        with tarfile.open(fileobj=buf, mode='w:gz') as tar:
+            tar.add(str(snap), arcname=snap.name)
+        buf.seek(0)
+        data = buf.read()
     salt, nonce = os.urandom(16), os.urandom(12)
     key = Scrypt(salt=salt, length=32, n=2 ** 15, r=8, p=1).derive(passphrase.encode())
     blob = EXPORT_MAGIC + salt + nonce + AESGCM(key).encrypt(nonce, data, EXPORT_MAGIC)

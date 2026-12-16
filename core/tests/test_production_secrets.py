@@ -66,4 +66,4 @@ class GunicornFixMigrationTests(SimpleTestCase):
             mod.apply_gunicorn_fix(None, None)
         run.assert_not_called()
         chmod.assert_not_called()
-        self.assertNotIn('subprocess', open(mod.__file__).read())
+        self.assertNotIn('subprocess', Path(mod.__file__).read_text())

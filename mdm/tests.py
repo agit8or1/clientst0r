@@ -4,6 +4,7 @@ Providers are exercised against mocked HTTP shaped like each vendor's
 documented responses (no live tenant); sync, matching, alerts, events,
 counts, lifecycle steps, permissions and customer isolation run for real.
 """
+import io
 import base64
 import json
 from datetime import timedelta
@@ -499,7 +500,7 @@ class ComplianceAlertTests(Fixture):
     def test_scheduler_command_syncs_due_connections(self):
         with mock.patch('mdm.management.commands.mdm_sync.sync_connection',
                         return_value={'ok': True, 'message': 'ok'}) as sync:
-            call_command('mdm_sync', stdout=open('/dev/null', 'w'))
+            call_command('mdm_sync', stdout=io.StringIO())
         sync.assert_called_once()
 
 

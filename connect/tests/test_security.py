@@ -1,4 +1,5 @@
 """Mandatory security tests for Agit8or Connect on Clientst0r."""
+import io
 import json
 import logging
 import os
@@ -6,6 +7,7 @@ import re
 import socket
 import time
 import uuid
+from pathlib import Path
 from unittest import mock
 from urllib.parse import urlencode
 
@@ -443,7 +445,7 @@ class KillSwitchAndDisconnect(ConnectTestCase):
         from connect.models import Connection, OutboundEvent
         pconn, conn = self.pair_inbound()
         ev = events.enqueue(conn, 'alert.raised', {}, grant=conn.tenant_grants.get())
-        call_command('connect_kill_switch', stdout=open(os.devnull, 'w'))
+        call_command('connect_kill_switch', stdout=io.StringIO())
         conn.refresh_from_db()
         self.assertEqual(conn.state, Connection.SUSPENDED)
         with self.assertRaises(ConnectError):
@@ -501,7 +503,7 @@ class AuditChain(ConnectTestCase):
             c.execute('UPDATE connect_audit SET result = %s WHERE id = %s', ['denied', ev.pk])
         self.assertEqual(audit_log.verify(), ev.seq)
         with self.assertRaises(SystemExit):
-            call_command('connect_verify_audit_chain', stdout=open(os.devnull, 'w'), stderr=open(os.devnull, 'w'))
+            call_command('connect_verify_audit_chain', stdout=io.StringIO(), stderr=io.StringIO())
 
     def test_deleted_row_detected(self):
         from connect import audit_log
@@ -664,7 +666,7 @@ class DisabledByDefault(ConnectTestCase):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop('AGIT8OR_CONNECT_ENABLED', None)
             self.assertFalse(os.getenv('AGIT8OR_CONNECT_ENABLED', 'False').lower() == 'true')
-        self.assertIn("os.getenv('AGIT8OR_CONNECT_ENABLED', 'False')", open(project_settings.__file__).read())
+        self.assertIn("os.getenv('AGIT8OR_CONNECT_ENABLED', 'False')", Path(project_settings.__file__).read_text())
 
 
 class TicketRmmV1Untouched(ConnectTestCase):

@@ -2,6 +2,7 @@
 Monitoring Models - Website/SSL monitoring, Expiration tracking, Rack Management, IPAM
 """
 import logging
+import time
 from datetime import timedelta
 
 from django.db import models
@@ -143,13 +144,13 @@ class WebsiteMonitor(BaseModel):
                 return
 
             # Make HTTP request
-            start_time = datetime.now()
+            start_time = time.monotonic()
             with guard_session(requests.Session(), policy) as session:
                 response = session.get(self.url, timeout=10, verify=True, allow_redirects=False)
-            end_time = datetime.now()
+            end_time = time.monotonic()
 
             # Calculate response time
-            response_time_ms = int((end_time - start_time).total_seconds() * 1000)
+            response_time_ms = int((end_time - start_time) * 1000)
 
             # Update basic status
             self.last_checked_at = timezone.now()

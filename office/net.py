@@ -284,7 +284,8 @@ class _Trust:
             return
         try:
             import certifi
-            base = open(certifi.where(), 'r', encoding='ascii', errors='ignore').read()
+            with open(certifi.where(), encoding='ascii', errors='ignore') as fh:
+                base = fh.read()
         except Exception:
             base = ''
         fd, self.path = tempfile.mkstemp(prefix='office-ca-', suffix='.pem')
