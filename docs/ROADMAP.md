@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.2%** | 1161 complete, 23 substantial, 14 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 1190 of 1207 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.7%** | 926 of 1207 features implemented, tested and without a known gap |
+| **Development completion** | **98.2%** | 1162 complete, 23 substantial, 14 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 1191 of 1208 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.7%** | 926 of 1208 features implemented, tested and without a known gap |
 
-1207 current features counted; 147 future and 3 withdrawn features are excluded (1357 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1208 current features counted; 147 future and 3 withdrawn features are excluded (1358 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 387 | 96.3% | 98.4% | 65.4% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 126 | 94.0% | 93.7% | 63.5% |
+| Usability | 127 | 94.1% | 93.7% | 63.0% |
 
 <!-- /generated:progress -->
 
@@ -4938,6 +4938,7 @@ integration required.
 - **152.50 Portal link override for e-mail intake mailboxes and connected applications** *(planned)* — they use the provider console (Microsoft 365 mailboxes: Exchange admin center) or the peer's own address only; an override field needs psa and connect migrations
 - **152.15 Responsive dashboard** *(shipped v3.17.907 — 24 columns from 1024 px, 12 columns on tablets, one column on phones (tablets: two columns in reading order, 2026-12-15 merge); layout changes are saved only from the 24-column grid, so a phone never overwrites the desktop layout)* — optimised for 1920x1080, 1600x900 and 1366x768, two columns on tablets, single column on phones, mobile changes never overwrite the desktop layout
 - **152.16 Visual acceptance** *(partial — integration screenshots at 1920x1080, 1600x900, 1366x768, 768x1024 and 390x844 in both themes on a copy of the installation data checked and fixed 2026-12-15, no console errors; comparison with the owner's mockup remaining (image not received))* — automated browser screenshots at 1920x1080, 1600x900, 1366x768, tablet and phone in both themes against a copy of the installation's data, compared with the mockup; no console errors
+- **152.17 Connected services widget** *(shipped v3.17.NEXT — dashboard widget 'services' (integrations/dashboard_services.py) with one tile per configured connection from the status strip's stored health (no second health algorithm, no provider call on render or refresh): provider icon, name, status dot and label, last successful sync (relative, absolute in the tooltip), failed-record count, stale marker; green only for a current successful sync, red failing, amber partial or stale, grey never synced, grey "Off" for turned-off connections, never-configured kinds not shown; tile opens the management portal (new tab, noopener noreferrer) else the connection's page; Retry for problem connections when allowed; problems-only option; tiles that do not fit the cell counted in "+N more · View all"; refreshed every 60 s. Recommended layout row 2 is now client health 8 | today's schedule 8 | connected services 8 (the widget takes its cell only with a configured connection, otherwise 12 | 12; administrators who add it by hand with nothing configured see a one-line pointer to Administration → Integrations, nobody else gets an empty panel); KPI cards slightly lower; saved layouts are not rewritten (Add widget / Apply recommended layout); the header strip is left out while the widget is on the grid. Browser-checked 2026-12-16 on a copy of the installation data)* — owner request 2026-12-16: connected services and integration status indicators on the dashboard, fitted by making tiles smaller
 - **152.30 Align the older location map endpoints with the scoped map** *(planned)* — locations:location_map_data and locations:global_location_map_data (location pages; the older dashboard dialog was removed in the 2026-12-15 merge) check reach but not assets_view or inactive customers the way locations:dashboard_map_data does; move them onto the same scope or retire them once nothing calls them
 - **152.31 Site-linked website and service monitors** *(planned)* — website monitors have no site, so the map's site status reads WAN checks, RMM devices placed at the site, site outages, backup alerts and tickets only; an optional site on a monitor would let its result count for that site
 - **152.60 Shell dark palette tokens** *(planned)* — the owner's dark-theme values for the sidebar and top bar (sidebar #0D131D, panel #171D28, border #303B4A, primary #1683F8) as design tokens through the token process (version bump, contrast pairs, REM0TE_HANDOFF note); the sidebar uses the existing nav and action-primary tokens until then (found 2026-12-15 while building 152.12)

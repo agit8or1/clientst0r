@@ -1,0 +1,33 @@
+{# Connected services (Phase 152.17, integrations/dashboard_services.build_services). One tile per configured connection the viewer may see, from stored integration health (the status strip's data); nothing here calls a provider. Green only for a current successful sync, red failing, amber partial or stale, blue retry running, grey never synced, grey "Off" turned off. static/js/dashboard_services.js drops tiles that do not fit the cell (and counts them in "+N more") and posts Retry. #}
+<div class="dw dw-svc" data-dw-services data-total="{{ w.total }}">
+    {% if w.mode == 'tiles' %}
+    <div class="dw-bar">
+        <span class="dw-scope">{{ w.counts.total }} connection{{ w.counts.total|pluralize }}{% if w.counts.critical %} · <span class="svc-txt--critical">{{ w.counts.critical }} failing</span>{% endif %}{% if w.counts.warning %} · <span class="svc-txt--warning">{{ w.counts.warning }} warning{{ w.counts.warning|pluralize }}</span>{% endif %}{% if w.counts.off %} · {{ w.counts.off }} off{% endif %}{% if not w.counts.critical and not w.counts.warning %} · no problems{% endif %}</span>
+        {% if w.health_url %}<a class="dw-all" href="{{ w.health_url }}"><span class="svc-more" data-svc-more data-more="{{ w.more }}"{% if not w.more %} hidden{% endif %}>+<span data-svc-more-n>{{ w.more }}</span> more · </span>View all <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
+    </div>
+    {% if w.tiles %}
+    <ul class="svc-tiles" data-svc-tiles aria-label="Connected services, problems first">
+        {% for t in w.tiles %}
+        <li class="svc-tile svc-tile--{{ t.tone }}" data-svc-tile data-state="{{ t.state }}">
+            <a class="svc-link" href="{{ t.href }}"{% if t.external %} target="_blank" rel="noopener noreferrer"{% endif %}
+               title="{{ t.provider }} · {{ t.name }}{% if w.global_view %} ({{ t.owner }}){% endif %}&#10;{{ t.status }}&#10;Last success: {% if t.last_success_at %}{{ t.last_success_at|date:'Y-m-d H:i' }}{% else %}never{% endif %}{% if t.last_attempt_at %}&#10;Last attempt: {{ t.last_attempt_at|date:'Y-m-d H:i' }}{% endif %}{% if t.failed %}&#10;{{ t.failed }} record{{ t.failed|pluralize }} failed in the last attempt{% endif %}{% if t.error %}&#10;Latest error: {{ t.error }}{% endif %}{% if t.external %}&#10;Opens the management portal in a new tab{% endif %}"
+               aria-label="{{ t.provider }} {{ t.name }}: {{ t.status }}.{% if t.external %} Open the management portal (new tab).{% else %} Open the integration.{% endif %}">
+                <span class="svc-icon" aria-hidden="true"><i class="fas {{ t.icon }}"></i></span>
+                <span class="svc-text">
+                    <span class="svc-name">{{ t.name }}</span>
+                    <span class="svc-sub"><span class="svc-txt--{{ t.tone }} svc-label">{% if t.stale %}<i class="fas fa-clock-rotate-left" aria-hidden="true"></i> {% endif %}{{ t.label }}</span> · {{ t.line }}{% if t.failed %} · <span class="svc-txt--critical">{{ t.failed }} failed</span>{% endif %}</span>
+                </span>
+                <span class="svc-state"><span class="svc-dot svc-dot--{{ t.tone }}" aria-hidden="true"></span>{% if t.external %}<i class="fas fa-arrow-up-right-from-square svc-ext" aria-hidden="true"></i>{% endif %}</span>
+            </a>
+            {% if t.retry_url %}<button type="button" class="svc-retry" data-svc-retry="{{ t.retry_url }}" aria-label="Retry sync of {{ t.name }}" title="Retry sync"><i class="fas fa-rotate" aria-hidden="true"></i></button>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="dw-empty"><i class="fas fa-circle-check svc-txt--healthy" aria-hidden="true"></i> No connection has a problem.</div>
+    {% endif %}
+    <p class="svc-msg" role="status" aria-live="polite" data-svc-msg></p>
+    {% elif w.configure_url %}
+    <div class="dw-empty svc-empty">No integrations are configured. <a href="{{ w.configure_url }}">Administration → Integrations</a></div>
+    {% endif %}
+</div>

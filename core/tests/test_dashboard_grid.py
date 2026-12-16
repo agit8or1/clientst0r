@@ -129,8 +129,9 @@ class LayoutUpgradeTests(_Base):
         cells = {w['key']: (w['x'], w['y'], w['w'], w['h']) for w in doc['widgets']}
         self.assertEqual(cells['map'], (0, 0, 14, 8))
         self.assertEqual(cells['attention'], (14, 0, 10, 8))
-        self.assertEqual(cells['health'], (0, 8, 12, 4))
-        self.assertEqual(cells['schedule'], (12, 8, 12, 4))
+        self.assertEqual(cells['health'], (0, 8, 8, 4))
+        self.assertEqual(cells['schedule'], (8, 8, 8, 4))
+        self.assertEqual(cells['services'], (16, 8, 8, 4))
         self.assertEqual(doc['kpis'], ['kpi_tickets', 'kpi_unassigned', 'kpi_critical', 'kpi_overdue',
                                        'kpi_monitors_down'])
         g = dl.recommended(dw.PRESET_GLOBAL, 'global')

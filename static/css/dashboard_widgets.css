@@ -105,7 +105,7 @@
 /* Empty state */
 .dw-empty {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-    gap: var(--cs-space-1, 4px); padding: var(--cs-space-4, 16px); color: var(--cs-color-text-secondary, #4b5563);
+    gap: var(--cs-space-1, 4px); padding: var(--cs-space-2, 8px); color: var(--cs-color-text-secondary, #4b5563);
 }
 
 /* Horizontal bars (Client health, SLA, workload) */
@@ -131,6 +131,9 @@ a.dw-barrow:focus-visible { outline: var(--cs-border-width-focus, 2px) solid var
 .dw-barvalue { text-align: right; font-weight: var(--cs-font-weight-semibold, 600); font-variant-numeric: tabular-nums; }
 
 /* Today's schedule: time in the accent colour; deadlines drawn apart */
+/* One header line at a third of the grid (152.17 row: health | schedule | services): the date shortens. */
+.dw-sched > .dw-bar { flex-wrap: nowrap; }
+.dw-sched > .dw-bar .dw-scope { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dw-sched-row { grid-template-columns: 6.5rem minmax(0, 1fr) auto; }
 .dw-time { font-weight: var(--cs-font-weight-semibold, 600); color: var(--cs-color-text-link, #1d4ed8); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dw-is-deadline { border-left: var(--cs-border-width-indicator, 3px) solid var(--cs-color-status-warning-graphic, #d97706); }

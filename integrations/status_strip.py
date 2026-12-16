@@ -23,6 +23,11 @@ now (the retry lock is held). A connection that is turned off, and a type
 with nothing configured, is not shown; with nothing to show the strip is not
 drawn at all. A past successful sync is worded as "Last sync succeeded …",
 never as "connected".
+
+``all_items(request)`` is the same list with turned-off connections kept
+(state 'off'), for the Connected services widget (152.17,
+integrations.dashboard_services); the dashboard leaves the strip out while
+that widget is on the grid.
 """
 from __future__ import annotations
 
@@ -48,8 +53,9 @@ TONES = {
     'syncing': 'syncing',
     'never': 'unknown',
     'ok': 'healthy',
+    'off': 'off',
 }
-SEVERITY = {'failing': 0, 'stale': 1, 'partial': 2, 'syncing': 3, 'never': 4, 'ok': 5}
+SEVERITY = {'failing': 0, 'stale': 1, 'partial': 2, 'syncing': 3, 'never': 4, 'ok': 5, 'off': 6}
 PROBLEM_STATES = ('failing', 'stale', 'partial')
 
 LOOKUP_SOURCES = ('warranty', 'tax', 'payment')
@@ -246,6 +252,8 @@ def status_text(source_key, state, since=''):
         return f'{ho.STATUS_LABELS["partial"][0]} {verb}'
     if state == 'syncing':
         return 'Retry running now'
+    if state == 'off':
+        return ho.STATUS_LABELS['off'][0]
     if source_key in LOOKUP_SOURCES:
         return 'Not used yet'
     return 'Never checked' if source_key == 'connect' else ho.STATUS_LABELS['never'][0]
@@ -316,21 +324,23 @@ def _cache_key(request):
         gen = authz_cache.local_generation()
     except Exception:
         gen = 0
-    return f'integration-strip:v1:{request.user.pk}:{getattr(org, "pk", "g")}:{gen}'
+    return f'integration-strip:v2:{request.user.pk}:{getattr(org, "pk", "g")}:{gen}'
 
 
-def _items(request, now=None):
-    """Every shown connection (turned-off ones left out), from stored health.
-    Kept for CACHE_SECONDS per user and view; the running-retry flag is read
-    fresh on every call."""
+def all_items(request, now=None):
+    """Every connection the user may see, turned-off ones included (the
+    Connected services widget, 152.17, shows them as "Off"), from stored
+    health. Kept for CACHE_SECONDS per user and view; the running-retry flag
+    is read fresh on every call."""
     now = now or timezone.now()
     key = _cache_key(request)
     items = cache.get(key)
     if items is None:
-        rows = [r for r in ho.collect(request, now=now, counts=False, history=False) if r.state != 'off']
+        rows = ho.collect(request, now=now, counts=False, history=False)
         items = [_item(request, r, now) for r in rows]
         cache.set(key, items, CACHE_SECONDS)
-    running = cache.get_many([ho._lock_key(i['source'], i['pk']) for i in items]) if items else {}
+    running = cache.get_many([ho._lock_key(i['source'], i['pk']) for i in items
+                              if i['state'] != 'off']) if items else {}
     out = []
     for i in items:
         i = dict(i)
@@ -341,6 +351,11 @@ def _items(request, now=None):
         i['problem'] = i['state'] in PROBLEM_STATES
         out.append(i)
     return out
+
+
+def _items(request, now=None):
+    """The strip's connections: every shown one, turned-off ones left out."""
+    return [i for i in all_items(request, now) if i['state'] != 'off']
 
 
 def invalidate(request):

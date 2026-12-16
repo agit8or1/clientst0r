@@ -439,14 +439,18 @@ def shown_keys(doc):
 
 # Service desk (every MSP technician preset and Global View): client
 # locations | needs attention on the first two thirds, client health |
-# today's schedule below. `fallbacks`: when a widget is not available to the
-# viewer (no permission, module off, feature not installed), the first
-# available candidate takes its cell; with none, its row neighbour widens.
+# today's schedule | connected services (152.17) below. `fallbacks`: when a
+# widget is not available to the viewer (no permission, module off, feature
+# not installed), the first available candidate takes its cell; with none,
+# its row neighbours widen. Connected services takes its cell only with a
+# configured connection (Widget.default_gate); otherwise its neighbours share
+# the row (12 | 12).
 _SERVICE_GRID = (
     ('map', 0, 0, 14, 8),
     ('attention', 14, 0, 10, 8),
-    ('health', 0, 8, 12, 4),
-    ('schedule', 12, 8, 12, 4),
+    ('health', 0, 8, 8, 4),
+    ('schedule', 8, 8, 8, 4),
+    ('services', 16, 8, 8, 4),
 )
 _FALLBACKS = {
     'org': {'map': ['ticket_status'], 'health': ['monitors', 'sla_overview'],

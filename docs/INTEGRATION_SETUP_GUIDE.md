@@ -687,6 +687,24 @@ portal address may not contain a user name, password, token, key or signature, o
 credentials. E-mail intake mailboxes and connected applications have no address of their own: Microsoft 365
 mailboxes open the Exchange admin center and a connected application opens its own address.
 
+### Connected services widget
+
+The **Connected services** dashboard widget shows the same stored health as larger tiles, one per configured
+connection you may see (same access rules as the strip): the connection's name and provider icon, a status dot with
+its label, when it last synced successfully (hover for the exact time, the last attempt and a short error summary),
+how many records failed in the last attempt, and a clock mark when the data is stale. Green means the last sync
+succeeded and is current; red, the latest attempt failed; amber, partial or stale; grey, never synced; a grey ring
+and **Off**, the connection is turned off. Integration types you have not configured are not shown. Problems come
+first; tiles that do not fit the widget are counted in **+N more · View all** (the Integration health page). Clicking a
+tile opens the connection's management portal in a new tab, or its page in Clientst0r; problem connections offer
+**Retry sync** to people with the integration sync permission. The widget menu can limit it to problems only.
+
+The recommended layout places it in the bottom row (client health, today's schedule, connected services) when at
+least one connection is configured; otherwise the other two share the row. Saved layouts are not changed: add it with
+**Customise → Add widget**, or use **Apply recommended layout**. While the widget is on your dashboard the header strip
+is not shown (the same information appears once). With no integration configured, only people who can configure
+integrations can add it, and it then shows a single line pointing to **Administration → Integrations**.
+
 ## Troubleshooting
 
 ### Common Issues

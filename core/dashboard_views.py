@@ -283,7 +283,9 @@ def modern_dashboard(request, org):
         'grid_columns': dl.GRID_COLUMNS,
         'grid_rows': dl.rows_used(client_doc['widgets']),
         'summary': dashboard_summary.summary(request, org, kpi_ctx),
-        'strip': dw.header_strip(request),
+        # 152.17: the header strip is left out while the Connected services
+        # widget is on the grid (same data, shown once).
+        'strip': None if any(p.key == 'services' for p in zones['grid']) else dw.header_strip(request),
         'widget_js': js_assets,
         'widget_css': css_assets,
         'widget_errors': errors,
