@@ -5,6 +5,7 @@ the scheduler starts the setup in its own process, which runs the root
 helper's office-setup (and, for the same-host layout, office-site-include).
 The root helper is mocked here; its own checks are in
 core.tests.test_root_helper."""
+import io
 import subprocess
 from unittest import mock
 
@@ -260,7 +261,7 @@ class HostSetupRunTests(TestCase):
                            side_effect=[NOT_NEEDED, done(out='installed'), done(out='included')]), \
                 mock.patch('office.managed.jobs.run_pending', return_value=None), \
                 mock.patch('office.managed.jobs.maybe_schedule_update'):
-            call_command('office_managed', run_pending=True, stdout=open('/dev/null', 'w'))
+            call_command('office_managed', run_pending=True, stdout=io.StringIO())
         popen.assert_not_called()
         s = ManagedOfficeService.get()
         self.assertEqual(s.host_setup_state, 'succeeded')

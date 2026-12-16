@@ -6,6 +6,7 @@ technicians only, AI entries only with view_output, AI text only while AI is
 on), redaction, retention, and that neither rendering it nor routing a
 ticket ever calls an RMM / Rem0te endpoint.
 """
+import io
 import json
 from datetime import timedelta
 from decimal import Decimal
@@ -460,7 +461,7 @@ class RetentionTests(HistoryBase):
         self._age(AISuggestion, s.pk, 400)
         with patch('psa_ai.management.commands.poll_analysis_jobs.Command._refresh_capabilities'), \
                 patch('psa_ai.management.commands.poll_analysis_jobs.Command._rem0te'):
-            call_command('poll_analysis_jobs', stdout=open('/dev/null', 'w'))
+            call_command('poll_analysis_jobs', stdout=io.StringIO())
             self.assertFalse(AISuggestion.objects.filter(pk=s.pk).exists())
             state = AIHistoryPurgeState.objects.get(pk=1)
             self.assertEqual(state.last_deleted['suggestions'], 1)

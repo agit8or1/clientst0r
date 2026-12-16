@@ -6,6 +6,7 @@ hashed in otp_static_statictoken.token, without changing how django-otp,
 django-two-factor-auth, our profile enrolment or the mobile MFA step use
 them.
 """
+import io
 import base64
 import importlib
 from types import SimpleNamespace
@@ -108,7 +109,7 @@ class TOTPKeyStorageTests(TestCase):
         device = TOTPDevice.objects.create(user=self.user, name='phone', confirmed=True)
         before = _raw('otp_totp_totpdevice', 'key', device.pk)
         hex_key = TOTPDevice.objects.get(pk=device.pk).key
-        call_command('rotate_encryption_key', stdout=open('/dev/null', 'w'))
+        call_command('rotate_encryption_key', stdout=io.StringIO())
         after = _raw('otp_totp_totpdevice', 'key', device.pk)
         self.assertNotEqual(before, after)
         self.assertEqual(TOTPDevice.objects.get(pk=device.pk).key, hex_key)
