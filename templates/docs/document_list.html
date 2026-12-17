@@ -2,6 +2,8 @@
 {% load office_tags m365docs_tags page_header %}
 
 {% block title %}Documents{% endblock %}
+{% block vendor_css %}{% include "includes/_datatables_css.html" %}{% endblock %}
+{% block vendor_js %}{% include "includes/_datatables_js.html" %}{% endblock %}
 
 {% block content %}
 {% page_header title="Documents" icon="fas fa-file-alt" %}

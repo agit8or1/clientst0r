@@ -1,0 +1,124 @@
+{# Help: Password Vault. Rendered inside core/help/section.html (Phase 153.60). #}
+    <h4>Password Vault</h4>
+    <p class="lead">Store and manage credentials with AES-256-GCM encryption at rest, breach detection, and TOTP support.</p>
+
+    <h5 class="mt-4" id="security-features"><i class="fas fa-lock"></i> Security Features</h5>
+    <ul>
+        <li><strong>Encryption at rest:</strong> Stored passwords are encrypted with AES-256-GCM, using purpose-specific keys derived (HKDF) from the install's master key (<code>APP_MASTER_KEY</code>); connections use TLS</li>
+        <li><strong>Server-side decryption:</strong> The server decrypts a password when an authorized user reveals or copies it. This is not a zero-knowledge design: anyone who controls the server and its master key can decrypt the vault</li>
+        <li><strong>Access Control:</strong> Entries belong to a customer; roles need the View passwords permission, and access rules can narrow it further</li>
+        <li><strong>Reveal approval and break-glass:</strong> An entry can require an approval before it is revealed; break-glass access is logged and administrators are e-mailed</li>
+        <li><strong>Audit Logging:</strong> Every reveal is recorded with user, time and IP address; creates, edits and deletes appear in the audit log</li>
+        <li><strong>Key rotation:</strong> The master key can be rotated with <code>python manage.py rotate_encryption_key</code></li>
+    </ul>
+
+    <h5 class="mt-4" id="breach-detection"><i class="fas fa-shield-alt"></i> Breach Detection</h5>
+    <ul>
+        <li><strong>Have I Been Pwned Integration:</strong> Check passwords against known breaches</li>
+        <li><strong>Private lookups:</strong> Only the first 5 characters of the password's hash are sent (k-anonymity); the password never leaves your server</li>
+        <li><strong>Scheduled Scanning:</strong> A daily scan (Settings &rarr; Scheduler); an entry can also be checked on demand</li>
+        <li><strong>Breached badge:</strong> Entries found in a breach are flagged on the entry and in the vault</li>
+        <li><strong>Strength rating:</strong> Password strength is rated when you create or edit an entry</li>
+    </ul>
+
+    <div class="help-screenshot mt-3 mb-4">
+      <svg viewBox="0 0 700 238" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Knowledge, Password Vault, Passwords: an entry with a Breached badge, Reveal and Copy buttons and a live TOTP code.">
+        <title>Knowledge, Password Vault, Passwords: an entry with a Breached badge, Reveal and Copy buttons and a live TOTP code.</title>
+        {% include "core/help/_svg_app_frame.html" with h=238 active=7 %}
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Knowledge</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Password Vault</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Passwords</tspan></text>
+        <rect x="42" y="48" width="63" height="16" rx="4" fill="#2563eb"/>
+        <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">Passwords</text>
+        <rect x="109" y="48" width="95" height="16" rx="4" fill="none"/>
+        <text x="116" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Reveal Requests</text>
+        <rect x="616" y="48" width="76" height="16" rx="4" fill="none" stroke="#2a3443"/>
+        <text x="654" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif" text-anchor="middle">⚙ Configure ▾</text>
+        <!-- page content -->
+        <g transform="translate(38 70) scale(0.94)">
+          <rect width="700" height="170" rx="6" fill="#1a1f2e" stroke="#30363d"/>
+          <!-- Card -->
+          <rect x="12" y="12" width="676" height="146" rx="6" fill="#161b22" stroke="#30363d"/>
+          <!-- Title row -->
+          <text x="28" y="38" fill="#e6edf3" font-size="14" font-weight="bold" font-family="sans-serif">company-server-root</text>
+          <text x="28" y="54" fill="#8b949e" font-size="11" font-family="sans-serif">username: root   |   server.company.com</text>
+          <!-- Breach badge -->
+          <rect x="500" y="22" width="80" height="20" rx="10" fill="#da363344"/>
+          <text x="540" y="36" fill="#f85149" font-size="10" font-family="sans-serif" text-anchor="middle">⚠ Breached</text>
+          <!-- Password row -->
+          <rect x="28" y="66" width="320" height="28" rx="4" fill="#0d1117" stroke="#30363d"/>
+          <text x="44" y="84" fill="#8b949e" font-size="13" font-family="monospace" letter-spacing="4">••••••••••••</text>
+          <!-- Reveal button -->
+          <rect x="360" y="66" width="80" height="28" rx="4" fill="#21262d" stroke="#30363d"/>
+          <text x="400" y="84" fill="#79c0ff" font-size="11" font-family="sans-serif" text-anchor="middle">Reveal</text>
+          <!-- Copy button -->
+          <rect x="452" y="66" width="80" height="28" rx="4" fill="#21262d" stroke="#30363d"/>
+          <text x="492" y="84" fill="#8b949e" font-size="11" font-family="sans-serif" text-anchor="middle">Copy</text>
+          <!-- TOTP -->
+          <rect x="28" y="106" width="150" height="28" rx="4" fill="#1f6feb22" stroke="#1f6feb66"/>
+          <text x="44" y="124" fill="#79c0ff" font-size="13" font-family="monospace">483 291</text>
+          <text x="190" y="124" fill="#8b949e" font-size="10" font-family="sans-serif">expires in 18s</text>
+          <!-- Annotations -->
+          <line x1="540" y1="42" x2="580" y2="10" stroke="#f85149" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <rect x="560" y="1" width="130" height="14" rx="7" fill="#da363344"/>
+          <text x="625" y="12" fill="#f85149" font-size="10" font-family="sans-serif" text-anchor="middle">HIBP breach alert</text>
+          <line x1="400" y1="66" x2="400" y2="44" stroke="#79c0ff" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <rect x="340" y="34" width="120" height="14" rx="7" fill="#1f6feb44"/>
+          <text x="400" y="44" fill="#79c0ff" font-size="10" font-family="sans-serif" text-anchor="middle">Reveal shows plaintext</text>
+          <line x1="103" y1="134" x2="60" y2="156" stroke="#3fb950" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <rect x="10" y="152" width="120" height="14" rx="7" fill="#1a7f3744"/>
+          <text x="70" y="163" fill="#3fb950" font-size="10" font-family="sans-serif" text-anchor="middle">Live TOTP counter</text>
+        </g>
+      </svg>
+      <p class="help-screenshot-caption">Password entry with breach detection badge, reveal-on-click password, copy button, and live TOTP counter.</p>
+    </div>
+
+    <h5 class="mt-4" id="password-management"><i class="fas fa-key"></i> Password Management</h5>
+    <ul>
+        <li><strong>Organized Storage:</strong> Group passwords by category, client, or service</li>
+        <li><strong>Quick Search:</strong> Fast search across all credentials</li>
+        <li><strong>Copy Protection:</strong> Secure clipboard with auto-clear</li>
+        <li><strong>Show/Hide:</strong> Toggle password visibility</li>
+        <li><strong>Notes &amp; URLs:</strong> Store additional context and login URLs</li>
+        <li><strong>Tags &amp; Labels:</strong> Organize with custom tags</li>
+    </ul>
+
+    <h5 class="mt-4" id="password-generator"><i class="fas fa-random"></i> Password Generator</h5>
+    <ul>
+        <li><strong>Strong Passwords:</strong> Generate cryptographically secure passwords</li>
+        <li><strong>Customizable:</strong> Set length, character types, and complexity</li>
+    </ul>
+
+    <h5 class="mt-4" id="totp"><i class="fas fa-mobile-alt"></i> TOTP / Two-Factor Auth</h5>
+    <ul>
+        <li><strong>TOTP Storage:</strong> Store TOTP secrets alongside credentials</li>
+        <li><strong>Live Counter:</strong> View the current 6-digit code with countdown timer</li>
+        <li><strong>QR Code Setup:</strong> Scan QR codes directly from authenticator apps</li>
+        <li><strong>Browser Extension:</strong> TOTP codes auto-copied during autofill</li>
+    </ul>
+
+    <h5 class="mt-4" id="sharing"><i class="fas fa-users"></i> Sharing &amp; Collaboration</h5>
+    <ul>
+        <li><strong>Shared within the customer:</strong> Staff with the View passwords permission at a customer see its entries</li>
+        <li><strong>Access rules:</strong> Narrow which roles or people can see particular entries</li>
+        <li><strong>Time-limited reveal approvals:</strong> An approved reveal request is valid for a limited time and used once</li>
+        <li><strong>Access history:</strong> The audit log shows who revealed each password</li>
+    </ul>
+
+    <h5 class="mt-4" id="import-export"><i class="fas fa-download"></i> Import &amp; Export</h5>
+    <ul>
+        <li><strong>Import from CSV:</strong> Bulk import passwords from a CSV or spreadsheet (Imports)</li>
+        <li><strong>Bitwarden Import:</strong> Import a Bitwarden JSON export (Settings)</li>
+        <li><strong>Backups:</strong> Vault entries are included, still encrypted, in the install's backups</li>
+    </ul>
+
+    <h5 class="mt-4" id="vault-security"><i class="fas fa-shield-halved"></i> Vault Security (administrators)</h5>
+    <p>Optional controls, all off until an administrator turns them on; an upgrade changes nothing. They need the
+    Vault security view / admin role permissions (superusers hold both).</p>
+    <ul>
+        <li><strong>Vault Security dashboard:</strong> Password Vault &rarr; Vault Security shows, as counts and states only, the encryption mode and recovery kit, entries by encryption format, classifications, pending approvals, incidents and detection modes, lockdowns, hardware keys, multi-factor coverage, the audit chain and key rotation jobs</li>
+        <li><strong>Setup guide:</strong> from the dashboard, the controls in a safe order (recovery first) compared with a Standard, Enhanced or Maximum Security profile; it links to each page and changes nothing itself</li>
+        <li><strong>Root key and recovery kit:</strong> an optional key file outside the database, managed only on the server console (<code>manage.py vault_keys</code>); keep its verified offline recovery kit</li>
+        <li><strong>Classifications, approvals and detection:</strong> Standard to Critical policies, two-person approval, grants and checkouts, and suspicious-access rules in monitor or enforce mode</li>
+        <li><strong>Emergency lockdown:</strong> refuses vault access on every channel by scope; lifted only on the server console with the recovery code</li>
+    </ul>
+    <p>The administrator guide with the lockdown, recovery-kit and key-rotation runbooks is <code>docs/VAULT_SECURITY.md</code>.</p>
+    

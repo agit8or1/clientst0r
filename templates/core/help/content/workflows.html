@@ -1,0 +1,126 @@
+{# Help: Workflows. Rendered inside core/help/section.html (Phase 153.60). #}
+    <h4>Workflows</h4>
+    <p class="lead">Define and execute step-by-step checklists for repeatable IT tasks — onboarding, offboarding, maintenance, incident response, and more.</p>
+
+    <div class="alert alert-info mb-4">
+        <i class="fas fa-info-circle"></i> <strong>Terminology:</strong>
+        A <strong>Process</strong> is a reusable workflow template.
+        An <strong>Execution</strong> is a live running instance of that process for a specific task or client.
+    </div>
+
+    <h5 class="mt-4" id="processes"><i class="fas fa-sitemap"></i> Processes</h5>
+    <p>Each process defines the ordered steps required to complete a task:</p>
+    <div class="table-responsive mt-2">
+        <table class="table table-sm table-bordered">
+            <thead><tr><th>Field</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><strong>Name</strong></td><td>e.g., "Employee Onboarding", "Network Device Replacement"</td></tr>
+                <tr><td><strong>Category</strong></td><td>Onboarding / Offboarding / Maintenance / Incident / etc.</td></tr>
+                <tr><td><strong>Stages</strong></td><td>Ordered list of steps — each with title, instructions, and checklist items</td></tr>
+                <tr><td><strong>Organization</strong></td><td>Scoped to one org, or Global (shared across all)</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Stages can be drag-reordered and each stage can have:</p>
+    <ul>
+        <li>Detailed instructions for the person completing the step</li>
+        <li>Sub-tasks (checklist items) within the stage</li>
+        <li>An assigned role (who is responsible)</li>
+        <li>A required flag (must complete before moving on)</li>
+    </ul>
+    <p>Manage processes at <em>Tickets → Workflows → Runbooks</em>.</p>
+
+    <div class="help-screenshot mt-3 mb-4">
+      <svg viewBox="0 0 700 322" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Service Desk, Workflows, Runbooks: a running Employee Onboarding process with two stages done, one active and one pending.">
+        <title>Service Desk, Workflows, Runbooks: a running Employee Onboarding process with two stages done, one active and one pending.</title>
+        {% include "core/help/_svg_app_frame.html" with h=322 active=3 %}
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Service Desk</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Workflows</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Runbooks</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Employee Onboarding</tspan></text>
+        <rect x="42" y="48" width="57" height="16" rx="4" fill="#2563eb"/>
+        <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">Runbooks</text>
+        <rect x="103" y="48" width="111" height="16" rx="4" fill="none"/>
+        <text x="110" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Workflow Dashboard</text>
+        <rect x="218" y="48" width="106" height="16" rx="4" fill="none"/>
+        <text x="225" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Support Workflows</text>
+        <rect x="328" y="48" width="63" height="16" rx="4" fill="none"/>
+        <text x="335" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Templates</text>
+        <rect x="395" y="48" width="73" height="16" rx="4" fill="none"/>
+        <text x="402" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Suggestions</text>
+        <!-- page content -->
+        <g transform="translate(38 70) scale(0.94)">
+          <rect width="700" height="260" rx="6" fill="#1a1f2e" stroke="#30363d"/>
+          <!-- Header -->
+          <rect width="700" height="40" rx="6" fill="#161b22" stroke="#30363d"/>
+          <rect y="20" width="700" height="20" fill="#161b22"/>
+          <text x="16" y="26" fill="#e6edf3" font-size="13" font-weight="bold" font-family="sans-serif">Employee Onboarding</text>
+          <rect x="560" y="10" width="126" height="22" rx="4" fill="#1f6feb"/>
+          <text x="623" y="25" fill="#fff" font-size="11" font-family="sans-serif" text-anchor="middle">▶ Execute Process</text>
+          <!-- Progress bar -->
+          <text x="16" y="58" fill="#8b949e" font-size="10" font-family="sans-serif">Progress: 3 / 6 stages complete</text>
+          <rect x="16" y="62" width="668" height="8" rx="4" fill="#21262d"/>
+          <rect x="16" y="62" width="334" height="8" rx="4" fill="#1f6feb"/>
+          <!-- Stage 1 - complete -->
+          <rect x="12" y="82" width="676" height="44" rx="4" fill="#161b22" stroke="#30363d"/>
+          <rect x="12" y="82" width="4" height="44" rx="2" fill="#3fb950"/>
+          <circle cx="34" cy="104" r="10" fill="#1a7f37" stroke="#3fb950"/>
+          <text x="34" y="108" fill="#fff" font-size="12" font-family="sans-serif" text-anchor="middle">✓</text>
+          <text x="54" y="99" fill="#e6edf3" font-size="12" font-weight="bold" font-family="sans-serif">1. Create AD Account</text>
+          <text x="54" y="115" fill="#3fb950" font-size="10" font-family="sans-serif">Completed by j.admin · 9:02 AM</text>
+          <text x="580" y="108" fill="#3d444d" font-size="10" font-family="sans-serif">IT Admin</text>
+          <!-- Stage 2 - complete -->
+          <rect x="12" y="132" width="676" height="44" rx="4" fill="#161b22" stroke="#30363d"/>
+          <rect x="12" y="132" width="4" height="44" rx="2" fill="#3fb950"/>
+          <circle cx="34" cy="154" r="10" fill="#1a7f37" stroke="#3fb950"/>
+          <text x="34" y="158" fill="#fff" font-size="12" font-family="sans-serif" text-anchor="middle">✓</text>
+          <text x="54" y="149" fill="#e6edf3" font-size="12" font-weight="bold" font-family="sans-serif">2. Provision Laptop</text>
+          <text x="54" y="165" fill="#3fb950" font-size="10" font-family="sans-serif">Completed by j.admin · 10:45 AM</text>
+          <text x="580" y="158" fill="#3d444d" font-size="10" font-family="sans-serif">IT Admin</text>
+          <!-- Stage 3 - in progress -->
+          <rect x="12" y="182" width="676" height="44" rx="4" fill="#1f3a5f" stroke="#1f6feb"/>
+          <rect x="12" y="182" width="4" height="44" rx="2" fill="#1f6feb"/>
+          <circle cx="34" cy="204" r="10" fill="#1f6feb" stroke="#58a6ff"/>
+          <text x="34" y="208" fill="#fff" font-size="10" font-family="sans-serif" text-anchor="middle">3</text>
+          <text x="54" y="199" fill="#e6edf3" font-size="12" font-weight="bold" font-family="sans-serif">3. Set Up Email &amp; Teams</text>
+          <text x="54" y="215" fill="#79c0ff" font-size="10" font-family="sans-serif">In Progress — assigned to s.helpdesk</text>
+          <rect x="580" y="193" width="96" height="18" rx="4" fill="#1f6feb"/>
+          <text x="628" y="206" fill="#fff" font-size="10" font-family="sans-serif" text-anchor="middle">Mark Complete</text>
+          <!-- Stage 4 - pending -->
+          <rect x="12" y="232" width="676" height="20" rx="4" fill="#0d1117" stroke="#21262d" stroke-width="0.5" opacity="0.7"/>
+          <circle cx="34" cy="242" r="8" fill="#21262d" stroke="#30363d"/>
+          <text x="34" y="246" fill="#3d444d" font-size="9" font-family="sans-serif" text-anchor="middle">4</text>
+          <text x="54" y="246" fill="#6e7681" font-size="11" font-family="sans-serif">4. Security Training (pending)</text>
+          <!-- Annotation -->
+          <line x1="628" y1="182" x2="660" y2="162" stroke="#79c0ff" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <rect x="620" y="150" width="72" height="14" rx="7" fill="#1f6feb44"/>
+          <text x="656" y="161" fill="#79c0ff" font-size="9" font-family="sans-serif" text-anchor="middle">Active stage</text>
+        </g>
+      </svg>
+      <p class="help-screenshot-caption">Process execution view. Green stages are complete (logged with timestamp and user), the blue stage is active, and grey stages are pending. Click <strong>Mark Complete</strong> to advance.</p>
+    </div>
+
+    <h5 class="mt-4" id="executing"><i class="fas fa-play-circle"></i> Executing a Process</h5>
+    <ol>
+        <li>Open a process from the library and click <strong>Execute</strong></li>
+        <li>Fill in execution metadata: assigned user, target client, due date</li>
+        <li>Work through each stage — check off items as completed</li>
+        <li>Add notes per stage as needed</li>
+        <li>Process is marked complete when all required stages are done</li>
+    </ol>
+    <p><strong>Execution tracking:</strong></p>
+    <ul>
+        <li><strong>Progress bar</strong> — shows % of stages completed</li>
+        <li><strong>Audit trail</strong> — every stage completion logged with timestamp and user</li>
+        <li><strong>Reassignment</strong> — assign individual stages to specific users</li>
+        <li><strong>Due dates</strong> — overall and per-stage deadlines</li>
+    </ul>
+    <p>View all active and completed executions with <em>View All Executions</em> on <em>Tickets → Workflows → Runbooks</em>.</p>
+
+    <h5 class="mt-4" id="global-processes"><i class="fas fa-globe"></i> Global Processes</h5>
+    <p><strong>Global Processes</strong> are available across all organizations — ideal for standardized IT procedures:</p>
+    <ul>
+        <li>Only <strong>superusers/staff</strong> can create global processes</li>
+        <li>Global processes appear in every organization's process library</li>
+        <li>Organizations can <strong>copy</strong> a global process to customize it</li>
+    </ul>
+    <p>Examples: Employee Onboarding Checklist, New Client Onboarding, Security Incident Response, Quarterly Review.</p>
+    <p>Manage global processes from <em>Processes → Global Workflows</em>, or at <code>/processes/global/</code> (superusers only).</p>
+    

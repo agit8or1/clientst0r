@@ -1,0 +1,31 @@
+{# Help: Reports & Dashboards. Rendered inside core/help/section.html (Phase 153.60). #}
+    <h4>Reports &amp; Dashboards</h4>
+    <p class="lead">Per-customer reports you can generate or schedule, PSA and finance reports across customers, dashboards, wallboards and saved queries. Find them in the sidebar under <em>Reports</em>.</p>
+    <div class="alert alert-info">Reports are for MSP staff only: most of them cover every customer, so customer users can't open them.</div>
+
+    <h5 class="mt-4" id="report-templates"><i class="fas fa-file-lines"></i> Report Templates</h5>
+    <p>A report template is a named report type. Generating it produces a file for the customer selected in the organization switcher, as <strong>PDF</strong>, <strong>CSV</strong> or <strong>JSON</strong>. The built-in templates:</p>
+    <ul>
+        <li><strong>Asset Summary</strong> &mdash; totals, recently added, needing reorder, warranty expired, by type</li>
+        <li><strong>Asset Lifecycle</strong> &mdash; assets by age</li>
+        <li><strong>Password Security Audit</strong> &mdash; shared entries: totals, TOTP use, recently updated, expired and expiring, by type and folder</li>
+        <li><strong>Document Usage</strong> &mdash; totals, archived, recently created, by category and type</li>
+        <li><strong>Monitor Uptime</strong> &mdash; 30-day uptime per website monitor and monitored WAN connection</li>
+        <li><strong>Expiration Forecast</strong> &mdash; tracked expirations by due date and type</li>
+        <li><strong>User Activity</strong> &mdash; audit-log events by action and by user, failed sign-ins, last 30 days</li>
+        <li><strong>Organization Metrics</strong> &mdash; members, assets, vault entries, documents, monitors</li>
+    </ul>
+    <p>The PDF is a plain text document of the report data, suited to attachments and audit trails; CSV and JSON carry the same data. Add your own template at <em>Reports &rarr; Generate Reports &rarr; Create Template</em>; staff can make one global.</p>
+
+    <h5 class="mt-4" id="scheduled-reports"><i class="fas fa-calendar-check"></i> Scheduled Reports</h5>
+    <p>A schedule runs a template daily, weekly, monthly (every 30 days) or quarterly (every 90 days) for the selected customer, in the format you choose. The scheduler's <strong>Scheduled Reports</strong> task checks every 15 minutes. Each report is saved under <em>Reports &rarr; Report History</em>; with an email delivery option, each recipient gets their own copy as an attachment through the SMTP settings in <em>Settings &rarr; Communications &rarr; SMTP / Email</em>. <strong>Download Only</strong> saves the report without emailing it. If an email can't be sent, the report notes why and the schedule still moves on.</p>
+
+    <h5 class="mt-4" id="psa-reports"><i class="fas fa-chart-line"></i> Service Desk and Finance Reports</h5>
+    <p>The Reports home links to reports across all customers: ticket, SLA and response-time reports; profitability by client, tech, contract and project; revenue leakage and margins; agreement, billing, accounting and bank reconciliation; AR aging and MRR forecast; KPIs, trends and the executive scorecard; procurement and software compliance. Money reports need <strong>View financial reports</strong>; labour cost and margin (profitability, margin analytics, effective rate, contract and project margin) also need <strong>view_profitability</strong>, which is for MSP staff only. Profitability pages are an operational estimate, not your accounting P&amp;L: each hour is costed at the technician's cost rate on the day of the work, hours without a rate are shown as unknown and the page is marked <strong>Incomplete</strong> rather than costed at an assumed rate. SLA reports need <strong>View SLA reports</strong>. Most offer a date range and CSV export.</p>
+
+    <h5 class="mt-4" id="dashboards"><i class="fas fa-table-cells"></i> Dashboards &amp; Wallboards</h5>
+    <p>Dashboards are pages of widgets; each widget shows one data source as a metric, table or chart: open and overdue tickets, revenue and unbilled hours, at-risk clients, monitors down, SSL certificates, domains and warranties expiring soon, security alerts, failed logins and vault activity, and more. Wallboards are full-screen boards with the same widgets for a NOC or office TV. They can start from a template, refresh on their own interval, and rotate between boards.</p>
+
+    <h5 class="mt-4" id="saved-queries"><i class="fas fa-magnifying-glass"></i> Saved Queries</h5>
+    <p>Filter, pick columns and sort tickets, assets, vault entries (no secrets), invoices or time entries, then save the query to run again or export as CSV. A query can be limited to one customer and shared with its members. Vault queries only list shared entries you may view and your own personal entries.</p>
+    

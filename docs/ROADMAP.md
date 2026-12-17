@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.1%** | 1209 complete, 25 substantial, 15 partial, 0 early, 50 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.5%** | 1241 of 1299 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **95.3%** | 1212 complete, 25 substantial, 15 partial, 0 early, 47 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.8%** | 1244 of 1299 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **73.7%** | 957 of 1299 features implemented, tested and without a known gap |
 
 1299 current features counted; 147 future and 3 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 428 | 93.3% | 95.3% | 63.3% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 79.4% | 79.3% | 54.4% |
+| Usability | 169 | 81.2% | 81.1% | 54.4% |
 
 <!-- /generated:progress -->
 
@@ -5079,9 +5079,9 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.52 Monitoring API validation and responses consolidated** *(planned)* — monitoring/api_views.py
 - **153.53 Obsolete code removed with evidence** *(planned)* — assets/models_flexible.py and other unreferenced code proven unused (imports, dynamic loading, URLs, templates, commands, migrations)
 - **153.54 Unused dependencies removed** *(planned)* — each proven unused
-- **153.60 Help pages: illustrations and markup in templates** *(planned)* — core/help_views.py embedded HTML and SVG moved to templates or static files, content and accessibility unchanged
-- **153.61 Shared template components for near-duplicate forms and detail pages** *(planned)* — the pairs found by the duplication scan, visual output unchanged
-- **153.62 Static asset review** *(planned)* — duplicate libraries, unused CSS and JS, page-specific loading, image sizes
+- **153.60 Help pages: illustrations and markup in templates** *(shipped v3.17.NEXT — the 11 help sections' HTML moved to templates/core/help/content/, the top bar repeated in all 17 SVG illustrations and the sidebar rail repeated in 16 became two includes, the section views share one table; core/help_views.py 2,977 → 529 lines, help source 241,218 → 188,398 bytes; all 14 help pages render identical normalised HTML to a snapshot taken before the move; docs/optimization/FRONTEND.md)* — core/help_views.py embedded HTML and SVG moved to templates or static files, content and accessibility unchanged
+- **153.61 Shared template components for near-duplicate forms and detail pages** *(shipped v3.17.NEXT — six pairs share a base template or includes: profitability by contract/project, Quick Add PC/Server, the asset and rack image attachments, the process stage script, the purchase order/requisition line items, the location WAN table (−548 lines); invoice/quote, vehicle/shop inventory, network closet/rack and document/KB forms kept apart with the reason recorded; 23 rendered cases identical to a snapshot taken before; docs/optimization/FRONTEND.md)* — the pairs found by the duplication scan, visual output unchanged
+- **153.62 Static asset review** *(shipped v3.17.NEXT — DataTables (101,742 bytes) loads only on the 16 pages that build a table, in the same cascade and script position; the second Select2 copy on the document and KB forms removed; no library vendored twice and no unused first-party CSS or JS (now a test); lossless image recompression measured at 0.67 % and not applied; −6.2 % static bytes on sampled pages, screenshots light and dark unchanged; docs/optimization/FRONTEND.md)* — duplicate libraries, unused CSS and JS, page-specific loading, image sizes
 - **153.70 Decompose psa/views.py by responsibility** *(planned)* — package with compatible imports; URL names unchanged
 - **153.71 Decompose other modules above 2,000 lines** *(planned)* — psa/models.py, reports/views.py, integrations/views.py and the rest, without schema changes
 - **153.80 Cache review with tenant and permission boundaries** *(planned)* — ownership, keys, invalidation, expiry and stampede behaviour; includes 117.146

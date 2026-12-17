@@ -1,0 +1,941 @@
+{
+ "contract:rows": {
+  "sha256": "72c9e932f759821ef0c336cf1597d7fd4d7c19e8616d39ea9b8f905ae14140b2",
+  "tokens": 258,
+  "headings": [
+   "Profitability by Contract",
+   "Billed revenue",
+   "$1200.50",
+   "Direct cost",
+   "$700.00",
+   "Gross profit",
+   "Unknown — 2.50 hours without a cost rate",
+   "Blended Margin %",
+   "Incomplete"
+  ],
+  "ids": [
+   "filter-form",
+   "filter-start",
+   "filter-end",
+   "profitability-table"
+  ],
+  "links": [
+   "/__url__/reports:home//",
+   "?start=2026-01-01&end=2026-03-31&format=csv",
+   "/__url__/resourcing:tech_cost_rate_list//"
+  ]
+ },
+ "contract:empty": {
+  "sha256": "6ef87c150203de19f3096e00427b081a7a1f0b14893fd29f4b0682ad096b1975",
+  "tokens": 178,
+  "headings": [
+   "Profitability by Contract",
+   "Billed revenue",
+   "$1200.50",
+   "Direct cost",
+   "$700.00",
+   "Gross profit",
+   "Unknown — 2.50 hours without a cost rate",
+   "Blended Margin %",
+   "Incomplete"
+  ],
+  "ids": [
+   "filter-form",
+   "filter-start",
+   "filter-end"
+  ],
+  "links": [
+   "/__url__/reports:home//",
+   "?start=2026-01-01&end=2026-03-31&format=csv",
+   "/__url__/resourcing:tech_cost_rate_list//"
+  ]
+ },
+ "project:rows": {
+  "sha256": "d007bcc84a625eb1594f1366b14c343599eef85c19304d46527d2cdf946db23a",
+  "tokens": 258,
+  "headings": [
+   "Profitability by Project",
+   "Billed revenue",
+   "$1200.50",
+   "Direct cost",
+   "$700.00",
+   "Gross profit",
+   "Unknown — 2.50 hours without a cost rate",
+   "Blended Margin %",
+   "Incomplete"
+  ],
+  "ids": [
+   "filter-form",
+   "filter-start",
+   "filter-end",
+   "profitability-table"
+  ],
+  "links": [
+   "/__url__/reports:home//",
+   "?start=2026-01-01&end=2026-03-31&format=csv",
+   "/__url__/resourcing:tech_cost_rate_list//"
+  ]
+ },
+ "project:empty": {
+  "sha256": "eeeb8cb879ac465daffda457f3ed4b9e4d6b056d8a12ac64f3686eca3e481cbb",
+  "tokens": 178,
+  "headings": [
+   "Profitability by Project",
+   "Billed revenue",
+   "$1200.50",
+   "Direct cost",
+   "$700.00",
+   "Gross profit",
+   "Unknown — 2.50 hours without a cost rate",
+   "Blended Margin %",
+   "Incomplete"
+  ],
+  "ids": [
+   "filter-form",
+   "filter-start",
+   "filter-end"
+  ],
+  "links": [
+   "/__url__/reports:home//",
+   "?start=2026-01-01&end=2026-03-31&format=csv",
+   "/__url__/resourcing:tech_cost_rate_list//"
+  ]
+ },
+ "quick_pc:new": {
+  "sha256": "caa9be91e28db1c04eab831dcd0145bff4b817462acb60ec1372df4698d103d3",
+  "tokens": 420,
+  "headings": [
+   "Quick Add PC",
+   "PC Information",
+   "Network Information (Optional)",
+   "Additional Information",
+   "Quick Tips",
+   "Finding Information"
+  ],
+  "ids": [
+   "id_name",
+   "id_asset_type",
+   "id_serial_number",
+   "id_manufacturer",
+   "id_model",
+   "id_hostname",
+   "id_ip_address",
+   "id_primary_contact",
+   "id_notes"
+  ],
+  "links": [
+   "/__url__/accounts:quick_add_menu//",
+   "/__url__/accounts:quick_add_menu//",
+   "/__url__/assets:asset_create//"
+  ]
+ },
+ "quick_pc:errors": {
+  "sha256": "751aca6c7d5ac5d5ae53a3ee7babafe808863eab1ad9871b68d390def0b69abb",
+  "tokens": 434,
+  "headings": [
+   "Quick Add PC",
+   "PC Information",
+   "Network Information (Optional)",
+   "Additional Information",
+   "Quick Tips",
+   "Finding Information"
+  ],
+  "ids": [
+   "id_name",
+   "id_name_error",
+   "id_asset_type",
+   "id_asset_type_error",
+   "id_serial_number",
+   "id_manufacturer",
+   "id_model",
+   "id_hostname",
+   "id_ip_address",
+   "id_primary_contact",
+   "id_notes"
+  ],
+  "links": [
+   "/__url__/accounts:quick_add_menu//",
+   "/__url__/accounts:quick_add_menu//",
+   "/__url__/assets:asset_create//"
+  ]
+ },
+ "quick_server:new": {
+  "sha256": "9934ca58269ddb6ccb92d6cc9e4332c1f04d861173bd16fb60c1988803ca9c09",
+  "tokens": 435,
+  "headings": [
+   "Quick Add Server",
+   "Server Information",
+   "Network Information (Optional)",
+   "Additional Information",
+   "Quick Tips",
+   "Finding Server Info"
+  ],
+  "ids": [
+   "id_name",
+   "id_asset_type",
+   "id_serial_number",
+   "id_manufacturer",
+   "id_model",
+   "id_hostname",
+   "id_ip_address",
+   "id_primary_contact",
+   "id_notes"
+  ],
+  "links": [
+   "/__url__/accounts:quick_add_menu//",
+   "/__url__/accounts:quick_add_menu//",
+   "/__url__/assets:asset_create//"
+  ]
+ },
+ "quick_server:errors": {
+  "sha256": "73374ac7b641663aca0414fbd3300a3e87d5248739afc1aa02631178165b487e",
+  "tokens": 449,
+  "headings": [
+   "Quick Add Server",
+   "Server Information",
+   "Network Information (Optional)",
+   "Additional Information",
+   "Quick Tips",
+   "Finding Server Info"
+  ],
+  "ids": [
+   "id_name",
+   "id_name_error",
+   "id_asset_type",
+   "id_asset_type_error",
+   "id_serial_number",
+   "id_manufacturer",
+   "id_model",
+   "id_hostname",
+   "id_ip_address",
+   "id_primary_contact",
+   "id_notes"
+  ],
+  "links": [
+   "/__url__/accounts:quick_add_menu//",
+   "/__url__/accounts:quick_add_menu//",
+   "/__url__/assets:asset_create//"
+  ]
+ },
+ "po:new": {
+  "sha256": "79e4926ac9d80c48c12c2deb3e21182e2310d5fd4ad4e5d436595e04958f4ef7",
+  "tokens": 360,
+  "headings": [
+   "New Purchase Order",
+   "Line items"
+  ],
+  "ids": [
+   "po-vendor-select",
+   "po-vendor-name",
+   "po-vendor-email",
+   "po-vendor-phone",
+   "po-vendor-address",
+   "po-issue-date",
+   "po-expected-date",
+   "is_drop_ship",
+   "add-line",
+   "line-items-tbody",
+   "po-subtotal",
+   "po-tax",
+   "po-shipping",
+   "po-total",
+   "standards-live",
+   "line-row-template"
+  ],
+  "links": [
+   "/__url__/psa:ticket_list//",
+   "/__url__/psa:po_list//",
+   "/__url__/psa:po_list//"
+  ]
+ },
+ "po:edit": {
+  "sha256": "8d058b6df333edd82211c071d52377a882aca8cc348f1f6c1d0c6192a0290287",
+  "tokens": 401,
+  "headings": [
+   "Edit PO PO-1",
+   "Line items"
+  ],
+  "ids": [
+   "po-vendor-select",
+   "po-vendor-name",
+   "po-vendor-email",
+   "po-vendor-phone",
+   "po-vendor-address",
+   "po-issue-date",
+   "po-expected-date",
+   "is_drop_ship",
+   "add-line",
+   "line-items-tbody",
+   "po-subtotal",
+   "po-tax",
+   "po-shipping",
+   "po-total",
+   "standards-live",
+   "line-row-template"
+  ],
+  "links": [
+   "/__url__/psa:ticket_list//",
+   "/__url__/psa:po_list//",
+   "/__url__/psa:po_list//"
+  ]
+ },
+ "requisition:new": {
+  "sha256": "9d85b80850d49b1d17e42c4894b5f3da94f6d17062d9b09b662db3b15d8195bc",
+  "tokens": 269,
+  "headings": [
+   "New Purchase Requisition",
+   "Line items"
+  ],
+  "ids": [
+   "add-line",
+   "line-items-tbody",
+   "pr-subtotal",
+   "pr-tax",
+   "pr-total",
+   "standards-live",
+   "line-row-template"
+  ],
+  "links": [
+   "/__url__/psa:ticket_list//",
+   "/__url__/psa:requisition_list//",
+   "/__url__/psa:requisition_list//"
+  ]
+ },
+ "requisition:edit": {
+  "sha256": "2d5b970a1c378bdd2f7e41ab680a9bd2cd4599085e941bcf27c9882b8de5491c",
+  "tokens": 310,
+  "headings": [
+   "Edit Requisition PR-1",
+   "Line items"
+  ],
+  "ids": [
+   "add-line",
+   "line-items-tbody",
+   "pr-subtotal",
+   "pr-tax",
+   "pr-total",
+   "standards-live",
+   "line-row-template"
+  ],
+  "links": [
+   "/__url__/psa:ticket_list//",
+   "/__url__/psa:requisition_list//",
+   "/__url__/psa:requisition_list//"
+  ]
+ },
+ "process:new": {
+  "sha256": "9fea96dc060554778cc8fe4fe31e517f03bb266e470dba48b37a08334cfddaf4",
+  "tokens": 285,
+  "headings": [
+   "Create Process",
+   "Workflow Details",
+   "Process Stages",
+   "Stage 1"
+  ],
+  "ids": [
+   "processForm",
+   "id_title",
+   "id_category",
+   "id_description",
+   "id_tags",
+   "id_linked_diagram",
+   "id_is_published",
+   "id_is_template",
+   "addStage",
+   "id_stages-TOTAL_FORMS",
+   "id_stages-INITIAL_FORMS",
+   "id_stages-MIN_NUM_FORMS",
+   "id_stages-MAX_NUM_FORMS",
+   "stagesContainer",
+   "id_stages-0-id",
+   "id_stages-0-order",
+   "id_stages-0-title",
+   "id_stages-0-description",
+   "id_stages-0-linked_document",
+   "id_stages-0-linked_password",
+   "id_stages-0-linked_asset",
+   "id_stages-0-linked_secure_note",
+   "id_stages-0-requires_confirmation",
+   "id_stages-0-estimated_duration_minutes"
+  ],
+  "links": [
+   "/__url__/processes:process_list//",
+   "/__url__/processes:process_list//"
+  ]
+ },
+ "global_process:new": {
+  "sha256": "69728876b346d6c18526c89a6050218a15dcb3ee21342cb64490d4d8b6c5fa9c",
+  "tokens": 230,
+  "headings": [
+   "Create Global Process",
+   "Workflow Details",
+   "Process Stages",
+   "Stage 1"
+  ],
+  "ids": [
+   "processForm",
+   "id_title",
+   "id_category",
+   "id_description",
+   "id_is_published",
+   "id_is_template",
+   "addStage",
+   "id_stages-TOTAL_FORMS",
+   "id_stages-INITIAL_FORMS",
+   "id_stages-MIN_NUM_FORMS",
+   "id_stages-MAX_NUM_FORMS",
+   "stagesContainer",
+   "id_stages-0-id",
+   "id_stages-0-order",
+   "id_stages-0-title",
+   "id_stages-0-description",
+   "id_stages-0-requires_confirmation",
+   "id_stages-0-estimated_duration_minutes"
+  ],
+  "links": [
+   "/__url__/processes:global_process_list//",
+   "/__url__/processes:global_process_list//"
+  ]
+ },
+ "asset_detail:images": {
+  "sha256": "7c4dab97f587944d3ffba6e28d45be088fa31d0dc653bf919eb7dbcb09f7a7ab",
+  "tokens": 487,
+  "headings": [
+   "Srv <1>",
+   "Identity",
+   "Network",
+   "Operating System",
+   "Hardware Specs",
+   "Physical",
+   "Lifecycle",
+   "Relationships",
+   "Serial history",
+   "All Images (2)",
+   "Office documents (0)",
+   "Upload Asset Image",
+   "Image"
+  ],
+  "ids": [
+   "asset-header-image",
+   "assetImageCarousel",
+   "details-tab",
+   "custom-fields-tab",
+   "serial-history-tab",
+   "images-tab",
+   "details",
+   "custom-fields",
+   "serial-history",
+   "images",
+   "uploadImageModal",
+   "uploadImageModalLabel",
+   "imageUploadForm",
+   "imageFile",
+   "imageDescription",
+   "imageViewerModal",
+   "imageViewerTitle",
+   "imageViewerImg"
+  ],
+  "links": [
+   "/__url__/assets:asset_edit/1/",
+   "/__url__/assets:asset_delete/1/",
+   "/__url__/assets:asset_list//",
+   "/__url__/assets:relationship_create//?source_type=asset&source_id=1",
+   "/__url__/assets:custom_field_list//"
+  ]
+ },
+ "asset_detail:none": {
+  "sha256": "1fb2605024c3fe8a95a5fb0cb4f5044a334ac7898cfc329d03aa465d33e58ec9",
+  "tokens": 409,
+  "headings": [
+   "Srv <1>",
+   "Identity",
+   "Network",
+   "Operating System",
+   "Hardware Specs",
+   "Physical",
+   "Lifecycle",
+   "Relationships",
+   "Serial history",
+   "All Images (0)",
+   "Office documents (0)",
+   "Upload Asset Image",
+   "Image"
+  ],
+  "ids": [
+   "asset-header-image",
+   "details-tab",
+   "custom-fields-tab",
+   "serial-history-tab",
+   "images-tab",
+   "details",
+   "custom-fields",
+   "serial-history",
+   "images",
+   "uploadImageModal",
+   "uploadImageModalLabel",
+   "imageUploadForm",
+   "imageFile",
+   "imageDescription",
+   "imageViewerModal",
+   "imageViewerTitle",
+   "imageViewerImg"
+  ],
+  "links": [
+   "/__url__/assets:asset_edit/1/",
+   "/__url__/assets:asset_delete/1/",
+   "/__url__/assets:asset_list//",
+   "/__url__/assets:relationship_create//?source_type=asset&source_id=1",
+   "/__url__/assets:custom_field_list//"
+  ]
+ },
+ "rack_detail:images": {
+  "sha256": "ac9cbd35b05d7478e4f802e1c479e6edafeed2434c0e56f3e8f8082f579d48b8",
+  "tokens": 650,
+  "headings": [
+   "Device",
+   "Edit Device",
+   "Rack A",
+   "Info",
+   "Featured Images",
+   "All Images (2)",
+   "Rack Connections",
+   "Add Connection",
+   "Upload Rack Image",
+   "Image"
+  ],
+  "ids": [
+   "rack-device-tooltip",
+   "deviceDetailModal",
+   "deviceDetailModalHeader",
+   "deviceDetailModalTitle",
+   "deviceDetailModalBody",
+   "deviceDetailDeviceLink",
+   "deviceDetailAssetLink",
+   "deviceDetailEditLink",
+   "deviceEditModal",
+   "deviceEditModalDialog",
+   "deviceEditModalTitle",
+   "editDeviceId",
+   "deviceEditTabs",
+   "editDetailsTabBtn",
+   "editAssetTabBtn",
+   "editPortsTabBtn",
+   "editPortsBadge",
+   "editDetailsPane",
+   "editDeviceName",
+   "editDeviceStartUnit",
+   "editDeviceUnits",
+   "editDevicePower",
+   "editDeviceColor",
+   "editDeviceAsset",
+   "editDeviceNotes",
+   "editDeviceError",
+   "editAssetPane",
+   "editAssetContent",
+   "editPortsPane",
+   "editPortsContent",
+   "deleteDeviceEditBtn",
+   "saveDeviceEditBtn",
+   "saveDeviceEditText",
+   "saveDeviceEditSpinner",
+   "visual-tab",
+   "assets-tab",
+   "images-tab",
+   "wiring-tab",
+   "connections-count",
+   "visual",
+   "zoom-in",
+   "zoom-out",
+   "reset-view",
+   "rack-container",
+   "rack-visual",
+   "assets",
+   "images",
+   "wiring",
+   "connections-list",
+   "connectionModal",
+   "connectionForm",
+   "from_device",
+   "to_device",
+   "uploadImageModal",
+   "uploadImageModalLabel",
+   "imageUploadForm",
+   "imageFile",
+   "imageDescription",
+   "imageViewerModal",
+   "imageViewerTitle",
+   "imageViewerImg"
+  ],
+  "links": [
+   "#",
+   "#",
+   "/__url__/monitoring:rack_device_create/1/",
+   "/__url__/assets:asset_create//?redirect=rack_1",
+   "/__url__/monitoring:rack_edit/1/",
+   "/__url__/monitoring:rack_delete/1/",
+   "/__url__/monitoring:rack_device_create/1/"
+  ]
+ },
+ "rack_detail:none": {
+  "sha256": "ef79ced762ea7ee09758119249803264f82e0f790574a39890cb1e8834706575",
+  "tokens": 607,
+  "headings": [
+   "Device",
+   "Edit Device",
+   "Rack A",
+   "Info",
+   "All Images (0)",
+   "Rack Connections",
+   "Add Connection",
+   "Upload Rack Image",
+   "Image"
+  ],
+  "ids": [
+   "rack-device-tooltip",
+   "deviceDetailModal",
+   "deviceDetailModalHeader",
+   "deviceDetailModalTitle",
+   "deviceDetailModalBody",
+   "deviceDetailDeviceLink",
+   "deviceDetailAssetLink",
+   "deviceDetailEditLink",
+   "deviceEditModal",
+   "deviceEditModalDialog",
+   "deviceEditModalTitle",
+   "editDeviceId",
+   "deviceEditTabs",
+   "editDetailsTabBtn",
+   "editAssetTabBtn",
+   "editPortsTabBtn",
+   "editPortsBadge",
+   "editDetailsPane",
+   "editDeviceName",
+   "editDeviceStartUnit",
+   "editDeviceUnits",
+   "editDevicePower",
+   "editDeviceColor",
+   "editDeviceAsset",
+   "editDeviceNotes",
+   "editDeviceError",
+   "editAssetPane",
+   "editAssetContent",
+   "editPortsPane",
+   "editPortsContent",
+   "deleteDeviceEditBtn",
+   "saveDeviceEditBtn",
+   "saveDeviceEditText",
+   "saveDeviceEditSpinner",
+   "visual-tab",
+   "assets-tab",
+   "images-tab",
+   "wiring-tab",
+   "connections-count",
+   "visual",
+   "zoom-in",
+   "zoom-out",
+   "reset-view",
+   "rack-container",
+   "rack-visual",
+   "assets",
+   "images",
+   "wiring",
+   "connections-list",
+   "connectionModal",
+   "connectionForm",
+   "from_device",
+   "to_device",
+   "uploadImageModal",
+   "uploadImageModalLabel",
+   "imageUploadForm",
+   "imageFile",
+   "imageDescription",
+   "imageViewerModal",
+   "imageViewerTitle",
+   "imageViewerImg"
+  ],
+  "links": [
+   "#",
+   "#",
+   "/__url__/monitoring:rack_device_create/1/",
+   "/__url__/assets:asset_create//?redirect=rack_1",
+   "/__url__/monitoring:rack_edit/1/",
+   "/__url__/monitoring:rack_delete/1/",
+   "/__url__/monitoring:rack_device_create/1/"
+  ]
+ },
+ "location_detail:wan": {
+  "sha256": "1b2f685dcb7dbdae52731d28f797a59eed1c345bd87004ce3261da51b72692ff",
+  "tokens": 608,
+  "headings": [
+   "HQ",
+   "Status",
+   "",
+   "Type",
+   "",
+   "Floor Plans",
+   "",
+   "WAN",
+   "",
+   "Assets",
+   "0",
+   "Address",
+   "Building Summary",
+   "Building Information",
+   "Property Diagram",
+   "Satellite Imagery",
+   "Floor Plans",
+   "WAN Connections"
+  ],
+  "ids": [
+   "locationDetailTabs",
+   "overview-tab",
+   "building-tab",
+   "maps-tab",
+   "floorplans-tab",
+   "wan-tab",
+   "locationDetailTabContent",
+   "overview",
+   "building",
+   "propertyUrl",
+   "maps",
+   "floorplans",
+   "wan"
+  ],
+  "links": [
+   "/__url__/locations:send_navigation_link/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_delete/7/",
+   "#building-tab",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:generate_floor_plan/7/",
+   "/__url__/locations:generate_floor_plan/7/",
+   "/__url__/locations:wan_create/7/",
+   "/__url__/locations:wan_detail/7/3/",
+   "/__url__/locations:wan_detail/7/3/",
+   "/__url__/locations:wan_edit/7/3/",
+   "/__url__/locations:wan_delete/7/3/",
+   "/__url__/locations:wan_detail/7/4/",
+   "/__url__/locations:wan_detail/7/4/",
+   "/__url__/locations:wan_edit/7/4/",
+   "/__url__/locations:wan_delete/7/4/"
+  ]
+ },
+ "location_detail:nowan": {
+  "sha256": "35c12d925069aacc287387f706f4c54972e08d2052d19f9975b578d25f20f533",
+  "tokens": 491,
+  "headings": [
+   "HQ",
+   "Status",
+   "",
+   "Type",
+   "",
+   "Floor Plans",
+   "",
+   "WAN",
+   "",
+   "Assets",
+   "0",
+   "Address",
+   "Building Summary",
+   "Building Information",
+   "Property Diagram",
+   "Satellite Imagery",
+   "Floor Plans",
+   "WAN Connections"
+  ],
+  "ids": [
+   "locationDetailTabs",
+   "overview-tab",
+   "building-tab",
+   "maps-tab",
+   "floorplans-tab",
+   "wan-tab",
+   "locationDetailTabContent",
+   "overview",
+   "building",
+   "propertyUrl",
+   "maps",
+   "floorplans",
+   "wan"
+  ],
+  "links": [
+   "/__url__/locations:send_navigation_link/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_delete/7/",
+   "#building-tab",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:location_edit/7/",
+   "/__url__/locations:generate_floor_plan/7/",
+   "/__url__/locations:generate_floor_plan/7/",
+   "/__url__/locations:wan_create/7/",
+   "/__url__/locations:wan_create/7/"
+  ]
+ },
+ "location_form:edit": {
+  "sha256": "931069aca315e77127d6ecf56fa82e0425ec8e6fd335df1b87c8b5d18ec0c9ef",
+  "tokens": 458,
+  "headings": [
+   "Edit HQ",
+   "WAN Connections"
+  ],
+  "ids": [
+   "locationForm",
+   "locationTabs",
+   "basic-tab",
+   "address-tab",
+   "contact-tab",
+   "building-tab",
+   "wan-tab",
+   "notes-tab",
+   "locationTabContent",
+   "basic",
+   "id_name",
+   "id_location_type",
+   "id_status",
+   "id_is_primary",
+   "id_is_shared",
+   "associatedOrgsField",
+   "id_associated_organizations",
+   "address",
+   "id_street_address",
+   "id_street_address_2",
+   "id_city",
+   "id_state",
+   "id_postal_code",
+   "id_country",
+   "contact",
+   "id_phone",
+   "id_email",
+   "id_website",
+   "building",
+   "id_building_sqft",
+   "id_floors_count",
+   "id_year_built",
+   "id_property_type",
+   "wan",
+   "notes",
+   "id_notes"
+  ],
+  "links": [
+   "/__url__/locations:wan_create/7/",
+   "/__url__/locations:wan_detail/7/3/",
+   "/__url__/locations:wan_edit/7/3/",
+   "/__url__/locations:wan_delete/7/3/",
+   "/__url__/locations:wan_detail/7/4/",
+   "/__url__/locations:wan_edit/7/4/",
+   "/__url__/locations:wan_delete/7/4/",
+   "/__url__/locations:location_detail/7/"
+  ]
+ },
+ "location_form:edit_nowan": {
+  "sha256": "e272d8b6b55d538cce4630aed863c260654ee7463a343a52ee8771745460c752",
+  "tokens": 352,
+  "headings": [
+   "Edit HQ",
+   "WAN Connections"
+  ],
+  "ids": [
+   "locationForm",
+   "locationTabs",
+   "basic-tab",
+   "address-tab",
+   "contact-tab",
+   "building-tab",
+   "wan-tab",
+   "notes-tab",
+   "locationTabContent",
+   "basic",
+   "id_name",
+   "id_location_type",
+   "id_status",
+   "id_is_primary",
+   "id_is_shared",
+   "associatedOrgsField",
+   "id_associated_organizations",
+   "address",
+   "id_street_address",
+   "id_street_address_2",
+   "id_city",
+   "id_state",
+   "id_postal_code",
+   "id_country",
+   "contact",
+   "id_phone",
+   "id_email",
+   "id_website",
+   "building",
+   "id_building_sqft",
+   "id_floors_count",
+   "id_year_built",
+   "id_property_type",
+   "wan",
+   "notes",
+   "id_notes"
+  ],
+  "links": [
+   "/__url__/locations:wan_create/7/",
+   "/__url__/locations:wan_create/7/",
+   "/__url__/locations:location_detail/7/"
+  ]
+ },
+ "location_form:create": {
+  "sha256": "cef1678acaf7ec27061bbf6826c8873155a9584fbc1b6b9986c755a75b22d702",
+  "tokens": 377,
+  "headings": [
+   "Create New Location"
+  ],
+  "ids": [
+   "locationForm",
+   "locationTabs",
+   "basic-tab",
+   "address-tab",
+   "contact-tab",
+   "building-tab",
+   "notes-tab",
+   "auto-tab",
+   "locationTabContent",
+   "basic",
+   "id_name",
+   "id_location_type",
+   "id_status",
+   "id_is_primary",
+   "id_is_shared",
+   "associatedOrgsField",
+   "id_associated_organizations",
+   "address",
+   "id_street_address",
+   "id_street_address_2",
+   "id_city",
+   "id_state",
+   "id_postal_code",
+   "id_country",
+   "contact",
+   "id_phone",
+   "id_email",
+   "id_website",
+   "building",
+   "id_building_sqft",
+   "id_floors_count",
+   "id_year_built",
+   "id_property_type",
+   "notes",
+   "id_notes",
+   "auto",
+   "id_auto_geocode",
+   "id_fetch_property_data",
+   "id_fetch_satellite_image"
+  ],
+  "links": [
+   "/__url__/locations:location_list//"
+  ]
+ }
+}

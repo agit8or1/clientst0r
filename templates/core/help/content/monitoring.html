@@ -1,0 +1,51 @@
+{# Help: Website & WAN Monitoring. Rendered inside core/help/section.html (Phase 153.60). #}
+    <h4>Website &amp; WAN Monitoring</h4>
+    <p class="lead">Checks run from the server outward; nothing is installed on what is being checked.</p>
+
+    <h5 class="mt-4" id="overview"><i class="fas fa-wifi"></i> Overview</h5>
+    <ul>
+        <li><strong>Website monitors</strong> (<em>Security &rarr; Monitoring &rarr; Website Monitors</em>): an <code>http://</code> or <code>https://</code> URL, checked on a schedule and on <strong>Check Now</strong>, with down and recovery alerts, certificate expiry emails, and a stored check history.</li>
+        <li><strong>WAN connection checks</strong> (on a location's WAN connection): pings to the WAN's monitor target at its interval and on <strong>Check Status</strong>, with down and recovery alerts and a stored check history.</li>
+        <li>There are no TCP port, DNS or keyword-match checks.</li>
+    </ul>
+
+    <h5 class="mt-4" id="website-monitors"><i class="fas fa-globe"></i> Website Monitors</h5>
+    <ul>
+        <li><strong>Interval:</strong> set per monitor in minutes (default 60). The scheduler looks for due monitors every 5 minutes, so shorter intervals behave like 5.</li>
+        <li><strong>The check:</strong> one <code>GET</code> with a 10-second timeout; redirects are not followed.</li>
+        <li><strong>Status:</strong> 2xx is <strong>Active</strong>; a redirect is <strong>Warning</strong> (the site answered); any other code, a timeout, a connection error or an invalid certificate is <strong>Down</strong>. An address refused by the outbound-request guard (private networks unless <code>ALLOW_PRIVATE_IP_INTEGRATIONS=True</code>; cloud metadata always) is <strong>Error</strong>, which does not alert.</li>
+        <li><strong>Certificates:</strong> for HTTPS the certificate is validated and its issuer, subject, serial, validity dates and TLS version are recorded.</li>
+        <li><strong>History and uptime:</strong> every check is kept for 400 days. Uptime is the share of checks that were not Down, shown on status pages (30, 90 and 365 days), in the Monitor Uptime report (30 days) and in compliance evidence packs. A monitor with no checks in a window shows no figure.</li>
+    </ul>
+
+    <h5 class="mt-4" id="alerting"><i class="fas fa-bell"></i> Alerting</h5>
+    <ul>
+        <li><strong>Down:</strong> with <em>Notify on down</em> on, one email after 2 failed checks in a row (setting <code>WEBSITE_DOWN_ALERT_THRESHOLD</code>); further failures send nothing.</li>
+        <li><strong>Recovery:</strong> one email on the first successful check after a down alert.</li>
+        <li><strong>Recipients:</strong> active superusers and the admins and owners of the monitor's organization. Needs outgoing email under <em>Settings &rarr; Communications &rarr; SMTP / Email</em>.</li>
+        <li><strong>Webhooks:</strong> organization webhooks can subscribe to <code>monitor.check_failed</code> (every failed check), <code>monitor.down</code> and <code>monitor.up</code> (once per transition). Plain JSON, signed when the webhook has a secret; no built-in Slack or Teams format.</li>
+        <li>There are no escalation policies, alert grouping or per-monitor recipient lists.</li>
+    </ul>
+
+    <h5 class="mt-4" id="ssl-monitoring"><i class="fas fa-certificate"></i> Certificate and Domain Expiry</h5>
+    <ul>
+        <li><strong>Certificates:</strong> a daily job emails once when a certificate enters its warning window (the larger of the monitor's and the global setting) and once more when it expires. A renewed certificate starts over.</li>
+        <li><strong>Domains:</strong> there is no WHOIS lookup. Enter domains on <em>Security &rarr; Monitoring &rarr; Expirations</em>; the same daily job emails about them.</li>
+    </ul>
+
+    <h5 class="mt-4" id="wan-checks"><i class="fas fa-network-wired"></i> WAN Connection Checks</h5>
+    <ul>
+        <li>Turn on monitoring for the WAN connection and set a monitor target (IP or hostname).</li>
+        <li><strong>Check Status</strong> runs a check immediately. The WAN page shows the last result, failed checks in a row and 30-day uptime; <em>Security &rarr; Monitoring &rarr; WAN Connections</em> lists every monitored WAN.</li>
+        <li><strong>Schedule:</strong> each WAN is checked at its own interval (default 5 minutes); the scheduler looks for due WANs every minute. A check sends 3 pings and any answer counts as up.</li>
+        <li><strong>Alerts:</strong> after 2 checks in a row with no answer (setting <code>WAN_DOWN_ALERT_THRESHOLD</code>) the WAN is marked Down and one email goes to superusers and the customer's admins and owners; the first answer after that sends one recovery email. Webhooks: <code>wan.check_failed</code>, <code>wan.down</code>, <code>wan.up</code>.</li>
+        <li><strong>Paused:</strong> WANs set to Inactive, Planned or Under Maintenance are not checked on the schedule; use Under Maintenance to silence alerts during planned work.</li>
+        <li>A check that cannot run (no <code>ping</code> on the server) is a check error: recorded, but not counted as a failure.</li>
+    </ul>
+
+    <h5 class="mt-4" id="status-pages"><i class="fas fa-history"></i> Status Pages and Incidents</h5>
+    <ul>
+        <li>Status pages publish chosen website monitors under audience-friendly names, with current status and uptime.</li>
+        <li>Incidents and maintenance windows are posted on a status page by hand, optionally linked to a ticket. Outages do not create incidents, and maintenance windows do not silence monitor alerts.</li>
+    </ul>
+    

@@ -1,0 +1,236 @@
+{# Help: Getting Started. Rendered inside core/help/section.html (Phase 153.60). #}
+    <h4>Getting Started with Clientst0r</h4>
+    <p class="lead">Welcome! This guide walks you through setting up your instance and getting your team up and running.</p>
+
+    <h5 class="mt-4" id="quick-start"><i class="fas fa-rocket"></i> Quick Start</h5>
+    <ol>
+        <li><strong>Log in</strong> — Use your credentials or Azure AD SSO if configured.</li>
+        <li><strong>Create or select an Organization</strong> — All data is scoped to organizations.</li>
+        <li><strong>Invite your team</strong> — Go to <em>Settings → Users &amp; Access → Members</em> and invite members.</li>
+        <li><strong>Assign roles</strong> — Grant appropriate permissions (Owner, Admin, Editor, Read-Only).</li>
+        <li><strong>Add assets or passwords</strong> — Start populating your inventory or vault.</li>
+        <li><strong>Set up monitoring</strong> — Create monitors for servers and services.</li>
+    </ol>
+
+    <h5 class="mt-4" id="organizations"><i class="fas fa-building"></i> Organizations</h5>
+    <p>Organizations are the top-level containers for all data. Clientst0r is multi-tenant — each client, department, or team has its own organization with full data isolation.</p>
+    <ul>
+        <li><strong>Create:</strong> <em>Customers → All Customers → Create Customer</em></li>
+        <li><strong>Switch:</strong> Use the client switcher in the top bar, or <em>Go to</em> (Ctrl+K / Cmd+K) and type the client's name</li>
+        <li><strong>Scoping:</strong> Assets, passwords, vehicles, and monitors all belong to one organization</li>
+        <li><strong>Global items:</strong> Some templates and reference data are shared across all organizations</li>
+    </ul>
+
+    <div class="help-screenshot mt-3 mb-4">
+      <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="The application layout: the top bar with Go to (Ctrl K), search, alerts, help, settings, the client switcher and the account menu; the sidebar with its sections and Settings (Administration) at the foot; the client switcher open on Acme Corp, with Global View and the client list.">
+        <title>The application layout: the top bar with Go to (Ctrl K), search, alerts, help, settings, the client switcher and the account menu; the sidebar with its sections and Settings (Administration) at the foot; the client switcher open on Acme Corp, with Global View and the client list.</title>
+        {% include "core/help/_svg_topbar.html" with h=250 %}
+        <rect x="94" y="6" width="48" height="14" rx="7" fill="#c62f3a"/>
+        <text x="118" y="16" fill="#ffffff" font-size="8" font-weight="bold" font-family="sans-serif" text-anchor="middle">Update</text>
+        <rect x="0" y="27" width="158" height="223" fill="#0f1a2b"/>
+        <line x1="158" y1="27" x2="158" y2="250" stroke="#1f2f48"/>
+        <rect x="10" y="36" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="44" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Dashboard</text>
+        <text x="152" y="44" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="49" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="57" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">My Work</text>
+        <text x="152" y="57" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="62" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="70" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Tickets</text>
+        <text x="152" y="70" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="75" width="9" height="9" rx="2" fill="#2563eb"/>
+        <text x="26" y="83" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Customers</text>
+        <text x="152" y="83" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▴</text>
+        <rect x="6" y="88" width="146" height="12" rx="3" fill="#12303c"/>
+        <text x="30" y="97" fill="#e5e9f0" font-size="8.5" font-family="sans-serif">All Customers</text>
+        <text x="30" y="109" fill="#aab4c3" font-size="8.5" font-family="sans-serif">Customer Workspace</text>
+        <text x="30" y="121" fill="#aab4c3" font-size="8.5" font-family="sans-serif">Customer Operations</text>
+        <rect x="10" y="125" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="133" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Assets</text>
+        <text x="152" y="133" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="138" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="146" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Projects</text>
+        <rect x="10" y="151" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="159" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Schedule</text>
+        <text x="152" y="159" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="164" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="172" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Reports</text>
+        <line x1="10" y1="178" x2="148" y2="178" stroke="#1f2f48"/>
+        <rect x="10" y="181" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="189" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Business</text>
+        <text x="152" y="189" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="194" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="202" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Knowledge</text>
+        <text x="152" y="202" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <rect x="10" y="207" width="9" height="9" rx="2" fill="#1f2f48"/>
+        <text x="26" y="215" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Security</text>
+        <text x="152" y="215" fill="#8d99ab" font-size="8" font-family="sans-serif" text-anchor="end">▾</text>
+        <line x1="0" y1="224" x2="158" y2="224" stroke="#1f2f48"/>
+        <circle cx="15" cy="237" r="4.5" fill="#1f2f48"/>
+        <text x="26" y="240" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Settings</text>
+        <text x="166" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Customers</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">All Customers</tspan></text>
+        <rect x="166" y="48" width="62" height="16" rx="4" fill="#2563eb"/>
+        <text x="173" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">All Customers</text>
+        <text x="168" y="86" fill="#e5e9f0" font-size="14" font-weight="bold" font-family="sans-serif">Customers</text>
+        <rect x="168" y="98" width="286" height="32" rx="4" fill="#151b24" stroke="#2a3443"/>
+        <text x="180" y="118" fill="#84b4ff" font-size="11" font-family="sans-serif">Acme Corp</text>
+        <text x="444" y="118" fill="#8d99ab" font-size="10" font-family="sans-serif" text-anchor="end">42 assets</text>
+        <rect x="168" y="138" width="286" height="32" rx="4" fill="#151b24" stroke="#2a3443"/>
+        <text x="180" y="158" fill="#84b4ff" font-size="11" font-family="sans-serif">Beta Client Inc</text>
+        <text x="444" y="158" fill="#8d99ab" font-size="10" font-family="sans-serif" text-anchor="end">18 assets</text>
+        <rect x="168" y="178" width="286" height="32" rx="4" fill="#151b24" stroke="#2a3443"/>
+        <text x="180" y="198" fill="#84b4ff" font-size="11" font-family="sans-serif">Gamma Solutions</text>
+        <text x="444" y="198" fill="#8d99ab" font-size="10" font-family="sans-serif" text-anchor="end">7 assets</text>
+        <rect x="556" y="5" width="86" height="16" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+        <rect x="470" y="28" width="220" height="196" rx="5" fill="#1a212c" stroke="#2a3443"/>
+        <text x="482" y="44" fill="#8d99ab" font-size="8" font-weight="bold" font-family="sans-serif">CURRENT CONTEXT</text>
+        <rect x="482" y="50" width="9" height="10" rx="1" fill="#f0a020"/>
+        <text x="497" y="59" fill="#e5e9f0" font-size="10" font-weight="bold" font-family="sans-serif">Acme Corp</text>
+        <text x="482" y="73" fill="#84b4ff" font-size="9" text-decoration="underline" font-family="sans-serif">Customer operations</text>
+        <line x1="470" y1="82" x2="690" y2="82" stroke="#2a3443"/>
+        <circle cx="487" cy="96" r="5" fill="none" stroke="#aab4c3"/>
+        <line x1="482" y1="96" x2="492" y2="96" stroke="#aab4c3" stroke-width="0.8"/>
+        <text x="498" y="100" fill="#e5e9f0" font-size="10" font-family="sans-serif">Global View</text>
+        <line x1="470" y1="110" x2="690" y2="110" stroke="#2a3443"/>
+        <text x="482" y="124" fill="#8d99ab" font-size="8" font-weight="bold" font-family="sans-serif">CLIENTS</text>
+        <circle cx="487" cy="138" r="5" fill="#15803d"/>
+        <text x="487" y="141" fill="#ffffff" font-size="7" font-family="sans-serif" text-anchor="middle">✓</text>
+        <rect x="640" y="131" width="40" height="13" rx="2" fill="#f0a020"/>
+        <text x="660" y="141" fill="#1a1a1a" font-size="8" font-weight="bold" font-family="sans-serif" text-anchor="middle">ACTIVE</text>
+        <text x="498" y="142" fill="#e5e9f0" font-size="10" font-weight="bold" font-family="sans-serif">Acme Corp</text>
+        <rect x="483" y="153" width="8" height="10" rx="1" fill="none" stroke="#aab4c3"/>
+        <text x="498" y="162" fill="#e5e9f0" font-size="10" font-family="sans-serif">Beta Client Inc</text>
+        <rect x="483" y="173" width="8" height="10" rx="1" fill="none" stroke="#aab4c3"/>
+        <text x="498" y="182" fill="#e5e9f0" font-size="10" font-family="sans-serif">Gamma Solutions</text>
+        <line x1="470" y1="196" x2="690" y2="196" stroke="#2a3443"/>
+        <text x="482" y="214" fill="#e5e9f0" font-size="10" font-family="sans-serif">☰  View all customers</text>
+        <line x1="599" y1="22" x2="599" y2="27" stroke="#79c0ff" stroke-width="1.5"/>
+        <rect x="262" y="230" width="236" height="15" rx="7" fill="#1f6feb44"/>
+        <text x="380" y="241" fill="#79c0ff" font-size="9.5" font-family="sans-serif" text-anchor="middle">Customer switcher: pick a customer or Global View</text>
+        <line x1="498" y1="237" x2="490" y2="224" stroke="#79c0ff" stroke-width="1.5" stroke-dasharray="3,2"/>
+      </svg>
+      <p class="help-screenshot-caption">The customer switcher in the top bar, beside search, alerts, help and the settings gear. Pick a customer, or <strong>Global View</strong> for every customer you can reach; <strong>View all customers</strong> opens the full list. All data (assets, passwords, monitors) is isolated per organization.</p>
+    </div>
+
+    <h5 class="mt-4" id="users-roles"><i class="fas fa-users"></i> Users &amp; Roles</h5>
+    <p>Access control uses role-based permissions with four built-in roles:</p>
+    <div class="table-responsive mt-3">
+        <table class="table table-sm table-bordered">
+            <thead><tr><th>Role</th><th>Capabilities</th></tr></thead>
+            <tbody>
+                <tr><td><span class="badge bg-danger">Owner</span></td><td>Full control including billing and organization deletion</td></tr>
+                <tr><td><span class="badge bg-warning text-dark">Admin</span></td><td>Manage users, settings, all data — no billing</td></tr>
+                <tr><td><span class="badge bg-primary">Editor</span></td><td>Create and edit data; cannot manage users or settings</td></tr>
+                <tr><td><span class="badge bg-secondary">Read-Only</span></td><td>View data only; cannot create, edit, or delete</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Custom roles with 42 granular permissions are available for fine-grained control.</p>
+
+    <div class="help-screenshot mt-3 mb-4">
+      <svg viewBox="0 0 700 247" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Administration, Users &amp; Access, Members: the member list with the four built-in roles, Owner, Admin, Editor and Read-Only.">
+        <title>Administration, Users &amp; Access, Members: the member list with the four built-in roles, Owner, Admin, Editor and Read-Only.</title>
+        {% include "core/help/_svg_app_frame.html" with h=247 active=0 %}
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Administration</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Users &amp; Access</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Members</tspan></text>
+        <rect x="42" y="48" width="62" height="16" rx="4" fill="none" stroke="#2a3443"/>
+        <text x="73" y="59" fill="#84b4ff" font-size="9" font-weight="bold" font-family="sans-serif" text-anchor="middle">All settings</text>
+        <text x="112" y="59" fill="#e5e9f0" font-size="9" font-weight="bold" font-family="sans-serif">Users &amp; Access</text>
+        <rect x="190" y="48" width="41" height="16" rx="4" fill="none"/>
+        <text x="197" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Users</text>
+        <rect x="235" y="48" width="52" height="16" rx="4" fill="#2563eb"/>
+        <text x="242" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">Members</text>
+        <rect x="290" y="48" width="41" height="16" rx="4" fill="none"/>
+        <text x="297" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Roles</text>
+        <rect x="335" y="48" width="106" height="16" rx="4" fill="none"/>
+        <text x="342" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Access Management</text>
+        <rect x="445" y="48" width="111" height="16" rx="4" fill="none"/>
+        <text x="452" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Directory Services</text>
+        <text x="564" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">More ▾</text>
+        <!-- page content -->
+        <g transform="translate(38 70) scale(0.94)">
+          <rect width="700" height="180" rx="6" fill="#1a1f2e" stroke="#30363d"/>
+          <!-- Header -->
+          <rect width="700" height="36" rx="6" fill="#161b22" stroke="#30363d"/>
+          <rect y="18" width="700" height="18" fill="#161b22"/>
+          <text x="16" y="22" fill="#8b949e" font-size="10" font-family="monospace">User</text>
+          <text x="200" y="22" fill="#8b949e" font-size="10" font-family="monospace">Email</text>
+          <text x="400" y="22" fill="#8b949e" font-size="10" font-family="monospace">Role</text>
+          <text x="520" y="22" fill="#8b949e" font-size="10" font-family="monospace">Joined</text>
+          <text x="630" y="22" fill="#8b949e" font-size="10" font-family="monospace">Actions</text>
+          <!-- Rows -->
+          <rect y="36" width="700" height="36" fill="#0d1117" stroke="#21262d" stroke-width="0.5"/>
+          <text x="16" y="58" fill="#e6edf3" font-size="12" font-family="sans-serif">John Smith</text>
+          <text x="200" y="58" fill="#8b949e" font-size="11" font-family="sans-serif">j.smith@acme.com</text>
+          <rect x="400" y="46" width="48" height="16" rx="8" fill="#da3633"/>
+          <text x="424" y="58" fill="#fff" font-size="10" font-family="sans-serif" text-anchor="middle">Owner</text>
+          <text x="520" y="58" fill="#8b949e" font-size="11" font-family="sans-serif">2026-01-12</text>
+          <rect y="72" width="700" height="36" fill="#161b22" stroke="#21262d" stroke-width="0.5"/>
+          <text x="16" y="94" fill="#e6edf3" font-size="12" font-family="sans-serif">Sarah Lee</text>
+          <text x="200" y="94" fill="#8b949e" font-size="11" font-family="sans-serif">s.lee@acme.com</text>
+          <rect x="400" y="82" width="44" height="16" rx="8" fill="#9a6700"/>
+          <text x="422" y="94" fill="#fff" font-size="10" font-family="sans-serif" text-anchor="middle">Admin</text>
+          <text x="520" y="94" fill="#8b949e" font-size="11" font-family="sans-serif">2026-02-24</text>
+          <rect y="108" width="700" height="36" fill="#0d1117" stroke="#21262d" stroke-width="0.5"/>
+          <text x="16" y="130" fill="#e6edf3" font-size="12" font-family="sans-serif">Mike Johnson</text>
+          <text x="200" y="130" fill="#8b949e" font-size="11" font-family="sans-serif">m.johnson@acme.com</text>
+          <rect x="400" y="118" width="46" height="16" rx="8" fill="#1f6feb"/>
+          <text x="423" y="130" fill="#fff" font-size="10" font-family="sans-serif" text-anchor="middle">Editor</text>
+          <text x="520" y="130" fill="#8b949e" font-size="11" font-family="sans-serif">2026-03-10</text>
+          <rect y="144" width="700" height="36" fill="#161b22" stroke="#21262d" stroke-width="0.5"/>
+          <text x="16" y="166" fill="#e6edf3" font-size="12" font-family="sans-serif">Anna Chen</text>
+          <text x="200" y="166" fill="#8b949e" font-size="11" font-family="sans-serif">a.chen@acme.com</text>
+          <rect x="400" y="154" width="68" height="16" rx="8" fill="#3d444d"/>
+          <text x="434" y="166" fill="#e6edf3" font-size="10" font-family="sans-serif" text-anchor="middle">Read-Only</text>
+          <text x="520" y="166" fill="#8b949e" font-size="11" font-family="sans-serif">2026-04-02</text>
+        </g>
+      </svg>
+      <p class="help-screenshot-caption">The member list under <em>Settings → Users &amp; Access → Members</em>, showing the four built-in roles. Roles are color-coded: <strong class="text-danger">Owner</strong> (red), <strong class="text-warning">Admin</strong> (amber), <strong class="text-info">Editor</strong> (blue), <strong class="text-secondary">Read-Only</strong> (grey).</p>
+    </div>
+
+    <h5 class="mt-4" id="api-keys"><i class="fas fa-key"></i> API Keys</h5>
+    <p>API keys authenticate programmatic access to the REST API and the browser extension.</p>
+    <ul>
+        <li><strong>Generate:</strong> Open <em>API Keys</em> (<code>/api/keys/</code>, linked from <em>Apps &amp; Downloads → Browser Extension</em> in the account menu; superusers also from <em>Settings → Users &amp; Access → Access Management</em>) → <em>Create API Key</em></li>
+        <li><strong>Format:</strong> Keys are prefixed <code>cst_live_…</code> (keys created before the prefix change start <code>itdocs_live_…</code> and keep working)</li>
+        <li><strong>Usage:</strong> Pass as <code>Authorization: Bearer YOUR_KEY</code></li>
+        <li><strong>Scope:</strong> Keys are tied to your user and inherit your organization access</li>
+        <li><strong>Revoke:</strong> Delete a key instantly to invalidate all uses</li>
+    </ul>
+
+    <div class="help-screenshot mt-3 mb-4">
+      <svg viewBox="0 0 700 208" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="The API Keys page (/api/keys/), opened from Access Management or the browser extension page: Create API Key, a key row with Copy and Delete, and the new key shown once.">
+        <title>The API Keys page (/api/keys/), opened from Access Management or the browser extension page: Create API Key, a key row with Copy and Delete, and the new key shown once.</title>
+        {% include "core/help/_svg_app_frame.html" with h=208 active=0 %}
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Administration</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Users &amp; Access</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Access Management</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">API Keys</tspan></text>
+        <!-- page content -->
+        <g transform="translate(38 50) scale(0.94)">
+          <rect width="700" height="160" rx="6" fill="#1a1f2e" stroke="#30363d"/>
+          <!-- Card header -->
+          <rect width="700" height="42" rx="6" fill="#161b22" stroke="#30363d"/>
+          <rect y="24" width="700" height="18" fill="#161b22"/>
+          <text x="16" y="27" fill="#e6edf3" font-size="13" font-weight="bold" font-family="sans-serif">API Keys</text>
+          <rect x="570" y="10" width="116" height="22" rx="4" fill="#1f6feb"/>
+          <text x="628" y="25" fill="#fff" font-size="11" font-family="sans-serif" text-anchor="middle">+ Create API Key</text>
+          <!-- Key row -->
+          <rect x="12" y="52" width="676" height="42" rx="4" fill="#0d1117" stroke="#30363d"/>
+          <text x="28" y="70" fill="#e6edf3" font-size="11" font-family="sans-serif">Browser Extension Key</text>
+          <rect x="28" y="76" width="340" height="14" rx="3" fill="#161b22" stroke="#30363d"/>
+          <text x="36" y="87" fill="#3fb950" font-size="10" font-family="monospace">cst_live_xK9mP…Qr7v</text>
+          <rect x="380" y="73" width="66" height="18" rx="4" fill="#21262d" stroke="#30363d"/>
+          <text x="413" y="85" fill="#8b949e" font-size="10" font-family="sans-serif" text-anchor="middle">Copy</text>
+          <rect x="460" y="73" width="60" height="18" rx="4" fill="#21262d" stroke="#30363d"/>
+          <text x="490" y="85" fill="#f85149" font-size="10" font-family="sans-serif" text-anchor="middle">Delete</text>
+          <text x="534" y="85" fill="#8b949e" font-size="10" font-family="sans-serif">Created 2d ago</text>
+          <!-- Warning box -->
+          <rect x="12" y="104" width="676" height="44" rx="4" fill="#3fb95022" stroke="#3fb95055"/>
+          <text x="28" y="122" fill="#3fb950" font-size="11" font-family="sans-serif">✓ Key created! Copy it now — it will only be shown once.</text>
+          <rect x="28" y="128" width="440" height="14" rx="3" fill="#161b22" stroke="#30363d"/>
+          <text x="36" y="139" fill="#79c0ff" font-size="10" font-family="monospace">cst_live_xK9mPL3t8nQjR2sYfBdWcAeZuHvMoTgNiXkCpDwF4yEq0Qr7v</text>
+          <!-- Annotations -->
+          <line x1="200" y1="87" x2="200" y2="106" stroke="#f0b429" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <rect x="120" y="106" width="160" height="0" rx="8" fill="#f0b42944"/>
+        </g>
+      </svg>
+      <p class="help-screenshot-caption">The API Keys page, linked from <em>Access Management</em>. Copy the full key immediately after creation — it is only shown once. Use the key prefix shown afterwards to identify it.</p>
+    </div>
+    

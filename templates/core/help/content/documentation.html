@@ -1,0 +1,171 @@
+{# Help: Documentation & KB. Rendered inside core/help/section.html (Phase 153.60). #}
+    <h4>Documentation &amp; Knowledge Base</h4>
+    <p class="lead">Create, organize, and share technical documentation, runbooks, knowledge base articles, and network diagrams — with WYSIWYG or Markdown editors.</p>
+
+    <h5 class="mt-4" id="documents"><i class="fas fa-file-alt"></i> Documents</h5>
+    <p>Documents are rich-content pages scoped to your organization. Navigate to <em>Knowledge → Documentation</em> to create and manage them.</p>
+    <div class="table-responsive mt-2">
+        <table class="table table-sm table-bordered">
+            <thead><tr><th>Field</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><strong>Title</strong></td><td>Document name</td></tr>
+                <tr><td><strong>Editor</strong></td><td>WYSIWYG (Quill) for formatted content, or Markdown for technical runbooks</td></tr>
+                <tr><td><strong>Category</strong></td><td>Organize into folders/categories (up to 3 levels deep)</td></tr>
+                <tr><td><strong>Tags</strong></td><td>Free-form labels for filtering and search</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Upload existing files (PDF, DOCX, images) with <em>Upload files</em> on <em>Knowledge → Documentation</em>. Files are served through authenticated views only.</p>
+
+    <div class="help-screenshot mt-3 mb-4">
+      <svg viewBox="0 0 700 304" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Knowledge, Documentation, Documents: a runbook open beside its categories and tags.">
+        <title>Knowledge, Documentation, Documents: a runbook open beside its categories and tags.</title>
+        {% include "core/help/_svg_app_frame.html" with h=304 active=7 %}
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Knowledge</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Documentation</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Documents</tspan></text>
+        <rect x="42" y="48" width="63" height="16" rx="4" fill="#2563eb"/>
+        <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">Documents</text>
+        <rect x="109" y="48" width="100" height="16" rx="4" fill="none"/>
+        <text x="116" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Office Templates</text>
+        <!-- page content -->
+        <g transform="translate(38 70) scale(0.94)">
+          <rect width="700" height="240" rx="6" fill="#1a1f2e" stroke="#30363d"/>
+          <!-- Sidebar -->
+          <rect width="180" height="240" rx="6" fill="#161b22" stroke="#30363d"/>
+          <rect width="180" height="184" y="56" fill="#161b22"/>
+          <text x="14" y="24" fill="#8b949e" font-size="10" font-family="sans-serif">CATEGORIES</text>
+          <text x="14" y="46" fill="#c9d1d9" font-size="11" font-family="sans-serif">Network</text>
+          <text x="14" y="66" fill="#c9d1d9" font-size="11" font-family="sans-serif">Runbooks</text>
+          <rect x="10" y="72" width="160" height="20" rx="4" fill="#1f6feb22"/>
+          <text x="22" y="86" fill="#58a6ff" font-size="11" font-family="sans-serif">Outage Runbook</text>
+          <text x="14" y="106" fill="#c9d1d9" font-size="11" font-family="sans-serif">Client Reports</text>
+          <text x="14" y="126" fill="#c9d1d9" font-size="11" font-family="sans-serif">Change Requests</text>
+          <text x="14" y="156" fill="#8b949e" font-size="10" font-family="sans-serif">TAGS</text>
+          <rect x="14" y="164" width="48" height="16" rx="8" fill="#1f6feb33" stroke="#1f6feb66"/>
+          <text x="38" y="176" fill="#79c0ff" font-size="9" font-family="sans-serif" text-anchor="middle">network</text>
+          <rect x="68" y="164" width="52" height="16" rx="8" fill="#3fb95033" stroke="#3fb95066"/>
+          <text x="94" y="176" fill="#3fb950" font-size="9" font-family="sans-serif" text-anchor="middle">runbook</text>
+          <rect x="126" y="164" width="44" height="16" rx="8" fill="#d2992233" stroke="#d2992266"/>
+          <text x="148" y="176" fill="#d29922" font-size="9" font-family="sans-serif" text-anchor="middle">urgent</text>
+          <!-- Main doc view -->
+          <rect x="188" y="10" width="500" height="220" rx="4" fill="#0d1117" stroke="#21262d"/>
+          <text x="204" y="34" fill="#e6edf3" font-size="16" font-weight="bold" font-family="sans-serif">Network Outage Runbook</text>
+          <text x="204" y="52" fill="#3d444d" font-size="10" font-family="sans-serif">Last edited by j.admin · 2 days ago · Tags: network, runbook, urgent</text>
+          <line x1="204" y1="60" x2="680" y2="60" stroke="#21262d"/>
+          <!-- Doc content -->
+          <text x="204" y="80" fill="#8b949e" font-size="11" font-weight="bold" font-family="sans-serif">## 1. Immediate Response</text>
+          <text x="204" y="98" fill="#c9d1d9" font-size="10" font-family="sans-serif">1. Check WAN monitor dashboard for affected circuits</text>
+          <text x="204" y="114" fill="#c9d1d9" font-size="10" font-family="sans-serif">2. Ping default gateway from affected site</text>
+          <text x="204" y="130" fill="#c9d1d9" font-size="10" font-family="sans-serif">3. Contact ISP: 1-800-XXX-XXXX · Circuit ID: XXXX-XXXX</text>
+          <text x="204" y="156" fill="#8b949e" font-size="11" font-weight="bold" font-family="sans-serif">## 2. Escalation Path</text>
+          <text x="204" y="174" fill="#c9d1d9" font-size="10" font-family="sans-serif">Network Engineer → IT Manager → CTO</text>
+          <!-- Code block -->
+          <rect x="204" y="186" width="460" height="32" rx="4" fill="#161b22" stroke="#30363d"/>
+          <text x="216" y="202" fill="#79c0ff" font-size="10" font-family="monospace">ping 8.8.8.8 -c 4  # test external connectivity</text>
+          <!-- Annotation -->
+          <line x1="613" y1="30" x2="590" y2="60" stroke="#f0b429" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <rect x="548" y="16" width="130" height="14" rx="7" fill="#f0b42944"/>
+          <text x="613" y="27" fill="#f0b429" font-size="10" font-family="sans-serif" text-anchor="middle">Markdown or WYSIWYG</text>
+        </g>
+      </svg>
+      <p class="help-screenshot-caption">Document view with category sidebar. Runbooks use Markdown for code snippets and structured steps. Tags are shown as color-coded chips for quick filtering.</p>
+    </div>
+
+    <h5 class="mt-4" id="templates"><i class="fas fa-copy"></i> Document Templates</h5>
+    <p>Templates are reusable document skeletons — create once, generate new documents instantly:</p>
+    <ul>
+        <li><strong>Runbooks</strong> — "Network Outage Runbook" starter with standard sections</li>
+        <li><strong>Client reports</strong> — "Monthly IT Summary" with placeholder fields</li>
+        <li><strong>Onboarding docs</strong> — "New Employee IT Setup" checklist</li>
+        <li><strong>Change requests</strong> — structured change request form</li>
+    </ul>
+    <p>Templates support the same WYSIWYG and Markdown editors as documents. Manage at <em>Knowledge → Documentation → Organize → Templates</em>.</p>
+
+    <h5 class="mt-4" id="knowledge-base"><i class="fas fa-book"></i> Knowledge Base</h5>
+    <p>The Knowledge Base is a searchable article library for reference material within your organization:</p>
+    <ul>
+        <li><strong>URL slugs</strong> — human-readable URLs (<code>/docs/kb/my-article/</code>)</li>
+        <li><strong>Categories</strong> — organize articles by topic</li>
+        <li><strong>Search</strong> — full-text search across all KB articles</li>
+        <li><strong>Edit history</strong> — versioned changes for all articles</li>
+        <li><strong>Global KB</strong> — superusers can publish articles visible across all organizations (company-wide policies, SOPs)</li>
+    </ul>
+
+    <h5 class="mt-4" id="diagrams"><i class="fas fa-project-diagram"></i> Network Diagrams</h5>
+    <p>Create interactive network topology diagrams with a drag-and-drop canvas at <em>Knowledge → Diagrams</em>:</p>
+    <ul>
+        <li><strong>Node types</strong> — servers, switches, routers, firewalls, workstations, cloud, and more</li>
+        <li><strong>Connections</strong> — labeled links with cable type and bandwidth</li>
+        <li><strong>Templates</strong> — start from predefined diagram layouts</li>
+        <li><strong>Export</strong> — PNG, SVG, or JSON format</li>
+        <li>Diagrams can be embedded in documents and linked from asset records</li>
+    </ul>
+
+    <div class="help-screenshot mt-3 mb-4">
+      <svg viewBox="0 0 700 304" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Knowledge, Diagrams: a network diagram from the internet through the firewall and core switch to servers, workstations and Wi-Fi.">
+        <title>Knowledge, Diagrams: a network diagram from the internet through the firewall and core switch to servers, workstations and Wi-Fi.</title>
+        {% include "core/help/_svg_app_frame.html" with h=304 active=7 %}
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Knowledge</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Diagrams</tspan></text>
+        <rect x="42" y="48" width="57" height="16" rx="4" fill="#2563eb"/>
+        <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">Diagrams</text>
+        <rect x="103" y="48" width="111" height="16" rx="4" fill="none"/>
+        <text x="110" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Import Floor Plans</text>
+        <!-- page content -->
+        <g transform="translate(38 70) scale(0.94)">
+          <rect width="700" height="240" rx="6" fill="#1a1f2e" stroke="#30363d"/>
+          <text x="16" y="26" fill="#e6edf3" font-size="13" font-weight="bold" font-family="sans-serif">Office Network Topology</text>
+          <rect x="580" y="10" width="108" height="22" rx="4" fill="#21262d" stroke="#30363d"/>
+          <text x="634" y="25" fill="#8b949e" font-size="11" font-family="sans-serif" text-anchor="middle">Export ▾</text>
+          <!-- Internet cloud -->
+          <ellipse cx="350" cy="60" rx="60" ry="25" fill="#1f3a5f" stroke="#1f6feb"/>
+          <text x="350" y="55" fill="#79c0ff" font-size="10" font-family="sans-serif" text-anchor="middle">Internet</text>
+          <text x="350" y="68" fill="#58a6ff" font-size="9" font-family="monospace" text-anchor="middle">203.0.113.1</text>
+          <!-- Firewall -->
+          <line x1="350" y1="85" x2="350" y2="108" stroke="#e3b341" stroke-width="2"/>
+          <rect x="310" y="108" width="80" height="34" rx="4" fill="#3a2a1a" stroke="#e3b341"/>
+          <text x="350" y="122" fill="#e3b341" font-size="10" font-family="sans-serif" text-anchor="middle">Firewall</text>
+          <text x="350" y="136" fill="#d29922" font-size="8" font-family="monospace" text-anchor="middle">10.0.0.1</text>
+          <!-- Core switch -->
+          <line x1="350" y1="142" x2="350" y2="162" stroke="#58a6ff" stroke-width="2"/>
+          <rect x="295" y="162" width="110" height="30" rx="4" fill="#1f3a5f" stroke="#1f6feb"/>
+          <text x="350" y="180" fill="#79c0ff" font-size="10" font-family="sans-serif" text-anchor="middle">Core Switch</text>
+          <!-- Servers -->
+          <line x1="310" y1="177" x2="200" y2="200" stroke="#3fb950" stroke-width="1.5"/>
+          <rect x="140" y="200" width="120" height="30" rx="4" fill="#1a3a2a" stroke="#3fb950"/>
+          <text x="200" y="218" fill="#3fb950" font-size="10" font-family="sans-serif" text-anchor="middle">Server Farm</text>
+          <!-- Workstations -->
+          <line x1="390" y1="177" x2="500" y2="200" stroke="#8957e5" stroke-width="1.5"/>
+          <rect x="440" y="200" width="120" height="30" rx="4" fill="#2d1f3f" stroke="#8957e5"/>
+          <text x="500" y="218" fill="#bc8cff" font-size="10" font-family="sans-serif" text-anchor="middle">Workstations</text>
+          <!-- WiFi AP -->
+          <line x1="350" y1="192" x2="350" y2="210" stroke="#c9d1d9" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <rect x="310" y="210" width="80" height="26" rx="4" fill="#2d333b" stroke="#6e7681"/>
+          <text x="350" y="226" fill="#c9d1d9" font-size="9" font-family="sans-serif" text-anchor="middle">Wi-Fi AP</text>
+          <!-- Labels on lines -->
+          <text x="255" y="195" fill="#3fb950" font-size="8" font-family="sans-serif">1Gbps</text>
+          <text x="435" y="195" fill="#8957e5" font-size="8" font-family="sans-serif">1Gbps</text>
+          <text x="355" y="152" fill="#e3b341" font-size="8" font-family="sans-serif">WAN</text>
+          <!-- Annotation -->
+          <line x1="200" y1="200" x2="160" y2="170" stroke="#79c0ff" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <rect x="100" y="156" width="110" height="18" rx="9" fill="#1f6feb44"/>
+          <text x="155" y="169" fill="#79c0ff" font-size="10" font-family="sans-serif" text-anchor="middle">Click to edit node</text>
+        </g>
+      </svg>
+      <p class="help-screenshot-caption">Network diagram canvas showing firewall → core switch → servers/workstations/WiFi topology. Nodes are drag-and-drop; click any node to edit its properties or add links.</p>
+    </div>
+
+    <h5 class="mt-4" id="ai-assistant"><i class="fas fa-robot"></i> AI Writing Assistant</h5>
+    <p>The built-in AI assistant helps write and improve documentation (OPTIONAL AI) with <em>AI Assistant</em> on <em>Knowledge → Documentation</em>:</p>
+    <div class="table-responsive mt-2">
+        <table class="table table-sm table-bordered">
+            <thead><tr><th>Feature</th><th>What It Does</th></tr></thead>
+            <tbody>
+                <tr><td><strong>Generate</strong></td><td>Create a document draft from a plain-English prompt</td></tr>
+                <tr><td><strong>Enhance</strong></td><td>Improve clarity, grammar, and completeness of existing content</td></tr>
+                <tr><td><strong>Validate</strong></td><td>Check a runbook for missing steps or logical gaps</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="alert alert-warning mt-2">
+        <i class="fas fa-exclamation-triangle"></i> AI features are optional: they need the AI master switch (<em>Settings → General → PSA</em>) and an API key configured in <em>Settings → AI Configuration → AI &amp; LLM</em>.
+    </div>
+    
