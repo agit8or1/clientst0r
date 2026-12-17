@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.3%** | 1198 complete, 24 substantial, 15 partial, 0 early, 21 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.7%** | 1229 of 1258 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.7%** | 952 of 1258 features implemented, tested and without a known gap |
+| **Development completion** | **97.3%** | 1199 complete, 24 substantial, 15 partial, 0 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.7%** | 1230 of 1259 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.7%** | 953 of 1259 features implemented, tested and without a known gap |
 
-1258 current features counted; 147 future and 3 withdrawn features are excluded (1408 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1259 current features counted; 147 future and 3 withdrawn features are excluded (1409 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 417 | 93.8% | 95.9% | 64.3% |
+| Security | 418 | 93.8% | 95.9% | 64.4% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 139 | 93.9% | 93.5% | 64.7% |
@@ -4780,6 +4780,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.146 Customer-scoped cache keys checked everywhere** *(planned — audit 2026-12-16 Phase 8: customer-keyed caching is tested for the dashboard data cache (CachedDataIsolationTests) and role/access-group navigation cache only; a general check that every cache key built from customer data includes the customer is missing)*
 - **117.147 Failed-migration cleanup tested beyond the conditional-unique rules** *(planned — audit 2026-12-16 Phase 8: RestoreLatestSchemaTests and the conditional-unique rollback are the only failed-migration cleanup tests; other multi-step migrations have none)*
 - **117.148 Remove the unregistered assets/domain_models.py** *(planned — audit 2026-12-17: `assets.domain_models.Domain` and `SSLCertificate` have existed since v2.0.0 with no migration and no table and nothing imports them; importing the module registers two unmigrated models (a Phase 5 test did, and failed MariaDB shard 6: makemigrations --check and schema comparison). Domains live in customer360.CustomerDomain; delete the module after checking no template or string reference remains)*
+- **117.160 Trusted-proxy cache reads the saved proxies on a freshly booted host** *(shipped v3.17.NEXT)* — `core/client_ip` marked its cache stale with a 0.0 timestamp; `time.monotonic()` counts from boot, so within 10 s of boot the first lookup and every reset skipped the proxies saved in Settings and the forwarded address was not used. The marker is now minus infinity. Found when the test runner froze cache lifetimes (CI runners are freshly booted); the runner (`core/testing_runner.py`) keeps per-process cache lifetimes from expiring mid-test so query-count comparisons no longer flake. Tests: `api_access/tests.py::TrustedProxyTests`, `core/tests/test_testing_runner.py::TimedCacheFreezeTests`.
 - **117.144 Weekly full scans reviewed clean on main** *(shipped v3.17.910 — the Monday full-history Gitleaks and full-tree Semgrep scans had 20 and 11 unreviewed findings on main (Rem0te revision-3 contract examples on the TEST-ONLY keys, synthetic test fixtures, a docstring, a dev-only ffmpeg call, a constant DROP TABLE in vault migration 0019), each checked and recorded one by one in `.gitleaksignore` and `.github/security-exceptions.toml`. The code-scanning gate's seven high CodeQL alerts: MeshCentral's TLS context now sets a TLS 1.2 minimum explicitly; the dashboard map loads Leaflet only from this site's /static/ .js/.css files (no longer any same-origin path, such as uploaded media); four HMAC/SHA-256 fingerprints flagged as password hashing are recorded as false positives; verified 2026-12-17: the full security workflow dispatched on main after v3.17.910 passed every job, run 50064707380)*
 
 **Sizing:** **XL**.

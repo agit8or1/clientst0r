@@ -724,6 +724,16 @@ class TrustedProxyTests(TestCase):
         self.C.reset_managed_cache()
         self.assertEqual([str(n) for n in self.C.managed_networks()], ['192.0.2.10/32'])
 
+    @override_settings(TRUSTED_PROXY_CIDRS=['127.0.0.1/32'])
+    def test_reset_reloads_on_a_freshly_booted_host(self):
+        # time.monotonic() counts from boot: on a host up for 3 s a reset must still read the table.
+        from unittest import mock
+        from api_access.models import TrustedProxy
+        TrustedProxy.objects.create(network='192.0.2.10/32')
+        self.C.reset_managed_cache()
+        with mock.patch.object(self.C.time, 'monotonic', return_value=3.0):
+            self.assertEqual([str(n) for n in self.C.managed_networks()], ['192.0.2.10/32'])
+
     def test_recover_disables_settings_proxies(self):
         from io import StringIO
         from django.core.management import call_command

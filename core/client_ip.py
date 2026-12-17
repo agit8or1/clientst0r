@@ -19,7 +19,9 @@ _LOCAL_PEER = '127.0.0.1'  # what a unix-socket peer with no forwarding chain re
 # (api_access.TrustedProxy) are read at most every _MANAGED_TTL seconds per
 # worker; the worker that saves a change resets at once.
 _MANAGED_TTL = 10.0
-_managed = {'at': 0.0, 'networks': ()}
+# 'at' starts (and is reset to) minus infinity, never 0.0: time.monotonic() counts from boot, so on a host up for
+# less than _MANAGED_TTL a 0.0 would read as fresh and the saved proxies would be skipped (audit 2026-12-17).
+_managed = {'at': float('-inf'), 'networks': ()}
 
 
 def _parse(values):
@@ -54,7 +56,7 @@ def managed_networks():
 
 
 def reset_managed_cache():
-    _managed.update(at=0.0, networks=())
+    _managed.update(at=float('-inf'), networks=())
 
 
 def _trusted_networks():

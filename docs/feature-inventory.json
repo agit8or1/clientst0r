@@ -28143,6 +28143,25 @@
    ],
    "testing": "automated",
    "title": "Setup guides and provider list for the new RMM providers"
+  },
+  "117.160": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/client_ip.py",
+    "core/testing_runner.py"
+   ],
+   "implementation_note": "Stale marker of the trusted-proxy cache is minus infinity, not 0.0 (monotonic counts from boot). Test runner freezes per-process cache lifetimes so query-count comparisons cannot cross an expiry.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 audit Phase 9",
+   "scope": "current",
+   "test_evidence": [
+    "api_access/tests.py::TrustedProxyTests",
+    "core/tests/test_testing_runner.py::TimedCacheFreezeTests"
+   ],
+   "testing": "automated",
+   "title": "Trusted-proxy cache on a freshly booted host; frozen cache lifetimes in tests"
   }
  },
  "schema": 1
