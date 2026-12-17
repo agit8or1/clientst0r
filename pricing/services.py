@@ -54,8 +54,7 @@ CENT = Decimal('0.01')
 UNIT_PLACES = Decimal('0.0001')
 
 
-def _q2(v):
-    return Decimal(v).quantize(CENT, rounding=ROUND_HALF_UP)
+from core.money import quantize_cents as _q2  # noqa: E402 - shared rule (153.30)
 
 
 def _as_date(on_date):

@@ -3478,11 +3478,13 @@ class Contract(models.Model):
                 contract.recompute_hours_used()
 
     def bundled_subtotal(self):
-        """Sum of `quantity * unit_price` across all bundle line items."""
+        """Sum of the bundle items' line totals, each rounded to the cent
+        half-up as billing rounds it (153.32; it summed unrounded products, so
+        the page could show a subtotal a cent off its own lines)."""
         from decimal import Decimal
-        total = Decimal('0')
+        total = Decimal('0.00')
         for it in self.bundle_items.all():
-            total += (it.quantity or Decimal('0')) * (it.unit_price or Decimal('0'))
+            total += it.line_total
         return total
 
     def profitability_snapshot(self):
@@ -3685,7 +3687,10 @@ class ContractBundleItem(models.Model):
 
     @property
     def line_total(self):
-        return (self.quantity or 0) * (self.unit_price or 0)
+        # 153.32: rounded like an invoice line (core.money), as bundle billing
+        # rounds every line it bills; it was the unrounded product (4 places).
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_price)
 
 
 # ---------------------------------------------------------------------------
@@ -4467,16 +4472,9 @@ class QuoteLineItem(models.Model):
 
     @property
     def line_total(self):
-        from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-        try:
-            q = Decimal(str(self.quantity or '0'))
-            p = Decimal(str(self.unit_price or '0'))
-        except (InvalidOperation, ValueError, TypeError):
-            return Decimal('0.00')
-        # Half-up, like the tax (v3.17.561) and like the accounting
-        # providers. Decimal's default is banker's rounding, which put a
-        # 0.25 h x 10.10 line at 2.52 here and 2.53 in QuickBooks / Xero.
-        return (q * p).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        # Half-up to the cent, shared with the other line (core.money, 153.30).
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_price)
 
     def __str__(self):
         return f'{self.description} ({self.quantity} × {self.unit_price})'
@@ -6119,16 +6117,9 @@ class InvoiceLineItem(models.Model):
 
     @property
     def line_total(self):
-        from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-        try:
-            q = Decimal(str(self.quantity or '0'))
-            p = Decimal(str(self.unit_price or '0'))
-        except (InvalidOperation, ValueError, TypeError):
-            return Decimal('0.00')
-        # Half-up, like the tax (v3.17.561) and like the accounting
-        # providers. Decimal's default is banker's rounding, which put a
-        # 0.25 h x 10.10 line at 2.52 here and 2.53 in QuickBooks / Xero.
-        return (q * p).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        # Half-up to the cent, shared with the other line (core.money, 153.30).
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_price)
 
     def __str__(self):
         return f'{self.description} ({self.quantity} × {self.unit_price})'
@@ -6983,12 +6974,17 @@ class PurchaseRequisition(models.Model):
         return f'{prefix}{n + 1:05d}'
 
     def recompute_totals(self):
+        # FIN-04: lines and tax rounded to the cent half-up (core.money), like
+        # an invoice. Unrounded values were stored as the database rounds them
+        # (SQLite: through a float, half-even; MariaDB: half-up), so the same
+        # requisition could total a cent differently per backend.
         from decimal import Decimal
-        subtotal = Decimal('0')
+        from core.money import money
+        subtotal = Decimal('0.00')
         for li in self.line_items.all():
-            subtotal += (li.quantity or Decimal('0')) * (li.unit_price or Decimal('0'))
+            subtotal += li.line_total
         self.subtotal = subtotal
-        self.tax_amount = (subtotal * (self.tax_rate or Decimal('0'))) / Decimal('100')
+        self.tax_amount = money(subtotal * (self.tax_rate or Decimal('0')) / Decimal('100'))
         self.total = self.subtotal + self.tax_amount
         return self.total
 
@@ -7011,8 +7007,9 @@ class PurchaseRequisitionLineItem(models.Model):
 
     @property
     def line_total(self):
-        from decimal import Decimal
-        return (self.quantity or Decimal('0')) * (self.unit_price or Decimal('0'))
+        # FIN-04: the invoice line rule (core.money); was the unrounded product.
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_price)
 
 
 class PurchaseOrder(models.Model):
@@ -7124,12 +7121,14 @@ class PurchaseOrder(models.Model):
         return f'{prefix}{n + 1:05d}'
 
     def recompute_totals(self):
+        # FIN-04: see PurchaseRequisition.recompute_totals.
         from decimal import Decimal
-        subtotal = Decimal('0')
+        from core.money import money
+        subtotal = Decimal('0.00')
         for li in self.line_items.all():
-            subtotal += (li.quantity or Decimal('0')) * (li.unit_price or Decimal('0'))
+            subtotal += li.line_total
         self.subtotal = subtotal
-        self.tax_amount = (subtotal * (self.tax_rate or Decimal('0'))) / Decimal('100')
+        self.tax_amount = money(subtotal * (self.tax_rate or Decimal('0')) / Decimal('100'))
         self.total = self.subtotal + self.tax_amount + (self.shipping_cost or Decimal('0'))
         return self.total
 
@@ -7151,8 +7150,9 @@ class PurchaseOrderLineItem(models.Model):
 
     @property
     def line_total(self):
-        from decimal import Decimal
-        return (self.quantity or Decimal('0')) * (self.unit_price or Decimal('0'))
+        # FIN-04: the invoice line rule (core.money); was the unrounded product.
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_price)
 
 
 # ---------------------------------------------------------------------------

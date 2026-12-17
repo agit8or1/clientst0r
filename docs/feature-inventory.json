@@ -28493,42 +28493,63 @@
    "title": "Dashboard client-side refresh review"
   },
   "153.30": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/money.py",
+    "psa/models.py"
+   ],
+   "implementation_note": "QuoteLineItem/InvoiceLineItem.line_total call core.money.line_total; pricing/queue/ticket_charges _q2 and the two tax money() helpers are aliases of core.money (2026-12-17 W4).",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 W4",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_financial_characterization.py::LineTotalTests",
+    "psa/tests/test_financial_characterization.py::RoundingHelperTests"
+   ],
+   "testing": "automated",
    "title": "One shared line-total calculation"
   },
   "153.31": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "psa/tests/test_financial_characterization.py"
+   ],
+   "implementation_note": "Line totals, document totals and tax, payments, credit memos, contract bundles and recurring amounts, procurement, rounding helpers, Stripe minor units, price resolution, QuickBooks/Xero push amounts, reconciliation, form input (2026-12-17 W4).",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Refunds and disputes (payments.services), distributor price parsing and report figures are not pinned (docs/optimization/FINANCIAL.md FIN-08, FIN-12, FIN-13).",
+   "reviewed": "2026-12-17 W4",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_financial_characterization.py::LineTotalTests",
+    "psa/tests/test_financial_characterization.py::InvoiceTotalsTests",
+    "psa/tests/test_financial_characterization.py::ContractBundleTests",
+    "psa/tests/test_financial_characterization.py::AccountingAmountTests"
+   ],
+   "testing": "automated",
    "title": "Financial characterization tests"
   },
   "153.32": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "docs/optimization/FINANCIAL.md"
+   ],
+   "implementation_note": "ContractBundleItem and PurchaseOrder/PurchaseRequisition line totals and totals round half-up via core.money (FIN-03, FIN-04, behaviour change documented); reconciliation and form-input defects fixed (FIN-05, FIN-06) (2026-12-17 W4).",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 W4",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_financial_fixes.py::ProcurementRoundingTests",
+    "psa/tests/test_financial_fixes.py::ReconciliationHalfCentTests",
+    "psa/tests/test_financial_fixes.py::MoneyFormInputTests",
+    "psa/tests/test_financial_characterization.py::ContractBundleTests"
+   ],
+   "testing": "automated",
    "title": "Line totals without rounding reviewed"
   },
   "153.40": {

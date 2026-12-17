@@ -569,12 +569,16 @@ def _fixed_expected(contract, period):
         lines = contract.recurring_period_lines(period)
     except Exception:  # noqa: BLE001 - shown as a note, never raised from a report
         return None
-    total = ZERO
+    # Each line rounded half-up as the invoice line will be (core.money,
+    # FIN-05): rounding the unrounded sum once, banker's, flagged correct
+    # invoices as differing by a cent.
+    from core.money import line_total
+    total = Decimal('0.00')
     for ln in lines:
         if str(ln.get('source_id', '')).startswith('meter:'):
             continue
-        total += Decimal(str(ln['quantity'])) * Decimal(str(ln['unit_price']))
-    return total.quantize(Decimal('0.01'))
+        total += line_total(ln['quantity'], ln['unit_price'])
+    return total
 
 
 def _meter_total(invoice):

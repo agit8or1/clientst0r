@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
@@ -26,8 +26,7 @@ CENT = Decimal('0.01')
 DEFAULT_TIMEOUT = 20  # seconds; a tax lookup blocks a person waiting on a page
 
 
-def money(value) -> Decimal:
-    return Decimal(str(value or '0')).quantize(CENT, rounding=ROUND_HALF_UP)
+from core.money import money  # noqa: E402,F401 - shared rule (153.30), re-exported
 
 
 class TaxProviderError(Exception):
