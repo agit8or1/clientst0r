@@ -4,6 +4,7 @@ The Maintenance page only requests a clean-up; a different approver
 re-authenticates and approves it, and only then are the entries archived
 and deleted (audit.chain.prune_before). On the host, `manage.py audit_chain
 prune` still works and is recorded and announced."""
+import io
 import tempfile
 from datetime import timedelta
 from pathlib import Path
@@ -122,7 +123,7 @@ class AuditPruneApprovalTests(TestCase):
 
     def test_the_host_command_still_works_and_is_recorded_and_announced(self):
         mail.outbox.clear()
-        call_command('audit_chain', 'prune', '--days', '90', stdout=open('/dev/null', 'w'))
+        call_command('audit_chain', 'prune', '--days', '90', stdout=io.StringIO())
         self.assertFalse(AuditLog.objects.filter(pk=self.old[0].pk).exists())
         rec = AuditLog.objects.get(extra_data__event='audit_log_cleanup')
         self.assertEqual(rec.extra_data['source'], 'host command')

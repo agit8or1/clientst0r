@@ -155,7 +155,7 @@ def inventory(quick=True) -> list[dict]:
         created = _created_ts(manifest, newest)
         rows.append({
             'path': str(p), 'name': p.name, 'created_ts': created,
-            'created_at': manifest.get('created_at') or datetime.fromtimestamp(created).isoformat(),
+            'created_at': manifest.get('created_at') or datetime.fromtimestamp(created, tz=dt_timezone.utc).isoformat(),
             'created_dt': datetime.fromtimestamp(created, tz=dt_timezone.utc),
             'app_version': manifest.get('app_version') or '', 'git_sha': manifest.get('git_sha') or '',
             'reason': manifest.get('reason') or '', 'verified': verified, 'detail': detail,

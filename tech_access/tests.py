@@ -2,6 +2,7 @@
 Technician access: presets, resolver, protected changes, theft detection
 and the Settings → Security → Technician Access page.
 """
+import io
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -44,7 +45,7 @@ class SeedingTests(TestCase):
         self.assertEqual(out['l2'], 'differs')
         self.assertEqual(AccessPreset.objects.filter(key='l2').count(), 1)
         self.assertEqual(AccessPreset.objects.get(key='l2').capabilities['ai_send'], OFF)
-        call_command('init_role_templates', verbosity=0, stdout=open('/dev/null', 'w'))
+        call_command('init_role_templates', verbosity=0, stdout=io.StringIO())
         self.assertEqual(AccessPreset.objects.filter(builtin=True).count(), 3)
 
     def test_seeding_keeps_a_custom_preset_with_the_same_name(self):

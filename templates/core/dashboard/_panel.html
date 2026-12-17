@@ -1,4 +1,4 @@
-{% load i18n %}{# One dashboard widget on the 24-column grid (Phase 152.1; core/dashboard_modern.html). GridStack reads the gs-* attributes; the body is fetched from core:dashboard_widget (gate re-checked) with the cell's size. In edit mode the grip moves it (arrow keys move, Shift + arrow keys resize) and the menu offers move, resize and remove buttons. #}
+{% load i18n %}{# One dashboard widget on the 24-column grid (Phase 152.1; core/dashboard_modern.html). GridStack reads the gs-* attributes; the body is fetched from core:dashboard_widget (gate re-checked) with the cell's size. In edit mode the grip moves it (arrow keys move, Shift + arrow keys resize) and the menu offers move, resize and remove buttons. Translated text is wrapped in a force_escape filter block (a translation can never add markup); the label passed into blocktrans is marked |safe there only so force_escape escapes it exactly once (core/tests/test_dashboard_translation_escape.py). #}
 <div class="grid-stack-item" gs-id="{{ p.key }}" gs-x="{{ p.x }}" gs-y="{{ p.y }}" gs-w="{{ p.w }}" gs-h="{{ p.h }}"
      gs-min-w="{{ p.widget.min_w }}" gs-min-h="{{ p.widget.min_h }}" data-key="{{ p.key }}">
 <article class="grid-stack-item-content dash-w" id="dash-w-{{ p.key }}" data-key="{{ p.key }}"
@@ -6,7 +6,7 @@
          {% if p.widget.pass_params %}data-dash-pass="{{ p.widget.pass_params|join:' ' }}" {% endif %}aria-labelledby="dash-w-{{ p.key }}-title">
     <header class="dash-w-head">
         <button type="button" class="dash-w-drag dash-edit-only" data-dash-drag
-                aria-label="{% blocktrans with l=p.widget.label %}Move {{ l }}: arrow keys move it, Shift and arrow keys resize it{% endblocktrans %}"
+                aria-label="{% filter force_escape %}{% blocktrans with l=p.widget.label|safe %}Move {{ l }}: arrow keys move it, Shift and arrow keys resize it{% endblocktrans %}{% endfilter %}"
                 title="{% trans 'Drag to move. Arrow keys move, Shift + arrow keys resize.' %}">
             <i class="fas fa-grip-vertical" aria-hidden="true"></i>
         </button>
@@ -19,7 +19,7 @@
             {% if p.link %}<a href="{{ p.link }}" class="dash-w-link" data-dash-viewall>{% trans "View all" %} <i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
             <div class="dropdown">
                 <button type="button" class="dash-w-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
-                        aria-label="{% blocktrans with l=p.widget.label %}Options for {{ l }}{% endblocktrans %}" title="{% trans 'Options' %}">
+                        aria-label="{% filter force_escape %}{% blocktrans with l=p.widget.label|safe %}Options for {{ l }}{% endblocktrans %}{% endfilter %}" title="{% trans 'Options' %}">
                     <i class="fas fa-ellipsis" aria-hidden="true"></i>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end dash-w-menu">

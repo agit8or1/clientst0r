@@ -236,6 +236,46 @@ The dashboard keeps itself current without reloading the page:
 
 **Refresh** in the header updates every widget at once; **Refresh** in a widget's menu updates that widget.
 
+## Performance
+
+The dashboard page renders only the widgets on the grid; the widgets you can add are fetched when you start
+customising. Each widget body, the figures, the integration strip and the map data are separate requests that read
+stored data only: no dashboard request contacts an RMM, PSA or other provider. The map downloads its data again
+only when something on it changed (otherwise the server answers "not modified"), and builds a site's tooltip and
+popup when you open them.
+
+Measured on 2026-12-16 with `scripts/bench/` (an isolated generated database per size, SQLite, one process, the
+Django test client; warm medians, single machine shared with other work, so times vary by about ±30 %):
+
+| Clients (sites on the map) | Page, superuser Global View | Page, technician scoped to 10 % | Client health widget, Global View | Map data, Global View |
+|---|---|---|---|---|
+| 100 (135) | 360 → 149 ms, 13 queries | 191 → 157 ms, 35 → 26 queries | 83 → 34 ms, 5.5 → 0.5 MB peak | 154 → 131 ms, 165 → 80 KB |
+| 1,000 (1,330) | 198 → 205 ms, 13 queries | 713 → 223 ms, 125 → 26 queries | 946 → 210 ms, 54.6 → 5.0 MB | 1,333 → 781 ms, 1.63 → 0.79 MB |
+| 10,000 (5,000 shown) | 1,342 → 733 ms, 13 queries | 8,853 → 730 ms, 1,030 → 30 queries | 16,468 → 2,119 ms, 548 → 51 MB | 7,303 → 4,834 ms, 6.2 → 3.0 MB |
+
+Budgets (from these measurements):
+
+- **Query counts** do not grow with the number of customers, sites or a technician's client scope, for the page,
+  every widget, the figures, the widget templates and the map data. `core/tests/test_dashboard_perf.py` enforces
+  this without timing assumptions; a change that adds a query per customer fails it.
+- **Map data** stays under 900 bytes per site (tested) and a refresh with nothing changed sends no body.
+- **Server time** (warm, up to 1,000 customers): page under 300 ms, each widget under 500 ms, map data under
+  1 s. These are reference figures for `scripts/bench/dashboard_bench.py`, not automated tests. At 10,000
+  customers the page, the map data and the client health widget are above them (roadmap 152.78 and 152.79).
+- **Script transfer**: the page loads about 192 KB of scripts (gzip); the map's Leaflet and clustering scripts
+  (about 51 KB gzip) load only with the map widget.
+
+To measure an installation-sized dataset without touching real data:
+
+```
+python scripts/bench/dashboard_dataset.py /var/tmp/clientst0r-bench/c1000/demo.sqlite3 --clients 1000
+python scripts/bench/dashboard_bench.py /var/tmp/clientst0r-bench/c1000/demo.sqlite3 --json after.json
+python scripts/bench/dashboard_compare.py before.json after.json
+```
+
+Snapshots stored before this release are read the slower way until the next daily health computation; `python
+manage.py compute_health_scores --fill-variants` adds the stored figures to them right away.
+
 ## On tablets and phones
 
 - From 1024 pixels wide the dashboard uses the 24-column grid.

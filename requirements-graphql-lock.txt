@@ -28,14 +28,6 @@ graphene-django==3.2.3 \
     # via
     #   -r requirements-graphql.txt
     #   django-graphql-jwt
-graphene-django-optimizer==0.10.0 \
-    --hash=sha256:5a5d9d1e1abda3571bdff77a71af5e71b994e5e9d97d17a576df89181284075d \
-    --hash=sha256:5b81aaa114514c9a89d064aaaf09c8e00c27d1cf6f734993f0ea5afe776041b9
-    # via -r requirements-graphql.txt
-graphene-file-upload==1.3.0 \
-    --hash=sha256:5afe50f409f50e3d198fd92c883d98d868e6c6aaadf5df3a3f4d88ecad90ed97 \
-    --hash=sha256:6898480b0556826472c80971032917c01968ade5800d84054008fe598795b063
-    # via -r requirements-graphql.txt
 graphql-core==3.2.14 \
     --hash=sha256:efec124d951f2997e8f28bb9f056d0a3b4b11dce720e2225723ec20fac570af5 \
     --hash=sha256:fb0eaaad81c558325f037a79dab7c6dd568cd17196030fb5c46fc4996948cc42

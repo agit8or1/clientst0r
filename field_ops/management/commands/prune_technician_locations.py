@@ -26,7 +26,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        today = timezone.now().date()
+        today = timezone.localdate()
         qs = TechnicianLocation.objects.filter(retention_until__lt=today)
         count = qs.count()
         if options.get('dry_run'):

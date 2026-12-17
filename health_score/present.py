@@ -35,6 +35,33 @@ def restrict(dimensions, config, hidden_requires):
     return out
 
 
+# Audit 2026-12-16 (152.73): the requirements a viewer can be missing
+# (permissions.hidden_requirements). A snapshot stores, for every combination
+# of them, the headline figures restrict() + overall_from() give, so a list of
+# thousands of customers reads a few numbers per customer instead of decoding
+# every signal. Status thresholds are applied when read (current config).
+REQUIREMENTS = ('billing', 'profitability', 'rmm', 'threat')
+
+
+def variant_key(hidden):
+    return '|'.join(sorted(h for h in hidden if h))
+
+
+def variants(dimensions):
+    """{variant_key(hidden): [overall, known, total, stale]} for every subset
+    of REQUIREMENTS. None of these figures depends on the status thresholds."""
+    from itertools import combinations
+    cfg = HealthScoreConfig()
+    out = {}
+    for n in range(len(REQUIREMENTS) + 1):
+        for hidden in combinations(REQUIREMENTS, n):
+            dims = restrict(dimensions, cfg, set(hidden))
+            overall, _status, known, total = scoring.overall_from(dims, cfg)
+            stale = any(d.get('status') == 'stale' for d in dims.values())
+            out[variant_key(hidden)] = [overall, known, total, stale]
+    return out
+
+
 def present(snapshot, user, client=None):
     client = client or snapshot.client
     config = HealthScoreConfig.for_client(client)

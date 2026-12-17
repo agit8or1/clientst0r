@@ -1,4 +1,5 @@
 """Guided service requests in the customer portal ("Request a service")."""
+import io
 from django.conf import settings as django_settings
 from django.contrib.auth.models import User
 from django.core.management import call_command
@@ -478,7 +479,7 @@ class SeedCommandTests(TestCase):
     def test_seed_creates_items_with_conditional_fields(self):
         from psa.models import ServiceCatalogItem
         call_command('psa_seed_defaults', verbosity=0)
-        call_command('psa_seed_portal_requests', stdout=open('/dev/null', 'w'))
+        call_command('psa_seed_portal_requests', stdout=io.StringIO())
         names = set(ServiceCatalogItem.objects.filter(portal_visible=True)
                     .values_list('name', flat=True))
         for n in ('Employee onboarding', 'Employee offboarding', 'Access request',
@@ -489,5 +490,5 @@ class SeedCommandTests(TestCase):
             self.assertIsNotNone(item.default_queue)
             self.assertTrue(item.turnaround_display)
         # Idempotent.
-        call_command('psa_seed_portal_requests', stdout=open('/dev/null', 'w'))
+        call_command('psa_seed_portal_requests', stdout=io.StringIO())
         self.assertEqual(ServiceCatalogItem.objects.filter(slug__startswith='portal-').count(), 5)

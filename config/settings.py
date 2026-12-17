@@ -591,6 +591,12 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = (
 )
 SECURE_HSTS_PRELOAD = os.getenv('SECURE_HSTS_PRELOAD', 'False').lower() == 'true'  # Only enable after 1 year+ HSTS
 
+# security.W003 matches only Django's own CSRF middleware path and so always
+# fired for core.csrf_middleware.MultiDomainCsrfViewMiddleware (a subclass).
+# core.security_checks.check_csrf_middleware (core.E052) replaces it: an error,
+# on every check, when MIDDLEWARE holds no CsrfViewMiddleware subclass.
+SILENCED_SYSTEM_CHECKS = ['security.W003']
+
 # Proxy SSL Header (for Gunicorn behind nginx/caddy)
 # Set this if you're behind a reverse proxy that terminates SSL
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if not DEBUG else None
@@ -1151,3 +1157,6 @@ TRUSTED_PROXY_CIDRS = [value.strip() for value in os.getenv(
 # then, each use audited; administrators see the affected keys in System
 # warnings. Empty (default) = refused now.
 VAULT_API_READ_SCOPE_REVEAL_UNTIL = os.environ.get('VAULT_API_READ_SCOPE_REVEAL_UNTIL', '')
+
+# Tests: per-process timed caches do not expire mid-test (query-count comparisons), see core/testing_runner.py.
+TEST_RUNNER = 'core.testing_runner.ClientstorTestRunner'

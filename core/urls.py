@@ -46,6 +46,8 @@ urlpatterns = [
     path('dashboard/widget/<slug:key>/settings/', dashboard_views.dashboard_widget_settings,
          name='dashboard_widget_settings'),
     path('dashboard/kpis/', dashboard_views.dashboard_kpis, name='dashboard_kpis'),
+    # 152.70: the shells of the widgets that can be added, fetched when editing starts
+    path('dashboard/panels/', dashboard_views.dashboard_panel_templates, name='dashboard_panel_templates'),
     path('dashboard/layout/', dashboard_views.dashboard_layout_save, name='dashboard_layout_save'),
     path('dashboard/variant/', dashboard_views.dashboard_variant_save, name='dashboard_variant_save'),
     path('dashboard/roles/', dashboard_views.dashboard_role_settings, name='dashboard_role_settings'),

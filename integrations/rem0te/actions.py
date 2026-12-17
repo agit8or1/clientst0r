@@ -188,7 +188,8 @@ def send(req) -> str:
         _update(req, status='unavailable', error=f'Not sent to Rem0te: {getattr(e, "message", e)}'[:500])
         return 'unavailable'
     if r.ok:
-        return 'pending' if _apply_proposal(req, r.data if isinstance(r.data, dict) else {}) else 'pending'
+        _apply_proposal(req, r.data if isinstance(r.data, dict) else {})
+        return 'pending'
     if r.transport in ('unreachable', 'timeout', 'read') or r.status >= 500 or r.status == 429:
         # Kept 'created': the poller re-sends the same proposal, and Rem0te's
         # idempotency answers with the original if the first one landed.

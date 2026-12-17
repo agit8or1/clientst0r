@@ -6,6 +6,7 @@ O_EXCL), the real views through the Django test client. The only patch is
 the audit writer failing (audit.guard._write), to prove a key change is
 refused when it cannot be recorded.
 """
+import io
 import json
 import os
 import shutil
@@ -325,11 +326,11 @@ class DurableKeyChangeTests(_KeyFileMixin, TestCase):
     def test_key_init_is_refused_when_the_audit_write_fails(self):
         with mock.patch('audit.guard._write', side_effect=DatabaseError('disk I/O error')):
             with self.assertRaises(CommandError):
-                call_command('vault_keys', 'init', stdout=open(os.devnull, 'w'))
+                call_command('vault_keys', 'init', stdout=io.StringIO())
         self.assertFalse(self.keypath.exists())
 
     def test_key_init_is_recorded_without_key_material(self):
-        call_command('vault_keys', 'init', stdout=open(os.devnull, 'w'))
+        call_command('vault_keys', 'init', stdout=io.StringIO())
         f = ks.load()
         row = AuditLog.objects.get(extra_data__operation='vault_root_key_init')
         blob = json.dumps(row.extra_data)

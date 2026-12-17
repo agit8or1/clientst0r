@@ -109,6 +109,7 @@ import logging as _logging
 
 from django.http import Http404, JsonResponse
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from audit.guard import audited_export
 
@@ -251,7 +252,10 @@ def modern_dashboard(request, org):
         if ctx is not None:
             p.ctx = ctx
             toolbar.append(p)
-    for p in zones['grid'] + zones['grid_hidden']:
+    # Audit 2026-12-16 (152.70): only the shown panels are rendered here; the
+    # panels that can be added in edit mode come from dashboard_panel_templates
+    # when the user starts customising (they were a third of the page).
+    for p in zones['grid']:
         p.link = _checked_link(probe, p.widget, org)
 
     profile = getattr(request.user, 'profile', None) or _profile(request.user)
@@ -277,6 +281,7 @@ def modern_dashboard(request, org):
         'toolbar_hidden': zones['toolbar_hidden'],
         'grid': zones['grid'],
         'grid_hidden': zones['grid_hidden'],
+        'panel_templates_url': reverse('core:dashboard_panel_templates'),
         # Everything the Customise drawer lists, per zone (shown and hidden).
         'customize': {'kpi': zones['kpi'] + zones['kpi_hidden'], 'grid': zones['grid'] + zones['grid_hidden'],
                       'toolbar': toolbar + zones['toolbar_hidden']},
@@ -300,6 +305,31 @@ def modern_dashboard(request, org):
         'layout_doc': client_doc,
         'dash_view': 'global' if global_view else 'org',
     })
+
+
+@login_required
+def dashboard_panel_templates(request):
+    """152.70: the panel shells of the widgets this user may add (the
+    dashboard's hidden grid widgets), as inert <template> elements for the
+    Customise drawer. Fetched once when editing starts instead of being part
+    of every dashboard page. Every widget's gate runs again here
+    (core.dashboard_widgets.arrange); the bodies still come from
+    dashboard_widget."""
+    from core import dashboard_widgets as dw
+    org = get_request_organization(request)
+    if org is None and not dw.is_global_view(request):
+        raise Http404('No dashboard here')
+    layout, source, _preset = dw.effective_layout(request)
+    zones = dw.arrange(request, layout, source)
+    probe = _link_probe(request)
+    for p in zones['grid_hidden']:
+        p.link = _checked_link(probe, p.widget, org)
+    html = render_to_string('core/dashboard/_panel_templates.html', {'grid_hidden': zones['grid_hidden']},
+                            request=request)
+    from django.http import HttpResponse
+    resp = HttpResponse(html)
+    resp['Cache-Control'] = 'no-store'
+    return resp
 
 
 def _link_probe(request):
@@ -611,7 +641,17 @@ def dashboard_role_default_save(request):
     if preset not in dw.PRESET_LABELS:
         return JsonResponse({'ok': False, 'errors': ['Unknown role.']}, status=400)
     if data.get('action') == 'clear':
-        DashboardRoleDefault.objects.filter(preset=preset).delete()
+        deleted, _ = DashboardRoleDefault.objects.filter(preset=preset).delete()
+        if deleted:
+            # Clearing a role default changes what every user of that role
+            # sees, like saving one: audited the same way (audit 2026-12-16).
+            try:
+                AuditLog.objects.create(
+                    user=request.user, username=request.user.username, action='delete',
+                    object_type='core.DashboardRoleDefault', object_repr=preset,
+                    description=f'Dashboard default layout cleared for {dw.PRESET_LABELS[preset]}')
+            except Exception:
+                pass
         return JsonResponse({'ok': True, 'preset': preset, 'cleared': True})
     raw = data.get('layout')
     if isinstance(raw, dict) and raw.get('version') == 2:

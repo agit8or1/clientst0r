@@ -214,11 +214,12 @@ def client_scope_org_ids(user, profile=None):
         return None
 
     def compute():
-        from core.utils import descendant_org_ids
+        from core.utils import descendant_org_ids_many
         ids = set()
         if scope == 'selected':
-            for org_id in profile.scope_organizations.filter(is_active=True).values_list('pk', flat=True):
-                ids |= descendant_org_ids(org_id)
+            # One walk for every selected customer (152.71), not one each.
+            ids = descendant_org_ids_many(
+                profile.scope_organizations.filter(is_active=True).values_list('pk', flat=True))
         elif scope == 'assigned':
             from django.db.models import Q
             from tech_access.models import AccessAssignment

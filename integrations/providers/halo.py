@@ -4,7 +4,7 @@ Implements full integration with HaloPSA API.
 """
 import logging
 from typing import List, Dict, Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from .base import BaseProvider, ProviderError, AuthenticationError
 
 logger = logging.getLogger('integrations')
@@ -36,7 +36,7 @@ class HaloPSAProvider(BaseProvider):
         """
         # Return cached token if still valid
         if self._access_token and self._token_expires_at:
-            if datetime.utcnow() < self._token_expires_at:
+            if datetime.now(timezone.utc) < self._token_expires_at:
                 return self._access_token
 
         # Get new token
@@ -64,7 +64,7 @@ class HaloPSAProvider(BaseProvider):
             token_data = response.json()
             self._access_token = token_data.get('access_token')
             expires_in = token_data.get('expires_in', 3600)
-            self._token_expires_at = datetime.utcnow() + timedelta(seconds=expires_in - 60)
+            self._token_expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in - 60)
 
             return self._access_token
 

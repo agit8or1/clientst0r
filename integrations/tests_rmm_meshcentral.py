@@ -700,6 +700,8 @@ class MeshSocketRealFramesTests(SimpleTestCase):
 
     def tearDown(self):
         self.ws.close()
+        # MeshSocket.close() can leave the raw end open when a test already dropped the library socket.
+        self.client_end.close()
         self.server_end.close()
 
     def test_fragments_ping_and_binary(self):

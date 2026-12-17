@@ -53,7 +53,7 @@ provider.
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 ENABLED = 'ticket_rmm_enabled'
@@ -88,7 +88,7 @@ MAX_DIAGNOSTICS = 50
 
 
 def _now():
-    return datetime.utcnow().replace(microsecond=0).isoformat() + 'Z'
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
 def contract_site(connection) -> str:

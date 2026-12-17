@@ -64,7 +64,7 @@ def quota_exceeded(organization, user, est_tokens: int,
     """True when this generation would push (org or user) past the daily
     cap. `est_tokens` is the worst-case input+output estimate."""
     from psa_ai.models import AIUsageBucket
-    today = timezone.now().date()
+    today = timezone.localdate()
     if org_limit > 0:
         org_bucket = (
             AIUsageBucket.objects.filter(scope='org', organization=organization, day=today).first()
@@ -89,7 +89,7 @@ def record_usage(organization, user, input_tokens: int, output_tokens: int):
     """
     from django.db.models import F
     from psa_ai.models import AIUsageBucket
-    today = timezone.now().date()
+    today = timezone.localdate()
     AIUsageBucket.objects.update_or_create(
         scope='org', organization=organization, user=None, day=today,
         defaults={'input_tokens': 0, 'output_tokens': 0},
@@ -121,7 +121,7 @@ def record_usage(organization, user, input_tokens: int, output_tokens: int):
 # joiners and BOMs that prompt-injection attacks commonly use to disguise
 # instructions; cap length to prevent runaway prompts.
 _BAD_CHARS = re.compile(
-    '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f​-‏‪-‮⁦-⁩﻿]'
+    '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]'
 )
 
 

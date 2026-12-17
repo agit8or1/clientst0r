@@ -143,6 +143,25 @@
         return '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>';
     }
 
+    // 152.72: the map data names each site's links by key ("acts"); their
+    // URLs come once per response as templates ("actions").
+    function expandActions(site, templates) {
+        if (site.actions || !site.acts) return;
+        var byKey = {};
+        (templates || []).forEach(function (t) { byKey[t.key] = t; });
+        site.actions = site.acts.map(function (k) {
+            var t = byKey[k];
+            if (!t || typeof t.url !== 'string') return null;
+            var url = t.url.split('{site}').join(encodeURIComponent(String(site.id)))
+                .split('{org}').join(encodeURIComponent(String(site.org_id)));
+            if (t.external) {
+                url = url.split('{lat}').join(Number(site.lat).toFixed(6))
+                    .split('{lng}').join(Number(site.lng).toFixed(6));
+            }
+            return {key: t.key, label: t.label, url: url, external: !!t.external};
+        }).filter(Boolean);
+    }
+
     function popupHtml(s) {
         var st = status(s);
         var problems = (s.problems || []).slice(0, 5).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
@@ -434,6 +453,7 @@
         var changed = false;
         (data.sites || []).forEach(function (s) {
             seen.add(s.id);
+            expandActions(s, data.actions);
             var e = state.markers.get(s.id);
             var st = status(s);
             if (!e) {
@@ -441,8 +461,14 @@
                     icon: pinIcon(st), title: s.name + ' — ' + LABEL[st], alt: s.name, keyboard: true,
                     riseOnHover: true, dmapStatus: st
                 });
-                m.bindTooltip(tooltipHtml(s), {direction: 'top', className: 'dmap-tooltip', opacity: 1});
-                m.bindPopup(popupHtml(s), {className: 'dmap-popup', maxWidth: 320, minWidth: 240, autoPanPadding: [24, 24]});
+                // 152.72: tooltip and popup are built when shown, from the
+                // site as last loaded (thousands of sites, few opened).
+                var id = s.id;
+                var current = function () { var x = state.markers.get(id); return x ? x.site : s; };
+                m.bindTooltip(function () { return tooltipHtml(current()); },
+                              {direction: 'top', className: 'dmap-tooltip', opacity: 1});
+                m.bindPopup(function () { return popupHtml(current()); },
+                            {className: 'dmap-popup', maxWidth: 320, minWidth: 240, autoPanPadding: [24, 24]});
                 m.on('popupopen', function (ev) {
                     m.closeTooltip();
                     // Keep the popup inside a short widget: a popup taller than
@@ -462,10 +488,11 @@
             e.marker.options.dmapStatus = st;
             e.marker.setLatLng([s.lat, s.lng]);
             e.marker.setIcon(pinIcon(st));
-            e.marker.setTooltipContent(tooltipHtml(s));
-            e.marker.setPopupContent(popupHtml(s));
             e.site = s;
             e.sig = s.sig;
+            // Open ones show the new data now; the rest when next opened.
+            if (e.marker.isTooltipOpen()) e.marker.getTooltip().update();
+            if (e.marker.isPopupOpen()) e.marker.getPopup().update();
             changed = true;
         });
         var gone = [];
@@ -500,17 +527,21 @@
         if (!url) { message(state, 'The map is not available here.'); return Promise.resolve(); }
         if (state.inflight) return state.inflight;
         state.root.setAttribute('aria-busy', 'true');
-        state.inflight = fetch(url, {credentials: 'same-origin', cache: 'no-store',
-                                     headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}})
+        var headers = {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'};
+        // 152.74: unchanged data answers 304 (nothing to download or redraw).
+        if (state.etag && state.data && !first) headers['If-None-Match'] = state.etag;
+        state.inflight = fetch(url, {credentials: 'same-origin', cache: 'no-store', headers: headers})
             .then(function (r) {
                 if (r.status === 403) throw new Error('forbidden');
+                if (r.status === 304 && state.data) return null;
                 if (!r.ok) throw new Error('HTTP ' + r.status);
+                state.etag = r.headers.get('ETag') || '';
                 return r.json();
             })
             .then(function (data) {
                 if (state.destroyed) return;
                 state.root.classList.remove('is-stale');
-                render(state, data, first);
+                if (data) render(state, data, first);
             })
             .catch(function (err) {
                 if (state.destroyed) return;

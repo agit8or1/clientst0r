@@ -115,6 +115,35 @@ def descendant_org_ids(organization):
     return seen
 
 
+def descendant_org_ids_many(organization_ids):
+    """The union of descendant_org_ids() over many roots (ids), read in at
+    most five queries outside a request (one per tree level, for all roots
+    together) and with none inside one (the request's parent -> children
+    map). Audit 2026-12-16 (152.71): a technician's client scope of N
+    customers used to walk the tree once per customer, N queries on every
+    request (the organization middleware runs before the request memo)."""
+    from .models import Organization
+    roots = list(dict.fromkeys(organization_ids))
+    if not roots:
+        return set()
+    children_of = _request_org_children()
+    seen = set(roots)
+    frontier = roots
+    # Breadth first over all roots at once: a customer within five levels of
+    # any root is reached within five levels, as the per-root walk finds it.
+    for _ in range(5):
+        if children_of is not None:
+            children = [pk for parent in frontier for pk in children_of.get(parent, ())]
+        else:
+            children = list(Organization.objects.filter(parent_id__in=frontier).values_list('pk', flat=True))
+        new = [pk for pk in children if pk not in seen]
+        if not new:
+            break
+        seen.update(new)
+        frontier = new
+    return seen
+
+
 class OrganizationQuerySet(models.QuerySet):
     """
     QuerySet that filters by organization automatically.

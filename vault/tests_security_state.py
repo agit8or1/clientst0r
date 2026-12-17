@@ -466,6 +466,21 @@ class CodexTableCleanupTests(SimpleTestCase):
     Runs on a database of its own (a file SQLite database, or a scratch
     MariaDB database): MariaDB commits implicitly on CREATE/DROP TABLE, which
     no test transaction on the shared test database could undo."""
+    # The codex branch's two tables, per engine: constant statements (no
+    # interpolation), the only difference is the auto-increment key.
+    ORPHAN_DDL = {
+        'mysql': (
+            'CREATE TABLE vault_vaultstate (id integer AUTO_INCREMENT PRIMARY KEY, locked bool, generation bigint)',
+            'CREATE TABLE vault_vaultevent (id integer AUTO_INCREMENT PRIMARY KEY, actor bigint, tenant bigint, '
+            'entry bigint, kind varchar(32), at datetime)',
+        ),
+        'sqlite': (
+            'CREATE TABLE vault_vaultstate (id integer PRIMARY KEY, locked bool, generation bigint)',
+            'CREATE TABLE vault_vaultevent (id integer PRIMARY KEY, actor bigint, tenant bigint, '
+            'entry bigint, kind varchar(32), at datetime)',
+        ),
+    }
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -502,10 +517,8 @@ class CodexTableCleanupTests(SimpleTestCase):
         org = Organization.objects.using(CODEX_ALIAS).get(slug='wp03-codex')
         User.objects.db_manager(CODEX_ALIAS).bulk_create([User(id=7, username='wp03-codex-actor', password='!')])
         with self.db.cursor() as c:
-            pk = 'integer AUTO_INCREMENT PRIMARY KEY' if self.db.vendor == 'mysql' else 'integer PRIMARY KEY'
-            c.execute(f'CREATE TABLE vault_vaultstate (id {pk}, locked bool, generation bigint)')
-            c.execute(f'CREATE TABLE vault_vaultevent (id {pk}, actor bigint, tenant bigint, '
-                      'entry bigint, kind varchar(32), at datetime)')
+            for ddl in self.ORPHAN_DDL['mysql' if self.db.vendor == 'mysql' else 'sqlite']:
+                c.execute(ddl)
             c.execute("INSERT INTO vault_vaultevent (actor, tenant, entry, kind, at) VALUES "
                       "(7, %s, 3, 'access', '2026-12-12 10:00:00'), (7, %s, NULL, 'burst', "
                       "'2026-12-12 10:01:00'), (0, NULL, NULL, 'lock', '2026-12-12 10:02:00')",

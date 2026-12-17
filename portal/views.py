@@ -618,7 +618,6 @@ def ticket_create(request):
 # ---------------------------------------------------------------------------
 
 
-from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
 

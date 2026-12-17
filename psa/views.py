@@ -11167,7 +11167,7 @@ import json as _phase7_json
 import logging as _phase7_logging
 import time as _phase7_time
 
-from django.http import HttpResponseForbidden, JsonResponse
+from django.http import HttpResponseForbidden
 from django.views.decorators.csrf import csrf_exempt
 
 _phase7_log = _phase7_logging.getLogger('psa.outsourcing')

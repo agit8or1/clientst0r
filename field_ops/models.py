@@ -68,7 +68,7 @@ class TechnicianLocation(models.Model):
         if not self.retention_until:
             # Default 90 days. The org-level policy (v3.17.389) overrides
             # this when the row is created via the API.
-            self.retention_until = (timezone.now().date() + timedelta(days=90))
+            self.retention_until = (timezone.localdate() + timedelta(days=90))
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:

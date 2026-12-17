@@ -397,6 +397,7 @@ def _run(target, say, result, *, user, resume, deps_check, allow_preview, env_ex
                 _maintenance_marker(line, target, target_version, proc.pid)
                 say(line.rstrip())
         proc.wait()
+        proc.stdout.close()
     finally:
         # The maintenance page is only up while the migration runs; whatever
         # happened (failure, crash, the script killed), it comes down here.

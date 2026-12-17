@@ -70,8 +70,8 @@
         </div>
     </section>
 
-    {# Widgets that can be added in edit mode (inert until added). #}
-    {% for p in grid_hidden %}<template data-dash-tpl="{{ p.key }}">{% include "core/dashboard/_panel.html" with p=p %}</template>{% endfor %}
+    {# Widgets that can be added in edit mode: their inert templates are fetched when editing starts (152.70). #}
+    <div hidden data-dash-tpls data-url="{{ panel_templates_url }}"></div>
 </div>
 <div class="dash-backdrop" id="dash-backdrop" hidden></div>
 {{ layout_doc|json_script:"dash-layout" }}

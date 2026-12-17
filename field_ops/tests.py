@@ -39,12 +39,12 @@ class TechnicianLocationTests(TestCase):
         )
         self.assertIsNotNone(loc.retention_until)
         # Default retention is ~90 days
-        delta = (loc.retention_until - timezone.now().date()).days
+        delta = (loc.retention_until - timezone.localdate()).days
         self.assertGreaterEqual(delta, 89)
         self.assertLessEqual(delta, 91)
 
     def test_explicit_retention_preserved(self):
-        target = timezone.now().date() + timedelta(days=30)
+        target = timezone.localdate() + timedelta(days=30)
         loc = TechnicianLocation.objects.create(
             tech=self.user,
             lat=Decimal('40.0'),
@@ -212,12 +212,12 @@ class LocationRetentionPolicyTests(TestCase):
         # Expired row
         expired = TechnicianLocation.objects.create(
             tech=self.user, lat=Decimal('40.0'), lon=Decimal('-73.0'),
-            retention_until=timezone.now().date() - timedelta(days=1),
+            retention_until=timezone.localdate() - timedelta(days=1),
         )
         # Fresh row
         fresh = TechnicianLocation.objects.create(
             tech=self.user, lat=Decimal('40.1'), lon=Decimal('-73.1'),
-            retention_until=timezone.now().date() + timedelta(days=10),
+            retention_until=timezone.localdate() + timedelta(days=10),
         )
         out = StringIO()
         call_command('prune_technician_locations', stdout=out)
@@ -230,7 +230,7 @@ class LocationRetentionPolicyTests(TestCase):
         from django.core.management import call_command
         TechnicianLocation.objects.create(
             tech=self.user, lat=Decimal('40.0'), lon=Decimal('-73.0'),
-            retention_until=timezone.now().date() - timedelta(days=5),
+            retention_until=timezone.localdate() - timedelta(days=5),
         )
         out = StringIO()
         call_command('prune_technician_locations', '--dry-run', stdout=out)

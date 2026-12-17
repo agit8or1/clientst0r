@@ -61,6 +61,59 @@ def hidden_requirements(user, client, config=None):
     return hidden
 
 
+def hidden_requirements_reader(user):
+    """hidden_requirements(user, client, config) for many clients: the parts
+    that do not depend on the client (staff standing, the MSP-wide
+    profitability permission, whether the threat module is on) are read once
+    (152.73). Same answers as hidden_requirements for every client."""
+    staff = is_msp_staff(user)
+    from django.apps import apps
+    module_on = False
+    if apps.is_installed('threat_exposure'):
+        from threat_exposure import access
+        module_on = access.module_enabled()
+    billing_perms = ('billing_view_invoices', 'reports_view_financial')
+    if staff:
+        profit_hidden = not has_msp_wide_perm(user, 'view_profitability')
+        from integrations.rmm_visibility import can_see_rmm_data
+        from accounts.permission_utils import orgs_with_perm, user_has_perm_any_org
+        # Fast answers that agree with user_has_org_perm: no grant holds
+        # either permission anywhere -> hidden everywhere; a customer listed
+        # by orgs_with_perm (None = all) -> held there. Anything else is
+        # asked per customer as before.
+        billing_nowhere = not user.is_superuser and not any(user_has_perm_any_org(user, p) for p in billing_perms)
+        billing_sure = [orgs_with_perm(user, p) for p in billing_perms] if not billing_nowhere else []
+
+    def billing_held(client):
+        if user.is_superuser:
+            return True
+        if billing_nowhere:
+            return False
+        pk = getattr(client, 'pk', client)
+        if any(ids is None or pk in ids for ids in billing_sure):
+            return True
+        return any(user_has_org_perm(user, client, p) for p in billing_perms)
+
+    def read(client, config=None):
+        if config is None:
+            from .models import HealthScoreConfig
+            config = HealthScoreConfig.for_client(client)
+        threat_on = module_on and bool(config.include_threat_exposure)
+        if not staff:
+            return {'billing', 'profitability'} | ({'threat'} if threat_on else set())
+        hidden = set()
+        if not billing_held(client):
+            hidden.add('billing')
+        if profit_hidden:
+            hidden.add('profitability')
+        if not can_see_rmm_data(user, client):
+            hidden.add('rmm')
+        if threat_on and not _can_see_threat(user, client):
+            hidden.add('threat')
+        return hidden
+    return read
+
+
 def threat_component_on(client, config=None):
     """True while the Threat & Exposure module is on and the health score
     configuration that applies to `client` includes its component."""

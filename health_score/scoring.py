@@ -82,6 +82,11 @@ def compute_client(client, now=None, config=None):
             'total_dimensions': total, 'dimensions': dimensions, 'computed_at': now}
 
 
+def present_variants(dimensions):
+    from .present import variants
+    return variants(dimensions)
+
+
 def compute_and_save(client, now=None, config=None):
     """Compute and store today's snapshot for `client` (replacing today's
     earlier one: on-demand recomputes update the day's row)."""
@@ -90,7 +95,8 @@ def compute_and_save(client, now=None, config=None):
         client=client, date=timezone.localdate(data['computed_at']),
         defaults={'computed_at': data['computed_at'], 'overall': data['overall'], 'status': data['status'],
                   'known_dimensions': data['known_dimensions'],
-                  'total_dimensions': data['total_dimensions'], 'dimensions': data['dimensions']})
+                  'total_dimensions': data['total_dimensions'], 'dimensions': data['dimensions'],
+                  'variants': present_variants(data['dimensions'])})
     return snap
 
 
