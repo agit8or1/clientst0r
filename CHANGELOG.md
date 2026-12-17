@@ -5,6 +5,33 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.911] - 2026-12-17
+
+A much faster dashboard for technicians with many clients, the fixes from the 2026-12-16 repository audit, and a Security & Code Quality section in the README and on the About page with the checks behind it.
+
+### Added
+- **Security & Code Quality** section in the README and on the About page (117.149, 117.150): how the project is built and checked, with links to the security policy, vulnerability reporting and the automated checks. It names only practices the repository actually runs and claims no certification.
+- **Live workflow badges** in the README for the build, the MariaDB test suite, security and dependency checks, and CodeQL.
+- **Testing and release documents**: `docs/TESTING.md`, `docs/RELEASE_CHECKLIST.md`, `docs/QUALITY_BASELINE.md`, and a program appendix in the engineering standards (release and coverage targets, vulnerability response times, how every check reports PASS, FAIL, WARNING, NOT RUN, NOT APPLICABLE or UNAVAILABLE).
+- **Weekly line coverage** of the full test suite with a ratchet against unexplained drops (117.154, 117.155); it only reports until its first baseline is recorded on CI. Measured locally at 83.45%.
+- **ShellCheck and Hadolint** in the security workflow (117.156): new findings in shell scripts and Dockerfiles block; the existing ones are recorded as debt to burn down (117.157, 117.158).
+- **Audit report** at the end of every security run (117.159): every check's state in one JSON file and the job summary; a skipped or cancelled check reads NOT RUN, never PASS.
+- A CI check that data migrations use historical models (117.145).
+
+### Changed
+- **Dashboard performance** (152.70–152.77): a technician scoped to 10,000 clients loads the dashboard with 30 queries instead of 1,030, in about 0.7 s instead of 8.9 s. The client health widget reads stored figures (peak memory 548 MB → 51 MB), the map data is about half the size and answers 304 when unchanged, and the panels for widgets you can add load only in edit mode. Includes a database migration (`health_score` 0003, one added field). Query-growth and benchmark tests guard it.
+- Weekly CI runs moved to staggered weekend times (117.153).
+- Clearing a dashboard role default is recorded in the audit log, as saving one is (117.142).
+- Removed four unused dependencies: requests-oauthlib, oauthlib, graphene-file-upload and graphene-django-optimizer (117.112).
+- Times are timezone-aware throughout, and day boundaries use the configured time zone instead of the UTC date (117.132).
+- File and temporary-file handles are closed deterministically (117.133). The deployment check for the CSRF middleware recognises this project's subclass (117.134).
+
+### Fixed
+- **Trusted proxies after a reboot** (117.160): in the first 10 seconds after a server started, the proxies saved in Settings could be skipped, so the forwarded client address was not used.
+- MariaDB test failures from a test that imported an unregistered model module.
+- Query-count tests no longer fail when a short-lived cache expires during the test.
+- `SECURITY.md` no longer implies the project scans itself with Snyk; it lists the scanners that run (Snyk remains an optional in-app integration).
+
 ## [3.17.910] - 2026-12-17
 
 Weekly full security scans clean on main, a firmer TLS floor for MeshCentral, and the dashboard map loading its libraries only from the site's own static files.

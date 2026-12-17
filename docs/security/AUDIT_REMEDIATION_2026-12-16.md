@@ -2,8 +2,8 @@
 
 Remediation of the repository audit of 2026-12-16, in nine phases. Work was done on `dev/audit-*` branches merged
 into `dev/audit-remediation`. The Phase 1 database fixes and three security fixes (117.141, 117.143, 117.144) were
-released ahead of the rest on the owner's instruction (v3.17.908 and v3.17.910); everything else is on
-`dev/audit-remediation`, held for the owner's review before it reaches main.
+released ahead of the rest on the owner's instruction (v3.17.908 and v3.17.910); everything else was reviewed by
+the owner and released in v3.17.911.
 
 Every figure below was measured; "not measured" says so. Detailed per-phase notes are kept with the branch history.
 

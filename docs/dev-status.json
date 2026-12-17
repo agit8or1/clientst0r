@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.910",
+      "last_activity_version": "3.17.911",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"
@@ -1737,13 +1737,13 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.908",
+      "last_activity_version": "3.17.911",
       "number": "152",
       "title": "Operations dashboard redesign",
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.910",
+  "reference_version": "3.17.911",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }
