@@ -522,7 +522,7 @@ do_remove() {
     # /var/lib/clientst0r-office and /etc/clientst0r/office are kept.
     if [ -z "$ROOT" ] && ! dry && [ "$(id -u)" -ne 0 ]; then die "Run as root (sudo)."; fi
     if ! dry && [ -x "$(p "$HELPER")" ] && [ -z "$ROOT" ]; then
-        if "$HELPER" cli status 2>/dev/null | grep -q '"running": true'; then
+        if grep -q '"running": true' < <("$HELPER" cli status 2>/dev/null); then
             die "The editor is still running: uninstall it from Office settings first (that saves open documents)."
         fi
     fi

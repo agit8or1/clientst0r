@@ -24,7 +24,7 @@ else
 fi
 
 inside python manage.py migrate --check
-if inside python manage.py showmigrations --plan | grep -q '^\[ \]'; then
+if grep -q '^\[ \]' < <(inside python manage.py showmigrations --plan); then
     echo "unapplied migrations"; exit 1
 fi
 echo "  ok    migrate --check / showmigrations: nothing unapplied"

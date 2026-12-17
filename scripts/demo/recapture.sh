@@ -49,7 +49,7 @@ done
 
 if [ "$REBUILD" = 1 ]; then
   mkdir -p "$DEMO_DIR"
-  rm -rf "$DEMO_DIR/demo.sqlite3" "$DEMO_DIR/demo.sqlite3-journal" "$DEMO_DIR/media"
+  rm -rf "${DEMO_DIR:?}/demo.sqlite3" "${DEMO_DIR:?}/demo.sqlite3-journal" "${DEMO_DIR:?}/media"
   "$PYTHON" scripts/demo/setup_demo.py
 fi
 [ -f "$DEMO_DIR/demo.sqlite3" ] || { echo "no demo database in $DEMO_DIR; run with --rebuild" >&2; exit 2; }

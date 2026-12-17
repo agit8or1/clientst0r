@@ -231,7 +231,7 @@ checks() {   # $1 = label
     version=$(cd "$APP" && "$(venv_python)" -c "from config.version import VERSION; print(VERSION)")
     say "checks [$label] on v$version @ $(GIT -C "$APP" rev-parse --short HEAD)"
     manage migrate --check > "$LOGS/check-$label.log" 2>&1 || { cat "$LOGS/check-$label.log"; die "migrate --check [$label]"; }
-    if manage showmigrations --plan 2>/dev/null | grep -q '^\[ \]'; then die "unapplied migrations [$label]"; fi
+    if grep -q '^\[ \]' < <(manage showmigrations --plan 2>/dev/null); then die "unapplied migrations [$label]"; fi
     say "  ok    migrate --check / showmigrations: nothing unapplied"
     (cd "$APP" && REHEARSAL_STATE="$STATE" "$(venv_python)" manage.py shell -c \
         "exec(open('$HERE/verify_data.py').read())") || die "verify_data [$label]"

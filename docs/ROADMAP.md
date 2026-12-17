@@ -20,7 +20,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.0%** | 1206 complete, 24 substantial, 15 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
+| **Development completion** | **97.1%** | 1206 complete, 24 substantial, 16 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **97.5%** | 1237 of 1269 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **75.3%** | 955 of 1269 features implemented, tested and without a known gap |
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 428 | 93.3% | 95.3% | 63.3% |
+| Security | 428 | 93.4% | 95.3% | 63.3% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 139 | 93.9% | 93.5% | 64.7% |
@@ -4788,7 +4788,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.154 Line coverage of the full test suite, weekly and on demand** *(shipped v3.17.911 — `.github/workflows/coverage.yml`: four shards on SQLite under coverage.py 7.18.0 from its own hash lock (`scripts/ci/coverage-requirements.txt`, audited with the other locks), `.coveragerc` measuring every app, config and agit8or_connect and omitting only tests, migrations, venv, static and vendored code; combined TOTAL and per-file table in the job summary, coverage.xml/json/txt kept 30 days as an artifact; local full-suite measurement 2026-12-17: 83.45% (229,594 of 275,112 lines, 15,917 tests at 4 workers, 114.5 min; reference only, the ratchet baseline must come from CI), recorded in docs/QUALITY_BASELINE.md; no coverage service or badge; not ready until the first CI run)*
 - **117.155 Coverage ratchet: no unexplained reduction** *(shipped v3.17.911 — `scripts/ci/coverage_ratchet.py` against `scripts/ci/coverage-baseline.json`: report-only (WARNING) until the first full CI run on main is recorded, then a drop of more than 0.1 points fails unless the baseline is lowered with a history entry giving the reason; arming steps in docs/QUALITY_BASELINE.md; not ready until a CI baseline is recorded and the ratchet armed)*
 - **117.156 ShellCheck and Hadolint in security.yml: no new findings** *(shipped v3.17.911 — job `shell-docker-lint`: ShellCheck 0.12.0 over every tracked `.sh` file (installers, deploy and maintenance scripts that run as root) and Hadolint 2.16.1 over both Dockerfiles, fetched with pinned SHA-256 by fetch_tool.sh and gated by scan_gate.py; existing findings (49 ShellCheck in 22 scripts, 6 Hadolint in 2 Dockerfiles, measured 2026-12-17) are baseline debt in `scripts/ci/lint-baseline.json`, one more of a rule in a file blocks; parse failures are incomplete scans, never clean; not ready until the first CI run)*
-- **117.157 Burn down the ShellCheck baseline debt (49 findings in 22 shell scripts)** *(planned — SC2086/SC2046 unquoted expansions in install.sh, scripts/bootstrap_ubuntu.sh, deploy/update_instructions.sh and others run as root first, then SC2337, SC1091, SC2181, SC2162 and the rest; lower `scripts/ci/lint-baseline.json` with each fix)*
+- **117.157 Burn down the ShellCheck baseline debt (49 findings in 22 shell scripts)** *(partial — v3.17.NEXT: 49 → 40. Fixed: the seven SC2337 pipefail races (`cmd | grep -q` under `set -o pipefail` can fail when grep exits early and the writer gets SIGPIPE; now `grep -q … < <(cmd)`) in the legacy-unit migration, AI gateway setup, update instructions, office installers and both upgrade rehearsal scripts; the demo rebuild's `rm -rf` guarded with `${DEMO_DIR:?}` (SC2115); the MariaDB init script declares its shell (SC2148). Remaining: SC2086/SC2046 unquoted expansions in install.sh, scripts/bootstrap_ubuntu.sh and deploy/update_instructions.sh (run as root), then SC1091, SC2181, SC2162 and the rest; lower `scripts/ci/lint-baseline.json` with each fix)*
 - **117.158 Burn down the Hadolint baseline debt (6 findings in 2 Dockerfiles)** *(planned — DL3008 unpinned apt packages (Dockerfile x2, .oss-scanner/Dockerfile x1), DL3025 shell-form CMD, DL3066 non-numeric USER (x2): fix or accept each with an inline `# hadolint ignore=` and a reason)*
 - **117.159 Machine-readable audit report of every security run** *(shipped v3.17.911 — final `audit-report` job in security.yml (needs every other job, always runs): `audit-report.json` artifact and job summary with repository, version, commit, date, each check's tool and pinned version and its state from PASS, FAIL, WARNING, NOT RUN, NOT APPLICABLE, UNAVAILABLE derived from the job results and per-step outcomes; skipped or cancelled is NOT RUN, never PASS; gate test counts included; `scripts/ci/audit_report.py` with unit tests; not ready until the first CI run)*
 - **117.161 Measure duplicate code and gate it as a ratchet** *(planned — the program sets duplicate code below 5%, but no duplication measurement exists yet: choose a free, locally run tool (a new CI dependency, owner approval), record the baseline in `docs/QUALITY_BASELINE.md`, then block increases the way the coverage ratchet does)*

@@ -717,7 +717,7 @@ write_pin() {
 check_available() {
     local pkg="$1" ver="$2"
     if dry; then say "+ check that $pkg $ver is in the repository (apt-cache madison $pkg)"; return 0; fi
-    apt-cache madison "$pkg" 2>/dev/null | awk -F'|' '{gsub(/ /, "", $2); print $2}' | grep -qxF "$ver" \
+    grep -qxF "$ver" < <(apt-cache madison "$pkg" 2>/dev/null | awk -F'|' '{gsub(/ /, "", $2); print $2}') \
         || die "$pkg $ver is not available from the repository. Check --version (apt-cache madison $pkg)."
 }
 

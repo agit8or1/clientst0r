@@ -200,7 +200,7 @@ done
 sudo systemctl is-active --quiet clientst0r-ai-gateway.service \
     || fail "the worker did not start: sudo journalctl -u clientst0r-ai-gateway.service -n 50"
 pid="$(systemctl show -p MainPID --value clientst0r-ai-gateway.service)"
-if [ -n "$pid" ] && [ "$pid" != "0" ] && sudo tr '\0' '\n' < "/proc/$pid/environ" | grep -q '^APP_MASTER_KEY='; then
+if [ -n "$pid" ] && [ "$pid" != "0" ] && grep -q '^APP_MASTER_KEY=' < <(sudo tr '\0' '\n' < "/proc/$pid/environ"); then
     fail "the worker's environment contains APP_MASTER_KEY."
 fi
 say "clientst0r-ai-gateway.service is running as $AI_USER"

@@ -108,7 +108,7 @@ echo ""
 echo "→ Stopping + disabling + removing legacy units..."
 for unit in "${LEGACY_UNITS[@]}"; do
     if [ -f "$SYSTEMD_DIR/$unit" ] || \
-       systemctl list-unit-files "$unit" --no-legend 2>/dev/null | grep -q .; then
+       grep -q . < <(systemctl list-unit-files "$unit" --no-legend 2>/dev/null); then
         echo "    handling $unit"
         systemctl stop "$unit" 2>/dev/null || true
         systemctl disable "$unit" 2>/dev/null || true
