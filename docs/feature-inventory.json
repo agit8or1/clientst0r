@@ -28532,16 +28532,22 @@
    "title": "Line totals without rounding reviewed"
   },
   "153.40": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/role_definitions.py",
+    "accounts/models.py",
+    "docs/optimization/PERMISSIONS.md"
+   ],
+   "implementation_note": "Simple-role namespaces, classic system templates and MSP sample roles built from shared grant sets (accounts/role_definitions.py: legacy_role_flags, classic_template); one WRITE_PERMISSION_KEYS for Membership.can_write, derive_legacy_flags, core.decorators.WRITE_PERMS and role_migration.WRITE_FLAGS. accounts/models.py 3,217 -> 1,913 lines. Permission names, stored values and migrations unchanged (makemigrations --check: no changes).",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "On branch dev/opt-perms; not yet merged or released.",
+   "reviewed": "2026-12-17 W5 dev/opt-perms",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_permission_snapshot.py::PermissionSnapshotTests"
+   ],
+   "testing": "automated",
    "title": "Legacy permission definitions consolidated"
   },
   "153.50": {
