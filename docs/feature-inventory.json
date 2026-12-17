@@ -28625,16 +28625,21 @@
    "title": "Obsolete code removed with evidence"
   },
   "153.54": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/test_unused_dependencies.py",
+    "docs/optimization/PROVIDERS_AND_DEAD_CODE.md"
+   ],
+   "implementation_note": "2026-12-17 (dev/opt-providers): every direct dependency of requirements.txt, -graphql and -optional mapped to its import names and searched; none further is removable (117.112 removed the four unused ones). Never-imported but needed: gunicorn, pip-audit (commands), whitenoise, django-cors-headers (settings strings), tinycss2 (bleach CSS sanitizer), floors sqlparse/anyio/msgpack/filelock/pyasn1. pyasn1 kept deliberately: moving its CVE floor to the optional set would stop forcing it up on LDAP installs whose optional step update.sh skips. The 117.112 lock method was reproduced (core/GraphQL/optional locks byte-identical); no lock changed. DirectDependencyUseTests now fails on an unclassified, unused or stale entry.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 opt-providers",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_unused_dependencies.py::DirectDependencyUseTests"
+   ],
+   "testing": "automated",
    "title": "Unused dependencies removed"
   },
   "153.60": {

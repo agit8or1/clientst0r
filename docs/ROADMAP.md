@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.1%** | 1210 complete, 24 substantial, 15 partial, 0 early, 50 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.5%** | 1241 of 1299 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **73.7%** | 958 of 1299 features implemented, tested and without a known gap |
+| **Development completion** | **95.2%** | 1211 complete, 24 substantial, 15 partial, 0 early, 49 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.6%** | 1242 of 1299 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.8%** | 959 of 1299 features implemented, tested and without a known gap |
 
 1299 current features counted; 147 future and 3 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 428 | 93.3% | 95.3% | 63.3% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 79.6% | 79.3% | 55.0% |
+| Usability | 169 | 80.2% | 79.9% | 55.6% |
 
 <!-- /generated:progress -->
 
@@ -5078,7 +5078,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.51 Integration provider workflows share compatible helpers** *(shipped v3.17.NEXT — UniFi, Omada and Grandstream connection views on shared helpers; ConnectWise Automate and Datto RMM share one OS mapping; QuickBooks Online and Xero share the reconcile audit and credit-memo adoption; characterization tests first, URL names and permissions unchanged)* — network providers (UniFi, Omada, Grandstream), RMM operating-system mapping, accounting reconciliation
 - **153.52 Monitoring API validation and responses consolidated** *(shipped v3.17.NEXT — one error-handling decorator and shared lookup, validation and response helpers; responses byte-compatible, characterization tests first; unreachable duplicate patch-panel ports view removed, URL name kept)* — monitoring/api_views.py
 - **153.53 Obsolete code removed with evidence** *(shipped v3.17.NEXT — 2,116 lines removed with evidence: the unimportable assets/models_flexible.py, three unreferenced modules, 15 never-rendered templates and a stylesheet, two management commands that could not run; four candidates kept for an owner decision; every project command now loads in a test)* — assets/models_flexible.py and other unreferenced code proven unused (imports, dynamic loading, URLs, templates, commands, migrations)
-- **153.54 Unused dependencies removed** *(planned)* — each proven unused
+- **153.54 Unused dependencies removed** *(shipped v3.17.NEXT — audit of every direct dependency: none further removable after 117.112, pyasn1 kept as the LDAP security floor with its reason; a test now requires each dependency to be imported or to carry a recorded reason)* — each proven unused
 - **153.60 Help pages: illustrations and markup in templates** *(planned)* — core/help_views.py embedded HTML and SVG moved to templates or static files, content and accessibility unchanged
 - **153.61 Shared template components for near-duplicate forms and detail pages** *(planned)* — the pairs found by the duplication scan, visual output unchanged
 - **153.62 Static asset review** *(planned)* — duplicate libraries, unused CSS and JS, page-specific loading, image sizes
