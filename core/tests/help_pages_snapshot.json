@@ -1,0 +1,721 @@
+{
+ "index": {
+  "sha256": "11fbec5061e4f1a92347d1e10b1f1424c259b14ea5ce19edd4725cb1893378f7",
+  "tokens": 367,
+  "headings": [
+   "Help & Documentation",
+   "Getting Started",
+   "Asset Management",
+   "Service Vehicles",
+   "Password Vault",
+   "Website & WAN Monitoring",
+   "Security",
+   "Reports & Dashboards",
+   "Workflows",
+   "Documentation & KB",
+   "Locations & WAN",
+   "API & Integrations"
+  ],
+  "ids": [
+   "main-content",
+   "sectionTabsMore",
+   "returnCtx"
+  ],
+  "aria_labels": [
+   "Help pages"
+  ],
+  "svg_titles": [],
+  "links": [
+   "/core/help/",
+   "/core/docs/",
+   "/core/help/training/",
+   "/core/documentation/",
+   "/core/about/",
+   "/core/roadmap/",
+   "#",
+   "#",
+   "/core/help/getting-started/",
+   "/core/help/assets/",
+   "/core/help/vehicles/",
+   "/core/help/vault/",
+   "/core/help/monitoring/",
+   "/core/help/security/",
+   "/core/help/reports/",
+   "/core/help/workflows/",
+   "/core/help/documentation/",
+   "/core/help/locations/",
+   "/core/help/api/",
+   "https://github.com/sponsors/agit8or1"
+  ]
+ },
+ "getting-started/": {
+  "sha256": "5344e3bc4a979ef6e8610f780d554cfb0e3be47c16d2a5ff8bab73dc81003808",
+  "tokens": 1074,
+  "headings": [
+   "Getting Started with Clientst0r",
+   "Quick Start",
+   "Organizations",
+   "Users & Roles",
+   "API Keys"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "quick-start",
+   "organizations",
+   "users-roles",
+   "api-keys"
+  ],
+  "aria_labels": [
+   "breadcrumb",
+   "The application layout: the top bar with Go to (Ctrl K), search, alerts, help, settings, the client switcher and the account menu; the sidebar with its sections and Settings (Administration) at the foot; the client switcher open on Acme Corp, with Global View and the client list.",
+   "Administration, Users & Access, Members: the member list with the four built-in roles, Owner, Admin, Editor and Read-Only.",
+   "The API Keys page (/api/keys/), opened from Access Management or the browser extension page: Create API Key, a key row with Copy and Delete, and the new key shown once."
+  ],
+  "svg_titles": [
+   "The application layout: the top bar with Go to (Ctrl K), search, alerts, help, settings, the client switcher and the account menu; the sidebar with its sections and Settings (Administration) at the foot; the client switcher open on Acme Corp, with Global View and the client list.",
+   "Administration, Users & Access, Members: the member list with the four built-in roles, Owner, Admin, Editor and Read-Only.",
+   "The API Keys page (/api/keys/), opened from Access Management or the browser extension page: Create API Key, a key row with Copy and Delete, and the new key shown once."
+  ],
+  "links": [
+   "/core/help/",
+   "#quick-start",
+   "#organizations",
+   "#users-roles",
+   "#api-keys",
+   "/core/help/assets/",
+   "/core/help/assets/"
+  ]
+ },
+ "features/": {
+  "sha256": "5167b5077769a589de40e7e22fe632d5b74d51b57acc6a6829d4a891535c9d45",
+  "tokens": 4280,
+  "headings": [
+   "Clientst0r Features",
+   "How to read this page",
+   "1. Navigation and workspace",
+   "2. Service desk (PSA)",
+   "3. Clients and contacts",
+   "4. Documentation and knowledge base",
+   "5. Password vault",
+   "6. Assets, hardware and racks",
+   "7. Network and monitoring",
+   "8. Security alerts, SIEM and events",
+   "9. RMM and Rem0te",
+   "10. Projects, scheduling and dispatch",
+   "11. Billing, contracts and invoicing",
+   "12. Quotes, CRM and procurement",
+   "13. Reporting, dashboards and wallboards",
+   "14. Client portal",
+   "15. AI assistance (OPTIONAL AI)",
+   "16. Identity, roles and access",
+   "17. API, integrations and administration"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "clientst0r-features",
+   "how-to-read-this-page",
+   "1-navigation-and-workspace",
+   "2-service-desk-psa",
+   "3-clients-and-contacts",
+   "4-documentation-and-knowledge-base",
+   "5-password-vault",
+   "6-assets-hardware-and-racks",
+   "7-network-and-monitoring",
+   "8-security-alerts-siem-and-events",
+   "9-rmm-and-rem0te",
+   "10-projects-scheduling-and-dispatch",
+   "11-billing-contracts-and-invoicing",
+   "12-quotes-crm-and-procurement",
+   "13-reporting-dashboards-and-wallboards",
+   "14-client-portal",
+   "15-ai-assistance-optional-ai",
+   "16-identity-roles-and-access",
+   "17-api-integrations-and-administration"
+  ],
+  "aria_labels": [
+   "breadcrumb",
+   "alt:Administration, Modules, Optional Modules: each optional module with its state and a Turn on or Turn off button"
+  ],
+  "svg_titles": [],
+  "links": [
+   "/core/help/",
+   "README.md",
+   "docs/screenshots.md",
+   "docs/ROADMAP.md",
+   "docs/ROADMAP.md",
+   "docs/ADMIN_GUIDE.md#modules-turning-features-on-and-off",
+   "docs/ROLES_AND_ACCESS.md",
+   "#1-navigation-and-workspace",
+   "#2-service-desk-psa",
+   "#3-clients-and-contacts",
+   "#4-documentation-and-knowledge-base",
+   "#5-password-vault",
+   "#6-assets-hardware-and-racks",
+   "#7-network-and-monitoring",
+   "#8-security-alerts-siem-and-events",
+   "#9-rmm-and-rem0te",
+   "#10-projects-scheduling-and-dispatch",
+   "#11-billing-contracts-and-invoicing",
+   "#12-quotes-crm-and-procurement",
+   "#13-reporting-dashboards-and-wallboards",
+   "#14-client-portal",
+   "#15-ai-assistance-optional-ai",
+   "#16-identity-roles-and-access",
+   "#17-api-integrations-and-administration",
+   "docs/navigation-map.md",
+   "docs/DASHBOARD.md",
+   "docs/INSTALL_APP.md",
+   "#17-api-integrations-and-administration",
+   "docs/SUPPORT_WORKFLOWS.md#customer-follow-up-and-confirm-or-close",
+   "docs/SUPPORT_WORKFLOWS.md",
+   "docs/TICKET_ROUTING.md",
+   "docs/SERVICE_INTELLIGENCE.md#communication-intelligence",
+   "docs/SERVICE_INTELLIGENCE.md#customer-communication-preferences",
+   "docs/SERVICE_INTELLIGENCE.md#workflow-intelligence-checklists-templates-and-process-flows",
+   "docs/SERVICE_INTELLIGENCE.md#field-service-intelligence-onsite-visits",
+   "docs/SERVICE_INTELLIGENCE.md#quality-intelligence-closure-requirements",
+   "docs/importing-from-it-glue.md",
+   "docs/importing-from-hudu.md",
+   "docs/CUSTOMER_360.md",
+   "docs/CUSTOMER_360.md#record-verification",
+   "docs/CUSTOMER_360.md#support-policy",
+   "docs/CUSTOMER_360.md#domains--dns",
+   "docs/CUSTOMER_360.md",
+   "docs/CUSTOMER_360.md#phone-systems",
+   "docs/CUSTOMER_360.md#searching-a-customer",
+   "user-guide/api.md",
+   "docs/msp-documentation.md",
+   "docs/OFFICE_DOCUMENTS.md",
+   "docs/CLIENT_DATA_PROTECTION.md",
+   "docs/TECHNICIAN_ACCESS.md",
+   "docs/browser-extension-api.md",
+   "docs/HARDWARE_INVENTORY.md",
+   "docs/HARDWARE_INVENTORY.md",
+   "docs/INSTALL_APP.md",
+   "docs/BACKUP_MONITORING.md",
+   "docs/ROADMAP.md",
+   "docs/ROADMAP.md",
+   "docs/PACKAGE_SCANNER.md",
+   "docs/ROADMAP.md",
+   "docs/INTEGRATION_SETUP_GUIDE.md",
+   "docs/TECHNICIAN_ACCESS.md",
+   "docs/TECHNICIAN_ACCESS.md",
+   "docs/ROADMAP.md",
+   "docs/TECHNICIAN_ACCESS.md",
+   "docs/TICKETS.md#dispatch-board",
+   "docs/TICKETS.md#cards-filters-and-suggestions",
+   "docs/BILLING.md",
+   "docs/BILLING.md#prepaid-hour-ledger",
+   "docs/BILLING.md#ready-for-billing",
+   "docs/BILLING.md#consolidated-invoices",
+   "docs/BILLING.md#settings--billing",
+   "docs/BILLING.md#contracts-samples-terms-and-e-signature",
+   "docs/BILLING.md#contracts-samples-terms-and-e-signature",
+   "docs/BILLING.md#contracts-samples-terms-and-e-signature",
+   "docs/PAYMENTS.md",
+   "docs/TAX.md",
+   "docs/PULSE_CHECKS.md",
+   "docs/PAYMENTS.md",
+   "docs/ROADMAP.md",
+   "docs/CLIENT_DATA_PROTECTION.md",
+   "docs/TECHNICIAN_ACCESS.md",
+   "docs/AI_TROUBLESHOOT.md",
+   "docs/CLIENT_DATA_PROTECTION.md",
+   "docs/SERVICE_INTELLIGENCE.md#resolution-intelligence-optional-ai",
+   "docs/SERVICE_INTELLIGENCE.md#response-review",
+   "docs/ROADMAP.md",
+   "docs/OIDC_SSO.md",
+   "docs/ROADMAP.md",
+   "docs/ROLES_AND_ACCESS.md",
+   "docs/ROLES_AND_ACCESS.md#access-groups",
+   "docs/TECHNICIAN_ACCESS.md",
+   "docs/TECHNICIAN_ACCESS.md",
+   "docs/CLIENT_DATA_PROTECTION.md",
+   "SECURITY.md",
+   "docs/API_V2_GRAPHQL.md",
+   "docs/API_ACCESS_CONTROL.md",
+   "docs/API_ACCESS_CONTROL.md",
+   "docs/API_ACCESS_CONTROL.md",
+   "docs/API_V2_GRAPHQL.md",
+   "docs/INTEGRATION_SETUP_GUIDE.md",
+   "docs/INTEGRATION_SETUP_GUIDE.md",
+   "docs/CONNECTED_APPLICATIONS.md",
+   "docs/UPGRADE_AND_RECOVERY.md",
+   "docs/BACKUP_AND_RESTORE.md",
+   "docs/UPGRADE_AND_RECOVERY.md",
+   "docs/docker.md",
+   "INSTALL.md"
+  ]
+ },
+ "assets/": {
+  "sha256": "0400815f348416c0b49df2554bda95b531e48904dac3c40f1648c17eec1ecc8c",
+  "tokens": 1100,
+  "headings": [
+   "Asset Management",
+   "Asset Tracking",
+   "Network Management",
+   "Rack Management",
+   "Port Configuration",
+   "Asset Categories",
+   "Reporting & Analytics"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "asset-tracking",
+   "network-management",
+   "rack-management",
+   "port-configuration",
+   "asset-categories",
+   "reporting"
+  ],
+  "aria_labels": [
+   "breadcrumb",
+   "Assets, All Assets: the asset list with the yellow Reorder badge on a flagged asset.",
+   "Assets, Infrastructure, Racks: a 42U rack layout with devices by U position, power draw and temperature.",
+   "Assets, Infrastructure, Port Configurations: per-port mode, native VLAN, tagged VLANs and status."
+  ],
+  "svg_titles": [
+   "Assets, All Assets: the asset list with the yellow Reorder badge on a flagged asset.",
+   "Assets, Infrastructure, Racks: a 42U rack layout with devices by U position, power draw and temperature.",
+   "Assets, Infrastructure, Port Configurations: per-port mode, native VLAN, tagged VLANs and status."
+  ],
+  "links": [
+   "/core/help/",
+   "#asset-tracking",
+   "#network-management",
+   "#rack-management",
+   "#port-configuration",
+   "#asset-categories",
+   "#reporting",
+   "/core/help/getting-started/",
+   "/core/help/vehicles/",
+   "/core/help/getting-started/",
+   "/core/help/vehicles/"
+  ]
+ },
+ "vehicles/": {
+  "sha256": "ba5207c8f4af85d27a7dbef238a7f38a7fa7bf96b02e0335b3ec0371364293f8",
+  "tokens": 887,
+  "headings": [
+   "Service Vehicle Fleet Management",
+   "Vehicle Tracking",
+   "Insurance & Registration",
+   "Maintenance Management",
+   "Fuel Tracking",
+   "Damage Reporting",
+   "Vehicle Inventory",
+   "User Assignments"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "vehicle-tracking",
+   "insurance",
+   "maintenance",
+   "fuel",
+   "damage",
+   "vehicle-inventory",
+   "assignments"
+  ],
+  "aria_labels": [
+   "breadcrumb",
+   "Assets, Vehicles, All Vehicles, one vehicle: its service history with an overdue oil change in red.",
+   "Assets, Vehicles, All Vehicles, one vehicle: fuel figures and an MPG trend over the last eight fill-ups."
+  ],
+  "svg_titles": [
+   "Assets, Vehicles, All Vehicles, one vehicle: its service history with an overdue oil change in red.",
+   "Assets, Vehicles, All Vehicles, one vehicle: fuel figures and an MPG trend over the last eight fill-ups."
+  ],
+  "links": [
+   "/core/help/",
+   "#vehicle-tracking",
+   "#insurance",
+   "#maintenance",
+   "#fuel",
+   "#damage",
+   "#vehicle-inventory",
+   "#assignments",
+   "/core/help/assets/",
+   "/core/help/vault/",
+   "/core/help/assets/",
+   "/core/help/vault/"
+  ]
+ },
+ "vault/": {
+  "sha256": "9067ebea1fb1071a5814a3d03ea9f93b640f3ebd65b95f689ab9a20574b78884",
+  "tokens": 603,
+  "headings": [
+   "Password Vault",
+   "Security Features",
+   "Breach Detection",
+   "Password Management",
+   "Password Generator",
+   "TOTP / Two-Factor Auth",
+   "Sharing & Collaboration",
+   "Import & Export",
+   "Vault Security (administrators)"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "security-features",
+   "breach-detection",
+   "password-management",
+   "password-generator",
+   "totp",
+   "sharing",
+   "import-export",
+   "vault-security"
+  ],
+  "aria_labels": [
+   "breadcrumb",
+   "Knowledge, Password Vault, Passwords: an entry with a Breached badge, Reveal and Copy buttons and a live TOTP code."
+  ],
+  "svg_titles": [
+   "Knowledge, Password Vault, Passwords: an entry with a Breached badge, Reveal and Copy buttons and a live TOTP code."
+  ],
+  "links": [
+   "/core/help/",
+   "#security-features",
+   "#breach-detection",
+   "#password-management",
+   "#password-generator",
+   "#totp",
+   "#sharing",
+   "#import-export",
+   "#vault-security",
+   "/core/help/vehicles/",
+   "/core/help/monitoring/",
+   "/core/help/vehicles/",
+   "/core/help/monitoring/"
+  ]
+ },
+ "monitoring/": {
+  "sha256": "b20f8d56126680616173e0bb1e44e9bd5e232a97cbccf28db9504cde7ada7530",
+  "tokens": 361,
+  "headings": [
+   "Website & WAN Monitoring",
+   "Overview",
+   "Website Monitors",
+   "Alerting",
+   "Certificate and Domain Expiry",
+   "WAN Connection Checks",
+   "Status Pages and Incidents"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "overview",
+   "website-monitors",
+   "alerting",
+   "ssl-monitoring",
+   "wan-checks",
+   "status-pages"
+  ],
+  "aria_labels": [
+   "breadcrumb"
+  ],
+  "svg_titles": [],
+  "links": [
+   "/core/help/",
+   "#overview",
+   "#website-monitors",
+   "#alerting",
+   "#ssl-monitoring",
+   "#wan-checks",
+   "#status-pages",
+   "/core/help/vault/",
+   "/core/help/security/",
+   "/core/help/vault/",
+   "/core/help/security/"
+  ]
+ },
+ "security/": {
+  "sha256": "2921657fc539fde2fea8df90cb6c7c9419e1bb96228cc4d5f642f512626507aa",
+  "tokens": 920,
+  "headings": [
+   "Security Features",
+   "Vulnerability Scanning",
+   "Authentication & Access Control",
+   "Role-Based Access Control (RBAC)",
+   "Audit Logging",
+   "Data Protection",
+   "Security Alerts"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "vulnerability-scanning",
+   "authentication",
+   "rbac",
+   "audit-logging",
+   "data-protection",
+   "security-alerts"
+  ],
+  "aria_labels": [
+   "breadcrumb",
+   "Administration, Security, Vulnerability Scans: findings by severity with CVE, installed and fixed versions.",
+   "Administration, Users & Access, Audit Log: actions by user with filters; a failed sign-in is highlighted in red."
+  ],
+  "svg_titles": [
+   "Administration, Security, Vulnerability Scans: findings by severity with CVE, installed and fixed versions.",
+   "Administration, Users & Access, Audit Log: actions by user with filters; a failed sign-in is highlighted in red."
+  ],
+  "links": [
+   "/core/help/",
+   "#vulnerability-scanning",
+   "#authentication",
+   "#rbac",
+   "#audit-logging",
+   "#data-protection",
+   "#security-alerts",
+   "/core/help/monitoring/",
+   "/core/help/reports/",
+   "/core/help/monitoring/",
+   "/core/help/reports/"
+  ]
+ },
+ "api/": {
+  "sha256": "b1b1af0f542a6352cc6e8fbff763fe5d273d5af9945ef29e8fb774d618ee7e98",
+  "tokens": 584,
+  "headings": [
+   "API & Integrations",
+   "API Overview",
+   "API Keys",
+   "REST API",
+   "GraphQL",
+   "Webhooks",
+   "Filtering & Pagination"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "api-overview",
+   "authentication",
+   "rest-api",
+   "graphql",
+   "webhooks",
+   "filtering"
+  ],
+  "aria_labels": [
+   "breadcrumb"
+  ],
+  "svg_titles": [],
+  "links": [
+   "/core/help/",
+   "#api-overview",
+   "#authentication",
+   "#rest-api",
+   "#graphql",
+   "#webhooks",
+   "#filtering",
+   "/core/help/locations/",
+   "https://github.com/agit8or1/clientst0r/blob/main/user-guide/api.md",
+   "/core/help/locations/"
+  ]
+ },
+ "reports/": {
+  "sha256": "fb0462448c27d0269a50974e7d3b0d6fe3a72b973a3b8b0d34b42369ee0dbfa4",
+  "tokens": 248,
+  "headings": [
+   "Reports & Dashboards",
+   "Report Templates",
+   "Scheduled Reports",
+   "Service Desk and Finance Reports",
+   "Dashboards & Wallboards",
+   "Saved Queries"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "report-templates",
+   "scheduled-reports",
+   "psa-reports",
+   "dashboards",
+   "saved-queries"
+  ],
+  "aria_labels": [
+   "breadcrumb"
+  ],
+  "svg_titles": [],
+  "links": [
+   "/core/help/",
+   "#report-templates",
+   "#scheduled-reports",
+   "#psa-reports",
+   "#dashboards",
+   "#saved-queries",
+   "/core/help/security/",
+   "/core/help/workflows/",
+   "/core/help/security/",
+   "/core/help/workflows/"
+  ]
+ },
+ "workflows/": {
+  "sha256": "816c44a780f63bdb8182795785084d1fdaf983cd77e301035c6aecea400c1ab7",
+  "tokens": 570,
+  "headings": [
+   "Workflows",
+   "Processes",
+   "Executing a Process",
+   "Global Processes"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "processes",
+   "executing",
+   "global-processes"
+  ],
+  "aria_labels": [
+   "breadcrumb",
+   "Service Desk, Workflows, Runbooks: a running Employee Onboarding process with two stages done, one active and one pending."
+  ],
+  "svg_titles": [
+   "Service Desk, Workflows, Runbooks: a running Employee Onboarding process with two stages done, one active and one pending."
+  ],
+  "links": [
+   "/core/help/",
+   "#processes",
+   "#executing",
+   "#global-processes",
+   "/core/help/reports/",
+   "/core/help/documentation/",
+   "/core/help/reports/",
+   "/core/help/documentation/"
+  ]
+ },
+ "documentation/": {
+  "sha256": "2c8baa851b7469d48128c2a706bea4e6a30e281723aa4e88ddf9d49a00022d90",
+  "tokens": 813,
+  "headings": [
+   "Documentation & Knowledge Base",
+   "Documents",
+   "Document Templates",
+   "Knowledge Base",
+   "Network Diagrams",
+   "AI Writing Assistant"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "documents",
+   "templates",
+   "knowledge-base",
+   "diagrams",
+   "ai-assistant"
+  ],
+  "aria_labels": [
+   "breadcrumb",
+   "Knowledge, Documentation, Documents: a runbook open beside its categories and tags.",
+   "Knowledge, Diagrams: a network diagram from the internet through the firewall and core switch to servers, workstations and Wi-Fi."
+  ],
+  "svg_titles": [
+   "Knowledge, Documentation, Documents: a runbook open beside its categories and tags.",
+   "Knowledge, Diagrams: a network diagram from the internet through the firewall and core switch to servers, workstations and Wi-Fi."
+  ],
+  "links": [
+   "/core/help/",
+   "#documents",
+   "#templates",
+   "#knowledge-base",
+   "#diagrams",
+   "#ai-assistant",
+   "/core/help/workflows/",
+   "/core/help/locations/",
+   "/core/help/workflows/",
+   "/core/help/locations/"
+  ]
+ },
+ "locations/": {
+  "sha256": "6ba3ce6fbecbd52f7e985b0204adfd76a3d3da0a0670cd402e5e9e23729ea3f2",
+  "tokens": 1087,
+  "headings": [
+   "Locations & WAN Connections",
+   "Locations",
+   "WAN Connections",
+   "Floor Plans"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "help-toc",
+   "locations",
+   "wan-connections",
+   "floor-plans"
+  ],
+  "aria_labels": [
+   "breadcrumb",
+   "The Locations page (Assets): site cards with asset and WAN link counts, and one site's details.",
+   "A location's WAN connections: ISP, type, bandwidth, circuit ID and status, with a contract expiry notice.",
+   "A location's floor plan: rooms by type with assets pinned where they are installed."
+  ],
+  "svg_titles": [
+   "The Locations page (Assets): site cards with asset and WAN link counts, and one site's details.",
+   "A location's WAN connections: ISP, type, bandwidth, circuit ID and status, with a contract expiry notice.",
+   "A location's floor plan: rooms by type with assets pinned where they are installed."
+  ],
+  "links": [
+   "/core/help/",
+   "#locations",
+   "#wan-connections",
+   "#floor-plans",
+   "/core/help/documentation/",
+   "/core/help/api/",
+   "/core/help/monitoring/#wan-checks",
+   "/core/help/documentation/",
+   "/core/help/api/"
+  ]
+ },
+ "search/?q=wan": {
+  "sha256": "abcf3e123ae859a6c2ea75557bbb6334ac699fa35f759bc260d1c895d4dc0990",
+  "tokens": 462,
+  "headings": [
+   "Documentation Search",
+   "In the Clientst0r Docs"
+  ],
+  "ids": [
+   "main-content",
+   "returnCtx",
+   "guideHitsH"
+  ],
+  "aria_labels": [
+   "breadcrumb"
+  ],
+  "svg_titles": [],
+  "links": [
+   "/core/help/",
+   "/core/docs/monitoring/?q=wan#wan-connections",
+   "/core/docs/monitoring/?q=wan",
+   "/core/docs/seeding-data/?q=wan#users-can-delete-unwanted-data",
+   "/core/docs/monitoring/?q=wan#how-checks-are-scheduled",
+   "/core/docs/dashboard/?q=wan#client-locations-map",
+   "/core/docs/customer-360/?q=wan#locations-and-infrastructure",
+   "/core/docs/monitoring/?q=wan#who-can-do-what",
+   "/core/docs/wallboards-and-pricing-advisor/?q=wan#the-ten-finding-types",
+   "/core/docs/?q=wan",
+   "/core/help/monitoring/#overview",
+   "/core/help/monitoring/#website-monitors",
+   "/core/help/monitoring/#alerting",
+   "/core/help/monitoring/#ssl-monitoring",
+   "/core/help/monitoring/#wan-checks",
+   "/core/help/monitoring/#status-pages",
+   "/core/help/api/#webhooks",
+   "/core/help/locations/#locations",
+   "/core/help/locations/#wan-connections"
+  ]
+ }
+}
