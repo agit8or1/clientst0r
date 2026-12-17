@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.5%** | 1189 complete, 23 substantial, 15 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.9%** | 1219 of 1245 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.1%** | 948 of 1245 features implemented, tested and without a known gap |
+| **Development completion** | **97.3%** | 1190 complete, 23 substantial, 15 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.8%** | 1220 of 1248 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **76.0%** | 949 of 1248 features implemented, tested and without a known gap |
 
-1245 current features counted; 147 future and 3 withdrawn features are excluded (1395 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1248 current features counted; 147 future and 3 withdrawn features are excluded (1398 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 412 | 94.5% | 96.6% | 64.3% |
+| Security | 415 | 94.0% | 96.1% | 64.1% |
 | Integrations | 118 | 96.2% | 98.3% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 139 | 93.9% | 93.5% | 64.7% |
@@ -4768,6 +4768,9 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.139 Azure / Entra ID sign-in with `response_mode=form_post`** *(planned — code-quality audit 2026-12-16: MSAL warns on every sign-in start that `form_post` is recommended (RFC 9700 §4.3.1); accounts/azure_auth.py uses the default query response. Moving needs a POST callback that keeps the flow state although SameSite=Lax cookies are not sent on a cross-site POST; design and tests first, no change made in the audit)*
 - **117.140 Regression tests for the existing security controls on the Phase 152 dashboard endpoints** *(shipped v3.17.NEXT — audit 2026-12-16: CSRF with the real CsrfViewMiddleware on layout save, widget options, role defaults, status strip preferences, map view and portal links (refused without a token and from a foreign Origin, accepted with one); idle and over-age sessions and sessions that never passed their second factor or must enrol first get no widget, figure, status strip or map data and save no layout (real SessionIdleTimeoutMiddleware and Enforce2FAMiddleware); coverage matrix of the 17 listed controls in the audit report)*
 - **117.142 Clearing a dashboard role default is audited like saving one** *(shipped v3.17.NEXT — `action: clear` on dashboard_role_default_save writes a `delete` audit row when a default existed)*
+- **117.145 Data migrations use historical models (CI check)** *(shipped v3.17.NEXT — audit 2026-12-16 Phase 8: `core/tests/test_migration_historical_models.py` fails on any import of an app's live models inside a migration function, with file:line; the one reviewed exception (integrations 0029, decryption on an unsaved instance) is listed with its reason and fails when stale)*
+- **117.146 Customer-scoped cache keys checked everywhere** *(planned — audit 2026-12-16 Phase 8: customer-keyed caching is tested for the dashboard data cache (CachedDataIsolationTests) and role/access-group navigation cache only; a general check that every cache key built from customer data includes the customer is missing)*
+- **117.147 Failed-migration cleanup tested beyond the conditional-unique rules** *(planned — audit 2026-12-16 Phase 8: RestoreLatestSchemaTests and the conditional-unique rollback are the only failed-migration cleanup tests; other multi-step migrations have none)*
 
 **Sizing:** **XL**.
 

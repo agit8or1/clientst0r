@@ -27870,6 +27870,49 @@
    ],
    "testing": "automated",
    "title": "Clearing a dashboard role default is audited like saving one"
+  },
+  "117.145": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/test_migration_historical_models.py"
+   ],
+   "implementation_note": "AST scan of every <app>/migrations/[0-9]*.py: imports of <app>.models inside functions fail; module-level imports (Django-generated references to defaults/validators) are allowed. Current tree: one reviewed exception (integrations 0029). Self-test proves the scanner finds a live import.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 audit Phase 8",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_migration_historical_models.py::HistoricalModelTests"
+   ],
+   "testing": "automated",
+   "title": "Data migrations use historical models (CI check)"
+  },
+  "117.146": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Only CachedDataIsolationTests (dashboard data cache) and NavCacheTests (role/access group) cover cache isolation.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-17 audit Phase 8",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer-scoped cache keys checked everywhere"
+  },
+  "117.147": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Only RestoreLatestSchemaTests and test_conditional_unique cover failed-migration cleanup.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-17 audit Phase 8",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Failed-migration cleanup tested beyond the conditional-unique rules"
   }
  },
  "schema": 1
