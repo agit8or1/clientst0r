@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 165 code findings and 2 dependency advisories in the register, 18 in-code suppressions, 247 reviewed gitleaks findings.
+Totals: 164 code findings and 2 dependency advisories in the register, 18 in-code suppressions, 247 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -198,7 +198,6 @@ Totals: 165 code findings and 2 dependency advisories in the register, 18 in-cod
 | py/stack-trace-exposure | `service_intelligence/field_views.py` | 2 | User-facing PermissionDenied / WorkflowRuleError messages. | security maintainers | 2027-06-10 |
 | js/xss-through-dom | `static/js/app_nav.js` | 2 | Navigation to server-rendered addresses: data-search-url and data-href are written by the navigation template from reversed URLs (the query is passed through encodeURIComponent); no user text reaches them. | security maintainers | 2027-06-11 |
 | js/xss-through-dom | `static/js/dashboard.js` | 2 | Leaflet's stylesheet and script URLs come from the page's own data attributes, rendered by the template from {% static %}; since 51.118 both are used only when they resolve to this origin. | security maintainers | 2027-06-15 |
-| js/xss-through-dom | `static/js/dashboard_map.js` | 2 | Leaflet's script and stylesheet URLs come from the map widget's own data attributes, rendered by the template from {% static %}; since 117.144 they load only as same-origin /static/ .js or .css paths (locations/tests_dashboard_map.py::MapLibraryLoaderTests), never uploaded media or another site. | security maintainers | 2027-06-17 |
 | js/xss-through-dom | `static/js/dispatch_board.js` | 1 | Visit link built from a server URL template and restricted to same-site paths that start with a single slash. | security maintainers | 2027-06-10 |
 | js/xss-through-dom | `static/js/office-onlyoffice-probe.js` | 1 | Superuser-only reachability probe: the script address is the editor instance's configured browser address plus a fixed path, rendered by the server as JSON; the page's Content-Security-Policy allows scripts only from that instance's origin. | security maintainers | 2027-06-11 |
 | js/xss-through-dom | `static/js/ticket_timer_inline.js` | 1 | form.action comes from a server-rendered data-*-url attribute, not from user text. | security maintainers | 2027-06-10 |

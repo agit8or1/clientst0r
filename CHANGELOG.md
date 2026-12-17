@@ -5,6 +5,18 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.910] - 2026-12-17
+
+Weekly full security scans clean on main, a firmer TLS floor for MeshCentral, and the dashboard map loading its libraries only from the site's own static files.
+
+### Changed
+- **MeshCentral** connections require TLS 1.2 or newer, set explicitly rather than taken from the system default.
+- The **dashboard map** loads its mapping library and stylesheets only from this site's own static files (`/static/…`). Before, any address on the same site was accepted, which included uploaded files.
+
+### Fixed
+- The weekly full-history secret scan and full-tree code scans now pass on main (117.144). Every finding was checked by hand, and none was a real secret or vulnerability. They were Rem0te contract examples signed with the published test-only keys, synthetic test values, a docstring, a developer-only video tool call, a constant table name in a migration, and HMAC/SHA-256 fingerprints that a scanner took for password hashing. Each is recorded one by one with its reason, owner and review date. Nothing was excluded by path or pattern.
+- The CI check that audits every hash-locked requirements file, the scanner tools' own included, has now run on main, and all five locks came back clean (117.111).
+
 ## [3.17.909] - 2026-12-17
 
 Seven more RMM integrations for installs that don't use Rem0te, the CI scanner environment's advisories closed, and the engineering and security standards adopted.

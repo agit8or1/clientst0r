@@ -1529,12 +1529,3 @@ count = 1
 reason = "SHA-256 over the sorted customer ids that scope a cached threat-intelligence result: a cache key, not a credential."
 owner = "security maintainers"
 expires = 2027-06-17
-
-[[finding]]
-tool = "codeql"
-rule = "js/xss-through-dom"
-path = "static/js/dashboard_map.js"
-count = 2
-reason = "Leaflet's script and stylesheet URLs come from the map widget's own data attributes, rendered by the template from {% static %}; since 117.144 they load only as same-origin /static/ .js or .css paths (locations/tests_dashboard_map.py::MapLibraryLoaderTests), never uploaded media or another site."
-owner = "security maintainers"
-expires = 2027-06-17
