@@ -1986,7 +1986,12 @@ def rmm_organization_mapping(request, pk):
 # ============================================================================
 
 class _NetworkKind:
-    """What differs between the network-controller connection types."""
+    """What differs between the network-controller connection types.
+
+    Each view keeps its own decorators and its own get_connection_or_404 lookup
+    (at the access level it needs), so the authorization inventory and a reader
+    see the check in the view; the helpers only do the shared work.
+    """
 
     def __init__(self, kind, label, model, form, sync_noun='site(s)', provider=None):
         self.kind = kind              # url-name and template prefix, health kind
@@ -2038,9 +2043,7 @@ def _network_create(request, k):
     return render(request, k.template('form'), {'form': form, 'action': 'Create'})
 
 
-def _network_edit(request, pk, k):
-    org = get_request_organization(request)
-    connection = get_connection_or_404(request, k.model, pk, 'admin')
+def _network_edit(request, org, connection, k):
     if request.method == 'POST':
         form = k.form(request.POST, instance=connection, organization=org)
         if form.is_valid():
@@ -2054,8 +2057,7 @@ def _network_edit(request, pk, k):
     return render(request, k.template('form'), {'form': form, 'connection': connection, 'action': 'Edit'})
 
 
-def _network_delete(request, pk, k):
-    connection = get_connection_or_404(request, k.model, pk, 'admin')
+def _network_delete(request, connection, k):
     if request.method == 'POST':
         name = connection.name
         connection.delete()
@@ -2064,8 +2066,7 @@ def _network_delete(request, pk, k):
     return render(request, k.template('confirm_delete'), {'connection': connection})
 
 
-def _flat_detail(request, pk, k):
-    connection = get_connection_or_404(request, k.model, pk, 'read')
+def _flat_detail(request, connection, k):
     data = connection.cached_data or {}
     sites = [{'name': s.get('name', ''), 'devices': s.get('devices', [])} for s in data.get('sites', [])]
     site_rows, site_customers = _site_mapping_context(request, connection)
@@ -2078,19 +2079,17 @@ def _flat_detail(request, pk, k):
     })
 
 
-def _flat_test(request, pk, k):
-    connection = get_connection_or_404(request, k.model, pk, 'write')
+def _flat_test(request, connection, k):
     result = k.provider(connection).test_connection()
     if result['success']:
         messages.success(request, f"Connected: {result['message']}")
     else:
         from .health import redact_for
         messages.error(request, f"Connection failed: {redact_for(connection, result.get('error', 'Unknown error'))}")
-    return redirect(k.detail, pk=pk)
+    return redirect(k.detail, pk=connection.pk)
 
 
-def _flat_sync(request, pk, k):
-    connection = get_connection_or_404(request, k.model, pk, 'write')
+def _flat_sync(request, connection, k):
     provider = k.provider(connection)
     from .network_assets import sync_flat_connection
     result = sync_flat_connection(connection, k.kind, provider, import_assets=connection.auto_sync_assets)
@@ -2101,11 +2100,10 @@ def _flat_sync(request, pk, k):
                                   f"{result['failed']} device(s) failed to import.")
     else:
         messages.success(request, f"Synced {result['site_count']} {k.sync_noun}.")
-    return redirect(k.detail, pk=pk)
+    return redirect(k.detail, pk=connection.pk)
 
 
-def _flat_import_assets(request, pk, k):
-    connection = get_connection_or_404(request, k.model, pk, 'admin')
+def _flat_import_assets(request, connection, k):
     data = connection.cached_data or {}
     all_devices = [{'site_name': site.get('name', ''), 'device': d}
                    for site in data.get('sites', []) for d in site.get('devices', [])]
@@ -2126,7 +2124,7 @@ def _flat_import_assets(request, pk, k):
             msg += (f" {result['skipped_sites']} site(s) map to no customer and were left unassigned —"
                     " map them on this page.")
         (messages.warning if (result['failed'] or result.get('skipped_sites')) else messages.success)(request, msg)
-        return redirect(k.detail, pk=pk)
+        return redirect(k.detail, pk=connection.pk)
 
     return render(request, k.template('import_assets'), {'connection': connection, 'all_devices': all_devices})
 
@@ -2296,7 +2294,9 @@ def unifi_detail(request, pk):
 @audited_change('integration_settings_change')
 def unifi_edit(request, pk):
     """Edit UniFi connection."""
-    return _network_edit(request, pk, _UNIFI)
+    org = get_request_organization(request)
+    connection = get_connection_or_404(request, UnifiConnection, pk, 'admin')
+    return _network_edit(request, org, connection, _UNIFI)
 
 
 @login_required
@@ -2304,7 +2304,8 @@ def unifi_edit(request, pk):
 @audited_change('integration_settings_change')
 def unifi_delete(request, pk):
     """Delete UniFi connection."""
-    return _network_delete(request, pk, _UNIFI)
+    connection = get_connection_or_404(request, UnifiConnection, pk, 'admin')
+    return _network_delete(request, connection, _UNIFI)
 
 
 @login_required
@@ -3082,7 +3083,8 @@ def omada_create(request):
 @integration_access('read')
 def omada_detail(request, pk):
     """View Omada connection details and cached data."""
-    return _flat_detail(request, pk, _OMADA)
+    connection = get_connection_or_404(request, OmadaConnection, pk, 'read')
+    return _flat_detail(request, connection, _OMADA)
 
 
 @login_required
@@ -3090,7 +3092,9 @@ def omada_detail(request, pk):
 @audited_change('integration_settings_change')
 def omada_edit(request, pk):
     """Edit Omada connection."""
-    return _network_edit(request, pk, _OMADA)
+    org = get_request_organization(request)
+    connection = get_connection_or_404(request, OmadaConnection, pk, 'admin')
+    return _network_edit(request, org, connection, _OMADA)
 
 
 @login_required
@@ -3098,7 +3102,8 @@ def omada_edit(request, pk):
 @audited_change('integration_settings_change')
 def omada_delete(request, pk):
     """Delete Omada connection."""
-    return _network_delete(request, pk, _OMADA)
+    connection = get_connection_or_404(request, OmadaConnection, pk, 'admin')
+    return _network_delete(request, connection, _OMADA)
 
 
 @login_required
@@ -3106,7 +3111,8 @@ def omada_delete(request, pk):
 @require_POST
 def omada_test(request, pk):
     """Test Omada connection."""
-    return _flat_test(request, pk, _OMADA)
+    connection = get_connection_or_404(request, OmadaConnection, pk, 'write')
+    return _flat_test(request, connection, _OMADA)
 
 
 @login_required
@@ -3114,14 +3120,16 @@ def omada_test(request, pk):
 @require_POST
 def omada_sync(request, pk):
     """Sync Omada data and optionally import assets."""
-    return _flat_sync(request, pk, _OMADA)
+    connection = get_connection_or_404(request, OmadaConnection, pk, 'write')
+    return _flat_sync(request, connection, _OMADA)
 
 
 @login_required
 @integration_access('admin')
 def omada_import_assets(request, pk):
     """Import Omada devices into the asset registry."""
-    return _flat_import_assets(request, pk, _OMADA)
+    connection = get_connection_or_404(request, OmadaConnection, pk, 'admin')
+    return _flat_import_assets(request, connection, _OMADA)
 
 
 # ============================================================================
@@ -3140,7 +3148,8 @@ def grandstream_create(request):
 @integration_access('read')
 def grandstream_detail(request, pk):
     """View Grandstream connection details and cached data."""
-    return _flat_detail(request, pk, _GRANDSTREAM)
+    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'read')
+    return _flat_detail(request, connection, _GRANDSTREAM)
 
 
 @login_required
@@ -3148,7 +3157,9 @@ def grandstream_detail(request, pk):
 @audited_change('integration_settings_change')
 def grandstream_edit(request, pk):
     """Edit Grandstream connection."""
-    return _network_edit(request, pk, _GRANDSTREAM)
+    org = get_request_organization(request)
+    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'admin')
+    return _network_edit(request, org, connection, _GRANDSTREAM)
 
 
 @login_required
@@ -3156,7 +3167,8 @@ def grandstream_edit(request, pk):
 @audited_change('integration_settings_change')
 def grandstream_delete(request, pk):
     """Delete Grandstream connection."""
-    return _network_delete(request, pk, _GRANDSTREAM)
+    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'admin')
+    return _network_delete(request, connection, _GRANDSTREAM)
 
 
 @login_required
@@ -3164,7 +3176,8 @@ def grandstream_delete(request, pk):
 @require_POST
 def grandstream_test(request, pk):
     """Test Grandstream connection."""
-    return _flat_test(request, pk, _GRANDSTREAM)
+    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'write')
+    return _flat_test(request, connection, _GRANDSTREAM)
 
 
 @login_required
@@ -3172,14 +3185,16 @@ def grandstream_test(request, pk):
 @require_POST
 def grandstream_sync(request, pk):
     """Sync Grandstream data and optionally import assets."""
-    return _flat_sync(request, pk, _GRANDSTREAM)
+    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'write')
+    return _flat_sync(request, connection, _GRANDSTREAM)
 
 
 @login_required
 @integration_access('admin')
 def grandstream_import_assets(request, pk):
     """Import Grandstream devices into the asset registry."""
-    return _flat_import_assets(request, pk, _GRANDSTREAM)
+    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'admin')
+    return _flat_import_assets(request, connection, _GRANDSTREAM)
 
 
 # ============================================================================
