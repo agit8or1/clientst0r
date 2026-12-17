@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.0%** | 1206 complete, 24 substantial, 15 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.5%** | 1237 of 1269 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.3%** | 955 of 1269 features implemented, tested and without a known gap |
+| **Development completion** | **94.8%** | 1206 complete, 24 substantial, 15 partial, 0 early, 54 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.2%** | 1237 of 1299 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.5%** | 955 of 1299 features implemented, tested and without a known gap |
 
-1269 current features counted; 147 future and 3 withdrawn features are excluded (1419 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1299 current features counted; 147 future and 3 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 428 | 93.3% | 95.3% | 63.3% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 139 | 93.9% | 93.5% | 64.7% |
+| Usability | 169 | 77.2% | 76.9% | 53.3% |
 
 <!-- /generated:progress -->
 
@@ -49,11 +49,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **118** in total |
-| Phases complete (records) | **47.5%** — 56 of 118 phases ([how this is counted](#maintaining)) |
+| Phases | **119** in total |
+| Phases complete (records) | **47.1%** — 56 of 119 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 35 |
+| 🔵 In progress | 36 |
 | 🟡 Partial | 6 |
 | ⬜ Planned | 18 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -405,6 +405,7 @@ unchanged. Click a feature for its details.
 | 96 | [First-install setup wizard and interactive onboarding](#phase-96) | P0 | 🔵 In progress | 59, 64, 67 | 96.5 sample data |
 | 113 | [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 67 | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed |
 | 152 | [Operations dashboard redesign](#phase-152) | P1 | 🔵 In progress | 67 | — |
+| 153 | [Platform optimization, performance and maintainability](#phase-153) | P1 | 🔵 In progress | 117, 152 | 153.1 code metrics baseline |
 
 <details markdown="1">
 <summary>6 completed phases</summary>
@@ -5042,6 +5043,54 @@ integration required.
 - [ROADMAP_HISTORY.md](ROADMAP_HISTORY.md) — completed phases with their original wording and versions, earlier
   planning notes and the superseded sizing table.
 - Machine-readable status: `GET /core/roadmap.json` on any install.
+
+<a id="phase-153"></a>
+## Phase 153 — Platform optimization, performance and maintainability **(XL · P1 · usability)** [in progress]
+<!-- phase: ws=I area=usability deps="117, 152" next="153.1 code metrics baseline" -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** 117, 152  
+**Next:** 153.1 code metrics baseline
+
+Requested 2026-12-17 against v3.17.911 (25c39c817). Measure first, then reduce database work, duplicated logic and
+oversized modules without changing behaviour: every change keeps functionality, customer isolation, permissions,
+financial results, API compatibility, URL names and upgrades, and comes with regression tests and before/after
+measurements. No line-count target; nothing is removed unless it is proven unused. Optimization documents live in
+`docs/optimization/`.
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+- **153.1 Code metrics baseline (stdlib, repeatable)** *(planned)* — files and physical lines by category (production, tests, migrations, docs, static, vendored, generated, seed data), executable statements, functions and classes, largest files and functions, cyclomatic complexity, import cycles; JSON plus a readable report
+- **153.2 Duplicate-code measurement: exact and structural** *(planned)* — normalised line-window duplication across Python, templates, JS and CSS, and AST-structure groups of similar functions; supersedes 117.161
+- **153.3 Endpoint benchmark harness and synthetic profiles** *(planned)* — query count, duplicate queries, median/P95/P99 time, peak memory and payload for representative pages and APIs on disposable databases (small and medium profiles; larger where resources allow), refusing to run against a non-test database
+- **153.4 Optimization baseline and register** *(planned)* — docs/optimization/BASELINE.md and FINDINGS.md: the measured baseline with versions, dataset and commit, and a register of every finding with before/after and evidence
+- **153.5 Quality ratchet in CI** *(planned)* — duplication, complexity, function and module size and import cycles may not grow without a recorded reason; light check on every push, the full analysis in the weekly run
+- **153.10 Wallboard counts in one aggregate query** *(planned)* — reports wallboard_data: six ticket counts as one conditional aggregation, same visibility, dates and statuses
+- **153.11 Wallboard on-shift technicians without per-user queries** *(planned)* — profile and working-hours lookups loaded in bulk
+- **153.12 Wallboard refresh without recomputing unchanged data** *(planned)* — only where tenant visibility and permissions stay exact
+- **153.13 Query review of frequently used pages and polling endpoints** *(planned)* — ticket list and detail, client detail and Client 360, asset list and detail, search, reports, portal, API and mobile API; query-count regression tests for each fix
+- **153.14 Indexes from measured query plans** *(planned)* — composite indexes only where a plan on SQLite and MariaDB shows the need
+- **153.20 Dashboard client-side refresh review** *(planned)* — overlapping timers, duplicate requests, obsolete request cancellation, DOM updates; builds on 152.11
+- **153.30 One shared line-total calculation** *(planned)* — quote and invoice line totals through one tested Decimal ROUND_HALF_UP helper; results identical
+- **153.31 Financial characterization tests** *(planned)* — line totals, document totals, tax, discounts, credits, payments, recurring and contract billing, accounting provider amounts: half-cent, zero, fractional, negative, large and invalid values
+- **153.32 Line totals without rounding reviewed** *(planned)* — the remaining line_total that multiplies without Decimal rounding, compared with the documented rules
+- **153.40 Legacy permission definitions consolidated** *(planned)* — accounts/models.py: shared construction of the legacy namespaces; effective permissions of every role compared before and after, no expansion
+- **153.50 AI provider implementations share request and response handling** *(planned)* — docs/services/llm_providers.py, provider-specific behaviour kept; no key in logs or errors
+- **153.51 Integration provider workflows share compatible helpers** *(planned)* — network providers (UniFi, Omada, Grandstream), RMM operating-system mapping, accounting reconciliation
+- **153.52 Monitoring API validation and responses consolidated** *(planned)* — monitoring/api_views.py
+- **153.53 Obsolete code removed with evidence** *(planned)* — assets/models_flexible.py and other unreferenced code proven unused (imports, dynamic loading, URLs, templates, commands, migrations)
+- **153.54 Unused dependencies removed** *(planned)* — each proven unused
+- **153.60 Help pages: illustrations and markup in templates** *(planned)* — core/help_views.py embedded HTML and SVG moved to templates or static files, content and accessibility unchanged
+- **153.61 Shared template components for near-duplicate forms and detail pages** *(planned)* — the pairs found by the duplication scan, visual output unchanged
+- **153.62 Static asset review** *(planned)* — duplicate libraries, unused CSS and JS, page-specific loading, image sizes
+- **153.70 Decompose psa/views.py by responsibility** *(planned)* — package with compatible imports; URL names unchanged
+- **153.71 Decompose other modules above 2,000 lines** *(planned)* — psa/models.py, reports/views.py, integrations/views.py and the rest, without schema changes
+- **153.80 Cache review with tenant and permission boundaries** *(planned)* — ownership, keys, invalidation, expiry and stampede behaviour; includes 117.146
+- **153.81 Background task review** *(planned)* — overlap, retries, timeouts, idempotency, duplicate notifications or invoices
+- **153.82 Streaming and chunked exports** *(planned)* — CSV, PDF, Excel, report and customer data exports without whole-table loads
+- **153.83 Deployment sizing from measurements** *(planned)* — only what the benchmarks support
+- **153.90 Optimization results** *(planned)* — before/after report with measured, estimated and untested items kept apart
+
+</details>
 
 <a id="related-documents"></a>
 

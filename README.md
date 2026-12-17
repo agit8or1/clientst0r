@@ -726,11 +726,11 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.0%** | 1206 complete, 24 substantial, 15 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.5%** | 1237 of 1269 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.3%** | 955 of 1269 features implemented, tested and without a known gap |
+| **Development completion** | **94.8%** | 1206 complete, 24 substantial, 15 partial, 0 early, 54 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.2%** | 1237 of 1299 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.5%** | 955 of 1299 features implemented, tested and without a known gap |
 
-1269 current features counted; 147 future and 3 withdrawn features are excluded (1419 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1299 current features counted; 147 future and 3 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -742,7 +742,7 @@ production readiness means implemented, tested and with no known gap. They are n
 | Security | 428 | 93.3% | 95.3% | 63.3% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 139 | 93.9% | 93.5% | 64.7% |
+| Usability | 169 | 77.2% | 76.9% | 53.3% |
 
 <!-- /generated:progress -->
 
