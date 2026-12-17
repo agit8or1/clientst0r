@@ -23,6 +23,11 @@ committed snapshot; a change to any set fails it.
 Plain data, no Django imports: role keys are the Role values ('owner', ...).
 """
 
+# "Can write": any of these create / upload permissions (Membership.can_write,
+# core.decorators.require_write, and the permissions derived from writing).
+WRITE_PERMISSION_KEYS = ('vault_create', 'assets_create', 'docs_create', 'files_upload', 'monitoring_create')
+
+
 # --- simple roles (memberships without a role template) -----------------------
 
 # Every flag a simple role defines, in definition order. Permissions added

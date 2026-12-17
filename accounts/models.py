@@ -13,7 +13,8 @@ from django.contrib.auth.models import User
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from core.models import Organization, BaseModel
-from .role_definitions import CLASSIC_TEMPLATES, SAMPLE_ROLES, classic_template, legacy_role_flags
+from .role_definitions import (CLASSIC_TEMPLATES, SAMPLE_ROLES, WRITE_PERMISSION_KEYS, classic_template,
+                               legacy_role_flags)
 
 
 # Opt-in flag for the create_default_membership signal. By default the signal
@@ -159,10 +160,7 @@ class Membership(BaseModel):
     def can_write(self):
         """Generic write permission check."""
         perms = self.get_permissions()
-        return any([
-            perms.vault_create, perms.assets_create, perms.docs_create,
-            perms.files_upload, perms.monitoring_create
-        ])
+        return any([getattr(perms, k) for k in WRITE_PERMISSION_KEYS])
 
     def can_admin(self):
         """Check if user has admin privileges (can manage roles and organization settings).
@@ -268,8 +266,7 @@ def derive_legacy_flags(ns, role):
     existing role templates), so simple-role members keep their access."""
     g = lambda k: bool(getattr(ns, k, False))  # noqa: E731
     owner = role == Role.OWNER
-    writer = any(g(k) for k in ('vault_create', 'assets_create', 'docs_create', 'files_upload',
-                                'monitoring_create'))
+    writer = any(g(k) for k in WRITE_PERMISSION_KEYS)
     derived = {
         # Customer portal: per simple role (LEGACY_ROLE_PORTAL_FLAGS).
         **{k: k in LEGACY_ROLE_PORTAL_FLAGS.get(role, frozenset()) for k in PORTAL_ACCESS_FLAGS},

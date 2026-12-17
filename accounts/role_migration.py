@@ -18,7 +18,7 @@ accounts.models.derive_legacy_flags, which follow the same mapping.
 """
 from __future__ import annotations
 
-WRITE_FLAGS = ('vault_create', 'assets_create', 'docs_create', 'files_upload', 'monitoring_create')
+from .role_definitions import WRITE_PERMISSION_KEYS as WRITE_FLAGS
 
 # new permission -> how its value is derived for an existing role template
 EXPLICIT_MAPPING = [

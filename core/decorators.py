@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from accounts.models import Membership
+from accounts.role_definitions import WRITE_PERMISSION_KEYS
 
 
 def _request_membership(user, org_id):
@@ -63,7 +64,7 @@ def get_user_membership(request, org_id=None):
 
 
 # Membership.can_write(): any of these create permissions.
-WRITE_PERMS = ('vault_create', 'assets_create', 'docs_create', 'files_upload', 'monitoring_create')
+WRITE_PERMS = WRITE_PERMISSION_KEYS
 
 
 ADMIN_PERMS = ('org_manage_settings', 'roles_manage')
