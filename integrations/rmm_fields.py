@@ -32,9 +32,37 @@ Sources (checked 2026-11):
                 GET /cwa/api/v1/Computers (RemoteAgentVersion, SystemUptime in
                 seconds, LoggedInUsers[].LoggedInUserName, LastUserName,
                 IsRebootNeeded, WindowsUpdateDate, LocalIPAddress, MacAddress).
+  pulseway      GET /v3/devices merged with GET /v3/assets (stored under
+                "Asset"): ClientVersion, AssetInfo "Operating System" ->
+                "Last Logged On User", Disks[{Name, FreePercentage}],
+                LocalIpAddresses[{Name, PhysicalAddress, IpV4, IpV6}],
+                PublicIpAddress (https://api.pulseway.com/).
+  syncro_rmm    GET /api/v1/customer_assets: the agent's facts sit under
+                properties.kabuto_information, which Syncro's OpenAPI
+                doesn't spell out; only the documented asset fields are read.
+  kaseya_vsa    GET /api/v3/devices and GET /api/v3/assets (VSA 10 REST API
+                reference, https://api.vsax.net): ClientVersion, AssetInfo
+                "Operating System" (Last Logged On User), LocalIpAddresses,
+                PublicIpAddress.
+  connectwise_rmm
+                GET /api/platform/v1/device/endpoints/{endpointID} (ConnectWise
+                Asio OpenAPI): networks[].ipv4 / ipv4List only.
+  meshcentral   The 'nodes' answer on the /control.ashx WebSocket (meshuser.js in
+                Ylianst/MeshCentral): name, rname, host, ip (the address the agent
+                connects from, meshagent.js), osdesc, icon, conn, agent{ver,id,caps}.
+                System, network and disk details need a per-device getsysinfo /
+                getnetworkinfo call, which Clientst0r's MeshCentral client doesn't make.
   rem0te        GET /api/v1/pub/v1/computers (docs/PUBLIC-API.md in the Rem0te
                 repository): id, hostname, ipAddress, macAddress, osVersion,
                 isOnline, lastSeenAt only.
+  nable_ncentral
+                GET /api/devices (Device: lastLoggedInUser, stillLoggedIn) and,
+                on a single-device refresh, GET /api/devices/{id}/assets
+                (networkadapter ipaddress / macaddress), N-central REST API
+                reference on developer.n-able.com (checked 2026-12-16).
+  nable_nsight  Data Extraction API list_servers / list_workstations (user,
+                last_boot_time, agent_version, ip, external_ip), developer.n-able.com
+                /n-sight (checked 2026-12-16).
 """
 from __future__ import annotations
 
@@ -78,6 +106,74 @@ UNSUPPORTED: Dict[str, Dict[str, str]] = {
                  "doesn't read.",
         'nics': "ConnectWise Automate's computer record has one local IP and MAC, not an adapter list.",
         'public_ip': "ConnectWise Automate's computer record doesn't carry a public IP.",
+    },
+    'pulseway': {
+        'last_boot': "Pulseway gives the last boot as local display text without a time zone, so it isn't "
+                     "shown as a time.",
+        'reboot': "Pulseway's device and asset records have no restart-pending field.",
+        'last_patched': "Pulseway's asset record lists updates by severity, not a last-patched date.",
+    },
+    'syncro_rmm': {
+        'agent_version': "Syncro's documented asset record doesn't carry the agent version.",
+        'last_boot': "Syncro keeps the last boot in the agent data its API reference doesn't describe.",
+        'logged_in': "Syncro keeps the last user in the agent data its API reference doesn't describe.",
+        'reboot': "Syncro's documented asset record has no restart-pending field.",
+        'last_patched': "Syncro lists patches on a separate endpoint Clientst0r's Syncro client doesn't read.",
+        'disks': "Syncro keeps disks in the agent data its API reference doesn't describe.",
+        'nics': "Syncro keeps adapters in the agent data its API reference doesn't describe.",
+        'public_ip': "Syncro's documented asset record doesn't carry a public IP.",
+    },
+    'nable_ncentral': {
+        'agent_version': "N-central's device list doesn't carry the agent version.",
+        'last_boot': "N-central's device list has no boot time.",
+        'reboot': "N-central's device list has no restart-pending field.",
+        'last_patched': "N-central reports patch status through its service monitors, which Clientst0r's "
+                        "N-central client doesn't read.",
+        'disks': "N-central lists disks in the device asset record's other sections, which Clientst0r's "
+                 "N-central client doesn't read.",
+        'nics': "N-central's asset record is read on a single-device refresh for one IP and MAC, not an "
+                "adapter list.",
+        'public_ip': "N-central's device list doesn't carry a public IP.",
+    },
+    'nable_nsight': {
+        'reboot': "N-sight's device lists have no restart-pending field.",
+        'last_patched': "N-sight's server and workstation lists have no last-patched date.",
+        'disks': "N-sight reports disks through its checks and hardware calls, which Clientst0r's N-sight "
+                 "client doesn't read.",
+        'nics': "N-sight's device lists carry one IP and up to three MAC addresses, not an adapter list.",
+    },
+    'kaseya_vsa': {
+        'last_boot': "Kaseya VSA 10 gives the last boot time as display text in the local time of the device, "
+                     "which Clientst0r doesn't convert.",
+        'reboot': "Kaseya VSA 10's asset record has no restart-pending field.",
+        'last_patched': "Kaseya VSA 10's asset record counts available updates but has no last-patched date.",
+        'disks': "Clientst0r's Kaseya VSA 10 client doesn't read the asset Disks section.",
+        'nics': "Clientst0r's Kaseya VSA 10 client keeps IP and MAC addresses, not an adapter list.",
+    },
+    'connectwise_rmm': {
+        'agent_version': "ConnectWise RMM's endpoint details don't carry the agent version.",
+        'last_boot': "ConnectWise RMM reports the last boot on a system-state route Clientst0r's client "
+                     "doesn't read.",
+        'logged_in': "ConnectWise RMM reports logged-on users on a system-state route Clientst0r's client "
+                     "doesn't read.",
+        'reboot': "ConnectWise RMM reports restart-pending in patching, which Clientst0r's client doesn't read.",
+        'last_patched': "ConnectWise RMM reports patches on a patching route Clientst0r's client doesn't read.",
+        'disks': "Clientst0r's ConnectWise RMM client doesn't read drive usage.",
+        'nics': "Clientst0r's ConnectWise RMM client keeps IP and MAC addresses, not an adapter list.",
+        'public_ip': "ConnectWise RMM's endpoint details don't carry a public IP.",
+    },
+    'meshcentral': {
+        'agent_version': "MeshCentral's device list carries the agent's protocol number, not its version.",
+        'logged_in': "MeshCentral's device list doesn't say who is signed in.",
+        'last_boot': "MeshCentral reports the boot time in per-device system information, which Clientst0r's "
+                     "MeshCentral client doesn't read.",
+        'disks': "MeshCentral reports disks in per-device system information, which Clientst0r's MeshCentral "
+                 "client doesn't read.",
+        'nics': "MeshCentral reports network adapters in per-device network information, which Clientst0r's "
+                "MeshCentral client doesn't read.",
+        'public_ip': "MeshCentral's device list has one address: the one the agent connects from (listed under IPs).",
+        'reboot': "MeshCentral has no restart-pending field.",
+        'last_patched': "MeshCentral has no patch information.",
     },
     'rem0te': {
         'agent_version': "Rem0te's computer inventory doesn't share the agent version.",
@@ -334,10 +430,96 @@ def _automate(raw: dict, device) -> dict:
     }
 
 
+def _pulseway(raw: dict, device) -> dict:
+    asset = raw.get('Asset') if isinstance(raw.get('Asset'), dict) else {}
+    os_info = {}
+    for entry in asset.get('AssetInfo') or []:
+        if isinstance(entry, dict) and str(entry.get('CategoryName') or '').lower() == 'operating system':
+            os_info = entry.get('CategoryData') if isinstance(entry.get('CategoryData'), dict) else {}
+    disks = []
+    for d in (asset.get('Disks') or [])[:20]:
+        if isinstance(d, dict):
+            free = d.get('FreePercentage')
+            used = (100 - free) if isinstance(free, (int, float)) and not isinstance(free, bool) else None
+            disks.append(_disk(d.get('Name'), percent=used))
+    nics, ips = [], []
+    for n in (asset.get('LocalIpAddresses') or [])[:20]:
+        if isinstance(n, dict):
+            addrs = _ip_list([a for a in (n.get('IpV4'), n.get('IpV6')) if a])
+            ips += [a for a in addrs if a not in ips]
+            nics.append({'name': _text(n.get('Name') or 'Adapter', 80), 'mac': _text(n.get('PhysicalAddress'), 30),
+                         'ips': ', '.join(addrs[:6])})
+    return {
+        'agent_version': _first(asset, 'ClientVersion') or _first(raw, 'ClientVersion'),
+        'last_boot': None,
+        'logged_in': _first(os_info, 'Last Logged On User'),
+        'reboot': None,
+        'last_patched': None,
+        'patch_fields': [],
+        'disks': disks,
+        'nics': nics,
+        'ips': ips[:20],
+        'public_ip': _first(asset, 'PublicIpAddress') or _first(raw, 'ExternalIpAddress'),
+    }
+
+
+def _syncro_rmm(raw: dict, device) -> dict:
+    return {'agent_version': None, 'last_boot': None, 'logged_in': None, 'reboot': None, 'last_patched': None,
+            'patch_fields': [], 'disks': [], 'nics': [],
+            'ips': _ip_list([device.ip_address] if getattr(device, 'ip_address', None) else []),
+            'public_ip': None}
+
+
 def _rem0te(raw: dict, device) -> dict:
     return {'agent_version': None, 'last_boot': None, 'logged_in': None, 'reboot': None, 'last_patched': None,
             'patch_fields': [], 'disks': [], 'nics': [],
             'ips': _ip_list([raw['ipAddress']] if raw.get('ipAddress') else []), 'public_ip': None}
+
+
+def _ncentral(raw: dict, device) -> dict:
+    assets = raw.get('_assets') if isinstance(raw.get('_assets'), dict) else {}
+    adapters = assets.get('networkadapter')
+    if isinstance(adapters, dict):
+        adapters = [adapters]
+    ips = [a.get('ipaddress') for a in (adapters or []) if isinstance(a, dict) and a.get('ipaddress')]
+    return {'agent_version': None, 'last_boot': None, 'logged_in': _first(raw, 'lastLoggedInUser'),
+            'reboot': None, 'last_patched': None, 'patch_fields': [], 'disks': [], 'nics': [],
+            'ips': _ip_list(ips), 'public_ip': None}
+
+
+def _nsight(raw: dict, device) -> dict:
+    return {'agent_version': _first(raw, 'agent_version'), 'last_boot': as_dt(raw.get('last_boot_time')),
+            'logged_in': _first(raw, 'user'), 'reboot': None, 'last_patched': None,
+            'patch_fields': [], 'disks': [], 'nics': [],
+            'ips': _ip_list([raw['ip']] if raw.get('ip') else []), 'public_ip': _first(raw, 'external_ip')}
+def _vsa_os(raw: dict) -> dict:
+    for block in raw.get('AssetInfo') or []:
+        if isinstance(block, dict) and block.get('CategoryName') == 'Operating System':
+            data = block.get('CategoryData')
+            return data if isinstance(data, dict) else {}
+    return {}
+
+
+def _kaseya_vsa(raw: dict, device) -> dict:
+    ips = [n.get('IpV4') for n in (raw.get('LocalIpAddresses') or []) if isinstance(n, dict) and n.get('IpV4')]
+    return {'agent_version': _first(raw, 'ClientVersion'), 'last_boot': None,
+            'logged_in': _first(_vsa_os(raw), 'Last Logged On User'), 'reboot': None, 'last_patched': None,
+            'patch_fields': [], 'disks': [], 'nics': [], 'ips': _ip_list(ips),
+            'public_ip': _first(raw, 'PublicIpAddress', 'ExternalIpAddress')}
+
+
+def _connectwise_rmm(raw: dict, device) -> dict:
+    ips = []
+    for n in raw.get('networks') or []:
+        if isinstance(n, dict):
+            ips.extend(n.get('ipv4List') or ([n['ipv4']] if n.get('ipv4') else []))
+    return {'agent_version': None, 'last_boot': None, 'logged_in': None, 'reboot': None, 'last_patched': None,
+            'patch_fields': [], 'disks': [], 'nics': [], 'ips': _ip_list(ips), 'public_ip': None}
+def _meshcentral(raw: dict, device) -> dict:
+    return {'agent_version': None, 'last_boot': None, 'logged_in': None, 'reboot': None, 'last_patched': None,
+            'patch_fields': [], 'disks': [], 'nics': [],
+            'ips': _ip_list([raw['ip']] if isinstance(raw.get('ip'), str) and raw.get('ip') else []),
+            'public_ip': None}
 
 
 EXTRACTORS = {
@@ -347,6 +529,13 @@ EXTRACTORS = {
     'atera': _atera,
     'connectwise_automate': _automate,
     'rem0te': _rem0te,
+    'pulseway': _pulseway,
+    'syncro_rmm': _syncro_rmm,
+    'nable_ncentral': _ncentral,
+    'nable_nsight': _nsight,
+    'kaseya_vsa': _kaseya_vsa,
+    'connectwise_rmm': _connectwise_rmm,
+    'meshcentral': _meshcentral,
 }
 
 # Whether each provider's device payload carries any patch information.
@@ -413,6 +602,46 @@ LIST_GAPS: Dict[str, Dict[str, str]] = {
         'services': "Clientst0r's ConnectWise Automate client doesn't read a computer's services.",
         'processes': "Clientst0r's ConnectWise Automate client doesn't read a computer's processes.",
         'events': "Clientst0r's ConnectWise Automate client doesn't read a computer's event log.",
+    },
+    'pulseway': {
+        'services': "Pulseway's REST API has no service list.",
+        'processes': "Pulseway's REST API has no process list.",
+        'events': "Pulseway's REST API gives event log counts only (EventLogs), not the events.",
+    },
+    'syncro_rmm': {
+        'services': "Syncro's API has no service list.",
+        'processes': "Syncro's API has no process list.",
+        'events': "Syncro's API has no event log list.",
+    },
+    'nable_ncentral': {
+        'services': "N-central reports service states on GET /api/devices/{id}/service-monitor-status, which "
+                    "Clientst0r's N-central client doesn't call.",
+        'processes': "N-central's REST API has no per-device process list.",
+        'events': "N-central's REST API has no per-device event log list.",
+    },
+    'nable_nsight': {
+        'services': "N-sight reports services through its checks; Clientst0r's N-sight client reads failing "
+                    "checks only.",
+        'processes': "N-sight's Data Extraction API has no per-device process list.",
+        'events': "N-sight reports event log checks, not an event list; Clientst0r reads failing checks only.",
+    },
+    'kaseya_vsa': {
+        'services': "Kaseya VSA 10's REST API has no per-device service list.",
+        'processes': "Kaseya VSA 10's REST API has no per-device process list.",
+        'events': "Kaseya VSA 10's asset record counts event log entries but doesn't list them.",
+    },
+    'connectwise_rmm': {
+        'services': "ConnectWise RMM's endpoint details list services, which Clientst0r's client doesn't keep.",
+        'processes': "ConnectWise RMM's platform API has no per-device process list.",
+        'events': "ConnectWise RMM's platform API has no per-device event log list.",
+    },
+    'meshcentral': {
+        'services': "MeshCentral reads services live from the agent, which Clientst0r's read-only MeshCentral "
+                    "client doesn't do.",
+        'processes': "MeshCentral reads processes live from the agent, which Clientst0r's read-only MeshCentral "
+                     "client doesn't do.",
+        'events': "MeshCentral reads the Windows event log live from the agent, which Clientst0r's read-only "
+                  "MeshCentral client doesn't do.",
     },
     'rem0te': {
         'services': "Rem0te's integration doesn't give Clientst0r services (Rem0te reads them on its own "

@@ -526,6 +526,26 @@ RMM = ProviderCategory(
             docs_url='https://docs.connectwise.com/ConnectWise_Automate/ConnectWise_Automate_Documentation/070/050',
         ),
         ProviderSpec(
+            key='connectwise_rmm', label='ConnectWise RMM', icon='fa-desktop',
+            auth='oauth2_client_credentials',
+            fields=('cwrmm_client_id', 'cwrmm_client_secret', 'cwrmm_scope'),
+            required=('cwrmm_client_id', 'cwrmm_client_secret'),
+            secrets=('cwrmm_client_secret',),
+            help={'base_url': "Your region's API address: https://openapi.service.itsupport247.net (North "
+                              'America, client IDs starting 0e30), https://openapi.service.euplatform.connectwise.com '
+                              '(Europe, 0e31) or https://openapi.service.auplatform.connectwise.com (Australia, 0e32).'},
+            placeholders={'base_url': 'https://openapi.service.itsupport247.net'},
+            summary='Endpoints, companies and sites from the cloud ConnectWise RMM (read-only; its API has no '
+                    'alert list).',
+            key_location='ConnectWise RMM → Integrations → API Access (client ID and secret; the secret is shown '
+                         'once).',
+            steps=('Create an API client in ConnectWise RMM (Integrations → API Access) with the read scopes '
+                   'platform.companies.read, platform.sites.read and platform.asset.read.',
+                   'Enter the API address of your region, the client ID and the client secret, then save.',
+                   'Run a sync from the connection page.'),
+            docs_url='https://developer.connectwise.com/Products/ConnectWise_Platform',
+        ),
+        ProviderSpec(
             key='datto_rmm', label='Datto RMM', icon='fa-desktop',
             auth='api_key_secret',
             fields=('datto_api_key', 'datto_api_secret'),
@@ -541,6 +561,94 @@ RMM = ProviderCategory(
                    'Enter the API URL, key and secret here, then save.',
                    'Run a sync from the connection page.'),
             docs_url='https://help.aem.autotask.com/en/Content/2SETUP/APIv2.htm',
+        ),
+        ProviderSpec(
+            key='nable_ncentral', label='N-able N-central', icon='fa-desktop',
+            auth='api_token',
+            fields=('ncentral_api_token',),
+            required=('ncentral_api_token',),
+            secrets=('ncentral_api_token',),
+            help={'base_url': 'Your N-central server, for example https://ncentral.example.com (the /api '
+                              'paths are added for you).',
+                  'ncentral_api_token': 'The User-API token (a JSON web token) of a read-only API user. '
+                                        'Clientst0r exchanges it for short-lived access tokens; '
+                                        'generating a new one in N-central replaces this one.'},
+            placeholders={'base_url': 'https://ncentral.example.com'},
+            summary='Devices, active issues, customers and sites from N-able N-central (read-only).',
+            key_location='N-central → Administration → User Management → Users → the API user → API Access → '
+                         'Generate JSON Web Token.',
+            steps=('Create an N-central user for the integration with a read-only role covering the customers '
+                   'to sync.',
+                   'Generate its User-API token (API Access → Generate JSON Web Token).',
+                   'Enter your N-central server address and the token, then save.',
+                   'Run a sync from the connection page. The API user\'s password expires after 90 days by '
+                   'default, which stops the API until it is reset.'),
+            docs_url='https://developer.n-able.com/n-central/docs/managing-authentication',
+        ),
+        ProviderSpec(
+            key='nable_nsight', label='N-able N-sight', icon='fa-desktop',
+            auth='api_key',
+            fields=('nsight_api_key',),
+            required=('nsight_api_key',),
+            secrets=('nsight_api_key',),
+            help={'base_url': 'The API server of your N-sight region, for example https://www.am.remote.management '
+                              '(Americas), https://www.systemmonitor.us (US), https://www.systemmonitor.co.uk '
+                              '(UK) or https://wwweurope1.systemmonitor.eu.com (Europe). The email with your '
+                              'API key names it.',
+                  'nsight_api_key': 'N-sight reads this key from the request address (its API has no '
+                                    'other way); Clientst0r keeps it out of logs, errors and the stored URL. '
+                                    'Data is limited to the client group of the key\'s user.'},
+            placeholders={'base_url': 'https://www.am.remote.management'},
+            summary='Servers, workstations, failing checks, clients and sites from N-able N-sight (read-only).',
+            key_location='N-sight dashboard → Settings → General Settings → API (API Token).',
+            steps=('Generate an API key in the N-sight dashboard (Settings → General Settings → API).',
+                   'Enter the API server of your region as the base URL and the key, then save.',
+                   'Run a sync from the connection page. N-able allows at most 60 API calls a minute, so a '
+                   'large account takes a few minutes to sync.'),
+            docs_url='https://developer.n-able.com/n-sight/docs/getting-started-with-the-n-sight-api',
+        ),
+        ProviderSpec(
+            key='kaseya_vsa', label='Kaseya VSA 10', icon='fa-desktop',
+            auth='api_key_secret',
+            fields=('kvsa_token_id', 'kvsa_token_secret'),
+            required=('kvsa_token_id', 'kvsa_token_secret'),
+            secrets=('kvsa_token_secret',),
+            help={'base_url': 'Your VSA 10 server, for example https://yourcompany.vsax.net (the /api/v3 path is '
+                              'added for you).'},
+            placeholders={'base_url': 'https://yourcompany.vsax.net'},
+            summary='Devices, notifications and organizations from Kaseya VSA 10 (read-only).',
+            key_location='VSA 10 → Configuration → API Access → Third-Party Tokens (token ID and secret).',
+            steps=('Create a third-party token in VSA 10 (Configuration → API Access → Third-Party Tokens) with '
+                   'access to the organizations to sync and read permissions for devices, assets and '
+                   'notifications.',
+                   'Enter your VSA 10 server address, the token ID and the token secret, then save.',
+                   'Run a sync from the connection page.'),
+            docs_url='https://help.vsa10.kaseya.com/help/Content/2-Administration/configuration/api.htm',
+        ),
+        ProviderSpec(
+            key='meshcentral', label='MeshCentral', icon='fa-desktop',
+            auth='basic',
+            fields=('mesh_username', 'mesh_password'),
+            required=('mesh_username', 'mesh_password'),
+            secrets=('mesh_password',),
+            help={'base_url': 'Your MeshCentral address over https, for example https://mesh.example.com (add the '
+                              'domain path for a non-default domain). Its certificate must be trusted.',
+                  'console_base_url': 'Only if people open MeshCentral at another address than the one above '
+                                      '(for "Open in" links).',
+                  'mesh_username': 'A login token\'s username (~t:…) is recommended: it signs in without a second '
+                                   'factor and can be revoked on its own. An account\'s username also works when '
+                                   'that account has no second factor.'},
+            placeholders={'base_url': 'https://mesh.example.com'},
+            summary='Device groups (as customers) and devices from a MeshCentral server, read-only. MeshCentral '
+                    'has no alerts to sync.',
+            key_location='MeshCentral → My Account → Login Tokens (an account that can see the device groups '
+                         'to sync; view rights are enough).',
+            steps=('In MeshCentral, sign in as an account that can see the device groups to sync (a dedicated '
+                   'account with view-only rights on those groups is best).',
+                   'Create a login token for it (My Account → Login Tokens) and copy its username and password.',
+                   'Enter the MeshCentral address, the token username and password here, then save.',
+                   'Run a sync from the connection page. Each device group becomes a customer.'),
+            docs_url='https://docs.meshcentral.com/meshctrl/',
         ),
         ProviderSpec(
             key='ninjaone', label='NinjaOne', icon='fa-desktop',
@@ -562,6 +670,28 @@ RMM = ProviderCategory(
             docs_url='https://eu.ninjarmm.com/apidocs-beta/',
         ),
         ProviderSpec(
+            key='pulseway', label='Pulseway', icon='fa-desktop',
+            auth='api_key_secret',
+            fields=('pulseway_token_id', 'pulseway_token_secret'),
+            required=('pulseway_token_id', 'pulseway_token_secret'),
+            secrets=('pulseway_token_secret',),
+            help={'base_url': 'https://api.pulseway.com/v3 for Pulseway\'s cloud, or your Pulseway Enterprise '
+                              'Server, for example https://pulseway.example.com (the /api/v3 path is added '
+                              'for you).',
+                  'console_base_url': 'Optional: your Pulseway web console address, so "Open in Pulseway" '
+                                      'links can be offered (an Enterprise Server\'s own address is '
+                                      'allowed already).'},
+            placeholders={'base_url': 'https://api.pulseway.com/v3'},
+            summary='Devices, notifications, organizations and sites from Pulseway (read-only).',
+            key_location='An API token created in the Pulseway web app\'s API access settings: it has a token ID '
+                         'and a token secret (see the Pulseway REST API reference).',
+            steps=('Create an API token in Pulseway (API Access) for read-only use.',
+                   'Keep the base URL https://api.pulseway.com/v3 (or enter your Enterprise Server), enter the '
+                   'token ID and secret, then save.',
+                   'Run a sync from the connection page.'),
+            docs_url='https://api.pulseway.com/',
+        ),
+        ProviderSpec(
             key='rem0te', label='Rem0te', icon='fa-display',
             auth='api_token',
             fields=('rem0te_api_key',),
@@ -577,6 +707,24 @@ RMM = ProviderCategory(
                    'Enter your Rem0te address and the key, then save.',
                    'Optional: pair it for tickets with Rem0te\'s audience and public signing key (below), or use '
                    'the guided Rem0te setup.'),
+        ),
+        ProviderSpec(
+            key='syncro_rmm', label='Syncro RMM', icon='fa-desktop',
+            auth='api_token',
+            fields=('syncro_rmm_api_key',),
+            required=('syncro_rmm_api_key',),
+            secrets=('syncro_rmm_api_key',),
+            help={'base_url': 'Your Syncro account address, https://yourcompany.syncromsp.com (the /api/v1 '
+                              'path is added for you).'},
+            placeholders={'base_url': 'https://yourcompany.syncromsp.com'},
+            summary='Agent-managed assets, RMM alerts, installed software and customers from Syncro '
+                    '(read-only; separate from the Syncro PSA connection).',
+            key_location='An API token from your user profile in Syncro (API tokens), with read permissions '
+                         'for assets, RMM alerts and customers.',
+            steps=('Create an API token in Syncro with read permissions for assets, RMM alerts and customers.',
+                   'Enter your Syncro address and the token, then save.',
+                   'Run a sync from the connection page.'),
+            docs_url='https://api-docs.syncromsp.com/',
         ),
         ProviderSpec(
             key='tactical_rmm', label='Tactical RMM', icon='fa-desktop',

@@ -27381,10 +27381,9 @@
     ".github/workflows/security.yml",
     "scripts/ci/pip_audit_summary.py"
    ],
-   "implementation_note": "New blocking step in the dependency-audit job: pip-audit -r <lock> --require-hashes --disable-pip for the five hash locks, each evaluated by pip_audit_summary.py with the exceptions register and a --label naming the lock; the reports are uploaded with the other audit artifacts. Rehearsed locally 2026-12-16 with the step's own script: all five clean (exit 0); the same step against the previous scanner lock fails (exit 1, 'scanner-requirements.txt: vulnerable').",
+   "implementation_note": "New blocking step in the dependency-audit job: pip-audit -r <lock> --require-hashes --disable-pip for the five hash locks, each evaluated by pip_audit_summary.py with the exceptions register and a --label naming the lock; the reports are uploaded with the other audit artifacts. Rehearsed locally 2026-12-16 with the step's own script: all five clean (exit 0); the same step against the previous scanner lock fails (exit 1, 'scanner-requirements.txt: vulnerable'). First CI run on main (v3.17.909 push, security run 49957352516, 2026-12-17): dependency-audit audited all five locks, each clean.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "First CI run happens after a push.",
+   "readiness": "ready",
    "reviewed": "2026-12-16 audit-deps (pre-release)",
    "scope": "current",
    "test_evidence": [
@@ -27925,6 +27924,225 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Remove the unregistered assets/domain_models.py"
+  },
+  "117.144": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/security-exceptions.toml",
+    ".gitleaksignore",
+    "docs/security/SCANNER_EXCEPTIONS.md",
+    "integrations/providers/rmm/meshcentral.py",
+    "static/js/dashboard_map.js"
+   ],
+   "implementation_note": "Weekly full-history Gitleaks and full-tree Semgrep (schedule/dispatch only) had 20 and 11 unreviewed findings on main, all checked by hand 2026-12-17: Rem0te revision-3 contract examples signed with the published TEST-ONLY keys, synthetic test fixtures, one docstring, a dev-only ffmpeg argv call added by 113.36 and a constant quoted DROP TABLE in vault migration 0019. Recorded one by one (Gitleaks fingerprints; Semgrep per-file entries with count, reason, owner, expiry); no path or pattern allowlist. Local: gitleaks over origin/main and over every remote branch and tag clean; scan_gate over the last dispatch's semgrep report clean. CodeQL (code-scanning gate, dispatch 50050463456): 7 high alerts on main; MeshCentral TLS minimum set to 1.2, the map loader restricted to /static/ .js/.css paths, 4 HMAC/SHA-256 fingerprints registered as false positives. CodeQL dispatch on the branch (50051814740): no alert left in meshcentral.py or dashboard_map.js. Verified on main after v3.17.910: CodeQL push run and the full security workflow dispatched on main (run 50064707380, 2026-12-17) passed every job, including full-history Gitleaks, full-tree Semgrep and the code-scanning gate.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "integrations/tests_rmm_meshcentral.py::MeshSocketGuardTests",
+    "locations/tests_dashboard_map.py::MapLibraryLoaderTests"
+   ],
+   "testing": "automated",
+   "title": "Weekly full-history secret and full-tree Semgrep scans reviewed clean on main"
+  },
+  "63.26": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "integrations/providers/rmm/syncro_rmm.py",
+    "integrations/providers/syncro.py",
+    "integrations/providers/rmm/__init__.py",
+    "integrations/forms.py",
+    "integrations/provider_catalog.py",
+    "integrations/rmm_fields.py"
+   ],
+   "implementation_note": "SyncroRMMProvider (registered as syncro_rmm) per https://api-docs.syncromsp.com/swagger.json: GET /api/v1/me (test), /customer_assets paged (agent assets only: rmm_store or agent data), /customer_assets/{id}, /customer_assets/{id}/installed_applications, /rmm_alerts (active in full + resolved since last sync; device only when asset_id is a known agent asset with the same customer_id), /customers. Bearer token from the encrypted credentials via the shared syncro_api_key helper; the Syncro PSA and RMM forms share syncro_base_url_error. Substantial, not complete: OS/manufacturer/model/IP/MAC live in properties.kabuto_information, which the OpenAPI does not describe; they are read only when present under the names of https://docs.syncrosecure.com/agents-alerts-automations/stored-syncro-agent-data. Alerts have no severity field (stored as warning). No console link (no documented asset URL).",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Not verified against a live Syncro tenant; agent-data field names under properties.kabuto_information unconfirmed.",
+   "reviewed": "2026-12-16 v3.17.908",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_rmm_syncro_rmm.py::SyncroRMMProviderTests",
+    "integrations/tests_rmm_syncro_rmm.py::SyncroRMMSyncTests",
+    "integrations/tests_rmm_syncro_rmm.py::SyncroRMMScreenTests"
+   ],
+   "testing": "automated",
+   "title": "Syncro RMM provider"
+  },
+  "63.29": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/rmm/kaseya_vsa.py",
+    "integrations/providers/rmm/__init__.py",
+    "integrations/forms.py",
+    "integrations/provider_catalog.py",
+    "integrations/rmm_fields.py"
+   ],
+   "implementation_note": "KaseyaVSAProvider (VSA 10 REST API, https://api.vsax.net and the VSA 10 API guide): Basic auth with a Third-Party Token ID:secret from the encrypted credentials; GET /api/v3/devices + /api/v3/assets (include AssetInfo, IpAddresses, LocalIpAddresses, InstalledSoftware) with OData $top/$skip/$count paging, merged per Identifier and normalised (OS, manufacturer/model, BIOS serial, IP/MAC, IsOnline, LastSeenOnline, OrganizationId/SiteId with names); notifications per device from /api/v3/devices/{id}/notifications (capped at 1,000 devices per sync); software from the asset list or /api/v3/assets/{id}; get_device for refresh; static console link from ExternalUrl on the tenant host; unexpected or non-JSON payloads raise instead of reading as empty; read-only (GET only). Form fields kvsa_token_id/kvsa_token_secret and a provider screen.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Not verified against a live Kaseya VSA 10 tenant (no sandbox or credentials, 2026-12-16).",
+   "reviewed": "2026-12-16 v3.17.908",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_rmm_kaseya_vsa.py::KaseyaVSAProviderTests",
+    "integrations/tests_rmm_kaseya_vsa.py::KaseyaVSASyncTests",
+    "integrations/tests_rmm_kaseya_vsa.py::KaseyaVSAFormTests"
+   ],
+   "testing": "automated",
+   "title": "Kaseya VSA 10 provider"
+  },
+  "63.27": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/rmm/nable_ncentral.py",
+    "integrations/providers/rmm/__init__.py",
+    "integrations/forms.py",
+    "integrations/provider_catalog.py",
+    "integrations/rmm_fields.py"
+   ],
+   "implementation_note": "NableNcentralProvider (read-only, N-central REST API): the stored User-API token (JWT) is exchanged at POST /api/auth/authenticate for an access token kept in memory until 60 s before expirySeconds, one fresh sign-in on a 401; devices from GET /api/devices paged by pageNumber/pageSize/totalPages (deviceClassLabel, supportedOsLabel, customerId/customerName as customer, siteId/siteName as site, lastApplianceCheckinTime as last seen; online only when the check-in is within 30 min, since the API has no online flag); single-device refresh from GET /api/devices/{id} plus /assets (serial, make, model, IP, MAC); alerts from GET /api/org-units/{id}/active-issues for every customer and site (deduplicated by device and task; notificationState mapped with N-central's SOAP state ids because the REST docs do not define it; unknown states are warnings). Errors inside 200 responses, malformed JSON, 429 and timeouts raise ProviderError; sign-in errors name the HTTP status only. Setup screen with the token field, server URL help and steps. Software inventory and console links not implemented. Device Workspace field map and service/process/event gaps in integrations/rmm_fields.py.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Not verified against a live N-central server (no sandbox or credentials, 2026-12-16).",
+   "reviewed": "2026-12-16 dev/rmm-more-b",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_rmm_nable_ncentral.py::NcentralAuthTests",
+    "integrations/tests_rmm_nable_ncentral.py::NcentralErrorTests",
+    "integrations/tests_rmm_nable_ncentral.py::NcentralDeviceTests",
+    "integrations/tests_rmm_nable_ncentral.py::NcentralAlertTests",
+    "integrations/tests_rmm_nable_ncentral.py::NcentralSyncTests"
+   ],
+   "testing": "automated",
+   "title": "N-able N-central provider"
+  },
+  "63.31": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/rmm/pulseway.py",
+    "integrations/providers/rmm/__init__.py",
+    "integrations/forms.py",
+    "integrations/provider_catalog.py",
+    "integrations/rmm_fields.py"
+   ],
+   "implementation_note": "PulsewayProvider (registered as pulseway) per https://api.pulseway.com/ (REST API v3): Basic auth with token ID/secret from the encrypted credentials; base URL https://api.pulseway.com/v3 or an Enterprise Server (/api/v3 added); OData $top/$skip paging; devices = GET /devices (IsOnline, OrganizationId/Name, SiteId/Name) merged with GET /assets?include=AssetInfo,IpAddresses,LocalIpAddresses,Disks (hardware, OS, addresses, LastSeenOnline, ExternalUrl); alerts = GET /devices/{id}/notifications, gated by GET /notifications (skipped when empty, stopped when all ids attributed, capped at 1000 device reads per sync); software = GET /assets/{id}?include=InstalledSoftware; organizations = GET /organizations; Device Workspace field map; console link from ExternalUrl on the console or Enterprise host only.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Not verified against a live Pulseway tenant.",
+   "reviewed": "2026-12-16 v3.17.908",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_rmm_pulseway.py::PulsewayProviderTests",
+    "integrations/tests_rmm_pulseway.py::PulsewaySyncTests",
+    "integrations/tests_rmm_pulseway.py::PulsewayScreenTests"
+   ],
+   "testing": "automated",
+   "title": "Pulseway provider"
+  },
+  "63.32": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/rmm/meshcentral.py",
+    "integrations/providers/rmm/__init__.py",
+    "integrations/forms.py",
+    "integrations/provider_catalog.py",
+    "integrations/rmm_fields.py"
+   ],
+   "implementation_note": "MeshCentralProvider speaks MeshCentral's /control.ashx WebSocket read-only (websocket-client 1.9.2 for the WebSocket protocol since 2026-12-17, replacing the hand-written stdlib client: Clientst0r resolves and checks the host, connects to a checked address, re-checks the peer and verifies TLS before handing the socket to websocket-client (no own connect, redirect_limit=0); 64 MiB message cap from the frame header; 16 KiB upgrade-response budget; read/total deadlines, 2 retries with backoff, socket closed in finally; https only). Sign-in by x-meshauth (login token or username/password); close causes mapped (noauth, tokenrequired, notools, locked, banned, nokey). meshes -> customers (client_id/client_name), nodes (paged with skip/limit when maxdeviceview is set) -> devices, lastconnects/lastconnect -> last seen; get_device; static console link (?gotonode=). Only meshes/nodes/lastconnects/lastconnect can be sent. No alerts (MeshCentral has events/notifications, not alerts); serial/MAC/disks need per-device calls not made.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Not verified against a live MeshCentral server.",
+   "reviewed": "2026-12-17 v3.17.908",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_rmm_meshcentral.py::MeshCentralAuthTests",
+    "integrations/tests_rmm_meshcentral.py::MeshCentralDeviceTests",
+    "integrations/tests_rmm_meshcentral.py::MeshCentralScreenTests",
+    "integrations/tests_rmm_meshcentral.py::MeshSocketGuardTests",
+    "integrations/tests_rmm_meshcentral.py::MeshProviderOnMockedTransportTests",
+    "integrations/tests_rmm_meshcentral.py::MeshSocketGuardTests",
+    "integrations/tests_rmm_meshcentral.py::MeshSocketRealFramesTests"
+   ],
+   "testing": "automated",
+   "title": "MeshCentral provider"
+  },
+  "63.30": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/rmm/connectwise_rmm.py",
+    "integrations/providers/rmm/__init__.py",
+    "integrations/forms.py",
+    "integrations/provider_catalog.py",
+    "integrations/rmm_fields.py"
+   ],
+   "implementation_note": "ConnectWiseRMMProvider (ConnectWise Asio platform API; ConnectWise's own reference is behind a partner login, routes taken from the platform OpenAPI document published at github.com/tfournet/asio-cli/openapi.yml and, for the v2 heartbeat, from public partner clients): OAuth client credentials with a JSON body to {region}/v1/token (format confirmed against the public token route 2026-12-16), token cached in memory until 60 s before expiry, configurable read scopes; GET /api/platform/v1/device/endpoints then /api/platform/v1/device/endpoints/{id} per endpoint (name, OS, hardware, serial, IP/MAC, installed software), companies and sites for names, availability/last seen from /api/platform/v2/device/endpoints/heartbeat in batches of 400 (failure leaves online unknown, never green); an endpoint whose details fail is skipped (stored record kept), all failing fails the sync; no alerts (the API has no alert list; supports_alerts False); read-only. Separate from ConnectWise Automate. Form fields cwrmm_client_id/secret/scope and a provider screen.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Not verified against a live ConnectWise RMM tenant (no sandbox or credentials, 2026-12-16); the heartbeat route is not in the OpenAPI document Clientst0r was built from.",
+   "reviewed": "2026-12-16 v3.17.908",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_rmm_connectwise_rmm.py::ConnectWiseRMMTokenTests",
+    "integrations/tests_rmm_connectwise_rmm.py::ConnectWiseRMMDeviceTests",
+    "integrations/tests_rmm_connectwise_rmm.py::ConnectWiseRMMSyncTests",
+    "integrations/tests_rmm_connectwise_rmm.py::ConnectWiseRMMFormTests"
+   ],
+   "testing": "automated",
+   "title": "ConnectWise RMM provider"
+  },
+  "63.28": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/rmm/nable_nsight.py",
+    "integrations/providers/rmm/__init__.py",
+    "integrations/forms.py",
+    "integrations/provider_catalog.py",
+    "integrations/rmm_fields.py"
+   ],
+   "implementation_note": "NableNsightProvider (read-only, Data Extraction API at the regional server's /api/): list_clients → list_sites → list_servers + list_workstations give devices (serverid/workstationid, name, wins_name, os/os_details, ip, mac1, manufacturer, model, device_serial, online, utc_time_247 → dsc_utc_time → last_scan_time as last seen, chassis_type for laptops; client = customer, site = site); list_failing_checks per client gives alerts (failed checks by checkid with 24x7/DSC severity, plus offline/overdue/unreachable device states); single-device refresh re-reads the stored device's site. XML parsed with defusedxml; status other than OK raises (key/auth wording → AuthenticationError). The vendor requires the API key in the query string: requests never follow redirects, transport errors report the exception type only (no URL), vendor error text is scrubbed, a logging filter masks apikey= in urllib3 debug lines, and only the server address is stored. Calls are paced to at most 60 a minute (vendor guidance). Setup screen lists the regional servers. Software inventory not implemented. Device Workspace field map and service/process/event gaps in integrations/rmm_fields.py.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Not verified against a live N-sight account (no sandbox or credentials, 2026-12-16); the vendor's error document format is unpublished.",
+   "reviewed": "2026-12-16 dev/rmm-more-b",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_rmm_nable_nsight.py::NsightRequestTests",
+    "integrations/tests_rmm_nable_nsight.py::NsightDeviceTests",
+    "integrations/tests_rmm_nable_nsight.py::NsightAlertTests",
+    "integrations/tests_rmm_nable_nsight.py::NsightSyncTests"
+   ],
+   "testing": "automated",
+   "title": "N-able N-sight provider"
+  },
+  "63.33": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/INTEGRATION_SETUP_GUIDE.md",
+    "FEATURES.md",
+    "README.md",
+    "COMPARISON.md",
+    "docs/msp-documentation.md",
+    "docs/importing-from-hudu.md",
+    "docs/importing-from-it-glue.md",
+    "integrations/provider_catalog.py"
+   ],
+   "implementation_note": "Integration setup guide sections for the seven read-only RMM providers (what is synced, credentials, least privilege, base URL/region, steps, limits), table rows, RMM troubleshooting list and a not-live-verified note; listings in README, FEATURES, COMPARISON, msp-documentation and import guides. Provider picker lists them from provider_catalog.RMM. No screenshots (none invented).",
+   "phase": "63",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 v3.17.908",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_doc_integrity.py::RMMProviderGuideTests",
+    "core/tests/test_doc_integrity.py::DocumentReferenceTests",
+    "integrations/tests_provider_screens.py::RMMProviderScreenTests"
+   ],
+   "testing": "automated",
+   "title": "Setup guides and provider list for the new RMM providers"
   }
  },
  "schema": 1

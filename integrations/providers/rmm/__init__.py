@@ -9,6 +9,13 @@ from .atera import AteraProvider
 from .connectwise_automate import ConnectWiseAutomateProvider
 from .tactical_rmm import TacticalRMMProvider
 from .rem0te import Rem0teProvider
+from .syncro_rmm import SyncroRMMProvider
+from .pulseway import PulsewayProvider
+from .nable_ncentral import NableNcentralProvider
+from .nable_nsight import NableNsightProvider
+from .kaseya_vsa import KaseyaVSAProvider
+from .connectwise_rmm import ConnectWiseRMMProvider
+from .meshcentral import MeshCentralProvider
 
 logger = logging.getLogger('integrations')
 
@@ -21,6 +28,13 @@ RMM_PROVIDER_REGISTRY = {
     'connectwise_automate': ConnectWiseAutomateProvider,
     'tactical_rmm': TacticalRMMProvider,
     'rem0te': Rem0teProvider,
+    'syncro_rmm': SyncroRMMProvider,
+    'pulseway': PulsewayProvider,
+    'nable_ncentral': NableNcentralProvider,
+    'nable_nsight': NableNsightProvider,
+    'kaseya_vsa': KaseyaVSAProvider,
+    'connectwise_rmm': ConnectWiseRMMProvider,
+    'meshcentral': MeshCentralProvider,
 }
 
 
@@ -64,4 +78,11 @@ __all__ = [
     'ConnectWiseAutomateProvider',
     'TacticalRMMProvider',
     'Rem0teProvider',
+    'SyncroRMMProvider',
+    'PulsewayProvider',
+    'NableNcentralProvider',
+    'NableNsightProvider',
+    'KaseyaVSAProvider',
+    'ConnectWiseRMMProvider',
+    'MeshCentralProvider',
 ]

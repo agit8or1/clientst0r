@@ -66,6 +66,7 @@ customers and people in it are invented.
 ### Integrations
 - PSA providers (ConnectWise Manage, Autotask, HaloPSA, Kaseya BMS, Syncro, Freshservice, Zendesk, ITFlow) — companies, contacts and tickets; RangerMSP and Alga PSA newly added (Limited)
 - 6 RMM providers (Tactical RMM, NinjaOne, Datto RMM, Atera, ConnectWise Automate, Rem0te) — devices, alerts and software
+- 7 read-only RMM providers (Syncro RMM, N-able N-central, N-able N-sight, Kaseya VSA 10, ConnectWise RMM, Pulseway, MeshCentral) — devices, and alerts and software where the RMM's API offers them; not yet confirmed against a live account (Limited)
 - REST API v1 and GraphQL API v2
 
 For how to use documents, categories, templates and diagrams, read [Documents and diagrams](DOCUMENTS_AND_DIAGRAMS.md).

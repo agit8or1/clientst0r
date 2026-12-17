@@ -371,6 +371,13 @@ Review for a platform-owned connection is in global view.
 | Atera | `CustomerID` | None (Atera has no site level) | `DeviceGuid`, matched to an agent of the same customer | Yes: the agent's `AppViewUrl`, only on `app.atera.com` | Fixture tests against a published copy of the v3 API spec. Not yet checked against a live account |
 | ConnectWise Automate | Client ID | Location ID | `Computer.Id` | No documented URL. The page shows a copyable name and ID | Fixture tests against a published copy of the REST v1 spec. Not yet checked against a live server |
 | Tactical RMM | Client ID from one `/clients/` read per sync. If that read fails, the client name (needs a one-time mapping) | Site ID (site names may repeat across customers) | `agent_id` | Yes, when **Web console URL** is set on the connection: `<console>/agents/<agent id>` | Fixture tests against the Tactical RMM source. Not yet checked against a live server |
+| Syncro RMM | `customer_id` | None (Syncro has no site level) | `asset_id`, only when the asset and the customer agree | No documented asset URL | Fixture tests against the published OpenAPI reference. Not yet checked against a live account |
+| N-able N-central | Customer ID | Site ID | `deviceId` of the active issue | No | Fixture tests against the N-able developer documentation. Not yet checked against a live server |
+| N-able N-sight | Client ID | Site ID | The failing check's server or workstation ID | No | Fixture tests against the N-able developer documentation. Not yet checked against a live account |
+| Kaseya VSA 10 | Organization ID | Site ID | Read per device (`/devices/{id}/notifications`), at most 1,000 devices per sync | Yes: the asset's `ExternalUrl`, only on the connection's own tenant host | Fixture tests against the VSA 10 REST API reference. Not yet checked against a live tenant |
+| ConnectWise RMM | Company ID | Site ID | No alerts: the platform API has no alert list | No | Fixture tests against the platform's OpenAPI document as published with a partner tool (ConnectWise's own reference needs a partner login). Not yet checked against a live tenant |
+| Pulseway | Organization ID | Site ID | Read per device (`/devices/{id}/notifications`) | Yes: the asset's `ExternalUrl`, on the **Web console URL** host or an Enterprise Server's own host | Fixture tests against the Pulseway REST API v3 reference. Not yet checked against a live account |
+| MeshCentral | Device group ID (each device group is a customer) | None | No alerts: MeshCentral has events and notifications, not alerts | Yes: `<address>/?viewmode=10&gotonode=<node>` | Fixture tests against the MeshCentral source (meshctrl, meshuser). Not yet checked against a live server |
 | Rem0te | Always the connection's own organization: a Rem0te API key sees one business only. The business is recorded on the first sync and a key for a different business stops the sync | Site ID, shown for reference | No alerts in the Rem0te API | **Connect with Rem0te**: `<Rem0te>/endpoints/<computer id>`, opened with the technician's own Rem0te sign-in. No key or remote access credential is stored or put in the link | Fixture tests against the Rem0te public API docs and source. Not yet checked against a live instance |
 
 Device asset links follow the same rules for every RMM. They never cross customers:
@@ -512,6 +519,274 @@ https://your-tactical-instance.com
 8. Optional: set **Web console URL** to the address you open Tactical RMM at (for example `https://rmm.yourdomain.com`) to get "Open in Tactical RMM" links
 
 **API Documentation:** https://docs.tacticalrmm.com/api/
+
+---
+
+### More read-only RMM providers
+
+The seven providers below were added for installs that use another RMM. Each one only reads: no script, task,
+patch, policy, alert change or remote-control action is ever sent to the RMM. Each was built from the vendor's
+published API documentation (or, for MeshCentral, its source code) and tested against fixtures made from it; **none
+has yet been confirmed against a live account**. If yours behaves differently from what is described here, please
+open an issue with the error message (never the credentials).
+
+Every one has its own setup screen under **Administration → Integrations → RMM**, with the fields below, and the same
+customer, site and device-link rules as the providers above. Requests have bounded timeouts, and a 429 or 5xx answer is
+retried a limited number of times with backoff.
+
+### Syncro RMM
+
+Agent-managed assets, RMM alerts, installed software and customers from Syncro. This is a separate connection from
+the Syncro PSA connection (see [Syncro](#syncro) under PSA Integrations).
+
+**Base URL Format:**
+```
+https://yourcompany.syncromsp.com
+```
+(the `/api/v1` path is added for you)
+
+**Required Credentials:**
+1. **API Key**: a Syncro API token
+
+**Least privilege:** give the token read permissions for assets, RMM alerts and customers only.
+
+**Setup Instructions:**
+1. In Syncro, open your user profile → **API tokens** and create a token with read permissions for assets, RMM alerts and customers
+2. In Clientst0r, add an RMM connection with provider **Syncro RMM**
+3. Enter your Syncro address and the token, then save
+4. Run a sync from the connection page
+
+**What is synced:** assets that have a Syncro agent (assets without one are documentation-only and stay with the PSA
+side), their customer, serial, online state (from the agent-offline trigger) and last sync time; RMM alerts (open
+alerts in full, resolved alerts back to the last sync); installed applications.
+
+**Limits:**
+- OS, manufacturer, model, IP and MAC sit in agent data the API reference does not describe. They are read only when present under the names Syncro's agent-data page uses, and stay blank otherwise
+- Syncro alerts have no severity in the API, so they are stored as warnings
+- No "Open in Syncro" link: the API documents no asset URL
+- Syncro allows 180 requests a minute per IP address
+
+**API Documentation:** https://api-docs.syncromsp.com/
+
+---
+
+### N-able N-central
+
+Devices, active issues, customers and sites from an N-central server.
+
+**Base URL Format:**
+```
+https://ncentral.example.com
+```
+(the `/api` paths are added for you)
+
+**Required Credentials:**
+1. **User-API token**: the JSON web token of an API user. Clientst0r exchanges it for short-lived access tokens and keeps those only in memory
+
+**Least privilege:** create a dedicated N-central user with a read-only role that covers only the customers to sync.
+
+**Setup Instructions:**
+1. In N-central, create a user for the integration with a read-only role covering the customers to sync
+2. Go to **Administration → User Management → Users →** the API user **→ API Access → Generate JSON Web Token** and copy it
+3. In Clientst0r, add an RMM connection with provider **N-able N-central**, enter your server address and the token, then save
+4. Run a sync from the connection page
+
+**What is synced:** devices (customer and site, OS, device class, last check-in); serial, make, model, IP and MAC when
+a single device is refreshed from its asset record; active issues of every customer and site as alerts.
+
+**Limits:**
+- The API has no online flag: a device counts as online only when it checked in within the last 30 minutes. No check-in time means offline, never online
+- The API documents no meaning for an issue's state. N-central's service state IDs are used, and an unknown value becomes a warning
+- No software inventory and no "Open in N-central" link
+- The API user's password expires after 90 days by default, which stops the API until it is reset. Generating a new token in N-central replaces the stored one: paste the new token into the connection
+- N-central limits concurrent requests per endpoint and answers 429 when exceeded. After an N-central restart the token exchange is repeated automatically
+
+**API Documentation:** https://developer.n-able.com/n-central/docs/managing-authentication
+
+---
+
+### N-able N-sight
+
+Servers, workstations, failing checks, clients and sites through N-sight's Data Extraction API.
+
+**Base URL Format** (the API server of your region; the email with your API key names it):
+```
+https://www.am.remote.management        (Americas)
+https://www.systemmonitor.us            (US)
+https://www.systemmonitor.co.uk         (UK)
+https://wwweurope1.systemmonitor.eu.com (Europe)
+```
+
+**Required Credentials:**
+1. **API Key**: the N-sight API token
+
+**Least privilege:** the key sees only the client group of the user it belongs to. Create it as a user whose client
+group holds only the clients to sync.
+
+**Setup Instructions:**
+1. In the N-sight dashboard, go to **Settings → General Settings → API** and generate an API key
+2. In Clientst0r, add an RMM connection with provider **N-able N-sight**
+3. Enter your region's API server as the base URL and the key, then save
+4. Run a sync from the connection page
+
+**What is synced:** servers and workstations per client and site (OS, IP, MAC, serial, make, model, online state, last
+24x7 upload); failing checks and offline, overdue or unreachable devices as alerts.
+
+**Limits:**
+- N-sight accepts the API key only in the request address. Clientst0r keeps it out of logs, error messages and the stored URL, and does not follow redirects (a redirect would carry the key to another address)
+- N-able allows at most 60 API calls a minute. Clientst0r paces its calls to stay under that, so a large account takes a few minutes to sync
+- No software inventory and no "Open in N-sight" link
+
+**API Documentation:** https://developer.n-able.com/n-sight/docs/getting-started-with-the-n-sight-api
+
+---
+
+### Kaseya VSA 10
+
+Devices, notifications, installed software and organizations from Kaseya VSA 10 (not VSA 9). This is separate from
+the Kaseya BMS PSA connection.
+
+**Base URL Format:**
+```
+https://yourcompany.vsax.net
+```
+(the `/api/v3` path is added for you)
+
+**Required Credentials:**
+1. **Token ID** and **Token Secret** of a third-party token (sent as Basic authentication over HTTPS)
+
+**Least privilege:** limit the token to the organizations to sync and to read permissions for devices, assets and
+notifications.
+
+**Setup Instructions:**
+1. In VSA 10, go to **Configuration → API Access → Third-Party Tokens** and create a token with access to the organizations to sync and read permissions for devices, assets and notifications
+2. In Clientst0r, add an RMM connection with provider **Kaseya VSA 10**
+3. Enter your VSA 10 address, the token ID and the token secret, then save
+4. Run a sync from the connection page
+
+**What is synced:** devices joined with their asset records (OS, hardware, serial, IP and MAC, last seen, online
+state), organization as the customer and site as the site; each device's notifications as alerts; installed software
+from the asset list; an "Open in Kaseya VSA" link to the device's page on your tenant.
+
+**Limits:**
+- VSA 10's partner-wide notification list does not name the device, so notifications are read per device, for at most 1,000 devices per sync, to stay inside VSA 10's budget of 3,600 requests an hour. Devices past that limit have no alerts synced in that run
+
+**API Documentation:** https://help.vsa10.kaseya.com/help/Content/2-Administration/configuration/api.htm
+
+---
+
+### ConnectWise RMM
+
+Endpoints, companies and sites from the cloud ConnectWise RMM (the ConnectWise Asio platform). This is a different
+product from ConnectWise Automate, which has its own section above.
+
+**Base URL Format** (the region follows from the first characters of your client ID):
+```
+https://openapi.service.itsupport247.net                 (North America, client IDs starting 0e30)
+https://openapi.service.euplatform.connectwise.com       (Europe, 0e31)
+https://openapi.service.auplatform.connectwise.com       (Australia, 0e32)
+```
+
+**Required Credentials:**
+1. **Client ID** and **Client Secret** of an API client (OAuth client credentials)
+2. **Scopes** (optional): leave blank for `platform.companies.read platform.sites.read platform.asset.read`
+
+**Least privilege:** grant the API client only the three read scopes above. A scope the client was not granted makes
+the whole token request fail, so if you grant fewer, list exactly those in **Scopes**.
+
+**Setup Instructions:**
+1. In ConnectWise RMM, go to **Integrations → API Access** and create an API client with the read scopes `platform.companies.read`, `platform.sites.read` and `platform.asset.read`. Copy the secret: it is shown once
+2. In Clientst0r, add an RMM connection with provider **ConnectWise RMM**
+3. Enter your region's API address, the client ID and the client secret, then save
+4. Run a sync from the connection page
+
+**What is synced:** endpoints with their details (name, OS, hardware, serial, IP and MAC, installed software), company
+and site names; online state and last seen from the agent heartbeat.
+
+**Limits:**
+- No alerts: the platform API only lets integrations create, update and delete alerts, and has no route that lists them
+- ConnectWise's own API reference is behind a partner login. The routes come from the platform's OpenAPI document as published with a partner tool, and the heartbeat route from public partner clients
+- The heartbeat is read best effort: when it fails, online state is unknown and the device is shown offline, never guessed online
+- No "Open in ConnectWise RMM" link
+
+**API Documentation:** https://developer.connectwise.com/Products/ConnectWise_Platform (partner login)
+
+---
+
+### Pulseway
+
+Devices, notifications, installed software, organizations and sites from Pulseway's cloud or a Pulseway Enterprise
+Server.
+
+**Base URL Format:**
+```
+https://api.pulseway.com/v3      (Pulseway cloud)
+https://pulseway.example.com     (Enterprise Server; the /api/v3 path is added for you)
+```
+
+**Required Credentials:**
+1. **Token ID** and **Token Secret** of a Pulseway API token (sent as Basic authentication over HTTPS)
+
+**Least privilege:** create the token for read-only use.
+
+**Setup Instructions:**
+1. In the Pulseway web app, open the API access settings and create an API token for read-only use
+2. In Clientst0r, add an RMM connection with provider **Pulseway**
+3. Keep the base URL `https://api.pulseway.com/v3` (or enter your Enterprise Server), enter the token ID and secret, then save
+4. Optional: set **Web console URL** to your Pulseway web console address to get "Open in Pulseway" links (an Enterprise Server's own address is allowed already)
+5. Run a sync from the connection page
+
+**What is synced:** devices merged with their asset records (online state, organization and site, manufacturer, model,
+serial, OS, IP and MAC, last seen, agent version, disks and network adapters); device notifications as alerts;
+installed software.
+
+**Limits:**
+- Pulseway notifications have no resolved state: a notification that exists is treated as active
+- The account-wide notification list names no device. It is read first, and per-device reads are skipped when there are no notifications and stop once every one is attributed
+- Pulseway allows about 3,600 requests an hour per token and endpoint, and 100 failed requests a minute per IP address
+
+**API Documentation:** https://api.pulseway.com/
+
+---
+
+### MeshCentral
+
+Device groups and devices from a self-hosted MeshCentral server. MeshCentral has no REST device list: Clientst0r uses
+the same WebSocket protocol as MeshCentral's own command-line tool (meshctrl) and sends only the read actions
+`meshes`, `nodes`, `lastconnects` and `lastconnect`.
+
+**Base URL Format:**
+```
+https://mesh.example.com
+https://mesh.example.com/domainname     (a non-default domain)
+```
+The address must use https and its certificate must be trusted by this server. Plain http is refused because the
+password would travel in clear, and certificate verification cannot be turned off.
+
+**Required Credentials:**
+1. **Username or login token name** and **Password**. A MeshCentral login token (`~t:…`) is recommended: it signs in without a second factor and can be revoked on its own. An account's own username and password also work when that account has no second factor
+
+**Least privilege:** use a dedicated MeshCentral account with view-only rights on the device groups to sync, and sign
+in with a login token of that account. The server-wide login key and a domain key in the URL are not supported.
+
+**Setup Instructions:**
+1. In MeshCentral, sign in as an account that can see the device groups to sync (a dedicated account with view-only rights on those groups is best)
+2. Create a login token for it (**My Account → Login Tokens**) and copy its username and password
+3. In Clientst0r, add an RMM connection with provider **MeshCentral**, enter the MeshCentral address, the token username and password, then save
+4. Optional: set **Web console URL** only if people open MeshCentral at a different address than the one above
+5. Run a sync from the connection page. Each device group becomes a customer
+
+**What is synced:** device groups (as customers) and devices with name, hostname, OS, device type, the address the
+agent connects from, online state and last connection; an "Open in MeshCentral" link to each device.
+
+**Limits:**
+- No alerts: MeshCentral's events and notifications are not alerts with a severity and a resolved state
+- No serial, MAC, disks, network adapters or software: they need per-device calls that are not made
+- When the server limits how many devices one view may show, the device list is read in pages
+
+**API Documentation:** https://docs.meshcentral.com/meshctrl/
+
+---
 
 ### Rem0te
 
@@ -734,6 +1009,23 @@ integrations can add it, and it then shows a single line pointing to **Administr
 - Self-signed certificates not trusted
 - Certificate expired
 - Wrong hostname in certificate
+
+### RMM providers: common errors
+
+- **Sign-in refused (bad credentials):** N-central: generate a new User-API token, or reset the API user's expired
+  password (90 days by default). N-sight: check that the key belongs to the region's server you entered. Kaseya VSA 10
+  and Pulseway: re-enter both the token ID and the token secret. ConnectWise RMM: check the region URL matches the
+  client ID prefix and that the client was granted every scope requested. MeshCentral: "needs a second factor" means
+  the account has two-factor sign-in, so use a login token; "No MeshCmd" means the account's site rights forbid tool
+  sign-ins; a domain that needs a login key in the URL is not supported.
+- **Rate limits (429):** Syncro allows 180 requests a minute per IP address, N-sight 60 calls a minute (paced by
+  Clientst0r), Kaseya VSA 10 and Pulseway about 3,600 requests an hour, and N-central limits concurrent requests per
+  endpoint. A 429 is retried with backoff; if it keeps happening, lengthen the connection's sync interval. MeshCentral
+  temporarily blocks sign-ins after too many failed attempts: fix the credentials and wait before syncing again.
+- **MeshCentral certificate not trusted:** Clientst0r always verifies the certificate and refuses plain http. Use a
+  certificate from a trusted CA on MeshCentral, or put MeshCentral behind a reverse proxy that has one.
+- **N-sight redirect error:** the base URL is not your region's API server. Clientst0r does not follow redirects
+  because the API key is in the request address.
 
 ### Testing Connections
 

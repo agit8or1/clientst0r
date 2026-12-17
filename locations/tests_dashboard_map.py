@@ -8,10 +8,14 @@ the site, never healthy on missing or stale data. Performance: the number of
 queries does not grow with the number of sites.
 """
 import json
+import shutil
+import subprocess
 from datetime import timedelta
+from pathlib import Path
 
+from django.conf import settings
 from django.db import connection
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -509,3 +513,33 @@ class DashboardMapQueryBudgetTests(_MapData):
         after, n2 = run()
         self.assertEqual(n2, n1 + 30)
         self.assertEqual(before, after)
+
+
+class MapLibraryLoaderTests(SimpleTestCase):
+    """static/js/dashboard_map.js loads Leaflet and its stylesheets only from this site's /static/ files: never
+    another origin, uploaded media or a path that climbs out of /static/ (CodeQL js/xss-through-dom, 117.144)."""
+
+    HARNESS = r"""
+const fs = require('fs'); const src = fs.readFileSync(process.argv[1], 'utf8');
+const body = src.slice(src.indexOf('    function sameOrigin'), src.indexOf('    function csrfToken'));
+global.window = {location: {href: 'https://app.example/core/dashboard/', origin: 'https://app.example'}};
+const f = new Function(body + '\nreturn staticAsset;')();
+console.log(JSON.stringify(JSON.parse(process.argv[2]).map(f)));
+"""
+
+    def test_only_static_files_of_this_site_load(self):
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node is not installed')
+        cases = {
+            '/static/vendor/leaflet/1.9.4/leaflet.js': '/static/vendor/leaflet/1.9.4/leaflet.js',
+            '/static/css/dashboard_map.abc12.css': '/static/css/dashboard_map.abc12.css',
+            '/media/uploads/evil.js': '', 'https://cdn.example.net/static/a.js': '', '//other.example/static/a.js': '',
+            '/static/../media/a.js': '', '/static/%2e%2e/media/a.js': '', 'javascript:alert(1)': '',
+            '/static/page.html': '', '': '',
+        }
+        path = Path(settings.BASE_DIR) / 'static' / 'js' / 'dashboard_map.js'
+        res = subprocess.run([node, '-e', self.HARNESS, str(path), json.dumps(list(cases))],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout), list(cases.values()))

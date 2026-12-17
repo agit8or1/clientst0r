@@ -325,9 +325,16 @@ class RMMConnection(ConnectionOwnership, BaseModel):
     PROVIDER_TYPES = [
         ('atera', 'Atera'),
         ('connectwise_automate', 'ConnectWise Automate'),
+        ('connectwise_rmm', 'ConnectWise RMM'),
         ('datto_rmm', 'Datto RMM'),
+        ('kaseya_vsa', 'Kaseya VSA 10'),
+        ('meshcentral', 'MeshCentral'),
+        ('nable_ncentral', 'N-able N-central'),
+        ('nable_nsight', 'N-able N-sight'),
         ('ninjaone', 'NinjaOne'),
+        ('pulseway', 'Pulseway'),
         ('rem0te', 'Rem0te'),
+        ('syncro_rmm', 'Syncro RMM'),
         ('tactical_rmm', 'Tactical RMM'),
     ]
 

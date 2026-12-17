@@ -248,3 +248,29 @@ a576d2bef7ec45fe75d3557e089fcf3d26dffa0b:api/migrations/0008_apikey_resource_sco
 09add937ec54d816c9f1e0062e68e6a304efb5e2:.gradle/wrapper/dists/gradle-8.8-all/6gdy1pgp427xkqcjbxw3ylt6h/gradle-8.8/docs/userguide/userguide_single.html:generic-api-key:73955
 53b52b912cef05015be903614f53b9f2a9d12b81:.expo/template-cache/index-v5/75/ae/1c8b2cecd9c4d4a489ed3777d8acf0374c0f526798d80d8a2dc42ea98242:generic-api-key:2
 53b52b912cef05015be903614f53b9f2a9d12b81:.expo/template-cache/index-v5/ac/1c/9952e19a0daa20aa3106733f7e296cb9aef387865294d0b28f3918b8e323:generic-api-key:2
+
+# Rem0te contract revision-3 examples (integrations/rem0te/contract/examples/revision-3): delegation tokens signed with Rem0te's published TEST-ONLY example keys (issuer clientst0r-example, audience rem0te:example) and example idempotency keys (cs-r3-…). No live system accepts them. Reviewed 2026-12-17.
+a67c0da4119d3368efe0649ff688ee5afba6af43:integrations/rem0te/contract/examples/revision-3/computer-summary.json:jwt:14
+a67c0da4119d3368efe0649ff688ee5afba6af43:integrations/rem0te/contract/examples/revision-3/diagnostic-request.json:jwt:15
+a67c0da4119d3368efe0649ff688ee5afba6af43:integrations/rem0te/contract/examples/revision-3/error.idempotency-key-mismatch.json:jwt:15
+a67c0da4119d3368efe0649ff688ee5afba6af43:integrations/rem0te/contract/examples/revision-3/error.remote-launch-view-only.json:jwt:14
+a67c0da4119d3368efe0649ff688ee5afba6af43:integrations/rem0te/contract/examples/revision-3/fix-request.proposal.json:jwt:14
+a67c0da4119d3368efe0649ff688ee5afba6af43:integrations/rem0te/contract/examples/revision-3/fix-request.referral.json:jwt:14
+a67c0da4119d3368efe0649ff688ee5afba6af43:integrations/rem0te/contract/examples/revision-3/handoff.json:generic-api-key:19
+a67c0da4119d3368efe0649ff688ee5afba6af43:integrations/rem0te/contract/examples/revision-3/handoff.json:generic-api-key:42
+a67c0da4119d3368efe0649ff688ee5afba6af43:integrations/rem0te/contract/examples/revision-3/handoff.json:jwt:14
+a67c0da4119d3368efe0649ff688ee5afba6af43:integrations/rem0te/contract/examples/revision-3/remote-launch.json:jwt:14
+
+# Test fixtures: plainly synthetic values (synthetic-hp-secret-…, wp08-synthetic-secret-…, S2-verify-…, hec-token-Quiet-Otter-…, nvd-key-0123456789abcdef-SECRET, SECRET-KEY-98765, the public jwt.io sample token, a truncated non-key PEM string) that only the tests use. Reviewed 2026-12-17.
+22a0514077b6615f55545e3458e4f38811d52e00:vault/tests_approvals.py:generic-api-key:36
+22a0514077b6615f55545e3458e4f38811d52e00:vault/tests_approvals.py:generic-api-key:37
+75d6d6c3818e3929a4b6507fc9528efcdf453ffb:vault/tests_hostproof.py:generic-api-key:74
+75d6d6c3818e3929a4b6507fc9528efcdf453ffb:vault/tests_js/hpcrypto.test.js:generic-api-key:13
+af3ef6eb3d5407c9a9a3d60d0204a57426abd177:integrations/tests_status_strip.py:generic-api-key:32
+af3ef6eb3d5407c9a9a3d60d0204a57426abd177:integrations/tests_status_strip.py:jwt:142
+d7723642534b5c114d01307f31443193379acccd:vault/tests_migration_tools.py:private-key:40
+eb17db5b28b1513178f7d52af09347a4eb191db5:threat_exposure/tests/test_ti_core_feeds.py:generic-api-key:44
+ec2e91e318e21d19a238da9da19a108b68d30390:vault/tests_s2_verify.py:generic-api-key:54
+
+# vault/migration_tools.py line 3: docstring text naming the APP_MASTER_KEY setting and a module path, not a value. Reviewed 2026-12-17.
+d7723642534b5c114d01307f31443193379acccd:vault/migration_tools.py:generic-api-key:3
