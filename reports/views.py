@@ -3837,17 +3837,22 @@ def ticket_aging_report(request):
     by_priority = {}  # priority code -> bucket -> count
     bucket_totals = {b[0]: 0 for b in buckets}
     total_open = 0
+    # 153.13: the open tickets are read once (priority code and creation
+    # time) and bucketed here; was a count, a priority list and a recount
+    # of every open ticket per bucket (15 queries). Same half-open ranges.
+    # values_list avoids loading the full Ticket row + the select_related
+    # FK clash with .only().
+    open_rows = list(qs.values_list('priority__code', 'created_at'))
+    all_open = len(open_rows)
     for label, ge, lt in buckets:
-        bucket_qs = qs.filter(created_at__lt=lt)
-        if ge is not None:
-            bucket_qs = bucket_qs.filter(created_at__gte=ge)
-        bucket_count = bucket_qs.count()
+        codes = [code for code, created in open_rows
+                 if created < lt and (ge is None or created >= ge)]
+        bucket_count = len(codes)
         bucket_totals[label] = bucket_count
         total_open += bucket_count
 
-        # Per-priority within this bucket. values_list avoids loading
-        # the full Ticket row + the select_related FK clash with .only().
-        for code in bucket_qs.values_list('priority__code', flat=True):
+        # Per-priority within this bucket.
+        for code in codes:
             key = code or '—'
             by_priority.setdefault(key, {b[0]: 0 for b in buckets})
             by_priority[key][label] += 1
@@ -3855,7 +3860,7 @@ def ticket_aging_report(request):
         rows.append({
             'bucket': label,
             'count': bucket_count,
-            'pct': round(100 * bucket_count / max(qs.count(), 1), 1),
+            'pct': round(100 * bucket_count / max(all_open, 1), 1),
         })
 
     aged_tickets = qs.filter(created_at__lt=now - _td(days=7)).order_by('created_at')[:200]
