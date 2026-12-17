@@ -1157,3 +1157,6 @@ TRUSTED_PROXY_CIDRS = [value.strip() for value in os.getenv(
 # then, each use audited; administrators see the affected keys in System
 # warnings. Empty (default) = refused now.
 VAULT_API_READ_SCOPE_REVEAL_UNTIL = os.environ.get('VAULT_API_READ_SCOPE_REVEAL_UNTIL', '')
+
+# Tests: per-process timed caches do not expire mid-test (query-count comparisons), see core/testing_runner.py.
+TEST_RUNNER = 'core.testing_runner.ClientstorTestRunner'

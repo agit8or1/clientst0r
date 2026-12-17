@@ -60,17 +60,6 @@ def _add_clients(n):
 class DashboardQueriesDoNotGrowWithClientsTests(R681Base):
     """Query counts with 10 extra clients and with 10 more must be equal."""
 
-    def setUp(self):
-        super().setUp()
-        # The SLA calendar definitions are cached per process for 60 s (psa.sla_calendar.CACHE_SECONDS). Under a
-        # loaded full run the warm-up and the measured request of one widget can fall on either side of that
-        # expiry, adding the reload query to one count only (lib_sla 9 vs 10). Pin the lifetime for the test so
-        # the comparison does not depend on wall-clock time.
-        from psa import sla_calendar
-        patcher = mock.patch.object(sla_calendar, 'CACHE_SECONDS', 24 * 3600)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
