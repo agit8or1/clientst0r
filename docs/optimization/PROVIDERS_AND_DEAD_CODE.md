@@ -17,6 +17,17 @@ removed without the evidence written down here. Line counts are physical lines (
 | P-51c | Accounting reconciliation (153.51) | integrations/providers/accounting/base.py, quickbooks_online.py, xero.py | QuickBooks Online `_reconcile_logged` and Xero's inner `_done` were the same audit-log-and-result code; `_adopt_memo` identical in both | Low (billing-adjacent) | Divergence would change the reconcile audit trail or credit-memo adoption of one provider | Both moved to `BaseAccountingProvider`; search logic (QBO DocNumber/customer queries and PrivateNote match; Xero Reference filter and VOIDED/DELETED skip) stays per provider | Done | 44 lines → 26 | `integrations/tests_accounting_reconcile_contract.py` (QBO and Xero: found / absent / HTTP error / exception result and audit row fields, memo adoption); existing `tests_invoice_push_safety`, `tests_accounting_completion` | see git log | Line building (`_sales_lines` vs `_line_items`) targets different schemas and is not merged |
 | P-52a | Monitoring JSON API (153.52) | monitoring/api_views.py | Nine copies of the JSON-decode / ValueError / Http404 / 500 handler, four copies of the content-type check, four of the selected-customer lookup, four of the patch-panel lookup, two of the board-position update | Low (maintainability) | Fixes to one endpoint's error handling missed the others (the Http404 pass-through had to be added nine times) | `_api_errors(invalid_value, invalid_json)` decorator, `_fail`, `_json_required`, `_in_selected_customer`, `_patch_panel`, `_panel_port`, `_set_board_position`; per-endpoint messages kept (e.g. `Invalid JSON` on the asset-port endpoint, `Invalid value` only where it was a 400 before) | Done | 1005 → 740 | `monitoring/tests_api_views_contract.py::MonitoringApiContractTests` (exact JSON and key order, status codes) | see git log | An unexpected error raised before the old `try` (lookup, content-type check, DELETE) now returns the JSON 500 instead of Django's HTML 500; same status |
 | P-52b | Monitoring JSON API (153.52) | monitoring/api_views.py, monitoring/urls.py | `api_views.patch_panel_ports_list` was unreachable: `api/patch-panels/<pk>/ports/` is declared earlier for `patch_panel_views.patch_panel_api_ports`, so Django never dispatched to it (it also filtered `rack__organization=None` in global view) | Low (dead code) | 45 lines never executed | URL name `api_patch_panel_ports_list` kept and pointed at the view that always served the path | Done | (in P-52a) | `test_patch_panel_ports_list_name_resolves_to_patch_panel_view` | see git log | — |
+| R-53a | Obsolete code (153.53) | assets/models_flexible.py | Second definition of `AssetType`, `AssetTypeField`, `FlexibleAsset` (the live ones are in assets/models.py) | Low | Misleading duplicate; cannot even be imported | Removed | Done | 177 → 0 | Evidence E1 | see git log | — |
+| R-53b | Obsolete code (153.53) | core/security_scan.py | `run_vulnerability_scan`, `get_dependency_versions`: no caller (the scanner moved to management commands) | Low | — | Removed | Done | 117 → 0 | E2 | see git log | — |
+| R-53c | Obsolete code (153.53) | integrations/providers/unifi_cloud.py | Older copy of `UnifiCloudProvider`; production imports `integrations.providers.unifi.UnifiCloudProvider` | Low | Two clients for one API | Removed; the outbound-policy test keeps covering the live class | Done | 122 → 0 | E3; `integrations.tests` | see git log | — |
+| R-53d | Obsolete code (153.53) | api/graphql/types.py | Graphene types nothing imports (schema defines its own) | Low | — | Removed | Done | 35 → 0 | E4 | see git log | — |
+| R-53e | Obsolete templates (153.53) | core/templates/core/help/*.html (9) | Never rendered: help views render only `core/help/{index,section,search_results}.html`, and `core/help/index.html` resolves to the project-level `templates/` copy first (DIRS before app directories) | Low | Shadowed, stale help text | Removed | Done | 353 → 0 | E5 | see git log | — |
+| R-53f | Obsolete templates (153.53) | templates/vehicles/{inventory_by_vehicle,inventory_global_list,shop_inventory_list}.html | Their views are now redirects to the unified inventory page | Low | — | Removed (the redirect views and URL names stay) | Done | 343 → 0 | E6 | see git log | — |
+| R-53g | Obsolete templates (153.53) | templates/monitoring/patch_panel_detail_old.html + static/css/pages/monitoring__patch_panel_detail_old.css | Superseded page and its stylesheet; referenced only by each other | Low | — | Removed | Done | 432 → 0 | E7 | see git log | — |
+| R-53h | Obsolete templates (153.53) | templates/core/system_updates_debug.html | Never rendered | Low | — | Removed | Done | 36 → 0 | E8 | see git log | — |
+| R-53i | Broken commands (153.53) | assets/management/commands/export_equipment_fixtures.py; docs/management/commands/seed_kb_articles_generator.py | Listed by `manage.py help` but fail when run: the first imports `EquipmentVendor`/`EquipmentCategory` (no such models), the second has no `Command` class (helper functions nothing imports) | Low | An operator running them gets a traceback | Removed; `core/tests/test_management_commands_load.py` now loads every project command | Done | 501 → 0 | E9; `ProjectManagementCommandsLoadTests` | see git log | — |
+| C-53 | Candidates kept (153.53) | see "Candidates not removed" | Unreferenced or test-only modules whose removal needs a decision | — | — | Listed with evidence | Open | — | — | — | — |
+| D-54a | Dependencies (153.54) | requirements*.txt | Every direct dependency checked: all imported or needed by name (CLI tool, settings string, security floor); 117.112 removed the four unused ones | — | — | No removal; `core/tests/test_unused_dependencies.py` makes the classification a CI ratchet | Done | — | `DirectDependencyUseTests` | see git log | pyasn1 kept (see below) |
 
 ## 153.50 AI providers
 
@@ -51,3 +62,78 @@ All three consolidations were characterized first; each new test module passed a
 table was recorded by running both old `_map_os_type` copies over it: they agreed with each other on every row,
 including `Cisco IOS XE` → `macos`, which is kept). Amounts, statuses and stored values are unchanged: the accounting
 change only moves the audit-log/result helper and the memo adoption to the base class.
+
+## 153.53 Obsolete code
+
+Method per item: repository-wide search outside `venv/`, `node_modules/`, `.git/` and `staticfiles/` for the module
+path (dotted and file form), every public name it defines, and the template path; dynamic loading checked separately
+(`import_module`/`__import__` call sites, `apps.get_model` strings, settings, `INSTALLED_APPS`, URL configuration,
+fixtures, migrations, `scripts/`, `deploy/`, `.github/`, systemd units, documentation). Computed template names
+(`render_to_string(widget.template)`, `core/error_pages.get_template(template_name)`) cannot reach the removed files.
+Nothing was removed on a scanner's word alone.
+
+- **E1 assets/models_flexible.py** — only mentions: `docs/ROADMAP.md` (this item) and one stale line in
+  `docs/ORGANIZATION_CASCADE_DELETION.md` (corrected to `assets.models.FlexibleAsset`). No `import_module`,
+  `get_model`, fixture, admin or migration reference to the module. The three classes are defined in
+  `assets/models.py` (lines 1389, 1450, 1546), which migrations 0002/0027 describe and every caller imports. Importing
+  the module fails: `RuntimeError: Conflicting 'assettype' models in application 'assets'` (checked with Django 6.0).
+  Unchanged since the initial commit (e95999f4a). Removing it changes no model state (no migration needed).
+- **E2 core/security_scan.py** — `run_vulnerability_scan` and `get_dependency_versions` appear only in their own
+  definitions; every other `security_scan` hit is the scheduler task type or a URL name. CHANGELOG mentions only.
+- **E3 integrations/providers/unifi_cloud.py** — the only importer was `integrations/tests.py` (an outbound-policy
+  assertion on this copy; the same test asserts the live class, kept). Production code
+  (`integrations/network_assets.py`) imports `integrations.providers.unifi`. `docs/threat_intel/PROVIDERS.md` updated.
+- **E4 api/graphql/types.py** — no import of `api.graphql.types`; `GRAPHENE['SCHEMA']` is `api.graphql.schema.schema`.
+- **E5 core/templates/core/help/** — no reference to any of the nine paths; `core/help_views.py` renders only the
+  three project-level templates; `get_template('core/help/index.html').origin` is `templates/core/help/index.html`.
+- **E6 vehicles templates** — no reference to the three template paths; `vehicles/views.py` `inventory_global_list`,
+  `inventory_by_vehicle` and `shop_inventory_list` only redirect ("Keep legacy aliases").
+- **E7 patch_panel_detail_old** — the template and stylesheet reference only each other.
+- **E8 system_updates_debug.html** — no reference to `updates_debug` anywhere.
+- **E9 commands** — `grep -w` of both command names across code, deploy, systemd, scripts, CI, documentation and
+  `docs/security/authz-inventory.json`: no caller. `EquipmentVendor`/`EquipmentCategory` are defined nowhere;
+  `seed_kb_articles_generator.py` defines only `generate_*_articles_extended` functions that nothing imports.
+
+### Candidates not removed (decision needed)
+
+| Path | Lines | Evidence | Why kept |
+|---|---|---|---|
+| core/secrets_management.py | 320 | No Python import; `SECURITY.md` (lines 1092, 1839) documents `from core.secrets_management import sanitize_log_data` as the log-sanitising utility; `docs/feature-inventory.json` cites it as evidence for 151.9; its `Command` class is outside `management/commands/` and cannot run | Documented as a developer-facing import path: remove together with a SECURITY.md change |
+| api/graphql/middleware.py | 42 | Not imported; `GRAPHENE['MIDDLEWARE']` holds only `DjangoDebugMiddleware` (DEBUG only) | Its `AuthenticationMiddleware` contains introspection blocking for anonymous users that is **not active**; whether to wire it or delete it is a security decision for the GraphQL owner, not a dead-code cleanup |
+| licensing/costing.py | 66 | `monthly_license_cost` used only by `licensing/tests.py` | Tested helper that may be planned for a view; needs the licensing owner |
+| integrations/credential_destination.py | 4 | Re-export shim of `core.credential_destination`, imported by tests in three apps | Intended shim (51.149); kept |
+| integrations/management/commands/debug_org_import.py, debug_psa_sync.py; locations/management/commands/geocode_locations.py | 441 | No reference in code, deploy, scripts, CI or docs; imports resolve | Operator tools; may be run by hand during support. Not obsolete on this evidence |
+
+The help-page and patch-panel items above were found with a reference scan of every template path; the
+`core/tests/test_management_commands_load.py` test now fails for any command that cannot load.
+
+## 153.54 Dependencies
+
+Every direct dependency of `requirements.txt`, `requirements-graphql.txt` and `requirements-optional.txt` was mapped
+to its import names and searched for (`import`/`from` lines and `import_module` strings in all project `.py` files),
+then, for the ones never imported, in settings strings, deploy files and the lock's `# via` lines. Result: no further
+removable package. 117.112 (505858a35) had removed requests-oauthlib, oauthlib, graphene-file-upload and
+graphene-django-optimizer.
+
+Needed although never imported: gunicorn (server command), pip-audit (scanner command), whitenoise and
+django-cors-headers (settings strings), tinycss2 (bleach CSS sanitizer), and the security floors sqlparse, anyio,
+msgpack, filelock and pyasn1. Imported packages also used by name: argon2-cffi (Argon2 hasher and the vault
+recovery kit), mysqlclient (database engine), django-two-factor-auth (its `[phonenumbers]` extra is needed by its own
+migrations 0003/0004 even though no project code uses phone numbers).
+
+**pyasn1 (candidate, kept).** No project module imports it; in the core lock it is `# via -r requirements.txt` only,
+and only python-ldap / pyasn1-modules (optional LDAP set) use it. Moving the floor to `requirements-optional.txt`
+would drop it from core installs, but the update flow installs `requirements-lock.txt` without `--upgrade` and installs
+the optional lock only when `build-essential` is present (update.sh), so an LDAP install whose optional step is
+skipped would no longer be forced past the vulnerable versions. The requirement file's own rule ("Do NOT remove
+without re-running pip-audit") and that loss of enforcement outweigh a ~90 kB pure-Python package. Recorded in
+`NOT_IMPORTED` of the new test with this reason.
+
+**Lock regeneration check.** The 117.112 method (pip-compile 7.7.0, Python 3.12, `scripts/lock_requirements.sh`
+with each output seeded from the current lock) was reproduced in a scratch copy: the core, GraphQL and optional
+locks regenerated byte-identically; the build lock differed only in pip-tools moving `setuptools` into its "unsafe"
+section. No lock was changed on this branch.
+
+**Ratchet.** `core/tests/test_unused_dependencies.py::DirectDependencyUseTests` fails when a requirement is not in
+its import-name table, when a listed package is no longer imported and has no recorded reason, or when a recorded
+reason has gone stale (the package is imported again or no longer listed).

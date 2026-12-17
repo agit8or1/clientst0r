@@ -28607,16 +28607,21 @@
    "title": "Monitoring API validation and responses consolidated"
   },
   "153.53": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/optimization/PROVIDERS_AND_DEAD_CODE.md",
+    "core/tests/test_management_commands_load.py"
+   ],
+   "implementation_note": "2026-12-17 (dev/opt-providers): removed with recorded evidence (imports, dynamic loading, settings, URLs, templates, fixtures, migrations, commands, deploy, CI, docs): assets/models_flexible.py (unimportable duplicate models), core/security_scan.py, integrations/providers/unifi_cloud.py, api/graphql/types.py, 9 never-rendered help templates, 3 vehicle templates behind redirect views, the old patch-panel page and its stylesheet, system_updates_debug.html, and two management commands that could not run (2,116 lines). Plus 153.52's unreachable patch-panel ports view. Kept with evidence for an owner decision: core/secrets_management.py (documented in SECURITY.md), api/graphql/middleware.py (unwired introspection block), licensing/costing.py, three operator debug commands.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 opt-providers",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_management_commands_load.py::ProjectManagementCommandsLoadTests"
+   ],
+   "testing": "automated",
    "title": "Obsolete code removed with evidence"
   },
   "153.54": {

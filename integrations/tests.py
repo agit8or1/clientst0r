@@ -1228,10 +1228,9 @@ class SSRFGuardWiringTests(TestCase):
         self.assertGuarded(GrandstreamProvider('', 'k').session, lan_controller_policy())
 
     def test_cloud_unifi_uses_configured_policy(self):
+        # The duplicate integrations/providers/unifi_cloud.py was removed (153.53): it had no caller.
         from .providers.unifi import UnifiCloudProvider as SiteManagerProvider
-        from .providers.unifi_cloud import UnifiCloudProvider
         self.assertGuarded(SiteManagerProvider('k').session, configured_service_policy())
-        self.assertGuarded(UnifiCloudProvider('k').session, configured_service_policy())
 
     def test_accounting_api_calls_go_through_guarded_session(self):
         from .models import AccountingConnection
