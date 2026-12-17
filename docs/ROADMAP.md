@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.8%** | 1206 complete, 24 substantial, 15 partial, 0 early, 54 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.2%** | 1237 of 1299 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **73.5%** | 955 of 1299 features implemented, tested and without a known gap |
+| **Development completion** | **95.0%** | 1208 complete, 24 substantial, 15 partial, 0 early, 51 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.5%** | 1239 of 1298 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.7%** | 957 of 1298 features implemented, tested and without a known gap |
 
-1299 current features counted; 147 future and 3 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1298 current features counted; 147 future and 4 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,10 +33,10 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 428 | 93.3% | 95.3% | 63.3% |
+| Security | 427 | 93.5% | 95.6% | 63.5% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 77.2% | 76.9% | 53.3% |
+| Usability | 169 | 78.4% | 78.1% | 54.4% |
 
 <!-- /generated:progress -->
 
@@ -4792,7 +4792,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.157 Burn down the ShellCheck baseline debt (49 findings in 22 shell scripts)** *(planned — SC2086/SC2046 unquoted expansions in install.sh, scripts/bootstrap_ubuntu.sh, deploy/update_instructions.sh and others run as root first, then SC2337, SC1091, SC2181, SC2162 and the rest; lower `scripts/ci/lint-baseline.json` with each fix)*
 - **117.158 Burn down the Hadolint baseline debt (6 findings in 2 Dockerfiles)** *(planned — DL3008 unpinned apt packages (Dockerfile x2, .oss-scanner/Dockerfile x1), DL3025 shell-form CMD, DL3066 non-numeric USER (x2): fix or accept each with an inline `# hadolint ignore=` and a reason)*
 - **117.159 Machine-readable audit report of every security run** *(shipped v3.17.911 — final `audit-report` job in security.yml (needs every other job, always runs): `audit-report.json` artifact and job summary with repository, version, commit, date, each check's tool and pinned version and its state from PASS, FAIL, WARNING, NOT RUN, NOT APPLICABLE, UNAVAILABLE derived from the job results and per-step outcomes; skipped or cancelled is NOT RUN, never PASS; gate test counts included; `scripts/ci/audit_report.py` with unit tests; not ready until the first CI run)*
-- **117.161 Measure duplicate code and gate it as a ratchet** *(planned — the program sets duplicate code below 5%, but no duplication measurement exists yet: choose a free, locally run tool (a new CI dependency, owner approval), record the baseline in `docs/QUALITY_BASELINE.md`, then block increases the way the coverage ratchet does)*
+- **117.161 Measure duplicate code and gate it as a ratchet** *(moved to 153.2 and 153.5 — 2026-12-17: the duplication measurement is 153.2 (`scripts/quality/code_metrics.py`, standard library only, so no new CI dependency) and the ratchet is 153.5 (`scripts/quality/quality_ratchet.py` in security.yml); measured baseline in docs/optimization/BASELINE.md)*
 
 **Sizing:** **XL**.
 
@@ -5059,8 +5059,8 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 <details markdown="1">
 <summary>Details and acceptance criteria</summary>
 
-- **153.1 Code metrics baseline (stdlib, repeatable)** *(planned)* — files and physical lines by category (production, tests, migrations, docs, static, vendored, generated, seed data), executable statements, functions and classes, largest files and functions, cyclomatic complexity, import cycles; JSON plus a readable report
-- **153.2 Duplicate-code measurement: exact and structural** *(planned)* — normalised line-window duplication across Python, templates, JS and CSS, and AST-structure groups of similar functions; supersedes 117.161
+- **153.1 Code metrics baseline (stdlib, repeatable)** *(shipped v3.17.NEXT — `scripts/quality/code_metrics.py` over the git-tracked files, standard library only, deterministic JSON (`docs/optimization/baseline-metrics.json`) and Markdown (`baseline-metrics.md`): files, physical, blank and comment lines in 13 categories, AST statements, functions and classes, largest files, modules and functions, McCabe complexity per function (rule documented), functions over 75/150 lines, modules over 1,000/2,000 lines, the import-time graph of production modules with its cycles (Tarjan) and the app-level graph; about 15-40 s on 4-40 cores; tests `scripts/quality/test_code_metrics.py`, also run by the Django suite (`core/tests/test_quality_metrics.py`) and security.yml)* — files and physical lines by category (production, tests, migrations, docs, static, vendored, generated, seed data), executable statements, functions and classes, largest files and functions, cyclomatic complexity, import cycles; JSON plus a readable report
+- **153.2 Duplicate-code measurement: exact and structural** *(shipped v3.17.NEXT — in `scripts/quality/code_metrics.py`: normalised 6-line windows over production Python, templates, JS and CSS (blank, comment and trivial lines dropped), duplicated lines and % per language and combined, maximal duplicate groups with file:line ranges; functions with the same abstracted AST (names and constants abstracted, attribute names kept, at least 5 statements) as structural groups; baseline 2026-12-17: 3.25% combined (Python 2.63, templates 6.02, JS 0.79, CSS 5.26), 84 structural groups; supersedes 117.161)* — normalised line-window duplication across Python, templates, JS and CSS, and AST-structure groups of similar functions; supersedes 117.161
 - **153.3 Endpoint benchmark harness and synthetic profiles** *(planned)* — query count, duplicate queries, median/P95/P99 time, peak memory and payload for representative pages and APIs on disposable databases (small and medium profiles; larger where resources allow), refusing to run against a non-test database
 - **153.4 Optimization baseline and register** *(planned)* — docs/optimization/BASELINE.md and FINDINGS.md: the measured baseline with versions, dataset and commit, and a register of every finding with before/after and evidence
 - **153.5 Quality ratchet in CI** *(planned)* — duplication, complexity, function and module size and import cycles may not grow without a recorded reason; light check on every push, the full analysis in the weekly run

@@ -27790,15 +27790,16 @@
   "117.161": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Duplication target set by the program (2026-12-17); no measurement or tool yet.",
+   "implementation_note": "Moved to 153.2 and 153.5 on 2026-12-17.",
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "not implemented",
-   "reviewed": "2026-12-17",
-   "scope": "current",
+   "reviewed": "2026-12-17 W1 baseline",
+   "scope": "withdrawn",
    "test_evidence": [],
    "testing": "none",
-   "title": "Duplicate-code measurement and ratchet"
+   "title": "Duplicate-code measurement and ratchet",
+   "scope_reason": "Moved to 153.2 (duplication measurement) and 153.5 (ratchet), shipped there."
   },
   "117.131": {
    "implementation": "complete",
@@ -28350,29 +28351,44 @@
    "title": "Rendered pages stop listing every customer a user may switch to"
   },
   "153.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/quality/code_metrics.py",
+    "docs/optimization/baseline-metrics.json",
+    "docs/optimization/baseline-metrics.md"
+   ],
+   "implementation_note": "Standard library only, over git-tracked files; deterministic JSON and Markdown; categories, lines, AST statements/functions/classes, complexity (documented McCabe rule), size thresholds, import-time graph and cycles; about 15-40 s.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 W1 baseline",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/quality/test_code_metrics.py::CategoryTests",
+    "scripts/quality/test_code_metrics.py::ComplexityTests",
+    "scripts/quality/test_code_metrics.py::ImportGraphTests",
+    "scripts/quality/test_code_metrics.py::EndToEndTests"
+   ],
+   "testing": "automated",
    "title": "Code metrics baseline (stdlib, repeatable)"
   },
   "153.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/quality/code_metrics.py",
+    "docs/optimization/baseline-metrics.json"
+   ],
+   "implementation_note": "Exact duplication: normalised 6-line windows over production Python, templates, JS and CSS, per language and combined, maximal groups with file:line. Structural: abstracted-AST function groups (>= 5 statements). Baseline 3.25% combined, 84 structural groups.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 W1 baseline",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/quality/test_code_metrics.py::DuplicationTests",
+    "scripts/quality/test_code_metrics.py::StructureTests"
+   ],
+   "testing": "automated",
    "title": "Duplicate-code measurement: exact and structural"
   },
   "153.3": {

@@ -1,0 +1,2480 @@
+{
+ "commit": "2f7c6f931443473bea913c7838c447136de3f75b",
+ "rules_version": 1,
+ "files_total": 7175,
+ "categories": {
+  "css": {
+   "files": 121,
+   "lines": 16583,
+   "blank": 1237,
+   "comment": 1452,
+   "bytes": 669637
+  },
+  "docs": {
+   "files": 279,
+   "lines": 148051,
+   "blank": 21370,
+   "comment": 0,
+   "bytes": 9502548
+  },
+  "generated": {
+   "files": 13,
+   "lines": 8888,
+   "blank": 1,
+   "comment": 453,
+   "bytes": 2660213
+  },
+  "js": {
+   "files": 79,
+   "lines": 17462,
+   "blank": 1144,
+   "comment": 1502,
+   "bytes": 838008
+  },
+  "migration": {
+   "files": 874,
+   "lines": 46820,
+   "blank": 4603,
+   "comment": 933,
+   "bytes": 2868143,
+   "statements": 5577,
+   "functions": 156,
+   "classes": 820,
+   "parse_errors": 0
+  },
+  "other": {
+   "files": 188,
+   "lines": 29976,
+   "blank": 2296,
+   "comment": 1828,
+   "bytes": 1124299
+  },
+  "python": {
+   "files": 2089,
+   "lines": 513939,
+   "blank": 68567,
+   "comment": 19042,
+   "bytes": 23467601,
+   "statements": 263025,
+   "functions": 21630,
+   "classes": 3772,
+   "parse_errors": 0
+  },
+  "seed_data": {
+   "files": 85,
+   "lines": 45983,
+   "blank": 5644,
+   "comment": 367,
+   "bytes": 1835324,
+   "statements": 2384,
+   "functions": 173,
+   "classes": 19,
+   "parse_errors": 0
+  },
+  "static_asset": {
+   "files": 722,
+   "lines": 234,
+   "blank": 19,
+   "comment": 0,
+   "bytes": 173913830
+  },
+  "template": {
+   "files": 1629,
+   "lines": 137843,
+   "blank": 7304,
+   "comment": 1813,
+   "bytes": 8400788
+  },
+  "test": {
+   "files": 860,
+   "lines": 263003,
+   "blank": 34517,
+   "comment": 6256,
+   "bytes": 13193684,
+   "statements": 184418,
+   "functions": 22422,
+   "classes": 4004,
+   "parse_errors": 0
+  },
+  "tooling": {
+   "files": 172,
+   "lines": 48675,
+   "blank": 4475,
+   "comment": 1610,
+   "bytes": 2268273,
+   "statements": 17444,
+   "functions": 1020,
+   "classes": 69,
+   "parse_errors": 0
+  },
+  "vendored": {
+   "files": 64,
+   "lines": 1535,
+   "blank": 201,
+   "comment": 95,
+   "bytes": 6455138
+  }
+ },
+ "python": {
+  "complexity": {
+   "functions": 21630,
+   "average": 5.28,
+   "max": 183,
+   "over_10": 2677,
+   "over_20": 711
+  },
+  "function_size": {
+   "average_lines": 15.8,
+   "max_lines": 1153,
+   "over_75_lines": 505,
+   "over_150_lines": 74
+  },
+  "module_size": {
+   "over_1000_lines": 47,
+   "over_2000_lines": 17,
+   "modules": 2089
+  },
+  "most_complex_functions": [
+   {
+    "file": "psa/dispatch_board.py",
+    "name": "build",
+    "line": 373,
+    "lines": 364,
+    "complexity": 183
+   },
+   {
+    "file": "integrations/views.py",
+    "name": "unifi_sync",
+    "line": 2425,
+    "lines": 387,
+    "complexity": 170
+   },
+   {
+    "file": "threat_exposure/resilience/backup.py",
+    "name": "suggestions",
+    "line": 338,
+    "lines": 161,
+    "complexity": 105
+   },
+   {
+    "file": "integrations/providers/rmm/tactical_rmm.py",
+    "name": "TacticalRMMProvider.normalize_device",
+    "line": 344,
+    "lines": 231,
+    "complexity": 102
+   },
+   {
+    "file": "threat_exposure/scoring/engine.py",
+    "name": "_core",
+    "line": 481,
+    "lines": 172,
+    "complexity": 101
+   },
+   {
+    "file": "threat_exposure/intel/merge.py",
+    "name": "effective",
+    "line": 145,
+    "lines": 130,
+    "complexity": 99
+   },
+   {
+    "file": "imports/migration/normalize.py",
+    "name": "itglue_canonical",
+    "line": 206,
+    "lines": 174,
+    "complexity": 91
+   },
+   {
+    "file": "threat_exposure/intel/store.py",
+    "name": "_process_batch",
+    "line": 387,
+    "lines": 185,
+    "complexity": 86
+   },
+   {
+    "file": "psa/views.py",
+    "name": "_ticket_quick_action",
+    "line": 2549,
+    "lines": 268,
+    "complexity": 83
+   },
+   {
+    "file": "psa/views.py",
+    "name": "contract_form",
+    "line": 4405,
+    "lines": 314,
+    "complexity": 80
+   },
+   {
+    "file": "threat_exposure/remote_access.py",
+    "name": "detect",
+    "line": 120,
+    "lines": 136,
+    "complexity": 80
+   },
+   {
+    "file": "psa/views.py",
+    "name": "ticket_create",
+    "line": 934,
+    "lines": 332,
+    "complexity": 79
+   },
+   {
+    "file": "psa/routing/review.py",
+    "name": "problems",
+    "line": 167,
+    "lines": 114,
+    "complexity": 78
+   },
+   {
+    "file": "psa/views.py",
+    "name": "dispatch_board",
+    "line": 6346,
+    "lines": 236,
+    "complexity": 78
+   },
+   {
+    "file": "threat_exposure/resilience/backup.py",
+    "name": "system_rows",
+    "line": 172,
+    "lines": 116,
+    "complexity": 78
+   },
+   {
+    "file": "vault/views_classification.py",
+    "name": "classification_policy",
+    "line": 99,
+    "lines": 146,
+    "complexity": 78
+   },
+   {
+    "file": "core/upgrade/apply.py",
+    "name": "_run",
+    "line": 196,
+    "lines": 237,
+    "complexity": 76
+   },
+   {
+    "file": "imports/migration/sources.py",
+    "name": "ITFlowStager._fetch",
+    "line": 521,
+    "lines": 122,
+    "complexity": 73
+   },
+   {
+    "file": "psa/billing/integrity.py",
+    "name": "describe_lines",
+    "line": 166,
+    "lines": 124,
+    "complexity": 73
+   },
+   {
+    "file": "rmm_permissions/decision.py",
+    "name": "can",
+    "line": 314,
+    "lines": 160,
+    "complexity": 72
+   },
+   {
+    "file": "hardware/catalog_import.py",
+    "name": "parse_definition",
+    "line": 196,
+    "lines": 99,
+    "complexity": 71
+   },
+   {
+    "file": "imports/migration/itflow.py",
+    "name": "_canonical",
+    "line": 233,
+    "lines": 202,
+    "complexity": 71
+   },
+   {
+    "file": "integrations/rem0te/schema.py",
+    "name": "_errors",
+    "line": 114,
+    "lines": 75,
+    "complexity": 71
+   },
+   {
+    "file": "imports/migration/normalize.py",
+    "name": "hudu_canonical",
+    "line": 442,
+    "lines": 148,
+    "complexity": 67
+   },
+   {
+    "file": "vault/views.py",
+    "name": "access_rule_form",
+    "line": 1868,
+    "lines": 218,
+    "complexity": 67
+   }
+  ],
+  "longest_functions": [
+   {
+    "file": "accounts/models.py",
+    "name": "RoleTemplate.get_or_create_system_templates",
+    "line": 1598,
+    "lines": 1153,
+    "complexity": 7
+   },
+   {
+    "file": "core/management/commands/create_github_releases.py",
+    "name": "Command.handle",
+    "line": 27,
+    "lines": 921,
+    "complexity": 10
+   },
+   {
+    "file": "core/views.py",
+    "name": "download_mobile_app",
+    "line": 1890,
+    "lines": 884,
+    "complexity": 47
+   },
+   {
+    "file": "docs/management/commands/populate_msp_kb.py",
+    "name": "Command.handle",
+    "line": 14,
+    "lines": 596,
+    "complexity": 10
+   },
+   {
+    "file": "core/management/commands/create_global_kb.py",
+    "name": "Command.handle",
+    "line": 17,
+    "lines": 580,
+    "complexity": 3
+   },
+   {
+    "file": "integrations/views.py",
+    "name": "m365_sync",
+    "line": 3414,
+    "lines": 422,
+    "complexity": 11
+   },
+   {
+    "file": "core/help_views.py",
+    "name": "help_assets",
+    "line": 672,
+    "lines": 421,
+    "complexity": 1
+   },
+   {
+    "file": "core/help_views.py",
+    "name": "help_locations",
+    "line": 2589,
+    "lines": 389,
+    "complexity": 1
+   },
+   {
+    "file": "integrations/views.py",
+    "name": "unifi_sync",
+    "line": 2425,
+    "lines": 387,
+    "complexity": 170
+   },
+   {
+    "file": "psa/dispatch_board.py",
+    "name": "build",
+    "line": 373,
+    "lines": 364,
+    "complexity": 183
+   },
+   {
+    "file": "core/help_views.py",
+    "name": "help_getting_started",
+    "line": 285,
+    "lines": 363,
+    "complexity": 1
+   },
+   {
+    "file": "core/management/commands/build_mobile_app.py",
+    "name": "Command.handle",
+    "line": 42,
+    "lines": 348,
+    "complexity": 41
+   },
+   {
+    "file": "psa/views.py",
+    "name": "ticket_create",
+    "line": 934,
+    "lines": 332,
+    "complexity": 79
+   },
+   {
+    "file": "core/help_views.py",
+    "name": "help_security",
+    "line": 1658,
+    "lines": 317,
+    "complexity": 1
+   },
+   {
+    "file": "psa/views.py",
+    "name": "contract_form",
+    "line": 4405,
+    "lines": 314,
+    "complexity": 80
+   },
+   {
+    "file": "core/help_views.py",
+    "name": "help_vehicles",
+    "line": 1096,
+    "lines": 298,
+    "complexity": 1
+   },
+   {
+    "file": "core/help_views.py",
+    "name": "help_documentation",
+    "line": 2314,
+    "lines": 272,
+    "complexity": 1
+   },
+   {
+    "file": "psa/views.py",
+    "name": "ticket_detail",
+    "line": 546,
+    "lines": 269,
+    "complexity": 32
+   },
+   {
+    "file": "psa/views.py",
+    "name": "_ticket_quick_action",
+    "line": 2549,
+    "lines": 268,
+    "complexity": 83
+   },
+   {
+    "file": "monitoring/management/commands/populate_sample_data.py",
+    "name": "Command.handle",
+    "line": 34,
+    "lines": 267,
+    "complexity": 17
+   },
+   {
+    "file": "core/settings_views.py",
+    "name": "system_status",
+    "line": 805,
+    "lines": 265,
+    "complexity": 32
+   },
+   {
+    "file": "psa/management/commands/psa_generate_recurring_invoices.py",
+    "name": "Command.handle",
+    "line": 73,
+    "lines": 255,
+    "complexity": 52
+   },
+   {
+    "file": "processes/views.py",
+    "name": "execution_create",
+    "line": 542,
+    "lines": 252,
+    "complexity": 35
+   },
+   {
+    "file": "vault/views_setup.py",
+    "name": "build_steps",
+    "line": 59,
+    "lines": 238,
+    "complexity": 56
+   },
+   {
+    "file": "core/upgrade/apply.py",
+    "name": "_run",
+    "line": 196,
+    "lines": 237,
+    "complexity": 76
+   }
+  ],
+  "largest_modules": [
+   {
+    "file": "psa/views.py",
+    "lines": 13383
+   },
+   {
+    "file": "psa/models.py",
+    "lines": 9474
+   },
+   {
+    "file": "reports/views.py",
+    "lines": 5166
+   },
+   {
+    "file": "integrations/views.py",
+    "lines": 5057
+   },
+   {
+    "file": "core/models.py",
+    "lines": 4035
+   },
+   {
+    "file": "core/settings_views.py",
+    "lines": 3656
+   },
+   {
+    "file": "docs/views.py",
+    "lines": 3412
+   },
+   {
+    "file": "accounts/models.py",
+    "lines": 3217
+   },
+   {
+    "file": "core/help_views.py",
+    "lines": 2977
+   },
+   {
+    "file": "core/views.py",
+    "lines": 2836
+   },
+   {
+    "file": "core/dashboard_widgets.py",
+    "lines": 2710
+   },
+   {
+    "file": "core/navigation.py",
+    "lines": 2657
+   },
+   {
+    "file": "accounts/views.py",
+    "lines": 2415
+   },
+   {
+    "file": "integrations/models.py",
+    "lines": 2325
+   },
+   {
+    "file": "assets/models.py",
+    "lines": 2147
+   },
+   {
+    "file": "vault/views.py",
+    "lines": 2123
+   },
+   {
+    "file": "assets/views.py",
+    "lines": 2100
+   },
+   {
+    "file": "reports/queries.py",
+    "lines": 1833
+   },
+   {
+    "file": "vehicles/views.py",
+    "lines": 1704
+   },
+   {
+    "file": "psa/service_requests.py",
+    "lines": 1677
+   },
+   {
+    "file": "integrations/forms.py",
+    "lines": 1488
+   },
+   {
+    "file": "portal/views.py",
+    "lines": 1446
+   },
+   {
+    "file": "processes/views.py",
+    "lines": 1413
+   },
+   {
+    "file": "core/upgrade/snapshot.py",
+    "lines": 1361
+   },
+   {
+    "file": "vault/crypto/jobs.py",
+    "lines": 1325
+   }
+  ],
+  "parse_errors": []
+ },
+ "largest_files": [
+  {
+   "file": "docs/feature-inventory.json",
+   "lines": 28744,
+   "category": "docs"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "lines": 23772,
+   "category": "docs"
+  },
+  {
+   "file": "docs/management/commands/seed_professional_kb.py",
+   "lines": 16300,
+   "category": "seed_data"
+  },
+  {
+   "file": "assets/management/commands/seed_vendor_data.py",
+   "lines": 14490,
+   "category": "seed_data"
+  },
+  {
+   "file": "psa/views.py",
+   "lines": 13383,
+   "category": "python"
+  },
+  {
+   "file": "psa/models.py",
+   "lines": 9474,
+   "category": "python"
+  },
+  {
+   "file": "scripts/guide_screenshots.json",
+   "lines": 8374,
+   "category": "tooling"
+  },
+  {
+   "file": "reports/tests.py",
+   "lines": 5327,
+   "category": "test"
+  },
+  {
+   "file": "docs/ROADMAP.md",
+   "lines": 5185,
+   "category": "docs"
+  },
+  {
+   "file": "reports/views.py",
+   "lines": 5166,
+   "category": "python"
+  },
+  {
+   "file": "docs/ux/design-tokens.json",
+   "lines": 5142,
+   "category": "docs"
+  },
+  {
+   "file": "integrations/views.py",
+   "lines": 5057,
+   "category": "python"
+  },
+  {
+   "file": "core/models.py",
+   "lines": 4035,
+   "category": "python"
+  },
+  {
+   "file": "docs/management/commands/seed_kb_articles.py",
+   "lines": 3702,
+   "category": "seed_data"
+  },
+  {
+   "file": "core/settings_views.py",
+   "lines": 3656,
+   "category": "python"
+  },
+  {
+   "file": "deploy/office-helper/clientst0r-office-helper",
+   "lines": 3522,
+   "category": "other"
+  },
+  {
+   "file": "docs/views.py",
+   "lines": 3412,
+   "category": "python"
+  },
+  {
+   "file": "api_mobile/tests.py",
+   "lines": 3396,
+   "category": "test"
+  },
+  {
+   "file": "scripts/ci/schemas/sarif-schema-2.1.0.json",
+   "lines": 3389,
+   "category": "tooling"
+  },
+  {
+   "file": "accounts/models.py",
+   "lines": 3217,
+   "category": "python"
+  },
+  {
+   "file": "core/help_views.py",
+   "lines": 2977,
+   "category": "python"
+  },
+  {
+   "file": "core/views.py",
+   "lines": 2836,
+   "category": "python"
+  },
+  {
+   "file": "core/dashboard_widgets.py",
+   "lines": 2710,
+   "category": "python"
+  },
+  {
+   "file": "core/navigation.py",
+   "lines": 2657,
+   "category": "python"
+  },
+  {
+   "file": "psa/tests/test_workflow_kb_contracts.py",
+   "lines": 2550,
+   "category": "test"
+  }
+ ],
+ "imports": {
+  "modules": 2089,
+  "edges": 3649,
+  "deferred_edges": 11492,
+  "cycles": 1,
+  "modules_in_cycles": 3,
+  "largest_cycle": 3,
+  "cycle_components": [
+   {
+    "size": 3,
+    "modules": [
+     "office.providers",
+     "office.providers.collabora",
+     "office.providers.onlyoffice"
+    ]
+   }
+  ],
+  "apps": 58,
+  "app_cycles": 3,
+  "app_cycle_components": [
+   {
+    "size": 22,
+    "apps": [
+     "accounts",
+     "api_mobile",
+     "assets",
+     "audit",
+     "config",
+     "contracts",
+     "core",
+     "docs",
+     "field_ops",
+     "files",
+     "integrations",
+     "inventory",
+     "locations",
+     "monitoring",
+     "office",
+     "oidc_sso",
+     "onboarding",
+     "processes",
+     "psa",
+     "psa_ai",
+     "service_intelligence",
+     "vault"
+    ]
+   },
+   {
+    "size": 4,
+    "apps": [
+     "payments",
+     "portal",
+     "pricing",
+     "pulse"
+    ]
+   },
+   {
+    "size": 3,
+    "apps": [
+     "api",
+     "customer360",
+     "hardware"
+    ]
+   }
+  ]
+ },
+ "duplication": {
+  "window": 6,
+  "languages": {
+   "python": {
+    "files": 2089,
+    "significant_lines": 404495,
+    "duplicated_lines": 10630,
+    "percent": 2.63,
+    "groups": 646
+   },
+   "template": {
+    "files": 1629,
+    "significant_lines": 93082,
+    "duplicated_lines": 5604,
+    "percent": 6.02,
+    "groups": 311
+   },
+   "js": {
+    "files": 79,
+    "significant_lines": 13639,
+    "duplicated_lines": 108,
+    "percent": 0.79,
+    "groups": 7
+   },
+   "css": {
+    "files": 121,
+    "significant_lines": 13435,
+    "duplicated_lines": 707,
+    "percent": 5.26,
+    "groups": 29
+   }
+  },
+  "combined": {
+   "significant_lines": 524651,
+   "duplicated_lines": 17049,
+   "percent": 3.25,
+   "groups": 993
+  },
+  "top_groups": [
+   {
+    "lang": "python",
+    "lines": 26,
+    "occurrences": 17,
+    "score": 416,
+    "members": [
+     {
+      "file": "core/help_views.py",
+      "start": 321,
+      "end": 346
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 454,
+      "end": 479
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 566,
+      "end": 591
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 702,
+      "end": 727
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 816,
+      "end": 841
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 952,
+      "end": 977
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 1144,
+      "end": 1169
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 1262,
+      "end": 1287
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 1437,
+      "end": 1462
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 1688,
+      "end": 1713
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 1841,
+      "end": 1866
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 2172,
+      "end": 2197
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 2347,
+      "end": 2372
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 2472,
+      "end": 2497
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 2621,
+      "end": 2646
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 2748,
+      "end": 2773
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 2858,
+      "end": 2883
+     }
+    ]
+   },
+   {
+    "lang": "css",
+    "lines": 10,
+    "occurrences": 12,
+    "score": 110,
+    "members": [
+     {
+      "file": "static/css/themes.css",
+      "start": 434,
+      "end": 443
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 465,
+      "end": 474
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 492,
+      "end": 501
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 520,
+      "end": 529
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 547,
+      "end": 556
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 574,
+      "end": 583
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 601,
+      "end": 610
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 629,
+      "end": 638
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 666,
+      "end": 675
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 700,
+      "end": 709
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 732,
+      "end": 741
+     },
+     {
+      "file": "static/css/themes.css",
+      "start": 766,
+      "end": 775
+     }
+    ]
+   },
+   {
+    "lang": "template",
+    "lines": 16,
+    "occurrences": 7,
+    "score": 96,
+    "members": [
+     {
+      "file": "core/templates/core/help/api.html",
+      "start": 1,
+      "end": 21
+     },
+     {
+      "file": "core/templates/core/help/assets.html",
+      "start": 1,
+      "end": 21
+     },
+     {
+      "file": "core/templates/core/help/features.html",
+      "start": 1,
+      "end": 21
+     },
+     {
+      "file": "core/templates/core/help/monitoring.html",
+      "start": 1,
+      "end": 21
+     },
+     {
+      "file": "core/templates/core/help/security.html",
+      "start": 1,
+      "end": 21
+     },
+     {
+      "file": "core/templates/core/help/vault.html",
+      "start": 1,
+      "end": 21
+     },
+     {
+      "file": "core/templates/core/help/vehicles.html",
+      "start": 1,
+      "end": 21
+     }
+    ]
+   },
+   {
+    "lang": "css",
+    "lines": 83,
+    "occurrences": 2,
+    "score": 83,
+    "members": [
+     {
+      "file": "static/css/tokens.css",
+      "start": 213,
+      "end": 295
+     },
+     {
+      "file": "static/css/tokens.css",
+      "start": 367,
+      "end": 449
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 10,
+    "occurrences": 8,
+    "score": 70,
+    "members": [
+     {
+      "file": "core/help_views.py",
+      "start": 730,
+      "end": 739
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 844,
+      "end": 853
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 980,
+      "end": 989
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 1172,
+      "end": 1181
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 1290,
+      "end": 1299
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 2649,
+      "end": 2658
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 2776,
+      "end": 2785
+     },
+     {
+      "file": "core/help_views.py",
+      "start": 2886,
+      "end": 2895
+     }
+    ]
+   },
+   {
+    "lang": "template",
+    "lines": 11,
+    "occurrences": 7,
+    "score": 66,
+    "members": [
+     {
+      "file": "templates/reports/psa_effective_hourly_rate.html",
+      "start": 38,
+      "end": 49
+     },
+     {
+      "file": "templates/reports/psa_margin_analytics.html",
+      "start": 37,
+      "end": 48
+     },
+     {
+      "file": "templates/reports/psa_profitability_by_client.html",
+      "start": 33,
+      "end": 44
+     },
+     {
+      "file": "templates/reports/psa_profitability_by_contract.html",
+      "start": 32,
+      "end": 43
+     },
+     {
+      "file": "templates/reports/psa_profitability_by_project.html",
+      "start": 32,
+      "end": 43
+     },
+     {
+      "file": "templates/reports/psa_profitability_by_tech.html",
+      "start": 33,
+      "end": 44
+     },
+     {
+      "file": "templates/reports/psa_sla_trends.html",
+      "start": 43,
+      "end": 54
+     }
+    ]
+   },
+   {
+    "lang": "template",
+    "lines": 13,
+    "occurrences": 6,
+    "score": 65,
+    "members": [
+     {
+      "file": "templates/reports/psa_effective_hourly_rate.html",
+      "start": 231,
+      "end": 243
+     },
+     {
+      "file": "templates/reports/psa_margin_analytics.html",
+      "start": 251,
+      "end": 263
+     },
+     {
+      "file": "templates/reports/psa_profitability_by_client.html",
+      "start": 169,
+      "end": 182
+     },
+     {
+      "file": "templates/reports/psa_profitability_by_contract.html",
+      "start": 144,
+      "end": 156
+     },
+     {
+      "file": "templates/reports/psa_profitability_by_project.html",
+      "start": 144,
+      "end": 156
+     },
+     {
+      "file": "templates/reports/psa_profitability_by_tech.html",
+      "start": 159,
+      "end": 171
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 8,
+    "occurrences": 9,
+    "score": 64,
+    "members": [
+     {
+      "file": "integrations/models.py",
+      "start": 802,
+      "end": 810
+     },
+     {
+      "file": "integrations/models.py",
+      "start": 863,
+      "end": 871
+     },
+     {
+      "file": "integrations/models.py",
+      "start": 924,
+      "end": 932
+     },
+     {
+      "file": "integrations/models.py",
+      "start": 1034,
+      "end": 1042
+     },
+     {
+      "file": "integrations/models.py",
+      "start": 1328,
+      "end": 1336
+     },
+     {
+      "file": "integrations/models.py",
+      "start": 1484,
+      "end": 1493
+     },
+     {
+      "file": "integrations/models.py",
+      "start": 1973,
+      "end": 1982
+     },
+     {
+      "file": "integrations/models.py",
+      "start": 2036,
+      "end": 2045
+     },
+     {
+      "file": "integrations/models.py",
+      "start": 2095,
+      "end": 2104
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 9,
+    "occurrences": 8,
+    "score": 63,
+    "members": [
+     {
+      "file": "monitoring/api_views.py",
+      "start": 209,
+      "end": 222
+     },
+     {
+      "file": "monitoring/api_views.py",
+      "start": 280,
+      "end": 293
+     },
+     {
+      "file": "monitoring/api_views.py",
+      "start": 377,
+      "end": 393
+     },
+     {
+      "file": "monitoring/api_views.py",
+      "start": 514,
+      "end": 527
+     },
+     {
+      "file": "monitoring/api_views.py",
+      "start": 580,
+      "end": 593
+     },
+     {
+      "file": "monitoring/api_views.py",
+      "start": 647,
+      "end": 664
+     },
+     {
+      "file": "monitoring/api_views.py",
+      "start": 857,
+      "end": 870
+     },
+     {
+      "file": "monitoring/api_views.py",
+      "start": 929,
+      "end": 942
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 29,
+    "occurrences": 3,
+    "score": 58,
+    "members": [
+     {
+      "file": "accounts/models.py",
+      "start": 2511,
+      "end": 2539
+     },
+     {
+      "file": "accounts/models.py",
+      "start": 2556,
+      "end": 2584
+     },
+     {
+      "file": "accounts/models.py",
+      "start": 2628,
+      "end": 2656
+     }
+    ]
+   },
+   {
+    "lang": "template",
+    "lines": 51,
+    "occurrences": 2,
+    "score": 51,
+    "members": [
+     {
+      "file": "templates/processes/global_process_form.html",
+      "start": 178,
+      "end": 246
+     },
+     {
+      "file": "templates/processes/process_form.html",
+      "start": 231,
+      "end": 299
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 17,
+    "occurrences": 4,
+    "score": 51,
+    "members": [
+     {
+      "file": "integrations/views.py",
+      "start": 339,
+      "end": 356
+     },
+     {
+      "file": "integrations/views.py",
+      "start": 475,
+      "end": 492
+     },
+     {
+      "file": "integrations/views.py",
+      "start": 791,
+      "end": 808
+     },
+     {
+      "file": "integrations/views.py",
+      "start": 962,
+      "end": 979
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 10,
+    "occurrences": 6,
+    "score": 50,
+    "members": [
+     {
+      "file": "psa/views.py",
+      "start": 3692,
+      "end": 3703
+     },
+     {
+      "file": "psa/views.py",
+      "start": 3877,
+      "end": 3888
+     },
+     {
+      "file": "psa/views.py",
+      "start": 4446,
+      "end": 4457
+     },
+     {
+      "file": "psa/views.py",
+      "start": 4820,
+      "end": 4831
+     },
+     {
+      "file": "psa/views.py",
+      "start": 5179,
+      "end": 5190
+     },
+     {
+      "file": "psa/views.py",
+      "start": 7019,
+      "end": 7030
+     }
+    ]
+   },
+   {
+    "lang": "template",
+    "lines": 6,
+    "occurrences": 9,
+    "score": 48,
+    "members": [
+     {
+      "file": "templates/accounts/member_confirm_remove.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/assets/asset_confirm_delete.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/assets/contact_confirm_delete.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/docs/document_confirm_delete.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/docs/global_kb_confirm_delete.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/integrations/integration_confirm_delete.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/vault/access_denied.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/vault/access_rule_confirm_delete.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/vault/password_confirm_delete.html",
+      "start": 5,
+      "end": 10
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 15,
+    "occurrences": 4,
+    "score": 45,
+    "members": [
+     {
+      "file": "accounts/models.py",
+      "start": 1921,
+      "end": 1937
+     },
+     {
+      "file": "accounts/models.py",
+      "start": 2039,
+      "end": 2054
+     },
+     {
+      "file": "accounts/models.py",
+      "start": 2281,
+      "end": 2296
+     },
+     {
+      "file": "accounts/models.py",
+      "start": 2398,
+      "end": 2413
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 43,
+    "occurrences": 2,
+    "score": 43,
+    "members": [
+     {
+      "file": "assets/models.py",
+      "start": 1440,
+      "end": 1496
+     },
+     {
+      "file": "assets/models_flexible.py",
+      "start": 58,
+      "end": 114
+     }
+    ]
+   },
+   {
+    "lang": "css",
+    "lines": 43,
+    "occurrences": 2,
+    "score": 43,
+    "members": [
+     {
+      "file": "static/css/tokens.css",
+      "start": 297,
+      "end": 339
+     },
+     {
+      "file": "static/css/tokens.css",
+      "start": 451,
+      "end": 493
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 14,
+    "occurrences": 4,
+    "score": 42,
+    "members": [
+     {
+      "file": "monitoring/api_views.py",
+      "start": 199,
+      "end": 215
+     },
+     {
+      "file": "monitoring/api_views.py",
+      "start": 367,
+      "end": 383
+     },
+     {
+      "file": "monitoring/api_views.py",
+      "start": 847,
+      "end": 863
+     },
+     {
+      "file": "monitoring/api_views.py",
+      "start": 919,
+      "end": 935
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 6,
+    "occurrences": 8,
+    "score": 42,
+    "members": [
+     {
+      "file": "locations/views.py",
+      "start": 158,
+      "end": 167
+     },
+     {
+      "file": "locations/views.py",
+      "start": 368,
+      "end": 377
+     },
+     {
+      "file": "locations/views.py",
+      "start": 470,
+      "end": 479
+     },
+     {
+      "file": "locations/views.py",
+      "start": 684,
+      "end": 691
+     },
+     {
+      "file": "locations/views.py",
+      "start": 732,
+      "end": 738
+     },
+     {
+      "file": "locations/views.py",
+      "start": 806,
+      "end": 812
+     },
+     {
+      "file": "locations/views.py",
+      "start": 912,
+      "end": 918
+     },
+     {
+      "file": "locations/wan_views.py",
+      "start": 19,
+      "end": 26
+     }
+    ]
+   },
+   {
+    "lang": "template",
+    "lines": 6,
+    "occurrences": 8,
+    "score": 42,
+    "members": [
+     {
+      "file": "templates/vehicles/assignment_form.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/vehicles/damage_report_form.html",
+      "start": 11,
+      "end": 16
+     },
+     {
+      "file": "templates/vehicles/fuel_log_form.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/vehicles/inventory_item_form.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/vehicles/maintenance_record_form.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/vehicles/receipt_form.html",
+      "start": 5,
+      "end": 10
+     },
+     {
+      "file": "templates/vehicles/service_provider_form.html",
+      "start": 4,
+      "end": 9
+     },
+     {
+      "file": "templates/vehicles/service_schedule_form.html",
+      "start": 6,
+      "end": 11
+     }
+    ]
+   },
+   {
+    "lang": "template",
+    "lines": 10,
+    "occurrences": 5,
+    "score": 40,
+    "members": [
+     {
+      "file": "templates/core/settings_data_export.html",
+      "start": 158,
+      "end": 170
+     },
+     {
+      "file": "templates/core/settings_kb_import.html",
+      "start": 210,
+      "end": 222
+     },
+     {
+      "file": "templates/core/webhook_list.html",
+      "start": 186,
+      "end": 198
+     },
+     {
+      "file": "templates/monitoring/patch_panel_detail.html",
+      "start": 514,
+      "end": 526
+     },
+     {
+      "file": "templates/monitoring/rack_detail.html",
+      "start": 941,
+      "end": 953
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 8,
+    "occurrences": 6,
+    "score": 40,
+    "members": [
+     {
+      "file": "docs/services/llm_providers.py",
+      "start": 364,
+      "end": 373
+     },
+     {
+      "file": "docs/services/llm_providers.py",
+      "start": 406,
+      "end": 414
+     },
+     {
+      "file": "docs/services/llm_providers.py",
+      "start": 464,
+      "end": 473
+     },
+     {
+      "file": "docs/services/llm_providers.py",
+      "start": 513,
+      "end": 521
+     },
+     {
+      "file": "docs/services/llm_providers.py",
+      "start": 563,
+      "end": 572
+     },
+     {
+      "file": "docs/services/llm_providers.py",
+      "start": 605,
+      "end": 613
+     }
+    ]
+   },
+   {
+    "lang": "template",
+    "lines": 8,
+    "occurrences": 6,
+    "score": 40,
+    "members": [
+     {
+      "file": "templates/assets/asset_confirm_delete.html",
+      "start": 6,
+      "end": 15
+     },
+     {
+      "file": "templates/assets/contact_confirm_delete.html",
+      "start": 6,
+      "end": 15
+     },
+     {
+      "file": "templates/docs/document_confirm_delete.html",
+      "start": 6,
+      "end": 15
+     },
+     {
+      "file": "templates/docs/global_kb_confirm_delete.html",
+      "start": 6,
+      "end": 15
+     },
+     {
+      "file": "templates/integrations/integration_confirm_delete.html",
+      "start": 6,
+      "end": 15
+     },
+     {
+      "file": "templates/vault/password_confirm_delete.html",
+      "start": 6,
+      "end": 15
+     }
+    ]
+   },
+   {
+    "lang": "template",
+    "lines": 8,
+    "occurrences": 6,
+    "score": 40,
+    "members": [
+     {
+      "file": "templates/core/settings_directory.html",
+      "start": 316,
+      "end": 326
+     },
+     {
+      "file": "templates/core/settings_features.html",
+      "start": 50,
+      "end": 60
+     },
+     {
+      "file": "templates/core/settings_general.html",
+      "start": 186,
+      "end": 196
+     },
+     {
+      "file": "templates/core/settings_security.html",
+      "start": 136,
+      "end": 146
+     },
+     {
+      "file": "templates/core/settings_smtp.html",
+      "start": 146,
+      "end": 156
+     },
+     {
+      "file": "templates/core/settings_snyk.html",
+      "start": 349,
+      "end": 359
+     }
+    ]
+   },
+   {
+    "lang": "python",
+    "lines": 39,
+    "occurrences": 2,
+    "score": 39,
+    "members": [
+     {
+      "file": "assets/models.py",
+      "start": 1546,
+      "end": 1606
+     },
+     {
+      "file": "assets/models_flexible.py",
+      "start": 117,
+      "end": 177
+     }
+    ]
+   }
+  ],
+  "files_with_most_duplicated_lines": [
+   {
+    "file": "accounts/models.py",
+    "duplicated_lines": 924
+   },
+   {
+    "file": "core/help_views.py",
+    "duplicated_lines": 666
+   },
+   {
+    "file": "psa/views.py",
+    "duplicated_lines": 528
+   },
+   {
+    "file": "integrations/views.py",
+    "duplicated_lines": 352
+   },
+   {
+    "file": "core/views.py",
+    "duplicated_lines": 341
+   },
+   {
+    "file": "static/css/tokens.css",
+    "duplicated_lines": 265
+   },
+   {
+    "file": "integrations/models.py",
+    "duplicated_lines": 255
+   },
+   {
+    "file": "monitoring/api_views.py",
+    "duplicated_lines": 242
+   },
+   {
+    "file": "psa/models.py",
+    "duplicated_lines": 226
+   },
+   {
+    "file": "docs/services/llm_providers.py",
+    "duplicated_lines": 223
+   },
+   {
+    "file": "templates/monitoring/rack_detail.html",
+    "duplicated_lines": 222
+   },
+   {
+    "file": "static/css/themes.css",
+    "duplicated_lines": 196
+   },
+   {
+    "file": "docs/views.py",
+    "duplicated_lines": 170
+   },
+   {
+    "file": "core/settings_views.py",
+    "duplicated_lines": 155
+   },
+   {
+    "file": "assets/models.py",
+    "duplicated_lines": 151
+   },
+   {
+    "file": "processes/views.py",
+    "duplicated_lines": 151
+   },
+   {
+    "file": "templates/monitoring/network_closet_detail.html",
+    "duplicated_lines": 144
+   },
+   {
+    "file": "integrations/providers/accounting/quickbooks_online.py",
+    "duplicated_lines": 134
+   },
+   {
+    "file": "integrations/providers/accounting/xero.py",
+    "duplicated_lines": 134
+   },
+   {
+    "file": "reports/views.py",
+    "duplicated_lines": 134
+   },
+   {
+    "file": "accounts/forms.py",
+    "duplicated_lines": 127
+   },
+   {
+    "file": "templates/processes/process_form.html",
+    "duplicated_lines": 122
+   },
+   {
+    "file": "locations/views.py",
+    "duplicated_lines": 121
+   },
+   {
+    "file": "templates/processes/global_process_form.html",
+    "duplicated_lines": 121
+   },
+   {
+    "file": "templates/psa/requisition_form.html",
+    "duplicated_lines": 120
+   }
+  ]
+ },
+ "structural_duplication": {
+  "min_statements": 5,
+  "groups": 84,
+  "functions_in_groups": 205,
+  "duplicated_function_lines": 1502,
+  "top_groups": [
+   {
+    "functions": 9,
+    "lines": 10,
+    "members": [
+     {
+      "file": "integrations/providers/connectwise.py",
+      "name": "ConnectWiseManageProvider.test_connection",
+      "line": 51
+     },
+     {
+      "file": "integrations/providers/freshservice.py",
+      "name": "FreshserviceProvider.test_connection",
+      "line": 43
+     },
+     {
+      "file": "integrations/providers/halo.py",
+      "name": "HaloPSAProvider.test_connection",
+      "line": 85
+     },
+     {
+      "file": "integrations/providers/itflow.py",
+      "name": "ITFlowProvider.test_connection",
+      "line": 147
+     },
+     {
+      "file": "integrations/providers/kaseya.py",
+      "name": "KaseyaBMSProvider.test_connection",
+      "line": 39
+     },
+     {
+      "file": "integrations/providers/rmm/connectwise_automate.py",
+      "name": "ConnectWiseAutomateProvider.test_connection",
+      "line": 69
+     },
+     {
+      "file": "integrations/providers/rmm/datto.py",
+      "name": "DattoRMMProvider.test_connection",
+      "line": 62
+     },
+     {
+      "file": "integrations/providers/syncro.py",
+      "name": "SyncroProvider.test_connection",
+      "line": 70
+     },
+     {
+      "file": "integrations/providers/zendesk.py",
+      "name": "ZendeskProvider.test_connection",
+      "line": 44
+     }
+    ]
+   },
+   {
+    "functions": 5,
+    "lines": 15,
+    "members": [
+     {
+      "file": "vehicles/views.py",
+      "name": "damage_report_delete",
+      "line": 673
+     },
+     {
+      "file": "vehicles/views.py",
+      "name": "fuel_log_delete",
+      "line": 815
+     },
+     {
+      "file": "vehicles/views.py",
+      "name": "maintenance_record_delete",
+      "line": 744
+     },
+     {
+      "file": "vehicles/views.py",
+      "name": "service_provider_delete",
+      "line": 1382
+     },
+     {
+      "file": "vehicles/views.py",
+      "name": "service_schedule_delete",
+      "line": 1326
+     }
+    ]
+   },
+   {
+    "functions": 4,
+    "lines": 17,
+    "members": [
+     {
+      "file": "integrations/views.py",
+      "name": "grandstream_edit",
+      "line": 3182
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "m365_edit",
+      "line": 3358
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "omada_edit",
+      "line": 3006
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "unifi_edit",
+      "line": 2159
+     }
+    ]
+   },
+   {
+    "functions": 4,
+    "lines": 16,
+    "members": [
+     {
+      "file": "integrations/providers/rmm/atera.py",
+      "name": "AteraProvider.get_device",
+      "line": 125
+     },
+     {
+      "file": "integrations/providers/rmm/connectwise_automate.py",
+      "name": "ConnectWiseAutomateProvider.get_device",
+      "line": 132
+     },
+     {
+      "file": "integrations/providers/rmm/datto.py",
+      "name": "DattoRMMProvider.get_device",
+      "line": 118
+     },
+     {
+      "file": "integrations/providers/rmm/ninjaone.py",
+      "name": "NinjaOneProvider.get_device",
+      "line": 209
+     }
+    ]
+   },
+   {
+    "functions": 4,
+    "lines": 15,
+    "members": [
+     {
+      "file": "integrations/views.py",
+      "name": "grandstream_create",
+      "line": 3136
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "m365_create",
+      "line": 3310
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "omada_create",
+      "line": 2960
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "unifi_create",
+      "line": 1991
+     }
+    ]
+   },
+   {
+    "functions": 3,
+    "lines": 22,
+    "members": [
+     {
+      "file": "integrations/providers/distributors/ingram_xvantage.py",
+      "name": "IngramXvantageProvider.handle_webhook",
+      "line": 235
+     },
+     {
+      "file": "integrations/providers/distributors/pax8.py",
+      "name": "Pax8Provider.handle_webhook",
+      "line": 272
+     },
+     {
+      "file": "integrations/providers/distributors/synnex.py",
+      "name": "TDSynnexProvider.handle_webhook",
+      "line": 210
+     }
+    ]
+   },
+   {
+    "functions": 5,
+    "lines": 11,
+    "members": [
+     {
+      "file": "integrations/views.py",
+      "name": "grandstream_delete",
+      "line": 3204
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "integration_delete",
+      "line": 503
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "m365_delete",
+      "line": 3380
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "omada_delete",
+      "line": 3028
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "unifi_delete",
+      "line": 2181
+     }
+    ]
+   },
+   {
+    "functions": 2,
+    "lines": 41,
+    "members": [
+     {
+      "file": "docs/services/llm_providers.py",
+      "name": "MoonshotProvider.generate",
+      "line": 334
+     },
+     {
+      "file": "docs/services/llm_providers.py",
+      "name": "OpenAIProvider.generate",
+      "line": 533
+     }
+    ]
+   },
+   {
+    "functions": 2,
+    "lines": 37,
+    "members": [
+     {
+      "file": "docs/services/llm_providers.py",
+      "name": "MoonshotProvider.test_connection",
+      "line": 379
+     },
+     {
+      "file": "docs/services/llm_providers.py",
+      "name": "OpenAIProvider.test_connection",
+      "line": 578
+     }
+    ]
+   },
+   {
+    "functions": 2,
+    "lines": 35,
+    "members": [
+     {
+      "file": "integrations/views.py",
+      "name": "grandstream_import_assets",
+      "line": 3266
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "omada_import_assets",
+      "line": 3092
+     }
+    ]
+   },
+   {
+    "functions": 3,
+    "lines": 17,
+    "members": [
+     {
+      "file": "reports/views.py",
+      "name": "dashboard_delete",
+      "line": 335
+     },
+     {
+      "file": "reports/views.py",
+      "name": "scheduled_delete",
+      "line": 860
+     },
+     {
+      "file": "reports/views.py",
+      "name": "template_delete",
+      "line": 569
+     }
+    ]
+   },
+   {
+    "functions": 4,
+    "lines": 11,
+    "members": [
+     {
+      "file": "integrations/providers/autotask.py",
+      "name": "AutotaskProvider.get_company",
+      "line": 91
+     },
+     {
+      "file": "integrations/providers/freshservice.py",
+      "name": "FreshserviceProvider.get_company",
+      "line": 94
+     },
+     {
+      "file": "integrations/providers/kaseya.py",
+      "name": "KaseyaBMSProvider.get_company",
+      "line": 85
+     },
+     {
+      "file": "integrations/providers/syncro.py",
+      "name": "SyncroProvider.get_company",
+      "line": 122
+     }
+    ]
+   },
+   {
+    "functions": 4,
+    "lines": 11,
+    "members": [
+     {
+      "file": "integrations/providers/autotask.py",
+      "name": "AutotaskProvider.get_ticket",
+      "line": 171
+     },
+     {
+      "file": "integrations/providers/freshservice.py",
+      "name": "FreshserviceProvider.get_ticket",
+      "line": 201
+     },
+     {
+      "file": "integrations/providers/kaseya.py",
+      "name": "KaseyaBMSProvider.get_ticket",
+      "line": 177
+     },
+     {
+      "file": "integrations/providers/syncro.py",
+      "name": "SyncroProvider.get_ticket",
+      "line": 218
+     }
+    ]
+   },
+   {
+    "functions": 2,
+    "lines": 30,
+    "members": [
+     {
+      "file": "integrations/org_import.py",
+      "name": "bulk_import_organizations_from_psa",
+      "line": 402
+     },
+     {
+      "file": "integrations/org_import.py",
+      "name": "bulk_import_organizations_from_rmm",
+      "line": 434
+     }
+    ]
+   },
+   {
+    "functions": 2,
+    "lines": 29,
+    "members": [
+     {
+      "file": "assets/quick_views.py",
+      "name": "quick_pc_add",
+      "line": 14
+     },
+     {
+      "file": "assets/quick_views.py",
+      "name": "quick_server_add",
+      "line": 47
+     }
+    ]
+   },
+   {
+    "functions": 2,
+    "lines": 25,
+    "members": [
+     {
+      "file": "integrations/providers/distributors/ingram_xvantage.py",
+      "name": "IngramXvantageProvider._get_token",
+      "line": 56
+     },
+     {
+      "file": "integrations/providers/distributors/synnex.py",
+      "name": "TDSynnexProvider._get_token",
+      "line": 52
+     }
+    ]
+   },
+   {
+    "functions": 2,
+    "lines": 25,
+    "members": [
+     {
+      "file": "vehicles/views.py",
+      "name": "fuel_log_create",
+      "line": 764
+     },
+     {
+      "file": "vehicles/views.py",
+      "name": "maintenance_record_create",
+      "line": 693
+     }
+    ]
+   },
+   {
+    "functions": 4,
+    "lines": 8,
+    "members": [
+     {
+      "file": "integrations/models.py",
+      "name": "AccountingConnection.get_credentials",
+      "line": 1488
+     },
+     {
+      "file": "integrations/models.py",
+      "name": "PaymentConnection.get_credentials",
+      "line": 1977
+     },
+     {
+      "file": "integrations/models.py",
+      "name": "TaxConnection.get_credentials",
+      "line": 2099
+     },
+     {
+      "file": "integrations/models.py",
+      "name": "WarrantyConnection.get_credentials",
+      "line": 2040
+     }
+    ]
+   },
+   {
+    "functions": 3,
+    "lines": 12,
+    "members": [
+     {
+      "file": "inventory/views.py",
+      "name": "category_delete",
+      "line": 287
+     },
+     {
+      "file": "inventory/views.py",
+      "name": "item_delete",
+      "line": 167
+     },
+     {
+      "file": "inventory/views.py",
+      "name": "location_delete",
+      "line": 359
+     }
+    ]
+   },
+   {
+    "functions": 3,
+    "lines": 11,
+    "members": [
+     {
+      "file": "integrations/providers/psa/rangermsp.py",
+      "name": "RangerMSPProvider.test_connection",
+      "line": 59
+     },
+     {
+      "file": "integrations/providers/rmm/ninjaone.py",
+      "name": "NinjaOneProvider.test_connection",
+      "line": 147
+     },
+     {
+      "file": "integrations/providers/rmm/tactical_rmm.py",
+      "name": "TacticalRMMProvider.test_connection",
+      "line": 95
+     }
+    ]
+   },
+   {
+    "functions": 3,
+    "lines": 11,
+    "members": [
+     {
+      "file": "integrations/providers/unifi.py",
+      "name": "UnifiProvider.get_firewall_rules",
+      "line": 317
+     },
+     {
+      "file": "integrations/providers/unifi.py",
+      "name": "UnifiProvider.get_vlans",
+      "line": 210
+     },
+     {
+      "file": "integrations/providers/unifi.py",
+      "name": "UnifiProvider.get_wlans",
+      "line": 198
+     }
+    ]
+   },
+   {
+    "functions": 2,
+    "lines": 22,
+    "members": [
+     {
+      "file": "integrations/views.py",
+      "name": "grandstream_detail",
+      "line": 3155
+     },
+     {
+      "file": "integrations/views.py",
+      "name": "omada_detail",
+      "line": 2979
+     }
+    ]
+   },
+   {
+    "functions": 3,
+    "lines": 11,
+    "members": [
+     {
+      "file": "psa/feature_flags.py",
+      "name": "require_psa_enabled",
+      "line": 208
+     },
+     {
+      "file": "pulse/portal_views.py",
+      "name": "pulse_required",
+      "line": 34
+     },
+     {
+      "file": "threat_exposure/access.py",
+      "name": "require_module",
+      "line": 208
+     }
+    ]
+   },
+   {
+    "functions": 2,
+    "lines": 22,
+    "members": [
+     {
+      "file": "vehicles/views.py",
+      "name": "inventory_item_create",
+      "line": 396
+     },
+     {
+      "file": "vehicles/views.py",
+      "name": "service_provider_create",
+      "line": 1339
+     }
+    ]
+   },
+   {
+    "functions": 3,
+    "lines": 10,
+    "members": [
+     {
+      "file": "integrations/providers/connectwise.py",
+      "name": "ConnectWiseManageProvider.get_company",
+      "line": 105
+     },
+     {
+      "file": "integrations/providers/halo.py",
+      "name": "HaloPSAProvider.get_company",
+      "line": 137
+     },
+     {
+      "file": "integrations/providers/psa/rangermsp.py",
+      "name": "RangerMSPProvider.get_company",
+      "line": 120
+     }
+    ]
+   }
+  ]
+ },
+ "ratchet": {
+  "duplication_percent": 3.25,
+  "duplication_percent_python": 2.63,
+  "duplication_percent_template": 6.02,
+  "duplication_percent_js": 0.79,
+  "duplication_percent_css": 5.26,
+  "structural_groups": 84,
+  "complexity_max": 183,
+  "complexity_average": 5.28,
+  "complexity_over_10": 2677,
+  "complexity_over_20": 711,
+  "functions_over_150_lines": 74,
+  "modules_over_2000_lines": 17,
+  "import_cycles": 1,
+  "modules_in_import_cycles": 3
+ }
+}
