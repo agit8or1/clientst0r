@@ -120,10 +120,11 @@ expires = 2027-06-10
 tool = "semgrep"
 rule = "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args"
 path = "scripts/capture_walkthrough.py"
-count = 1
-reason = "Developer tool run from a shell: it starts its own helper processes and ffmpeg with an argv list (no shell); the ffmpeg path and environment values come from the developer's own environment, not from the application."
+count = 2
+reason = "Developer tool run from a shell: it starts its own helper processes and ffmpeg (the video encode and, since 113.36, the README GIF encode) with an argv list (no shell); the ffmpeg path and environment values come from the developer's own environment, not from the application."
+note = "Count 1 to 2 on 2026-12-17: the GIF encode added by 113.36 is the same argv-list call."
 owner = "security maintainers"
-expires = 2027-06-10
+expires = 2027-06-17
 
 [[finding]]
 tool = "semgrep"
@@ -1411,3 +1412,84 @@ count = 11
 reason = "Identifiers only: table, column and primary-key names come from Django model metadata and pass through the backend's quote_name; every value is a bound parameter (%s). Raw SQL so the stored column is read and written without the field's transparent encryption."
 owner = "security maintainers"
 expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/revision-3/computer-summary.json"
+count = 1
+reason = "Recorded Rem0te contract revision-3 example, written by Rem0te's example generator and signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README; issuer clientst0r-example, audience rem0te:example); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/revision-3/diagnostic-request.json"
+count = 1
+reason = "Recorded Rem0te contract revision-3 example, written by Rem0te's example generator and signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README; issuer clientst0r-example, audience rem0te:example); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/revision-3/error.idempotency-key-mismatch.json"
+count = 1
+reason = "Recorded Rem0te contract revision-3 example, written by Rem0te's example generator and signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README; issuer clientst0r-example, audience rem0te:example); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/revision-3/error.remote-launch-view-only.json"
+count = 1
+reason = "Recorded Rem0te contract revision-3 example, written by Rem0te's example generator and signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README; issuer clientst0r-example, audience rem0te:example); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/revision-3/fix-request.proposal.json"
+count = 1
+reason = "Recorded Rem0te contract revision-3 example, written by Rem0te's example generator and signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README; issuer clientst0r-example, audience rem0te:example); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/revision-3/fix-request.referral.json"
+count = 1
+reason = "Recorded Rem0te contract revision-3 example, written by Rem0te's example generator and signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README; issuer clientst0r-example, audience rem0te:example); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/revision-3/handoff.json"
+count = 1
+reason = "Recorded Rem0te contract revision-3 example, written by Rem0te's example generator and signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README; issuer clientst0r-example, audience rem0te:example); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/revision-3/remote-launch.json"
+count = 1
+reason = "Recorded Rem0te contract revision-3 example, written by Rem0te's example generator and signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README; issuer clientst0r-example, audience rem0te:example); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "vault/migrations/0019_security_state.py"
+count = 1
+reason = "DROP TABLE of a fixed table name from the migration's own constant list, quoted with schema_editor.quote_name and dropped only when the database's own table list has it; no value from a request or a row reaches the statement."
+owner = "security maintainers"
+expires = 2027-06-17
