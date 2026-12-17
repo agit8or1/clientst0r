@@ -319,3 +319,86 @@ Where the two differ, the stricter rule applies.
 | 9. Severity and exceptions | `docs/security/FINDINGS_REGISTER.md` (one row per finding, reconciled against code), `docs/security/SCANNER_EXCEPTIONS.md` (every accepted finding with reason, owner and review date; no blanket exclusions). The public disclosure timeline in `SECURITY.md` is a commitment to reporters; the internal targets in section 9 are stricter and are the ones we work to. |
 | 10. Development and release | `CLAUDE.md` → Release pattern, Roadmap discipline, Dev workflow (no production deploys or applies without the owner) |
 | 11. Reporting | Release notes in `CHANGELOG.md`; implementation, testing and readiness recorded separately in `docs/feature-inventory.json` |
+
+---
+
+## Appendix: Security & Code Quality program (adopted 2026-12-17)
+
+The owner made the following permanent on 2026-12-17. It extends the sections above; it does not replace them. It
+applies to every developer and every AI development agent (Claude Code through `CLAUDE.md`, Codex and others through
+`AGENTS.md`). This document stays the single authoritative standard: other files link here instead of repeating it.
+
+### Engineering requirements for every change
+
+Follow established secure development practice and the existing architecture; use supported libraries and
+frameworks; validate input and enforce authorization on the server; keep customer and organization isolation;
+protect credentials and sensitive data; use appropriate encryption and always validate certificates; use efficient
+database access (no N+1 queries, bounded result sets); avoid duplication and excessive complexity; handle errors
+deliberately and clean up resources; bound every outbound call with timeouts and limited retries; keep backward
+compatibility, existing functionality, reproducible builds and upgrade and migration integrity; add regression tests;
+document significant changes; resolve any new warning a change introduces. A feature is not complete until its
+security, performance, maintainability and reliability have been considered.
+
+### Clientst0r-specific requirements
+
+| Requirement | Where it is enforced |
+|---|---|
+| Customer and organization isolation | Record scope and explicit grants (`SECURITY.md` → Security Architecture), `core/tests/test_tenant_isolation.py`, `core/tests/test_cross_tenant_views.py`, authorization inventory gate |
+| Password vault protection | `docs/VAULT_SECURITY.md`, `docs/vault_security/`, durable audit before disclosure, vault test modules (`vault/tests_*`) and the vault JavaScript crypto workflow |
+| Billing and financial data integrity | `docs/BILLING.md`; money is stored in decimal fields, never floats (no float money field exists today; keep it that way); billing, invoicing and contract test modules |
+| Database migration reliability | `migration-check.yml`, the MariaDB suite, `core/tests/test_testing_migrations.py` |
+| Dashboard performance | Query budgets in `core/tests/test_page_budgets.py`; measured figures in `docs/DASHBOARD.md` |
+| Integration credential protection | Encrypted credential fields, no secrets in URLs or logs, bounded outbound calls (`core/tests/test_outbound_timeouts.py`); RMM providers are read-only |
+| Role-based access | Role matrix (`core/tests/security/test_role_matrix.py`), authorization inventory |
+| API compatibility | Versioned REST and GraphQL APIs; API test modules; documented deprecations in `CHANGELOG.md` |
+
+### Release quality targets
+
+A release ships with: zero unresolved critical vulnerabilities; zero high-severity vulnerabilities without an
+approved, register-recorded exception; zero confirmed exposed credentials; zero unexpected failed required tests; no
+new unexplained warnings or lint violations; successful install, upgrade and migration tests where applicable;
+successful required security checks; and no unexplained reduction in test coverage. The checklist is
+[`docs/RELEASE_CHECKLIST.md`](../RELEASE_CHECKLIST.md).
+
+### Coverage and duplication targets
+
+Progressive targets: production code coverage of at least 80%, 90% long term, 95% for security-sensitive code, 90%
+for new code; duplicate code below 5%. Baselines are measured first (`docs/QUALITY_BASELINE.md`) and enforced as a
+ratchet against regression, not retroactively against legacy code. Coverage is never raised by excluding untested
+production files, removing functionality or weakening tests.
+
+### Vulnerability management
+
+The internal remediation targets in section 9 apply (actively exploited and applicable: immediate triage and
+mitigation planning; critical 48 hours; high 7 days; medium 30 days; low 90 days), prioritised by actual exposure,
+affected versions, impact and available remediation. Sources reviewed: GitHub security tooling, dependency
+advisories, automated code analysis, AI-assisted reviews, external daily and weekly audit reports, ExploitHound once
+configured, and responsible disclosures. Confirmed findings are tracked in `docs/security/FINDINGS_REGISTER.md`
+through remediation and verification. Every exception has a specific scope, justification, evidence, owner and
+expiry (`.github/security-exceptions.toml`, `.gitleaksignore`); broad suppressions are never used to produce a
+passing result.
+
+### GitHub Actions and supply chain
+
+Least-privilege workflow permissions; third-party actions pinned to commit SHAs; workflows validated with actionlint;
+release credentials never exposed to untrusted contributions; hash-locked dependency installation; isolated test
+environments with synthetic data only (never customer systems or production infrastructure); SBOM artifacts; no
+sensitive scanner output or credentials published. Repository billing, visibility and account security settings are
+changed only by the owner.
+
+### Reporting states
+
+Automated reports state, per check: PASS, FAIL, WARNING, NOT RUN, NOT APPLICABLE or UNAVAILABLE. An unavailable,
+skipped, cancelled or incomplete scan is never reported as passed. Detailed results stay in workflow summaries and
+artifacts, not in the public README or the About page.
+
+### Public statement
+
+The README and the application's About page carry a "Security & Code Quality" statement. It names only practices
+this repository actually performs, and never publishes scan schedules, exceptions, findings, infrastructure,
+certifications, penetration testing or a claim of being free of vulnerabilities.
+
+Prepared wording, **not published until ExploitHound repository scanning is configured and its reports are on
+record** (roadmap 84.8): "Additional repository security analysis is performed using
+[ExploitHound](https://exploithound.com), providing another layer of automated vulnerability detection and code
+review."

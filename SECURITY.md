@@ -59,6 +59,19 @@ Inside the application, **Administration → Security → Security Dashboard** s
 3. Vulnerability Status: results of the latest dependency scan.
 <!-- /guide-figure -->
 
+## Security & Code Quality practice
+
+Security, reliability and code quality are part of every change: routine security reviews, vulnerability and CVE
+monitoring of all dependencies, automated code analysis, dependency and supply-chain checks, secret scanning,
+performance checks, automated and regression testing (including tests of the existing security controls),
+AI-assisted code review alongside conventional review, and periodic comprehensive audits. Reported concerns are
+investigated and prioritised by severity, exposure and potential impact. No software can be guaranteed free of
+vulnerabilities; please report anything you find privately as described above.
+
+Engineering standard for contributors and AI development agents:
+[docs/standards/ENGINEERING_STANDARDS.md](docs/standards/ENGINEERING_STANDARDS.md). Testing:
+[docs/TESTING.md](docs/TESTING.md). Release checklist: [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
+
 ## Security Documentation
 
 **Applies to:** the current 3.17.x line
@@ -145,7 +158,7 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 
 #### Compliance & Testing
 - **Password Breach Detection**: HaveIBeenPwned k-anonymity integration
-- **Vulnerability Scanning**: Snyk for Python/JS dependencies; CI scanners listed under [Scanner gates](#scanner-gates-and-the-exceptions-register)
+- **Vulnerability Scanning**: the project's own dependencies are checked by pip-audit (every hash lock), OSV-Scanner, Trivy and Dependabot, with the other CI scanners listed under [Scanner gates](#scanner-gates-and-the-exceptions-register). Administrators can also connect an optional Snyk account in the application (off by default) to scan from their own installation
 - **Tenant Isolation Tests**: Automated test suite (11 test cases), plus the role-matrix security regression suite and the authorization inventory gate (v3.17.890)
 - **Audit Trail**: Comprehensive logging of security events
 

@@ -27613,6 +27613,31 @@
    ],
    "testing": "automated",
    "title": "Weekly full-history secret and full-tree Semgrep scans reviewed clean on main"
+  },
+  "117.149": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "README.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "docs/TESTING.md",
+    "docs/RELEASE_CHECKLIST.md",
+    "docs/standards/ENGINEERING_STANDARDS.md",
+    "AGENTS.md",
+    "CLAUDE.md"
+   ],
+   "implementation_note": "Public statement and contributor documentation; badge URLs checked to return the live workflow SVG (docker-image, tests-mariadb, security, codeql). Doc links checked by core.tests.test_doc_integrity.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_doc_integrity.py::DocumentReferenceTests",
+    "core/tests/test_doc_integrity.py::SecurityStatementTests"
+   ],
+   "testing": "automated",
+   "title": "Security & Code Quality program: public statement, standards and contributor documentation"
   }
  },
  "schema": 1

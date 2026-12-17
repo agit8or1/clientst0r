@@ -42,6 +42,9 @@ Start at the [README](../README.md) for positioning, screenshots and install ste
 * [Changelog](../CHANGELOG.md)
 * [Security policy](../SECURITY.md)
 * [Contributing](../CONTRIBUTING.md)
+* [Security & Code Quality](../README.md#security--code-quality) — how security, reliability and code quality are built into development
+* [Engineering standards](standards/ENGINEERING_STANDARDS.md) — binding for every contributor and AI development agent
+* [Testing](TESTING.md) · [Release checklist](RELEASE_CHECKLIST.md) · [Quality baselines](QUALITY_BASELINE.md)
 * [Feature requests](FEATURE_REQUESTS.md)
 * [GitHub About panel, topics and website](github-about.md)
 * [Producing the screenshots and walkthrough](../scripts/demo/README.md)

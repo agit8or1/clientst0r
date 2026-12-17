@@ -12,9 +12,9 @@ infrastructure documentation, Service Intelligence and business operations, in o
 
 **Self-hosted · MIT licensed · Unlimited technicians and customers · No paid feature tiers**
 
-[![License: MIT](https://img.shields.io/github/license/agit8or1/clientst0r?color=blue)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release)](https://github.com/agit8or1/clientst0r/releases) [![CodeQL](https://github.com/agit8or1/clientst0r/actions/workflows/codeql.yml/badge.svg)](https://github.com/agit8or1/clientst0r/actions/workflows/codeql.yml) [![Docker image](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml/badge.svg)](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml)
+[![License: MIT](https://img.shields.io/github/license/agit8or1/clientst0r?color=blue)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release)](https://github.com/agit8or1/clientst0r/releases) [![Build](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml?query=branch%3Amain) [![Tests](https://github.com/agit8or1/clientst0r/actions/workflows/tests-mariadb.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/tests-mariadb.yml?query=branch%3Amain) [![Security scanning and dependency checks](https://github.com/agit8or1/clientst0r/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/security.yml?query=branch%3Amain) [![CodeQL](https://github.com/agit8or1/clientst0r/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/codeql.yml?query=branch%3Amain) [![Docker image](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml/badge.svg)](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml)
 
-[Installation](#installation) · [Features](FEATURES.md) · [Screenshots](docs/screenshots.md) · [Walkthrough](#walkthroughs) · [Comparison](COMPARISON.md) · [Documentation](#documentation) · [Roadmap](docs/ROADMAP.md) · [Releases](https://github.com/agit8or1/clientst0r/releases)
+[Installation](#installation) · [Features](FEATURES.md) · [Screenshots](docs/screenshots.md) · [Walkthrough](#walkthroughs) · [Comparison](COMPARISON.md) · [Documentation](#documentation) · [Security](#security--code-quality) · [Roadmap](docs/ROADMAP.md) · [Releases](https://github.com/agit8or1/clientst0r/releases)
 
 [![Development status: development completion, testing and validation, and production readiness of the current feature scope, with phase counts and progress by area. Generated from docs/ROADMAP.md; click for the detailed roadmap.](docs/dev-status.svg)](docs/ROADMAP.md)
 
@@ -726,11 +726,11 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.0%** | 1179 complete, 24 substantial, 14 partial, 0 early, 12 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.4%** | 1209 of 1229 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.9%** | 933 of 1229 features implemented, tested and without a known gap |
+| **Development completion** | **98.0%** | 1180 complete, 24 substantial, 14 partial, 0 early, 12 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.4%** | 1210 of 1230 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.9%** | 934 of 1230 features implemented, tested and without a known gap |
 
-1229 current features counted; 147 future and 3 withdrawn features are excluded (1379 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1230 current features counted; 147 future and 3 withdrawn features are excluded (1380 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -739,7 +739,7 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 398 | 95.4% | 97.5% | 64.6% |
+| Security | 399 | 95.4% | 97.5% | 64.7% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 129 | 95.0% | 94.6% | 63.6% |
@@ -815,6 +815,41 @@ Status comes from the [roadmap](docs/ROADMAP.md); nothing below has a date. Idea
   by a relevance score.
 - **Known security limitations** (audit log deletable by superusers with each deletion recorded and a second
   administrator required; Azure AD sign-in skips local TOTP; mobile tokens last until revoked): [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md#limitations).
+
+## Security & Code Quality
+
+Security, reliability and code quality are ongoing priorities throughout Clientst0r's development. Several layers of
+automated testing, code analysis and routine security review help find potential vulnerabilities, improve performance
+and keep the software reliable.
+
+- **Routine security reviews** — regular reviews of the application code and its security controls to find weaknesses
+  and insecure coding practices.
+- **Vulnerability and CVE monitoring** — published security advisories are tracked against every dependency.
+- **Automated code analysis** — checks for coding errors, insecure patterns, improper construction, unnecessary
+  complexity and maintainability concerns run on every change.
+- **Dependency and supply chain security** — third-party libraries are pinned with hashes and reviewed for security,
+  maintenance and compatibility.
+- **Credential and secret protection** — automated checks help prevent passwords, API keys and tokens from reaching
+  the source code.
+- **Performance and efficiency** — database query budgets and resource use are checked by tests, with measured
+  before-and-after figures for performance work.
+- **Automated and regression testing** — an extensive automated test suite covers application behaviour and the
+  existing security controls, on SQLite and MariaDB.
+- **AI-assisted code review** — AI-assisted development and review tools are used alongside conventional engineering
+  review and automated analysis.
+- **Ongoing security audits** — routine incremental reviews and periodic comprehensive audits of the code,
+  dependencies, application security and development practices.
+- **Responsible vulnerability management** — reported concerns are investigated and prioritised by severity, exposure
+  and potential impact.
+
+No software can be guaranteed free of vulnerabilities; we are committed to continually improving the security,
+reliability and quality of Clientst0r, and to transparency and responsible disclosure.
+
+If you discover a potential security concern, please report it privately as described in the
+[Security Policy](SECURITY.md). Engineering standards for contributors: [CONTRIBUTING.md](CONTRIBUTING.md),
+[docs/standards/ENGINEERING_STANDARDS.md](docs/standards/ENGINEERING_STANDARDS.md),
+[docs/TESTING.md](docs/TESTING.md). Results of the automated checks:
+[GitHub Actions](https://github.com/agit8or1/clientst0r/actions).
 
 ## Security
 

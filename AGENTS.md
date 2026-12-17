@@ -15,6 +15,15 @@ end-of-task report (what changed, security implications, vulnerabilities, depend
 warnings or debt, performance, limitations). Its appendix maps each section to the controls in this repository; where
 it and this file differ, the stricter rule applies.
 
+The Security & Code Quality program (adopted 2026-12-17, appendix of the same document) is part of that standard:
+engineering requirements for every change, the Clientst0r-specific requirements (customer isolation, vault, billing
+integrity, migrations, dashboard performance, integration credentials, role-based access, API compatibility),
+release quality targets ([`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md)), coverage and duplication targets
+enforced as a ratchet from measured baselines ([`docs/QUALITY_BASELINE.md`](docs/QUALITY_BASELINE.md)), testing
+practice ([`docs/TESTING.md`](docs/TESTING.md)), report states (PASS, FAIL, WARNING, NOT RUN, NOT APPLICABLE,
+UNAVAILABLE — a skipped or incomplete scan is never PASS), and the public "Security & Code Quality" statement in the
+README and on the About page, which names only verified practices. ExploitHound is not configured: never claim it.
+
 ## Roadmap reconciliation and development statistics
 
 No development task is complete until the roadmap and development statistics are reconciled and the applicable CI

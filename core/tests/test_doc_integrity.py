@@ -1,4 +1,4 @@
-"""Documentation integrity (51.43, 55.8, 63.33).
+"""Documentation integrity (51.43, 55.8, 63.33, 117.149).
 
 Every image and every relative link in the README, FEATURES, SECURITY and the
 guides under docs/ points at a file that exists, so a renamed screenshot or a
@@ -120,3 +120,48 @@ class RMMProviderGuideTests(SimpleTestCase):
         self.assertIn('at most 1,000 devices per sync', text)
         self.assertIn('certificate must be trusted', text)
         self.assertIn('60 calls a minute', text)
+
+
+class SecurityStatementTests(SimpleTestCase):
+    """117.149: the public "Security & Code Quality" statement names only practices this repository performs.
+
+    It never claims a certification, a penetration test, freedom from vulnerabilities or an ExploitHound scan
+    (not configured: the prepared wording lives only in the standards appendix, marked as not yet published), and
+    it never publishes scan schedules or exception details."""
+
+    FORBIDDEN = ('exploithound', 'soc 2', 'soc2', 'iso 27001', 'iso/iec 27001', 'penetration test', 'pentest',
+                 'vulnerability-free', 'free of vulnerabilities.', 'certified', 'utc', 'every monday', 'weekly at')
+
+    def _section(self, text, heading):
+        start = text.index(heading)
+        nxt = text.find('\n## ', start + len(heading))
+        return text[start:nxt if nxt != -1 else None]
+
+    def test_readme_statement_exists_and_makes_no_unverified_claim(self):
+        section = self._section((ROOT / 'README.md').read_text(), '## Security & Code Quality').lower()
+        for practice in ('routine security reviews', 'vulnerability and cve monitoring', 'automated code analysis',
+                         'credential and secret protection', 'ai-assisted code review', 'responsible vulnerability'):
+            self.assertIn(practice, section)
+        self.assertIn('no software can be guaranteed free of vulnerabilities', section)
+        found = [w for w in self.FORBIDDEN if w in section.replace('guaranteed free of vulnerabilities', '')]
+        self.assertEqual(found, [])
+
+    def test_statement_links_resolve(self):
+        section = self._section((ROOT / 'README.md').read_text(), '## Security & Code Quality')
+        targets = [u for u in _LINK.findall(section) if not _SCHEME.match(u)]
+        self.assertIn('SECURITY.md', targets)
+        self.assertEqual([u for u in targets if not (ROOT / u.split('#')[0]).exists()], [])
+
+    def test_badges_point_at_real_workflows(self):
+        head = (ROOT / 'README.md').read_text()[:4000]
+        names = set(re.findall(r'actions/workflows/([\w.-]+\.yml)/badge\.svg', head))
+        self.assertTrue({'docker-image.yml', 'tests-mariadb.yml', 'security.yml', 'codeql.yml'} <= names)
+        self.assertEqual(sorted(n for n in names if not (ROOT / '.github' / 'workflows' / n).is_file()), [])
+        self.assertNotIn('coverage-', head.lower())   # no static or unmeasured coverage badge
+
+    def test_exploithound_wording_is_held_until_configured(self):
+        std = (ROOT / 'docs' / 'standards' / 'ENGINEERING_STANDARDS.md').read_text()
+        held = std[std.index('Prepared wording'):]
+        self.assertIn('not published until ExploitHound repository scanning is configured', held)
+        for doc in ('README.md', 'SECURITY.md', 'CONTRIBUTING.md', 'docs/TESTING.md', 'templates/core/about.html'):
+            self.assertNotIn('exploithound', (ROOT / doc).read_text().lower(), doc)

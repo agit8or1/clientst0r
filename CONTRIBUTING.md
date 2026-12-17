@@ -78,7 +78,10 @@ Unsure where to begin? Look for issues labeled:
 - [ ] **ROADMAP.md updated** if the change touches a roadmap item (mark shipped phases, annotate sub-phases with version numbers, move planned items to in-progress, add new items as planned)
 - [ ] No merge conflicts
 - [ ] Commit messages are clear
-- [ ] Security considerations addressed
+- [ ] Security considerations addressed (authorization, customer isolation, input validation, credentials, timeouts) as required by the [engineering standards](docs/standards/ENGINEERING_STANDARDS.md)
+- [ ] Security fixes come with a regression test that fails without the fix
+- [ ] No new warnings, lint violations or scanner findings; any exception is a reviewed, per-finding register entry (scope, justification, evidence, owner, expiry)
+- [ ] No secrets, real customer data or production hosts in code, tests or fixtures (synthetic test data only)
 
 ### Roadmap discipline
 
@@ -163,6 +166,8 @@ def calc_cost(i,t=0):
 
 ### Security Practices
 
+The full, binding standard is [docs/standards/ENGINEERING_STANDARDS.md](docs/standards/ENGINEERING_STANDARDS.md); the short version:
+
 - **Never commit secrets** - Use environment variables
 - **Validate input** - Never trust user input
 - **Parameterize queries** - Prevent SQL injection
@@ -233,9 +238,11 @@ class OrganizationTestCase(TestCase):
 
 ### Test Coverage Goals
 
-- **Minimum**: 70% coverage
-- **Target**: 85% coverage
-- **Critical paths**: 100% coverage (authentication, encryption, payments)
+Targets from the [engineering standards](docs/standards/ENGINEERING_STANDARDS.md#coverage-and-duplication-targets):
+production code at least 80% (90% long term), security-sensitive code 95%, new code 90%, duplicate code below 5%.
+They are enforced as a ratchet from the measured baseline (`docs/QUALITY_BASELINE.md`): a change must not lower
+coverage without an explanation. Never raise the number by excluding untested production files or weakening tests.
+How to run and measure tests: [docs/TESTING.md](docs/TESTING.md).
 
 ## 📚 Documentation
 
