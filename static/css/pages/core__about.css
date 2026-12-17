@@ -27,3 +27,32 @@
     #page-content.loaded {
         opacity: 1;
     }
+
+/* Security & Code Quality section (roadmap 117.150): design tokens only. */
+.about-sq-item {
+    display: flex;
+    gap: var(--cs-space-3, 0.75rem);
+    align-items: flex-start;
+    height: 100%;
+    padding: var(--cs-space-3, 0.75rem);
+    border: 1px solid var(--cs-color-border-subtle, var(--bs-border-color));
+    border-radius: var(--cs-radius-md, 0.375rem);
+}
+.about-sq-icon {
+    flex: 0 0 1.5rem;
+    width: 1.5rem;
+    margin-top: 0.15rem;
+    font-size: 1.1rem;
+    text-align: center;
+    color: var(--cs-color-accent-text, var(--bs-primary));
+}
+.about-sq-label {
+    margin: 0 0 0.15rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+.about-sq-text {
+    margin: 0;
+    font-size: var(--cs-font-size-sm, 0.875rem);
+    color: var(--cs-color-text-muted, var(--bs-secondary-color));
+}

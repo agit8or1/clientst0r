@@ -27638,6 +27638,26 @@
    ],
    "testing": "automated",
    "title": "Security & Code Quality program: public statement, standards and contributor documentation"
+  },
+  "117.150": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/core/about.html",
+    "static/css/pages/core__about.css",
+    "templates/core/security_features.html"
+   ],
+   "implementation_note": "About page section 'Security & Code Quality' (id security-quality): introduction, eight practice indicators (icon, label, one-line description) limited to practices that exist in the repository (CI static analysis, dependency auditing, Ruff correctness rules, secret scanning and encrypted credential storage, the automated test suite, page query budgets, internal reviews under docs/security/, AI-assisted review), four outbound links with target=_blank rel=noopener noreferrer, closing disclaimer. No status, score, count, tool name or schedule is rendered. Design tokens in core__about.css, no inline styles, text wrapped in {% trans %}. Same access as the About page (public). Security Features page links to the section.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_about_security_quality.py::AboutSecurityQualityTests",
+    "core/tests/test_about_security_quality.py::SecurityFeaturesPointerTests"
+   ],
+   "testing": "automated",
+   "title": "About page: Security & Code Quality section"
   }
  },
  "schema": 1
