@@ -28168,17 +28168,21 @@
    "title": "File and temporary-file handles closed"
   },
   "117.148": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "assets/domain_models.py: Domain and SSLCertificate with db_table domains/ssl_certificates, no migration, not imported anywhere.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/test_unregistered_models.py"
+   ],
+   "implementation_note": "Three unregistered model modules removed (assets/domain_models, core/checklist_models, docs/runbook_models); source scan guards against new ones.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-17 audit",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Remove the unregistered assets/domain_models.py"
+   "test_evidence": [
+    "core/tests/test_unregistered_models.py::UnregisteredModelTests"
+   ],
+   "testing": "automated",
+   "title": "Remove the unregistered model modules"
   },
   "152.74": {
    "implementation": "complete",

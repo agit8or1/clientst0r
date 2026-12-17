@@ -248,7 +248,7 @@ failing test before any fix.
 
 **Missing:**
 - The twelve workflows (offline, disk full, service stopped, …).
-- `docs/runbook_models.py` is orphaned: no imports, no migrations.
+- `docs/runbook_models.py` is orphaned: no imports, no migrations. *(removed 2026-12-17, 117.148)*
 
 **Build:**
 1. **P1** A workflow definition keyed by alert kind (Rem0te kinds: `OFFLINE`, `DISK_FREE`, `CPU_HIGH`, `MEMORY_HIGH`, `SERVICE_STOPPED`, `EVENT_MATCH`, `REBOOT_PENDING`, `SITE_OUTAGE`). Each workflow:

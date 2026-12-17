@@ -16,7 +16,6 @@ When an organization is deleted, ALL of the following related records will be au
 ### Core System
 - **Tags** (`core.models.Tag`) - All organization tags
 - **System Settings** - Organization-specific settings
-- **Checklists** (`core.checklist_models.Checklist`) - All checklists
 
 ### Integrations
 - **PSA Connections** (`integrations.models.PSAConnection`) - All PSA connections
@@ -50,7 +49,6 @@ When an organization is deleted, ALL of the following related records will be au
 ### Documentation
 - **Document Categories** (`docs.models.DocumentCategory`) - Org-specific categories
 - **Documents** (`docs.models.Document`) - Org-specific documents
-- **Runbooks** (`docs.runbook_models.Runbook`) - All runbooks
 
 ### Processes/Workflows
 - **Processes** (`processes.models.Process`) - All processes/workflows
