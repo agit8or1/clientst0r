@@ -1,0 +1,50 @@
+{% comment %}Upload and viewer modals for files/_image_gallery.html (Phase 153.61).
+Context: entity_type (attachment entity type), entity_id, entity_label (shown in the title).{% endcomment %}
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadImageModal" tabindex="-1" aria-labelledby="uploadImageModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadImageModalLabel">Upload {{ entity_label }} Image</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="imageUploadForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="entity_type" value="{{ entity_type }}">
+                    <input type="hidden" name="entity_id" value="{{ entity_id }}">
+                    <div class="mb-3">
+                        <label for="imageFile" class="form-label">Select Image</label>
+                        <input type="file" class="form-control" id="imageFile" name="file" accept="image/*" required>
+                        <div class="form-text">Supported formats: JPG, PNG, GIF, SVG (max 25MB). Images are automatically optimized.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="imageDescription" class="form-label">Description (optional)</label>
+                        <input type="text" class="form-control" id="imageDescription" name="description" placeholder="Brief description of the image">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" data-action="uploadImage">
+                    <i class="fas fa-upload"></i> Upload
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Image Viewer Modal -->
+<div class="modal fade" id="imageViewerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="imageViewerTitle">Image</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="imageViewerImg" src="" alt="" class="mw-100" data-ui-height="auto">
+            </div>
+        </div>
+    </div>
+</div>

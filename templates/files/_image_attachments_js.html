@@ -1,0 +1,70 @@
+{% comment %}Upload, view and delete handlers for files/_image_gallery.html (Phase 153.61).{% endcomment %}
+<script nonce="{{ csp_nonce }}">
+function uploadImage() {
+    const form = document.getElementById('imageUploadForm');
+    const formData = new FormData(form);
+    const uploadButton = event.target;
+
+    uploadButton.disabled = true;
+    uploadButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+
+    fetch('{% url "files:upload_attachment" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => {
+        if (response.ok) {
+            location.reload();
+        } else {
+            return response.json().then(data => {
+                throw new Error(data.error || 'Upload failed');
+            });
+        }
+    })
+    .catch(error => {
+        alert('Error: ' + error.message);
+        uploadButton.disabled = false;
+        uploadButton.innerHTML = '<i class="fas fa-upload"></i> Upload';
+    });
+}
+
+function viewImage(url, filename) {
+    document.getElementById('imageViewerTitle').textContent = filename;
+    document.getElementById('imageViewerImg').src = url;
+    const modal = new bootstrap.Modal(document.getElementById('imageViewerModal'));
+    modal.show();
+}
+
+function deleteImage(imageId, button) {
+    if (!confirm('Are you sure you want to delete this image?')) {
+        return;
+    }
+
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+    fetch(`/files/delete/${imageId}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => {
+        if (response.ok) {
+            location.reload();
+        } else {
+            return response.json().then(data => {
+                throw new Error(data.error || 'Delete failed');
+            });
+        }
+    })
+    .catch(error => {
+        alert('Error: ' + error.message);
+        button.disabled = false;
+        button.innerHTML = '<i class="fas fa-trash"></i>';
+    });
+}
+</script>

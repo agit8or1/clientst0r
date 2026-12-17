@@ -614,46 +614,7 @@
 
                     <!-- Images Tab -->
                     <div class="tab-pane fade" id="images" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h6 class="mb-0">All Images ({{ asset_images.count }})</h6>
-                            {% if can_upload_files %}<button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadImageModal">
-                                <i class="fas fa-upload"></i> Upload Image
-                            </button>{% endif %}
-                        </div>
-
-                        {% if asset_images %}
-                        <div class="row g-3">
-                            {% for image in asset_images %}
-                            <div class="col-md-4 col-lg-3">
-                                <div class="card h-100">
-                                    <img src="{% url 'files:serve_attachment' image.id %}"
-                                         class="card-img-top u-h-180px object-fit-cover u-cursor-pointer"
-                                         alt="{{ image.original_filename }}"
-                                         data-action="viewImage" data-args='["{% url 'files:serve_attachment' image.id %}", "{{ image.original_filename|escapejs }}"]'>
-                                    <div class="card-body p-2">
-                                        <p class="card-text small mb-1" title="{{ image.original_filename }}">
-                                            {{ image.original_filename|truncatechars:30 }}
-                                        </p>
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <small class="text-muted">{{ image.file_size|filesizeformat }}</small>
-                                            {% if can_delete_files %}<button class="btn btn-sm btn-danger" data-action="deleteImage" data-args='[{{ image.id }}, "$this"]' title="Delete">
-                                                <i class="fas fa-trash"></i>
-                                            </button>{% endif %}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
-                        {% else %}
-                        <div class="text-center text-muted py-5">
-                            <i class="fas fa-images fa-3x mb-3 opacity-50"></i>
-                            <p>No images uploaded yet</p>
-                            {% if can_upload_files %}<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadImageModal">
-                                <i class="fas fa-upload"></i> Upload First Image
-                            </button>{% endif %}
-                        </div>
-                        {% endif %}
+                        {% include "files/_image_gallery.html" with images=asset_images %}
 
                         {% office_attachments 'asset' asset.pk asset.organization_id as office_files %}
                         <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
@@ -681,126 +642,11 @@
 {# 119.15 threats matched with this asset (staff with threat_view_details; module and Threat intelligence on). #}
 {% threat_intel_record_panel asset %}
 
-<!-- Upload Modal -->
-<div class="modal fade" id="uploadImageModal" tabindex="-1" aria-labelledby="uploadImageModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="uploadImageModalLabel">Upload Asset Image</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <form id="imageUploadForm" enctype="multipart/form-data">
-                    {% csrf_token %}
-                    <input type="hidden" name="entity_type" value="asset">
-                    <input type="hidden" name="entity_id" value="{{ asset.id }}">
-                    <div class="mb-3">
-                        <label for="imageFile" class="form-label">Select Image</label>
-                        <input type="file" class="form-control" id="imageFile" name="file" accept="image/*" required>
-                        <div class="form-text">Supported formats: JPG, PNG, GIF, SVG (max 25MB). Images are automatically optimized.</div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="imageDescription" class="form-label">Description (optional)</label>
-                        <input type="text" class="form-control" id="imageDescription" name="description" placeholder="Brief description of the image">
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" data-action="uploadImage">
-                    <i class="fas fa-upload"></i> Upload
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Image Viewer Modal -->
-<div class="modal fade" id="imageViewerModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="imageViewerTitle">Image</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body text-center">
-                <img id="imageViewerImg" src="" alt="" class="mw-100" data-ui-height="auto">
-            </div>
-        </div>
-    </div>
-</div>
+{% include "files/_image_modals.html" with entity_type="asset" entity_id=asset.id entity_label="Asset" %}
 {% endblock %}
 
 {% block extra_js %}
-<script nonce="{{ csp_nonce }}">
-function uploadImage() {
-    const form = document.getElementById('imageUploadForm');
-    const formData = new FormData(form);
-    const uploadButton = event.target;
-
-    uploadButton.disabled = true;
-    uploadButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
-
-    fetch('{% url "files:upload_attachment" %}', {
-        method: 'POST',
-        body: formData,
-        headers: {
-            'X-CSRFToken': '{{ csrf_token }}'
-        }
-    })
-    .then(response => {
-        if (response.ok) {
-            location.reload();
-        } else {
-            return response.json().then(data => {
-                throw new Error(data.error || 'Upload failed');
-            });
-        }
-    })
-    .catch(error => {
-        alert('Error: ' + error.message);
-        uploadButton.disabled = false;
-        uploadButton.innerHTML = '<i class="fas fa-upload"></i> Upload';
-    });
-}
-
-function viewImage(url, filename) {
-    document.getElementById('imageViewerTitle').textContent = filename;
-    document.getElementById('imageViewerImg').src = url;
-    const modal = new bootstrap.Modal(document.getElementById('imageViewerModal'));
-    modal.show();
-}
-
-function deleteImage(imageId, button) {
-    if (!confirm('Are you sure you want to delete this image?')) {
-        return;
-    }
-
-    button.disabled = true;
-    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-
-    fetch(`/files/delete/${imageId}/`, {
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': '{{ csrf_token }}'
-        }
-    })
-    .then(response => {
-        if (response.ok) {
-            location.reload();
-        } else {
-            return response.json().then(data => {
-                throw new Error(data.error || 'Delete failed');
-            });
-        }
-    })
-    .catch(error => {
-        alert('Error: ' + error.message);
-        button.disabled = false;
-        button.innerHTML = '<i class="fas fa-trash"></i>';
-    });
-}
-</script>
+{% include "files/_image_attachments_js.html" %}
 
 {% if has_ai %}
 <!-- AI Doc Generation Modal -->
