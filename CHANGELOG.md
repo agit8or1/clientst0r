@@ -5,6 +5,24 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.909] - 2026-12-17
+
+Seven more RMM integrations for installs that don't use Rem0te, the CI scanner environment's advisories closed, and the engineering and security standards adopted.
+
+### Added
+- **Seven read-only RMM providers** (63.26–63.33): **Syncro RMM**, **N-able N-central**, **N-able N-sight**, **Kaseya VSA 10**, **ConnectWise RMM**, **Pulseway** and **MeshCentral**, alongside Atera, ConnectWise Automate, Datto RMM, NinjaOne, Tactical RMM and Rem0te. Each syncs customers or sites, devices and, where the vendor's API offers them, alerts and installed software into the existing RMM views, Device Workspace and the threat-exposure technology inventory. They only read: no scripts, patching or other actions are run in any RMM. Setup guides with the least-privilege credentials, region or base URL and limits of each are in the Integrations guide.
+  - Limits: Syncro RMM fills OS and hardware only where Syncro's agent data carries them and its alerts have no severity; Kaseya VSA alerts cover the first 1,000 devices per sync; ConnectWise RMM and MeshCentral have no alert list; N-sight allows 60 API calls a minute, so large accounts take a few minutes; MeshCentral needs a trusted HTTPS certificate and a login token is recommended.
+  - Built from each vendor's published API documentation (MeshCentral from its source); none has yet been confirmed against a live account.
+- **Engineering, security and code quality standards** for everyone working on the code (`docs/standards/ENGINEERING_STANDARDS.md`), with a map to the checks that enforce them.
+
+### Changed
+- MeshCentral uses the established **websocket-client** library (new dependency, 1.9.2, Apache-2.0, hash-locked). Its shared cookie store is turned off, so a cookie from one MeshCentral connection is never sent on another.
+- Every hash-locked requirements file, including the CI scanner tools' own environment, is audited on each security run (117.111).
+
+### Fixed
+- CI scanner environment: mcp 1.29.0 → 1.30.0 and wcmatch 8.5.2 → 13.0.1 close six advisories (one high) in the tools CI uses to scan the code; these packages are not part of the installed application (117.110).
+- A dashboard schedule test no longer fails when run after 22:00 UTC.
+
 ## [3.17.908] - 2026-12-16
 
 Connected services dashboard widget, today's schedule for customer and portal users, top bar fixes for long customer names, recaptured documentation screenshots, MariaDB migration fixes, and two high-security vault hardening changes.
