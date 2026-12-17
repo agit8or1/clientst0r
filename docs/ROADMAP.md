@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.0%** | 1179 complete, 24 substantial, 14 partial, 0 early, 12 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.4%** | 1209 of 1229 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.9%** | 933 of 1229 features implemented, tested and without a known gap |
+| **Development completion** | **98.0%** | 1180 complete, 24 substantial, 14 partial, 0 early, 12 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.4%** | 1210 of 1230 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.9%** | 934 of 1230 features implemented, tested and without a known gap |
 
-1229 current features counted; 147 future and 3 withdrawn features are excluded (1379 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1230 current features counted; 147 future and 3 withdrawn features are excluded (1380 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 398 | 95.4% | 97.5% | 64.6% |
+| Security | 399 | 95.4% | 97.5% | 64.7% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 129 | 95.0% | 94.6% | 63.6% |
@@ -4762,6 +4762,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.115 Drop the scanner security overrides once semgrep itself allows mcp >= 1.30.0 and wcmatch >= 11.2** *(planned — until then `pip check` in the scanner venv reports the two overridden declarations; the CI install uses --no-deps from the lock)*
 - **117.116 Bring the in-app dependency scanner's pip-audit from 2.7.x to the current 2.10.x line** *(planned — the application range `pip-audit==2.7.*` keeps 2.7.3 and with it toml and html5lib; no advisory today)*
 - **117.144 Weekly full scans reviewed clean on main** *(shipped v3.17.910 — the Monday full-history Gitleaks and full-tree Semgrep scans had 20 and 11 unreviewed findings on main (Rem0te revision-3 contract examples on the TEST-ONLY keys, synthetic test fixtures, a docstring, a dev-only ffmpeg call, a constant DROP TABLE in vault migration 0019), each checked and recorded one by one in `.gitleaksignore` and `.github/security-exceptions.toml`. The code-scanning gate's seven high CodeQL alerts: MeshCentral's TLS context now sets a TLS 1.2 minimum explicitly; the dashboard map loads Leaflet only from this site's /static/ .js/.css files (no longer any same-origin path, such as uploaded media); four HMAC/SHA-256 fingerprints flagged as password hashing are recorded as false positives; not ready until a scheduled or dispatched run on main passes)*
+- **117.150 About page: Security & Code Quality section** *(shipped v3.17.NEXT — a compact section on the About page describes how the application is built and checked: automated security analysis, CVE and dependency monitoring, code quality reviews, credential protection, regression testing, performance reviews, routine security audits and AI-assisted code review, with links to the security policy, the vulnerability report form, the repository and the automated checks; it states practices only (no pass/fail status, scores, finding counts, tool names or schedules) and ends with a plain statement that no software can be guaranteed free of vulnerabilities; the administrators' Security Features page links to it)*
 
 **Sizing:** **XL**.
 

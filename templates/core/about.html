@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block title %}About{% endblock %}
 
@@ -344,6 +344,35 @@
                 </p>
             </div>
         </div>
+
+        {% comment %}
+        Roadmap 117.150. Describes practices, never results: no pass/fail status,
+        scores, finding counts, scanner names or schedules (tested in
+        core.tests.test_about_security_quality).
+        {% endcomment %}
+        <section id="security-quality" class="card mb-4" aria-labelledby="security-quality-title">
+            <div class="card-body">
+                <h3 id="security-quality-title"><i class="fas fa-user-shield" aria-hidden="true"></i> {% trans "Security & Code Quality" %}</h3>
+                <p>{% trans "Security and reliability are built into our development process through routine code reviews, automated security analysis, vulnerability monitoring and continuous testing." %}</p>
+                <ul class="row row-cols-1 row-cols-md-2 g-2 list-unstyled mb-3 about-sq-list">
+                    <li class="col"><div class="about-sq-item"><i class="fas fa-magnifying-glass-chart about-sq-icon" aria-hidden="true"></i><div><h4 class="about-sq-label">{% trans "Automated Security Analysis" %}</h4><p class="about-sq-text">{% trans "Code changes are automatically analysed for common security weaknesses." %}</p></div></div></li>
+                    <li class="col"><div class="about-sq-item"><i class="fas fa-cubes about-sq-icon" aria-hidden="true"></i><div><h4 class="about-sq-label">{% trans "CVE & Dependency Monitoring" %}</h4><p class="about-sq-text">{% trans "Third-party components are checked against public vulnerability databases and kept up to date." %}</p></div></div></li>
+                    <li class="col"><div class="about-sq-item"><i class="fas fa-code about-sq-icon" aria-hidden="true"></i><div><h4 class="about-sq-label">{% trans "Code Quality Reviews" %}</h4><p class="about-sq-text">{% trans "Automated checks look for likely programming errors in every change." %}</p></div></div></li>
+                    <li class="col"><div class="about-sq-item"><i class="fas fa-key about-sq-icon" aria-hidden="true"></i><div><h4 class="about-sq-label">{% trans "Credential Protection" %}</h4><p class="about-sq-text">{% trans "Code is checked for accidentally included secrets, and stored credentials are encrypted." %}</p></div></div></li>
+                    <li class="col"><div class="about-sq-item"><i class="fas fa-vial-circle-check about-sq-icon" aria-hidden="true"></i><div><h4 class="about-sq-label">{% trans "Regression Testing" %}</h4><p class="about-sq-text">{% trans "An extensive automated test suite helps keep fixed problems from coming back." %}</p></div></div></li>
+                    <li class="col"><div class="about-sq-item"><i class="fas fa-gauge-high about-sq-icon" aria-hidden="true"></i><div><h4 class="about-sq-label">{% trans "Performance Reviews" %}</h4><p class="about-sq-text">{% trans "Tests limit the database work key pages may do, so they stay responsive." %}</p></div></div></li>
+                    <li class="col"><div class="about-sq-item"><i class="fas fa-clipboard-check about-sq-icon" aria-hidden="true"></i><div><h4 class="about-sq-label">{% trans "Routine Security Audits" %}</h4><p class="about-sq-text">{% trans "Internal security reviews are documented and their findings tracked to resolution." %}</p></div></div></li>
+                    <li class="col"><div class="about-sq-item"><i class="fas fa-robot about-sq-icon" aria-hidden="true"></i><div><h4 class="about-sq-label">{% trans "AI-Assisted Code Review" %}</h4><p class="about-sq-text">{% trans "AI-assisted development and review tools are used alongside conventional review." %}</p></div></div></li>
+                </ul>
+                <div class="d-flex gap-2 flex-wrap mb-3">
+                    <a href="https://github.com/agit8or1/clientst0r/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm"><i class="fas fa-book me-1" aria-hidden="true"></i>{% trans "Security Policy" %}</a>
+                    <a href="https://github.com/agit8or1/clientst0r/security/advisories/new" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm"><i class="fas fa-bug me-1" aria-hidden="true"></i>{% trans "Report a Vulnerability" %}</a>
+                    <a href="https://github.com/agit8or1/clientst0r" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm"><i class="fab fa-github me-1" aria-hidden="true"></i>{% trans "GitHub Repository" %}</a>
+                    <a href="https://github.com/agit8or1/clientst0r/actions" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm"><i class="fas fa-list-check me-1" aria-hidden="true"></i>{% trans "View Automated Checks" %}</a>
+                </div>
+                <p class="small text-muted mb-0">{% trans "No software can be guaranteed free of vulnerabilities. We keep improving the security, reliability and quality of Clientst0r with every release." %}</p>
+            </div>
+        </section>
 
         <div class="card mb-4">
             <div class="card-body">
