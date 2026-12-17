@@ -1982,6 +1982,156 @@ def rmm_organization_mapping(request, pk):
     })
 
 # ============================================================================
+# Shared network-controller connection views (UniFi, Omada, Grandstream; 153.51)
+# ============================================================================
+
+class _NetworkKind:
+    """What differs between the network-controller connection types."""
+
+    def __init__(self, kind, label, model, form, sync_noun='site(s)', provider=None):
+        self.kind = kind              # url-name and template prefix, health kind
+        self.label = label            # "Omada connection 'x' created."
+        self.model = model
+        self.form = form
+        self.sync_noun = sync_noun    # "Synced 3 site(s)." / "Synced 3 network(s)."
+        self.provider = provider      # connection -> provider (flat controllers)
+
+    @property
+    def detail(self):
+        return f'integrations:{self.kind}_detail'
+
+    def template(self, page):
+        return f'integrations/{self.kind}_{page}.html'
+
+
+def _omada_provider(connection):
+    from integrations.providers.omada import OmadaProvider
+    creds = connection.get_credentials()
+    return OmadaProvider(host=connection.host, username=creds.get('username', ''),
+                         password=creds.get('password', ''), verify_ssl=connection.verify_ssl)
+
+
+def _grandstream_provider(connection):
+    from integrations.providers.grandstream import GrandstreamProvider
+    creds = connection.get_credentials()
+    return GrandstreamProvider(host=connection.host, api_key=creds.get('api_key', ''),
+                               verify_ssl=connection.verify_ssl)
+
+
+_UNIFI = _NetworkKind('unifi', 'UniFi', UnifiConnection, UnifiConnectionForm)
+_OMADA = _NetworkKind('omada', 'Omada', OmadaConnection, OmadaConnectionForm, provider=_omada_provider)
+_GRANDSTREAM = _NetworkKind('grandstream', 'Grandstream', GrandstreamConnection, GrandstreamConnectionForm,
+                            sync_noun='network(s)', provider=_grandstream_provider)
+
+
+def _network_create(request, k):
+    org = get_request_organization(request)
+    choices = _owner_choices_for(request, org)
+    if request.method == 'POST':
+        form = k.form(request.POST, organization=org, owner_choices=choices)
+        if form.is_valid():
+            connection = form.save()
+            messages.success(request, f"{k.label} connection '{connection.name}' created.")
+            return redirect(k.detail, pk=connection.pk)
+    else:
+        form = k.form(organization=org, owner_choices=choices)
+    return render(request, k.template('form'), {'form': form, 'action': 'Create'})
+
+
+def _network_edit(request, pk, k):
+    org = get_request_organization(request)
+    connection = get_connection_or_404(request, k.model, pk, 'admin')
+    if request.method == 'POST':
+        form = k.form(request.POST, instance=connection, organization=org)
+        if form.is_valid():
+            form.save()
+            audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
+                                     f'integrations.{k.model.__name__}')
+            messages.success(request, f"{k.label} connection '{connection.name}' updated.")
+            return redirect(k.detail, pk=connection.pk)
+    else:
+        form = k.form(instance=connection, organization=org)
+    return render(request, k.template('form'), {'form': form, 'connection': connection, 'action': 'Edit'})
+
+
+def _network_delete(request, pk, k):
+    connection = get_connection_or_404(request, k.model, pk, 'admin')
+    if request.method == 'POST':
+        name = connection.name
+        connection.delete()
+        messages.success(request, f"{k.label} connection '{name}' deleted.")
+        return redirect('integrations:integration_list')
+    return render(request, k.template('confirm_delete'), {'connection': connection})
+
+
+def _flat_detail(request, pk, k):
+    connection = get_connection_or_404(request, k.model, pk, 'read')
+    data = connection.cached_data or {}
+    sites = [{'name': s.get('name', ''), 'devices': s.get('devices', [])} for s in data.get('sites', [])]
+    site_rows, site_customers = _site_mapping_context(request, connection)
+    return render(request, k.template('detail'), {
+        'connection': connection,
+        'sites': sites,
+        'total_devices': sum(len(s['devices']) for s in sites),
+        'site_rows': site_rows,
+        'site_customers': site_customers,
+    })
+
+
+def _flat_test(request, pk, k):
+    connection = get_connection_or_404(request, k.model, pk, 'write')
+    result = k.provider(connection).test_connection()
+    if result['success']:
+        messages.success(request, f"Connected: {result['message']}")
+    else:
+        from .health import redact_for
+        messages.error(request, f"Connection failed: {redact_for(connection, result.get('error', 'Unknown error'))}")
+    return redirect(k.detail, pk=pk)
+
+
+def _flat_sync(request, pk, k):
+    connection = get_connection_or_404(request, k.model, pk, 'write')
+    provider = k.provider(connection)
+    from .network_assets import sync_flat_connection
+    result = sync_flat_connection(connection, k.kind, provider, import_assets=connection.auto_sync_assets)
+    if result['status'] == 'error':
+        messages.error(request, f"Sync failed: {result['error']}")
+    elif result['status'] == 'partial':
+        messages.warning(request, f"Synced {result['site_count']} {k.sync_noun}; "
+                                  f"{result['failed']} device(s) failed to import.")
+    else:
+        messages.success(request, f"Synced {result['site_count']} {k.sync_noun}.")
+    return redirect(k.detail, pk=pk)
+
+
+def _flat_import_assets(request, pk, k):
+    connection = get_connection_or_404(request, k.model, pk, 'admin')
+    data = connection.cached_data or {}
+    all_devices = [{'site_name': site.get('name', ''), 'device': d}
+                   for site in data.get('sites', []) for d in site.get('devices', [])]
+
+    if request.method == 'POST':
+        from django.utils import timezone
+        from .network_assets import import_flat_devices
+        from . import health as _health
+        result = import_flat_devices(connection, k.kind, data)
+        connection.last_asset_sync_at = timezone.now()
+        connection.save(update_fields=['last_asset_sync_at'])
+        _health.record_sync(connection, k.kind, status=result['status'], created=result['created'],
+                            updated=result['updated'], skipped=result['skipped'],
+                            failed=result['failed'], issues=result['issues'])
+        msg = (f"Import complete: {result['created']} created, {result['updated']} updated, "
+               f"{result['skipped']} unchanged, {result['failed']} failed.")
+        if result.get('skipped_sites'):
+            msg += (f" {result['skipped_sites']} site(s) map to no customer and were left unassigned —"
+                    " map them on this page.")
+        (messages.warning if (result['failed'] or result.get('skipped_sites')) else messages.success)(request, msg)
+        return redirect(k.detail, pk=pk)
+
+    return render(request, k.template('import_assets'), {'connection': connection, 'all_devices': all_devices})
+
+
+# ============================================================================
 # UniFi Integration Views
 # ============================================================================
 
@@ -1990,19 +2140,7 @@ def rmm_organization_mapping(request, pk):
 @audited_change('integration_settings_change')
 def unifi_create(request):
     """Create new UniFi connection."""
-    org = get_request_organization(request)
-    choices = _owner_choices_for(request, org)
-
-    if request.method == 'POST':
-        form = UnifiConnectionForm(request.POST, organization=org, owner_choices=choices)
-        if form.is_valid():
-            connection = form.save()
-            messages.success(request, f"UniFi connection '{connection.name}' created.")
-            return redirect('integrations:unifi_detail', pk=connection.pk)
-    else:
-        form = UnifiConnectionForm(organization=org, owner_choices=choices)
-
-    return render(request, 'integrations/unifi_form.html', {'form': form, 'action': 'Create'})
+    return _network_create(request, _UNIFI)
 
 
 @login_required
@@ -2158,21 +2296,7 @@ def unifi_detail(request, pk):
 @audited_change('integration_settings_change')
 def unifi_edit(request, pk):
     """Edit UniFi connection."""
-    org = get_request_organization(request)
-    connection = get_connection_or_404(request, UnifiConnection, pk, 'admin')
-
-    if request.method == 'POST':
-        form = UnifiConnectionForm(request.POST, instance=connection, organization=org)
-        if form.is_valid():
-            form.save()
-            audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
-                                     'integrations.UnifiConnection')
-            messages.success(request, f"UniFi connection '{connection.name}' updated.")
-            return redirect('integrations:unifi_detail', pk=connection.pk)
-    else:
-        form = UnifiConnectionForm(instance=connection, organization=org)
-
-    return render(request, 'integrations/unifi_form.html', {'form': form, 'connection': connection, 'action': 'Edit'})
+    return _network_edit(request, pk, _UNIFI)
 
 
 @login_required
@@ -2180,15 +2304,7 @@ def unifi_edit(request, pk):
 @audited_change('integration_settings_change')
 def unifi_delete(request, pk):
     """Delete UniFi connection."""
-    connection = get_connection_or_404(request, UnifiConnection, pk, 'admin')
-
-    if request.method == 'POST':
-        name = connection.name
-        connection.delete()
-        messages.success(request, f"UniFi connection '{name}' deleted.")
-        return redirect('integrations:integration_list')
-
-    return render(request, 'integrations/unifi_confirm_delete.html', {'connection': connection})
+    return _network_delete(request, pk, _UNIFI)
 
 
 @login_required
@@ -2959,45 +3075,14 @@ def _import_devices_to_assets(org, devices, source_label='Network', connection=N
 @audited_change('integration_settings_change')
 def omada_create(request):
     """Create new Omada connection."""
-    org = get_request_organization(request)
-    choices = _owner_choices_for(request, org)
-
-    if request.method == 'POST':
-        form = OmadaConnectionForm(request.POST, organization=org, owner_choices=choices)
-        if form.is_valid():
-            connection = form.save()
-            messages.success(request, f"Omada connection '{connection.name}' created.")
-            return redirect('integrations:omada_detail', pk=connection.pk)
-    else:
-        form = OmadaConnectionForm(organization=org, owner_choices=choices)
-
-    return render(request, 'integrations/omada_form.html', {'form': form, 'action': 'Create'})
+    return _network_create(request, _OMADA)
 
 
 @login_required
 @integration_access('read')
 def omada_detail(request, pk):
     """View Omada connection details and cached data."""
-    connection = get_connection_or_404(request, OmadaConnection, pk, 'read')
-    data = connection.cached_data or {}
-
-    sites = []
-    for s in data.get('sites', []):
-        devices = s.get('devices', [])
-        sites.append({
-            'name': s.get('name', ''),
-            'devices': devices,
-        })
-
-    total_devices = sum(len(s['devices']) for s in sites)
-    site_rows, site_customers = _site_mapping_context(request, connection)
-    return render(request, 'integrations/omada_detail.html', {
-        'connection': connection,
-        'sites': sites,
-        'total_devices': total_devices,
-        'site_rows': site_rows,
-        'site_customers': site_customers,
-    })
+    return _flat_detail(request, pk, _OMADA)
 
 
 @login_required
@@ -3005,21 +3090,7 @@ def omada_detail(request, pk):
 @audited_change('integration_settings_change')
 def omada_edit(request, pk):
     """Edit Omada connection."""
-    org = get_request_organization(request)
-    connection = get_connection_or_404(request, OmadaConnection, pk, 'admin')
-
-    if request.method == 'POST':
-        form = OmadaConnectionForm(request.POST, instance=connection, organization=org)
-        if form.is_valid():
-            form.save()
-            audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
-                                     'integrations.OmadaConnection')
-            messages.success(request, f"Omada connection '{connection.name}' updated.")
-            return redirect('integrations:omada_detail', pk=connection.pk)
-    else:
-        form = OmadaConnectionForm(instance=connection, organization=org)
-
-    return render(request, 'integrations/omada_form.html', {'form': form, 'connection': connection, 'action': 'Edit'})
+    return _network_edit(request, pk, _OMADA)
 
 
 @login_required
@@ -3027,15 +3098,7 @@ def omada_edit(request, pk):
 @audited_change('integration_settings_change')
 def omada_delete(request, pk):
     """Delete Omada connection."""
-    connection = get_connection_or_404(request, OmadaConnection, pk, 'admin')
-
-    if request.method == 'POST':
-        name = connection.name
-        connection.delete()
-        messages.success(request, f"Omada connection '{name}' deleted.")
-        return redirect('integrations:integration_list')
-
-    return render(request, 'integrations/omada_confirm_delete.html', {'connection': connection})
+    return _network_delete(request, pk, _OMADA)
 
 
 @login_required
@@ -3043,22 +3106,7 @@ def omada_delete(request, pk):
 @require_POST
 def omada_test(request, pk):
     """Test Omada connection."""
-    from integrations.providers.omada import OmadaProvider
-    connection = get_connection_or_404(request, OmadaConnection, pk, 'write')
-    creds = connection.get_credentials()
-    provider = OmadaProvider(
-        host=connection.host,
-        username=creds.get('username', ''),
-        password=creds.get('password', ''),
-        verify_ssl=connection.verify_ssl,
-    )
-    result = provider.test_connection()
-    if result['success']:
-        messages.success(request, f"Connected: {result['message']}")
-    else:
-        from .health import redact_for
-        messages.error(request, f"Connection failed: {redact_for(connection, result.get('error', 'Unknown error'))}")
-    return redirect('integrations:omada_detail', pk=pk)
+    return _flat_test(request, pk, _OMADA)
 
 
 @login_required
@@ -3066,64 +3114,14 @@ def omada_test(request, pk):
 @require_POST
 def omada_sync(request, pk):
     """Sync Omada data and optionally import assets."""
-    from integrations.providers.omada import OmadaProvider
-    connection = get_connection_or_404(request, OmadaConnection, pk, 'write')
-    creds = connection.get_credentials()
-    provider = OmadaProvider(
-        host=connection.host,
-        username=creds.get('username', ''),
-        password=creds.get('password', ''),
-        verify_ssl=connection.verify_ssl,
-    )
-    from .network_assets import sync_flat_connection
-    result = sync_flat_connection(connection, 'omada', provider, import_assets=connection.auto_sync_assets)
-    if result['status'] == 'error':
-        messages.error(request, f"Sync failed: {result['error']}")
-    elif result['status'] == 'partial':
-        messages.warning(request, f"Synced {result['site_count']} site(s); {result['failed']} device(s) failed to import.")
-    else:
-        messages.success(request, f"Synced {result['site_count']} site(s).")
-
-    return redirect('integrations:omada_detail', pk=pk)
+    return _flat_sync(request, pk, _OMADA)
 
 
 @login_required
 @integration_access('admin')
 def omada_import_assets(request, pk):
     """Import Omada devices into the asset registry."""
-    connection = get_connection_or_404(request, OmadaConnection, pk, 'admin')
-    data = connection.cached_data or {}
-
-    all_devices = []
-    for site in data.get('sites', []):
-        for d in site.get('devices', []):
-            all_devices.append({
-                'site_name': site.get('name', ''),
-                'device': d,
-            })
-
-    if request.method == 'POST':
-        from django.utils import timezone
-        from .network_assets import import_flat_devices
-        from . import health as _health
-        result = import_flat_devices(connection, 'omada', data)
-        connection.last_asset_sync_at = timezone.now()
-        connection.save(update_fields=['last_asset_sync_at'])
-        _health.record_sync(connection, 'omada', status=result['status'], created=result['created'],
-                            updated=result['updated'], skipped=result['skipped'],
-                            failed=result['failed'], issues=result['issues'])
-        msg = (f"Import complete: {result['created']} created, {result['updated']} updated, "
-               f"{result['skipped']} unchanged, {result['failed']} failed.")
-        if result.get('skipped_sites'):
-            msg += (f" {result['skipped_sites']} site(s) map to no customer and were left unassigned —"
-                    " map them on this page.")
-        (messages.warning if (result['failed'] or result.get('skipped_sites')) else messages.success)(request, msg)
-        return redirect('integrations:omada_detail', pk=pk)
-
-    return render(request, 'integrations/omada_import_assets.html', {
-        'connection': connection,
-        'all_devices': all_devices,
-    })
+    return _flat_import_assets(request, pk, _OMADA)
 
 
 # ============================================================================
@@ -3135,45 +3133,14 @@ def omada_import_assets(request, pk):
 @audited_change('integration_settings_change')
 def grandstream_create(request):
     """Create new Grandstream connection."""
-    org = get_request_organization(request)
-    choices = _owner_choices_for(request, org)
-
-    if request.method == 'POST':
-        form = GrandstreamConnectionForm(request.POST, organization=org, owner_choices=choices)
-        if form.is_valid():
-            connection = form.save()
-            messages.success(request, f"Grandstream connection '{connection.name}' created.")
-            return redirect('integrations:grandstream_detail', pk=connection.pk)
-    else:
-        form = GrandstreamConnectionForm(organization=org, owner_choices=choices)
-
-    return render(request, 'integrations/grandstream_form.html', {'form': form, 'action': 'Create'})
+    return _network_create(request, _GRANDSTREAM)
 
 
 @login_required
 @integration_access('read')
 def grandstream_detail(request, pk):
     """View Grandstream connection details and cached data."""
-    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'read')
-    data = connection.cached_data or {}
-
-    sites = []
-    for s in data.get('sites', []):
-        devices = s.get('devices', [])
-        sites.append({
-            'name': s.get('name', ''),
-            'devices': devices,
-        })
-
-    total_devices = sum(len(s['devices']) for s in sites)
-    site_rows, site_customers = _site_mapping_context(request, connection)
-    return render(request, 'integrations/grandstream_detail.html', {
-        'connection': connection,
-        'sites': sites,
-        'total_devices': total_devices,
-        'site_rows': site_rows,
-        'site_customers': site_customers,
-    })
+    return _flat_detail(request, pk, _GRANDSTREAM)
 
 
 @login_required
@@ -3181,21 +3148,7 @@ def grandstream_detail(request, pk):
 @audited_change('integration_settings_change')
 def grandstream_edit(request, pk):
     """Edit Grandstream connection."""
-    org = get_request_organization(request)
-    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'admin')
-
-    if request.method == 'POST':
-        form = GrandstreamConnectionForm(request.POST, instance=connection, organization=org)
-        if form.is_valid():
-            form.save()
-            audit_destination_change(request, connection, getattr(form, 'destination_changes', None),
-                                     'integrations.GrandstreamConnection')
-            messages.success(request, f"Grandstream connection '{connection.name}' updated.")
-            return redirect('integrations:grandstream_detail', pk=connection.pk)
-    else:
-        form = GrandstreamConnectionForm(instance=connection, organization=org)
-
-    return render(request, 'integrations/grandstream_form.html', {'form': form, 'connection': connection, 'action': 'Edit'})
+    return _network_edit(request, pk, _GRANDSTREAM)
 
 
 @login_required
@@ -3203,15 +3156,7 @@ def grandstream_edit(request, pk):
 @audited_change('integration_settings_change')
 def grandstream_delete(request, pk):
     """Delete Grandstream connection."""
-    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'admin')
-
-    if request.method == 'POST':
-        name = connection.name
-        connection.delete()
-        messages.success(request, f"Grandstream connection '{name}' deleted.")
-        return redirect('integrations:integration_list')
-
-    return render(request, 'integrations/grandstream_confirm_delete.html', {'connection': connection})
+    return _network_delete(request, pk, _GRANDSTREAM)
 
 
 @login_required
@@ -3219,21 +3164,7 @@ def grandstream_delete(request, pk):
 @require_POST
 def grandstream_test(request, pk):
     """Test Grandstream connection."""
-    from integrations.providers.grandstream import GrandstreamProvider
-    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'write')
-    creds = connection.get_credentials()
-    provider = GrandstreamProvider(
-        host=connection.host,
-        api_key=creds.get('api_key', ''),
-        verify_ssl=connection.verify_ssl,
-    )
-    result = provider.test_connection()
-    if result['success']:
-        messages.success(request, f"Connected: {result['message']}")
-    else:
-        from .health import redact_for
-        messages.error(request, f"Connection failed: {redact_for(connection, result.get('error', 'Unknown error'))}")
-    return redirect('integrations:grandstream_detail', pk=pk)
+    return _flat_test(request, pk, _GRANDSTREAM)
 
 
 @login_required
@@ -3241,63 +3172,14 @@ def grandstream_test(request, pk):
 @require_POST
 def grandstream_sync(request, pk):
     """Sync Grandstream data and optionally import assets."""
-    from integrations.providers.grandstream import GrandstreamProvider
-    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'write')
-    creds = connection.get_credentials()
-    provider = GrandstreamProvider(
-        host=connection.host,
-        api_key=creds.get('api_key', ''),
-        verify_ssl=connection.verify_ssl,
-    )
-    from .network_assets import sync_flat_connection
-    result = sync_flat_connection(connection, 'grandstream', provider, import_assets=connection.auto_sync_assets)
-    if result['status'] == 'error':
-        messages.error(request, f"Sync failed: {result['error']}")
-    elif result['status'] == 'partial':
-        messages.warning(request, f"Synced {result['site_count']} network(s); {result['failed']} device(s) failed to import.")
-    else:
-        messages.success(request, f"Synced {result['site_count']} network(s).")
-
-    return redirect('integrations:grandstream_detail', pk=pk)
+    return _flat_sync(request, pk, _GRANDSTREAM)
 
 
 @login_required
 @integration_access('admin')
 def grandstream_import_assets(request, pk):
     """Import Grandstream devices into the asset registry."""
-    connection = get_connection_or_404(request, GrandstreamConnection, pk, 'admin')
-    data = connection.cached_data or {}
-
-    all_devices = []
-    for site in data.get('sites', []):
-        for d in site.get('devices', []):
-            all_devices.append({
-                'site_name': site.get('name', ''),
-                'device': d,
-            })
-
-    if request.method == 'POST':
-        from django.utils import timezone
-        from .network_assets import import_flat_devices
-        from . import health as _health
-        result = import_flat_devices(connection, 'grandstream', data)
-        connection.last_asset_sync_at = timezone.now()
-        connection.save(update_fields=['last_asset_sync_at'])
-        _health.record_sync(connection, 'grandstream', status=result['status'], created=result['created'],
-                            updated=result['updated'], skipped=result['skipped'],
-                            failed=result['failed'], issues=result['issues'])
-        msg = (f"Import complete: {result['created']} created, {result['updated']} updated, "
-               f"{result['skipped']} unchanged, {result['failed']} failed.")
-        if result.get('skipped_sites'):
-            msg += (f" {result['skipped_sites']} site(s) map to no customer and were left unassigned —"
-                    " map them on this page.")
-        (messages.warning if (result['failed'] or result.get('skipped_sites')) else messages.success)(request, msg)
-        return redirect('integrations:grandstream_detail', pk=pk)
-
-    return render(request, 'integrations/grandstream_import_assets.html', {
-        'connection': connection,
-        'all_devices': all_devices,
-    })
+    return _flat_import_assets(request, pk, _GRANDSTREAM)
 
 
 # ============================================================================

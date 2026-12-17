@@ -7,7 +7,7 @@ Authentication: API Key + Secret Key
 import logging
 from datetime import datetime
 from typing import List, Dict, Any, Optional
-from ..rmm_base import BaseRMMProvider, ProviderError, AuthenticationError
+from ..rmm_base import standard_os_type, BaseRMMProvider, ProviderError, AuthenticationError
 
 logger = logging.getLogger('integrations')
 
@@ -320,19 +320,5 @@ class DattoRMMProvider(BaseRMMProvider):
             'raw_data': raw_data,
         }
 
-    def _map_os_type(self, os_name: str) -> str:
-        """Map OS name to standard OS type."""
-        os_lower = os_name.lower()
-
-        if 'windows' in os_lower:
-            return 'windows'
-        elif 'mac' in os_lower or 'darwin' in os_lower or 'os x' in os_lower:
-            return 'macos'
-        elif 'linux' in os_lower or 'ubuntu' in os_lower or 'centos' in os_lower or 'debian' in os_lower:
-            return 'linux'
-        elif 'ios' in os_lower:
-            return 'ios'
-        elif 'android' in os_lower:
-            return 'android'
-        else:
-            return 'other'
+    # Shared with ConnectWise Automate / Datto RMM (153.51).
+    _map_os_type = staticmethod(standard_os_type)
