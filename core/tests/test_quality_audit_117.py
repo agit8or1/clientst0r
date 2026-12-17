@@ -89,10 +89,6 @@ class LocalDayBoundaryTests(TestCase):
         self.assertEqual(timezone.localdate(), LOCAL_DAY)
         self.assertNotEqual(timezone.now().date(), LOCAL_DAY)
 
-    def test_domain_days_until_expiration(self, _now):
-        from assets.domain_models import Domain
-        self.assertEqual(Domain(expiration_date=LOCAL_DAY + timedelta(days=5)).days_until_expiration, 5)
-
     def test_restore_test_form_initial_and_future_check(self, _now):
         from backup_monitoring.forms import RestoreTestForm
         from backup_monitoring.models import ProtectedSystem

@@ -27497,7 +27497,6 @@
     "integrations/rem0te/pairing.py",
     "integrations/ticket_rmm.py",
     "backup_monitoring/forms.py",
-    "assets/domain_models.py",
     "field_ops/models.py",
     "field_ops/management/commands/prune_technician_locations.py",
     "psa_ai/services/guardrails.py",
@@ -27913,6 +27912,19 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Failed-migration cleanup tested beyond the conditional-unique rules"
+  },
+  "117.148": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "assets/domain_models.py: Domain and SSLCertificate with db_table domains/ssl_certificates, no migration, not imported anywhere.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-17 audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Remove the unregistered assets/domain_models.py"
   }
  },
  "schema": 1

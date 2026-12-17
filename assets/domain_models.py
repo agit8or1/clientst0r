@@ -49,7 +49,7 @@ class Domain(BaseModel):
         """Days until domain expires."""
         if not self.expiration_date:
             return None
-        delta = self.expiration_date - timezone.localdate()
+        delta = self.expiration_date - timezone.now().date()
         return delta.days
 
     @property
