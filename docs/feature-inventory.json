@@ -28425,16 +28425,25 @@
    "title": "Optimization baseline and register"
   },
   "153.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/quality/quality_ratchet.py",
+    "scripts/quality/quality-baseline.json",
+    "scripts/quality/quality-reasons.json",
+    ".github/workflows/security.yml",
+    "scripts/ci/audit_report.py"
+   ],
+   "implementation_note": "Enforced from the recorded baseline: duplication %, structural groups, complexity max/average/over 10/over 20, functions over 150 lines, modules over 2,000 lines and import cycles may not grow without an unexpired reason; code-quality job in security.yml with PASS/WARNING/FAIL in the audit report; runnable locally.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Not yet run on GitHub Actions; the first security.yml run after the merge is the first CI evidence.",
+   "reviewed": "2026-12-17 W1 baseline",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/quality/test_quality_ratchet.py::QualityRatchetTests",
+    "scripts/quality/test_quality_ratchet.py::RepositoryQualityRatchetTests"
+   ],
+   "testing": "automated",
    "title": "Quality ratchet in CI"
   },
   "153.10": {

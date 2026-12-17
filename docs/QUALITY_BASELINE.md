@@ -71,8 +71,37 @@ new rule. The burn-down is planned as 117.157 (ShellCheck) and 117.158 (Hadolint
 fix (`python scripts/ci/scan_gate.py baseline --tool shellcheck --report shellcheck.json` prints current
 counts).
 
+## Code metrics, duplication and the quality ratchet (153.1, 153.2, 153.5)
+
+**How it is measured.** `scripts/quality/code_metrics.py` (standard library only) reads every git-tracked file and
+reports lines by category, AST statements, cyclomatic complexity, function and module size, import cycles, exact
+duplication (normalised 6-line windows over production Python, templates, JS and CSS) and structural duplication
+(functions with the same abstracted AST). The rules are in the script's docstring and
+[optimization/BASELINE.md](optimization/BASELINE.md); the output is deterministic for a given tree.
+
+**Baseline (recorded, enforced).** Measured 2026-12-17 on commit 2f7c6f931 (v3.17.911 plus the Phase 153 roadmap)
+and recorded in `scripts/quality/quality-baseline.json`:
+
+| Figure | Baseline |
+|---|---|
+| Duplication, combined | 3.25% (Python 2.63%, templates 6.02%, JS 0.79%, CSS 5.26%) |
+| Structural duplicate groups | 84 |
+| Cyclomatic complexity | max 183, average 5.28; 2,677 functions above 10, 711 above 20 |
+| Functions over 150 lines | 74 |
+| Modules over 2,000 lines | 17 |
+| Import cycles (import time) | 1 (3 modules) |
+
+The duplication target (below 5%) is met combined; templates and CSS are above it (findings OPT-027). The
+`code-quality` job of `security.yml` runs `scripts/quality/quality_ratchet.py` on every run: a figure above its
+baseline (percentages allow 0.02 points of rounding, counts none) fails unless an unexpired entry in
+`scripts/quality/quality-reasons.json` accepts it (then WARNING). After an improvement, keep the gain with
+`python3 scripts/quality/quality_ratchet.py --record --reason "..."`. The same command without arguments checks a
+local checkout. A change of the measuring rules bumps `RULES_VERSION` and requires re-recording the baseline.
+
 ## Not yet verified
 
 All of the above is implemented and tested locally; none of it has run on GitHub Actions yet. The first
 `security.yml` run after the merge is the first CI evidence for 117.156 and 117.159, the first weekend for
-117.153, and the first `coverage.yml` run for 117.154/117.155.
+117.153, and the first `coverage.yml` run for 117.154/117.155. The quality ratchet (153.5) is enforced from the
+local measurement above, which is identical in CI because it reads only tracked files; its first CI evidence is the
+first `security.yml` run after the merge.

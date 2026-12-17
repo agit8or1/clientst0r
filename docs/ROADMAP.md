@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.1%** | 1209 complete, 24 substantial, 15 partial, 0 early, 50 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.5%** | 1240 of 1298 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **95.2%** | 1210 complete, 24 substantial, 15 partial, 0 early, 49 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.6%** | 1241 of 1298 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **73.7%** | 957 of 1298 features implemented, tested and without a known gap |
 
 1298 current features counted; 147 future and 4 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 427 | 93.5% | 95.6% | 63.5% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 79.0% | 78.7% | 54.4% |
+| Usability | 169 | 79.6% | 79.3% | 54.4% |
 
 <!-- /generated:progress -->
 
@@ -5063,7 +5063,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.2 Duplicate-code measurement: exact and structural** *(shipped v3.17.NEXT — in `scripts/quality/code_metrics.py`: normalised 6-line windows over production Python, templates, JS and CSS (blank, comment and trivial lines dropped), duplicated lines and % per language and combined, maximal duplicate groups with file:line ranges; functions with the same abstracted AST (names and constants abstracted, attribute names kept, at least 5 statements) as structural groups; baseline 2026-12-17: 3.25% combined (Python 2.63, templates 6.02, JS 0.79, CSS 5.26), 84 structural groups; supersedes 117.161)* — normalised line-window duplication across Python, templates, JS and CSS, and AST-structure groups of similar functions; supersedes 117.161
 - **153.3 Endpoint benchmark harness and synthetic profiles** *(shipped v3.17.NEXT — `scripts/bench/endpoint_dataset.py` builds a marked synthetic SQLite database per profile (small 25 customers / 500 assets / 5 technicians / 10,000 tickets, medium 100 / 5,000 / 25 / 100,000; large and enterprise defined, not run), reusing the scale and dashboard generators plus a portal user and mobile memberships; `scripts/bench/endpoint_bench.py` measures 37 pages and APIs (dashboard for a scoped technician and a superuser, map data, client list and Client 360, tickets, search, assets, documents, KB, vault, monitoring, reports and wallboard, invoices and quotes, scheduling, dispatch, REST and mobile API, portal): cold run, median/P95/P99 of warm runs, queries, duplicate queries, SQL time, slowest statements, tracemalloc peak and payload; refuses to run without `--disposable-db`, outside /var/tmp or the scratchpad, on any db.sqlite3 or without the dataset marker (`scripts/bench/bench_profiles.py`); outbound connections refused; tests `scripts/bench/test_bench_profiles.py`; SQLite only, MariaDB not measured)* — query count, duplicate queries, median/P95/P99 time, peak memory and payload for representative pages and APIs on disposable databases (small and medium profiles; larger where resources allow), refusing to run against a non-test database
 - **153.4 Optimization baseline and register** *(planned)* — docs/optimization/BASELINE.md and FINDINGS.md: the measured baseline with versions, dataset and commit, and a register of every finding with before/after and evidence
-- **153.5 Quality ratchet in CI** *(planned)* — duplication, complexity, function and module size and import cycles may not grow without a recorded reason; light check on every push, the full analysis in the weekly run
+- **153.5 Quality ratchet in CI** *(shipped v3.17.NEXT — `scripts/quality/quality_ratchet.py` compares the code_metrics figures (duplication % per language and combined, structural groups, complexity max/average/over 10/over 20, functions over 150 lines, modules over 2,000 lines, import cycles) with `scripts/quality/quality-baseline.json`, recorded 2026-12-17 and enforced: growth fails unless an unexpired entry in `scripts/quality/quality-reasons.json` (metric, allowed value, reason, owner, review date at most a year ahead) accepts it, then WARNING; no baseline is WARNING, malformed input or changed rules never pass; `--record --reason` lowers the baseline after an improvement; new `code-quality` job in security.yml (no new actions) reported in the audit report as PASS/WARNING/FAIL/NOT RUN, its tests in the register job and the Django suite; runnable locally; the full analysis runs on every event (about 40 s on 4 cores), so there is no separate weekly variant; not ready until the first CI run)* — duplication, complexity, function and module size and import cycles may not grow without a recorded reason; light check on every push, the full analysis in the weekly run
 - **153.10 Wallboard counts in one aggregate query** *(planned)* — reports wallboard_data: six ticket counts as one conditional aggregation, same visibility, dates and statuses
 - **153.11 Wallboard on-shift technicians without per-user queries** *(planned)* — profile and working-hours lookups loaded in bulk
 - **153.12 Wallboard refresh without recomputing unchanged data** *(planned)* — only where tenant visibility and permissions stay exact

@@ -72,6 +72,8 @@ CHECKS = (
      'shell-docker-lint', 'shellcheck', None, 'shellcheck_debt', None),
     ('hadolint', 'Hadolint: no new findings in Dockerfiles', 'Hadolint', ('fetch', 'hadolint'),
      'shell-docker-lint', 'hadolint', None, 'hadolint_debt', None),
+    ('code-quality', 'Code quality ratchet: duplication, complexity, size, import cycles', 'code_metrics.py',
+     ('python', ''), 'code-quality', 'ratchet', None, 'ratchet_debt', None),
     ('code-scanning', 'Code scanning: open alerts and analysis coverage on main', 'GitHub code scanning API',
      ('literal', 'REST API'), 'code-scanning', None, FULL, None, None),
 )
