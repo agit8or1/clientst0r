@@ -6974,12 +6974,17 @@ class PurchaseRequisition(models.Model):
         return f'{prefix}{n + 1:05d}'
 
     def recompute_totals(self):
+        # FIN-04: lines and tax rounded to the cent half-up (core.money), like
+        # an invoice. Unrounded values were stored as the database rounds them
+        # (SQLite: through a float, half-even; MariaDB: half-up), so the same
+        # requisition could total a cent differently per backend.
         from decimal import Decimal
-        subtotal = Decimal('0')
+        from core.money import money
+        subtotal = Decimal('0.00')
         for li in self.line_items.all():
-            subtotal += (li.quantity or Decimal('0')) * (li.unit_price or Decimal('0'))
+            subtotal += li.line_total
         self.subtotal = subtotal
-        self.tax_amount = (subtotal * (self.tax_rate or Decimal('0'))) / Decimal('100')
+        self.tax_amount = money(subtotal * (self.tax_rate or Decimal('0')) / Decimal('100'))
         self.total = self.subtotal + self.tax_amount
         return self.total
 
@@ -7002,8 +7007,9 @@ class PurchaseRequisitionLineItem(models.Model):
 
     @property
     def line_total(self):
-        from decimal import Decimal
-        return (self.quantity or Decimal('0')) * (self.unit_price or Decimal('0'))
+        # FIN-04: the invoice line rule (core.money); was the unrounded product.
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_price)
 
 
 class PurchaseOrder(models.Model):
@@ -7115,12 +7121,14 @@ class PurchaseOrder(models.Model):
         return f'{prefix}{n + 1:05d}'
 
     def recompute_totals(self):
+        # FIN-04: see PurchaseRequisition.recompute_totals.
         from decimal import Decimal
-        subtotal = Decimal('0')
+        from core.money import money
+        subtotal = Decimal('0.00')
         for li in self.line_items.all():
-            subtotal += (li.quantity or Decimal('0')) * (li.unit_price or Decimal('0'))
+            subtotal += li.line_total
         self.subtotal = subtotal
-        self.tax_amount = (subtotal * (self.tax_rate or Decimal('0'))) / Decimal('100')
+        self.tax_amount = money(subtotal * (self.tax_rate or Decimal('0')) / Decimal('100'))
         self.total = self.subtotal + self.tax_amount + (self.shipping_cost or Decimal('0'))
         return self.total
 
@@ -7142,8 +7150,9 @@ class PurchaseOrderLineItem(models.Model):
 
     @property
     def line_total(self):
-        from decimal import Decimal
-        return (self.quantity or Decimal('0')) * (self.unit_price or Decimal('0'))
+        # FIN-04: the invoice line rule (core.money); was the unrounded product.
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_price)
 
 
 # ---------------------------------------------------------------------------

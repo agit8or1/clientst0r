@@ -259,18 +259,19 @@ class ContractBundleTests(TestCase):
 # ---------------------------------------------------------------------------
 
 class ProcurementTotalsTests(TestCase):
-    """Requisition and purchase order: line_total and recompute_totals multiply
-    without rounding; tax_rate is a percent. FIN-04: the stored value is
-    whatever the database makes of the unrounded number."""
+    """Requisition and purchase order (tax_rate is a percent). FIN-04, fixed:
+    lines and tax round to the cent half-up, so the stored value no longer
+    depends on how the database rounds. Before: unrounded products ('4.9950',
+    tax '0.4120875', PO tax '2.525000' stored by SQLite as 2.52)."""
 
     def setUp(self):
         self.org = _org('fc-proc')
 
-    def test_line_totals_unrounded(self):
+    def test_line_totals(self):
         for cls in (PurchaseRequisitionLineItem, PurchaseOrderLineItem):
             with self.subTest(cls=cls.__name__):
-                self.assertEqual(str(cls(quantity=D('1.50'), unit_price=D('3.33')).line_total), '4.9950')
-                self.assertEqual(str(cls(quantity=None, unit_price=None).line_total), '0')
+                self.assertEqual(str(cls(quantity=D('1.50'), unit_price=D('3.33')).line_total), '5.00')
+                self.assertEqual(str(cls(quantity=None, unit_price=None).line_total), '0.00')
 
     def test_requisition_totals_in_memory(self):
         pr = PurchaseRequisition.objects.create(organization=self.org, title='PR', tax_rate=D('8.25'))
@@ -278,20 +279,17 @@ class ProcurementTotalsTests(TestCase):
                                                    unit_price=D('3.33'))
         total = pr.recompute_totals()
         self.assertEqual((str(pr.subtotal), str(pr.tax_amount), str(total)),
-                         ('4.9950', '0.4120875', '5.4070875'))
+                         ('5.00', '0.41', '5.41'))
 
     def test_purchase_order_totals_in_memory_and_stored(self):
         po = PurchaseOrder.objects.create(organization=self.org, title='PO', vendor_name='V',
                                           tax_rate=D('25.00'), shipping_cost=D('1.00'))
         PurchaseOrderLineItem.objects.create(po=po, description='x', quantity=D('1'), unit_price=D('10.10'))
         po.recompute_totals()
-        # lines read back as 1.00 x 10.10
-        self.assertEqual((str(po.subtotal), str(po.tax_amount), str(po.total)), ('10.1000', '2.525000', '13.625000'))
+        self.assertEqual((str(po.subtotal), str(po.tax_amount), str(po.total)), ('10.10', '2.53', '13.63'))
         po.save(update_fields=['subtotal', 'tax_amount', 'total', 'updated_at'])
         po.refresh_from_db()
-        # SQLite (the test database) stores the unrounded value and reads it
-        # back through a float; MariaDB's DECIMAL(12,2) would round on insert.
-        self.assertEqual((po.subtotal, po.tax_amount, po.total), (D('10.10'), D('2.52'), D('13.62')))
+        self.assertEqual((po.subtotal, po.tax_amount, po.total), (D('10.10'), D('2.53'), D('13.63')))
 
 
 # ---------------------------------------------------------------------------
