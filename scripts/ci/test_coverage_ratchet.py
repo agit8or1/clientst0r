@@ -85,5 +85,21 @@ class RepositoryCoverageConfigTests(unittest.TestCase):
         self.assertIn('multiprocessing', cfg['run'].get('concurrency'))
 
 
+    def test_coverage_shards_fail_when_the_test_run_does_not_finish(self):
+        # 2026-12-17: three shards crashed (pool error) yet passed, because `| tee` hid the exit status; the
+        # report then combined partial data (53% against 83% measured locally).
+        wf = (ROOT / '.github' / 'workflows' / 'coverage.yml').read_text()
+        step = wf[wf.index('under coverage\n'):wf.index('- name: Test counts')]
+        self.assertIn('set -o pipefail', step)
+        self.assertLess(step.index('set -o pipefail'), step.index('| tee'))
+        self.assertIn("grep -qE '^Ran [0-9]+ tests? in'", step)
+
+    def test_coverage_runs_on_a_file_test_database(self):
+        # Shared-cache in-memory SQLite raises "database table is locked" across threads and crashes the pool.
+        wf = (ROOT / '.github' / 'workflows' / 'coverage.yml').read_text()
+        self.assertIn('SQLITE_TEST_NAME=', wf)
+        self.assertIn('SQLITE_JOURNAL_MODE=DELETE', wf)
+        self.assertIn("os.getenv('SQLITE_TEST_NAME')", (ROOT / 'config' / 'settings.py').read_text())
+
 if __name__ == '__main__':
     unittest.main()
