@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.8%** | 1186 complete, 24 substantial, 14 partial, 0 early, 14 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.2%** | 1216 of 1238 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.5%** | 935 of 1238 features implemented, tested and without a known gap |
+| **Development completion** | **97.7%** | 1186 complete, 24 substantial, 14 partial, 0 early, 15 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.1%** | 1216 of 1239 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.5%** | 935 of 1239 features implemented, tested and without a known gap |
 
-1238 current features counted; 147 future and 3 withdrawn features are excluded (1388 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1239 current features counted; 147 future and 3 withdrawn features are excluded (1389 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 407 | 95.0% | 97.1% | 63.6% |
+| Security | 408 | 94.8% | 96.8% | 63.5% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 129 | 95.0% | 94.6% | 63.6% |
@@ -4771,6 +4771,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.157 Burn down the ShellCheck baseline debt (49 findings in 22 shell scripts)** *(planned — SC2086/SC2046 unquoted expansions in install.sh, scripts/bootstrap_ubuntu.sh, deploy/update_instructions.sh and others run as root first, then SC2337, SC1091, SC2181, SC2162 and the rest; lower `scripts/ci/lint-baseline.json` with each fix)*
 - **117.158 Burn down the Hadolint baseline debt (6 findings in 2 Dockerfiles)** *(planned — DL3008 unpinned apt packages (Dockerfile x2, .oss-scanner/Dockerfile x1), DL3025 shell-form CMD, DL3066 non-numeric USER (x2): fix or accept each with an inline `# hadolint ignore=` and a reason)*
 - **117.159 Machine-readable audit report of every security run** *(shipped v3.17.NEXT — final `audit-report` job in security.yml (needs every other job, always runs): `audit-report.json` artifact and job summary with repository, version, commit, date, each check's tool and pinned version and its state from PASS, FAIL, WARNING, NOT RUN, NOT APPLICABLE, UNAVAILABLE derived from the job results and per-step outcomes; skipped or cancelled is NOT RUN, never PASS; gate test counts included; `scripts/ci/audit_report.py` with unit tests; not ready until the first CI run)*
+- **117.161 Measure duplicate code and gate it as a ratchet** *(planned — the program sets duplicate code below 5%, but no duplication measurement exists yet: choose a free, locally run tool (a new CI dependency, owner approval), record the baseline in `docs/QUALITY_BASELINE.md`, then block increases the way the coverage ratchet does)*
 
 **Sizing:** **XL**.
 

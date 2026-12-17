@@ -27786,6 +27786,19 @@
    ],
    "testing": "automated",
    "title": "Weekly CI runs moved to the weekend and staggered"
+  },
+  "117.161": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Duplication target set by the program (2026-12-17); no measurement or tool yet.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "not implemented",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Duplicate-code measurement and ratchet"
   }
  },
  "schema": 1
