@@ -28578,16 +28578,22 @@
    "title": "Integration provider workflows share compatible helpers"
   },
   "153.52": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "monitoring/api_views.py",
+    "monitoring/urls.py",
+    "docs/optimization/PROVIDERS_AND_DEAD_CODE.md"
+   ],
+   "implementation_note": "2026-12-17 (dev/opt-providers): one _api_errors decorator replaces nine copies of the JSON/ValueError/Http404/500 handling; shared _fail, _json_required, _in_selected_customer, _patch_panel, _panel_port and _set_board_position helpers. Status codes, JSON keys, key order and messages unchanged (characterization tests written and passing before the change). The unreachable api_views.patch_panel_ports_list (its path is served by patch_panel_views.patch_panel_api_ports, declared first) removed; URL name kept. 1005 -> 740 lines.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 opt-providers",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "monitoring/tests_api_views_contract.py::MonitoringApiContractTests"
+   ],
+   "testing": "automated",
    "title": "Monitoring API validation and responses consolidated"
   },
   "153.53": {

@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.9%** | 1207 complete, 24 substantial, 15 partial, 0 early, 53 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.3%** | 1238 of 1299 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **73.5%** | 955 of 1299 features implemented, tested and without a known gap |
+| **Development completion** | **95.0%** | 1208 complete, 24 substantial, 15 partial, 0 early, 52 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.4%** | 1239 of 1299 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.6%** | 956 of 1299 features implemented, tested and without a known gap |
 
 1299 current features counted; 147 future and 3 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 428 | 93.3% | 95.3% | 63.3% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 77.8% | 77.5% | 53.3% |
+| Usability | 169 | 78.4% | 78.1% | 53.8% |
 
 <!-- /generated:progress -->
 
@@ -5076,7 +5076,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.40 Legacy permission definitions consolidated** *(planned)* — accounts/models.py: shared construction of the legacy namespaces; effective permissions of every role compared before and after, no expansion
 - **153.50 AI provider implementations share request and response handling** *(shipped v3.17.NEXT — Moonshot, OpenAI and MiniMax on one chat-completions base, Anthropic and MiniMax Coding on one SDK base; keys redacted from errors, bounded connect/read timeouts, one retry with backoff; MiniMax Coding factory TypeError fixed)* — docs/services/llm_providers.py, provider-specific behaviour kept; no key in logs or errors
 - **153.51 Integration provider workflows share compatible helpers** *(planned)* — network providers (UniFi, Omada, Grandstream), RMM operating-system mapping, accounting reconciliation
-- **153.52 Monitoring API validation and responses consolidated** *(planned)* — monitoring/api_views.py
+- **153.52 Monitoring API validation and responses consolidated** *(shipped v3.17.NEXT — one error-handling decorator and shared lookup, validation and response helpers; responses byte-compatible, characterization tests first; unreachable duplicate patch-panel ports view removed, URL name kept)* — monitoring/api_views.py
 - **153.53 Obsolete code removed with evidence** *(planned)* — assets/models_flexible.py and other unreferenced code proven unused (imports, dynamic loading, URLs, templates, commands, migrations)
 - **153.54 Unused dependencies removed** *(planned)* — each proven unused
 - **153.60 Help pages: illustrations and markup in templates** *(planned)* — core/help_views.py embedded HTML and SVG moved to templates or static files, content and accessibility unchanged
