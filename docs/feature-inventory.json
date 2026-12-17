@@ -28406,22 +28406,30 @@
    "scope": "current",
    "test_evidence": [
     "scripts/bench/test_bench_profiles.py::BenchGuardTests",
-    "scripts/bench/test_bench_profiles.py::BenchStatisticsTests"
+    "scripts/bench/test_bench_profiles.py::BenchStatisticsTests",
+    "core/tests/test_quality_metrics.py::EndpointBenchUrlTests"
    ],
    "testing": "automated",
    "title": "Endpoint benchmark harness and synthetic profiles"
   },
   "153.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/optimization/BASELINE.md",
+    "docs/optimization/FINDINGS.md",
+    "docs/optimization/baseline-bench.json",
+    "docs/optimization/baseline-metrics.json"
+   ],
+   "implementation_note": "Measured baseline (versions, dataset, commit, machine, method, warm vs cold) and the findings register seeded with the measured top problems.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 W1 baseline",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_quality_metrics.py::OptimizationBaselineDocsTests"
+   ],
+   "testing": "automated",
    "title": "Optimization baseline and register"
   },
   "153.5": {

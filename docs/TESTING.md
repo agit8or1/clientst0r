@@ -70,7 +70,10 @@ are listed in [docs/security/SCANNER_EXCEPTIONS.md](security/SCANNER_EXCEPTIONS.
 
 Measured baselines (coverage, lint, warnings and their scope) and how regressions are detected are recorded in
 [docs/QUALITY_BASELINE.md](QUALITY_BASELINE.md). Targets: production code at least 80% (90% long term),
-security-sensitive code 95%, new code 90%, duplicate code below 5%.
+security-sensitive code 95%, new code 90%, duplicate code below 5%. Duplication, complexity, function and module
+size and import cycles are measured by `scripts/quality/code_metrics.py` and may not grow (`code-quality` job,
+`scripts/quality/quality_ratchet.py`; run it locally before a large refactoring). Endpoint performance is measured
+on disposable synthetic databases with `scripts/bench/endpoint_bench.py` ([optimization/BASELINE.md](optimization/BASELINE.md)).
 
 ## Before a release
 
