@@ -28392,16 +28392,23 @@
    "title": "Duplicate-code measurement: exact and structural"
   },
   "153.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/bench/endpoint_bench.py",
+    "scripts/bench/endpoint_dataset.py",
+    "scripts/bench/bench_profiles.py"
+   ],
+   "implementation_note": "Synthetic profiles small/medium/large/enterprise; refuses any database without --disposable-db, outside /var/tmp or the scratchpad, named db.sqlite3 or without the dataset marker; query count, duplicate queries, SQL time, median/P95/P99, cold run, tracemalloc peak and payload per endpoint (37 endpoints). Small and medium run on SQLite.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Large and enterprise profiles not run; SQLite only (MariaDB not measured); in-process test client without the 2FA, lockout and firewall middleware.",
+   "reviewed": "2026-12-17 W1 baseline",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/bench/test_bench_profiles.py::BenchGuardTests",
+    "scripts/bench/test_bench_profiles.py::BenchStatisticsTests"
+   ],
+   "testing": "automated",
    "title": "Endpoint benchmark harness and synthetic profiles"
   },
   "153.4": {
