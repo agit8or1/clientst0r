@@ -1,154 +1,25 @@
-{% extends "base.html" %}
+{% extends "assets/_quick_asset_form_base.html" %}
 
 {% block title %}Quick Add Server - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
-
-{% block content %}
-<div class="mb-4">
-    <h1><i class="fas fa-server"></i> Quick Add Server</h1>
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{% url 'accounts:quick_add_menu' %}">Quick Add</a></li>
-            <li class="breadcrumb-item active">Add Server</li>
-        </ol>
-    </nav>
-</div>
-
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="fas fa-server"></i> Server Information</h5>
-            </div>
-            <div class="card-body">
-                <div class="alert alert-info">
-                    <i class="fas fa-info-circle"></i> Quick form for adding a new server. Only essential fields are required.
-                </div>
-
-                <form method="post">
-                    {% csrf_token %}
-
-                    <div class="mb-3">
-                        <label for="{{ form.name.id_for_label }}" class="form-label">
-                            Server Name / Description <span class="text-danger">*</span>
-                        </label>
-                        {{ form.name }}
-                        {% if form.name.errors %}
-                        <div class="text-danger small">{{ form.name.errors }}</div>
-                        {% endif %}
-                        <small class="form-text text-muted">Descriptive name for this server (e.g., "prod-web-01", "dc-sql-server-01")</small>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="{{ form.asset_type.id_for_label }}" class="form-label">
-                                Asset Type <span class="text-danger">*</span>
-                            </label>
-                            {{ form.asset_type }}
-                            {% if form.asset_type.errors %}
-                            <div class="text-danger small">{{ form.asset_type.errors }}</div>
-                            {% endif %}
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label for="{{ form.serial_number.id_for_label }}" class="form-label">Serial Number</label>
-                            {{ form.serial_number }}
-                            {% if form.serial_number.errors %}
-                            <div class="text-danger small">{{ form.serial_number.errors }}</div>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="{{ form.manufacturer.id_for_label }}" class="form-label">Manufacturer</label>
-                            {{ form.manufacturer }}
-                            {% if form.manufacturer.errors %}
-                            <div class="text-danger small">{{ form.manufacturer.errors }}</div>
-                            {% endif %}
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label for="{{ form.model.id_for_label }}" class="form-label">Model</label>
-                            {{ form.model }}
-                            {% if form.model.errors %}
-                            <div class="text-danger small">{{ form.model.errors }}</div>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <h6 class="border-bottom pb-2 mb-3 mt-4">Network Information (Optional)</h6>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="{{ form.hostname.id_for_label }}" class="form-label">Hostname / FQDN</label>
-                            {{ form.hostname }}
-                            {% if form.hostname.errors %}
-                            <div class="text-danger small">{{ form.hostname.errors }}</div>
-                            {% endif %}
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label for="{{ form.ip_address.id_for_label }}" class="form-label">IP Address</label>
-                            {{ form.ip_address }}
-                            {% if form.ip_address.errors %}
-                            <div class="text-danger small">{{ form.ip_address.errors }}</div>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <h6 class="border-bottom pb-2 mb-3 mt-4">Additional Information</h6>
-
-                    <div class="mb-3">
-                        <label for="{{ form.primary_contact.id_for_label }}" class="form-label">Primary Contact</label>
-                        {{ form.primary_contact }}
-                        {% if form.primary_contact.errors %}
-                        <div class="text-danger small">{{ form.primary_contact.errors }}</div>
-                        {% endif %}
-                        <small class="form-text text-muted">Person responsible for managing this server</small>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="{{ form.notes.id_for_label }}" class="form-label">Notes</label>
-                        {{ form.notes }}
-                        {% if form.notes.errors %}
-                        <div class="text-danger small">{{ form.notes.errors }}</div>
-                        {% endif %}
-                        <small class="form-text text-muted">Purpose, location, warranty info, configuration notes, etc.</small>
-                    </div>
-
-                    <div class="d-flex gap-2 mt-4">
-                        <button type="submit" class="btn btn-info">
-                            <i class="fas fa-plus"></i> Create Server
-                        </button>
-                        <a href="{% url 'accounts:quick_add_menu' %}" class="btn btn-outline-secondary">
-                            <i class="fas fa-times"></i> Cancel
-                        </a>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-lightbulb"></i> Quick Tips</h6>
-            </div>
-            <div class="card-body">
-                <ul class="small mb-0">
+{% block heading %}<i class="fas fa-server"></i> Quick Add Server{% endblock %}
+{% block crumb %}Add Server{% endblock %}
+{% block card_heading %}<i class="fas fa-server"></i> Server Information{% endblock %}
+{% block intro %}Quick form for adding a new server. Only essential fields are required.{% endblock %}
+{% block name_label %}Server Name / Description{% endblock %}
+{% block name_help %}Descriptive name for this server (e.g., "prod-web-01", "dc-sql-server-01"){% endblock %}
+{% block hostname_label %}Hostname / FQDN{% endblock %}
+{% block contact_help %}Person responsible for managing this server{% endblock %}
+{% block notes_help %}Purpose, location, warranty info, configuration notes, etc.{% endblock %}
+{% block submit_class %}btn-info{% endblock %}
+{% block submit_label %}Create Server{% endblock %}
+{% block tips %}
                     <li>Use descriptive naming conventions (e.g., prod-web-01, dev-db-02)</li>
                     <li>Serial numbers can often be found via iLO/iDRAC management interfaces</li>
                     <li>Document the FQDN for easy access and DNS management</li>
                     <li>Include purpose and location in notes for quick reference</li>
-                </ul>
-            </div>
-        </div>
-
-        <div class="card mt-3">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Finding Server Info</h6>
-            </div>
-            <div class="card-body small">
+                {% endblock %}
+{% block info_title %}Finding Server Info{% endblock %}
+{% block info_body %}
                 <p class="mb-2"><strong>Linux:</strong></p>
                 <ul>
                     <li>Hostname: <code>hostname</code></li>
@@ -162,17 +33,4 @@
                     <li>Serial: <code>wmic bios get serialnumber</code></li>
                     <li>Model: <code>wmic computersystem get model</code></li>
                 </ul>
-            </div>
-        </div>
-
-        <div class="card mt-3">
-            <div class="card-body text-center">
-                <p class="small text-muted mb-2">Need more fields?</p>
-                <a href="{% url 'assets:asset_create' %}" class="btn btn-sm btn-outline-primary">
-                    <i class="fas fa-list"></i> Use Full Form
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
 {% endblock %}
