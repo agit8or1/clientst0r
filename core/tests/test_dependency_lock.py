@@ -418,7 +418,8 @@ class ScannerEnvironmentAuditTests(SimpleTestCase):
     run like the application locks, and its security overrides are explicit and justified."""
 
     LOCKS = ('requirements-lock.txt', 'requirements-graphql-lock.txt', 'requirements-optional-lock.txt',
-             'requirements-build-lock.txt', 'scripts/ci/scanner-requirements.txt')
+             'requirements-build-lock.txt', 'scripts/ci/scanner-requirements.txt',
+             'scripts/ci/coverage-requirements.txt')
 
     def _pins(self, path):
         import re
@@ -476,3 +477,15 @@ class ScannerEnvironmentAuditTests(SimpleTestCase):
             if '==' in line and not line.startswith('#'):
                 name, version = line.split('#', 1)[0].strip().split('==')
                 self.assertEqual(pins.get(name.lower()), version, name)
+
+    def test_coverage_lock_is_hashed_ci_only_and_installed_from_the_lock(self):
+        # 117.154: coverage.py has its own hash lock for the CI coverage run, never the application's requirements.
+        import re
+        lock = (ROOT / 'scripts' / 'ci' / 'coverage-requirements.txt').read_text()
+        pins = re.findall(r'^[A-Za-z0-9_.-]+==\S+', lock, re.M)
+        self.assertEqual(pins, ['coverage==7.18.0'])
+        self.assertEqual(len(pins), len(re.findall(r'^[A-Za-z0-9_.-]+==\S+ \\\n\s+--hash=sha256:', lock, re.M)))
+        for req in ROOT.glob('requirements*.txt'):
+            self.assertNotRegex(req.read_text(), r'(?mi)^coverage\b', req.name)
+        wf = (ROOT / '.github' / 'workflows' / 'coverage.yml').read_text()
+        self.assertIn('--require-hashes --no-deps -r scripts/ci/coverage-requirements.txt', wf)

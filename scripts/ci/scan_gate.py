@@ -6,7 +6,15 @@
     python scripts/ci/scan_gate.py sarif --sarif FILE [--schema FILE]
 
 Scanners: semgrep (JSON, plus its SARIF via --sarif), bandit (JSON), ruff (JSON), osv (osv-scanner JSON),
-trivy (JSON), code-scanning (the open alerts and analyses of the GitHub code-scanning API).
+trivy (JSON), code-scanning (the open alerts and analyses of the GitHub code-scanning API), shellcheck (json1)
+and hadolint (JSON).
+
+ShellCheck and Hadolint gate on "no new findings" (roadmap 117.156): the findings that existed when the check
+was introduced are listed per tool, file and rule with a count in scripts/ci/lint-baseline.json (--baseline).
+Up to that many findings of a rule in a file are reported as baseline debt; one more and all of them block
+again, as with a register entry. Lower or remove a baseline entry when the debt is paid; never raise one to
+let a new finding through (fix it, or accept it in the code with `# shellcheck disable=SCxxxx` plus a reason).
+`python scripts/ci/scan_gate.py baseline --tool shellcheck --report FILE` prints the counts of a report.
 
 Every run ends in exactly one outcome, each with its own exit code, so CI can never mistake a crashed,
 cut-short or unreadable scan for a clean one:
@@ -45,6 +53,10 @@ MAX_EXPIRY_DAYS = 366
 ADVISORY_FIELDS = ('id', 'package', 'reason', 'mitigation', 'owner', 'expires')
 FINDING_FIELDS = ('tool', 'rule', 'path', 'count', 'reason', 'owner', 'expires')
 TOOLS = ('semgrep', 'bandit', 'ruff', 'trivy', 'codeql', 'osv')
+DEFAULT_BASELINE = Path('scripts/ci/lint-baseline.json')
+BASELINE_TOOLS = ('shellcheck', 'hadolint')
+# Diagnostics that mean a file could not be parsed, so the rest of it was not checked.
+PARSE_FAILURES = {'shellcheck': {'SC1072', 'SC1073'}, 'hadolint': {'DL1000'}}
 
 # Ruff's flake8-bandit rules that always block outside tests: dangerous primitives, not style.
 RUFF_BLOCKING = {
@@ -332,11 +344,90 @@ def parse_code_scanning(data, root, args):
     return findings, partial, []
 
 
+def parse_shellcheck(data, root, args):
+    """shellcheck -f json1: {"comments": [{file, line, level, code, message}, ...]}. Every diagnostic counts
+    (style and up); scripts are not exempt for living under tests/."""
+    if not isinstance(data, dict) or not isinstance(data.get('comments'), list):
+        raise Malformed('not ShellCheck json1 output (needs a "comments" list)')
+    findings, partial = [], []
+    for c in data['comments']:
+        try:
+            rule, path, line, level = f'SC{int(c["code"])}', _rel(c['file'], root), c['line'], c['level']
+        except (KeyError, TypeError, ValueError):
+            raise Malformed('a ShellCheck comment lacks code / file / line / level')
+        if rule in PARSE_FAILURES['shellcheck']:
+            partial.append(f'{path}:{line}: {rule} {str(c.get("message", ""))[:160]}')
+            continue
+        findings.append({'rule': rule, 'path': path, 'line': line, 'severity': level, 'blocking': True})
+    return findings, partial, []
+
+
+def parse_hadolint(data, root, args):
+    """hadolint -f json: [{code, file, line, level, message}, ...]. Every diagnostic counts (info and up)."""
+    if not isinstance(data, list):
+        raise Malformed('not Hadolint JSON output (a list of diagnostics)')
+    findings, partial = [], []
+    for c in data:
+        try:
+            rule, path, line, level = str(c['code']), _rel(c['file'], root), c['line'], c['level']
+        except (KeyError, TypeError):
+            raise Malformed('a Hadolint diagnostic lacks code / file / line / level')
+        if rule in PARSE_FAILURES['hadolint']:
+            partial.append(f'{path}:{line}: {rule} {str(c.get("message", ""))[:160]}')
+            continue
+        findings.append({'rule': rule, 'path': path, 'line': line, 'severity': level, 'blocking': True})
+    return findings, partial, []
+
+
+def load_baseline(path: Path | None, tool: str):
+    """{(rule, path): count} for one tool from the lint baseline; a missing file is an empty baseline."""
+    if path is None or not path.exists():
+        return {}
+    try:
+        doc = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as exc:
+        raise RegisterError(f'baseline {path} is not valid JSON: {exc}')
+    if not isinstance(doc, dict) or not all(k in BASELINE_TOOLS or k.startswith('_') for k in doc):
+        raise RegisterError(f'baseline {path}: top-level keys must be {", ".join(BASELINE_TOOLS)}')
+    out = {}
+    for file, rules in (doc.get(tool) or {}).items():
+        p = str(file)
+        if not isinstance(rules, dict) or any(c in p for c in '*?[') or p.startswith('/') or p.endswith('/'):
+            raise RegisterError(f'baseline {tool}: {p!r} must name one file and map rule -> count')
+        for rule, count in rules.items():
+            if not isinstance(count, int) or isinstance(count, bool) or count < 1:
+                raise RegisterError(f'baseline {tool} {p} {rule}: count must be a positive whole number')
+            out[(str(rule), p)] = count
+    return out
+
+
+def apply_baseline(findings, baseline):
+    """Split findings into (new, debt, lowerable): a (rule, file) group within its baseline count is debt; a
+    group above it is new in full. `lowerable` lists baseline entries with fewer findings than recorded."""
+    groups = {}
+    for f in findings:
+        groups.setdefault((f['rule'], f['path']), []).append(f)
+    new, debt = [], []
+    for key, items in sorted(groups.items()):
+        (debt if len(items) <= baseline.get(key, 0) else new).extend(items)
+    lowerable = sorted((k, n, len(groups.get(k, []))) for k, n in baseline.items() if len(groups.get(k, [])) < n)
+    return new, debt, lowerable
+
+
+def baseline_counts(findings):
+    out = {}
+    for f in findings:
+        rules = out.setdefault(f['path'], {})
+        rules[f['rule']] = rules.get(f['rule'], 0) + 1
+    return {p: dict(sorted(r.items())) for p, r in sorted(out.items())}
+
+
 PARSERS = {'semgrep': parse_semgrep, 'bandit': parse_bandit, 'ruff': parse_ruff, 'trivy': parse_trivy,
-           'osv': parse_osv, 'code-scanning': parse_code_scanning}
+           'osv': parse_osv, 'code-scanning': parse_code_scanning, 'shellcheck': parse_shellcheck,
+           'hadolint': parse_hadolint}
 # Exit codes each scanner documents as "ran fine" (0) or "ran fine, found something" (1).
 OK_EXITS = {'semgrep': {0, 1}, 'bandit': {0, 1}, 'ruff': {0, 1}, 'trivy': {0, 1}, 'osv': {0, 1},
-            'code-scanning': {0}}
+            'code-scanning': {0}, 'shellcheck': {0, 1}, 'hadolint': {0, 1}}
 
 
 # --------------------------------------------------------------------------- SARIF
@@ -394,13 +485,15 @@ def validate_sarif(path: Path, schema: Path | None = None, expect_results: int |
 
 def evaluate(scanner, report: Path, scanner_exit: int, args, register: Path | None, root: Path, today=None):
     today = today or dt.date.today()
-    title = {'code-scanning': 'Code scanning alerts'}.get(scanner, scanner.capitalize())
+    title = {'code-scanning': 'Code scanning alerts', 'shellcheck': 'ShellCheck', 'hadolint': 'Hadolint'}.get(
+        scanner, scanner.capitalize())
     lines = [f'## {title}', '']
     if scanner_exit not in OK_EXITS[scanner]:
         lines.append(f'**Scanner failure** — {scanner} exited {scanner_exit}. No result; this is not a clean run.')
         return SCANNER, lines
     try:
         reg = load_register(register, today)
+        baseline = load_baseline(getattr(args, 'baseline', None), scanner) if scanner in BASELINE_TOOLS else {}
     except RegisterError as exc:
         lines.append(f'**Invalid register** — {exc}.')
         return REGISTER, lines
@@ -420,6 +513,11 @@ def evaluate(scanner, report: Path, scanner_exit: int, args, register: Path | No
         return MALFORMED, lines
 
     blocking = [f for f in findings if f['blocking']]
+    debt, lowerable = [], []
+    if scanner in BASELINE_TOOLS:
+        blocking, debt, lowerable = apply_baseline(blocking, baseline)
+        findings = blocking + debt
+    args.debt = len(debt)
     advisories = [f for f in blocking if f.get('advisory')]
     others = [f for f in blocking if not f.get('advisory')]
     uncovered, accepted = [], []
@@ -434,19 +532,31 @@ def evaluate(scanner, report: Path, scanner_exit: int, args, register: Path | No
         u, a, n = apply_register(items, reg['findings'], tool)
         uncovered += u
         accepted += a
-    reported = len(findings) - len(blocking)
+    reported = len(findings) - len(blocking) - len(debt)
 
+    outside = 'not in the lint baseline' if scanner in BASELINE_TOOLS else 'without a register entry'
     if uncovered:
-        lines += [f'**{len(uncovered)} blocking finding(s) without a register entry.**', '',
+        lines += [f'**{len(uncovered)} blocking finding(s) {outside}.**', '',
                   '| Rule | Location | Severity |', '|---|---|---|']
         for f in sorted(uncovered, key=lambda f: (f['path'], f['line'], f['rule'])):
             where = f'{f["path"]}:{f["line"]}' if f['line'] else f['path']
             extra = f' ({f["package"]}, fix: {f.get("fix")})' if f.get('advisory') else ''
             lines.append(f'| {f["rule"]}{extra} | {where} | {f["severity"]} |')
     else:
-        lines.append(f'**No blocking finding** outside the register ({len(findings)} finding(s) in total).')
+        where = 'the lint baseline' if scanner in BASELINE_TOOLS else 'the register'
+        lines.append(f'**No blocking finding** outside {where} ({len(findings)} finding(s) in total).')
     if accepted:
         lines += ['', f'{len(accepted)} finding(s) accepted in the register (reason, owner, expiry recorded there).']
+    if debt:
+        per_rule = {}
+        for f in debt:
+            per_rule[f['rule']] = per_rule.get(f['rule'], 0) + 1
+        lines += ['', f'**Baseline debt:** {len(debt)} existing finding(s) in {len({f["path"] for f in debt})} '
+                  f'file(s), recorded in {getattr(args, "baseline", None)} (not blocking; burn-down planned): ' +
+                  ', '.join(f'{r} x{n}' for r, n in sorted(per_rule.items()))]
+    if lowerable:
+        lines += ['', 'Baseline entries that can be lowered (fewer findings than recorded): ' +
+                  ', '.join(f'{p} {r} {n} -> {m}' for (r, p), n, m in lowerable)]
     if reported:
         lines += ['', f'{reported} finding(s) below the blocking threshold or in test code: reported, not blocking.']
     if reg['expired']:
@@ -464,7 +574,7 @@ def evaluate(scanner, report: Path, scanner_exit: int, args, register: Path | No
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('scanner', choices=sorted(PARSERS) + ['register', 'sarif'])
+    ap.add_argument('scanner', choices=sorted(PARSERS) + ['register', 'sarif', 'baseline'])
     ap.add_argument('--report', type=Path)
     ap.add_argument('--scanner-exit', type=int, default=0)
     ap.add_argument('--register', type=Path, default=DEFAULT_REGISTER)
@@ -477,7 +587,23 @@ def main(argv=None):
     ap.add_argument('--require-category', action='append', help='code-scanning: analysis category that must exist')
     ap.add_argument('--max-age-days', type=int, default=8)
     ap.add_argument('--summary', type=Path, help='append markdown here (e.g. $GITHUB_STEP_SUMMARY)')
+    ap.add_argument('--baseline', type=Path, default=DEFAULT_BASELINE,
+                    help='shellcheck/hadolint: per file and rule counts of existing findings')
+    ap.add_argument('--tool', choices=BASELINE_TOOLS, help='baseline: which tool the report is from')
+    ap.add_argument('--github-output', type=Path,
+                    help='append state=<outcome> and debt=<n> here (e.g. $GITHUB_OUTPUT)')
     a = ap.parse_args(argv)
+    a.debt = 0
+    if a.scanner == 'baseline':
+        if not (a.tool and a.report):
+            ap.error('baseline needs --tool and --report')
+        try:
+            findings, _, _ = PARSERS[a.tool](_load_json(a.report), a.root.resolve(), a)
+        except Malformed as exc:
+            print(f'::error::{exc}')
+            return MALFORMED
+        print(json.dumps({a.tool: baseline_counts(findings)}, indent=1))
+        return CLEAN
     if a.scanner == 'register':
         code, lines = check_register(a.register)
     elif a.scanner == 'sarif':
@@ -500,6 +626,9 @@ def main(argv=None):
         with a.summary.open('a', encoding='utf-8') as fh:
             fh.write(text + '\n')
     print(f'::{"notice" if code == CLEAN else "error"}::{a.scanner}: {STATE[code]}')
+    if a.github_output:
+        with a.github_output.open('a', encoding='utf-8') as fh:
+            fh.write(f'state={STATE[code].replace(" ", "-")}\ndebt={a.debt}\n')
     return code
 
 

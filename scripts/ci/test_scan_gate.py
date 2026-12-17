@@ -249,5 +249,100 @@ class RegisterTests(_Files):
             self.assertFalse(G.is_test_path(p), p)
 
 
+def sc(code=2086, path='install.sh', line=4, level='info'):
+    return {'file': path, 'line': line, 'endLine': line, 'column': 1, 'endColumn': 2, 'level': level,
+            'code': code, 'message': 'x', 'fix': None}
+
+
+def hl(code='DL3008', path='Dockerfile', line=3, level='warning'):
+    return {'code': code, 'column': 1, 'file': path, 'level': level, 'line': line, 'message': 'x'}
+
+
+class LintBaselineTests(_Files):
+    """ShellCheck and Hadolint: no new findings (roadmap 117.156)."""
+
+    def setUp(self):
+        super().setUp()
+        self.base = self.dir / 'baseline.json'
+        self.base.write_text(json.dumps({'_comment': ['x'], 'shellcheck': {'install.sh': {'SC2086': 2}},
+                                         'hadolint': {'Dockerfile': {'DL3008': 1}}}))
+
+    def gate(self, scanner, data, exit_code=1):
+        return self.run_gate(scanner, data, exit_code, baseline=self.base)
+
+    def test_clean_run(self):
+        self.assertEqual(self.gate('shellcheck', {'comments': []}, 0)[0], G.CLEAN)
+        self.assertEqual(self.gate('hadolint', [], 0)[0], G.CLEAN)
+
+    def test_baseline_findings_are_debt_not_blocking(self):
+        a = args(baseline=self.base)
+        code, lines = G.evaluate('shellcheck', self.write('r.json', {'comments': [sc(line=1), sc(line=9)]}), 1, a,
+                                 self.reg, self.dir, TODAY)
+        self.assertEqual(code, G.CLEAN, lines)
+        self.assertEqual(a.debt, 2)
+        self.assertIn('Baseline debt', '\n'.join(lines))
+        self.assertEqual(self.gate('hadolint', [hl()])[0], G.CLEAN)
+
+    def test_one_more_than_the_baseline_blocks_the_whole_group(self):
+        code, lines = self.gate('shellcheck', {'comments': [sc(line=1), sc(line=2), sc(line=3)]})
+        self.assertEqual(code, G.FINDINGS)
+        self.assertIn('3 blocking finding(s) not in the lint baseline', '\n'.join(lines))
+        self.assertEqual(self.gate('hadolint', [hl(line=1), hl(line=2)])[0], G.FINDINGS)
+
+    def test_new_rule_or_new_file_blocks(self):
+        self.assertEqual(self.gate('shellcheck', {'comments': [sc(code=2046)]})[0], G.FINDINGS)
+        self.assertEqual(self.gate('shellcheck', {'comments': [sc(path='deploy/new.sh')]})[0], G.FINDINGS)
+        self.assertEqual(self.gate('hadolint', [hl(path='.oss-scanner/Dockerfile')])[0], G.FINDINGS)
+        # Every level counts, and a script under tests/ is not exempt.
+        self.assertEqual(self.gate('shellcheck', {'comments': [sc(code=2129, level='style',
+                                                                   path='scripts/tests/run.sh')]})[0], G.FINDINGS)
+
+    def test_no_baseline_file_means_everything_is_new(self):
+        code, _ = self.run_gate('shellcheck', {'comments': [sc()]}, 1, baseline=self.dir / 'none.json')
+        self.assertEqual(code, G.FINDINGS)
+
+    def test_paid_debt_is_reported_as_lowerable(self):
+        code, lines = self.gate('shellcheck', {'comments': [sc()]})
+        self.assertEqual(code, G.CLEAN)
+        self.assertIn('install.sh SC2086 2 -> 1', '\n'.join(lines))
+
+    def test_parse_failure_is_incomplete(self):
+        self.assertEqual(self.gate('shellcheck', {'comments': [sc(code=1073, level='error')]})[0], G.PARTIAL)
+        self.assertEqual(self.gate('hadolint', [hl(code='DL1000', level='error')])[0], G.PARTIAL)
+
+    def test_scanner_failure_and_malformed_output(self):
+        self.assertEqual(self.gate('shellcheck', {'comments': []}, 2)[0], G.SCANNER)
+        self.assertEqual(self.gate('hadolint', [], 3)[0], G.SCANNER)
+        self.assertEqual(self.gate('shellcheck', [])[0], G.MALFORMED)
+        self.assertEqual(self.gate('hadolint', {'comments': []})[0], G.MALFORMED)
+        self.assertEqual(self.gate('hadolint', '')[0], G.MALFORMED)
+        self.assertEqual(self.gate('shellcheck', {'comments': [{'file': 'x.sh'}]})[0], G.MALFORMED)
+
+    def test_invalid_baseline_is_refused(self):
+        for bad in ({'shellcheck': {'deploy/*.sh': {'SC2086': 1}}}, {'shellcheck': {'a.sh': {'SC2086': 0}}},
+                    {'pylint': {}}, 'not json'):
+            with self.subTest(bad=bad):
+                self.base.write_text(bad if isinstance(bad, str) else json.dumps(bad))
+                self.assertEqual(self.gate('shellcheck', {'comments': []}, 0)[0], G.REGISTER)
+
+    def test_baseline_counts_and_github_output(self):
+        report = self.write('sc.json', {'comments': [sc(), sc(line=7), sc(code=2046, path='a.sh')]})
+        self.assertEqual(G.baseline_counts(G.parse_shellcheck(json.loads(report.read_text()), self.dir, None)[0]),
+                         {'a.sh': {'SC2046': 1}, 'install.sh': {'SC2086': 2}})
+        out = self.dir / 'out.txt'
+        code = G.main(['shellcheck', '--report', str(report), '--scanner-exit', '1', '--baseline', str(self.base),
+                       '--register', str(self.reg), '--root', str(self.dir), '--github-output', str(out)])
+        self.assertEqual(code, G.FINDINGS)
+        self.assertEqual(out.read_text(), 'state=blocking-findings\ndebt=2\n')
+
+    def test_repository_baseline_is_valid(self):
+        root = Path(__file__).resolve().parents[2]
+        for tool in G.BASELINE_TOOLS:
+            entries = G.load_baseline(root / G.DEFAULT_BASELINE, tool)
+            self.assertTrue(entries, tool)
+            missing = sorted({p for _, p in entries if not (root / p).is_file()})
+            self.assertEqual(missing, [], f'{tool}: remove baseline entries for files that are gone')
+
+
 if __name__ == '__main__':
     unittest.main()

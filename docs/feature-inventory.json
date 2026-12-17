@@ -27614,6 +27614,27 @@
    "testing": "automated",
    "title": "Weekly full-history secret and full-tree Semgrep scans reviewed clean on main"
   },
+  "117.153": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/codeql.yml",
+    ".github/workflows/security.yml",
+    ".github/workflows/tests-mariadb.yml",
+    ".github/workflows/install-upgrade.yml",
+    ".github/workflows/coverage.yml"
+   ],
+   "implementation_note": "Saturday 01:53 install-upgrade, 03:17 CodeQL, 06:41 security (code-scanning gate after CodeQL), Sunday 03:23 MariaDB suite, 05:47 coverage (UTC); workflow_dispatch on each; actionlint clean on the changed workflows.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "First CI run pending: implemented, not yet verified on GitHub Actions.",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
+   "title": "Weekly CI runs moved to the weekend and staggered"
+  },
   "117.154": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -27654,6 +27675,72 @@
    ],
    "testing": "automated",
    "title": "Coverage ratchet: no unexplained reduction"
+  },
+  "117.156": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/security.yml",
+    "scripts/ci/scan_gate.py",
+    "scripts/ci/fetch_tool.sh",
+    "scripts/ci/lint-baseline.json"
+   ],
+   "implementation_note": "ShellCheck 0.12.0 (every tracked .sh, style and up) and Hadolint 2.16.1 (both Dockerfiles), pinned SHA-256; 2026-12-17 baseline: 49 ShellCheck findings in 22 scripts, 6 Hadolint findings in 2 Dockerfiles; above the per-file, per-rule count blocks; parse failures are incomplete scans.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "First CI run pending: implemented, not yet verified on GitHub Actions.",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [
+    "scripts/ci/test_scan_gate.py::LintBaselineTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
+   "title": "ShellCheck and Hadolint gate on new findings"
+  },
+  "117.157": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "49 findings in 22 scripts recorded in scripts/ci/lint-baseline.json (2026-12-17); none fixed yet.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Burn down the ShellCheck baseline debt"
+  },
+  "117.158": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "6 findings in 2 Dockerfiles recorded in scripts/ci/lint-baseline.json (2026-12-17); none fixed yet.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Burn down the Hadolint baseline debt"
+  },
+  "117.159": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/ci/audit_report.py",
+    ".github/workflows/security.yml"
+   ],
+   "implementation_note": "audit-report job (needs all jobs, if: always()) writes audit-report.json and a job summary: repository, version, commit, date, per-check tool, pinned version and state (PASS/FAIL/WARNING/NOT RUN/NOT APPLICABLE/UNAVAILABLE) from job results and step outcomes, gate test counts.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "First CI run pending: implemented, not yet verified on GitHub Actions.",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [
+    "scripts/ci/test_audit_report.py::StateTests",
+    "scripts/ci/test_audit_report.py::WorkflowWiringTests"
+   ],
+   "testing": "automated",
+   "title": "Machine-readable audit report of every security run"
   }
  },
  "schema": 1
