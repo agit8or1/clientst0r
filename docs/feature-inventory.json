@@ -28610,42 +28610,72 @@
    "title": "Unused dependencies removed"
   },
   "153.60": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/help_views.py",
+    "templates/core/help/content/getting_started.html",
+    "templates/core/help/_svg_app_frame.html",
+    "templates/core/help/_svg_topbar.html",
+    "docs/optimization/FRONTEND.md"
+   ],
+   "implementation_note": "Help section HTML in templates/core/help/content/<key>.html, rendered through section.html's content_template; the SVG top bar and collapsed sidebar rail shared as includes; one SECTIONS table and _render_section for the 11 section views (URL names and view functions unchanged). core/help_views.py 2,977 -> 529 lines.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "On branch dev/opt-frontend; not yet merged or released.",
+   "reviewed": "2026-12-17 W7 dev/opt-frontend",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_help_characterization.py::HelpPagesCharacterizationTests",
+    "core/tests/test_help_svgs.py::HelpSvgTests"
+   ],
+   "testing": "automated",
    "title": "Help pages: illustrations and markup in templates"
   },
   "153.61": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/reports/_psa_profitability_base.html",
+    "templates/assets/_quick_asset_form_base.html",
+    "templates/files/_image_gallery.html",
+    "templates/files/_image_modals.html",
+    "templates/files/_image_attachments_js.html",
+    "templates/processes/_stage_formset_js.html",
+    "templates/psa/_purchase_line_items.html",
+    "templates/locations/_wan_table.html",
+    "docs/optimization/FRONTEND.md"
+   ],
+   "implementation_note": "Six of the ten scanned pairs share a base template or includes; invoice/quote, vehicle/shop inventory, network closet/rack and document/KB forms evaluated and kept separate (different UI or diverged scripts), reasons in docs/optimization/FRONTEND.md.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "On branch dev/opt-frontend; not yet merged or released.",
+   "reviewed": "2026-12-17 W7 dev/opt-frontend",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_template_pairs.py::TemplatePairsCharacterizationTests"
+   ],
+   "testing": "automated",
    "title": "Shared template components for near-duplicate forms and detail pages"
   },
   "153.62": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/base.html",
+    "templates/includes/_datatables_css.html",
+    "templates/includes/_datatables_js.html",
+    "core/tests/test_static_assets.py",
+    "docs/optimization/FRONTEND.md"
+   ],
+   "implementation_note": "DataTables loaded through base.html vendor_css/vendor_js blocks by the 16 pages that build a DataTable (-101,742 bytes elsewhere); duplicate Select2 loads on the document and KB forms removed; no library vendored twice, no unused first-party CSS/JS; image recompression measured (0.67 % lossless) and not applied.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "On branch dev/opt-frontend; not yet merged or released.",
+   "reviewed": "2026-12-17 W7 dev/opt-frontend",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_static_assets.py::StaticLoadingTests",
+    "core/tests/test_static_assets.py::StaticLoadingRenderTests"
+   ],
+   "testing": "automated",
    "title": "Static asset review"
   },
   "153.70": {
