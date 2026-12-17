@@ -469,8 +469,9 @@ class AccountingAmountTests(TestCase):
 class IntegrityExpectedTests(TestCase):
 
     def test_fixed_expected_against_invoice_lines(self):
-        """FIN-05: expected = sum of unrounded qty x price, rounded once
-        (banker's); the invoice rounds every line half-up."""
+        """FIN-05 (fixed): expected is the sum of the lines rounded half-up,
+        as the invoice rounds them. Before: the unrounded sum rounded once,
+        banker's (0.05 here)."""
         from psa.billing.integrity import _fixed_expected
         from psa.billing.invoicing import lines_total
         _enable_psa_global()
@@ -480,7 +481,7 @@ class IntegrityExpectedTests(TestCase):
             ContractBundleItem.objects.create(contract=c, name=name, quantity=D('0.50'), unit_price=D('0.05'),
                                               recurring_period='monthly')
         period = date(2027, 1, 1)
-        self.assertEqual(_fixed_expected(c, period), D('0.05'))
+        self.assertEqual(_fixed_expected(c, period), D('0.06'))
         self.assertEqual(lines_total(c.recurring_period_lines(period)), D('0.06'))
 
 
