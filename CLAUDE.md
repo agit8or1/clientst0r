@@ -2,6 +2,16 @@
 
 This file is loaded automatically by AI assistants (Claude Code etc.) when working in this repo. Conventions below are **mandatory** unless the user explicitly overrides them in the conversation.
 
+## Engineering, security and code quality standards (permanent)
+
+`docs/standards/ENGINEERING_STANDARDS.md` (adopted 2026-12-16) applies to every change by every agent and developer:
+secure development review, CVE and dependency management, code construction, performance, automated checks (a scanner
+that fails to run is never reported as passing), ExploitHound correlation (never claim a scan without its report),
+regression tests for every security fix, exceptions with justification, evidence, scope, review date and owner, and the
+end-of-task report (what changed, security implications, vulnerabilities, dependencies, tests run with results, new
+warnings or debt, performance, limitations). Its appendix maps each section to the controls in this repository; where
+it and this file differ, the stricter rule applies.
+
 ## Roadmap discipline
 
 **Every release that adds, extends, or completes a feature MUST update `docs/ROADMAP.md` in the same commit.**
