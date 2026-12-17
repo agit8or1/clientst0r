@@ -461,26 +461,12 @@ class PSAConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
         provider_type = self.data.get('provider_type')
 
         if provider_type == 'syncro':
-            # Syncro must include subdomain
-            # The host itself must be <company>.syncromsp.com; the text
-            # appearing elsewhere in the URL (a path, another domain) is not enough.
-            from urllib.parse import urlsplit
-            try:
-                host = (urlsplit(base_url).hostname or '').lower()
-            except ValueError:
-                host = ''
-            if host != 'syncromsp.com' and not host.endswith('.syncromsp.com'):
-                raise forms.ValidationError(
-                    'Syncro Base URL should end with syncromsp.com. '
-                    'Example: https://yourcompany.syncromsp.com'
-                )
-            # Check it has subdomain (should be at least yourcompany.syncromsp.com)
-            parts = host.split('.')
-            if len(parts) < 3:
-                raise forms.ValidationError(
-                    'Syncro Base URL must include your company subdomain. '
-                    'Correct format: https://yourcompany.syncromsp.com'
-                )
+            # Syncro must include the company subdomain (shared with the
+            # Syncro RMM connection form).
+            from integrations.providers.syncro import syncro_base_url_error
+            error = syncro_base_url_error(base_url)
+            if error:
+                raise forms.ValidationError(error)
 
         return base_url
 
@@ -587,6 +573,13 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
         'atera_api_key': ('atera', 'api_key'),
         'tactical_api_key': ('tactical_rmm', 'api_key'),
         'rem0te_api_key': ('rem0te', 'api_key'),
+        'syncro_rmm_api_key': ('syncro_rmm', 'api_key'),
+        'pulseway_token_secret': ('pulseway', 'token_secret'),
+        'ncentral_api_token': ('nable_ncentral', 'api_token'),
+        'nsight_api_key': ('nable_nsight', 'api_key'),
+        'kvsa_token_secret': ('kaseya_vsa', 'token_secret'),
+        'cwrmm_client_secret': ('connectwise_rmm', 'client_secret'),
+        'mesh_password': ('meshcentral', 'password'),
         # Ticket integration pairing (ticket-rmm-v1): any provider.
         'ticket_rmm_outbound_secret': ('*', 'integration_outbound_secret'),
         'ticket_rmm_inbound_secret': ('*', 'integration_inbound_secret'),
@@ -662,6 +655,87 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
         label='API Key',
         required=False,
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Your Tactical RMM API key'})
+    )
+
+    # Syncro RMM credentials (the same per-user API token the Syncro PSA uses)
+    syncro_rmm_api_key = forms.CharField(
+        label='API Token',
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Your Syncro API token'})
+    )
+
+    # Pulseway credentials (REST API token ID + secret, Basic authentication)
+    pulseway_token_id = forms.CharField(
+        label='Token ID',
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your Pulseway API token ID',
+                                      'autocomplete': 'off'})
+    )
+    pulseway_token_secret = forms.CharField(
+        label='Token Secret',
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Your Pulseway API token secret'})
+    )
+    # N-able N-central: the User-API token (a JWT), exchanged for access tokens.
+    ncentral_api_token = forms.CharField(
+        label='User-API token (JWT)',
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'autocomplete': 'new-password',
+                                          'placeholder': 'eyJ…'})
+    )
+
+    # N-able N-sight: the Data Extraction API key.
+    nsight_api_key = forms.CharField(
+        label='API key',
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'autocomplete': 'new-password',
+                                          'placeholder': 'Your N-sight API key'})
+    )
+    # Kaseya VSA 10 credentials (a Third-Party Token: ID + secret)
+    kvsa_token_id = forms.CharField(
+        label='Token ID',
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off',
+                                      'placeholder': 'Third-party token ID'})
+    )
+    kvsa_token_secret = forms.CharField(
+        label='Token Secret',
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'autocomplete': 'new-password',
+                                          'placeholder': 'Third-party token secret'})
+    )
+
+    # ConnectWise RMM credentials (OAuth client credentials)
+    cwrmm_client_id = forms.CharField(
+        label='Client ID',
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off',
+                                      'placeholder': 'API client ID'})
+    )
+    cwrmm_client_secret = forms.CharField(
+        label='Client Secret',
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'autocomplete': 'new-password',
+                                          'placeholder': 'API client secret'})
+    )
+    cwrmm_scope = forms.CharField(
+        label='Scopes (optional)',
+        required=False,
+        max_length=500,
+        help_text='Space-separated OAuth scopes to request. Leave blank for '
+                  'platform.companies.read platform.sites.read platform.asset.read.',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'})
+    )
+    # MeshCentral credentials (a login token's username and password, or an account's)
+    mesh_username = forms.CharField(
+        label='Username or login token name',
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': '~t:…'})
+    )
+    mesh_password = forms.CharField(
+        label='Password',
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'autocomplete': 'new-password'})
     )
 
     # Rem0te credentials
@@ -786,6 +860,25 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
                 self.fields['tactical_api_key'].initial = creds.get('api_key', '')
             elif provider == 'rem0te':
                 self.fields['rem0te_api_key'].initial = creds.get('api_key', '')
+            elif provider == 'syncro_rmm':
+                self.fields['syncro_rmm_api_key'].initial = creds.get('api_key', '')
+            elif provider == 'pulseway':
+                self.fields['pulseway_token_id'].initial = creds.get('token_id', '')
+                self.fields['pulseway_token_secret'].initial = creds.get('token_secret', '')
+            elif provider == 'nable_ncentral':
+                self.fields['ncentral_api_token'].initial = creds.get('api_token', '')
+            elif provider == 'nable_nsight':
+                self.fields['nsight_api_key'].initial = creds.get('api_key', '')
+            elif provider == 'kaseya_vsa':
+                self.fields['kvsa_token_id'].initial = creds.get('token_id', '')
+                self.fields['kvsa_token_secret'].initial = creds.get('token_secret', '')
+            elif provider == 'connectwise_rmm':
+                self.fields['cwrmm_client_id'].initial = creds.get('client_id', '')
+                self.fields['cwrmm_client_secret'].initial = creds.get('client_secret', '')
+                self.fields['cwrmm_scope'].initial = creds.get('scope', '')
+            elif provider == 'meshcentral':
+                self.fields['mesh_username'].initial = creds.get('username', '')
+                self.fields['mesh_password'].initial = creds.get('password', '')
 
         self._protect_secret_fields()
         self._apply_provider_spec(spec)
@@ -843,6 +936,39 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
         elif provider_type == 'tactical_rmm':
             if not cleaned_data.get('tactical_api_key'):
                 self.add_error('tactical_api_key', 'This field is required for Tactical RMM')
+        elif provider_type == 'syncro_rmm':
+            if not cleaned_data.get('syncro_rmm_api_key'):
+                self.add_error('syncro_rmm_api_key', 'This field is required for Syncro RMM')
+            from integrations.providers.syncro import syncro_base_url_error
+            error = syncro_base_url_error(cleaned_data.get('base_url') or '')
+            if error and 'base_url' not in self.errors:
+                self.add_error('base_url', error)
+        elif provider_type == 'pulseway':
+            for field in ('pulseway_token_id', 'pulseway_token_secret'):
+                if not cleaned_data.get(field):
+                    self.add_error(field, 'This field is required for Pulseway')
+        elif provider_type == 'nable_ncentral':
+            if not cleaned_data.get('ncentral_api_token'):
+                self.add_error('ncentral_api_token', 'This field is required for N-able N-central')
+        elif provider_type == 'nable_nsight':
+            if not cleaned_data.get('nsight_api_key'):
+                self.add_error('nsight_api_key', 'This field is required for N-able N-sight')
+        elif provider_type == 'kaseya_vsa':
+            for field in ('kvsa_token_id', 'kvsa_token_secret'):
+                if not cleaned_data.get(field):
+                    self.add_error(field, 'This field is required for Kaseya VSA 10')
+        elif provider_type == 'connectwise_rmm':
+            for field in ('cwrmm_client_id', 'cwrmm_client_secret'):
+                if not cleaned_data.get(field):
+                    self.add_error(field, 'This field is required for ConnectWise RMM')
+            scope = ' '.join((cleaned_data.get('cwrmm_scope') or '').split())
+            if scope and not all(ch.isalnum() or ch in '._-: ' for ch in scope):
+                self.add_error('cwrmm_scope', 'Use scope names separated by spaces, e.g. platform.asset.read.')
+            cleaned_data['cwrmm_scope'] = scope
+        elif provider_type == 'meshcentral':
+            for field in ('mesh_username', 'mesh_password'):
+                if not cleaned_data.get(field):
+                    self.add_error(field, 'This field is required for MeshCentral')
         elif provider_type == 'rem0te':
             if not cleaned_data.get('rem0te_api_key'):
                 self.add_error('rem0te_api_key', 'This field is required for Rem0te')
@@ -955,6 +1081,33 @@ class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
             }
         elif provider_type == 'rem0te':
             credentials = {'api_key': self.cleaned_data.get('rem0te_api_key', '')}
+        elif provider_type == 'syncro_rmm':
+            credentials = {'api_key': self.cleaned_data.get('syncro_rmm_api_key', '')}
+        elif provider_type == 'pulseway':
+            credentials = {
+                'token_id': (self.cleaned_data.get('pulseway_token_id') or '').strip(),
+                'token_secret': self.cleaned_data.get('pulseway_token_secret', ''),
+            }
+        elif provider_type == 'nable_ncentral':
+            credentials = {'api_token': (self.cleaned_data.get('ncentral_api_token') or '').strip()}
+        elif provider_type == 'nable_nsight':
+            credentials = {'api_key': (self.cleaned_data.get('nsight_api_key') or '').strip()}
+        elif provider_type == 'kaseya_vsa':
+            credentials = {
+                'token_id': (self.cleaned_data.get('kvsa_token_id') or '').strip(),
+                'token_secret': self.cleaned_data.get('kvsa_token_secret', ''),
+            }
+        elif provider_type == 'connectwise_rmm':
+            credentials = {
+                'client_id': (self.cleaned_data.get('cwrmm_client_id') or '').strip(),
+                'client_secret': self.cleaned_data.get('cwrmm_client_secret', ''),
+                'scope': self.cleaned_data.get('cwrmm_scope', ''),
+            }
+        elif provider_type == 'meshcentral':
+            credentials = {
+                'username': self.cleaned_data.get('mesh_username', ''),
+                'password': self.cleaned_data.get('mesh_password', ''),
+            }
 
         # Ticket integration pairing secrets, whatever the provider (not
         # Rem0te: it pairs with Ed25519 keys only).

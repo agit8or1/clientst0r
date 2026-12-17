@@ -26,6 +26,7 @@ whitenoise==6.6.*
 requests>=2.33.0,<2.34  # Updated to 2.33.0+ to fix Insecure Temp File Reuse in extract_zipped_paths()
 maxminddb==2.6.2  # v3.17.598: local GeoIP country lookups for the firewall (core/geoip_db.py)
 urllib3>=2.8.0,<3.0  # 2.8.0 fixes three advisories against 2.7.x; 2.7.0 fixed CVE-2026-44432
+websocket-client>=1.9.2,<2  # MeshCentral RMM provider (63.32): its device API is only the /control.ashx WebSocket; an established client instead of a hand-written one (Apache-2.0, no dependencies; 1.9.2 current, no known advisories 2026-12-17)
 
 # AI Integration
 anthropic==0.75.*

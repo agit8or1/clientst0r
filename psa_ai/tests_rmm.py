@@ -149,7 +149,14 @@ class AnyProviderPairingTests(TestCase):
                 'tactical_api_key': 'k' * 30, 'atera_api_key': 'k' * 30, 'rem0te_api_key': 'rk_' + '0' * 40,
                 'ninja_client_id': 'c', 'ninja_client_secret': 's', 'ninja_refresh_token': 'r',
                 'datto_api_key': 'k', 'datto_api_secret': 's', 'cwa_server': 'https://cwa.example.com',
-                'cwa_username': 'u', 'cwa_password': 'p'}
+                'cwa_username': 'u', 'cwa_password': 'p',
+                'syncro_rmm_api_key': 'k' * 30, 'pulseway_token_id': 'tid', 'pulseway_token_secret': 's' * 30,
+                'ncentral_api_token': 't' * 40, 'nsight_api_key': 'k' * 30,
+                'mesh_username': '~t:tok', 'mesh_password': 'p'}
+        data.update({'kvsa_token_id': 'tid', 'kvsa_token_secret': 's'})  # Kaseya VSA 10 (63.29)
+        data.update({'cwrmm_client_id': 'c', 'cwrmm_client_secret': 's'})  # ConnectWise RMM (63.30)
+        if provider == 'syncro_rmm':  # the address must be a Syncro account
+            data['base_url'] = 'https://acme.syncromsp.com'
         data.update(over)
         return data
 

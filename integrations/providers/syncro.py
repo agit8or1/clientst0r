@@ -10,6 +10,39 @@ from .base import BaseProvider, ProviderError, AuthenticationError
 logger = logging.getLogger('integrations')
 
 
+# Shared by the Syncro PSA provider (below) and the Syncro RMM provider
+# (providers/rmm/syncro_rmm.py): one Syncro account, one API key, one host.
+SYNCRO_API_PREFIX = '/api/v1'
+
+
+def syncro_base_url_error(base_url: str) -> str:
+    """Why `base_url` is not a Syncro account address, or '' when it is.
+
+    The host itself must be <company>.syncromsp.com; the text appearing
+    elsewhere in the URL (a path, another domain) is not enough.
+    """
+    from urllib.parse import urlsplit
+    try:
+        host = (urlsplit(base_url or '').hostname or '').lower()
+    except ValueError:
+        host = ''
+    if host != 'syncromsp.com' and not host.endswith('.syncromsp.com'):
+        return ('Syncro Base URL should end with syncromsp.com. '
+                'Example: https://yourcompany.syncromsp.com')
+    if len(host.split('.')) < 3:
+        return ('Syncro Base URL must include your company subdomain. '
+                'Correct format: https://yourcompany.syncromsp.com')
+    return ''
+
+
+def syncro_api_key(credentials) -> str:
+    """The stored Syncro API key, or AuthenticationError when none is set."""
+    api_key = (credentials or {}).get('api_key', '')
+    if not api_key:
+        raise AuthenticationError("Missing Syncro API key")
+    return api_key
+
+
 class SyncroProvider(BaseProvider):
     """
     Syncro MSP platform provider.
@@ -26,10 +59,7 @@ class SyncroProvider(BaseProvider):
 
     def _get_auth_headers(self):
         """Syncro uses API key in headers."""
-        api_key = self.credentials.get('api_key', '')
-
-        if not api_key:
-            raise AuthenticationError("Missing Syncro API key")
+        api_key = syncro_api_key(self.credentials)
 
         return {
             'Authorization': api_key,

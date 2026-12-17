@@ -515,7 +515,7 @@ the generic webhook or a SIEM endpoint. Guides: [Monitoring](docs/MONITORING.md)
 
 ## Clientst0r and Rem0te
 
-Clientst0r works on its own, with any of six supported RMMs, or paired with **[Rem0te](https://github.com/agit8or1/rem0te)**,
+Clientst0r works on its own, with any of thirteen supported RMMs, or paired with **[Rem0te](https://github.com/agit8or1/rem0te)**,
 a separate RMM application. Each keeps its own job:
 
 | Clientst0r | Rem0te |
@@ -726,11 +726,11 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.0%** | 1171 complete, 23 substantial, 14 partial, 0 early, 12 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.4%** | 1200 of 1220 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **76.3%** | 931 of 1220 features implemented, tested and without a known gap |
+| **Development completion** | **98.0%** | 1178 complete, 24 substantial, 14 partial, 0 early, 12 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.4%** | 1208 of 1228 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.9%** | 932 of 1228 features implemented, tested and without a known gap |
 
-1220 current features counted; 147 future and 3 withdrawn features are excluded (1370 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1228 current features counted; 147 future and 3 withdrawn features are excluded (1378 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -740,7 +740,7 @@ production readiness means implemented, tested and with no known gap. They are n
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
 | Security | 397 | 95.4% | 97.5% | 64.5% |
-| Integrations | 118 | 96.2% | 98.3% | 58.5% |
+| Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 129 | 95.0% | 94.6% | 63.6% |
 

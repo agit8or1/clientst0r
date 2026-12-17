@@ -293,7 +293,7 @@ Clientst0r is **not an RMM**. It stores and shows RMM data and works with a pair
 
 | Capability | Status | Notes |
 |---|---|---|
-| Device, alert and software sync | Integration | Atera, ConnectWise Automate, Datto RMM, NinjaOne, Tactical RMM, Rem0te; polling |
+| Device, alert and software sync | Integration | Atera, ConnectWise Automate, Datto RMM, NinjaOne, Tactical RMM, Rem0te; read-only and not yet confirmed against a live account: Syncro RMM, N-able N-central, N-able N-sight, Kaseya VSA 10, ConnectWise RMM, Pulseway, MeshCentral; polling |
 | Device Workspace, ticket RMM panel, alert-to-ticket policy | Native | |
 | Rem0te pairing (signed contract, Ed25519) and Rem0te alerts as tickets with a link back | Native | Tested with both real applications in CI. [Rem0te](https://github.com/agit8or1/rem0te) is a separate application |
 | Diagnostics, remediation proposals and results from a ticket | Planned | Contract routes agreed but not yet built on the Rem0te side |
