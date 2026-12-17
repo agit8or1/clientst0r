@@ -309,7 +309,7 @@ Where the two differ, the stricter rule applies.
 | Section | Where it lives in this repository |
 |---|---|
 | 1. Secure development | `CLAUDE.md` (standalone operation, cross-app security, no privileged RMM actions), `SECURITY.md` → Security Architecture (deny by default, record scope, durable audit before disclosure, vault rules), `docs/ux/STANDALONE_REQUIREMENTS.md` |
-| 2. CVE and dependency management | `.github/workflows/security.yml` jobs `dependency-audit` (pip-audit of the application requirements and of their lowest permitted versions, hash-locked installs; auditing the scanner tools' own environment is roadmap 117.111, on the audit remediation branch), `trivy-fs`, `sbom`; Dependabot; `docs/security/DEPENDENCY_AUDIT.md` |
+| 2. CVE and dependency management | `.github/workflows/security.yml` jobs `dependency-audit` (pip-audit of every hash lock — application, GraphQL, LDAP, build and the scanner tools' own environment (117.111) — and of the lowest permitted versions; hash-locked installs), `trivy-fs`, `sbom`; Dependabot; `docs/security/DEPENDENCY_AUDIT.md` |
 | 3. Code construction | Ruff and Bandit (`python-sast`), Semgrep (`semgrep`), `CONTRIBUTING.md` → Coding Standards |
 | 4. Performance | Query-count ceilings per page (`core/tests/test_page_budgets.py`) |
 | 5. Automated checks | CodeQL (`codeql.yml`), Semgrep, Bandit, Ruff, Gitleaks (`secrets`), Trivy, actionlint (`workflow-lint`), authorization inventory (`authz-inventory.yml`), migration check, MariaDB suite, install and upgrade, cross-peer, vault JavaScript crypto, docker image build and scan. A scanner that does not run fails its job; it is never reported as passing. |
