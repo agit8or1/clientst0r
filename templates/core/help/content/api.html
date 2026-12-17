@@ -1,0 +1,78 @@
+{# Help: API & Integrations. Rendered inside core/help/section.html (Phase 153.60). #}
+    <h4>API &amp; Integrations</h4>
+    <p class="lead">A JSON REST API, an optional GraphQL endpoint, and outgoing webhooks.</p>
+
+    <h5 class="mt-4" id="api-overview"><i class="fas fa-plug"></i> API Overview</h5>
+    <ul>
+        <li><strong>Base URL:</strong> <code>/api/</code>, JSON only (the browsable HTML view is on only with <code>DEBUG</code>).</li>
+        <li><strong>Authentication:</strong> an API key as a Bearer token, or your signed-in session.</li>
+        <li><strong>Pagination:</strong> 50 results per page.</li>
+        <li><strong>Rate limit:</strong> 1,000 requests per hour per user, across all of that user's keys.</li>
+        <li><strong>Permissions:</strong> the same role permissions as the web app, per customer, for reading, creating, editing, deleting, publishing and revealing.</li>
+    </ul>
+
+    <h5 class="mt-4" id="authentication"><i class="fas fa-key"></i> API Keys</h5>
+    <p>Create keys at <strong>Settings &rarr; Users &amp; Access &rarr; Access Management &rarr; API Keys</strong> (superusers), or go to <code>/api/keys/</code>. The key is shown once. Send it in every request:</p>
+    <div class="card mt-2 mb-3">
+        <div class="card-body bg-dark">
+            <code class="text-info">Authorization: Bearer cst_live_YOUR_KEY_HERE</code>
+        </div>
+    </div>
+    <p>The <strong>permission level</strong> caps what a key can do, and a key never does more than your own role allows:</p>
+    <ul>
+        <li><strong>Read-Only</strong> &mdash; read only; no changes and no password, OTP or license-key reveals.</li>
+        <li><strong>Editor</strong> &mdash; create, edit and reveal; no deleting and no publishing documents.</li>
+        <li><strong>Admin / Owner</strong> &mdash; everything your role allows.</li>
+    </ul>
+    <p>The <strong>organization scope</strong> is the key's own organization, that organization and its sub-locations, or every customer you can reach. The browser extension uses an API key too, and needs Editor or higher to fill in passwords.</p>
+
+    <h5 class="mt-4" id="rest-api"><i class="fas fa-exchange-alt"></i> REST API</h5>
+    <table class="table table-sm mt-3">
+        <thead><tr><th>Resource</th><th>Endpoint</th><th>Methods</th></tr></thead>
+        <tbody>
+            <tr><td>Assets</td><td><code>/api/assets/</code></td><td>GET, POST, PUT, PATCH, DELETE</td></tr>
+            <tr><td>Contacts</td><td><code>/api/contacts/</code></td><td>GET, POST, PUT, PATCH, DELETE</td></tr>
+            <tr><td>Documents</td><td><code>/api/documents/</code></td><td>GET, POST, PUT, PATCH, DELETE; <code>POST {id}/publish/</code>, <code>POST {id}/archive/</code></td></tr>
+            <tr><td>Passwords</td><td><code>/api/passwords/</code></td><td>GET, POST, PUT, PATCH, DELETE; <code>?reveal=true</code>, <code>POST {id}/reveal/</code>, <code>GET {id}/otp/</code></td></tr>
+            <tr><td>Tags</td><td><code>/api/tags/</code></td><td>GET; writes for superusers</td></tr>
+            <tr><td>Organizations</td><td><code>/api/organizations/</code></td><td>GET</td></tr>
+            <tr><td>Customer 360 records (MSP staff)</td><td><code>/api/customer360/&lt;records&gt;/</code></td><td>GET (list and detail; vault references by title only, never secrets)</td></tr>
+        </tbody>
+    </table>
+    <p>Other modules (monitors, WAN connections, locations, tickets) have no REST endpoints.</p>
+
+    <pre class="bg-dark p-3 rounded mt-3"><code class="text-light">curl -s https://your-server/api/assets/ \
+  -H "Authorization: Bearer cst_live_xxxxx" \
+  | python3 -m json.tool</code></pre>
+
+    <h5 class="mt-4" id="graphql"><i class="fas fa-diagram-project"></i> GraphQL</h5>
+    <p>When the optional <code>graphene-django</code> package is installed, <code>/api/v2/graphql/</code> answers queries for organizations, assets, passwords (no secrets), documents, diagrams, locations, website monitors and expirations, plus a few asset and document mutations. It uses your signed-in session and CSRF token; API keys are not accepted there. Drafts and documents pending review are returned only to users who can edit them, and a document created without the publish permission is saved as a draft.</p>
+
+    <h5 class="mt-4" id="webhooks"><i class="fas fa-bell"></i> Webhooks</h5>
+    <p>Configure webhooks at <strong>Settings &rarr; Integrations &rarr; Webhooks &rarr; Create Webhook</strong>.</p>
+    <p>Supported events (fired from web, REST API, mobile and sync jobs alike):</p>
+    <ul>
+        <li><code>asset.created</code> / <code>asset.updated</code> / <code>asset.deleted</code></li>
+        <li><code>document.created</code> / <code>document.updated</code> / <code>document.deleted</code></li>
+        <li><code>password.created</code> / <code>password.updated</code> / <code>password.deleted</code> / <code>password.accessed</code> &mdash; metadata only, never the secret</li>
+        <li><code>location.created</code> / <code>location.updated</code> / <code>location.deleted</code></li>
+        <li><code>organization.updated</code></li>
+        <li><code>user.login</code> / <code>user.logout</code> / <code>user.login_failed</code> / <code>user.password_changed</code> &mdash; customer users only, sent to the organizations they belong to (MSP staff activity is never sent)</li>
+        <li><code>monitor.down</code> / <code>monitor.up</code> / <code>monitor.check_failed</code></li>
+        <li><code>wan.down</code> / <code>wan.up</code> / <code>wan.check_failed</code></li>
+        <li><code>workflow.started</code> / <code>workflow.completed</code> / <code>workflow.failed</code></li>
+        <li><code>integration.synced</code> / <code>integration.failed</code></li>
+        <li><code>connected_app.status_changed</code> &mdash; a Connected Application changed status (Degraded, Offline, Security Blocked, recovered); sent to the organization chosen under that connection's Alerts. Name, status and failure code only</li>
+    </ul>
+    <p>Each POST body is <code>{"event", "timestamp", "organization", "webhook_id", "data"}</code>. When a secret is set, the raw body is signed with HMAC-SHA256 in the <code>X-Webhook-Signature</code> header (<code>sha256=&lt;hex&gt;</code>). Deliveries are sent after the change is saved and are logged under the webhook's delivery history. Use <strong>Test</strong> on a webhook to send a sample payload.</p>
+
+    <h5 class="mt-4" id="filtering"><i class="fas fa-filter"></i> Filtering &amp; Pagination</h5>
+    <ul>
+        <li><strong>Filter:</strong> <code>?asset_type=server</code>, <code>?needs_reorder=true</code> (fields vary by endpoint)</li>
+        <li><strong>Search:</strong> <code>?search=server</code></li>
+        <li><strong>Ordering:</strong> <code>?ordering=-created_at</code></li>
+        <li><strong>Pages:</strong> <code>?page=2</code> (50 per page)</li>
+        <li><strong>Customer:</strong> <code>?organization=&lt;id or slug&gt;</code>, or <code>?organization=all</code> for every customer in the key's scope</li>
+    </ul>
+    <p>The <a href="https://github.com/agit8or1/clientst0r/blob/main/user-guide/api.md">API guide</a> lists every filter, search field and ordering field.</p>
+    

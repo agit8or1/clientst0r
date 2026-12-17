@@ -1,0 +1,18 @@
+{% comment %}Help illustrations: the app frame with the collapsed sidebar rail (Phase 153.60).
+h = the frame height in SVG units; active = the highlighted rail icon, 1-9 from the top, or 0 for
+Settings at the foot of the rail.{% endcomment %}
+{% include "core/help/_svg_topbar.html" with h=h %}
+        <rect x="0" y="27" width="30" height="{{ h|add:"-27" }}" fill="#0f1a2b"/>
+        <line x1="30" y1="27" x2="30" y2="{{ h }}" stroke="#1f2f48"/>
+        <rect x="9" y="36" width="12" height="12" rx="3" fill="{% if active == 1 %}#2563eb{% else %}#1f2f48{% endif %}"/>{% if active == 1 %}<rect x="1" y="35" width="3" height="14" rx="1" fill="#84b4ff"/>{% endif %}
+        <rect x="9" y="52" width="12" height="12" rx="3" fill="{% if active == 2 %}#2563eb{% else %}#1f2f48{% endif %}"/>{% if active == 2 %}<rect x="1" y="51" width="3" height="14" rx="1" fill="#84b4ff"/>{% endif %}
+        <rect x="9" y="68" width="12" height="12" rx="3" fill="{% if active == 3 %}#2563eb{% else %}#1f2f48{% endif %}"/>{% if active == 3 %}<rect x="1" y="67" width="3" height="14" rx="1" fill="#84b4ff"/>{% endif %}
+        <rect x="9" y="84" width="12" height="12" rx="3" fill="{% if active == 4 %}#2563eb{% else %}#1f2f48{% endif %}"/>{% if active == 4 %}<rect x="1" y="83" width="3" height="14" rx="1" fill="#84b4ff"/>{% endif %}
+        <rect x="9" y="100" width="12" height="12" rx="3" fill="{% if active == 5 %}#2563eb{% else %}#1f2f48{% endif %}"/>{% if active == 5 %}<rect x="1" y="99" width="3" height="14" rx="1" fill="#84b4ff"/>{% endif %}
+        <rect x="9" y="116" width="12" height="12" rx="3" fill="{% if active == 6 %}#2563eb{% else %}#1f2f48{% endif %}"/>{% if active == 6 %}<rect x="1" y="115" width="3" height="14" rx="1" fill="#84b4ff"/>{% endif %}
+        <rect x="9" y="132" width="12" height="12" rx="3" fill="{% if active == 7 %}#2563eb{% else %}#1f2f48{% endif %}"/>{% if active == 7 %}<rect x="1" y="131" width="3" height="14" rx="1" fill="#84b4ff"/>{% endif %}
+        <rect x="9" y="148" width="12" height="12" rx="3" fill="{% if active == 8 %}#2563eb{% else %}#1f2f48{% endif %}"/>{% if active == 8 %}<rect x="1" y="147" width="3" height="14" rx="1" fill="#84b4ff"/>{% endif %}
+        <rect x="9" y="164" width="12" height="12" rx="3" fill="{% if active == 9 %}#2563eb{% else %}#1f2f48{% endif %}"/>{% if active == 9 %}<rect x="1" y="163" width="3" height="14" rx="1" fill="#84b4ff"/>{% endif %}
+        <line x1="4" y1="{{ h|add:"-26" }}" x2="26" y2="{{ h|add:"-26" }}" stroke="#1f2f48"/>
+        <circle cx="15" cy="{{ h|add:"-14" }}" r="6" fill="{% if active == 0 %}#2563eb{% else %}#1f2f48{% endif %}"/>
+        <circle cx="15" cy="{{ h|add:"-14" }}" r="2" fill="#0f1a2b"/>{% if active == 0 %}<rect x="1" y="{{ h|add:"-21" }}" width="3" height="14" rx="1" fill="#84b4ff"/>{% endif %}

@@ -1,0 +1,195 @@
+{# Help: Service Vehicles. Rendered inside core/help/section.html (Phase 153.60). #}
+    <h4>Service Vehicle Fleet Management</h4>
+    <p class="lead">Comprehensive fleet management for service vehicles with mileage tracking, maintenance scheduling, and inventory management.</p>
+
+    <h5 class="mt-4" id="vehicle-tracking"><i class="fas fa-truck"></i> Vehicle Tracking</h5>
+    <ul>
+        <li><strong>Vehicle Information:</strong> Track make, model, year, VIN, license plate</li>
+        <li><strong>Mileage Tracking:</strong> Automatic odometer updates from fuel logs</li>
+        <li><strong>Vehicle Status:</strong> Monitor active, maintenance, or retired status</li>
+        <li><strong>Condition Tracking:</strong> Rate condition from excellent to needs repair</li>
+        <li><strong>GPS Location:</strong> Store current vehicle coordinates (lat/long)</li>
+        <li><strong>User Assignments:</strong> Track who's using each vehicle</li>
+    </ul>
+
+    <h5 class="mt-4" id="insurance"><i class="fas fa-shield-alt"></i> Insurance &amp; Registration</h5>
+    <ul>
+        <li><strong>Insurance Tracking:</strong> Policy number, provider, expiration dates</li>
+        <li><strong>Premium Management:</strong> Track insurance costs</li>
+        <li><strong>Registration Expiry:</strong> Monitor registration renewal dates</li>
+        <li><strong>Expiration Alerts:</strong> Get notified 30 days before expiration</li>
+    </ul>
+
+    <h5 class="mt-4" id="maintenance"><i class="fas fa-wrench"></i> Maintenance Management</h5>
+    <ul>
+        <li><strong>Service History:</strong> Complete maintenance and repair logs</li>
+        <li><strong>Scheduled Maintenance:</strong> Oil changes, tire rotations, inspections</li>
+        <li><strong>Cost Tracking:</strong> Labor and parts costs for each service</li>
+        <li><strong>Next Due:</strong> Track next service by mileage or date</li>
+        <li><strong>Overdue Detection:</strong> Automatic alerts for overdue maintenance</li>
+        <li><strong>Service Providers:</strong> Record mechanics and service centers</li>
+    </ul>
+
+    <div class="help-screenshot mt-3 mb-4">
+      <svg viewBox="0 0 700 285" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets, Vehicles, All Vehicles, one vehicle: its service history with an overdue oil change in red.">
+        <title>Assets, Vehicles, All Vehicles, one vehicle: its service history with an overdue oil change in red.</title>
+        {% include "core/help/_svg_app_frame.html" with h=285 active=5 %}
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">All Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Van 01</tspan></text>
+        <rect x="42" y="48" width="79" height="16" rx="4" fill="#2563eb"/>
+        <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">All Vehicles</text>
+        <rect x="125" y="48" width="90" height="16" rx="4" fill="none"/>
+        <text x="132" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Service Alerts</text>
+        <rect x="218" y="48" width="106" height="16" rx="4" fill="none"/>
+        <text x="225" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Vehicle Inventory</text>
+        <!-- page content -->
+        <g transform="translate(38 70) scale(0.94)">
+          <rect width="700" height="220" rx="6" fill="#1a1f2e" stroke="#30363d"/>
+          <!-- Header -->
+          <rect width="700" height="36" rx="6" fill="#161b22" stroke="#30363d"/>
+          <rect y="18" width="700" height="18" fill="#161b22"/>
+          <text x="16" y="22" fill="#e6edf3" font-size="12" font-weight="bold" font-family="sans-serif">Service History — Van 01 (Ford Transit 2022)</text>
+          <rect x="580" y="8" width="106" height="22" rx="4" fill="#1f6feb"/>
+          <text x="633" y="23" fill="#fff" font-size="10" font-family="sans-serif" text-anchor="middle">+ Log Service</text>
+          <!-- Column headers -->
+          <rect y="36" width="700" height="24" fill="#161b22" stroke="#21262d" stroke-width="0.5"/>
+          <text x="16" y="52" fill="#8b949e" font-size="10" font-family="monospace">Date</text>
+          <text x="110" y="52" fill="#8b949e" font-size="10" font-family="monospace">Service Type</text>
+          <text x="280" y="52" fill="#8b949e" font-size="10" font-family="monospace">Mileage</text>
+          <text x="370" y="52" fill="#8b949e" font-size="10" font-family="monospace">Cost</text>
+          <text x="450" y="52" fill="#8b949e" font-size="10" font-family="monospace">Provider</text>
+          <text x="590" y="52" fill="#8b949e" font-size="10" font-family="monospace">Next Due</text>
+          <!-- Row 1 — overdue -->
+          <rect y="60" width="700" height="36" fill="#3a1a1a" stroke="#5a2a2a" stroke-width="0.5"/>
+          <text x="16" y="80" fill="#f85149" font-size="11" font-family="sans-serif">Jan 10</text>
+          <text x="110" y="80" fill="#e6edf3" font-size="11" font-family="sans-serif">Oil Change</text>
+          <text x="280" y="80" fill="#c9d1d9" font-size="11" font-family="monospace">48,320 mi</text>
+          <text x="370" y="80" fill="#e6edf3" font-size="11" font-family="sans-serif">$89.00</text>
+          <text x="450" y="80" fill="#8b949e" font-size="11" font-family="sans-serif">Quick Lube Plus</text>
+          <rect x="586" y="68" width="100" height="18" rx="9" fill="#da363344"/>
+          <text x="636" y="81" fill="#f85149" font-size="10" font-family="sans-serif" text-anchor="middle">⚠ Overdue 2k mi</text>
+          <!-- Row 2 — ok -->
+          <rect y="96" width="700" height="36" fill="#0d1117" stroke="#21262d" stroke-width="0.5"/>
+          <text x="16" y="116" fill="#e6edf3" font-size="11" font-family="sans-serif">Dec 5</text>
+          <text x="110" y="116" fill="#e6edf3" font-size="11" font-family="sans-serif">Tire Rotation</text>
+          <text x="280" y="116" fill="#c9d1d9" font-size="11" font-family="monospace">46,100 mi</text>
+          <text x="370" y="116" fill="#e6edf3" font-size="11" font-family="sans-serif">$45.00</text>
+          <text x="450" y="116" fill="#8b949e" font-size="11" font-family="sans-serif">Bob's Garage</text>
+          <rect x="590" y="104" width="90" height="18" rx="9" fill="#1a7f3744"/>
+          <text x="635" y="117" fill="#3fb950" font-size="10" font-family="sans-serif" text-anchor="middle">Due in 6k mi</text>
+          <!-- Row 3 — inspection -->
+          <rect y="132" width="700" height="36" fill="#161b22" stroke="#21262d" stroke-width="0.5"/>
+          <text x="16" y="152" fill="#e6edf3" font-size="11" font-family="sans-serif">Nov 20</text>
+          <text x="110" y="152" fill="#e6edf3" font-size="11" font-family="sans-serif">Annual Inspection</text>
+          <text x="280" y="152" fill="#c9d1d9" font-size="11" font-family="monospace">44,800 mi</text>
+          <text x="370" y="152" fill="#e6edf3" font-size="11" font-family="sans-serif">$210.00</text>
+          <text x="450" y="152" fill="#8b949e" font-size="11" font-family="sans-serif">State DMV</text>
+          <rect x="590" y="140" width="90" height="18" rx="9" fill="#1a7f3744"/>
+          <text x="635" y="153" fill="#3fb950" font-size="10" font-family="sans-serif" text-anchor="middle">Due Nov 2026</text>
+          <!-- Total cost summary -->
+          <rect y="168" width="700" height="52" fill="#0d1117" stroke="#30363d"/>
+          <text x="16" y="190" fill="#8b949e" font-size="10" font-family="sans-serif">Total this year: <tspan fill="#e6edf3">$1,248.00</tspan>   |   Avg cost/service: <tspan fill="#e6edf3">$156.00</tspan>   |   Services logged: <tspan fill="#e6edf3">8</tspan></text>
+          <text x="16" y="208" fill="#f85149" font-size="10" font-family="sans-serif">⚠ 1 service overdue — oil change was due at 50,320 mi (current: 52,200 mi)</text>
+          <!-- Annotation -->
+          <line x1="636" y1="68" x2="636" y2="46" stroke="#f85149" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <rect x="576" y="36" width="120" height="0" fill="transparent"/>
+        </g>
+      </svg>
+      <p class="help-screenshot-caption">Maintenance service history log. Overdue services are highlighted in red — the row turns red when mileage or date has passed the scheduled next-due point.</p>
+    </div>
+
+    <h5 class="mt-4" id="fuel"><i class="fas fa-gas-pump"></i> Fuel Tracking</h5>
+    <ul>
+        <li><strong>Fuel Logs:</strong> Record every fill-up with gallons and cost</li>
+        <li><strong>MPG Calculation:</strong> Automatic miles-per-gallon tracking</li>
+        <li><strong>Cost Analysis:</strong> Track fuel expenses per vehicle</li>
+        <li><strong>Station Locations:</strong> Record where fuel was purchased</li>
+        <li><strong>Trend Analysis:</strong> Monitor fuel efficiency over time</li>
+    </ul>
+
+    <div class="help-screenshot mt-3 mb-4">
+      <svg viewBox="0 0 700 247" xmlns="http://www.w3.org/2000/svg" class="help-svg-screenshot" role="img" aria-label="Assets, Vehicles, All Vehicles, one vehicle: fuel figures and an MPG trend over the last eight fill-ups.">
+        <title>Assets, Vehicles, All Vehicles, one vehicle: fuel figures and an MPG trend over the last eight fill-ups.</title>
+        {% include "core/help/_svg_app_frame.html" with h=247 active=5 %}
+        <text x="42" y="40" font-size="10" xml:space="preserve" font-family="sans-serif"><tspan fill="#84b4ff">Assets</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#84b4ff">All Vehicles</tspan><tspan fill="#8d99ab">  ›  </tspan><tspan fill="#aab4c3">Van 01</tspan></text>
+        <rect x="42" y="48" width="79" height="16" rx="4" fill="#2563eb"/>
+        <text x="49" y="59" fill="#ffffff" font-size="9" font-family="sans-serif">All Vehicles</text>
+        <rect x="125" y="48" width="90" height="16" rx="4" fill="none"/>
+        <text x="132" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Service Alerts</text>
+        <rect x="218" y="48" width="106" height="16" rx="4" fill="none"/>
+        <text x="225" y="59" fill="#aab4c3" font-size="9" font-family="sans-serif">Vehicle Inventory</text>
+        <!-- page content -->
+        <g transform="translate(38 70) scale(0.94)">
+          <rect width="700" height="180" rx="6" fill="#1a1f2e" stroke="#30363d"/>
+          <!-- Stat cards row -->
+          <rect x="12" y="12" width="155" height="60" rx="4" fill="#161b22" stroke="#30363d"/>
+          <text x="28" y="32" fill="#8b949e" font-size="10" font-family="sans-serif">Avg MPG (30 days)</text>
+          <text x="28" y="58" fill="#3fb950" font-size="26" font-weight="bold" font-family="sans-serif">22.4</text>
+          <rect x="180" y="12" width="155" height="60" rx="4" fill="#161b22" stroke="#30363d"/>
+          <text x="196" y="32" fill="#8b949e" font-size="10" font-family="sans-serif">Fuel Cost (month)</text>
+          <text x="196" y="58" fill="#e6edf3" font-size="26" font-weight="bold" font-family="sans-serif">$284</text>
+          <rect x="348" y="12" width="155" height="60" rx="4" fill="#161b22" stroke="#30363d"/>
+          <text x="364" y="32" fill="#8b949e" font-size="10" font-family="sans-serif">Total Gallons</text>
+          <text x="364" y="58" fill="#e6edf3" font-size="26" font-weight="bold" font-family="sans-serif">68.2</text>
+          <rect x="516" y="12" width="172" height="60" rx="4" fill="#161b22" stroke="#30363d"/>
+          <text x="532" y="32" fill="#8b949e" font-size="10" font-family="sans-serif">Fill-ups (month)</text>
+          <text x="532" y="58" fill="#e6edf3" font-size="26" font-weight="bold" font-family="sans-serif">6</text>
+          <!-- MPG trend chart -->
+          <rect x="12" y="84" width="676" height="84" rx="4" fill="#161b22" stroke="#30363d"/>
+          <text x="28" y="100" fill="#8b949e" font-size="10" font-family="sans-serif">MPG Trend (last 8 fill-ups)</text>
+          <!-- Chart axes -->
+          <line x1="50" y1="106" x2="50" y2="158" stroke="#30363d" stroke-width="1"/>
+          <line x1="50" y1="158" x2="670" y2="158" stroke="#30363d" stroke-width="1"/>
+          <!-- Y labels -->
+          <text x="40" y="115" fill="#8b949e" font-size="8" font-family="monospace" text-anchor="end">25</text>
+          <text x="40" y="135" fill="#8b949e" font-size="8" font-family="monospace" text-anchor="end">20</text>
+          <text x="40" y="155" fill="#8b949e" font-size="8" font-family="monospace" text-anchor="end">15</text>
+          <!-- Data points — MPG values mapped to y: 25mpg=y108, 20mpg=y128, 15mpg=y148 -->
+          <!-- x positions: 75, 150, 225, 300, 375, 450, 525, 600 -->
+          <polyline points="75,132 150,126 225,136 300,120 375,118 450,124 525,116 600,110"
+          fill="none" stroke="#1f6feb" stroke-width="2"/>
+          <polyline points="75,132 150,126 225,136 300,120 375,118 450,124 525,116 600,110"
+          fill="url(#mpg-fill)" stroke="none" opacity="0.2"/>
+          <!-- Data dots -->
+          <circle cx="75" cy="132" r="3" fill="#58a6ff"/>
+          <circle cx="150" cy="126" r="3" fill="#58a6ff"/>
+          <circle cx="225" cy="136" r="3" fill="#58a6ff"/>
+          <circle cx="300" cy="120" r="3" fill="#58a6ff"/>
+          <circle cx="375" cy="118" r="3" fill="#58a6ff"/>
+          <circle cx="450" cy="124" r="3" fill="#58a6ff"/>
+          <circle cx="525" cy="116" r="3" fill="#58a6ff"/>
+          <circle cx="600" cy="110" r="4" fill="#3fb950" stroke="#56d364" stroke-width="1.5"/>
+          <text x="612" y="107" fill="#3fb950" font-size="9" font-family="monospace">22.4</text>
+        </g>
+      </svg>
+      <p class="help-screenshot-caption">Fuel tracking dashboard showing average MPG, monthly cost, and an MPG trend chart. MPG is auto-calculated from each fill-up's mileage delta ÷ gallons.</p>
+    </div>
+
+    <h5 class="mt-4" id="damage"><i class="fas fa-car-crash"></i> Damage Reporting</h5>
+    <ul>
+        <li><strong>Incident Reports:</strong> Document damage with photos and descriptions</li>
+        <li><strong>Severity Levels:</strong> Minor, moderate, major, or total loss</li>
+        <li><strong>Repair Tracking:</strong> Monitor repair status from reported to completed</li>
+        <li><strong>Cost Estimates:</strong> Track estimated and actual repair costs</li>
+        <li><strong>Insurance Claims:</strong> Claim numbers and payout tracking</li>
+        <li><strong>Photo Attachments:</strong> Upload damage photos for documentation</li>
+        <li><strong>Side Diagrams:</strong> Click damage areas on the interactive vehicle diagram (driver and passenger sides)</li>
+    </ul>
+
+    <h5 class="mt-4" id="vehicle-inventory"><i class="fas fa-boxes"></i> Vehicle Inventory</h5>
+    <ul>
+        <li><strong>Equipment Tracking:</strong> Cables, connectors, hardware, tools</li>
+        <li><strong>Quantity Management:</strong> Track item quantities and units</li>
+        <li><strong>Low Stock Alerts:</strong> Get notified when inventory runs low</li>
+        <li><strong>Value Tracking:</strong> Monitor total inventory value per vehicle</li>
+        <li><strong>Categories:</strong> Organize by cables, tools, hardware, supplies</li>
+        <li><strong>Storage Locations:</strong> Note where items are stored in vehicle</li>
+    </ul>
+
+    <h5 class="mt-4" id="assignments"><i class="fas fa-user-check"></i> User Assignments</h5>
+    <ul>
+        <li><strong>Assignment History:</strong> Track who used each vehicle and when</li>
+        <li><strong>Mileage Records:</strong> Starting and ending mileage per assignment</li>
+        <li><strong>Duration Tracking:</strong> Calculate how long each assignment lasted</li>
+        <li><strong>Active Assignments:</strong> See current vehicle assignments</li>
+    </ul>
+    

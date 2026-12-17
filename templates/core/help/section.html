@@ -60,7 +60,7 @@
     {% endif %}
         <div class="help-content card">
             <div class="card-body p-4">
-                {{ content|safe }}
+                {% if content_template %}{% include content_template %}{% else %}{{ content|safe }}{% endif %}
             </div>
         </div>
 
