@@ -1,0 +1,89 @@
+# coverage.py configuration for the CI coverage run (.github/workflows/coverage.yml, roadmap 117.154).
+#
+# Measures production code only: every Django app of this repository (every directory with an apps.py),
+# config/ and the agit8or_connect library. Listing the packages in `source` makes coverage report files that
+# no test imports at 0% instead of leaving them out. Excluded is only what is not production code: tests,
+# migrations, the virtualenv, static files and vendored code. Never add an untested production file to
+# `omit` to raise the number; core.tests.test_coverage_config checks this list.
+#
+# Line coverage (no branch coverage) keeps the weekly run affordable; the baseline in
+# scripts/ci/coverage-baseline.json is measured the same way.
+
+[run]
+parallel = True
+concurrency = multiprocessing
+relative_files = True
+source =
+    accounts
+    advisor
+    api
+    api_access
+    api_mobile
+    assets
+    audit
+    backup_monitoring
+    compliance
+    connect
+    contracts
+    core
+    crm
+    customer360
+    docs
+    events
+    executive
+    field_ops
+    files
+    hardware
+    health_score
+    imports
+    integrations
+    inventory
+    licensing
+    locations
+    mdm
+    monitoring
+    netconfig
+    network_discovery
+    office
+    oidc_sso
+    onboarding
+    payments
+    portal
+    pricing
+    processes
+    psa
+    psa_ai
+    pulse
+    readiness
+    reports
+    resourcing
+    rmm_permissions
+    scheduling
+    security_alerts
+    service_intelligence
+    statuspage
+    tax
+    tech_access
+    threat_exposure
+    vault
+    vehicles
+    config
+    agit8or_connect
+omit =
+    */tests/*
+    */tests.py
+    */tests_*.py
+    */test_*.py
+    */migrations/*
+    venv/*
+    */static/*
+    */vendor/*
+
+[report]
+skip_empty = True
+precision = 2
+show_missing = False
+sort = Cover
+
+[xml]
+output = coverage.xml

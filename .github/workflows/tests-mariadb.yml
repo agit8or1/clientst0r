@@ -4,7 +4,7 @@
 # SQL mode, utf8mb4, case-insensitive collation, row locking with
 # select_for_update, transaction behaviour) that SQLite never shows.
 #
-# Runs on every push to main, on demand, and weekly. Shards by app so each job
+# Runs on every push to main, on demand, and weekly (Sunday 03:23 UTC). Shards by app so each job
 # stays well inside the runner limit; every shard creates its own test
 # database with the same server settings production uses.
 name: Tests on MariaDB
@@ -14,7 +14,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '23 4 * * 1'
+    - cron: '23 3 * * 0'  # Sundays 03:23 UTC (staggered weekend schedule, roadmap 117.153)
 
 permissions:
   contents: read

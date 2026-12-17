@@ -2,7 +2,7 @@
 # Download one pinned scanner binary from its official GitHub release, check it against the SHA-256 recorded
 # here (not one fetched at run time), and install it into a directory on PATH.
 #
-#   scripts/ci/fetch_tool.sh <gitleaks|trufflehog|osv-scanner|trivy|actionlint|cosign> [install dir, default /usr/local/bin]
+#   scripts/ci/fetch_tool.sh <gitleaks|trufflehog|osv-scanner|trivy|actionlint|cosign|shellcheck|hadolint> [install dir, default /usr/local/bin]
 #
 # To upgrade a tool: change its version and hash below together, taking the hash from the release's
 # published checksums file after checking that file's signature/provenance where the project offers one.
@@ -10,6 +10,7 @@ set -euo pipefail
 
 tool="${1:?usage: fetch_tool.sh <tool> [dir]}"
 dest="${2:-/usr/local/bin}"
+member="$tool"   # path of the binary inside a .tar.gz release
 
 case "$tool" in
   gitleaks)
@@ -31,6 +32,16 @@ case "$tool" in
     # Image signing (docker-image.yml, roadmap 117.56). Hash from the release's cosign_checksums.txt.
     url=https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64
     sha=318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6 ;;
+  shellcheck)
+    # Shell script lint (security.yml shell-docker-lint, roadmap 117.156). Hash as published on the release
+    # asset; the release ships no separate checksums file.
+    url=https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.gz
+    sha=11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e
+    member=shellcheck-v0.12.0/shellcheck ;;
+  hadolint)
+    # Dockerfile lint (security.yml shell-docker-lint, roadmap 117.156). Hash from the release's checksums.sha256.
+    url=https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-x86_64
+    sha=a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244 ;;
   *) echo "unknown tool: $tool" >&2; exit 2 ;;
 esac
 
@@ -40,8 +51,8 @@ file="$work/$(basename "$url")"
 curl -fsSL --retry 3 --proto '=https' --tlsv1.2 -o "$file" "$url"
 echo "$sha  $file" | sha256sum -c --quiet - || { echo "::error::$tool download does not match the pinned SHA-256" >&2; exit 1; }
 if [[ "$file" == *.tar.gz ]]; then
-  tar -xzf "$file" -C "$work" "$tool"
-  bin="$work/$tool"
+  tar -xzf "$file" -C "$work" "$member"
+  bin="$work/$member"
 else
   bin="$file"
 fi

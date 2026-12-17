@@ -15,7 +15,10 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: '0 4 * * 1'  # weekly Monday 04:00 UTC
+    # Saturdays 03:17 UTC: first of the staggered weekend runs (roadmap 117.153), so the
+    # weekly analyses are on main before security.yml's code-scanning job (Saturday
+    # 06:41) checks that every language has a recent successful one.
+    - cron: '17 3 * * 6'
   workflow_dispatch:
 
 # A job that GitHub cannot place on a runner fails with no steps and no log

@@ -1,0 +1,78 @@
+# Quality baseline
+
+Measured baselines for the CI quality gates that compare against a recorded starting point (roadmap
+117.154–117.158). Every number here was measured as stated; nothing is estimated. Where a measurement has not
+been made, it says so.
+
+## Line coverage (117.154, 117.155)
+
+**How it is measured.** `.github/workflows/coverage.yml` runs the full Django test suite weekly (Sunday 05:47
+UTC) and on demand, on SQLite, in four shards (`scripts/ci/test_shards.py`), each with Django's parallel runner
+under coverage.py 7.18.0 (`scripts/ci/coverage-requirements.txt`). `.coveragerc` measures production code:
+every app (every directory with an `apps.py`), `config/` and `agit8or_connect/`; it omits only tests,
+migrations, the virtualenv, static files and vendored code. Files no test imports count as 0%, they are not
+left out. Line coverage, no branch coverage.
+
+**CI baseline: not yet measured.** No run of `coverage.yml` has happened yet (it lands with this change), so
+`scripts/ci/coverage-baseline.json` has `"percent": null` and the ratchet is in `report-only` mode: every run
+reports WARNING ("no baseline recorded") and does not fail.
+
+**Local measurement (reference only, not the CI baseline):**
+
+| | |
+|---|---|
+| Date | 2026-12-17, branch dev/sec-quality-b on commit 4c6e2417b (v3.17.910) |
+| Scope | **Full suite**: `manage.py test --parallel 4` over every discovered test module, under `coverage run --rcfile=.coveragerc` (coverage.py 7.18.0, Python 3.12.3), SQLite file test database (developer settings `test_settings_fast` with `--keepdb`), on the development host |
+| Tests | 15,917 run, 22 skipped, 1 failure; the failure (`RepositoryScanPolicyTests.test_pinned_tool_downloads_are_verified`) came from editing `scripts/ci/fetch_tool.sh` while the run was in progress (the run had loaded the previous test); the same test passes on the finished change |
+| Wall time | 114 min 30 s at 4 workers (without coverage the suite is reported at about 47 min with 12 workers; that comparison was not measured here) |
+| **Total** | **83.45%** — 229,594 of 275,112 production lines covered (2,088 files in the JSON report; 180 empty files skipped in the text report) |
+| Not executed at all | 61 files with 3,471 statements at 0% (mostly management commands for seeding, fixing and exporting data, plus `api/graphql/middleware.py` and `types.py`) |
+| Lowest apps | locations 56.4% (2,717 lines), vehicles 59.4%, scheduling 59.6%, processes 61.8%, hardware 64.1%, assets 64.4% |
+| Highest apps | health_score 95.7%, readiness 95.4%, statuspage 93.7% |
+
+The local figure is not used as the ratchet baseline: the CI run uses other settings (the in-memory SQLite
+test database, the runner's Python build, four shards) and only a CI number is comparable with later CI runs.
+
+### Arming the ratchet
+
+1. Run **Coverage** on `main` (Actions → Coverage → Run workflow), or wait for the Sunday run. All four shards
+   and the report job must succeed; a run with a failed or cancelled shard is not a baseline.
+2. From the report job's summary (or `coverage.json` in the `coverage-report-<sha>` artifact) take the TOTAL
+   percentage, lines valid and lines covered.
+3. In `scripts/ci/coverage-baseline.json` set `percent` to that total, fill `measured`
+   (`{"date": ..., "commit": ..., "run_url": ..., "lines_valid": ..., "lines_covered": ...}`), set `mode` to
+   `"enforce"`, and record the run here. From then on a drop of more than `tolerance` (0.1 points) fails.
+4. An explained reduction (code removed together with its tests, a deliberate change of what is measured)
+   lowers `percent` in the same commit and adds a `history` entry with the date, old and new value and reason.
+   Never add a production file to `omit` to raise the number; `RepositoryCoverageConfigTests` refuses it.
+
+## ShellCheck and Hadolint (117.156–117.158)
+
+Measured 2026-12-17 on commit 4c6e2417b (v3.17.910) with the pinned tools from `scripts/ci/fetch_tool.sh`,
+exactly as the `shell-docker-lint` job in `security.yml` runs them:
+
+| Tool | Scope | Findings | Files with findings |
+|---|---|---|---|
+| ShellCheck 0.12.0 (`--severity style`) | 42 tracked `*.sh` files | 49 (1 error, 21 warning, 23 info, 4 style) | 22 |
+| Hadolint 2.16.1 | `Dockerfile`, `.oss-scanner/Dockerfile` | 6 (4 warning, 2 info) | 2 |
+
+ShellCheck by rule: SC2086 ×9, SC2337 ×7, SC1091 ×6, SC2046 ×6, SC2162 ×4, SC2181 ×4, SC2034 ×3, SC2043 ×3,
+SC2024 ×2, SC2009, SC2016, SC2115, SC2148, SC2174 ×1 each. Most findings: `scripts/bootstrap_ubuntu.sh` (11),
+`install.sh` (10). The one error-level finding is SC2148 (no shebang) in
+`docker/mariadb/initdb/10-verify-database.sh`.
+
+Hadolint by rule: DL3008 ×3 (unpinned apt packages: `Dockerfile` ×2, `.oss-scanner/Dockerfile` ×1), DL3066 ×2
+(non-numeric `USER`), DL3025 ×1 (shell-form `CMD`, `Dockerfile`). Levels: 4 warning, 2 info.
+
+These counts are recorded per file and rule in `scripts/ci/lint-baseline.json`. The gate
+(`scripts/ci/scan_gate.py shellcheck|hadolint`) reports up to that many findings of a rule in a file as baseline
+debt (the audit report shows the check as WARNING) and blocks on any finding above it, in a new file or of a
+new rule. The burn-down is planned as 117.157 (ShellCheck) and 117.158 (Hadolint); lower the baseline with each
+fix (`python scripts/ci/scan_gate.py baseline --tool shellcheck --report shellcheck.json` prints current
+counts).
+
+## Not yet verified
+
+All of the above is implemented and tested locally; none of it has run on GitHub Actions yet. The first
+`security.yml` run after the merge is the first CI evidence for 117.156 and 117.159, the first weekend for
+117.153, and the first `coverage.yml` run for 117.154/117.155.

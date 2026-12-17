@@ -16,7 +16,9 @@ from django.test import SimpleTestCase
 ROOT = Path(settings.BASE_DIR)
 sys.path.insert(0, str(ROOT / 'scripts' / 'ci'))
 import scan_gate  # noqa: E402
-from test_scan_gate import RegisterTests, ScanOutcomeTests  # noqa: E402,F401
+from test_scan_gate import LintBaselineTests, RegisterTests, ScanOutcomeTests  # noqa: E402,F401
+from test_audit_report import OutputTests, StateTests, WorkflowWiringTests  # noqa: E402,F401
+from test_coverage_ratchet import RatchetTests, RepositoryCoverageConfigTests  # noqa: E402,F401
 
 WORKFLOWS = sorted((ROOT / '.github' / 'workflows').glob('*.yml'))
 
@@ -130,12 +132,36 @@ class RepositoryScanPolicyTests(SimpleTestCase):
 
     def test_pinned_tool_downloads_are_verified(self):
         text = (ROOT / 'scripts' / 'ci' / 'fetch_tool.sh').read_text()
-        self.assertEqual(len(re.findall(r'sha=[0-9a-f]{64}', text)), 6)
+        self.assertEqual(len(re.findall(r'sha=[0-9a-f]{64}', text)), 8)
         self.assertIn('sha256sum -c', text)
         lock = (ROOT / 'scripts' / 'ci' / 'scanner-requirements.txt').read_text()
         pins = re.findall(r'^[A-Za-z0-9_.-]+==\S+', lock, re.M)
         self.assertGreater(len(pins), 50)
         self.assertEqual(len(pins), len(re.findall(r'^[A-Za-z0-9_.-]+==\S+ \\\n\s+--hash=sha256:', lock, re.M)))
+
+
+    def test_weekly_runs_are_staggered_over_the_weekend(self):
+        # 117.153: weekend only, never two at the same minute, CodeQL before the code-scanning gate reads it.
+        crons = {}
+        for wf in WORKFLOWS:
+            for cron in re.findall(r'^\s*- cron:\s*[\'"]([^\'"]+)[\'"]', wf.read_text(), re.M):
+                minute, hour, dom, month, dow = cron.split()
+                if dow != '*':
+                    crons[wf.name] = (int(dow), int(hour) * 60 + int(minute))
+        self.assertEqual(crons, {'install-upgrade.yml': (6, 113), 'codeql.yml': (6, 197), 'security.yml': (6, 401),
+                                 'tests-mariadb.yml': (0, 203), 'coverage.yml': (0, 347)})
+        self.assertEqual(len(set(crons.values())), len(crons))
+        self.assertGreaterEqual(crons['security.yml'][1] - crons['codeql.yml'][1], 180)
+        for name in crons:
+            self.assertIn('workflow_dispatch:', (ROOT / '.github' / 'workflows' / name).read_text(), name)
+
+    def test_shell_and_dockerfile_lint_gate_on_new_findings(self):
+        text = (ROOT / '.github' / 'workflows' / 'security.yml').read_text()
+        self.assertIn('scripts/ci/fetch_tool.sh shellcheck', text)
+        self.assertIn('scripts/ci/fetch_tool.sh hadolint', text)
+        self.assertIn('scan_gate.py shellcheck', text)
+        self.assertIn('scan_gate.py hadolint', text)
+        self.assertIn("git ls-files -z '*.sh'", text)
 
 
 class ScannerConfigurationTests(SimpleTestCase):
