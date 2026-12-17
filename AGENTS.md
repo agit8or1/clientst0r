@@ -5,6 +5,16 @@ This file is for any AI coding agent working in this repository. `CLAUDE.md` hol
 The rules below are repeated here because they are **permanent and mandatory** for every development session and
 every change — features, bug fixes, security fixes, documentation and releases.
 
+## Engineering, security and code quality standards (permanent)
+
+`docs/standards/ENGINEERING_STANDARDS.md` (adopted 2026-12-16) applies to every change by every agent and developer:
+secure development review, CVE and dependency management, code construction, performance, automated checks (a scanner
+that fails to run is never reported as passing), ExploitHound correlation (never claim a scan without its report),
+regression tests for every security fix, exceptions with justification, evidence, scope, review date and owner, and the
+end-of-task report (what changed, security implications, vulnerabilities, dependencies, tests run with results, new
+warnings or debt, performance, limitations). Its appendix maps each section to the controls in this repository; where
+it and this file differ, the stricter rule applies.
+
 ## Roadmap reconciliation and development statistics
 
 No development task is complete until the roadmap and development statistics are reconciled and the applicable CI
