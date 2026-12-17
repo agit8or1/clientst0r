@@ -3478,11 +3478,13 @@ class Contract(models.Model):
                 contract.recompute_hours_used()
 
     def bundled_subtotal(self):
-        """Sum of `quantity * unit_price` across all bundle line items."""
+        """Sum of the bundle items' line totals, each rounded to the cent
+        half-up as billing rounds it (153.32; it summed unrounded products, so
+        the page could show a subtotal a cent off its own lines)."""
         from decimal import Decimal
-        total = Decimal('0')
+        total = Decimal('0.00')
         for it in self.bundle_items.all():
-            total += (it.quantity or Decimal('0')) * (it.unit_price or Decimal('0'))
+            total += it.line_total
         return total
 
     def profitability_snapshot(self):
@@ -3685,7 +3687,10 @@ class ContractBundleItem(models.Model):
 
     @property
     def line_total(self):
-        return (self.quantity or 0) * (self.unit_price or 0)
+        # 153.32: rounded like an invoice line (core.money), as bundle billing
+        # rounds every line it bills; it was the unrounded product (4 places).
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_price)
 
 
 # ---------------------------------------------------------------------------

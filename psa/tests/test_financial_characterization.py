@@ -215,21 +215,22 @@ class ContractBundleTests(TestCase):
         _enable_psa_global()
         self.org = _org('fc-bundle')
 
-    def test_bundle_item_line_total_is_unrounded(self):
-        """153.32 (FIN-03): quantity x unit price, no Decimal(str()), no rounding;
-        both blank gives the int 0."""
-        self.assertEqual(str(ContractBundleItem(quantity=D('1.50'), unit_price=D('3.33')).line_total), '4.9950')
-        self.assertEqual(str(ContractBundleItem(quantity=D('0.50'), unit_price=D('0.05')).line_total), '0.0250')
-        self.assertEqual(ContractBundleItem(quantity=None, unit_price=None).line_total, 0)
-        self.assertEqual(str(ContractBundleItem(quantity=D('2'), unit_price=None).line_total), '0')
+    def test_bundle_item_line_total_rounds_like_an_invoice_line(self):
+        """153.32 (FIN-03, behaviour change): the invoice line rule. Before:
+        the unrounded product ('4.9950', '0.0250', int 0 when blank)."""
+        self.assertEqual(str(ContractBundleItem(quantity=D('1.50'), unit_price=D('3.33')).line_total), '5.00')
+        self.assertEqual(str(ContractBundleItem(quantity=D('0.50'), unit_price=D('0.05')).line_total), '0.03')
+        self.assertEqual(str(ContractBundleItem(quantity=None, unit_price=None).line_total), '0.00')
+        self.assertEqual(str(ContractBundleItem(quantity=D('2'), unit_price=None).line_total), '0.00')
 
     def test_bundled_subtotal_against_what_is_billed(self):
-        """FIN-03: the page subtotal sums unrounded lines; billing rounds each line."""
+        """FIN-03 (fixed in 153.32): the page subtotal is the sum of its rounded
+        lines and equals what one period bills. Before: '0.0500' (shown 0.05)."""
         c = _contract(self.org, bill_bundle_items=True)
         for name in ('A', 'B'):
             ContractBundleItem.objects.create(contract=c, name=name, quantity=D('0.50'), unit_price=D('0.05'),
                                               recurring_period='monthly')
-        self.assertEqual(str(c.bundled_subtotal()), '0.0500')
+        self.assertEqual(str(c.bundled_subtotal()), '0.06')
         self.assertEqual(c.bundle_period_total(), D('0.06'))
         self.assertEqual(c.effective_recurring_amount, D('0.06'))
 
