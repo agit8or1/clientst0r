@@ -31,7 +31,8 @@ INLINE_EXPIRES = '2027-06-30'
 INLINE = re.compile(r'#\s*(?P<kind>nosemgrep|nosec|noqa)\b:?\s*(?P<rest>.*)$')
 # Lines that describe the syntax rather than use it.
 DOC_ONLY = re.compile(r'<rule-id>')
-COMMENT_CLOSE = re.compile(r'\s*(?:#\}|-->|\*/).*$')
+# Template, HTML (both --> and the --!> form browsers also accept) and C-style comment ends.
+COMMENT_CLOSE = re.compile(r'\s*(?:#\}|--!?>|\*/).*$')
 FINGERPRINT = re.compile(r'^(?:[0-9a-f]{40}:)?[^:\s]+:[a-z0-9-]+:\d+$')
 
 

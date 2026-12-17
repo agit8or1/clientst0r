@@ -209,6 +209,10 @@ class ScannerConfigurationTests(SimpleTestCase):
         self.assertEqual(rows, [('semgrep', 'rule.one', 'x.html:1', 'why not'),
                                 ('semgrep', 'rule.two', 'x.html:1', 'why not'),
                                 ('semgrep', 'rule.three', 'y.py:1', 'py reason')])
+        # Every comment end is stripped, the --!> form of the HTML one included (CodeQL py/bad-tag-filter).
+        for closer in ('#}', '-->', '--!>', '*/'):
+            with self.subTest(closer=closer):
+                self.assertEqual(doc.COMMENT_CLOSE.sub('', 'a reason ' + closer).strip(), 'a reason')
 
     def test_exceptions_page_is_current(self):
         import scanner_exceptions_doc as doc

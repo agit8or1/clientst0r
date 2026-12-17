@@ -28350,6 +28350,23 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Rendered pages stop listing every customer a user may switch to"
+  },
+  "117.162": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/ci/scanner_exceptions_doc.py"
+   ],
+   "implementation_note": "COMMENT_CLOSE matches --!> as well as -->; regex tested directly.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::ScannerConfigurationTests"
+   ],
+   "testing": "automated",
+   "title": "Code-scanning alert on main after v3.17.911 fixed at the source"
   }
  },
  "schema": 1

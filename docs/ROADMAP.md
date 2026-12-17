@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.1%** | 1206 complete, 24 substantial, 16 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.5%** | 1237 of 1269 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.3%** | 955 of 1269 features implemented, tested and without a known gap |
+| **Development completion** | **97.1%** | 1207 complete, 24 substantial, 16 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.5%** | 1238 of 1270 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.3%** | 956 of 1270 features implemented, tested and without a known gap |
 
-1269 current features counted; 147 future and 3 withdrawn features are excluded (1419 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1270 current features counted; 147 future and 3 withdrawn features are excluded (1420 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 428 | 93.4% | 95.3% | 63.3% |
+| Security | 429 | 93.4% | 95.3% | 63.4% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 139 | 93.9% | 93.5% | 64.7% |
@@ -4792,6 +4792,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.158 Burn down the Hadolint baseline debt (6 findings in 2 Dockerfiles)** *(planned — DL3008 unpinned apt packages (Dockerfile x2, .oss-scanner/Dockerfile x1), DL3025 shell-form CMD, DL3066 non-numeric USER (x2): fix or accept each with an inline `# hadolint ignore=` and a reason)*
 - **117.159 Machine-readable audit report of every security run** *(shipped v3.17.911 — final `audit-report` job in security.yml (needs every other job, always runs): `audit-report.json` artifact and job summary with repository, version, commit, date, each check's tool and pinned version and its state from PASS, FAIL, WARNING, NOT RUN, NOT APPLICABLE, UNAVAILABLE derived from the job results and per-step outcomes; skipped or cancelled is NOT RUN, never PASS; gate test counts included; `scripts/ci/audit_report.py` with unit tests; not ready until the first CI run)*
 - **117.161 Measure duplicate code and gate it as a ratchet** *(planned — the program sets duplicate code below 5%, but no duplication measurement exists yet: choose a free, locally run tool (a new CI dependency, owner approval), record the baseline in `docs/QUALITY_BASELINE.md`, then block increases the way the coverage ratchet does)*
+- **117.162 Code-scanning alert on main after v3.17.911 fixed at the source** *(shipped v3.17.NEXT — CodeQL `py/bad-tag-filter` (high) on `scripts/ci/scanner_exceptions_doc.py`: the pattern that strips a comment end from a suppression reason matched `-->` but not the `--!>` form; it now matches both. Found because the code-scanning gate of a branch security run (50168509874) reads main's open alerts. Test: `core/tests/test_security_scanning.py::ScannerConfigurationTests`)*
 
 **Sizing:** **XL**.
 
