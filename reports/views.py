@@ -1676,16 +1676,24 @@ def wallboard_data(request):
     # the board shows ticket subjects and client names.
     tickets = filter_by_org_perm(Ticket.objects.all(), request.user, 'tickets_view')
 
-    # Mega-tile counts
-    open_qs = tickets.filter(status__is_terminal=False)
-    sla_overdue = open_qs.filter(resolution_due_at__lt=timezone.now()).count()
-    unassigned = open_qs.filter(assigned_to__isnull=True).count()
-    p1 = open_qs.filter(priority__code='P1').count()
-    opened_today = tickets.filter(created_at__date=today).count()
-    closed_today = tickets.filter(
-        closed_at__date=today, status__is_terminal=True
-    ).count()
-    open_total = open_qs.count()
+    # Mega-tile counts: one conditional aggregation over the visible tickets
+    # (153.10; was six COUNT queries). Same filters as before: open = a
+    # non-terminal status; "today" is the local date in the current timezone.
+    is_open = Q(status__is_terminal=False)
+    counts = tickets.aggregate(
+        open_total=Count('pk', filter=is_open),
+        sla_overdue=Count('pk', filter=is_open & Q(resolution_due_at__lt=timezone.now())),
+        unassigned=Count('pk', filter=is_open & Q(assigned_to__isnull=True)),
+        p1=Count('pk', filter=is_open & Q(priority__code='P1')),
+        opened_today=Count('pk', filter=Q(created_at__date=today)),
+        closed_today=Count('pk', filter=Q(closed_at__date=today, status__is_terminal=True)),
+    )
+    open_total = counts['open_total']
+    sla_overdue = counts['sla_overdue']
+    unassigned = counts['unassigned']
+    p1 = counts['p1']
+    opened_today = counts['opened_today']
+    closed_today = counts['closed_today']
 
     # Tile color logic — green/amber/red banding
     def color(n, low, high):
@@ -1737,8 +1745,10 @@ def wallboard_data(request):
     # On-shift techs — uses UserProfile.is_working_now()
     techs_on_shift = []
     from psa.visibility import msp_staff_q
-    for u in User.objects.filter(msp_staff_q(), is_active=True  # 117.44
-                                 ).exclude(username='AnonymousUser'):
+    # 153.11: profiles and working hours loaded with the users, not per user.
+    for u in (User.objects.filter(msp_staff_q(), is_active=True  # 117.44
+                                  ).exclude(username='AnonymousUser')
+              .select_related('profile').prefetch_related('resourcing_working_hours')):
         profile = getattr(u, 'profile', None)
         if profile is None:
             continue

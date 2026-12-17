@@ -1004,12 +1004,22 @@ class UserProfile(BaseModel):
             tz = zoneinfo.ZoneInfo('UTC')
         now = timezone.now().astimezone(tz)
         weekday = now.weekday()
-        rows = self.user.resourcing_working_hours.filter(weekday=weekday, is_active=True)
-        if not rows.exists():
-            # If the user has any WorkingHours at all (other days), assume they don't work today
-            if self.user.resourcing_working_hours.exists():
-                return False
-            return True  # No WorkingHours configured: backwards-compatible "always"
+        # 153.11: a caller that prefetched the user's working hours
+        # (prefetch_related('resourcing_working_hours')) is answered from
+        # those rows, with the same rule, instead of two or three queries.
+        prefetched = getattr(self.user, '_prefetched_objects_cache', {}).get('resourcing_working_hours')
+        if prefetched is not None:
+            all_rows = list(prefetched)
+            rows = [r for r in all_rows if r.weekday == weekday and r.is_active]
+            if not rows:
+                return not all_rows
+        else:
+            rows = self.user.resourcing_working_hours.filter(weekday=weekday, is_active=True)
+            if not rows.exists():
+                # If the user has any WorkingHours at all (other days), assume they don't work today
+                if self.user.resourcing_working_hours.exists():
+                    return False
+                return True  # No WorkingHours configured: backwards-compatible "always"
         t = now.time()
         return any(r.start_time <= t <= r.end_time for r in rows)
 
