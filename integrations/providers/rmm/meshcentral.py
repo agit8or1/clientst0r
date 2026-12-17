@@ -256,6 +256,7 @@ class MeshSocket:
             if peer not in addresses or not is_allowed_ip(peer, self.policy):
                 raise ProviderError('Connected MeshCentral peer is not an allowed address.')
             ctx = ssl.create_default_context()  # CERT_REQUIRED + check_hostname
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
             raw.settimeout(min(self.connect_timeout, self._remaining()))
             return ctx.wrap_socket(raw, server_hostname=self.host)
         except ssl.SSLCertVerificationError as e:

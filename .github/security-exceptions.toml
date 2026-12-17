@@ -1493,3 +1493,48 @@ count = 1
 reason = "DROP TABLE of a fixed table name from the migration's own constant list, quoted with schema_editor.quote_name and dropped only when the database's own table list has it; no value from a request or a row reaches the statement."
 owner = "security maintainers"
 expires = 2027-06-17
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "audit/chain.py"
+count = 1
+reason = "HMAC-SHA256 message authentication code chaining audit rows (tamper evidence), keyed with a server secret; nothing is a stored password, and HMAC-SHA256 is the intended construction."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "core/webhook_sender.py"
+count = 1
+reason = "HMAC-SHA256 signature of an outgoing webhook body with the receiver's shared secret (the documented sha256= header); a message authentication code, not password storage."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "docs/models.py"
+count = 1
+reason = "SHA-256 fingerprint of an OPTIONAL AI draft's document body, compared only to notice that the document changed; no password or credential is hashed."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "threat_exposure/ti_cache.py"
+count = 1
+reason = "SHA-256 over the sorted customer ids that scope a cached threat-intelligence result: a cache key, not a credential."
+owner = "security maintainers"
+expires = 2027-06-17
+
+[[finding]]
+tool = "codeql"
+rule = "js/xss-through-dom"
+path = "static/js/dashboard_map.js"
+count = 2
+reason = "Leaflet's script and stylesheet URLs come from the map widget's own data attributes, rendered by the template from {% static %}; since 117.144 they load only as same-origin /static/ .js or .css paths (locations/tests_dashboard_map.py::MapLibraryLoaderTests), never uploaded media or another site."
+owner = "security maintainers"
+expires = 2027-06-17

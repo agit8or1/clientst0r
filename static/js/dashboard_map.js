@@ -39,6 +39,14 @@
         catch (e) { return false; }
     }
 
+    // Libraries and stylesheets load only from this origin's static files (/static/): never from uploaded
+    // media or any other same-origin path, whatever the data attribute holds.
+    function staticAsset(u) {
+        if (!sameOrigin(u)) return '';
+        var p = new URL(u, window.location.href);
+        return /^\/static\/[A-Za-z0-9._\/-]+\.(js|css)$/.test(p.pathname) && p.pathname.indexOf('..') === -1 ? p.pathname : '';
+    }
+
     function csrfToken() {
         var meta = document.querySelector('meta[name="csrf-token"]');
         if (meta && meta.content) return meta.content;
@@ -50,18 +58,20 @@
     // Library loading (vendored, same-origin only, once per page)
     // ------------------------------------------------------------------
     var loads = {};
-    function loadCss(url) {
-        if (!sameOrigin(url) || document.querySelector('link[data-dmap-css="' + url + '"]')) return;
+    function loadCss(src) {
+        var url = staticAsset(src);
+        if (!url || document.querySelector('link[data-dmap-css="' + url + '"]')) return;
         var link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = url;
         link.setAttribute('data-dmap-css', url);
         document.head.appendChild(link);
     }
-    function loadJs(url, ready) {
+    function loadJs(src, ready) {
         if (ready()) return Promise.resolve();
+        var url = staticAsset(src);
+        if (!url) return Promise.reject(new Error('library URL is not a static file of this site'));
         if (loads[url]) return loads[url];
-        if (!sameOrigin(url)) return Promise.reject(new Error('library URL is not same-origin'));
         loads[url] = new Promise(function (resolve, reject) {
             var s = document.createElement('script');
             s.src = url;

@@ -610,6 +610,7 @@ class MeshSocketGuardTests(SimpleTestCase):
         self.assertEqual(resolve.call_args.args[:2], ('mesh.example.test', 443))
         self.assertEqual(tcp.call_args.args[0], ('93.184.215.14', 443))
         ctx.wrap_socket.assert_called_once_with(raw, server_hostname='mesh.example.test')
+        self.assertEqual(ctx.minimum_version, ssl.TLSVersion.TLSv1_2)  # never TLS 1.0 or 1.1
         self.assertIs(ws.create_connection.call_args.kwargs['socket']._sock, ctx.wrap_socket.return_value)
         # The default context verifies certificates and host names.
         default = ssl.create_default_context()
