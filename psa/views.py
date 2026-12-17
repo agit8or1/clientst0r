@@ -5506,10 +5506,8 @@ def ticket_expense_add(request, ticket_number):
     if not description:
         messages.error(request, 'Description required.')
         return redirect('psa:ticket_detail', ticket_number=ticket_number)
-    try:
-        amount = float(request.POST.get('amount') or 0)
-    except (TypeError, ValueError):
-        amount = 0
+    from core.money import parse_amount
+    amount = parse_amount(request.POST.get('amount')) or 0  # FIN-06: Decimal, never float
 
     expense = TicketExpense.objects.create(
         ticket=ticket, user=request.user,
@@ -7266,10 +7264,8 @@ def payment_add(request, pk):
         qs = qs.none()
     invoice = get_object_or_404(qs, pk=pk)
     _require_invoice_flag(request, invoice, 'billing_record_payments')
-    try:
-        amount = float(request.POST.get('amount') or 0)
-    except (TypeError, ValueError):
-        amount = 0
+    from core.money import parse_amount
+    amount = parse_amount(request.POST.get('amount')) or 0  # FIN-06: Decimal, never float
     if amount <= 0:
         messages.error(request, 'Amount must be positive.')
         return redirect('psa:invoice_detail', pk=invoice.pk)
@@ -8009,10 +8005,8 @@ def charge_add(request, org_id):
     if not description:
         messages.error(request, 'Description is required.')
         return redirect('psa:client_account', org_id=org_id)
-    try:
-        amount = float(request.POST.get('amount') or 0)
-    except (TypeError, ValueError):
-        amount = 0
+    from core.money import parse_amount
+    amount = parse_amount(request.POST.get('amount')) or 0  # FIN-06: Decimal, never float
     if amount <= 0:
         messages.error(request, 'Amount must be positive.')
         return redirect('psa:client_account', org_id=org_id)

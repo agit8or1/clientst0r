@@ -489,7 +489,9 @@ class IntegrityExpectedTests(TestCase):
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class MoneyFormInputTests(TestCase):
-    """payment_add / charge_add parse the amount with float() (FIN-06)."""
+    """payment_add / charge_add parse the amount with core.money.parse_amount
+    (FIN-06, fixed). Before: float(), so '0.005' was stored as 0.00 (float,
+    then the database's half-even rounding) and 'nan' raised a 500."""
 
     @classmethod
     def setUpTestData(cls):
@@ -512,10 +514,10 @@ class MoneyFormInputTests(TestCase):
         inv = _invoice(self.org, [('1', '100.00', False)])
         c = self._c()
         url = reverse('psa:payment_add', args=[inv.pk])
-        for raw in ('12.34', '0.005', '1e1', 'abc', '-5', '0'):
+        for raw in ('12.34', '0.005', '1e1', 'abc', '-5', '0', 'nan', 'inf', '0.004'):
             c.post(url, {'amount': raw, 'method': 'ach'})
         self.assertEqual(sorted(str(p.amount) for p in Payment.objects.filter(invoice=inv)),
-                         ['0.00', '10.00', '12.34'])
+                         ['0.01', '10.00', '12.34'])
 
     def test_charge_amounts(self):
         c = self._c()
@@ -523,4 +525,4 @@ class MoneyFormInputTests(TestCase):
         for raw in ('12.34', '0.015', 'abc'):
             c.post(url, {'description': 'Thing', 'amount': raw})
         self.assertEqual(sorted(str(ch.amount) for ch in Charge.objects.filter(client_org=self.org)),
-                         ['0.02', '12.34'])   # float 0.015 stored, read back banker's
+                         ['0.02', '12.34'])   # 0.015 half-up (also 0.02 before, by float + half-even)

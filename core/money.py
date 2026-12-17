@@ -40,3 +40,20 @@ def money(value) -> Decimal:
 def quantize_cents(value) -> Decimal:
     """Decimal(value) rounded to the cent half-up."""
     return Decimal(value).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def parse_amount(raw):
+    """An amount typed into a form, as Decimal rounded to the cent half-up,
+    or None when it is blank, not a number, or not finite (NaN, Infinity).
+    Replaces float() parsing (FIN-06), which let 'nan' through to a 500 and
+    stored sub-cent input as the database rounded it."""
+    text = str(raw if raw is not None else '').strip()
+    if not text:
+        return None
+    try:
+        value = Decimal(text)
+    except (InvalidOperation, ValueError):
+        return None
+    if not value.is_finite():
+        return None
+    return value.quantize(CENT, rounding=ROUND_HALF_UP)

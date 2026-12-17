@@ -5,12 +5,13 @@ from datetime import date
 from decimal import Decimal as D
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from django.urls import reverse
 
 from core.models import Organization, SystemSetting
 from psa.billing import integrity
 from psa.models import Contract, ContractBundleItem, Invoice
-from psa.tests._base import _setup_seed
+from psa.tests._base import TEST_MIDDLEWARE, _enable_psa_for, _enable_psa_global, _setup_seed
 
 
 class ReconciliationHalfCentTests(TestCase):
@@ -68,3 +69,64 @@ class ProcurementRoundingTests(TestCase):
         pr.save(update_fields=['subtotal', 'tax_amount', 'total', 'updated_at'])
         pr.refresh_from_db()
         self.assertEqual((pr.tax_amount, pr.total), (D('2.53'), D('12.63')))
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class MoneyFormInputTests(TestCase):
+    """FIN-06: amounts typed into the payment, charge and ticket expense forms
+    were parsed with float(): 'nan' / 'inf' reached the model and raised a
+    500, and a sub-cent amount was stored as the database rounded the float."""
+
+    @classmethod
+    def setUpTestData(cls):
+        _setup_seed()
+        _enable_psa_global()
+        cls.org = Organization.objects.create(name='Form Money', slug='fin-form-money')
+        _enable_psa_for(cls.org)
+        cls.admin = User.objects.create_superuser('fin_form_admin', 'f@x.test', 'pw-fin-123')
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+        s = self.client.session
+        s['2fa_prompted'] = True
+        s['current_organization_id'] = self.org.pk
+        s.save()
+
+    def test_parse_amount(self):
+        from core.money import parse_amount
+        self.assertEqual([parse_amount(v) for v in ('12.345', ' 0.005 ', '-2.525', '1e2', '', None, 'abc',
+                                                     'nan', 'NaN', 'inf', '-Infinity', '1,000')],
+                         [D('12.35'), D('0.01'), D('-2.53'), D('100.00'), None, None, None,
+                          None, None, None, None, None])
+
+    def test_payment_nan_is_refused_not_a_server_error(self):
+        from psa.models import Invoice, InvoiceLineItem, Payment
+        inv = Invoice.objects.create(organization=self.org, client_org=self.org, title='W',
+                                     invoice_date=date(2026, 1, 1), status='sent')
+        InvoiceLineItem.objects.create(invoice=inv, description='x', quantity=1, unit_price=D('100'))
+        inv.recompute_totals()
+        url = reverse('psa:payment_add', args=[inv.pk])
+        for raw in ('nan', 'inf'):
+            self.assertEqual(self.client.post(url, {'amount': raw}).status_code, 302)
+        self.assertFalse(Payment.objects.filter(invoice=inv).exists())
+        self.client.post(url, {'amount': '0.005'})
+        self.assertEqual(Payment.objects.get(invoice=inv).amount, D('0.01'))
+
+    def test_charge_nan_is_refused(self):
+        from psa.models import Charge
+        url = reverse('psa:charge_add', args=[self.org.pk])
+        self.assertEqual(self.client.post(url, {'description': 'x', 'amount': 'nan'}).status_code, 302)
+        self.assertFalse(Charge.objects.filter(client_org=self.org).exists())
+
+    def test_ticket_expense_amounts(self):
+        from psa.models import (Queue, Ticket, TicketExpense, TicketPriority, TicketStatus,
+                                TicketType)
+        t = Ticket.objects.create(organization=self.org, subject='Fix', queue=Queue.objects.first(),
+                                  priority=TicketPriority.objects.first(), ticket_type=TicketType.objects.first(),
+                                  status=TicketStatus.objects.first())
+        url = reverse('psa:ticket_expense_add', args=[t.ticket_number])
+        for raw in ('9.995', 'nan'):
+            self.assertEqual(self.client.post(url, {'description': 'Cable', 'amount': raw,
+                                                    'category': 'other'}).status_code, 302)
+        self.assertEqual(sorted(str(e.amount) for e in TicketExpense.objects.filter(ticket=t)),
+                         ['0.00', '10.00'])   # invalid stays 0 as before; no longer a 500
