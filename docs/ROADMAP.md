@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.8%** | 1206 complete, 24 substantial, 15 partial, 0 early, 54 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.2%** | 1237 of 1299 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **94.9%** | 1207 complete, 24 substantial, 15 partial, 0 early, 53 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.3%** | 1238 of 1299 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **73.5%** | 955 of 1299 features implemented, tested and without a known gap |
 
 1299 current features counted; 147 future and 3 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 428 | 93.3% | 95.3% | 63.3% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 77.2% | 76.9% | 53.3% |
+| Usability | 169 | 77.8% | 77.5% | 53.3% |
 
 <!-- /generated:progress -->
 
@@ -5074,7 +5074,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.31 Financial characterization tests** *(planned)* — line totals, document totals, tax, discounts, credits, payments, recurring and contract billing, accounting provider amounts: half-cent, zero, fractional, negative, large and invalid values
 - **153.32 Line totals without rounding reviewed** *(planned)* — the remaining line_total that multiplies without Decimal rounding, compared with the documented rules
 - **153.40 Legacy permission definitions consolidated** *(planned)* — accounts/models.py: shared construction of the legacy namespaces; effective permissions of every role compared before and after, no expansion
-- **153.50 AI provider implementations share request and response handling** *(planned)* — docs/services/llm_providers.py, provider-specific behaviour kept; no key in logs or errors
+- **153.50 AI provider implementations share request and response handling** *(shipped v3.17.NEXT — Moonshot, OpenAI and MiniMax on one chat-completions base, Anthropic and MiniMax Coding on one SDK base; keys redacted from errors, bounded connect/read timeouts, one retry with backoff; MiniMax Coding factory TypeError fixed)* — docs/services/llm_providers.py, provider-specific behaviour kept; no key in logs or errors
 - **153.51 Integration provider workflows share compatible helpers** *(planned)* — network providers (UniFi, Omada, Grandstream), RMM operating-system mapping, accounting reconciliation
 - **153.52 Monitoring API validation and responses consolidated** *(planned)* — monitoring/api_views.py
 - **153.53 Obsolete code removed with evidence** *(planned)* — assets/models_flexible.py and other unreferenced code proven unused (imports, dynamic loading, URLs, templates, commands, migrations)

@@ -28545,16 +28545,23 @@
    "title": "Legacy permission definitions consolidated"
   },
   "153.50": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/services/llm_providers.py",
+    "docs/optimization/PROVIDERS_AND_DEAD_CODE.md"
+   ],
+   "implementation_note": "2026-12-17 (dev/opt-providers): Anthropic and MiniMax Coding share _AnthropicCompatibleProvider (SDK client, text-block parsing, error formatting, connection test; MiniMax keeps its own endpoint and HTML-answer hint, only Anthropic does receipt vision). Moonshot, OpenAI and MiniMax chat v2 share _ChatCompletionsProvider (headers, payload, bounded connect/read timeouts, one retry with backoff only on connect timeout/429/503, HTTP error formatting); MiniMax keeps its GroupId URL, tokens_to_generate field and base_resp check. API keys are redacted from every error message; error bodies capped at 500 characters. Fixed: get_configured_provider() raised TypeError for minimax_coding (group_id). Cloud provider section 513 -> 297 lines; module 930 -> 710.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Anthropic SDK keeps its default of 2 retries at a 280 s timeout, so the worst case can exceed the 300 s worker timeout (pre-existing; recorded in PROVIDERS_AND_DEAD_CODE.md P-50c). No live call against the providers was made.",
+   "reviewed": "2026-12-17 opt-providers",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "docs/tests_llm_providers.py::AnthropicCompatibleProviderTests",
+    "docs/tests_llm_providers.py::OpenAICompatibleProviderTests",
+    "docs/tests_llm_providers.py::FactoryTests"
+   ],
+   "testing": "automated",
    "title": "AI provider implementations share request and response handling"
   },
   "153.51": {
