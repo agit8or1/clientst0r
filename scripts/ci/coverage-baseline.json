@@ -1,0 +1,12 @@
+{
+ "_comment": [
+  "Line-coverage ratchet for .github/workflows/coverage.yml (roadmap 117.155), checked by scripts/ci/coverage_ratchet.py.",
+  "report-only until the first full CI run on main is recorded: then set percent and measured from that run and mode to enforce (docs/QUALITY_BASELINE.md).",
+  "A reduction is explained by lowering percent in the same commit and adding a history entry with the reason; never by omitting production files in .coveragerc."
+ ],
+ "mode": "report-only",
+ "percent": null,
+ "tolerance": 0.1,
+ "measured": null,
+ "history": []
+}

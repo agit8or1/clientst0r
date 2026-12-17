@@ -27613,6 +27613,47 @@
    ],
    "testing": "automated",
    "title": "Weekly full-history secret and full-tree Semgrep scans reviewed clean on main"
+  },
+  "117.154": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/coverage.yml",
+    ".coveragerc",
+    "scripts/ci/coverage-requirements.txt",
+    "scripts/ci/coverage-requirements.in",
+    "docs/QUALITY_BASELINE.md"
+   ],
+   "implementation_note": "Four SQLite shards under coverage.py 7.18.0 (own hash lock, pip-audited in security.yml), combined report in the job summary, coverage.xml/json/txt artifact for 30 days; .coveragerc measures every app plus config and agit8or_connect, omitting only tests, migrations, venv, static and vendored code. Local full-suite measurement 2026-12-17 (SQLite, --parallel 4, coverage.py 7.18.0): 83.45%, 229,594 of 275,112 production lines, 15,917 tests; recorded in docs/QUALITY_BASELINE.md as reference only (not the CI baseline).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "First CI run pending: implemented, not yet verified on GitHub Actions.",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [
+    "scripts/ci/test_coverage_ratchet.py::RepositoryCoverageConfigTests",
+    "core/tests/test_dependency_lock.py::ScannerEnvironmentAuditTests"
+   ],
+   "testing": "automated",
+   "title": "Line coverage of the full test suite, weekly and on demand"
+  },
+  "117.155": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/ci/coverage_ratchet.py",
+    "scripts/ci/coverage-baseline.json",
+    ".github/workflows/coverage.yml"
+   ],
+   "implementation_note": "Report-only (WARNING) while no CI baseline is recorded; enforce mode fails a drop of more than the tolerance (0.1 points); malformed or empty reports are never a pass.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Report-only until the first full CI run on main is recorded in scripts/ci/coverage-baseline.json and the ratchet is armed; first CI run pending.",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [
+    "scripts/ci/test_coverage_ratchet.py::RatchetTests"
+   ],
+   "testing": "automated",
+   "title": "Coverage ratchet: no unexplained reduction"
   }
  },
  "schema": 1

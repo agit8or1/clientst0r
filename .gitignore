@@ -260,3 +260,6 @@ walkthrough-raw/
 /.update-trigger
 /.update_progress_sandbox.json
 /venv
+
+# coverage.py parallel-mode data files
+.coverage.*

@@ -1,0 +1,3 @@
+# Coverage measurement for .github/workflows/coverage.yml (roadmap 117.154). CI only: never part of the
+# application's runtime requirements. Lock: scripts/ci/coverage-requirements.txt (see its header).
+coverage==7.18.0
