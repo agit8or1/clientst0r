@@ -21,7 +21,7 @@ import json
 import logging
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional
 
 from django.core.exceptions import PermissionDenied
@@ -48,8 +48,7 @@ COUNTRY_CODES = {
 }
 
 
-def _money(v) -> Decimal:
-    return Decimal(str(v or '0')).quantize(CENT, rounding=ROUND_HALF_UP)
+from core.money import money as _money  # noqa: E402 - shared rule (153.30)
 
 
 def country_code(value: str) -> str:

@@ -83,8 +83,7 @@ STATE_LABELS = {
 }
 
 
-def _q2(v):
-    return Decimal(v).quantize(CENT, rounding=ROUND_HALF_UP)
+from core.money import quantize_cents as _q2  # noqa: E402 - shared rule (153.30)
 
 
 # --- permissions --------------------------------------------------------------

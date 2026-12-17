@@ -33,7 +33,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
@@ -57,8 +57,7 @@ class QueueError(ValueError):
     pass
 
 
-def _q2(v):
-    return Decimal(v).quantize(CENT, rounding=ROUND_HALF_UP)
+from core.money import quantize_cents as _q2  # noqa: E402 - shared rule (153.30)
 
 
 def _is_staff(user):
