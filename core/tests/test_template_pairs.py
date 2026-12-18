@@ -77,8 +77,10 @@ class TemplatePairsCharacterizationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         from core.models import Organization
-        cls.org = Organization.objects.create(name='Pairs Org', slug='pairs-org')
-        cls.user = User.objects.create_superuser('pairs', 'p@x.com', 'pw')
+        # Fixed keys: the pages render them (option values, links), and MariaDB does not
+        # restart auto-increment between tests as SQLite does.
+        cls.org = Organization.objects.create(pk=1, name='Pairs Org', slug='pairs-org')
+        cls.user = User.objects.create_superuser('pairs', 'p@x.com', 'pw', pk=1)
 
     def setUp(self):
         self.engine = _engine()
@@ -152,8 +154,8 @@ class TemplatePairsCharacterizationTests(TestCase):
         from locations.forms import LocationForm
         from monitoring.models import Rack
         from processes.forms import ProcessForm, ProcessStageFormSet
-        asset = Asset.objects.create(organization=self.org, name='Srv <1>', asset_type='server')
-        rack = Rack.objects.create(organization=self.org, name='Rack A')
+        asset = Asset.objects.create(pk=1, organization=self.org, name='Srv <1>', asset_type='server')
+        rack = Rack.objects.create(pk=1, organization=self.org, name='Rack A')
         location = NS(id=7, pk=7, name='HQ', wan_connections=NS(all=self._wans()))
         loc_form = LocationForm(organization=self.org, user=self.user)
         cases = {}

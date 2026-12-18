@@ -191,7 +191,10 @@ class WallboardDataQueryTests(_WallboardFixture):
             with self.subTest(user=user.username):
                 counts = [s for s in self._queries(user) if 'COUNT(' in s.upper() and '"psa_native_tickets"' in s]
                 self.assertEqual(len(counts), 2, counts)
-                self.assertIn('NOT "psa_ticket_statuses"."is_terminal"', counts[0])
+                # the open filter: SQLite writes NOT "x", MariaDB "x" = 0
+                self.assertTrue(any(f in counts[0] for f in (
+                    'NOT "psa_ticket_statuses"."is_terminal"', '"psa_ticket_statuses"."is_terminal" = 0')),
+                    counts[0])
                 self.assertIn('"psa_native_tickets"."closed_at" >=', counts[1])
                 for sql in counts:
                     self.assertNotIn('cast_date', sql)
