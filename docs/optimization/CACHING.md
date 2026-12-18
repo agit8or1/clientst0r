@@ -92,7 +92,7 @@ TTL in seconds; "per process" = LocMem default or module memory. Owner = the mod
 | `core/app_switcher.py` | `core.app_switcher.facts.v1` | connection facts, filtered per viewer after read | signals (this worker) | 30 |
 | `core/security_policy.py` | `core:security_policy:saved:v1` | password / lockout settings | settings save (this worker) | 30 |
 | `assets/templatetags/asset_tags.py` | `asset_custom_type_icons` | icons of install-wide asset types | type save / delete (this worker) | 60 |
-| `core/views.py` `about` | `about_page_equipment_stats` | catalogue counts | — | 3600 |
+| `core/views/pages.py` `about` | `about_page_equipment_stats` | catalogue counts | — | 3600 |
 | `core/management/commands/check_updates.py` | `system_update_check` | release check | `force_restart_services` | 3600 |
 | `hardware/matching.py` | `hw-match-index-v2-<newest updated_at>` | catalogue match index | key changes with the newest model | 3600 |
 | `integrations/providers/autotask.py` | `…ticket_status_labels:<connection>` | vendor picklist | — | 3600 |

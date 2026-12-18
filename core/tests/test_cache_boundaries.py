@@ -67,8 +67,8 @@ SHARED_SITES = {
     'core/securenotes_views.py::_note_password_ok': (G, 'failure counter per note and client IP; no data'),
     'core/security_policy.py::_saved_values': (G, 'install-wide password and lockout policy'),
     'core/security_policy.py::invalidate': (G, 'invalidation of the install-wide policy'),
-    'core/views.py::about': (G, 'install-wide equipment catalogue counts'),
-    'core/views.py::force_restart_services': (G, 'drops the install-wide release check'),
+    'core/views/pages.py::about': (G, 'install-wide equipment catalogue counts'),
+    'core/views/operations.py::force_restart_services': (G, 'drops the install-wide release check'),
     'customer360/domain_discovery.py::rdap_bootstrap': (G, 'public IANA RDAP bootstrap table'),
     'customer360/domain_views.py::domain_check_now': (G, 'cool-down flag per domain row (row already '
                                                          'authorized by domain_or_404)'),
