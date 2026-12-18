@@ -488,9 +488,11 @@ improvement in this report is estimated.
 - A fire-once workflow rule whose action fails is not run again (it used to repeat its earlier actions at every
   tick until the hourly limit); the error is shown on the rule (153.85).
 - KB review reminders list an article at most once every 7 days (153.85).
-- New installs: the breach, security and Python dependency scans run from `clientst0r-scheduler-long`; the
-  `monitor` and `breach-scan` timers are installed but not enabled (the scheduler runs both); oneshot jobs stop
-  after 6 h (153.85).
+- Background jobs (153.85): the breach, security and Python dependency scans run from `clientst0r-scheduler-long`;
+  oneshot jobs stop after 6 h. New installs do not enable the `monitor` and `breach-scan` timers (the scheduler runs
+  both). Existing native installs get the same at the update from the root helper: the long-scan unit is installed
+  and enabled, drop-ins are added next to the units, and the kept timers do nothing while the scheduler runs
+  their job. This reaches production at the first signed release that carries it.
 - The Connect, API access, ONLYOFFICE callback and CSP report rate limits are counted by all workers together
   (153.84): each limit is now the configured number, where before every worker counted on its own (the
   effective limit was the configured one times the worker count).
@@ -532,7 +534,8 @@ improvement in this report is estimated.
 - `tblib` as a CI test dependency (readable tracebacks from parallel test workers).
 - Background tasks (RUNTIME.md RUN-08, RUN-10, RUN-13): accepted 2026-12-18 and done (6h start timeouts, the
   installer no longer enables the duplicate timers, long scans in `clientst0r-scheduler-long`); existing installs
-  adopt them by hand (docs/SYSTEMD_SANDBOXING.md). The 6h limit is not from measured run lengths.
+  adopt them at the update through the root helper (docs/SYSTEMD_SANDBOXING.md). The 6h limit is not from measured
+  run lengths.
 - Release: the behaviour changes listed above need to be in the release notes.
 
 ## Recommended future improvements (untested recommendations)

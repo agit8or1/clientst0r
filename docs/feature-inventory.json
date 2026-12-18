@@ -29120,9 +29120,11 @@
     "core/management/commands/run_scheduler.py",
     "deploy/clientst0r-scheduler-long.service",
     "deploy/clientst0r-scheduler-long.timer",
-    "install.sh"
+    "install.sh",
+    "deploy/root-helper/clientst0r-root-helper",
+    "core/scheduler_routes.py"
    ],
-   "implementation_note": "RUN-07, RUN-09, RUN-11, RUN-12 fixed with regression tests; RUN-08, RUN-10, RUN-13 as the owner accepted 2026-12-18 (start timeouts, installer no longer enables duplicate timers, long-scan scheduler lane). Existing installs adopt the unit changes by hand.",
+   "implementation_note": "RUN-07, RUN-09, RUN-11, RUN-12 fixed with regression tests; RUN-08, RUN-10, RUN-13 as the owner accepted 2026-12-18 (start timeouts, installer no longer enables duplicate timers, long-scan scheduler lane). Existing installs adopt them at the update: root helper apply-system-config drop-ins and the long-scan unit; kept timers run with --skip-if-scheduled.",
    "phase": "153",
    "readiness": "ready",
    "reviewed": "2026-12-18 153.85 dev/opt-base",
@@ -29133,7 +29135,9 @@
     "docs/tests.py::KBReviewReminderCommandTests",
     "integrations/tests_unifi_sync_health.py::PsaRmmHealthTests",
     "core/tests/test_scheduler_lanes.py::SchedulerLaneTests",
-    "core/tests/test_scheduler_lanes.py::SchedulerUnitTests"
+    "core/tests/test_scheduler_lanes.py::SchedulerUnitTests",
+    "core/tests/test_root_helper.py::BackgroundUnitAdoptionTests",
+    "core/tests/test_scheduler_lanes.py::SkipIfScheduledTests"
    ],
    "testing": "automated",
    "title": "Background task defects left by the 153.81 review"
