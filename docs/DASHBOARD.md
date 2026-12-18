@@ -265,6 +265,13 @@ Budgets (from these measurements):
 - **Server time** (warm, up to 1,000 customers): page under 300 ms, each widget under 500 ms, map data under
   1 s. These are reference figures for `scripts/bench/dashboard_bench.py`, not automated tests. At 10,000
   customers the page, the map data and the client health widget are above them (roadmap 152.78 and 152.79).
+
+Measured again on 2026-12-18 at 10,000 customers (same dataset, 5 warm runs, medians, previous release run just
+before; register and method in [optimization/DASHBOARD.md](optimization/DASHBOARD.md)): the page 1,043 → 194 ms
+(superuser, Global View), the integration strip refresh 577 → 32 ms, map data 4,871 → 2,334 ms (superuser) and
+3,704 → 757 ms (technician), client health 2,660 → 941 ms, Today's schedule for a technician reaching every
+customer 1,140 → 131 ms. Needs attention (0.4–0.8 s) is unchanged; map data and client health are still near or
+above 1 s at this size.
 - **Script transfer**: the page loads about 192 KB of scripts (gzip); the map's Leaflet and clustering scripts
   (about 51 KB gzip) load only with the map widget.
 

@@ -246,6 +246,27 @@ def _ticket_create_orgs(request, scope):
     return _dw()._memo(request, 'loc_map_tcreate', compute)
 
 
+def _drawn_sites(mapped_qs, last):
+    """Subquery of the mapped sites up to `last` (organization name, site
+    name: the last site drawn) in the map's order, with the sites of no
+    customer: every site drawn plus at most a few more (ties with the last
+    one, sites without a customer wherever the database sorts them), whose
+    rows site_status.compute ignores. A LIMIT in an IN subquery is not
+    portable (MariaDB and MySQL refuse it); every site id bound into every
+    source query cost more than the queries (152.78)."""
+    org_name, name = last
+    if org_name is None:
+        return mapped_qs.order_by().values('id')
+    return mapped_qs.filter(
+        Q(organization__name__lt=org_name) | Q(organization__name=org_name, name__lte=name)
+        | Q(organization__isnull=True)).order_by().values('id')
+
+
+# The site signature's encoding (json.dumps(row, sort_keys=True, default=str)),
+# made once instead of once per site.
+_SIG_JSON = json.JSONEncoder(sort_keys=True, default=str).encode
+
+
 @login_required
 @require_GET
 def map_data(request):
@@ -261,6 +282,7 @@ def map_data(request):
         'location_type', 'status', 'is_primary', 'organization_id', 'organization__name')[:MAX_SITES + 1])
     truncated = len(rows) > MAX_SITES
     rows = rows[:MAX_SITES]
+    last = (rows[-1]['organization__name'], rows[-1]['name']) if rows else None
     for r in rows:
         # A shared site reached through an associated customer: never name
         # (or link to) an owner the viewer does not reach.
@@ -272,9 +294,10 @@ def map_data(request):
     access = _access(request, scope)
     templates = action_templates()
     now = timezone.now()
-    # Not truncated: the source queries select the sites with this query
-    # (a subquery) instead of binding every id (152.75).
-    within = None if truncated else mapped_qs.order_by().values('id')
+    # The source queries select the sites with a subquery instead of binding
+    # every id (152.75); when the map stops at MAX_SITES, with the sites up to
+    # the last one drawn in the map's order (152.78).
+    within = _drawn_sites(mapped_qs, last) if truncated else mapped_qs.order_by().values('id')
     statuses = ss.compute([r['id'] for r in rows], access, now=now, within=within)
     sites, customers = [], {}
     for r in rows:
@@ -294,7 +317,7 @@ def map_data(request):
         }
         row.update({k: v for k, v in st.items() if k != 'wans'})
         row['acts'] = _actions(request, scope, access, row, st, templates)
-        row['sig'] = hashlib.sha256(json.dumps(row, sort_keys=True, default=str).encode()).hexdigest()[:16]
+        row['sig'] = hashlib.sha256(_SIG_JSON(row).encode()).hexdigest()[:16]
         sites.append(row)
         if row['org_id']:
             customers[row['org_id']] = row['org_name']

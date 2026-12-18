@@ -130,15 +130,19 @@ def annotate_activity(qs):
                               output_field=DateTimeField()), epoch),
             output_field=DateTimeField(),
         )),
-        # The deadline that matters next: first response until one is made,
-        # then resolution.
-        sla_due_at=Case(
-            When(first_response_at__isnull=True,
-                 first_response_due_at__isnull=False,
-                 then=F('first_response_due_at')),
-            default=F('resolution_due_at'),
-            output_field=DateTimeField(),
-        ),
+        sla_due_at=next_sla_due(),
+    )
+
+
+def next_sla_due():
+    """The deadline that matters next (annotate_activity's ``sla_due_at``):
+    first response until one is made, then resolution."""
+    return Case(
+        When(first_response_at__isnull=True,
+             first_response_due_at__isnull=False,
+             then=F('first_response_due_at')),
+        default=F('resolution_due_at'),
+        output_field=DateTimeField(),
     )
 
 
