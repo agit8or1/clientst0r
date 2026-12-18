@@ -91,7 +91,7 @@ DECORATORS = {
     'core.public_throttle:throttled.<locals>.deco.<locals>.wrapper': {'gate': 'rate limit'},
     'core.security_views:_superuser_view.<locals>.wrapped': {'auth': SESSION_SUPERUSER, 'perm': 'superuser'},
     'core.security_views:_superuser_api.<locals>.wrapped': {'auth': SESSION_SUPERUSER, 'perm': 'superuser'},
-    'core.views:_json_superuser_required.<locals>.wrapped': {'auth': SESSION_SUPERUSER, 'perm': 'superuser'},
+    'core.views.common:_json_superuser_required.<locals>.wrapped': {'auth': SESSION_SUPERUSER, 'perm': 'superuser'},
 
     # --- PSA / reports / resourcing -----------------------------------------------------------------
     'psa.feature_flags:require_psa_enabled.<locals>.wrapper': {'gate': 'PSA switch'},
@@ -113,7 +113,7 @@ DECORATORS = {
     'hardware.access:catalog_view.<locals>.wrapper': {'auth': SESSION, 'perm': 'assets_view or catalog manager'},
     'hardware.access:catalog_admin.<locals>.wrapper': {'auth': SESSION, 'perm': 'catalog manager'},
     'assets.views_custom:require_catalog_manager.<locals>.wrapper': {'auth': SESSION, 'perm': 'catalog manager'},
-    'assets.views:_catalog_staff_only.<locals>.wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
+    'assets.views.catalog:_catalog_staff_only.<locals>.wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
     # Lets anonymous requests through to the view's own @login_required.
     'inventory.access:msp_staff_only.<locals>.wrapped': {'perm': 'MSP staff (signed-in users)'},
     'vehicles.urls:_msp_staff_only.<locals>._wrapped': {'perm': 'MSP staff (signed-in users)'},
@@ -122,17 +122,17 @@ DECORATORS = {
     'integrations.ownership:integration_access.<locals>.decorator.<locals>.wrapper': {
         'auth': SESSION, 'perm_vars': ('level', 'org_flag'),
         'boundary': 'integration owner customer (integrations.ownership)'},
-    'integrations.views:rmm_staff_only.<locals>.wrapper': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
-    'integrations.views:psa_staff_only.<locals>.wrapper': {
+    'integrations.views.common:rmm_staff_only.<locals>.wrapper': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
+    'integrations.views.common:psa_staff_only.<locals>.wrapper': {
         'auth': SESSION_STAFF, 'perm': 'integrations_view_synced_psa', 'boundary': 'permission at the selected customer'},
     'integrations.m365docs.views:handles_microsoft_errors.<locals>.wrapper': {},
     'integrations.m365docs.views_edit:_permission_message.<locals>.wrapper': {},
 
     # --- docs / vault ---------------------------------------------------------------------------------
-    'docs.views:_docs_flag.<locals>.decorator.<locals>.wrapper': {
+    'docs.views.common:_docs_flag.<locals>.decorator.<locals>.wrapper': {
         'perm_vars': ('action',), 'boundary': 'docs permission at the selected customer'},
-    'docs.views:require_staff_user.<locals>.wrapper': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
-    'docs.views:require_kb_perm.<locals>.deco.<locals>.wrapper': {'auth': SESSION, 'perm_vars': ('perm_name',)},
+    'docs.views.common:require_staff_user.<locals>.wrapper': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
+    'docs.views.common:require_kb_perm.<locals>.deco.<locals>.wrapper': {'auth': SESSION, 'perm_vars': ('perm_name',)},
     'vault.extension_auth:extension_auth_required.<locals>._wrapped': {
         'auth': 'browser extension token', 'boundary': 'token owner + selected customer'},
     'vault.views:_write_or_msp_staff.<locals>.wrapper': {'auth': SESSION, 'perm': 'write role or MSP staff'},

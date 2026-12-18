@@ -190,7 +190,7 @@ class ReleaseLabellingTests(_PageBase):
     def test_opening_the_check_address_goes_to_the_updates_page(self):
         """Signing in after the session ran out sends the browser back to the
         check address with a GET; that shows the Updates page, not a 405."""
-        with mock.patch('core.views.UpdateService') as service:
+        with mock.patch('core.views.updates.UpdateService') as service:
             r = self.client.get(reverse('core:check_updates_now'))
         self.assertRedirects(r, reverse('core:system_updates'), fetch_redirect_response=False)
         service.assert_not_called()

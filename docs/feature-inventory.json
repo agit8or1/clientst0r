@@ -890,7 +890,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/financials.py",
-    "reports/views.py"
+    "reports/views/common.py"
    ],
    "implementation_note": "Single DEFINITIONS module used by reports for billed, collected, recognized, cost, margin.",
    "phase": "102",
@@ -1843,7 +1843,7 @@
    "implementation_evidence": [
     "reports/models.py",
     "reports/management/commands/run_scheduled_reports.py",
-    "reports/views.py",
+    "reports/views/generation.py",
     "templates/reports/scheduled_list.html"
    ],
    "implementation_note": "ScheduledReport last_status/last_error/last_success_at/consecutive_failures; failed generation records a failed GeneratedReport; failed generation or e-mail retried with 15 min doubling delay capped at a day; list banner and retry-on-next-run button.",
@@ -2374,7 +2374,9 @@
     "integrations/provider_screens.py",
     "integrations/provider_catalog.py",
     "integrations/forms.py",
-    "integrations/views.py",
+    "integrations/views/common.py",
+    "integrations/views/psa.py",
+    "integrations/views/rmm.py",
     "mdm/provider_screens.py",
     "backup_monitoring/provider_screens.py",
     "payments/provider_screens.py",
@@ -2415,7 +2417,8 @@
    "implementation_evidence": [
     "core/settings_provider_screens.py",
     "tax/provider_screens.py",
-    "core/settings_views.py",
+    "core/settings_views/ai.py",
+    "core/settings_views/sms.py",
     "tax/views.py",
     "templates/core/settings_sms.html",
     "templates/core/settings_ai.html",
@@ -4036,7 +4039,7 @@
     "customer360/infra_sync.py",
     "integrations/sync.py",
     "integrations/network_assets.py",
-    "integrations/views.py"
+    "integrations/views/rmm_review.py"
    ],
    "implementation_note": "shipped v3.17.848 — per-location and customer-wide infrastructure views over existing assets, hardware, racks, subnets, IPs, VLANs, WAN, diagrams and discovery; Subnet.site link with preview-first exact-name backfill (admin action and customer page); DirectoryEnvironment, VPNConnection, DHCPScope and HAGroup records. v3.17.877: configuration backups in the site and customer views (customer360.sites.config_backups: latest ConfigBackup per network device or backed-up asset, capture and last-confirmed times, stale after 7 days, drift, baseline, devices without a backup; metadata only, never the body; hidden when netconfig or monitoring is off). v3.17.885: integrations fill the records from the data their sync already stores (customer360.infra_sync): RMM site name → asset placement at the exactly-matching customer location, joined Windows domains → Active Directory DirectoryEnvironment with member sites; UniFi controller networks → DHCPScope (location by site name, IPAM subnet when it matches) and site-to-site / remote-user / client VPN → VPNConnection; a customer's own Microsoft 365 connection → Entra DirectoryEnvironment (tenant ID, primary domain). Runs after each RMM sync (RMMSync), UniFi sync (scheduled and manual) and Microsoft 365 sync, never raising, and on demand with Fill from integrations (assets_edit, audited, shown only when an integration is configured). Platform-owned connections fill only through their customer mapping; every value goes through 116.25 provenance; records deleted by a person are not re-created. No integration reports HA groups; they stay manual.",
    "phase": "116",
@@ -4203,7 +4206,7 @@
    "implementation_evidence": [
     "customer360/sections.py",
     "accounts/client_workspace.py",
-    "accounts/views.py"
+    "accounts/views/organizations.py"
    ],
    "implementation_note": "shipped v3.17.848 — section registry on the existing client workspace (key, icon, order, group, visible, context); sections appear only when the user may see them and they can hold data; existing tab URLs unchanged. Sections shipped: Profile, Locations, Infrastructure, Contact roles, Domains & DNS, Cloud & Applications, Vendors, Technology Standards, Security, Backup & DR; the remaining sections are tracked by their own items (116.19-116.24).",
    "phase": "116",
@@ -4712,7 +4715,7 @@
    "implementation_evidence": [
     "accounts/forms.py",
     "accounts/sla_overrides.py",
-    "accounts/views.py",
+    "accounts/views/organizations.py",
     "onboarding/steps/core.py",
     "psa/sla.py",
     "templates/accounts/organization_sla_form.html"
@@ -5343,7 +5346,7 @@
     "vault/secret_fields.py",
     "core/management/commands/rotate_encryption_key.py",
     "vault/master_key_setup.py",
-    "core/settings_views.py"
+    "core/settings_views/data.py"
    ],
    "implementation_note": "Reviewed 2026-12-10: AEAD (AES-256-GCM, random 96-bit nonces), HKDF-SHA256 purpose keys, AAD binding, legacy Fernet read path; key from APP_MASTER_KEY or APP_MASTER_KEY_FILE (production refuses to start without it); rotate_encryption_key re-encrypts envelope, hex-envelope and v2 row columns in one verified transaction. Fixed: the demo-data import could replace a configured key it misjudged as invalid and logged key prefixes; vault/master_key_setup.py never replaces a configured key, creates .env 0600 and logs no key material.",
    "phase": "117",
@@ -5509,10 +5512,11 @@
     "integrations/providers/m365.py",
     "docs/services/document_import.py",
     "imports/services/tabular.py",
-    "assets/views.py",
+    "assets/views/network_scan.py",
     "core/securenotes_views.py",
     "psa/models.py",
-    "core/settings_views.py",
+    "core/settings_views/system.py",
+    "core/settings_views/snyk.py",
     "templates/monitoring/rack_detail.html"
    ],
    "implementation_note": "shipped v3.17.890 — manual review of SQL/command injection, XSS, CSRF exemptions, SSRF/DNS rebinding, redirects, path traversal, deserialization, uploads, archives, resource exhaustion, races and crypto; confirmed findings fixed: document data-* attributes and the markup dispatcher, DOM escaping on rack/closet/vehicle pages, device SSH and IMAP address policy, M365 redirect guard, import decompression/size limits, atomic read-once links and approval decisions, Snyk fix versions, report day clamp, fail2ban jail names. Follow-ups 117.71-117.73.",
@@ -5592,18 +5596,23 @@
     "accounts/authz_cache.py",
     "accounts/signals.py",
     "accounts/permission_utils.py",
-    "assets/views.py",
-    "docs/views.py",
+    "assets/views/asset_pages.py",
+    "assets/views/contacts.py",
+    "docs/views/common.py",
+    "docs/views/documents.py",
+    "docs/views/diagrams.py",
     "vault/views.py",
     "accounts/middleware.py",
-    "integrations/views.py",
+    "integrations/views/rmm_review.py",
+    "integrations/views/warranty.py",
     "core/media_views.py",
     "psa/views.py",
     "monitoring/views.py",
     "monitoring/api_views.py",
     "monitoring/access.py",
     "reports/access.py",
-    "reports/views.py",
+    "reports/views/psa_reports.py",
+    "reports/views/operations_reports.py",
     "reports/generators.py",
     "assets/workspace_views.py",
     "psa/feature_flags.py"
@@ -5636,7 +5645,8 @@
     "psa/visibility.py",
     "core/media_views.py",
     "psa/views.py",
-    "docs/views.py",
+    "docs/views/common.py",
+    "docs/views/documents.py",
     "docs/permissions.py"
    ],
    "implementation_note": "shipped v3.17.892 — psa.visibility.is_msp_staff and msp_staff_q (used by accounts.permission_utils.is_msp_staff, can_see_internal, docs.permissions.is_customer_user / customer_document_q) count superusers and User Type Staff only; core.media_views.is_msp_staff delegates to it; psa.views._is_msp_staff and docs template editing no longer read the Django flag. Other admin-site flag shortcuts outside internal content are 117.44.",
@@ -5659,16 +5669,17 @@
     "files/views.py",
     "core/media_views.py",
     "docs/permissions.py",
-    "assets/views.py",
+    "assets/views/asset_pages.py",
     "monitoring/views.py",
-    "integrations/views.py",
+    "integrations/views/warranty.py",
     "api/views.py",
     "monitoring/access.py",
     "accounts/middleware.py",
     "office/targets.py",
     "office/creation.py",
     "office/templatetags/office_tags.py",
-    "docs/views.py"
+    "docs/views/common.py",
+    "docs/views/documents.py"
    ],
    "implementation_note": "can_act_on_record (one grant covers customer and record scope) for existing records, user_has_org_perm for create: documents, files on a record (upload/delete/download, asset and rack file buttons), asset warranty check, REST API create/edit/delete and document publish/archive; monitoring.access.monitoring_perm (org_flag_required): create flags as a capability at the customer, record flags via can_act_on_record on the URL's record; section gate RECORD_SCOPED_VIEWS extended to asset create/delete/warranty, document create/upload/delete and the files endpoints. Other has_perm_for_org capability callers (office file targets, locations, network discovery, customer 360 sections, doc templates / diagrams, section pages outside RECORD_SCOPED_VIEWS) still need org-wide rights (fail closed). v3.17.906: Office targets (AttachmentTarget / TicketAttachmentTarget / OfficeFileTarget can_edit/can_view, creation.can_create_attachment per record, can_create_document as a capability) and diagrams (_docs_flag(record=True) + can_act_on_diagram; diagram pages added to RECORD_SCOPED_VIEWS) apply record scope. Reviewed and kept org-wide by design: locations (no owner/assignee field: an own/assigned grant covers none), network discovery (imports write any asset; site-wide pages), Customer 360 sections (customer-wide summaries), document/diagram templates (customer-wide building blocks).",
    "phase": "117",
@@ -5735,16 +5746,21 @@
     "core/dashboard_widgets.py",
     "psa/ticket_workspace.py",
     "accounts/client_workspace.py",
-    "docs/views.py",
+    "docs/views/global_kb.py",
+    "docs/views/export.py",
+    "docs/views/documents.py",
     "docs/permissions.py",
     "readiness/permissions.py",
     "psa/views.py",
     "resourcing/views.py",
     "integrations/ownership.py",
-    "integrations/views.py",
+    "integrations/views/overview.py",
+    "integrations/views/accounting.py",
+    "integrations/views/warranty.py",
     "core/navigation.py",
     "scheduling/views.py",
-    "reports/views.py",
+    "reports/views/common.py",
+    "reports/views/wallboards.py",
     "reports/models.py",
     "field_ops/views.py",
     "psa/workflow_engine.py",
@@ -5778,8 +5794,12 @@
    "implementation_evidence": [
     "core/tenancy.py",
     "core/middleware.py",
-    "assets/views.py",
-    "docs/views.py",
+    "assets/views/asset_pages.py",
+    "assets/views/contacts.py",
+    "assets/views/rma.py",
+    "docs/views/documents.py",
+    "docs/views/diagrams.py",
+    "docs/views/export.py",
     "locations/views.py",
     "locations/wan_views.py",
     "monitoring/views.py",
@@ -5820,7 +5840,7 @@
   "117.47": {
    "implementation": "complete",
    "implementation_evidence": [
-    "docs/views.py",
+    "docs/views/documents.py",
     "reports/widget_sources.py"
    ],
    "implementation_note": "Staff document access by id, approval and review queues and template lists need docs_view at the customer; widget viewer bounded by reports.access.viewer_client_scope.",
@@ -5844,7 +5864,8 @@
     "processes/views.py",
     "core/webhook_views.py",
     "api/views.py",
-    "accounts/views.py"
+    "accounts/views/switching.py",
+    "accounts/views/members.py"
    ],
    "implementation_note": "Customer pickers and Global View lists in the service desk use the request reach; routing rules and windows check routing_manage_rules at the customer; CRM activity, runbook dashboard and executions check reach; webhook deliveries need an administrator; API global KB articles use the KB rules; service info lists readable documents.",
    "phase": "117",
@@ -5865,7 +5886,8 @@
     "vault/views.py",
     "core/authz_inventory/detector.py",
     "docs/security/authz-object-review.json",
-    "docs/views.py",
+    "docs/views/global_kb.py",
+    "docs/views/ai.py",
     "onboarding/access.py",
     "psa/views.py",
     "core/media_views.py",
@@ -5922,13 +5944,19 @@
     "api_mobile/views_vault.py",
     "portal/views.py",
     "accounts/roles_views.py",
-    "accounts/views.py",
+    "accounts/views/members.py",
+    "accounts/views/users.py",
     "accounts/access_group_views.py",
     "tech_access/views.py",
     "integrations/settings_audit.py",
-    "integrations/views.py",
-    "reports/views.py",
-    "core/settings_views.py"
+    "integrations/views/psa.py",
+    "integrations/views/rmm.py",
+    "integrations/views/accounting.py",
+    "reports/views/generation.py",
+    "reports/views/financial_reports.py",
+    "reports/views/operations_reports.py",
+    "core/settings_views/data.py",
+    "core/settings_views/directory.py"
    ],
    "implementation_note": "2026-12-11: audit.guard.required_audit_scope / audited_change make every audit entry inside a sensitive web change required (AuditLog.save routes through guard.store_entry; a failed write marks the change failed even when the caller swallows it, and the transaction rolls back; 503 via guard.unavailable_response). vault.disclosure.disclose(reveal=...) decrypts only after the audit row (web reveal, OTP, QR, extension, REST POST reveal, mobile, portal). Break-glass, reveal requests and decisions call require_audit before the change. Role/membership/profile signals, access groups and tech_access services audit inside audited_change views. integrations.settings_audit writes integration.created/updated/deleted (changed field names only) through require_audit in pre_save/pre_delete for 15 connection models inside audited_change pages. audited_export writes an export entry before the file leaves (data export, ~33 report views, backup protection report, payroll export). No web download of application backups exists. The remaining paths were completed by 117.99 (v3.17.903).",
    "phase": "117",
@@ -6073,7 +6101,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "docs/models.py",
-    "docs/views.py",
+    "docs/views/documents.py",
     "docs/urls.py",
     "docs/migrations/0023_document_ai_drafts.py",
     "templates/docs/ai_draft_review.html",
@@ -6230,7 +6258,7 @@
     "templates/base.html",
     "static/css/ui.css",
     ".env.example",
-    "core/views.py",
+    "core/views/mobile.py",
     "static/css/pages/",
     "scripts/security/inline_styles.py",
     "docs/security/CSP_INLINE_STYLES.md",
@@ -6265,7 +6293,7 @@
     "core/customer_deletion.py",
     "core/apps.py",
     "core/admin.py",
-    "accounts/views.py",
+    "accounts/views/organizations.py",
     "templates/accounts/organization_confirm_delete.html",
     "integrations/models.py",
     "integrations/management/commands/cleanup_imported_orgs.py",
@@ -6340,7 +6368,7 @@
     "psa_ai/migrations/0013_rem0te_alert_event_kept.py",
     "integrations/services/invoice_push.py",
     "integrations/services/accounting_queue.py",
-    "integrations/views.py",
+    "integrations/views/accounting.py",
     "integrations/admin.py",
     "templates/integrations/accounting_removed_history.html",
     "templates/integrations/accounting_queue.html",
@@ -6395,7 +6423,7 @@
     "accounts/ldap_mapping_views.py",
     "psa/subject_pattern.py",
     "psa/management/commands/psa_poll_email.py",
-    "core/settings_views.py",
+    "core/settings_views/snyk.py",
     "core/management/commands/run_snyk_scan.py",
     "monitoring/models.py",
     "integrations/forms.py",
@@ -6434,7 +6462,8 @@
     "core/safe_redirect.py",
     "psa/views.py",
     "portal/views.py",
-    "reports/views.py",
+    "reports/views/saved_queries.py",
+    "reports/views/wallboards.py",
     "psa_ai/profile_views.py",
     "psa/routing/views.py",
     "psa/request_builder_views.py",
@@ -6518,7 +6547,7 @@
   "117.85": {
    "implementation": "complete",
    "implementation_evidence": [
-    "assets/views.py"
+    "assets/views/network_scan.py"
    ],
    "implementation_note": "shipped v3.17.891 — network_scan_upload/preview need assets_create+assets_edit in the selected customer (org_flag_required) and a customer within reach; the pending import carries its customer id and preview/apply ignore another customer's.",
    "phase": "117",
@@ -6704,7 +6733,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "docs/services/llm_providers.py",
-    "core/settings_views.py",
+    "core/settings_views/ai.py",
     "docs/services/ai_guard.py",
     "psa_ai/models.py",
     "psa_ai/profile_views.py"
@@ -6795,7 +6824,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/component_health.py",
-    "core/settings_views.py",
+    "core/settings_views/system.py",
     "templates/core/system_status.html",
     "statuspage/models.py"
    ],
@@ -6823,7 +6852,7 @@
     "connect/views_ui.py",
     "core/dashboard_views.py",
     "customer360/views.py",
-    "docs/views.py",
+    "docs/views/export.py",
     "executive/views.py",
     "hardware/views_tools.py",
     "imports/rehearsal_views.py",
@@ -6834,7 +6863,9 @@
     "accounts/ldap_mapping_views.py",
     "oidc_sso/admin_views.py",
     "integrations/m365docs/views.py",
-    "integrations/views.py",
+    "integrations/views/rmm.py",
+    "integrations/views/psa.py",
+    "integrations/views/accounting.py",
     "integrations/settings_audit.py",
     "security_alerts/views.py"
    ],
@@ -7951,7 +7982,7 @@
   "13.11": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/procurement_reports.py"
    ],
    "implementation_note": "Vendor cost history.",
    "phase": "13",
@@ -7968,7 +7999,7 @@
   "13.12": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/procurement_reports.py"
    ],
    "implementation_note": "Procurement summary.",
    "phase": "13",
@@ -8019,7 +8050,7 @@
   "13.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/views.py"
+    "integrations/views/distributors.py"
    ],
    "implementation_note": "Distributor stock check.",
    "phase": "13",
@@ -8070,7 +8101,7 @@
   "13.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/procurement_reports.py"
    ],
    "implementation_note": "Hardware margin report.",
    "phase": "13",
@@ -8123,7 +8154,7 @@
   "13.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/procurement_reports.py"
    ],
    "implementation_note": "Procurement forecasting.",
    "phase": "13",
@@ -8322,7 +8353,7 @@
   "15.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/profitability.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "15",
@@ -8463,7 +8494,7 @@
   "15.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/financial_reports.py",
     "reports/urls.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -8518,7 +8549,7 @@
   "15.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/financial_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "15",
@@ -8570,7 +8601,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "assets/urls.py",
-    "assets/views.py"
+    "assets/views/asset_pages.py"
    ],
    "implementation_note": "relationship_map view and template exist.",
    "phase": "16",
@@ -8587,7 +8618,7 @@
   "16.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "assets/views.py",
+    "assets/views/asset_pages.py",
     "assets/urls.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -8674,7 +8705,7 @@
   "16.8": {
    "implementation": "complete",
    "implementation_evidence": [
-    "assets/views.py"
+    "assets/views/asset_pages.py"
    ],
    "implementation_note": "Topology JSON includes rack-type assets; separate rack artwork views exist.",
    "phase": "16",
@@ -8796,7 +8827,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "assets/models.py",
-    "reports/views.py"
+    "reports/views/procurement_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "17",
@@ -8917,7 +8948,7 @@
   "18.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/financial_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9038,7 +9069,7 @@
   "18.8": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/financial_reports.py",
     "templates/reports/multi_location.html"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9056,7 +9087,7 @@
   "18.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/financial_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9074,7 +9105,8 @@
   "19.1": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/executive.py",
+    "reports/views/profitability.py",
     "executive/providers.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9092,7 +9124,7 @@
   "19.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9109,7 +9141,7 @@
   "19.11": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9126,7 +9158,7 @@
   "19.12": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9143,7 +9175,7 @@
   "19.13": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/generation.py",
     "reports/management/commands/run_scheduled_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9162,7 +9194,7 @@
   "19.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9179,7 +9211,7 @@
   "19.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9196,7 +9228,7 @@
   "19.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/profitability.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9213,7 +9245,7 @@
   "19.5": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9230,7 +9262,7 @@
   "19.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/executive.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9247,7 +9279,7 @@
   "19.7": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/executive.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9264,7 +9296,7 @@
   "19.8": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9281,7 +9313,7 @@
   "19.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9880,7 +9912,7 @@
   "22.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "docs/views.py",
+    "docs/views/review.py",
     "docs/urls.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9916,7 +9948,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "docs/management/commands/kb_review_reminders.py",
-    "docs/views.py"
+    "docs/views/review.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "22",
@@ -9955,7 +9987,7 @@
    "implementation_evidence": [
     "docs/kb_link_models.py",
     "docs/services/link_check.py",
-    "docs/views.py"
+    "docs/views/review.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "22",
@@ -9972,7 +10004,7 @@
   "22.7": {
    "implementation": "complete",
    "implementation_evidence": [
-    "docs/views.py"
+    "docs/views/categories.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "22",
@@ -9990,7 +10022,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "docs/services/document_import.py",
-    "docs/views.py"
+    "docs/views/documents.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "22",
@@ -10355,7 +10387,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/models.py",
-    "reports/views.py"
+    "reports/views/saved_queries.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "26",
@@ -10374,7 +10406,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/models.py",
-    "reports/views.py"
+    "reports/views/saved_queries.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "26",
@@ -10427,7 +10459,7 @@
   "27.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/financial_reports.py",
     "integrations/models.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
@@ -10445,7 +10477,7 @@
   "27.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/financial_reports.py",
     "integrations/models.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
@@ -10482,7 +10514,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "reports/views.py"
+    "reports/views/financial_reports.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -10499,7 +10531,7 @@
   "27.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/financial_reports.py",
     "reports/urls.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
@@ -10518,7 +10550,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "reports/views.py"
+    "reports/views/financial_reports.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -12005,7 +12037,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/billing/reconciliation.py",
-    "reports/views.py"
+    "reports/views/agreements.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "36",
@@ -12026,7 +12058,7 @@
     "reports/agreement_usage.py",
     "reports/management/commands/agreement_usage_alerts.py",
     "reports/models.py",
-    "reports/views.py",
+    "reports/views/agreements.py",
     "templates/reports/agreement_reconciliation.html"
    ],
    "implementation_note": "Status badges and counts exist (threshold 110% not 130%); multi-month recurring pattern detection and account-manager alert missing. 36.3 v3.17.885: pattern over the last 3 complete months (thresholds overridable in settings); included hours from the retainer cycle or the allowance over the term, unlimited/open-ended skipped; used hours from the prepaid ledger; AgreementUsageAlert unique per contract, pattern and month, AgreementUsageNotice per recipient; bell + e-mail; reconciliation pages now limited to the viewer's client scope.",
@@ -12048,7 +12080,7 @@
     "reports/agreement_pnl.py",
     "reports/queries.py",
     "reports/urls.py",
-    "reports/views.py",
+    "reports/views/agreements.py",
     "templates/reports/agreement_profitability.html",
     "templates/reports/agreement_profitability_detail.html"
    ],
@@ -12087,7 +12119,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/queries.py",
-    "reports/views.py",
+    "reports/views/profitability.py",
     "templates/reports/psa_revenue_leakage.html"
    ],
    "implementation_note": "Base revenue_leakage query exists; aging buckets, per-tech attribution and per-client trend not found. 36.6 v3.17.885: revenue_leakage returns aging, aging_total, by_technician and a per-client 6-month trend (Decimal) over all unbilled billable time; three cards on the leakage page and CSV columns; unbilled_hours widget unchanged.",
@@ -13139,7 +13171,7 @@
   "42.5": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/views.py"
+    "core/views/pages.py"
    ],
    "implementation_note": "health() endpoint present.",
    "phase": "42",
@@ -13348,7 +13380,8 @@
   "44.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/views.py",
+    "integrations/views/psa.py",
+    "integrations/views/rmm.py",
     "core/management/commands/run_scheduler.py"
    ],
    "implementation_note": "Scheduled and on-demand sync implemented.",
@@ -13384,7 +13417,7 @@
   "45.1": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/settings_views.py",
+    "core/settings_views/general.py",
     "core/models.py"
    ],
    "implementation_note": "Four-mode background policy setting implemented.",
@@ -13661,7 +13694,7 @@
   "49.13": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/views.py"
+    "core/views/__init__.py"
    ],
    "implementation_note": "Search scoped via organization hierarchy.",
    "phase": "49",
@@ -13712,7 +13745,7 @@
   "49.16": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/views.py"
+    "core/views/__init__.py"
    ],
    "implementation_note": "Export scoping and data export implemented.",
    "phase": "49",
@@ -13747,7 +13780,7 @@
   "49.18": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/views.py"
+    "core/views/__init__.py"
    ],
    "implementation_note": "Receipt scanning uses configured provider.",
    "phase": "49",
@@ -14339,7 +14372,7 @@
   "51.100": {
    "implementation": "complete",
    "implementation_evidence": [
-    "assets/views.py"
+    "assets/views/catalog.py"
    ],
    "implementation_note": "equipment_model_edit imports EquipmentModel; invalid noqa on asset_api_detail replaced with a comment.",
    "phase": "51",
@@ -14613,7 +14646,7 @@
     "vault/views.py",
     "core/dashboard_panels.py",
     "netconfig/views.py",
-    "core/settings_views.py",
+    "core/settings_views/security.py",
     "core/management/commands/run_scheduler.py"
    ],
    "implementation_note": "visible_passwords excludes other users' personal entries (personal_scope); every vault web view resolves through personal_scope; dashboard expiry panel, netconfig picker/link, admin export and expiry e-mails exclude or owner-route personal entries; REST, GraphQL, mobile, extension and search already owner-only (G-17).",
@@ -14650,10 +14683,13 @@
    "implementation_evidence": [
     "core/credential_destination.py",
     "integrations/forms.py",
-    "integrations/views.py",
+    "integrations/views/distributors.py",
+    "integrations/views/accounting.py",
+    "integrations/views/rmm.py",
     "mdm/forms.py",
     "backup_monitoring/forms.py",
-    "core/settings_views.py",
+    "core/settings_views/general.py",
+    "core/settings_views/directory.py",
     "core/offhost_backup_views.py",
     "psa_ai/profile_views.py"
    ],
@@ -14791,8 +14827,9 @@
   "51.26": {
    "implementation": "complete",
    "implementation_evidence": [
-    "docs/views.py",
-    "accounts/views.py"
+    "docs/views/doc_templates.py",
+    "accounts/views/members.py",
+    "accounts/views/users.py"
    ],
    "implementation_note": "Template edit and role assignment limited.",
    "phase": "51",
@@ -14863,7 +14900,7 @@
   "51.30": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/views.py"
+    "core/views/__init__.py"
    ],
    "implementation_note": "Authenticated media serving.",
    "phase": "51",
@@ -14917,7 +14954,7 @@
   "51.33": {
    "implementation": "complete",
    "implementation_evidence": [
-    "accounts/views.py"
+    "accounts/views/sign_in.py"
    ],
    "implementation_note": "LDAP sign-in with group mapping.",
    "phase": "51",
@@ -15433,7 +15470,7 @@
   "51.61": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/settings_views.py"
+    "core/settings_views/snyk.py"
    ],
    "implementation_note": "Daily Snyk version check implemented.",
    "phase": "51",
@@ -15503,7 +15540,7 @@
   "51.65": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/views.py"
+    "integrations/views/overview.py"
    ],
    "implementation_note": "Global-view integrations page.",
    "phase": "51",
@@ -15537,7 +15574,7 @@
   "51.67": {
    "implementation": "complete",
    "implementation_evidence": [
-    "accounts/views.py"
+    "accounts/views/sign_in.py"
    ],
    "implementation_note": "Reveal gate and audit retention bounds.",
    "phase": "51",
@@ -15555,7 +15592,7 @@
   "51.68": {
    "implementation": "complete",
    "implementation_evidence": [
-    "accounts/views.py"
+    "accounts/views/profile.py"
    ],
    "implementation_note": "Microsoft sign-in matched on tenant and object id.",
    "phase": "51",
@@ -15889,7 +15926,8 @@
    "implementation": "complete",
    "implementation_evidence": [
     "integrations/rmm_visibility.py",
-    "integrations/views.py",
+    "integrations/views/rmm.py",
+    "integrations/views/rmm_review.py",
     "core/dashboard_global.py",
     "core/dashboard_widgets.py",
     "core/search_views.py",
@@ -15916,7 +15954,9 @@
    "implementation": "complete",
    "implementation_evidence": [
     "integrations/ownership.py",
-    "integrations/views.py",
+    "integrations/views/overview.py",
+    "integrations/views/unifi.py",
+    "integrations/views/network.py",
     "security_alerts/views.py",
     "security_alerts/overview.py",
     "security_alerts/forms.py",
@@ -16100,7 +16140,7 @@
    "implementation_evidence": [
     "accounts/default_password.py",
     "config/settings.py",
-    "accounts/views.py",
+    "accounts/views/sign_in.py",
     "install.sh",
     "core/readiness.py",
     "core/system_warnings.py"
@@ -16539,7 +16579,7 @@
   "53.5": {
    "implementation": "complete",
    "implementation_evidence": [
-    "docs/views.py"
+    "docs/views/review.py"
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "53",
@@ -18271,7 +18311,7 @@
     "integrations/providers/rmm/ninjaone.py",
     "integrations/forms.py",
     "integrations/provider_catalog.py",
-    "integrations/views.py",
+    "integrations/views/rmm.py",
     "templates/integrations/rmm_form.html"
    ],
    "implementation_note": "NinjaOneProvider exchanges client_id/client_secret at {base_url}/ws/oauth/token (client_credentials with scope monitoring, or refresh_token grant when stored; rotated refresh token re-sealed) through the guarded session (no redirects, interactive/background timeouts), caches the token in memory until 60 s before expiry; a legacy stored access_token still works; refusals carry the OAuth error code only. Refresh token optional on the form. The edit screen offers \"Clear stored refresh token (use client credentials)\" when one is stored; audited without the value.",
@@ -18396,7 +18436,7 @@
   "63.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "assets/views.py"
+    "assets/views/asset_pages.py"
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "63",
@@ -19058,7 +19098,7 @@
   "67.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/settings_views.py"
+    "core/settings_views/general.py"
    ],
    "implementation_note": "Customer Portal settings page implemented.",
    "phase": "67",
@@ -19093,7 +19133,7 @@
   "67.12": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/settings_views.py"
+    "core/settings_views/general.py"
    ],
    "implementation_note": "Settings center with ten categories exists.",
    "phase": "67",
@@ -19466,7 +19506,7 @@
   "67.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/settings_views.py",
+    "core/settings_views/general.py",
     "core/navigation.py"
    ],
    "implementation_note": "Settings workspace with search present.",
@@ -20054,7 +20094,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "integrations/services/accounting_webhooks.py",
-    "integrations/views.py",
+    "integrations/views/accounting.py",
     "integrations/models.py"
    ],
    "implementation_note": "No accounting-provider webhook endpoints; payment webhooks only cover Stripe and GoCardless. 2026-12-08: Receiver /integrations/accounting/webhooks/<provider>/<id>/ verifies QBO intuit-signature and Xero x-xero-signature (HMAC-SHA256, base64, constant-time) with the encrypted per-connection webhook key; Xero intent-to-receive; realm/tenant check; replay guard; AccountingWebhookEvent rows; webhook_refresh jobs re-read invoices and payments in the worker. Firewall/API-access routing updated.",
@@ -20075,7 +20115,7 @@
    "implementation_evidence": [
     "integrations/models.py",
     "integrations/services/accounting_queue.py",
-    "integrations/views.py",
+    "integrations/views/accounting.py",
     "templates/integrations/accounting_queue.html"
    ],
    "implementation_note": "InvoicePushAttempt records attempts; no retry queue or error review page. 2026-12-08: AccountingSyncJob durable outbox with states, exponential backoff, max attempts, stale-run release; review page /integrations/accounting/queue/ with retry now, cancel and resolve-with-note (audited, MSP staff only); recurring-invoice pushes that fail are queued.",
@@ -20306,7 +20346,7 @@
     "assets/health.py",
     "integrations/migrations/0047_warranty_single_store.py",
     "integrations/providers/warranty",
-    "integrations/views.py",
+    "integrations/views/warranty.py",
     "integrations/warranty_lookup.py",
     "templates/integrations/warranty_list.html"
    ],
@@ -22624,7 +22664,7 @@
   "83.4": {
    "implementation": "early",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/wallboards.py",
     "reports/models.py"
    ],
    "implementation_note": "Add, delete and drag reorder of widgets exist; no resizing, drafts, versions, clone or import.",
@@ -22643,7 +22683,7 @@
   "83.5": {
    "implementation": "early",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/wallboards.py"
    ],
    "implementation_note": "Per-widget refresh endpoints; no single cached snapshot per board.",
    "phase": "83",
@@ -23062,7 +23102,7 @@
   "89.2": {
    "implementation": "early",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/executive.py",
     "executive/views.py"
    ],
    "implementation_note": "Executive scorecard and client health reports exist; no monthly customer review report.",
@@ -23589,7 +23629,7 @@
     "core/workspace.py",
     "psa/ticket_workspace.py",
     "resourcing/views.py",
-    "reports/views.py",
+    "reports/views/operations_reports.py",
     "psa/workflow_engine.py",
     "templates/psa/ticket_detail.html"
    ],
@@ -24731,7 +24771,7 @@
     "vault/server_use.py",
     "vault/management/commands/check_password_breaches.py",
     "netconfig/collector.py",
-    "core/settings_views.py",
+    "core/settings_views/data.py",
     "vault/admin.py",
     "core/media_views.py",
     "files/views.py",
@@ -24954,7 +24994,7 @@
     "docs/services/ai_guard.py",
     "customer360/intelligence.py",
     "locations/services/ai_floor_plan_generator.py",
-    "core/views.py"
+    "core/views/operations.py"
    ],
    "implementation_note": "partial v3.17.902 (WP-16) — vault.ai_boundary: no_vault_decrypt/vault_free scope (open_field, decrypt_v2 password/TOTP/personal contexts and vault enc2$ columns raise inside it) around prompt builders, the AI scrub and provider calls; check_outbound refuses vault model instances, storage keys and vault ciphertext (cs0r3$, enc2$, Fernet) in prompts, evidence, troubleshoot observations, queued AnalysisJob evidence at execution and bug-report payloads; never reads stored values. Builders were already allowlist-based (51.145). Integration/service credential least privilege is 151.21.",
    "phase": "151",
@@ -26245,7 +26285,7 @@
     "audit/middleware.py",
     "core/dashboard_widgets.py",
     "psa/billing/ticket_charges.py",
-    "integrations/views.py"
+    "integrations/views/common.py"
    ],
    "implementation_note": "Duplicate reads removed on the busiest pages (audit middleware client, request-memoized settings, dashboard profile and my-open count, network links, forecast balances, billing review accounts, dispatch technician pool); budgets lowered.",
    "phase": "51",
@@ -26289,7 +26329,7 @@
    "implementation_evidence": [
     "core/middleware.py",
     "psa/views.py",
-    "assets/views.py",
+    "assets/views/asset_pages.py",
     "core/navigation.py"
    ],
    "implementation_note": "Five hot-path functions split into helpers with unchanged behaviour.",
@@ -26401,7 +26441,7 @@
    "implementation_evidence": [
     "core/upgrade/rehearsal.py",
     "core/management/commands/upgrade_rehearse.py",
-    "core/views.py",
+    "core/views/updates.py",
     "templates/core/system_updates.html",
     "core/migrations/0151_upgrade_auto_rehearse.py"
    ],
@@ -28481,7 +28521,7 @@
   "153.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/wallboards.py"
    ],
    "implementation_note": "wallboard_data: six tile counts as two conditional aggregations bounded to the rows they count (open tickets; created or closed today by an instant range, _on_local_day); same visibility, statuses and local-day rules. Measured: 27 -> 9 queries, SQL 296 -> 12 ms (small), 87 -> 9, 2,529 -> 74 ms (medium) (docs/optimization/DATABASE.md DB-001).",
    "phase": "153",
@@ -28500,7 +28540,7 @@
   "153.11": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/wallboards.py",
     "accounts/models.py"
    ],
    "implementation_note": "Users loaded with select_related(profile) and prefetch_related(resourcing_working_hours); UserProfile.is_working_now answers from prefetched rows with the same rule. Query count flat in the number of technicians (DATABASE.md DB-002).",
@@ -28539,7 +28579,8 @@
     "core/search_ranking.py",
     "api/views.py",
     "reports/queries.py",
-    "reports/views.py",
+    "reports/views/profitability.py",
+    "reports/views/operations_reports.py",
     "api_mobile/views_assets.py",
     "monitoring/views.py",
     "docs/optimization/DATABASE.md"
@@ -28702,7 +28743,8 @@
   "153.51": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/views.py",
+    "integrations/views/network.py",
+    "integrations/views/unifi.py",
     "integrations/providers/rmm_base.py",
     "integrations/providers/accounting/base.py",
     "docs/optimization/PROVIDERS_AND_DEAD_CODE.md"
@@ -28860,16 +28902,28 @@
    "title": "Decompose psa/views.py by responsibility"
   },
   "153.71": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "reports/views/__init__.py",
+    "integrations/views/__init__.py",
+    "core/settings_views/__init__.py",
+    "docs/views/__init__.py",
+    "core/views/__init__.py",
+    "accounts/views/__init__.py",
+    "assets/views/__init__.py",
+    "core/tests/test_module_decomposition.py",
+    "docs/optimization/DECOMPOSITION_MODULES.md"
+   ],
+   "implementation_note": "Seven view modules split into packages (reports, integrations, core settings, docs, core, accounts and assets views; largest submodule 1,111 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths and recorded file-level detector facts; scanner register entries follow their findings; quality baseline re-recorded (modules over 2,000 lines 8).",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Not split: psa/models.py, core/models.py, integrations/models.py, assets/models.py (no schema-change proof yet), core/dashboard_widgets.py and core/navigation.py (registry module state), vault/views.py (module-wide test spy); psa/views.py is 153.70. On branch dev/opt-modules; not yet merged or released.",
+   "reviewed": "2026-12-18",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_module_decomposition.py::SplitPackageSurfaceTests"
+   ],
+   "testing": "automated",
    "title": "Decompose other modules above 2,000 lines"
   },
   "153.80": {

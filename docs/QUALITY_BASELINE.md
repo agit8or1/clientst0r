@@ -91,6 +91,12 @@ and recorded in `scripts/quality/quality-baseline.json`:
 | Modules over 2,000 lines | 17 |
 | Import cycles (import time) | 1 (3 modules) |
 
+Re-recorded 2026-12-18 on branch `dev/opt-modules` (roadmap 153.71, on top of the merged 153.10–153.63 work):
+duplication 2.64% combined (Python 2.05%, templates 5.1%, JS 0.79%, CSS 5.19%), 73 structural groups, complexity
+max 183 / average 5.27 / 2,671 above 10 / 711 above 20, 64 functions over 150 lines, 8 modules over 2,000 lines,
+1 import cycle (3 modules). History and reasons in `scripts/quality/quality-baseline.json`; the module splits are
+in [optimization/DECOMPOSITION_MODULES.md](optimization/DECOMPOSITION_MODULES.md).
+
 The duplication target (below 5%) is met combined; templates and CSS are above it (findings OPT-027). The
 `code-quality` job of `security.yml` runs `scripts/quality/quality_ratchet.py` on every run: a figure above its
 baseline (percentages allow 0.02 points of rounding, counts none) fails unless an unexpired entry in

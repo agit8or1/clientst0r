@@ -18,9 +18,9 @@ from audit.tests_audit_first_web import _Base, _broken_audit
 # Views that hand out one stored file or one record's printable document (a
 # read, like opening the record), not a data export. Key: module.function.
 DOWNLOADS_NOT_EXPORTS = {
-    'assets.views.network_scanner_download': 'the scanner script shipped with the app, no customer data',
-    'core.views.download_mobile_app': 'the mobile app package, no customer data',
-    'core.views.download_browser_extension': 'the browser extension package, no customer data',
+    'assets.views.network_scan.network_scanner_download': 'the scanner script shipped with the app, no customer data',
+    'core.views.mobile.download_mobile_app': 'the mobile app package, no customer data',
+    'core.views.mobile.download_browser_extension': 'the browser extension package, no customer data',
     'core.guides_views.guide_asset': 'documentation images shipped with the app',
     'network_discovery.views.download_script': 'the discovery script with a one-time token, no customer data',
     'customer360.views_governance.import_template': 'an empty import template (column headings only)',

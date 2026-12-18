@@ -192,8 +192,8 @@ class PlatformConnectionMatrixTests(_Base):
             checks.insert(0, ('get', d))
         if t:
             checks.append(('post', t))
-        with mock.patch('integrations.views.get_provider') as p1, \
-                mock.patch('integrations.views.get_rmm_provider') as p2:
+        with mock.patch('integrations.views.psa.get_provider') as p1, \
+                mock.patch('integrations.views.rmm.get_rmm_provider') as p2:
             for method, name in checks:
                 r = getattr(client, method)(_url(name, pk), {'name': 'hijacked'})
                 self.assertIn(r.status_code, (403, 404), f'{key} {method} {name}: {r.status_code}')
@@ -265,7 +265,7 @@ class PlatformConnectionMatrixTests(_Base):
 
     def test_sync_role_passes_the_sync_gate(self):
         c = self.client_for(self.tech_sync)
-        with mock.patch('integrations.views.get_provider') as gp:
+        with mock.patch('integrations.views.psa.get_provider') as gp:
             gp.return_value.test_connection.return_value = False
             r = c.post(_url('unifi_sync', self.conns['unifi'].pk))
         self.assertNotIn(r.status_code, (403, 404))

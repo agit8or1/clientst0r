@@ -357,7 +357,7 @@ class IntegrationListViewLogicTests(TestCase):
         rf = RequestFactory()
         req = rf.get(url)
         req.user = self.user
-        with mock.patch('integrations.views.get_request_organization', return_value=self.org):
+        with mock.patch('integrations.views.overview.get_request_organization', return_value=self.org):
             from integrations.views import integration_list
             return integration_list(req)
 

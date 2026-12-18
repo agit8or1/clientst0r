@@ -854,7 +854,7 @@ class DocumentImportViewTests(TestCase):
         doc = Document.objects.create(
             organization=self.org, title='SOP', body='raw text',
             content_type='markdown', created_by=self.staff, last_modified_by=self.staff)
-        with mock.patch('docs.views._docs_ai_ready', side_effect=RuntimeError('provider exploded')):
+        with mock.patch('docs.views.documents._docs_ai_ready', side_effect=RuntimeError('provider exploded')):
             r = c.post('/docs/ai/review-import/',
                        data={'document_id': doc.id, 'standard': 'general'},
                        content_type='application/json')
