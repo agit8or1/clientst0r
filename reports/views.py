@@ -1662,6 +1662,36 @@ def wallboard(request):
     })
 
 
+def _local_day_bounds(day, tz):
+    """(first instant of the local date `day` in `tz`, first instant of the
+    next day), or None when the computed bounds are not exactly those (then
+    callers use the date lookup)."""
+    from datetime import datetime as _dt, time as _time
+    nxt = day + timedelta(days=1)
+    start = _dt.combine(day, _time.min, tzinfo=tz)
+    end = _dt.combine(nxt, _time.min, tzinfo=tz)
+    tick = timedelta(microseconds=1)
+
+    def first_instant(bound, d):
+        return (timezone.localtime(bound, tz).date() == d
+                and timezone.localtime(bound - tick, tz).date() < d)
+
+    if first_instant(start, day) and first_instant(end, nxt):
+        return start, end
+    return None
+
+
+def _on_local_day(field, day):
+    """Q for `field` falling on the local date `day` (current timezone):
+    the same rows as `<field>__date=day`, written as a range on the stored
+    instant so no per-row timezone conversion runs (153.10, OPT-007: the cast
+    took 127 ms per count at 10,000 tickets)."""
+    bounds = _local_day_bounds(day, timezone.get_current_timezone())
+    if bounds is None:
+        return Q(**{f'{field}__date': day})
+    return Q(**{f'{field}__gte': bounds[0], f'{field}__lt': bounds[1]})
+
+
 @login_required
 @require_perm('reports_view_dashboards')
 def wallboard_data(request):
@@ -1676,16 +1706,31 @@ def wallboard_data(request):
     # the board shows ticket subjects and client names.
     tickets = filter_by_org_perm(Ticket.objects.all(), request.user, 'tickets_view')
 
-    # Mega-tile counts
-    open_qs = tickets.filter(status__is_terminal=False)
-    sla_overdue = open_qs.filter(resolution_due_at__lt=timezone.now()).count()
-    unassigned = open_qs.filter(assigned_to__isnull=True).count()
-    p1 = open_qs.filter(priority__code='P1').count()
-    opened_today = tickets.filter(created_at__date=today).count()
-    closed_today = tickets.filter(
-        closed_at__date=today, status__is_terminal=True
-    ).count()
-    open_total = open_qs.count()
+    # Mega-tile counts (153.10; were six COUNT queries over every ticket).
+    # Same filters as before: open = a non-terminal status; "today" is the
+    # local date in the current timezone. Two conditional aggregations, each
+    # over only the rows it can count: the open tickets, and the tickets
+    # created or closed today (an index range on created_at / closed_at;
+    # measured 45 + 6 ms against 236 ms for one aggregation over all
+    # 100,000 tickets of the medium benchmark, docs/optimization/DATABASE.md).
+    created_today = _on_local_day('created_at', today)
+    closed_today_q = _on_local_day('closed_at', today) & Q(status__is_terminal=True)
+    counts = tickets.filter(status__is_terminal=False).aggregate(
+        open_total=Count('pk'),
+        sla_overdue=Count('pk', filter=Q(resolution_due_at__lt=timezone.now())),
+        unassigned=Count('pk', filter=Q(assigned_to__isnull=True)),
+        p1=Count('pk', filter=Q(priority__code='P1')),
+    )
+    counts.update(tickets.filter(created_today | _on_local_day('closed_at', today)).aggregate(
+        opened_today=Count('pk', filter=created_today),
+        closed_today=Count('pk', filter=closed_today_q),
+    ))
+    open_total = counts['open_total']
+    sla_overdue = counts['sla_overdue']
+    unassigned = counts['unassigned']
+    p1 = counts['p1']
+    opened_today = counts['opened_today']
+    closed_today = counts['closed_today']
 
     # Tile color logic — green/amber/red banding
     def color(n, low, high):
@@ -1737,8 +1782,10 @@ def wallboard_data(request):
     # On-shift techs — uses UserProfile.is_working_now()
     techs_on_shift = []
     from psa.visibility import msp_staff_q
-    for u in User.objects.filter(msp_staff_q(), is_active=True  # 117.44
-                                 ).exclude(username='AnonymousUser'):
+    # 153.11: profiles and working hours loaded with the users, not per user.
+    for u in (User.objects.filter(msp_staff_q(), is_active=True  # 117.44
+                                  ).exclude(username='AnonymousUser')
+              .select_related('profile').prefetch_related('resourcing_working_hours')):
         profile = getattr(u, 'profile', None)
         if profile is None:
             continue
@@ -3827,17 +3874,22 @@ def ticket_aging_report(request):
     by_priority = {}  # priority code -> bucket -> count
     bucket_totals = {b[0]: 0 for b in buckets}
     total_open = 0
+    # 153.13: the open tickets are read once (priority code and creation
+    # time) and bucketed here; was a count, a priority list and a recount
+    # of every open ticket per bucket (15 queries). Same half-open ranges.
+    # values_list avoids loading the full Ticket row + the select_related
+    # FK clash with .only().
+    open_rows = list(qs.values_list('priority__code', 'created_at'))
+    all_open = len(open_rows)
     for label, ge, lt in buckets:
-        bucket_qs = qs.filter(created_at__lt=lt)
-        if ge is not None:
-            bucket_qs = bucket_qs.filter(created_at__gte=ge)
-        bucket_count = bucket_qs.count()
+        codes = [code for code, created in open_rows
+                 if created < lt and (ge is None or created >= ge)]
+        bucket_count = len(codes)
         bucket_totals[label] = bucket_count
         total_open += bucket_count
 
-        # Per-priority within this bucket. values_list avoids loading
-        # the full Ticket row + the select_related FK clash with .only().
-        for code in bucket_qs.values_list('priority__code', flat=True):
+        # Per-priority within this bucket.
+        for code in codes:
             key = code or '—'
             by_priority.setdefault(key, {b[0]: 0 for b in buckets})
             by_priority[key][label] += 1
@@ -3845,7 +3897,7 @@ def ticket_aging_report(request):
         rows.append({
             'bucket': label,
             'count': bucket_count,
-            'pct': round(100 * bucket_count / max(qs.count(), 1), 1),
+            'pct': round(100 * bucket_count / max(all_open, 1), 1),
         })
 
     aged_tickets = qs.filter(created_at__lt=now - _td(days=7)).order_by('created_at')[:200]

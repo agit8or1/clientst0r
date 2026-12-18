@@ -537,6 +537,12 @@ class Ticket(models.Model):
             models.Index(fields=['assigned_to', '-created_at']),
             models.Index(fields=['priority', '-created_at']),
             models.Index(fields=['ticket_number']),
+            # 153.14, from measured plans (docs/optimization/DATABASE.md):
+            # newest-first pages without a customer filter (ticket list,
+            # wallboard ticker) sorted every ticket in a temporary b-tree, and
+            # "closed today" (wallboard) scanned every ticket.
+            models.Index(fields=['created_at'], name='psa_ticket_created_at_idx'),
+            models.Index(fields=['closed_at'], name='psa_ticket_closed_at_idx'),
         ]
 
     def __str__(self):

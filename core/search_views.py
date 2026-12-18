@@ -500,7 +500,15 @@ def global_search(request):
             rq = scope.rank_query(query) if key in ('documents', 'global_kb') else query
             qs = ranked(qs, rq, field, then=then, fts=RANK_FTS.get(key))
         results['counts'][key] = qs.count()
-        results[key] = list(qs[:RESULT_LIMIT])
+        if key == 'tickets':
+            # 153.13 (OPT-002): the ticket page is picked by primary key
+            # first; selected with its joins and ranking columns in one
+            # statement, SQLite nested the joins around every matching ticket
+            # (19 s at 100,000 tickets against 0.13 s for the page's keys).
+            from core.paging import page_by_pk
+            results[key] = page_by_pk(qs, RESULT_LIMIT)
+        else:
+            results[key] = list(qs[:RESULT_LIMIT])
 
     if limited:
         return render(request, 'core/search_results.html', results, status=429)

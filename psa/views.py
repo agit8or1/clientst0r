@@ -337,6 +337,22 @@ def _order_ticket_list(qs, sort, att):
     return qs.order_by({'age': 'created_at', 'escalated': '-escalated_at'}.get(sort, '-created_at'))
 
 
+def _ticket_page(ordered_qs, limit):
+    """The first `limit` rows of `ordered_qs`, in its order (153.13, OPT-001).
+
+    The ticket list's rows carry correlated subqueries (the latest staff and
+    customer comment, psa.my_work.annotate_activity). Selected with the rows,
+    the database computes them for every ticket that matches the filters
+    before sorting and cutting the page: seconds at tens of thousands of
+    tickets. The page is picked first by primary key, with the same filters
+    and ordering (an annotation still runs where a filter or the sort uses
+    it), and only those rows are read with every column. The order is the
+    first query's, so rows that tie on every sort key keep one order within
+    the response (SQL never defined one for them)."""
+    from core.paging import page_by_pk
+    return page_by_pk(ordered_qs, limit)
+
+
 @login_required
 @require_psa_enabled
 def ticket_list(request):
@@ -399,7 +415,7 @@ def ticket_list(request):
         sort = ('attention' if attention
                 else 'deadline' if (work_queue or due or sla or view in ('unassigned', 'sla'))
                 else 'escalated' if view == 'escalated' else 'newest')
-    tickets = list(_order_ticket_list(qs, sort, att)[:200])
+    tickets = _ticket_page(_order_ticket_list(qs, sort, att), 200)
     # Last activity and whose move it is (v3.17.654).
     staff = is_msp_staff(request.user)
     tickets = decorate(tickets, include_internal=staff)

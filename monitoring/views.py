@@ -1015,7 +1015,9 @@ def wan_monitor_list(request):
     # Get all locations for filter dropdown
     if in_global_view:
         from locations.models import Location
-        locations = _global_rows(request, Location.objects.all()).order_by('organization__name', 'name')
+        # 153.13 (OPT-009): the dropdown names each location's customer.
+        locations = (_global_rows(request, Location.objects.all()).select_related('organization')
+                     .order_by('organization__name', 'name'))
     else:
         locations = org.locations.all().order_by('name') if org else []
 

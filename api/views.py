@@ -206,7 +206,8 @@ class AssetViewSet(OrganizationScopedViewSet):
     Search: ?search=hostname
     """
     api_resource = 'assets'  # 51.85
-    queryset = Asset.objects.all()
+    # 153.13: customer, creator and tags read with the page, not per row.
+    queryset = Asset.objects.select_related('organization', 'created_by').prefetch_related('tags')
     serializer_class = AssetSerializer
     view_perm = 'assets_view'
     create_perm = 'assets_create'
@@ -234,7 +235,7 @@ class ContactViewSet(OrganizationScopedViewSet):
     are governed by `assets_view`.
     """
     api_resource = 'contacts'  # 51.85
-    queryset = Contact.objects.all()
+    queryset = Contact.objects.select_related('organization')  # 153.13
     view_perm = 'assets_view'
     create_perm = 'assets_create'
     edit_perm = 'assets_edit'
@@ -254,7 +255,10 @@ class DocumentViewSet(OrganizationScopedViewSet):
     Search: ?search=server
     """
     api_resource = 'documents'  # 51.85
-    queryset = Document.objects.all()
+    # 153.13: customer, creator (and the creator's profile, which decides
+    # whether a customer user gets the full source) and tags with the page.
+    queryset = (Document.objects.select_related('organization', 'created_by__profile')
+                .prefetch_related('tags'))
     serializer_class = DocumentSerializer
     view_perm = 'docs_view'
     create_perm = 'docs_create'
@@ -420,6 +424,8 @@ class PasswordViewSet(OrganizationScopedViewSet):
             # Lockdown, suspension and identity, per customer (decide(action='list')).
             from vault.channel_access import filter_listable
             queryset = filter_listable(self.request, 'api', queryset)
+            # 153.13: customer and tags read with the page, not per row.
+            queryset = queryset.select_related('organization').prefetch_related('tags')
         return queryset
 
     def finalize_response(self, request, response, *args, **kwargs):

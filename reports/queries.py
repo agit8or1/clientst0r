@@ -14,7 +14,7 @@ Conventions:
 """
 from datetime import date, timedelta
 from decimal import Decimal
-from django.db.models import Q, F
+from django.db.models import Count, Q, F
 
 
 # ---- Hours -----------------------------------------------------------------
@@ -1016,29 +1016,47 @@ def sla_trend_by_priority(start_date, end_date, organization=None, bucket='week'
     totals = {p: {'tickets': 0, 'response_breaches': 0, 'resolution_breaches': 0}
               for p in priorities}
 
+    # 153.13: one grouped query (priority x local creation date), bucketed
+    # here; was three COUNT queries per bucket and priority. The local date
+    # is TruncDate in the current timezone, the same cast as the
+    # created_at__date filters used before.
+    from django.db.models.functions import TruncDate
+    per_day = {}
+    if buckets:
+        qs = Ticket.objects.filter(
+            priority__code__in=priorities,
+            created_at__date__gte=min(b[1] for b in buckets),
+            created_at__date__lte=max(b[2] for b in buckets),
+        )
+        qs = scope_to_organizations(qs, 'organization', organization)
+        # Response breaches: first_response_due_at exists, AND either
+        #   first_response_at > first_response_due_at, OR no first_response
+        #   yet AND now() > first_response_due_at
+        response_breach = Q(first_response_due_at__isnull=False) & (
+            Q(first_response_at__gt=F('first_response_due_at'))
+            | Q(first_response_at__isnull=True, first_response_due_at__lt=now)
+        )
+        # Resolution breaches: only on tickets that have closed
+        resolution_breach = Q(resolution_due_at__isnull=False, closed_at__gt=F('resolution_due_at'))
+        rows = (qs.order_by()
+                .annotate(day=TruncDate('created_at'))
+                .values('priority__code', 'day')
+                .annotate(cnt=Count('pk'),
+                          resp=Count('pk', filter=response_breach),
+                          res=Count('pk', filter=resolution_breach)))
+        for r in rows:
+            per_day[(r['priority__code'], r['day'])] = (r['cnt'], r['resp'], r['res'])
+
     for label, b_start, b_end in buckets:
         for p in priorities:
-            qs = Ticket.objects.filter(
-                priority__code=p,
-                created_at__date__gte=b_start,
-                created_at__date__lte=b_end,
-            )
-            qs = scope_to_organizations(qs, 'organization', organization)
-            cnt = qs.count()
-
-            # Response breaches: first_response_due_at exists, AND either
-            #   first_response_at > first_response_due_at, OR no first_response
-            #   yet AND now() > first_response_due_at
-            resp_breach = qs.exclude(first_response_due_at__isnull=True).filter(
-                Q(first_response_at__gt=F('first_response_due_at'))
-                | Q(first_response_at__isnull=True,
-                    first_response_due_at__lt=now)
-            ).count()
-
-            # Resolution breaches: only on tickets that have closed
-            res_breach = qs.exclude(resolution_due_at__isnull=True).filter(
-                closed_at__gt=F('resolution_due_at')
-            ).count()
+            cnt = resp_breach = res_breach = 0
+            day = b_start
+            while day <= b_end:
+                c, rb, xb = per_day.get((p, day), (0, 0, 0))
+                cnt += c
+                resp_breach += rb
+                res_breach += xb
+                day += timedelta(days=1)
 
             row = {
                 'bucket': label,
