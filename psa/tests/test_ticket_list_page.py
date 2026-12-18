@@ -103,7 +103,7 @@ class TicketListPageTests(R681Base):
                 c.get(url + '?' + query)
                 with CaptureQueriesContext(connection) as ctx:
                     c.get(url + '?' + query)
-                page = [q['sql'] for q in ctx.captured_queries
-                        if 'FROM "psa_native_tickets"' in q['sql'] and 'LIMIT 200' in q['sql']]
+                page = [s for s in (q['sql'].replace('`', '"') for q in ctx.captured_queries)
+                        if 'FROM "psa_native_tickets"' in s and 'LIMIT 200' in s]
                 self.assertEqual(len(page), 1, page)
                 self.assertNotIn('psa_ticket_comments', page[0])

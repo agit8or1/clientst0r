@@ -122,7 +122,7 @@ class TicketAgingReportTests(R681Base):
         with mock.patch('django.utils.timezone.now', return_value=NOW):
             with CaptureQueriesContext(connection) as ctx:
                 c.get(url)
-        on_tickets = [q['sql'] for q in ctx.captured_queries
-                      if 'FROM "psa_native_tickets"' in q['sql'] and 'is_terminal' in q['sql']]
+        on_tickets = [s for s in (q['sql'].replace('`', '"') for q in ctx.captured_queries)
+                      if 'FROM "psa_native_tickets"' in s and 'is_terminal' in s]
         # The open tickets once, the aged list and its count.
         self.assertEqual(len(on_tickets), 3, on_tickets)

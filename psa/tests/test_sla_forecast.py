@@ -193,8 +193,8 @@ class ForecastQueryTests(_Fixture):
         self.queue_of(self.busy, 2, now)
         with CaptureQueriesContext(connection) as ctx:
             sla_forecast.forecast([self.busy.pk, self.idle.pk], now=now)
-        ticket_reads = [q['sql'] for q in ctx.captured_queries
-                        if 'FROM "psa_native_tickets"' in q['sql'] and '"resolution_due_at"' in q['sql']]
+        ticket_reads = [s for s in (q['sql'].replace('`', '"') for q in ctx.captured_queries)
+                        if 'FROM "psa_native_tickets"' in s and '"resolution_due_at"' in s]
         self.assertTrue(ticket_reads)
         for sql in ticket_reads:
             self.assertNotIn('ORDER BY', sql)

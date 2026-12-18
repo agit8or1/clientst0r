@@ -72,7 +72,7 @@ class GlobalSearchTicketPageTests(R681Base):
         c.get(reverse('core:search'), {'q': 'printer'})
         with CaptureQueriesContext(connection) as ctx:
             c.get(reverse('core:search'), {'q': 'printer'})
-        page = [q['sql'] for q in ctx.captured_queries
-                if q['sql'].startswith('SELECT "psa_native_tickets"."id"') and 'LIMIT 10' in q['sql']]
+        page = [s for s in (q['sql'].replace('`', '"') for q in ctx.captured_queries)
+                if s.startswith('SELECT "psa_native_tickets"."id"') and 'LIMIT 10' in s]
         self.assertEqual(len(page), 1, page)
         self.assertNotIn('JOIN "organizations"', page[0])

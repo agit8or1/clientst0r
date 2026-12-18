@@ -126,7 +126,7 @@ class TemplatePairsCharacterizationTests(TestCase):
     def _purchase_item(self):
         return NS(pk=9, po_number='PO-1', pr_number='PR-1', subtotal='10.00', tax_amount='1.00',
                   shipping_cost='2.00', total='13.00', status='draft', vendor_id=1, notes='n <b>',
-                  description='d', ship_to_address='addr', client_org_id=self.org.pk)
+                  description='d', ship_to_address='addr', client_org_id=1)  # the fixed customer of _purchase
 
     def _purchase_lines(self):
         return [NS(description='Cable <cat6>', sku='C6', distributor_provider='pax8', quantity=2,

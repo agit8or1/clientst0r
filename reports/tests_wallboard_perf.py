@@ -181,7 +181,7 @@ class WallboardDataQueryTests(_WallboardFixture):
             with CaptureQueriesContext(connection) as ctx:
                 r = c.get(url)
         self.assertEqual(r.status_code, 200)
-        return [q['sql'] for q in ctx.captured_queries]
+        return [q['sql'].replace('`', '"') for q in ctx.captured_queries]
 
     def test_six_counts_in_two_bounded_queries(self):
         # 153.10: was six COUNT queries over every ticket. Now one over the
