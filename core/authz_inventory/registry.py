@@ -95,7 +95,7 @@ DECORATORS = {
 
     # --- PSA / reports / resourcing -----------------------------------------------------------------
     'psa.feature_flags:require_psa_enabled.<locals>.wrapper': {'gate': 'PSA switch'},
-    'psa.views:_msp_staff_only.<locals>._wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
+    'psa.views.procurement:_msp_staff_only.<locals>._wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
     'psa.routing.permissions:require_routing_perm.<locals>.decorator.<locals>.wrapped': {
         'auth': SESSION, 'perm_vars': ('perm',)},
     'psa.dispatch_views:_guard.<locals>.wrapper': {},
@@ -268,3 +268,8 @@ OBJECT_MARKERS = {
 
 # Attribute reads that make an in-view ``if`` an authentication / role test.
 AUTH_ATTRS = {'is_authenticated', 'is_anonymous', 'is_superuser', 'is_staff', 'is_staff_user', 'is_active'}
+
+# Modules that became packages and keep their former namespace on the package (every name re-exported):
+# code in their submodules is resolved through the package as well, as when it was one module, so the
+# helpers the detector follows do not depend on where an import now sits (psa/views.py -> psa.views, 153.70).
+SPLIT_MODULES = {'psa.views'}

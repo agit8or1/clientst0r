@@ -318,12 +318,30 @@ def open_ledger(contract, *, actor=None):
 
 # --- planning -----------------------------------------------------------------
 
+def _held_by_block(contract, entry, memo):
+    """[{'block_id', 't'}]: the hours `entry` holds in the contract's blocks
+    (active consumption postings). Inside a read-only pass the entry's active
+    postings were read with the others (active_postings_by_entry) and are
+    summed here instead of read again (OPT-004)."""
+    from psa.models import PrepaidPosting
+    known = memo.get(('entry_postings', entry.pk)) if memo is not None else None
+    if known is None:
+        return (PrepaidPosting.objects.filter(time_entry_ref=entry.pk, kind='consumption',
+                                              reversed_by__isnull=True, contract=contract)
+                .values('block_id').annotate(t=Sum('hours')))
+    sums = {}
+    for p in known:
+        if p.kind == 'consumption' and p.contract_id == contract.pk:
+            sums[p.block_id] = sums.get(p.block_id, ZERO) + p.hours
+    return [{'block_id': k, 't': v} for k, v in sums.items()]
+
+
 def plan(contract, on_date, minutes, *, exclude_entry=None, balances=None):
     """How `minutes` of work on `on_date` would come out of the contract's
     blocks now: ([(block or None, minutes)], overage_minutes, negative_minutes).
     `None` stands for a cycle block that is not opened yet (full allowance).
     Read-only; ledger writes call it again under the lock."""
-    from psa.models import PrepaidBlock, PrepaidLedgerAccount, PrepaidPosting
+    from psa.models import PrepaidBlock, PrepaidLedgerAccount
     minutes = int(minutes or 0)
     # Inside coverage.agreements_read_once (a read-only pass over many
     # entries: the ticket's billing lines, the Ready for Billing queue) the
@@ -346,9 +364,7 @@ def plan(contract, on_date, minutes, *, exclude_entry=None, balances=None):
         balances = cached_balances
     if exclude_entry is not None and getattr(exclude_entry, 'pk', None):
         # What this entry already holds is available to it again (re-allocation).
-        held = (PrepaidPosting.objects.filter(time_entry_ref=exclude_entry.pk, kind='consumption',
-                                              reversed_by__isnull=True, contract=contract)
-                .values('block_id').annotate(t=Sum('hours')))
+        held = _held_by_block(contract, exclude_entry, memo)
         balances = dict(balances)
         for r in held:
             balances[r['block_id']] = balances.get(r['block_id'], ZERO) - (r['t'] or ZERO)
@@ -415,6 +431,13 @@ def active_postings_by_entry(entry_refs):
     for p in (PrepaidPosting.objects.filter(time_entry_ref__in=refs, kind__in=ENTRY_KINDS,
                                             reversed_by__isnull=True).select_related('contract', 'block')):
         out[p.time_entry_ref].append(p)
+    # Inside a read-only pass (coverage.agreements_read_once) plan() takes an
+    # entry's held hours from these rows instead of one query per entry.
+    from .coverage import _agreement_memo
+    memo = _agreement_memo.get()
+    if memo is not None:
+        for r in refs:
+            memo[('entry_postings', r)] = out[r]
     return out
 
 
@@ -834,9 +857,22 @@ def display_date(contract, today=None):
     return today
 
 
+def _blocks_and_account(contract):
+    """(blocks, ledger account) of the contract for summary(). In a read-only
+    pass plan() may have read both already (coverage.agreements_read_once):
+    the same rows (OPT-004). Otherwise the account is read now and the blocks
+    when iterated."""
+    from psa.models import PrepaidLedgerAccount
+    memo = coverage._agreement_memo.get()
+    state = memo.get(('ledger_plan', contract.pk)) if memo is not None else None
+    if state is not None:
+        return state[0], state[2]
+    return contract.prepaid_blocks.all(), PrepaidLedgerAccount.objects.filter(contract_id=contract.pk).first()
+
+
 def summary(contract, as_of=None):
-    from psa.models import PrepaidLedgerAccount, PrepaidPosting
-    acc = PrepaidLedgerAccount.objects.filter(contract_id=contract.pk).first()
+    from psa.models import PrepaidPosting
+    all_blocks, acc = _blocks_and_account(contract)
     if acc is None:
         if not coverage.has_allowance(contract):
             return PrepaidSummary(tracked=False, unlimited=True)
@@ -845,7 +881,7 @@ def summary(contract, as_of=None):
         return PrepaidSummary(tracked=False, unlimited=False, purchased=total, used=used,
                               remaining=max(ZERO, total - used), threshold=_threshold(contract, total))
     as_of = as_of or display_date(contract)
-    blocks = [b for b in contract.prepaid_blocks.all() if b.covers(as_of)]
+    blocks = [b for b in all_blocks if b.covers(as_of)]
     ids = [b.pk for b in blocks]
     by_kind = {r['kind']: r['t'] or ZERO for r in PrepaidPosting.objects.filter(block_id__in=ids)
                .values('kind').annotate(t=Sum('hours'))}

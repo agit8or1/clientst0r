@@ -1,0 +1,618 @@
+"""Workflow rules, templates, suggestions and process workflows on tickets."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
+from django.contrib.auth.decorators import login_required
+from ..feature_flags import require_psa_enabled
+from django.shortcuts import render, get_object_or_404, redirect
+from django.views.decorators.http import require_http_methods
+from django.core.exceptions import PermissionDenied
+from audit.models import AuditLog
+from django.contrib import messages
+from django.http import Http404
+from core.tenancy import scope_to_request, get_scoped_object_or_404, is_cross_tenant_user
+from core.decorators import require_admin, require_write
+from ..models import TicketPriority, Queue, TicketStatus, Ticket, TicketComment
+from core.middleware import get_request_organization
+from django.utils import timezone
+from ._common import _client_ip, _scoped_ticket_qs, _staff_or_403
+
+
+# ---------------------------------------------------------------------------
+# Workflow Rules (Workstream 9)
+# ---------------------------------------------------------------------------
+
+
+@login_required
+@require_psa_enabled
+def workflow_rule_list(request):
+    """Workflow rules are MSP-level config — they apply to ANY ticket, so the
+    list ignores the client switcher. A technician with a narrowed client
+    scope sees the rules of their customers plus the MSP-wide ones
+    (read-only); see psa.workflow_access."""
+    _staff_or_403(request)  # MSP-wide automation: technicians only
+    from ..models import WorkflowRule
+    from .. import workflow_access
+    qs = workflow_access.visible_rules(
+        WorkflowRule.objects.select_related('organization').order_by('sort_order', 'name'), request.user)
+    rules = list(qs[:200])
+    return render(request, 'psa/workflow_rule_list.html', {
+        'rules': rules,
+        'editable_ids': workflow_access.editable_rule_ids(request.user, rules),
+        'can_manage': workflow_access.can_manage(request.user),
+    })
+
+
+@login_required
+@require_psa_enabled
+def workflow_template_list(request):
+    """Phase 14 v9 (v3.17.288): list workflow rule templates and offer
+    one-click instantiation against the active org."""
+    # Offers only the customers the caller may write rules for.
+    _staff_or_403(request)
+    from ..models import WorkflowRuleTemplate
+    from .. import workflow_access
+    qs = WorkflowRuleTemplate.objects.order_by('category', 'name')
+    return render(request, 'psa/workflow_template_list.html', {
+        'templates': qs,
+        'organizations': workflow_access.editable_organizations(request.user)[:500],
+        'can_manage': workflow_access.can_manage(request.user),
+        'can_msp_wide': workflow_access.can_edit_org(request.user, None),
+    })
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['POST'])
+def workflow_template_instantiate(request, pk):
+    """Phase 14 v9 (v3.17.288): clone a template into a new
+    WorkflowRule. Optional `organization` POST field scopes it to a
+    specific client; blank = MSP-wide."""
+    from ..models import WorkflowRuleTemplate
+    from core.models import Organization
+    from .. import workflow_access
+    # Customer users never qualify (a customer Owner/Admin once could create
+    # a rule for every customer's tickets).
+    _staff_or_403(request)
+    _workflow_manager_or_403(request)
+    template = get_object_or_404(WorkflowRuleTemplate, pk=pk)
+
+    org = None
+    org_id = (request.POST.get('organization') or '').strip()
+    if org_id:
+        try:
+            org = Organization.objects.get(pk=int(org_id), is_active=True)
+        except (Organization.DoesNotExist, ValueError):
+            raise Http404()
+    if not workflow_access.can_edit_org(request.user, org.pk if org else None):
+        scope = workflow_access.client_scope(request.user)
+        if org is not None and scope is not None and org.pk not in scope:
+            raise Http404()
+        raise PermissionDenied("You don't have the 'psa_manage_workflow_rules' permission for this scope.")
+
+    name_override = (request.POST.get('name') or '').strip() or None
+    rule = template.instantiate(
+        organization=org, name_override=name_override,
+        created_by=request.user,
+    )
+    AuditLog.log(
+        user=request.user, action='create',
+        organization=org or rule.organization,
+        object_type='psa.WorkflowRule', object_id=rule.pk,
+        object_repr=rule.name,
+        description=f'Instantiated rule from template "{template.name}"',
+        ip_address=_client_ip(request), path=request.path,
+    )
+    messages.success(request, f'Created rule "{rule.name}" from template.')
+    return redirect('psa:workflow_rule_edit', pk=rule.pk)
+
+
+@login_required
+@require_psa_enabled
+def workflow_suggestion_list(request):
+    """Phase 14 v13 (v3.17.290): list pending workflow suggestions
+    generated by the OPTIONAL AI engine. Shows summary + suggested
+    payload + accept/dismiss buttons. The list is empty when
+    `psa_ai_enabled=False` so admins on AI-disabled installs see
+    nothing."""
+    from ..models import WorkflowSuggestion
+    from core.models import SystemSetting
+    from psa.visibility import is_msp_staff
+    ss = SystemSetting.get_settings()
+    # AI-derived suggestions are technician material (v3.17.646).
+    ai_enabled = bool(getattr(ss, 'psa_ai_enabled', False)) and is_msp_staff(request.user)
+    # Scoped to the caller's organizations: these carry AI-derived summaries
+    # and rationales about a client's ticket patterns, and the list was
+    # previously rendering every tenant's to any signed-in user.
+    qs = scope_to_request(
+        WorkflowSuggestion.objects.order_by('-generated_at'), request,
+    )
+    if ai_enabled:
+        qs = qs.filter(status='pending')
+    else:
+        qs = qs.none()
+    return render(request, 'psa/workflow_suggestion_list.html', {
+        'suggestions': qs[:100],
+        'ai_enabled': ai_enabled,
+    })
+
+
+@login_required
+@require_admin
+@require_psa_enabled
+@require_http_methods(['POST'])
+def workflow_suggestion_decide(request, pk):
+    """Accept or dismiss a workflow suggestion. POST `action=accept|dismiss`."""
+    from ..models import WorkflowSuggestion
+    from core.models import SystemSetting
+    ss = SystemSetting.get_settings()
+    if not getattr(ss, 'psa_ai_enabled', False):
+        messages.error(request, 'AI features are disabled in System Settings.')
+        return redirect('psa:workflow_suggestion_list')
+    _staff_or_403(request)
+    s = get_scoped_object_or_404(WorkflowSuggestion, request, pk=pk)
+    from psa_ai.permissions import has_capability
+    if not has_capability(request.user, s.organization, 'create_workflow'):
+        raise Http404()
+    action = (request.POST.get('action') or '').strip()
+    if action == 'accept':
+        rule = s.accept(user=request.user)
+        AuditLog.log(
+            user=request.user, action='create',
+            organization=rule.organization,
+            object_type='psa.WorkflowRule', object_id=rule.pk,
+            object_repr=rule.name,
+            description=f'Accepted suggestion #{s.pk}: {s.summary[:200]}',
+            ip_address=_client_ip(request), path=request.path,
+        )
+        messages.success(request, f'Accepted suggestion → rule "{rule.name}".')
+        return redirect('psa:workflow_rule_edit', pk=rule.pk)
+    elif action == 'dismiss':
+        s.dismiss(user=request.user)
+        messages.info(request, 'Suggestion dismissed.')
+    else:
+        messages.error(request, 'Pick accept or dismiss.')
+    return redirect('psa:workflow_suggestion_list')
+
+
+def _workflow_manager_or_403(request):
+    """Roles registry permission psa_manage_workflow_rules (Phase 64.8),
+    replacing @require_admin on the workflow rule pages."""
+    from .. import workflow_access
+    if not workflow_access.can_manage(request.user):
+        from accounts.role_audit import record_denied
+        record_denied(request, workflow_access.PERM)
+        raise PermissionDenied("You don't have the 'psa_manage_workflow_rules' permission.")
+
+
+def _workflow_rule_for_edit(request, pk):
+    """The rule `pk` if the caller may change it: 404 when it is another
+    customer's (outside the client scope), 403 when visible but read-only
+    (MSP-wide rules for a restricted technician)."""
+    from ..models import WorkflowRule
+    from .. import workflow_access
+    item = get_object_or_404(workflow_access.visible_rules(WorkflowRule.objects.all(), request.user), pk=pk)
+    if not workflow_access.can_edit_rule(request.user, item):
+        raise PermissionDenied('You may not change this workflow rule.')
+    return item
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['GET', 'POST'])
+def workflow_rule_form(request, pk=None):
+    """Create/edit an MSP-level workflow rule. The rule's organization is
+    optional — leave blank to apply to every client's tickets, or pick a
+    specific client to scope it. No 'pick a client first' requirement.
+
+    Phase 14: the builder edits both branches (then / otherwise), chained
+    rules (fire_rule) and the once-per-ticket guard. The definition is
+    validated (action types, required settings, fire_rule targets, loops)
+    before it is saved; on an error the form comes back with what was
+    entered."""
+    from ..models import WorkflowRule
+    from core.models import Organization
+    from .. import workflow_graph
+    import json as _json
+    from .. import workflow_access
+    # Rules run on customers' tickets; customer users never write them.
+    _staff_or_403(request)
+    _workflow_manager_or_403(request)
+    item = _workflow_rule_for_edit(request, pk) if pk else None
+
+    if request.method == 'POST':
+        errors = []
+        name = (request.POST.get('name') or '').strip()
+        trigger = request.POST.get('trigger') or ''
+        if not name or trigger not in {c[0] for c in WorkflowRule.TRIGGER_CHOICES}:
+            errors.append('Name and a valid trigger are required.')
+        parsed = {}
+        for field, default, label in (('conditions', '{}', 'Conditions'), ('actions', '[]', 'Actions'),
+                                      ('else_actions', '[]', 'Otherwise actions')):
+            try:
+                parsed[field] = _json.loads(request.POST.get(field) or default)
+            except _json.JSONDecodeError:
+                errors.append(f'{label} must be valid JSON.')
+                parsed[field] = None
+        # Optional client scope
+        scoped_org = None
+        org_id = (request.POST.get('organization') or '').strip()
+        if org_id:
+            try:
+                scoped_org = Organization.objects.get(pk=int(org_id))
+            except (Organization.DoesNotExist, ValueError):
+                scoped_org = None
+                errors.append('Pick a customer from the list.')
+        # Server-side scope check (the dropdown only offers allowed ones):
+        # a restricted technician cannot pick another customer, nor MSP-wide.
+        if not errors and not workflow_access.can_edit_org(request.user, scoped_org.pk if scoped_org else None):
+            errors.append('You may not create rules for every customer; pick one of your customers.'
+                          if scoped_org is None else 'Pick a customer from the list.')
+            scoped_org = None
+        if not errors:
+            errors = workflow_graph.validate(name, parsed['conditions'], parsed['actions'],
+                                             parsed['else_actions'], rule=item, organization=scoped_org)
+        if not errors:
+            errors = workflow_access.reference_problems(request.user, scoped_org, parsed['actions'],
+                                                        parsed['else_actions'])
+        limits, limit_errors = _workflow_limit_fields(request, item, scoped_org)
+        errors = list(errors) + limit_errors
+        if errors:
+            for e in errors:
+                messages.error(request, e)
+            return _workflow_rule_form_render(request, item, posted={
+                'name': name, 'trigger': trigger, 'description': request.POST.get('description') or '',
+                'organization_id': scoped_org.pk if scoped_org else None,
+                'is_active': request.POST.get('is_active') == 'on',
+                'fire_once_per_ticket': request.POST.get('fire_once_per_ticket') == 'on',
+                'sort_order': request.POST.get('sort_order') or 0,
+                'conditions': request.POST.get('conditions') or '{}',
+                'actions': request.POST.get('actions') or '[]',
+                'else_actions': request.POST.get('else_actions') or '[]',
+                'max_fires_per_hour': request.POST.get('max_fires_per_hour') or None,
+                'max_fires_per_ticket_per_hour': request.POST.get('max_fires_per_ticket_per_hour') or None,
+                'charge_auto_limit': (request.POST.get('charge_auto_limit') or None) if 'charge_auto_limit' in request.POST
+                else (item.charge_auto_limit if item else None),
+            })
+
+        if item is None:
+            item = WorkflowRule(name=name, trigger=trigger, created_by=request.user,
+                                organization=scoped_org)
+        else:
+            item.name = name
+            item.trigger = trigger
+            item.organization = scoped_org
+        item.description = (request.POST.get('description') or '').strip()
+        item.conditions = parsed['conditions']
+        item.actions = parsed['actions']
+        item.else_actions = parsed['else_actions']
+        item.is_active = request.POST.get('is_active') == 'on'
+        item.fire_once_per_ticket = request.POST.get('fire_once_per_ticket') == 'on'
+        for field, value in limits.items():
+            setattr(item, field, value)
+        try:
+            item.sort_order = max(0, int(request.POST.get('sort_order') or 0))
+        except ValueError:
+            item.sort_order = 0
+        item.save()
+        messages.success(request, f'Saved rule "{item.name}".')
+        return redirect('psa:workflow_rule_list')
+
+    return _workflow_rule_form_render(request, item)
+
+
+def _workflow_rule_form_render(request, item, posted=None):
+    from django.contrib.auth.models import Group
+    from ..workflow_engine import LIMIT_CEILING, default_limits
+    from ..models import WorkflowRule
+    from .. import workflow_access
+    import json as _json
+
+    def pretty(raw, fallback):
+        try:
+            return _json.dumps(_json.loads(raw), indent=2)
+        except (TypeError, ValueError):
+            return raw if isinstance(raw, str) else _json.dumps(fallback)
+
+    if posted is not None:
+        state = dict(posted)
+        conditions_pretty = pretty(posted['conditions'], {})
+        actions_pretty = pretty(posted['actions'], [])
+        else_pretty = pretty(posted['else_actions'], [])
+    else:
+        state = {
+            'name': item.name if item else '', 'trigger': item.trigger if item else '',
+            'description': item.description if item else '',
+            'organization_id': item.organization_id if item else None,
+            'is_active': item.is_active if item else True,
+            'fire_once_per_ticket': item.fire_once_per_ticket if item else False,
+            'sort_order': item.sort_order if item else 0,
+            'max_fires_per_hour': item.max_fires_per_hour if item else None,
+            'max_fires_per_ticket_per_hour': item.max_fires_per_ticket_per_hour if item else None,
+            'charge_auto_limit': item.charge_auto_limit if item else None,
+        }
+        conditions_pretty = _json.dumps(item.conditions if item else {}, indent=2)
+        actions_pretty = _json.dumps(item.actions if item else [], indent=2)
+        else_pretty = _json.dumps(item.else_actions if item else [], indent=2)
+    return render(request, 'psa/workflow_rule_form.html', {
+        'item': item,
+        'state': state,
+        'trigger_choices': WorkflowRule.TRIGGER_CHOICES,
+        'conditions_pretty': conditions_pretty,
+        'actions_pretty': actions_pretty,
+        'else_actions_pretty': else_pretty,
+        'client_orgs': workflow_access.editable_organizations(request.user),
+        'can_msp_wide': workflow_access.can_edit_org(request.user, None),
+        'priorities': TicketPriority.objects.all().order_by('sort_order'),
+        'queues': Queue.objects.filter(is_active=True).order_by('name'),
+        'statuses': TicketStatus.objects.all().order_by('sort_order'),
+        # Group names offered to the round-robin / skill / least-loaded actions.
+        'groups': list(Group.objects.order_by('name').values_list('name', flat=True)),
+        # Rules a "Run another rule" step can chain to.
+        'rule_names': workflow_access.rule_names_for(request.user, state.get('organization_id'),
+                                                     exclude_pk=item.pk if item else None),
+        'default_limits': default_limits(), 'limit_ceiling': LIMIT_CEILING,
+        'can_set_charge_limit': _may_set_charge_limit(request.user, state.get('organization_id')),
+    }, status=400 if posted is not None else 200)
+
+
+def _may_set_charge_limit(user, organization_id):
+    """Roadmap 91.4: the automatic charge limit decides what a rule may bill
+    without a person, so only someone who may add charges there sets it: at
+    the rule's customer, or at every customer for an MSP-wide rule."""
+    from accounts.permission_utils import has_perm_for_org
+    return has_perm_for_org(user, organization_id, 'billing_manage_charges')
+
+
+def _workflow_limit_fields(request, item, scoped_org):
+    """({field: value}, errors) for the firing limits (91.9) and the automatic
+    charge limit (91.4) from the rule form. The charge limit is kept as it was
+    unless the user may set it; a change attempted without that permission is
+    refused."""
+    from decimal import Decimal, InvalidOperation
+    from ..workflow_engine import LIMIT_CEILING as _ceiling
+    out, errors = {}, []
+    for field, label in (('max_fires_per_hour', 'Most runs per hour'),
+                         ('max_fires_per_ticket_per_hour', 'Most runs per ticket per hour')):
+        raw = (request.POST.get(field) or '').strip()
+        if not raw:
+            out[field] = None
+            continue
+        if not raw.isdigit() or not (1 <= int(raw) <= _ceiling):
+            errors.append(f'{label} must be a whole number from 1 to {_ceiling}.')
+            continue
+        out[field] = int(raw)
+    current = item.charge_auto_limit if item is not None else None
+    if 'charge_auto_limit' in request.POST:
+        raw = (request.POST.get('charge_auto_limit') or '').strip()
+        new = None
+        if raw:
+            try:
+                new = Decimal(raw).quantize(Decimal('0.01'))
+            except (InvalidOperation, ValueError):
+                errors.append('Automatic charge limit must be an amount.')
+                return out, errors
+            if new < 0 or new >= Decimal('10000000000'):
+                errors.append('Automatic charge limit must be zero or more.')
+                return out, errors
+        if new != current:
+            if not _may_set_charge_limit(request.user, scoped_org.pk if scoped_org else None):
+                errors.append("Changing the automatic charge limit needs the 'billing_manage_charges' "
+                              'permission for this customer.')
+                return out, errors
+            out['charge_auto_limit'] = new
+    elif (item is not None and current is not None
+          and item.organization_id != (scoped_org.pk if scoped_org else None)
+          and not _may_set_charge_limit(request.user, scoped_org.pk if scoped_org else None)):
+        # Moving a rule to a customer where the editor may not bill does not
+        # carry an automatic limit along.
+        out['charge_auto_limit'] = None
+    return out, errors
+
+
+@login_required
+@require_psa_enabled
+def workflow_rule_flow(request, pk=None):
+    """Phase 14: the visual flow of one rule (pk) or of every rule, with
+    the rules each one chains to drawn inline and problems (missing
+    targets, loops) flagged."""
+    _staff_or_403(request)
+    _workflow_manager_or_403(request)
+    from ..models import WorkflowRule
+    from .. import workflow_access, workflow_graph
+    visible = workflow_access.visible_rules(WorkflowRule.objects.select_related('organization'), request.user)
+    if pk:
+        rules = [get_object_or_404(visible, pk=pk)]
+    else:
+        rules = list(visible.order_by('trigger', 'sort_order', 'name'))
+    chained = workflow_graph.chained_into(rules) if not pk else set()
+    flows = []
+    for rule in rules:
+        flow = workflow_graph.build_flow(rule)
+        # An MSP-wide rule can chain into any customer's rule: cut those
+        # branches before listing problems, so neither names them.
+        workflow_access.redact_flow(flow, request.user)
+        problems = workflow_graph.problems(flow)
+        flows.append({'flow': flow, 'problems': problems,
+                      'only_chained': rule.name in chained,
+                      'can_edit': workflow_access.can_edit_rule(request.user, rule)})
+    runs, current_fp, rule_limits = [], '', None
+    if pk:
+        from ..workflow_engine import effective_limits
+        rule_limits = effective_limits(rules[0])
+        # Roadmap 91.2: the rule's recent runs, limited to tickets of
+        # customers the viewer can reach (an MSP-wide rule's runs on other
+        # customers' tickets are left out).
+        from .. import workflow_runs
+        runs = list(workflow_runs.visible_runs(rules[0].runs.select_related('ticket', 'actor'), request.user)
+                    .order_by('-started_at', '-id')[:RULE_RUNS_SHOWN])
+        current_fp = workflow_runs.fingerprint(rules[0])
+        labels = dict(WorkflowRule.TRIGGER_CHOICES)
+        for run in runs:
+            run.trigger_label = labels.get(run.trigger, run.trigger)
+    return render(request, 'psa/workflow_rule_flow.html', {
+        'flows': flows, 'single': bool(pk), 'trigger_labels': dict(WorkflowRule.TRIGGER_CHOICES),
+        'runs': runs, 'current_fingerprint': current_fp, 'runs_shown': RULE_RUNS_SHOWN,
+        'rule_limits': rule_limits,
+    })
+
+
+RULE_RUNS_SHOWN = 25
+
+
+def _dry_run_tickets(request, rule):
+    """Tickets the caller may dry-run `rule` on: visible to them (the ticket
+    pages' rule), inside their client scope, at a customer where they hold
+    psa_manage_workflow_rules, and the rule's own customer when it has one."""
+    from .. import workflow_access
+    qs = _scoped_ticket_qs(request)
+    scope = workflow_access.client_scope(request.user)
+    if scope is not None:
+        qs = qs.filter(organization_id__in=scope)
+    if rule.organization_id is not None:
+        qs = qs.filter(organization_id=rule.organization_id)
+    return qs
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['GET', 'POST'])
+def workflow_rule_dry_run(request, pk):
+    """Roadmap 91.3: what a rule would do to a chosen ticket, with no side
+    effects (psa.workflow_dry_run). GET shows the form and finds tickets by
+    number or subject; POST runs the preview.
+
+    Access: the flow page's checks (MSP staff, psa_manage_workflow_rules, the
+    rule visible to the caller - other customers' rules are a 404), plus
+    psa_manage_workflow_rules held at the ticket's customer: a dry run shows
+    what the rule would do there, which is a rule manager's question for
+    that customer. A ticket outside the caller's reach is a 404."""
+    _staff_or_403(request)
+    _workflow_manager_or_403(request)
+    from ..models import WorkflowRule
+    from .. import workflow_access, workflow_dry_run
+    from django.db.models import Q
+    rule = get_object_or_404(
+        workflow_access.visible_rules(WorkflowRule.objects.select_related('organization'), request.user), pk=pk)
+    triggers = workflow_dry_run.triggers_for(rule)
+    labels = dict(WorkflowRule.TRIGGER_CHOICES)
+    tickets = _dry_run_tickets(request, rule)
+    ctx = {'rule': rule, 'trigger_options': [(t, labels.get(t, t)) for t in triggers],
+           'query': '', 'matches': [], 'result': None, 'ticket_number': '', 'chosen_trigger': rule.trigger}
+
+    if request.method == 'GET':
+        q = (request.GET.get('q') or '').strip()[:100]
+        ctx['query'] = q
+        if q:
+            ctx['matches'] = list(tickets.filter(Q(ticket_number__icontains=q) | Q(subject__icontains=q))
+                                  .order_by('-created_at')[:10])
+        ctx['ticket_number'] = (request.GET.get('ticket') or '').strip()[:32]
+        return render(request, 'psa/workflow_rule_dry_run.html', ctx)
+
+    number = (request.POST.get('ticket') or '').strip()[:32]
+    trigger = (request.POST.get('trigger') or rule.trigger or '').strip()
+    ctx['ticket_number'], ctx['chosen_trigger'] = number, trigger
+    if trigger not in triggers:
+        messages.error(request, 'Choose an event this rule listens to.')
+        return render(request, 'psa/workflow_rule_dry_run.html', ctx, status=400)
+    ticket = get_object_or_404(tickets, ticket_number=number)
+    if not workflow_access.can_edit_org(request.user, ticket.organization_id):
+        raise PermissionDenied("You don't have the 'psa_manage_workflow_rules' permission for this customer.")
+    ctx['result'] = workflow_dry_run.dry_run(rule, ticket, trigger, user=request.user)
+    AuditLog.log(
+        user=request.user, action='read', organization=ticket.organization,
+        object_type='psa.WorkflowRule', object_id=rule.pk, object_repr=rule.name[:255],
+        description=f'Workflow rule dry run on ticket {ticket.ticket_number} ({trigger}); nothing was changed',
+        ip_address=_client_ip(request), path=request.path,
+        extra_data={'dry_run': True, 'ticket': ticket.ticket_number, 'trigger': trigger},
+    )
+    return render(request, 'psa/workflow_rule_dry_run.html', ctx)
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['POST'])
+def workflow_rule_delete(request, pk):
+    _staff_or_403(request)
+    _workflow_manager_or_403(request)
+    item = _workflow_rule_for_edit(request, pk)
+    name = item.name
+    item.delete()
+    messages.success(request, f'Deleted "{name}".')
+    return redirect('psa:workflow_rule_list')
+
+
+# ---------------------------------------------------------------------------
+# Apply a Process workflow to a native PSA ticket
+# ---------------------------------------------------------------------------
+
+
+@login_required
+@require_write
+@require_psa_enabled
+@require_http_methods(['GET', 'POST'])
+def ticket_launch_workflow(request, ticket_number):
+    """
+    Pick a process from the catalog (organization-scoped + global) and
+    launch a ProcessExecution against this ticket. The execution gets
+    `native_psa_ticket=ticket` so the relationship is queryable from
+    either side.
+    """
+    _staff_or_403(request)  # technician operation; customers use the portal
+    from processes.models import Process, ProcessExecution
+    from django.db.models import Q
+
+    org = get_request_organization(request)
+    qs = Ticket.objects.all()
+    if org is not None:
+        qs = qs.filter(organization=org)
+    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
+        qs = qs.none()
+    ticket = get_object_or_404(qs, ticket_number=ticket_number)
+
+    # Available processes — global + same-org as the ticket's client
+    processes = Process.objects.filter(
+        Q(is_global=True) | Q(organization=ticket.organization),
+        is_active=True,
+    ).order_by('name')
+
+    if request.method == 'POST':
+        try:
+            process = processes.get(pk=request.POST.get('process') or 0)
+        except (Process.DoesNotExist, ValueError):
+            messages.error(request, 'Pick a valid workflow.')
+            return redirect('psa:ticket_detail', ticket_number=ticket_number)
+
+        execution = ProcessExecution.objects.create(
+            process=process,
+            organization=ticket.organization,
+            assigned_to=request.user,
+            started_by=request.user,
+            started_at=timezone.now(),
+            status='in_progress',
+            native_psa_ticket=ticket,
+            notes=(request.POST.get('notes') or '').strip()[:5000],
+        )
+
+        # Drop a system note on the ticket so timeline shows the launch
+        TicketComment.objects.create(
+            ticket=ticket, body=f'Launched workflow: **{process.name}** (execution #{execution.pk})',
+            is_internal=True, is_system=True,
+            source='workflow',
+        )
+        AuditLog.log(
+            user=request.user, action='create',
+            organization=ticket.organization,
+            object_type='processes.ProcessExecution', object_id=execution.pk,
+            object_repr=f'{process.name} on {ticket.ticket_number}',
+            description=f'Launched workflow "{process.name}" against {ticket.ticket_number}',
+            ip_address=_client_ip(request), path=request.path,
+        )
+        messages.success(request, f'Launched "{process.name}".')
+        try:
+            return redirect('processes:execution_detail', pk=execution.pk)
+        except Exception:
+            return redirect('psa:ticket_detail', ticket_number=ticket_number)
+
+    return render(request, 'psa/ticket_launch_workflow.html', {
+        'ticket': ticket,
+        'processes': processes,
+    })
