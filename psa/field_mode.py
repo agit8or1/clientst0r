@@ -588,18 +588,18 @@ def mileage_report(request):
         qs = qs.filter(technician=request.user)
     if request.GET.get('format') == 'csv':
         from core import csv_safe
-        resp = HttpResponse(content_type='text/csv')
-        resp['Content-Disposition'] = f'attachment; filename="mileage-{start}-{end}.csv"'
-        w = csv_safe.writer(resp)
-        w.writerow(['Date', 'Technician', 'Customer', 'Ticket', 'Miles', 'Automatic', 'Computed miles',
-                    'Purpose', 'Notes'])
-        for log in qs.order_by('trip_date', 'pk'):
-            w.writerow([
-                log.trip_date.isoformat(), getattr(log.technician, 'username', ''),
-                log.organization.name, getattr(log.ticket, 'ticket_number', ''), log.miles,
-                'yes' if log.is_auto else 'no', log.computed_miles if log.computed_miles is not None else '',
-                log.purpose, log.notes])
-        return resp
+
+        # Streamed (153.86), rows read in key chunks: same bytes as the buffered export.
+        def rows():
+            yield ['Date', 'Technician', 'Customer', 'Ticket', 'Miles', 'Automatic', 'Computed miles',
+                   'Purpose', 'Notes']
+            for log in csv_safe.iter_rows(qs.order_by('trip_date', 'pk'), None):
+                yield [
+                    log.trip_date.isoformat(), getattr(log.technician, 'username', ''),
+                    log.organization.name, getattr(log.ticket, 'ticket_number', ''), log.miles,
+                    'yes' if log.is_auto else 'no', log.computed_miles if log.computed_miles is not None else '',
+                    log.purpose, log.notes]
+        return csv_safe.streaming_response(rows(), f'mileage-{start}-{end}.csv')
     by_tech = (qs.values('technician__id', 'technician__username')
                .annotate(miles=Sum('miles'), trips=Count('id')).order_by('technician__username'))
     by_org = (qs.values('organization__id', 'organization__name')

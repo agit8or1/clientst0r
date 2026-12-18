@@ -29001,18 +29001,18 @@
    "title": "Background task review"
   },
   "153.82": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/csv_safe.py",
     "audit/views.py",
     "mdm/views.py",
     "docs/optimization/RUNTIME.md"
    ],
-   "implementation_note": "Audit log CSV and managed devices CSV streamed, rows read in key chunks (core.csv_safe.iter_rows; QuerySet.iterator did not bound memory on MariaDB, found by the 153.90 CI run), byte-identical (oracle tests); devices without per-row reads. Measured tracemalloc peak 5.92 -> 1.77 MB (audit 5,000 rows), 54.8 -> 3.8 MB (devices 5,000). Report/timesheet CSVs (modules being split) and audit JSON left for 153.86.",
+   "implementation_note": "Audit log CSV and managed devices CSV streamed, rows read in key chunks (core.csv_safe.iter_rows; QuerySet.iterator did not bound memory on MariaDB, found by the 153.90 CI run), byte-identical (oracle tests); devices without per-row reads. Measured tracemalloc peak 5.92 -> 1.77 MB (audit 5,000 rows), 54.8 -> 3.8 MB (devices 5,000). The rest done or reviewed in 153.86 (audit JSON, mileage, payroll; report CSVs write rows already computed for the page). PDF/XLSX are built whole by their libraries.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Report and timesheet CSV exports in reports/views.py and psa/views.py and the audit JSON not streamed yet (153.86).",
-   "reviewed": "2026-12-18 153.90 dev/opt-base",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 153.86 dev/opt-base",
    "scope": "current",
    "test_evidence": [
     "audit/tests_export_streaming.py::AuditCsvStreamingTests",
@@ -29110,16 +29110,25 @@
    "title": "Background task defects left by the 153.81 review"
   },
   "153.86": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-18 from the 153.82 review (RUNTIME.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "audit/views.py",
+    "psa/field_mode.py",
+    "psa/views/time_tracking.py",
+    "core/csv_safe.py",
+    "docs/optimization/RUNTIME.md"
+   ],
+   "implementation_note": "Audit JSON and mileage CSV streamed (key chunks), payroll CSV prefetches entries (no per-row queries); byte-identical oracle tests. Report CSVs write rows already computed for the page: reviewed, not streamed (RUNTIME.md).",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-18 W5 dev/opt-runtime",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 153.86 dev/opt-base",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "audit/tests_export_streaming.py::AuditJsonStreamingTests",
+    "psa/tests/test_export_streaming_153_86.py::ExportTests"
+   ],
+   "testing": "automated",
    "title": "Streamed report and timesheet exports"
   },
   "153.72": {

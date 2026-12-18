@@ -400,7 +400,8 @@ or recorded. All measurements use the disposable benchmark databases; it was not
 | 153.71 | Other modules over 2,000 lines | partial (7 of 14 candidates split) |
 | 153.80, 153.81, 153.83 | Cache boundary review, background task review, sizing from measurements | shipped |
 | 153.82 | Streaming exports | partial (audit log, managed devices); rest planned as 153.86 |
-| 153.84–153.86 | Follow-ups found by the reviews | planned |
+| 153.84, 153.85 | Follow-ups found by the reviews | planned |
+| 153.86 | Audit JSON and mileage CSV streamed, payroll CSV without per-row queries (RUNTIME.md EXP-03 to EXP-05) | shipped |
 | 153.87 | Plan review of unbounded ticket reads: 7 report and executive reads unordered (DB-014) | shipped |
 
 ## Files reorganized
@@ -477,7 +478,7 @@ improvement in this report is estimated.
   charge (RUN-02).
 - Scheduled reports: one refused recipient no longer re-sends the report to every recipient already served
   (RUN-03).
-- Audit log and managed-devices CSV exports stream (same content, `StreamingHttpResponse`), reading rows in chunks
+- Audit log (CSV and JSON), managed-devices and mileage CSV exports stream (same content, `StreamingHttpResponse`), reading rows in chunks
   of 500 by key, so memory stays bounded on MariaDB as well (1 + rows/500 queries).
 - Global process creation works (it returned an error, 153.63).
 
@@ -492,7 +493,7 @@ improvement in this report is estimated.
   `vault/views.py`), 153.71.
 - **Planned follow-ups**: shared rate counters and atomic AI counters (153.84), background task defects (153.85: fire-once
   workflow rules, systemd start timeouts, PSA sync overlap, duplicate scheduling routes, recurring purchases, KB
-  reminders, serial scheduler), streamed report and timesheet exports (153.86), financial items FIN-07 to FIN-20 that are open (FINANCIAL.md).
+  reminders, serial scheduler), financial items FIN-07 to FIN-20 that are open (FINANCIAL.md).
 - **Not investigated**: the mobile asset list's SQL time rose at the large and enterprise sizes (23 → 29 ms, 71 →
   110 ms) although it makes 8 queries instead of 58 and answers faster; the documents list, dispatch board, mobile
   dashboard and global search grow with the data (enterprise figures above).

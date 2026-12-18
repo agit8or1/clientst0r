@@ -102,3 +102,48 @@ class AuditCsvStreamingTests(TestCase):
         peak(self._qs(org))   # warm-up (query compilation, imports)
         small, large = peak(self._qs(org)), peak(self._qs(org2))
         self.assertLess(large, small * 3, f'1,000 rows {small} B, 4,000 rows {large} B')
+
+
+def _old_export_json(logs):
+    """export_audit_logs(logs, 'json') before 153.86 (oracle)."""
+    import json
+    data = [{
+        'timestamp': log.timestamp.isoformat(), 'user': log.username or 'System', 'action': log.action,
+        'object_type': log.object_type or '', 'object_id': log.object_id, 'object_repr': log.object_repr or '',
+        'ip_address': log.ip_address or '', 'success': log.success, 'description': log.description or '',
+        'user_agent': log.user_agent or '',
+    } for log in logs[:5000]]
+    return HttpResponse(json.dumps(data, indent=2), content_type='application/json')
+
+
+class AuditJsonStreamingTests(TestCase):
+    """153.86: the JSON export is streamed with the bytes of json.dumps(rows, indent=2)."""
+
+    def setUp(self):
+        self.a = Organization.objects.create(name='Json A', slug='json-a')
+        _rows(self.a, 40)
+        AuditLog.objects.filter(organization=self.a, object_id__isnull=False).update(
+            user_agent='Mozilla/5.0 "quoted"\n\tZoë ✓')
+
+    def _qs(self, org):
+        return AuditLog.objects.filter(organization=org).order_by('-timestamp')
+
+    def test_bytes_identical_to_the_previous_export(self):
+        new = views.export_audit_logs(self._qs(self.a), 'json')
+        self.assertIsInstance(new, StreamingHttpResponse)
+        self.assertEqual(new['Content-Type'], 'application/json')
+        self.assertIn('attachment; filename="audit_logs_', new['Content-Disposition'])
+        self.assertEqual(_body(new), _old_export_json(self._qs(self.a)).content)
+
+    def test_empty_and_single(self):
+        empty = Organization.objects.create(name='Json E', slug='json-e')
+        self.assertEqual(_body(views.export_audit_logs(self._qs(empty), 'json')), b'[]')
+        one = Organization.objects.create(name='Json O', slug='json-o')
+        _rows(one, 1, start=500)
+        self.assertEqual(_body(views.export_audit_logs(self._qs(one), 'json')),
+                         _old_export_json(self._qs(one)).content)
+
+    def test_cap_kept(self):
+        import json
+        _rows(self.a, 5000, start=2000)
+        self.assertEqual(len(json.loads(_body(views.export_audit_logs(self._qs(self.a), 'json')))), 5000)

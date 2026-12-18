@@ -76,7 +76,7 @@ class _Echo:
 
 
 def iter_rows(queryset, limit, chunk_size=500):
-    """The rows of ``queryset[:limit]`` in its order, holding one chunk of rows
+    """The rows of ``queryset[:limit]`` (every row when `limit` is None) in its order, holding one chunk of rows
     in memory at a time on every database (153.82).
 
     ``QuerySet.iterator(chunk_size=...)`` streams on SQLite and PostgreSQL, but

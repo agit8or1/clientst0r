@@ -464,7 +464,7 @@ class MileageTests(_FieldBase):
         self.assertEqual(r.context['totals']['miles'], Decimal('17'))
         r = self.client.get('/psa/field/mileage/report/?format=csv')
         self.assertEqual(r['Content-Type'], 'text/csv')
-        self.assertIn('10', r.content.decode())
+        self.assertIn('10', b''.join(r.streaming_content).decode())   # streamed (153.86)
 
     def test_report_team_requires_permission(self):
         other = _make_msp_tech(User.objects.create_user('tech4fm', 't4@x.com', 'pw'))

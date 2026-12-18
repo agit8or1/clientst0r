@@ -54,6 +54,9 @@ crash (`send_email_digests`, `licensing_alerts`, `agreement_reminders`, `assets_
 |---|---|---|---|---|---|
 | EXP-01 | Audit log CSV (`audit/views.py` `export_audit_logs`, cap 5,000 rows) | `HttpResponse` holding the whole file; every row object | `StreamingHttpResponse` (`core.csv_safe.streaming_response`) over `QuerySet.iterator(chunk_size=500)`; same filters (customer, action, user, type, dates), order and cap | byte-identical to the previous code (kept as the oracle in the test) on rows with formula-like text, unicode, newlines, empty fields | `audit/tests_export_streaming.py::AuditCsvStreamingTests` |
 | EXP-02 | Managed devices CSV (`mdm/views.py` `_devices_csv`, cap 20,000) | whole file in memory; customer, asset and connection read per device | streamed; `select_related('organization', 'asset', 'connection')`; same queryset from the view (customer scope, filters) | byte-identical (oracle in the test); customer isolation covered by `mdm/tests.py::ViewTests` | `mdm/tests_export_streaming.py::DeviceCsvStreamingTests` |
+| EXP-03 (153.86) | Audit log JSON (`audit/views.py` `export_audit_logs`, cap 5,000) | `json.dumps` of a list of every row | `StreamingHttpResponse`: each entry `json.dumps(..., indent=2)` indented one level, `,\n` between, `[]` when empty; rows in key chunks (`core.csv_safe.iter_rows`) | byte-identical to `json.dumps(rows, indent=2)` (oracle; quotes, tabs, line breaks, unicode, empty, one row) | `audit/tests_export_streaming.py::AuditJsonStreamingTests` |
+| EXP-04 (153.86) | Mileage CSV (`psa/field_mode.py` `mileage_report`, `?format=csv`, unbounded) | whole file in memory | streamed, rows in key chunks | byte-identical (oracle) | `psa/tests/test_export_streaming_153_86.py::ExportTests` |
+| EXP-05 (153.86) | Payroll CSV (`psa/views/time_tracking.py` `timesheet_payroll_export`) | two queries per submission (each total reads `entries.all()`) | `prefetch_related('entries')`: 26 → 26 queries from 2 to 12 submissions (was 26 → 46) | byte-identical (oracle) | `psa/tests/test_export_streaming_153_86.py::ExportTests` |
 
 **MariaDB (found by the 153.90 CI run).** `QuerySet.iterator(chunk_size=500)` streams on SQLite and PostgreSQL, but the MySQL/MariaDB driver loads the whole result set into client memory, so on MariaDB both exports still held every row (CI: 1,000 audit rows 0.6 MB, 4,000 rows 2.5 MB, `test_memory_does_not_grow_with_rows` failed). Both now read the ordered keys first and the rows in chunks of 500 by key through the same queryset (`core.csv_safe.iter_rows`, `core/tests/test_csv_safe.py::IterRowsTests`): 1 + ceil(n / 500) queries, one chunk of rows in memory, output unchanged (the byte-identical tests pass).
 
@@ -76,10 +79,10 @@ at 4,000 rows stays under three times the peak at 1,000 (the buffered export: ab
 
 | Export | Why |
 |---|---|
-| `reports/views.py` CSV exports (17) and `psa/views.py` timesheet export | Those modules are being split into packages by another workstream at the same time (153.70/153.71); left to avoid conflicting hunks. Each is bounded by its report's own filters. Planned: 153.86 |
-| Audit log JSON (5,000 rows) | JSON array built in memory; streaming it needs a hand-written encoder. Bounded by the cap. Planned: 153.86 |
+| Report CSV exports (`reports/views/*`, 17, and `reports/views/common.py` `_csv_response`) | Reviewed in 153.86 after the split: each writes rows the report has already computed for its page (aggregates per customer, technician, priority, month, or a capped list), so the rows are in memory either way; streaming would save only the response buffer. The slow part of the heavy ones is the computation (DB-014 fixed the ticket reads) |
+| Saved query CSV | The same rows the page shows, capped at 1,000 |
 | Licensing CSV | Needs the whole list first to decide which customers' costs the viewer may see (`_cost_orgs`); bounded by the customer's subscriptions |
-| Threat explorer CSV (`EXPORT_LIMIT`), TI dashboard CSV, request builder CSV, field mode CSV, pulse CSV, payroll CSV, executive drill-down CSV, billing integrity CSV, dashboard CSV | Bounded lists or aggregates (one row per group), already built for the page |
+| Threat explorer CSV (`EXPORT_LIMIT`), TI dashboard CSV, request builder CSV, pulse CSV, executive drill-down CSV, billing integrity CSV, dashboard CSV | Bounded lists or aggregates (one row per group), already built for the page |
 | Connector import errors CSV | Already iterates (`.iterator()`) |
 | PDF and XLSX exports | The libraries build the whole document before writing it; the format does not allow row-by-row output here |
 | Backups | Excluded from 153.82 |

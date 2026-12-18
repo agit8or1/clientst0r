@@ -698,7 +698,9 @@ def timesheet_payroll_export(request):
     qs = (TimesheetSubmission.objects
           .filter(status='approved',
                   period_start__gte=start, period_start__lte=end)
-          .select_related('user', 'decided_by').order_by('user__username', 'period_start'))
+          .select_related('user', 'decided_by').order_by('user__username', 'period_start')
+          # The totals read every entry: one query for all, not two per row (153.86).
+          .prefetch_related('entries'))
 
     resp = HttpResponse(content_type='text/csv')
     resp['Content-Disposition'] = (

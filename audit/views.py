@@ -4,7 +4,7 @@ Audit views - View audit logs
 from core import csv_safe
 from django.shortcuts import render, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
+from django.http import HttpResponse, StreamingHttpResponse
 from django.utils import timezone
 from datetime import datetime
 import json
@@ -134,22 +134,29 @@ def export_audit_logs(logs, format_type):
             rows(), f'audit_logs_{timezone.now().strftime("%Y%m%d_%H%M%S")}.csv')
 
     elif format_type == 'json':
-        data = []
-        for log in logs[:5000]:  # Limit export to 5000 rows
-            data.append({
-                'timestamp': log.timestamp.isoformat(),
-                'user': log.username or 'System',
-                'action': log.action,
-                'object_type': log.object_type or '',
-                'object_id': log.object_id,
-                'object_repr': log.object_repr or '',
-                'ip_address': log.ip_address or '',
-                'success': log.success,
-                'description': log.description or '',
-                'user_agent': log.user_agent or '',
-            })
+        # Streamed (153.86): the bytes of json.dumps(<every row>, indent=2), one
+        # entry at a time (each entry indented one level, ",\n" between them,
+        # "[]" when empty), rows read in key chunks like the CSV.
+        def chunks():
+            first = True
+            for log in csv_safe.iter_rows(logs, 5000):  # Limit export to 5000 rows
+                entry = json.dumps({
+                    'timestamp': log.timestamp.isoformat(),
+                    'user': log.username or 'System',
+                    'action': log.action,
+                    'object_type': log.object_type or '',
+                    'object_id': log.object_id,
+                    'object_repr': log.object_repr or '',
+                    'ip_address': log.ip_address or '',
+                    'success': log.success,
+                    'description': log.description or '',
+                    'user_agent': log.user_agent or '',
+                }, indent=2)
+                yield ('[\n' if first else ',\n') + '\n'.join('  ' + line for line in entry.split('\n'))
+                first = False
+            yield '[]' if first else '\n]'
 
-        response = HttpResponse(json.dumps(data, indent=2), content_type='application/json')
+        response = StreamingHttpResponse(chunks(), content_type='application/json')
         response['Content-Disposition'] = f'attachment; filename="audit_logs_{timezone.now().strftime("%Y%m%d_%H%M%S")}.json"'
         return response
 
