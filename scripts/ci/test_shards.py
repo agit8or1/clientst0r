@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIP_DIRS = {'.git', 'venv', 'node_modules', 'static', 'staticfiles', 'media', 'mobile', 'mobile-app',
-             'local_apps', '__pycache__', 'scripts', 'docs', 'templates'}
+             'local_apps', '__pycache__'}
 
 
 def modules(root=ROOT):
