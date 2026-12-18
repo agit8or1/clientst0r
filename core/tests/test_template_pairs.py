@@ -115,8 +115,11 @@ class TemplatePairsCharacterizationTests(TestCase):
         ]
 
     def _purchase(self, item, lines):
-        return {'item': item, 'client_orgs': [self.org], 'status_choices': [('draft', 'Draft'), ('sent', 'Sent')],
-                'line_items': lines, 'selected_org_id': self.org.pk,
+        # A fixed customer, not the database row: its primary key is rendered, and MariaDB assigns a different one
+        # than SQLite (the snapshot failed there).
+        org = NS(pk=1, id=1, name=self.org.name)
+        return {'item': item, 'client_orgs': [org], 'status_choices': [('draft', 'Draft'), ('sent', 'Sent')],
+                'line_items': lines, 'selected_org_id': org.pk,
                 'vendor_choices': [NS(pk=1, name='Vend <A>', contact_email='v@x', contact_phone='1',
                                       billing_address='Street', default_lead_time_days=5)]}
 
