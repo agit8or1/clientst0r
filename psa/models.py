@@ -542,7 +542,13 @@ class Ticket(models.Model):
             # wallboard ticker) sorted every ticket in a temporary b-tree, and
             # "closed today" (wallboard) scanned every ticket.
             models.Index(fields=['created_at'], name='psa_ticket_created_at_idx'),
-            models.Index(fields=['closed_at'], name='psa_ticket_closed_at_idx'),
+            # Partial (psa 0119): SQLite chose a full closed_at index for every
+            # "closed_at IS NULL" (a customer's open tickets) over the customer
+            # index, ~10x slower; ranges still use this one. MariaDB has no
+            # partial indexes: Django creates none there (check W037 at migrate),
+            # as before 0118.
+            models.Index(fields=['closed_at'], name='psa_ticket_closed_at_idx',
+                         condition=models.Q(closed_at__isnull=False)),
         ]
 
     def __str__(self):

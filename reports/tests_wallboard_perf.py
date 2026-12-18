@@ -20,7 +20,7 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.db import connection
-from django.test import SimpleTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
@@ -272,3 +272,50 @@ class TicketDateIndexPlanTests(SimpleTestCase):
         plan = self._plan(Ticket.objects.filter(closed_at__gte=NOW, closed_at__lt=NOW + timedelta(days=1))
                           .values_list('pk', flat=True))
         self.assertIn('psa_ticket_closed_at_idx', plan)
+
+
+class OpenTicketCountPlanTests(TestCase):
+    """153.14 follow-up: a customer's open tickets (closed_at IS NULL) are read
+    through the customer index, not the closed_at index, on a database that has
+    statistics (Settings -> optimize runs ANALYZE).
+
+    With a full closed_at index SQLite chose it for IS NULL: sqlite_stat1 keeps the
+    average rows per key, and unique close timestamps make that 2 however many
+    tickets are open. Measured on the 10,000-ticket benchmark copy: 0.31 -> 6.2 ms per
+    count (scoped dashboard SQL 5.7 -> 27.8 ms); with 90 % of tickets closed and a
+    fresh ANALYZE still 3.4 ms. The index is partial (closed_at IS NOT NULL): the
+    closed-today range uses it, IS NULL cannot."""
+
+    def test_open_tickets_of_a_customer_use_the_customer_index(self):
+        if connection.vendor != 'sqlite':
+            self.skipTest('sqlite_stat1 and EXPLAIN QUERY PLAN are SQLite-specific')
+        from psa.models import Ticket
+        table = Ticket._meta.db_table
+        with connection.cursor() as cur:
+            cur.execute(f'PRAGMA index_list("{table}")')
+            names = [row[1] for row in cur.fetchall()]
+            org_idx = None
+            for name in names:
+                cur.execute(f'PRAGMA index_info("{name}")')
+                if [r[2] for r in cur.fetchall()] == ['organization_id']:
+                    org_idx = name
+            self.assertIsNotNone(org_idx)
+            cur.execute('ANALYZE sqlite_schema')          # creates sqlite_stat1 when missing
+            cur.execute('DELETE FROM sqlite_stat1 WHERE tbl = %s', [table])
+            cur.executemany('INSERT INTO sqlite_stat1 (tbl, idx, stat) VALUES (%s, %s, %s)', [
+                (table, org_idx, '10000 400'),                       # 25 customers
+                (table, 'psa_ticket_closed_at_idx', '10000 2'),      # what ANALYZE records
+                (table, 'psa_ticket_created_at_idx', '10000 2'),
+            ])
+            cur.execute('ANALYZE sqlite_schema')          # reload the statistics
+            qs = Ticket.objects.filter(organization_id=1, closed_at__isnull=True).values_list('pk', flat=True)
+            sql, params = qs.query.sql_with_params()
+            cur.execute('EXPLAIN QUERY PLAN ' + sql, params)
+            plan = ' | '.join(str(r[-1]) for r in cur.fetchall())
+            closed = Ticket.objects.filter(closed_at__gte=NOW, closed_at__lt=NOW + timedelta(days=1))
+            sql, params = closed.values_list('pk', flat=True).query.sql_with_params()
+            cur.execute('EXPLAIN QUERY PLAN ' + sql, params)
+            closed_plan = ' | '.join(str(r[-1]) for r in cur.fetchall())
+        self.assertNotIn('psa_ticket_closed_at_idx', plan)
+        self.assertIn('(organization_id=?)', plan)          # an index led by the customer
+        self.assertIn('psa_ticket_closed_at_idx', closed_plan)
