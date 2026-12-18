@@ -209,7 +209,8 @@ def asset_list_view(request):
     if status_filter:
         qs = qs.filter(custom_fields__status__iexact=status_filter)
 
-    qs = qs.order_by('name')
+    # 153.13 (OPT-005): each row names its customer.
+    qs = qs.select_related('organization').order_by('name')
 
     try:
         page = max(int(request.query_params.get('page', 1)), 1)
