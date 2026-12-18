@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.0%** | 1234 complete, 27 substantial, 17 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.5%** | 1270 of 1302 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **74.9%** | 975 of 1302 features implemented, tested and without a known gap |
+| **Development completion** | **96.9%** | 1234 complete, 27 substantial, 17 partial, 0 early, 25 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.5%** | 1270 of 1303 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **74.8%** | 975 of 1303 features implemented, tested and without a known gap |
 
-1302 current features counted; 147 future and 5 withdrawn features are excluded (1454 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1303 current features counted; 147 future and 5 withdrawn features are excluded (1455 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 427 | 93.7% | 95.8% | 63.7% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 173 | 92.9% | 93.6% | 63.0% |
+| Usability | 174 | 92.4% | 93.1% | 62.6% |
 
 <!-- /generated:progress -->
 
@@ -5093,6 +5093,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.85 Background task defects left by the 153.81 review** *(planned — fire-once workflow rules write their marker after all actions (an action error repeats earlier actions each tick); recurring purchase requisitions are not created in one transaction with the template advance; kb_review_reminders has no sent marker; PSA sync has no per-connection overlap lock; website checks and the breach scan ship both as a systemd timer and as an enabled scheduler task; oneshot units have no start timeout; the scheduler runs every task in one sequence; docs/optimization/RUNTIME.md RUN-07-13)*
 - **153.86 Streamed report and timesheet exports** *(planned — the CSV exports in reports/views.py and the psa/views.py timesheet export, after their modules are split (153.70/153.71), and the audit log JSON; docs/optimization/RUNTIME.md)*
 - **153.72 Ticket detail query count** *(shipped v3.17.NEXT — OPT-004: with a prepaid agreement the ticket page's billing estimate read each pending time entry's held prepaid hours with its own query; plan() now sums the postings already read for all entries (ledger.active_postings_by_entry) inside the page's read-only pass, and summary() reuses the blocks and account plan() read: 98/101 → 94/97 queries (superuser / technician, page-budget fixture), duplicates 4 → 1, no growth with time entries, comments, attachments, watchers or expenses (was +1 per pending entry); same allocations and summary; `psa/tests/test_ticket_detail_queries.py` TicketPageQueriesDoNotGrowTests, PlanFromPreReadPostingsTests; budget lowered to 94/98)* — query count independent of the ticket's rows, constant reads removed where they repeat
+- **153.87 Plan review of unbounded ticket reads after the date indexes** *(planned — from the 153.90 A/B: with the psa 0118 created_at index SQLite may walk every ticket in created_at order for a query that keeps Ticket's default ordering and has no LIMIT (DB-013, the SLA forecast, 3.6 → 27 ms for no row, also after ANALYZE). The 37 benchmark endpoints have no such plan left; other code paths (reports, exports, management commands, syncs) were not reviewed; docs/optimization/RESULTS.md)* — EXPLAIN every unbounded Ticket read on the medium copy, `.order_by()` where the order is not used, a plan test per fix
 - **153.90 Optimization results** *(planned)* — before/after report with measured, estimated and untested items kept apart
 
 </details>

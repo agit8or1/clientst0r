@@ -29131,6 +29131,19 @@
    ],
    "testing": "automated",
    "title": "Ticket detail query count"
+  },
+  "153.87": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-18 from the 153.90 before/after benchmark (DATABASE.md DB-013).",
+   "phase": "153",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-18 153.90 dev/opt-base",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Plan review of unbounded ticket reads after the date indexes"
   }
  },
  "schema": 1
