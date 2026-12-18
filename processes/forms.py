@@ -27,9 +27,15 @@ class ProcessForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         self.organization = kwargs.pop('organization', None)
+        # A global process (superuser, every customer) has no customer of its own, so it carries none of a
+        # customer's tags or diagrams; the global form does not show those fields.
+        self.is_global = kwargs.pop('is_global', False)
         super().__init__(*args, **kwargs)
 
-        if self.organization:
+        if self.is_global:
+            for name in ('tags', 'linked_diagram'):
+                self.fields.pop(name, None)
+        elif self.organization:
             self.fields['tags'].queryset = self.organization.tags.all()
             # Filter diagrams by organization
             from docs.models import Diagram

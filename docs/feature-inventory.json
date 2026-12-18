@@ -28795,6 +28795,25 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Optimization results"
+  },
+  "153.63": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "processes/forms.py",
+    "templates/docs/document_form.html"
+   ],
+   "implementation_note": "Global process create 500 fixed; document form debug console logging removed.",
+   "phase": "153",
+   "readiness": "not_ready",
+   "readiness_gap": "Unreleased.",
+   "reviewed": "2026-12-18",
+   "scope": "current",
+   "test_evidence": [
+    "processes/tests_global_create.py::GlobalProcessCreateTests",
+    "processes/tests_global_create.py::DocumentFormLoggingTests"
+   ],
+   "testing": "automated",
+   "title": "Defects found by the frontend review"
   }
  },
  "schema": 1

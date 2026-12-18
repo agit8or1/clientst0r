@@ -360,20 +360,13 @@ document.addEventListener('DOMContentLoaded', function() {
     let quillEditor = null;
 
     // Debug: Log initial textarea content
-    console.log('Document form initializing...');
-    console.log('Body textarea found:', bodyTextarea ? 'yes' : 'no');
-    console.log('Body textarea value length:', bodyTextarea ? bodyTextarea.value.length : 0);
-    console.log('Initial content type:', contentTypeSelect ? contentTypeSelect.value : 'unknown');
 
     // Initialize Quill
     function initQuill() {
-        console.log('initQuill: Function called');
         if (quillEditor) {
-            console.log('initQuill: Editor already exists, returning early');
             return;
         }
 
-        console.log('initQuill: Creating new Quill editor...');
         // Create editor container for Quill
         const editorDiv = document.createElement('div');
         editorDiv.id = 'quill-editor';
@@ -412,21 +405,15 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         // Set initial content if exists
-        console.log('initQuill: Loading content into editor...');
-        console.log('initQuill: Content length:', bodyTextarea.value.length);
-        console.log('initQuill: Content preview:', bodyTextarea.value.substring(0, 200));
 
         if (bodyTextarea.value) {
             try {
                 // Use dangerouslyPasteHTML for reliable HTML loading (better than clipboard.convert)
-                console.log('initQuill: Using dangerouslyPasteHTML to load content...');
                 quillEditor.clipboard.dangerouslyPasteHTML(bodyTextarea.value);
-                console.log('initQuill: Content set successfully, editor length:', quillEditor.getLength());
             } catch (error) {
                 console.error('initQuill: Error loading content:', error);
             }
         } else {
-            console.log('initQuill: No content to load (textarea is empty)');
         }
     }
 
@@ -436,7 +423,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // Toggle editor based on content type
     function toggleEditor() {
         const newContentType = contentTypeSelect.value;
-        console.log('toggleEditor: Called, switching from', currentEditorMode, 'to', newContentType);
 
         // IMPORTANT: Only save content when ACTUALLY switching modes (not on initial load)
         // If switching from markdown→markdown or html→html, don't save (would overwrite with empty)
@@ -444,39 +430,31 @@ document.addEventListener('DOMContentLoaded', function() {
             // Save from current mode before switching to new mode
             if (currentEditorMode === 'html' && quillEditor) {
                 // Switching away from HTML mode - save Quill content
-                console.log('toggleEditor: Saving Quill content to textarea before leaving HTML mode');
                 bodyTextarea.value = quillEditor.root.innerHTML;
             } else if (currentEditorMode === 'markdown' && markdownTextarea) {
                 // Switching away from Markdown mode - save Markdown content
-                console.log('toggleEditor: Saving Markdown content to textarea before leaving Markdown mode');
                 bodyTextarea.value = markdownTextarea.value;
             }
         } else {
-            console.log('toggleEditor: Not switching modes (', currentEditorMode, '), skipping save');
         }
 
         const contentType = newContentType;
 
         if (contentType === 'html') {
-            console.log('toggleEditor: Switching to HTML mode');
             // Show WYSIWYG
             quillContainer.style.display = 'block';
             markdownContainer.style.display = 'none';
             fileUploadContainer.style.display = 'none';
 
             if (!quillEditor) {
-                console.log('toggleEditor: Quill editor does not exist, calling initQuill()');
                 initQuill();
             } else {
-                console.log('toggleEditor: Quill editor exists, reloading content');
                 document.getElementById('quill-editor').style.display = 'block';
 
                 // Reload content from textarea (always, not just when empty)
                 if (bodyTextarea.value) {
-                    console.log('toggleEditor: Reloading', bodyTextarea.value.length, 'chars into existing editor');
                     quillEditor.clipboard.dangerouslyPasteHTML(bodyTextarea.value);
                 } else {
-                    console.log('toggleEditor: No content to reload');
                 }
             }
         } else if (contentType === 'markdown') {
@@ -508,7 +486,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Update current mode tracker
         currentEditorMode = contentType;
-        console.log('toggleEditor: Mode switched to', currentEditorMode);
     }
 
     // Initialize on page load
