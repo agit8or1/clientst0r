@@ -54,6 +54,36 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
 | `accounts/views.py` | 2,415 | 7 submodules + `__init__.py` (2,535 in all) | `organizations.py` 662 | Done |
 | `assets/views.py` | 2,100 | 6 submodules + `__init__.py` (2,212 in all) | `asset_pages.py` 579 | Done |
 
+## Summary
+
+Seven modules split (24,591 lines before; largest submodule now 1,111 lines). Production Python modules above 2,000
+lines: 17 at the 153.4 baseline, 15 on `dev/opt-base` (153.40 and 153.60 work), 8 after this branch. Import cycles
+unchanged (1, 3 modules: `office.providers`, not touched here). Quality baseline re-recorded at the end
+(`scripts/quality/quality-baseline.json`, reason "153.71 …").
+
+Cost recorded honestly: Python duplicated lines 8,129 → 8,217 (+88, 2.03 % → 2.05 %). Each package `__init__.py`
+keeps the old import block so every previously importable name stays importable, and a submodule that needs the
+same run of six or more of those imports repeats it; the duplication scan counts such runs. Within the ratchet's
+0.02-point rounding tolerance; recorded in the new baseline. Reordering or merging the `__init__` imports would
+remove most of it but changes import order at package load, which was not worth the risk in a move-only change.
+
+Patch retargeting was checked to matter: with the old target `integrations.views.get_request_organization`,
+`integrations.tests_platform_scope_51_91.PlatformScopeTests.test_global_view_customer_picker` fails after the
+split (the package attribute is patched, the view in `overview.py` is not); with the new target it passes.
+
+## Modules above 2,000 lines left, and why
+
+| Module | Lines | Why not split here |
+|---|---|---|
+| `psa/views.py` | 13,393 | Roadmap 153.70, another workstream. |
+| `psa/models.py` | 9,480 | Models: a split needs proof of no schema change (`makemigrations --check`), unchanged `app_label`, and every migration reference to `psa.models.<callable>` still resolving. Feasible in principle (re-exports keep the callables at `psa.models.<name>`), but the module is shared with 153.70's area and with most open branches; not attempted in this pass. |
+| `core/models.py` | 4,035 | Same model-split proof needed; not attempted in this pass. |
+| `integrations/models.py` | 2,325 | Same; not attempted in this pass. |
+| `assets/models.py` | 2,147 | Same; not attempted in this pass. |
+| `core/dashboard_widgets.py` | 2,710 | The widget registry is module state rebuilt with `global WIDGETS, BY_KEY, KEYS, …` in `_register` (import time and tests), read by about 25 modules and tests as `dw.<name>` and patched with `patch.object(dw, …)` (`_STRIP`, `build_kpi_monitors`, `visible_tickets`) and `patch('core.dashboard_widgets.…')`. Submodules holding their own bindings of that state would stop seeing re-registrations and patches; splitting needs a registry object first (a behaviour-level refactor, not a move). The split tool refuses it (`global` assignment). |
+| `core/navigation.py` | 2,657 | Mostly the navigation registry as data (`SECTIONS` alone is 748 lines, `PRIMARY` 161), read as `navigation.<name>` by about 40 modules and tests and patched with `patch.object(navigation, 'destinations_for', …, create=True)`. Splitting the data from the functions that read it is a candidate for a later pass; not attempted here. |
+| `vault/views.py` | 2,123 | Security-sensitive; `vault/tests_paths_web.py` spies on `vault.views.decide` for every web vault path, so a split must patch `decide` in each submodule that calls it, which restructures that test. Left for the vault workstream. |
+
 ## reports/views.py → reports/views/
 
 | Submodule | Lines | Contents (old lines) |

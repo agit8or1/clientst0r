@@ -28905,10 +28905,10 @@
     "core/tests/test_module_decomposition.py",
     "docs/optimization/DECOMPOSITION_MODULES.md"
    ],
-   "implementation_note": "reports/views.py, integrations/views.py, core/settings_views.py, docs/views.py, core/views.py, accounts/views.py and assets/views.py split into packages (largest submodules 957, 824, 1,037, 865, 1,111, 662 and 579 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths and recorded file-level detector facts; scanner register entries follow their findings. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
+   "implementation_note": "Seven view modules split into packages (reports, integrations, core settings, docs, core, accounts and assets views; largest submodule 1,111 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths and recorded file-level detector facts; scanner register entries follow their findings; quality baseline re-recorded (modules over 2,000 lines 8).",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Modules still above 2,000 lines, see docs/optimization/DECOMPOSITION_MODULES.md.",
+   "readiness_gap": "Not split: psa/models.py, core/models.py, integrations/models.py, assets/models.py (no schema-change proof yet), core/dashboard_widgets.py and core/navigation.py (registry module state), vault/views.py (module-wide test spy); psa/views.py is 153.70. On branch dev/opt-modules; not yet merged or released.",
    "reviewed": "2026-12-18",
    "scope": "current",
    "test_evidence": [
