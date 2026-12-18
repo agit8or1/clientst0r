@@ -27790,15 +27790,16 @@
   "117.161": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Duplication target set by the program (2026-12-17); no measurement or tool yet.",
+   "implementation_note": "Moved to 153.2 and 153.5 on 2026-12-17.",
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "not implemented",
-   "reviewed": "2026-12-17",
-   "scope": "current",
+   "reviewed": "2026-12-17 W1 baseline",
+   "scope": "withdrawn",
    "test_evidence": [],
    "testing": "none",
-   "title": "Duplicate-code measurement and ratchet"
+   "title": "Duplicate-code measurement and ratchet",
+   "scope_reason": "Moved to 153.2 (duplication measurement) and 153.5 (ratchet), shipped there."
   },
   "117.131": {
    "implementation": "complete",
@@ -28350,68 +28351,107 @@
    "title": "Rendered pages stop listing every customer a user may switch to"
   },
   "153.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/quality/code_metrics.py",
+    "docs/optimization/baseline-metrics.json",
+    "docs/optimization/baseline-metrics.md"
+   ],
+   "implementation_note": "Standard library only, over git-tracked files; deterministic JSON and Markdown; categories, lines, AST statements/functions/classes, complexity (documented McCabe rule), size thresholds, import-time graph and cycles; about 15-40 s.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 W1 baseline",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/quality/test_code_metrics.py::CategoryTests",
+    "scripts/quality/test_code_metrics.py::ComplexityTests",
+    "scripts/quality/test_code_metrics.py::ImportGraphTests",
+    "scripts/quality/test_code_metrics.py::EndToEndTests"
+   ],
+   "testing": "automated",
    "title": "Code metrics baseline (stdlib, repeatable)"
   },
   "153.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/quality/code_metrics.py",
+    "docs/optimization/baseline-metrics.json"
+   ],
+   "implementation_note": "Exact duplication: normalised 6-line windows over production Python, templates, JS and CSS, per language and combined, maximal groups with file:line. Structural: abstracted-AST function groups (>= 5 statements). Baseline 3.25% combined, 84 structural groups.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 W1 baseline",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/quality/test_code_metrics.py::DuplicationTests",
+    "scripts/quality/test_code_metrics.py::StructureTests"
+   ],
+   "testing": "automated",
    "title": "Duplicate-code measurement: exact and structural"
   },
   "153.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/bench/endpoint_bench.py",
+    "scripts/bench/endpoint_dataset.py",
+    "scripts/bench/bench_profiles.py"
+   ],
+   "implementation_note": "Synthetic profiles small/medium/large/enterprise; refuses any database without --disposable-db, outside /var/tmp or the scratchpad, named db.sqlite3 or without the dataset marker; query count, duplicate queries, SQL time, median/P95/P99, cold run, tracemalloc peak and payload per endpoint (37 endpoints). Small and medium run on SQLite.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Large and enterprise profiles not run; SQLite only (MariaDB not measured); in-process test client without the 2FA, lockout and firewall middleware.",
+   "reviewed": "2026-12-17 W1 baseline",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/bench/test_bench_profiles.py::BenchGuardTests",
+    "scripts/bench/test_bench_profiles.py::BenchStatisticsTests",
+    "core/tests/test_quality_metrics.py::EndpointBenchUrlTests"
+   ],
+   "testing": "automated",
    "title": "Endpoint benchmark harness and synthetic profiles"
   },
   "153.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/optimization/BASELINE.md",
+    "docs/optimization/FINDINGS.md",
+    "docs/optimization/baseline-bench.json",
+    "docs/optimization/baseline-metrics.json"
+   ],
+   "implementation_note": "Measured baseline (versions, dataset, commit, machine, method, warm vs cold) and the findings register seeded with the measured top problems.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17 W1 baseline",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_quality_metrics.py::OptimizationBaselineDocsTests"
+   ],
+   "testing": "automated",
    "title": "Optimization baseline and register"
   },
   "153.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/quality/quality_ratchet.py",
+    "scripts/quality/quality-baseline.json",
+    "scripts/quality/quality-reasons.json",
+    ".github/workflows/security.yml",
+    "scripts/ci/audit_report.py"
+   ],
+   "implementation_note": "Enforced from the recorded baseline: duplication %, structural groups, complexity max/average/over 10/over 20, functions over 150 lines, modules over 2,000 lines and import cycles may not grow without an unexpired reason; code-quality job in security.yml with PASS/WARNING/FAIL in the audit report; runnable locally.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Not yet run on GitHub Actions; the first security.yml run after the merge is the first CI evidence.",
+   "reviewed": "2026-12-17 W1 baseline",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/quality/test_quality_ratchet.py::QualityRatchetTests",
+    "scripts/quality/test_quality_ratchet.py::RepositoryQualityRatchetTests"
+   ],
+   "testing": "automated",
    "title": "Quality ratchet in CI"
   },
   "153.10": {

@@ -42,6 +42,10 @@ name: security
 #   findings that existed when the check came in are listed per file and rule in
 #   scripts/ci/lint-baseline.json as debt (burn-down planned, roadmap 117.157/
 #   117.158); one more of a rule in a file blocks (roadmap 117.156).
+# * Code quality ratchet (scripts/quality/quality_ratchet.py, every run): exact and structural
+#   duplication, cyclomatic complexity, functions over 150 lines, modules over 2,000 lines
+#   and import cycles may not grow beyond scripts/quality/quality-baseline.json without an
+#   unexpired reason in scripts/quality/quality-reasons.json (roadmap 153.5).
 # * audit-report runs last, after every other job, whatever their results: a JSON
 #   report and job summary with each check's tool, version and state (PASS, FAIL,
 #   WARNING, NOT RUN, NOT APPLICABLE, UNAVAILABLE) — a skipped or cancelled check
@@ -90,7 +94,9 @@ jobs:
         run: |
           set +e
           python -m unittest scripts/ci/test_pip_audit_summary.py scripts/ci/test_scan_gate.py \
-            scripts/ci/test_audit_report.py scripts/ci/test_coverage_ratchet.py 2>&1 | tee unittest.log
+            scripts/ci/test_audit_report.py scripts/ci/test_coverage_ratchet.py \
+            scripts/quality/test_code_metrics.py scripts/quality/test_quality_ratchet.py \
+            scripts/bench/test_bench_profiles.py 2>&1 | tee unittest.log
           code=${PIPESTATUS[0]}
           set -e
           python scripts/ci/audit_report.py --unittest-log unittest.log >> "$GITHUB_OUTPUT"
@@ -572,6 +578,36 @@ jobs:
             hadolint.json
           if-no-files-found: warn
 
+  code-quality:
+    name: Code quality ratchet (duplication, complexity, size, import cycles)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ratchet: ${{ steps.ratchet.outcome }}
+      ratchet_debt: ${{ steps.ratchet.outputs.debt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # Standard library only (scripts/quality/code_metrics.py); the full analysis of every tracked file runs
+      # on every event (about 40 s on 4 cores). Growth beyond scripts/quality/quality-baseline.json fails
+      # unless scripts/quality/quality-reasons.json accepts it (roadmap 153.5).
+      - name: Measure and compare with the recorded baseline (blocking on growth)
+        id: ratchet
+        run: |
+          python scripts/quality/quality_ratchet.py --json code-metrics.json \
+            --summary "$GITHUB_STEP_SUMMARY" --github-output "$GITHUB_OUTPUT"
+      - name: Keep the metrics report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: code-metrics-${{ github.sha }}-${{ github.event_name }}
+          path: code-metrics.json
+          if-no-files-found: warn
+
   code-scanning:
     name: Code scanning alerts and analysis coverage
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -607,7 +643,7 @@ jobs:
   audit-report:
     name: Audit report (every check's state)
     needs: [register, dependency-audit, semgrep, python-sast, trivy-fs, secrets, sbom, workflow-lint,
-            shell-docker-lint, code-scanning]
+            shell-docker-lint, code-quality, code-scanning]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

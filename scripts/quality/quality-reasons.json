@@ -1,0 +1,8 @@
+{
+ "_comment": [
+  "Accepted increases of a code quality figure (roadmap 153.5), read by scripts/quality/quality_ratchet.py.",
+  "Each entry: metric (a name from quality_ratchet.METRICS), allowed (the highest accepted value), reason (why the increase is needed, at least 20 characters), owner, review_by (YYYY-MM-DD, at most a year ahead).",
+  "An expired entry stops accepting the increase: the ratchet fails again until it is reviewed. Prefer reducing the figure, or lowering the baseline after an improvement."
+ ],
+ "accepted": []
+}

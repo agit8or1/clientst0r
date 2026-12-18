@@ -1,0 +1,54 @@
+{
+ "_comment": [
+  "Code quality ratchet baseline (roadmap 153.5), checked by scripts/quality/quality_ratchet.py in security.yml's code-quality job.",
+  "Figures from scripts/quality/code_metrics.py (method in its docstring and docs/optimization/BASELINE.md). Growth beyond a figure plus its tolerance fails unless scripts/quality/quality-reasons.json accepts it.",
+  "After an improvement, keep the gain: python3 scripts/quality/quality_ratchet.py --record --reason \"...\". Never raise a figure without a reason the reviewer accepts."
+ ],
+ "mode": "enforce",
+ "rules_version": 1,
+ "tolerance": {},
+ "metrics": {
+  "duplication_percent": 3.25,
+  "duplication_percent_python": 2.63,
+  "duplication_percent_template": 6.02,
+  "duplication_percent_js": 0.79,
+  "duplication_percent_css": 5.26,
+  "structural_groups": 84,
+  "complexity_max": 183,
+  "complexity_average": 5.28,
+  "complexity_over_10": 2677,
+  "complexity_over_20": 711,
+  "functions_over_150_lines": 74,
+  "modules_over_2000_lines": 17,
+  "import_cycles": 1,
+  "modules_in_import_cycles": 3
+ },
+ "measured": {
+  "date": "2026-12-17",
+  "commit": "2f7c6f931443473bea913c7838c447136de3f75b"
+ },
+ "history": [
+  {
+   "date": "2026-12-17",
+   "commit": "2f7c6f931443473bea913c7838c447136de3f75b",
+   "reason": "First baseline (roadmap 153.5), measured on v3.17.911 + the Phase 153 roadmap",
+   "previous": null,
+   "recorded": {
+    "duplication_percent": 3.25,
+    "duplication_percent_python": 2.63,
+    "duplication_percent_template": 6.02,
+    "duplication_percent_js": 0.79,
+    "duplication_percent_css": 5.26,
+    "structural_groups": 84,
+    "complexity_max": 183,
+    "complexity_average": 5.28,
+    "complexity_over_10": 2677,
+    "complexity_over_20": 711,
+    "functions_over_150_lines": 74,
+    "modules_over_2000_lines": 17,
+    "import_cycles": 1,
+    "modules_in_import_cycles": 3
+   }
+  }
+ ]
+}
