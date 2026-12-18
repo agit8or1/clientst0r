@@ -28524,7 +28524,7 @@
   "153.13": {
    "implementation": "substantial",
    "implementation_evidence": [
-    "psa/views/__init__.py",
+    "psa/views/tickets.py",
     "core/paging.py",
     "core/search_views.py",
     "core/search_ranking.py",
@@ -28838,16 +28838,26 @@
    "title": "Static asset review"
   },
   "153.70": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/views/__init__.py",
+    "psa/views/_common.py",
+    "psa/views/tickets.py",
+    "core/authz_inventory/registry.py",
+    "docs/optimization/DECOMPOSITION.md"
+   ],
+   "implementation_note": "psa/views.py split into 28 modules of psa/views/ (largest 1,269 lines), code moved verbatim (AST comparison of all 302 statements), every old name re-exported, patch targets kept effective by the package class; authorization inventory identical after folding module paths.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 dev/opt-psa-views",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_views_package.py::ViewsPackageNamespaceTests",
+    "psa/tests/test_views_package.py::PatchTargetTests",
+    "psa/tests/test_views_package.py::AuthorizationInventoryResolutionTests"
+   ],
+   "testing": "automated",
    "title": "Decompose psa/views.py by responsibility"
   },
   "153.71": {

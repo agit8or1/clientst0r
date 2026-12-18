@@ -1,18 +1,16 @@
-"""Email ingestion configuration and Microsoft Graph checks.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
-from core.error_responses import public_error
-from django.contrib import messages
+"""Email ingestion configuration and Microsoft Graph checks."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods
-from core.decorators import require_write
-from core.middleware import get_request_organization
 from ..feature_flags import require_psa_enabled
+from core.middleware import get_request_organization
+from django.shortcuts import render, get_object_or_404, redirect
 from ..models import EmailIngestionConfig, Queue, TicketPriority, TicketType
 from core.tenancy import is_cross_tenant_user
+from core.decorators import require_write
 from integrations.settings_audit import audited_settings_view
+from django.views.decorators.http import require_http_methods
+from django.contrib import messages
+from core.error_responses import public_error
 from ._common import _customer_orgs, _for_customer, _require_org_perm, _usable_m365_connections
 
 

@@ -1,22 +1,20 @@
-"""Ticket comments, internal notes, @mentions, merge, attachments and watchers.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
-from django.contrib import messages
+"""Ticket comments, internal notes, @mentions, merge, attachments and watchers."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
-from django.utils import timezone
-from django.views.decorators.http import require_http_methods
-from audit.models import AuditLog
 from core.decorators import require_write
 from ..feature_flags import require_psa_enabled
-from ..models import Ticket, TicketAttachment, TicketComment, TicketStatus, TicketWatcher
-from ..attachment_rules import attachment_problem
+from django.views.decorators.http import require_http_methods
+from django.shortcuts import get_object_or_404, redirect
+from django.contrib import messages
+from audit.models import AuditLog
+from ..models import TicketComment, Ticket, TicketWatcher, TicketStatus, TicketAttachment
+from django.http import JsonResponse
+from django.urls import reverse
 from ..visibility import is_msp_staff, visible_comments
+from django.utils import timezone
 import re as _re
 from ..closeout import closeout_errors as _closeout_errors
+from ..attachment_rules import attachment_problem
 from ._common import (
     ATTACHMENT_MAX_BYTES, _client_ip, _require_ticket_perm, _scoped_ticket_for_write, _scoped_ticket_qs, _staff_or_403,
     _wants_json, logger,

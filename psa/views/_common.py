@@ -1,15 +1,13 @@
 """Helpers shared by the PSA staff views: customer reach, ticket scope, permission checks and
-the small request helpers several view modules use.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
+the small request helpers several view modules use."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
 import logging
-from django.core.exceptions import PermissionDenied
-from django.shortcuts import get_object_or_404
+from ..visibility import is_msp_staff
 from core.middleware import get_request_organization
 from ..models import Quote, Ticket
-from ..visibility import is_msp_staff
 from core.tenancy import is_cross_tenant_user
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404
 
 
 logger = logging.getLogger('psa.views')

@@ -1,22 +1,20 @@
-"""Ticket outsourcing to partner organizations.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse, HttpResponseForbidden
-from django.shortcuts import redirect, render
-from django.urls import reverse
-from django.utils import timezone
-from django.views.decorators.http import require_http_methods
-from audit.models import AuditLog
-from core.decorators import require_write
-from core.safe_redirect import redirect_to_current_path
-from ..feature_flags import require_psa_enabled
-import hashlib as _phase7_hashlib
-import hmac as _phase7_hmac
-import json as _phase7_json
+"""Ticket outsourcing to partner organizations."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
 import logging as _phase7_logging
+import hmac as _phase7_hmac
+import hashlib as _phase7_hashlib
+import json as _phase7_json
+from django.utils import timezone
+from django.contrib.auth.decorators import login_required
+from core.decorators import require_write
+from ..feature_flags import require_psa_enabled
+from django.views.decorators.http import require_http_methods
+from django.shortcuts import render, redirect
+from django.http import HttpResponseForbidden, JsonResponse
+from audit.models import AuditLog
+from django.urls import reverse
+from core.safe_redirect import redirect_to_current_path
+from django.contrib import messages
 import time as _phase7_time
 from django.views.decorators.csrf import csrf_exempt
 from ._common import _client_ip, _scoped_ticket_for_write, _staff_or_403

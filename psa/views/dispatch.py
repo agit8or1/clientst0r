@@ -1,19 +1,17 @@
-"""Dispatch board, travel, assignment and heatmap.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
+"""Dispatch board, travel, assignment and heatmap."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
+from ..models import Ticket
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from ..feature_flags import require_psa_enabled
+from core.middleware import get_request_organization
 from django.shortcuts import get_object_or_404, render
+from django.http import JsonResponse
+from audit.models import AuditLog
+from core.tenancy import is_cross_tenant_user
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
-from audit.models import AuditLog
 from core.decorators import require_write
-from core.middleware import get_request_organization
-from ..feature_flags import require_psa_enabled
-from ..models import Ticket
-from core.tenancy import is_cross_tenant_user
 from ._common import _can_assign, _client_ip, _eligible_assignees, _scoped_ticket_qs, _staff_or_403, logger
 
 

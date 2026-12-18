@@ -1,21 +1,19 @@
-"""Ticket closeout and quick actions (status transitions).
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
-from django.shortcuts import redirect
-from django.urls import reverse
+"""Ticket closeout and quick actions (status transitions)."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
+from ..closeout import closeout_errors as _closeout_errors
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
-from audit.models import AuditLog
+from ..visibility import is_msp_staff
+from django.contrib import messages
+from ..models import Ticket, TicketComment, TicketStatus, TicketPriority
+from django.urls import reverse
+from django.shortcuts import redirect
+from django.contrib.auth.decorators import login_required
 from core.decorators import require_write
 from ..feature_flags import require_psa_enabled
-from ..models import Ticket, TicketComment, TicketPriority, TicketStatus
-from ..sla import DUE_DATE_FIELDS, recompute_for_priority_change
-from ..visibility import is_msp_staff
-from ..closeout import closeout_errors as _closeout_errors
+from django.views.decorators.http import require_http_methods
+from django.http import JsonResponse
+from audit.models import AuditLog
+from ..sla import recompute_for_priority_change, DUE_DATE_FIELDS
 from ._common import (
     _can_assign, _client_ip, _eligible_assignees, _require_ticket_perm, _scoped_ticket_for_write, _staff_or_403,
     _wants_json,

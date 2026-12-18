@@ -1,29 +1,27 @@
-"""Ticket list, ticket detail, ticket creation and the ticket page panels.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
-from django.contrib import messages
+"""Ticket list, ticket detail, ticket creation and the ticket page panels."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
 from django.contrib.auth.decorators import login_required
-from django.db import models
-from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from ..feature_flags import require_psa_enabled
+from ..visibility import is_msp_staff, can_see_internal, visible_comments, visible_attachments
+from django.shortcuts import render, get_object_or_404, redirect
+from ..models import (
+    Ticket, TicketStatus, TicketPriority, Queue, TicketType, ServiceCatalogItem, Contract, TicketExpense, CannedReply,
+    Project,
+)
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
-from audit.models import AuditLog
-from core.decorators import require_write
 from core.permissions_policy import allow_browser_features
 from core.middleware import get_request_organization
+from ..sla import status_chip, hygiene_flags
+from django.http import Http404, JsonResponse
 from vault.models import Password
 from inventory.models import InventoryItem, Tool
-from ..feature_flags import require_psa_enabled
-from ..models import (
-    CannedReply, Contract, Project, Queue, ServiceCatalogItem, Ticket, TicketExpense, TicketPriority, TicketStatus,
-    TicketType,
-)
-from ..sla import hygiene_flags, status_chip
-from ..visibility import can_see_internal, is_msp_staff, visible_attachments, visible_comments
+from django.db import models
 from core.tenancy import is_cross_tenant_user
+from core.decorators import require_write
+from django.views.decorators.http import require_http_methods
+from audit.models import AuditLog
+from django.contrib import messages
+from django.urls import reverse
 from ._common import (
     ATTACHMENT_MAX_BYTES, _can_assign, _client_ip, _eligible_assignees, _org_perm, _require_org_perm,
     _scoped_ticket_qs, _staff_or_403, logger,

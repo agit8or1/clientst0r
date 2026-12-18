@@ -95,7 +95,7 @@ DECORATORS = {
 
     # --- PSA / reports / resourcing -----------------------------------------------------------------
     'psa.feature_flags:require_psa_enabled.<locals>.wrapper': {'gate': 'PSA switch'},
-    'psa.views:_msp_staff_only.<locals>._wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
+    'psa.views.procurement:_msp_staff_only.<locals>._wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
     'psa.routing.permissions:require_routing_perm.<locals>.decorator.<locals>.wrapped': {
         'auth': SESSION, 'perm_vars': ('perm',)},
     'psa.dispatch_views:_guard.<locals>.wrapper': {},

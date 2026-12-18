@@ -1,18 +1,16 @@
-"""Canned replies.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
-from django.contrib import messages
+"""Canned replies."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
 from django.contrib.auth.decorators import login_required
+from ..feature_flags import require_psa_enabled
+from django.shortcuts import render, redirect, get_object_or_404
+from ..models import CannedReply
 from django.db import models
-from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from core.decorators import require_write
 from django.views.decorators.http import require_http_methods
 from audit.models import AuditLog
-from core.decorators import require_write
-from ..feature_flags import require_psa_enabled
-from ..models import CannedReply
+from django.contrib import messages
+from django.urls import reverse
+from django.http import Http404
 from ._common import _client_ip, _member_org_ids
 
 

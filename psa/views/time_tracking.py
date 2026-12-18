@@ -1,23 +1,21 @@
-"""Time tracking (timers, manual entries), ticket expenses and timesheet approval.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
-from core import csv_safe
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+"""Time tracking (timers, manual entries), ticket expenses and timesheet approval."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib import messages
+from django.shortcuts import redirect, get_object_or_404, render
+from django.http import JsonResponse, Http404
 from django.urls import reverse
+from ..models import TicketTimeEntry, Ticket, TicketExpense
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
-from audit.guard import audited_export
-from audit.models import AuditLog
-from core.decorators import require_write
-from core.middleware import get_request_organization
+from django.contrib.auth.decorators import login_required
 from ..feature_flags import require_psa_enabled
-from ..models import Ticket, TicketExpense, TicketTimeEntry
+from django.views.decorators.http import require_http_methods
+from core.decorators import require_write
+from audit.models import AuditLog
+from core.middleware import get_request_organization
 from core.tenancy import is_cross_tenant_user
+from audit.guard import audited_export
+from core import csv_safe
 from ._common import (
     _client_ip, _require_ticket_perm, _scoped_ticket_for_write, _scoped_ticket_qs, _staff_or_403, _wants_json,
 )

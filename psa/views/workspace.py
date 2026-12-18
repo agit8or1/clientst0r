@@ -1,24 +1,22 @@
-"""Ticket workspace: drafts, presence, closeout checklist, sign-off, KB draft and job kit.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
-from django.db import models
-from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
-from django.utils import timezone
-from django.views.decorators.http import require_http_methods
-from audit.models import AuditLog
-from core.decorators import require_write
+"""Ticket workspace: drafts, presence, closeout checklist, sign-off, KB draft and job kit."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
 from core.middleware import get_request_organization
-from inventory.models import InventoryItem, Tool
+from django.shortcuts import get_object_or_404, redirect
+from django.http import Http404, JsonResponse
+from django.contrib.auth.decorators import login_required
 from ..feature_flags import require_psa_enabled
-from ..models import TicketComment, TicketKBLink, TicketStatus
+from django.views.decorators.http import require_http_methods
+from django.contrib import messages
+from inventory.models import Tool, InventoryItem
 from ..visibility import visible_comments
 from ..closeout import requires_time as _closeout_requires_time
+from ..models import TicketStatus, TicketComment, TicketKBLink
+from django.urls import reverse
+from django.utils import timezone
+from core.decorators import require_write
+from audit.models import AuditLog
+from django.db import models
+from django.core.exceptions import PermissionDenied
 from ._common import _client_ip, _scoped_ticket_for_write, _scoped_ticket_qs, _staff_or_403
 
 

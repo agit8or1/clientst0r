@@ -1,17 +1,15 @@
-"""Customer responses: CSAT answers and secure message replies.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
+"""Customer responses: CSAT answers and secure message replies."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
+from django.views.decorators.http import require_http_methods
+from core.public_throttle import throttled, limited
+from django.shortcuts import render, get_object_or_404
+from django.http import Http404
+from django.utils import timezone
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from core.public_throttle import limited, throttled
-from django.http import Http404
-from django.shortcuts import get_object_or_404, render
-from django.utils import timezone
-from django.views.decorators.http import require_http_methods
-from audit.models import AuditLog
 from ..feature_flags import require_psa_enabled
 from ..visibility import is_msp_staff
+from audit.models import AuditLog
 from ._common import _client_ip, _scoped_ticket_for_write
 
 

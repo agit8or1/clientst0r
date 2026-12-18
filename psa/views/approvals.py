@@ -1,17 +1,15 @@
-"""PSA approvals.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
-from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods
-from core.decorators import require_write
-from core.middleware import get_request_organization
-from ..feature_flags import require_psa_enabled
-from ..models import PSAApproval
+"""PSA approvals."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
 from ..visibility import is_msp_staff, scope_staff_approvals
+from django.core.exceptions import PermissionDenied
+from django.contrib.auth.decorators import login_required
+from ..feature_flags import require_psa_enabled
+from core.middleware import get_request_organization
+from django.shortcuts import render, get_object_or_404, redirect
+from ..models import PSAApproval
+from core.decorators import require_write
+from django.views.decorators.http import require_http_methods
+from django.contrib import messages
 from ._common import _require_org_perm
 
 

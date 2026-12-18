@@ -1,20 +1,18 @@
-"""Knowledge base browsing and ticket KB links.
-
-Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
-"""
-from django.contrib import messages
+"""Knowledge base browsing and ticket KB links."""
+# Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
 from django.contrib.auth.decorators import login_required
+from ..feature_flags import require_psa_enabled
+from django.shortcuts import render, redirect, get_object_or_404
 from django.db import models
-from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from audit.models import AuditLog
-from core.decorators import require_write
 from core.safe_redirect import safe_post_next, safe_referer
+from django.contrib import messages
+from django.urls import reverse
+from core.decorators import require_write
 from core.middleware import get_request_organization
-from ..feature_flags import require_psa_enabled
-from ..models import TicketKBLink
 from core.tenancy import is_cross_tenant_user
+from ..models import TicketKBLink
 from ._common import _client_ip, _require_ticket_perm, _scoped_ticket_qs, _staff_or_403
 
 

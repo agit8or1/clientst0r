@@ -655,14 +655,14 @@
   },
   {
    "route": "/psa/rules/<int:pk>/delete/",
-   "view": "psa.views.workflow_rule_delete",
+   "view": "psa.views.workflows.workflow_rule_delete",
    "check": "_staff_or_403 + _workflow_manager_or_403 + _workflow_rule_for_edit: visible_rules (client scope) and can_edit_rule (user_has_org_perm; MSP-wide rules need an unrestricted scope) (psa/views.py:5756, psa/workflow_access.py:64-104)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/psa/rules/<int:pk>/flow/",
-   "view": "psa.views.workflow_rule_flow",
+   "view": "psa.views.workflows.workflow_rule_flow",
    "check": "_staff_or_403 + manager check; rule fetched from workflow_access.visible_rules (scope plus MSP-wide); runs limited by visible_runs; redact_flow (psa/views.py:5968)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
