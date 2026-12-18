@@ -28415,68 +28415,106 @@
    "title": "Quality ratchet in CI"
   },
   "153.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "reports/views.py"
+   ],
+   "implementation_note": "wallboard_data: six tile counts as two conditional aggregations bounded to the rows they count (open tickets; created or closed today by an instant range, _on_local_day); same visibility, statuses and local-day rules. Measured: 27 -> 9 queries, SQL 296 -> 12 ms (small), 87 -> 9, 2,529 -> 74 ms (medium) (docs/optimization/DATABASE.md DB-001).",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 W2 dev/opt-db",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "reports/tests_wallboard_perf.py::WallboardDataCharacterizationTests",
+    "reports/tests_wallboard_perf.py::WallboardDataQueryTests",
+    "reports/tests_wallboard_perf.py::LocalDayBoundsTests"
+   ],
+   "testing": "automated",
    "title": "Wallboard counts in one aggregate query"
   },
   "153.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "reports/views.py",
+    "accounts/models.py"
+   ],
+   "implementation_note": "Users loaded with select_related(profile) and prefetch_related(resourcing_working_hours); UserProfile.is_working_now answers from prefetched rows with the same rule. Query count flat in the number of technicians (DATABASE.md DB-002).",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 W2 dev/opt-db",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "reports/tests_wallboard_perf.py::WallboardDataQueryTests",
+    "reports/tests_wallboard_perf.py::WallboardDataCharacterizationTests"
+   ],
+   "testing": "automated",
    "title": "Wallboard on-shift technicians without per-user queries"
   },
   "153.12": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation_note": "Not built: measured not worth it (see scope_reason).",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
-   "scope": "current",
+   "readiness_gap": "Withdrawn after measurement.",
+   "reviewed": "2026-12-18 W2 dev/opt-db",
+   "scope": "withdrawn",
    "test_evidence": [],
    "testing": "none",
-   "title": "Wallboard refresh without recomputing unchanged data"
+   "title": "Wallboard refresh without recomputing unchanged data",
+   "scope_reason": "Measured 2026-12-18 after 153.10/153.11: a poll costs 9 queries and 12 ms (small) / 74 ms (medium) SQL; an exact signature needs the same scans plus a time bucket, and a 304 would show a stale as-of time (DATABASE.md DB-003)."
   },
   "153.13": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "psa/views.py",
+    "core/paging.py",
+    "core/search_views.py",
+    "core/search_ranking.py",
+    "api/views.py",
+    "reports/queries.py",
+    "reports/views.py",
+    "api_mobile/views_assets.py",
+    "monitoring/views.py",
+    "docs/optimization/DATABASE.md"
+   ],
+   "implementation_note": "Fixed with query-count / equivalence tests: ticket list and search page by key (OPT-001), global search ticket page and materialized bm25 MATCH (OPT-002), REST API list prefetching (OPT-006), SLA trend one query, ticket aging one read, mobile asset list (OPT-005) and WAN list (OPT-009). Open: ticket detail (OPT-004), dispatch board (OPT-003), Client 360 counts (OPT-008), list page sizes (OPT-010), scoped scope reads (OPT-011), mobile dashboard/ticket SQL growth (OPT-012), per-widget wallboard queries.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Open findings OPT-003, OPT-004, OPT-008, OPT-010, OPT-011, OPT-012 and per-widget wallboard queries not addressed.",
+   "reviewed": "2026-12-18 W2 dev/opt-db",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_ticket_list_page.py::TicketListPageTests",
+    "core/tests/test_search_ticket_page.py::GlobalSearchTicketPageTests",
+    "core/tests/test_search_bm25_materialized.py::Bm25MaterializedTests",
+    "api/tests_query_growth.py::APIListQueriesDoNotGrowWithRowsTests",
+    "reports/tests_sla_trend_queries.py::SLATrendByPriorityTests",
+    "reports/tests_ticket_aging_queries.py::TicketAgingReportTests",
+    "api_mobile/tests_query_growth.py::MobileAssetListQueriesDoNotGrowTests",
+    "monitoring/tests_query_growth.py::WANListQueriesDoNotGrowTests"
+   ],
+   "testing": "automated",
    "title": "Query review of frequently used pages and polling endpoints"
   },
   "153.14": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/migrations/0118_ticket_date_indexes.py"
+   ],
+   "implementation_note": "psa 0118 AddIndex created_at and closed_at on Ticket, from EXPLAIN QUERY PLAN on the medium benchmark (temp b-tree sort over every ticket; closed_at range table scan). Reversible; makemigrations --check clean. MariaDB plans not run locally.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 W2 dev/opt-db",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "reports/tests_wallboard_perf.py::TicketDateIndexPlanTests"
+   ],
+   "testing": "automated",
    "title": "Indexes from measured query plans"
   },
   "153.20": {

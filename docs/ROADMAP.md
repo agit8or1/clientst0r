@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.8%** | 1206 complete, 24 substantial, 15 partial, 0 early, 54 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.2%** | 1237 of 1299 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **73.5%** | 955 of 1299 features implemented, tested and without a known gap |
+| **Development completion** | **95.2%** | 1209 complete, 25 substantial, 15 partial, 0 early, 49 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.6%** | 1241 of 1298 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.8%** | 958 of 1298 features implemented, tested and without a known gap |
 
-1299 current features counted; 147 future and 3 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1298 current features counted; 147 future and 4 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 428 | 93.3% | 95.3% | 63.3% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 77.2% | 76.9% | 53.3% |
+| Usability | 168 | 79.9% | 79.8% | 55.4% |
 
 <!-- /generated:progress -->
 
@@ -5064,11 +5064,11 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.3 Endpoint benchmark harness and synthetic profiles** *(planned)* — query count, duplicate queries, median/P95/P99 time, peak memory and payload for representative pages and APIs on disposable databases (small and medium profiles; larger where resources allow), refusing to run against a non-test database
 - **153.4 Optimization baseline and register** *(planned)* — docs/optimization/BASELINE.md and FINDINGS.md: the measured baseline with versions, dataset and commit, and a register of every finding with before/after and evidence
 - **153.5 Quality ratchet in CI** *(planned)* — duplication, complexity, function and module size and import cycles may not grow without a recorded reason; light check on every push, the full analysis in the weekly run
-- **153.10 Wallboard counts in one aggregate query** *(planned)* — reports wallboard_data: six ticket counts as one conditional aggregation, same visibility, dates and statuses
-- **153.11 Wallboard on-shift technicians without per-user queries** *(planned)* — profile and working-hours lookups loaded in bulk
-- **153.12 Wallboard refresh without recomputing unchanged data** *(planned)* — only where tenant visibility and permissions stay exact
-- **153.13 Query review of frequently used pages and polling endpoints** *(planned)* — ticket list and detail, client detail and Client 360, asset list and detail, search, reports, portal, API and mobile API; query-count regression tests for each fix
-- **153.14 Indexes from measured query plans** *(planned)* — composite indexes only where a plan on SQLite and MariaDB shows the need
+- **153.10 Wallboard counts in one aggregate query** *(shipped v3.17.NEXT — reports `wallboard_data`: the six tile counts as two conditional aggregations bounded to the rows they count (open tickets; tickets created or closed today by an instant range, `_on_local_day`, no per-row timezone cast), same visibility, statuses and local-day rules; 27 → 9 queries and SQL 296 → 12 ms (small), 87 → 9 and 2,529 → 74 ms (medium benchmark); one aggregation over every ticket was measured slower (236 ms against 45 + 6 ms) and not kept (`reports/tests_wallboard_perf.py` WallboardDataCharacterizationTests, WallboardDataQueryTests, LocalDayBoundsTests; docs/optimization/DATABASE.md DB-001))* — reports wallboard_data: six ticket counts as one conditional aggregation, same visibility, dates and statuses
+- **153.11 Wallboard on-shift technicians without per-user queries** *(shipped v3.17.NEXT — profiles and working hours loaded with the users (`select_related` / `prefetch_related`); `UserProfile.is_working_now` answers from prefetched rows with the same rule; query count no longer grows with technicians (92 → 4 view queries at 30 technicians, 332 → 4 at 110) (`reports/tests_wallboard_perf.py` WallboardDataQueryTests; DATABASE.md DB-002))* — profile and working-hours lookups loaded in bulk
+- **153.12 Wallboard refresh without recomputing unchanged data** *(dropped — measured 2026-12-18 after 153.10/153.11: a poll is 9 queries and 12 ms SQL (small) / 74 ms (medium); an exact signature would need the same scans plus a time bucket (SLA overdue, minutes ago, as-of and on-shift change with the clock), and a 304 would show a stale as-of time as current; docs/optimization/DATABASE.md DB-003)* — only where tenant visibility and permissions stay exact
+- **153.13 Query review of frequently used pages and polling endpoints** *(partial — shipped v3.17.NEXT: ticket list and ticket search pick the page by primary key before reading activity columns (SQL 21.7 s → 26 ms at 100,000 tickets, OPT-001, `psa/tests/test_ticket_list_page.py` TicketListPageTests); global search reads the ticket page by key and materializes the bm25 MATCH once (SQL 33.6 s → 0.27 s, OPT-002, `core/tests/test_search_ticket_page.py` GlobalSearchTicketPageTests, `core/tests/test_search_bm25_materialized.py` Bm25MaterializedTests); REST API asset, contact, document and password lists without per-row reads (`api/tests_query_growth.py` APIListQueriesDoNotGrowWithRowsTests); SLA trend in one grouped query (195 → 1 for 13 weeks, `reports/tests_sla_trend_queries.py` SLATrendByPriorityTests); ticket aging reads the open tickets once (`reports/tests_ticket_aging_queries.py` TicketAgingReportTests); mobile asset list and WAN monitor list without per-row customer reads (`api_mobile/tests_query_growth.py`, `monitoring/tests_query_growth.py`). Open: ticket detail (80-102 queries, OPT-004), dispatch board rendering (OPT-003), Client 360 section counts (OPT-008), document and invoice list size (OPT-010), scoped-technician scope reads (OPT-011), mobile dashboard and ticket list SQL growth (OPT-012), one query per configurable-wallboard widget; docs/optimization/DATABASE.md)* — ticket list and detail, client detail and Client 360, asset list and detail, search, reports, portal, API and mobile API; query-count regression tests for each fix
+- **153.14 Indexes from measured query plans** *(shipped v3.17.NEXT — psa 0118 (AddIndex only, reversible): `Ticket.created_at` (newest-first pages without a customer filter used a temporary b-tree over every ticket: 320 → 0.1 ms for the wallboard ticker, 17.5 → 0.4 ms for the ticket list page) and `Ticket.closed_at` (closed-today range scanned the table, 45 ms → under 1 ms), from EXPLAIN QUERY PLAN on the medium benchmark; MariaDB plans not run locally; docs/optimization/DATABASE.md DB-010)* — composite indexes only where a plan on SQLite and MariaDB shows the need
 - **153.20 Dashboard client-side refresh review** *(planned)* — overlapping timers, duplicate requests, obsolete request cancellation, DOM updates; builds on 152.11
 - **153.30 One shared line-total calculation** *(planned)* — quote and invoice line totals through one tested Decimal ROUND_HALF_UP helper; results identical
 - **153.31 Financial characterization tests** *(planned)* — line totals, document totals, tax, discounts, credits, payments, recurring and contract billing, accounting provider amounts: half-cent, zero, fractional, negative, large and invalid values
