@@ -4,7 +4,7 @@
  "entries": [
   {
    "match": {
-    "view": "accounts.views.StaffLoginView"
+    "view": "accounts.views.sign_in.StaffLoginView"
    },
    "reason": "Staff sign-in page.",
    "owner": "accounts / sign-in",
@@ -49,7 +49,7 @@
   },
   {
    "match": {
-    "view": "accounts.views.lockout"
+    "view": "accounts.views.sign_in.lockout"
    },
    "reason": "Lock-out notice shown after too many failed sign-ins.",
    "owner": "accounts / sign-in",
@@ -166,7 +166,7 @@
   },
   {
    "match": {
-    "view": "accounts.views.portal_set_password"
+    "view": "accounts.views.sign_in.portal_set_password"
    },
    "reason": "Set or reset a password from an e-mailed link.",
    "owner": "accounts / portal",

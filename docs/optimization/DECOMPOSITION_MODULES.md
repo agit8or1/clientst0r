@@ -51,6 +51,7 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
 | `core/settings_views.py` | 3,656 | 10 submodules + `__init__.py` (3,822 in all) | `snyk.py` 1,037 | Done |
 | `docs/views.py` | 3,412 | 9 submodules + `__init__.py` (3,619 in all) | `documents.py` 865 | Done |
 | `core/views.py` | 2,836 | 5 submodules + `__init__.py` (2,923 in all) | `mobile.py` 1,111 | Done |
+| `accounts/views.py` | 2,415 | 7 submodules + `__init__.py` (2,535 in all) | `organizations.py` 662 | Done |
 
 ## reports/views.py → reports/views/
 
@@ -261,3 +262,30 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
   entries is outside this item).
 - Ruff 0.17.7: CI rule sets and F821–F823 pass. Quality ratchet: PASS.
 - Tests: `core audit.tests_audit_first_exports`: 3,188 tests, OK (6 skipped).
+
+## accounts/views.py → accounts/views/
+
+| Submodule | Lines | Contents (old lines) |
+|---|---|---|
+| `__init__.py` | 63 | old docstring and import blocks (including the sign-in imports at old lines 2363–2369); re-exports |
+| `common.py` | 8 | the module logger (`logging.getLogger('accounts')`, unchanged) |
+| `switching.py` | 163 | customer switching, global view, access management (27–180) |
+| `profile.py` | 568 | profile, sessions, layout, quick actions, theme, password change, two-factor setup (181–730) |
+| `organizations.py` | 662 | customer list, create, detail, edit, SLA overrides, delete, support rating, service info (731–1207, 1317–1488) |
+| `members.py` | 373 | member list, suspend, reactivate, welcome e-mail, add, edit, remove, ownership transfer (1208–1316, 1489–1737) |
+| `users.py` | 577 | user management and customer merge (1738–2295) |
+| `sign_in.py` | 121 | lockout page, old portal invite link, staff sign-in form and view (2296–2415) |
+
+- verify: 53 statements, none missing or added. exports: 90 names, none missing or of another type. Imports
+  acyclic (`users` → `members`, `profile`, `common`).
+- Rewrites inside moved code: relative imports only.
+- Patch targets: none. `config/urls.py` (`StaffLoginView`) and `accounts/tests.py` (`send_member_welcome_email`)
+  import through the package.
+- Authorization: 3 public allowlist entries and 1 review entry renamed to `accounts.views.sign_in.*`; the review text
+  names `accounts/views/sign_in.py:69-75` (was the stale `accounts/views.py:2350-2356`). Inventory identical apart
+  from view paths and that text. No registry key or scanner register entry names the module.
+- Feature inventory: 10 entries now name the submodule(s).
+- Ruff 0.17.7: CI rule sets and F821–F823 pass; `S`: 9 S110 before and after. Quality ratchet: PASS.
+- Tests: `accounts core.tests.test_safe_redirect core.tests.test_page_budgets core.tests.security
+  core.tests.test_dev_status core.tests.test_roadmap_dashboard core.tests.test_module_decomposition
+  core.tests.test_security_scanning`: 971 tests, OK.

@@ -25,8 +25,8 @@
   },
   {
    "route": "/accounts/portal/set-password/<uidb64>/<token>/",
-   "view": "accounts.views.portal_set_password",
-   "check": "Only redirects to portal_auth:set_password with the same uid/token and touches no record (accounts/views.py:2350-2356). That view checks the token itself",
+   "view": "accounts.views.sign_in.portal_set_password",
+   "check": "Only redirects to portal_auth:set_password with the same uid/token and touches no record (accounts/views/sign_in.py:69-75). That view checks the token itself",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },

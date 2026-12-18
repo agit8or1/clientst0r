@@ -26,6 +26,7 @@ SPLIT_PACKAGES = {
     'docs.views': ['common', 'documents', 'global_kb', 'doc_templates', 'diagrams', 'categories', 'ai', 'review',
                    'export'],
     'core.views': ['common', 'pages', 'updates', 'operations', 'mobile'],
+    'accounts.views': ['common', 'switching', 'profile', 'organizations', 'members', 'users', 'sign_in'],
 }
 
 
