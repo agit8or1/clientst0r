@@ -85,9 +85,11 @@ def document_list(request):
     if query and not category_id and not tag_id and not documents.exists():
         SearchQueryLog.record(query, result_count=0, source='docs',
                               user=request.user, organization=org)
-    from ..kb_grouping import group_documents_by_category
-    documents, _groups = group_documents_by_category(
-        documents.select_related('category__parent'))
+    # One page of the grouped list (153.13): the page used to render every
+    # document twice (cards and table), sorted in the browser.
+    from ..kb_grouping import group_document_page
+    documents, page_obj = group_document_page(
+        documents.select_related('category__parent'), request.GET.get('page'))
 
     # Get all categories and tags for filters
     if in_global_view:
@@ -116,10 +118,14 @@ def document_list(request):
     export_params = {k: v for k, v in (
         ('category', category_id), ('tag', tag_id), ('q', query)) if v}
     export_query = ('?' + urlencode(export_params)) if export_params else ''
+    page_query = urlencode(export_params) + '&' if export_params else ''
 
     return render(request, 'docs/document_list.html', {
         'can_make_global': _can_make_global(request.user),
         'org_docs': documents,
+        'page_obj': page_obj,
+        'doc_total': page_obj.paginator.count,
+        'page_query': page_query,
         'org': org,
         'export_query': export_query,
         'categories': categories,

@@ -8,7 +8,7 @@
 {% block content %}
 {% page_header title="Documents" icon="fas fa-file-alt" %}
 {% ph_subtitle %}
-            {{ org_docs|length }} document{{ org_docs|length|pluralize }}{% if query or selected_category or selected_tag %} matching the current filters{% endif %}
+            {{ doc_total }} document{{ doc_total|pluralize }}{% if query or selected_category or selected_tag %} matching the current filters{% endif %}
 {% end_ph_subtitle %}
         {# Secondary, then primary. One bright action per page. #}
         <a href="{% url 'docs:ai_assistant' %}" class="btn btn-outline-secondary">
@@ -39,7 +39,7 @@
                 <li><a class="dropdown-item" href="{% url 'docs:document_import' %}"><i class="fas fa-file-import fa-fw"></i> Import &amp; AI review</a></li>
                 <li><hr class="dropdown-divider"></li>
                 {# Issue #144 — bulk export of whatever the current filters select. #}
-                <li><h6 class="dropdown-header">Export the {{ org_docs|length }} listed document{{ org_docs|length|pluralize }}</h6></li>
+                <li><h6 class="dropdown-header">Export the {{ doc_total }} listed document{{ doc_total|pluralize }}</h6></li>
                 <li><a class="dropdown-item" href="{% url 'docs:document_export_bulk' 'pdf' %}{{ export_query }}"><i class="fas fa-file-pdf fa-fw"></i> PDF</a></li>
                 <li><a class="dropdown-item" href="{% url 'docs:document_export_bulk' 'docx' %}{{ export_query }}"><i class="fas fa-file-word fa-fw"></i> Word (.docx)</a></li>
                 <li><a class="dropdown-item" href="{% url 'docs:document_export_bulk' 'md' %}{{ export_query }}"><i class="fas fa-hashtag fa-fw"></i> Markdown (.md)</a></li>
@@ -99,7 +99,7 @@
 
 {% if org_docs %}
 <div class="ui-toolbar">
-    <span class="ui-page-sub m-0">Showing {{ org_docs|length }} document{{ org_docs|length|pluralize }}</span>
+    <span class="ui-page-sub m-0">{% if page_obj.has_other_pages %}Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ doc_total }} documents{% else %}Showing {{ doc_total }} document{{ doc_total|pluralize }}{% endif %}</span>
     <span class="ui-toolbar__spacer"></span>
     <div class="btn-group btn-group-sm" role="group" aria-label="Result layout">
         <button type="button" class="btn btn-outline-secondary" id="cardViewBtn"><i class="fas fa-th"></i> Card</button>
@@ -294,6 +294,21 @@
         </div>
     </div>
 </div>
+{% if page_obj.has_other_pages %}
+<nav aria-label="Document pages">
+    <ul class="pagination justify-content-center mt-3">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?{{ page_query }}page=1">First</a></li>
+        <li class="page-item"><a class="page-link" href="?{{ page_query }}page={{ page_obj.previous_page_number }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item active" aria-current="page"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?{{ page_query }}page={{ page_obj.next_page_number }}">Next</a></li>
+        <li class="page-item"><a class="page-link" href="?{{ page_query }}page={{ page_obj.paginator.num_pages }}">Last</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
 {% else %}
 <div class="card">
     <div class="ui-empty">
@@ -617,7 +632,9 @@ $(document).ready(function() {
             table = $('#orgDocsTable').DataTable({
                 order: [[{% if can_make_global %}5{% else %}4{% endif %}, 'desc']],
                 orderFixed: grouping.orderFixed,
-                pageLength: 25,
+                // One server page (100) at a time (153.13); sorting a column
+                // sorts within the page.
+                paging: false,
                 searching: false,
                 columnDefs: grouping.columnDefs.concat([{ targets: {% if can_make_global %}6{% else %}5{% endif %}, orderable: false }]),
                 lengthChange: false,
