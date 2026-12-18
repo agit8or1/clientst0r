@@ -63,9 +63,11 @@ class Command(BaseCommand):
             if inv.due_date > date.today() - timedelta(days=min_days):
                 continue
             tag = f'Late fee for {inv.invoice_number}'
+            # The tag followed by its separator (or alone): a bare prefix
+            # match let INV-1's check find INV-10's fee and skip INV-1 (153.81).
             if Charge.objects.filter(
+                Q(description=tag) | Q(description__startswith=tag + ' '),
                 client_org=inv.client_org,
-                description__startswith=tag,
             ).exists():
                 continue
             # Net off any credit memos first. Issuing one does not touch the

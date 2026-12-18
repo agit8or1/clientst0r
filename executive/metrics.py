@@ -322,6 +322,10 @@ class MetricProvider:
     order = 100
     # A provider whose value is a point in time ("now") rather than a window.
     point_in_time = False
+    # Further permissions collect() reads through scope.other(): their scopes
+    # are part of the cache key, so a viewer without one of them is never
+    # served a result computed for a viewer with it (153.80).
+    related_permissions: tuple = ()
 
     def permission_key(self):
         return self.permission
@@ -349,8 +353,12 @@ class MetricProvider:
 
 
 def _cache_key(provider, scope, filters, kind):
+    related = []
+    for perm in provider.related_permissions:
+        other = scope.other(perm)
+        related.append([perm, other.allowed, other.cache_part()])
     raw = json.dumps([CACHE_VERSION, kind, provider.key, scope.perm, scope.cache_part(),
-                      filters.as_query()], sort_keys=True)
+                      filters.as_query(), related], sort_keys=True)
     return 'executive:' + hashlib.sha256(raw.encode()).hexdigest()
 
 

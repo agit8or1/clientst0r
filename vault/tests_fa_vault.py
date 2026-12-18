@@ -295,3 +295,25 @@ class StepUpRefusalCodeTests(_Base):
         self.assertEqual(r.status_code, 403)
         self.assertEqual(r.json()['code'], 'approval_required')
         self.assertNotIn('web_path', r.json())
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, CACHES={
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'nonce-default'},
+    'ratelimit': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'nonce-shared'},
+})
+class ExtensionNonceAcrossWorkersTests(_Base):
+    """153.80: the verification nonce lives in the store every worker shares
+    ('ratelimit'), so the POST is accepted by another worker process than the
+    one that issued the nonce. Simulated by clearing the per-process default
+    cache between the two requests (what a second worker sees)."""
+
+    def test_nonce_issued_by_one_worker_is_accepted_by_another(self):
+        from django.core.cache import caches
+        r = Client().post('/vault/api/extension/verify-master/pair/', **self._bearer())
+        self.assertEqual(r.status_code, 201)
+        key = bytes.fromhex(r.json()['verification_key'])
+        nonce = self._nonce()
+        caches['default'].clear()
+        resp = self._verify(nonce, key)
+        self.assertEqual(resp.status_code, 200, resp.content)
+        self.assertTrue(resp.json().get('verified'))

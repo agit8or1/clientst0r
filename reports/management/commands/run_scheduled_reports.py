@@ -101,6 +101,7 @@ class Command(BaseCommand):
         return ''
 
     def _run_one(self, sched):
+        self.undelivered = []
         from django.core.files.base import ContentFile
         from reports.generators import generate_report
         from reports.models import GeneratedReport
@@ -175,6 +176,14 @@ class Command(BaseCommand):
                 self._record_failure(sched, 'delivery_failed', gen.error_message)
                 return
 
+        partial = getattr(self, 'undelivered', None)
+        self.undelivered = []
+        if partial:
+            gen.error_message = (f'Email not sent to {len(partial)} recipient(s): '
+                                 + '; '.join(f'{a}: {e}' for a, e in partial))[:2000]
+            gen.save(update_fields=['error_message'])
+            self.stderr.write(f'  ! {sched.name}: {gen.error_message}')
+
         # Roll forward
         sched.last_run = timezone.now()
         sched.next_run = self._next_run(sched, sched.last_run)
@@ -182,6 +191,9 @@ class Command(BaseCommand):
         sched.last_error = ''
         sched.last_success_at = sched.last_run
         sched.consecutive_failures = 0
+        if partial:
+            sched.last_status = 'delivery_failed'
+            sched.last_error = gen.error_message
         sched.save(update_fields=['last_run', 'next_run', 'last_status', 'last_error', 'last_success_at',
                                   'consecutive_failures'])
 
@@ -306,11 +318,21 @@ class Command(BaseCommand):
             'json': 'application/json',
         }.get((output_format or 'pdf').lower(), 'application/octet-stream')
         sent = 0
-        # One message per recipient, so recipients don't see each other.
+        undelivered = []
+        # One message per recipient, so recipients don't see each other. A
+        # refused address no longer stops the others; when some were sent,
+        # the run is not retried (a retry re-sent the report to every
+        # recipient already served, on every retry) (153.81).
         for address in recipients:
             msg = EmailMessage(subject=subject, body=body,
                                from_email=default_from_email(system),
                                to=[address], connection=connection)
             msg.attach(filename, artifact_bytes, mime)
-            sent += msg.send(fail_silently=False)
+            try:
+                sent += msg.send(fail_silently=False)
+            except Exception as exc:  # noqa: BLE001 - recorded per address below
+                undelivered.append((address, exc))
+        if undelivered and not sent:
+            raise undelivered[0][1]
+        self.undelivered = undelivered
         return sent

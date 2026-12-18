@@ -79,20 +79,63 @@ def charge(attempt):
                 description=f'Invoice {attempt.invoice.invoice_number}',
                 metadata=services._invoice_metadata(attempt), idempotency_key=attempt.idempotency_key)
         except StripeError as exc:
+            if outcome_unknown(exc):
+                return _keep_for_resend(attempt, exc)
             pi = (exc.body.get('error') or {}).get('payment_intent')
             if pi:
                 PaymentAttempt.objects.filter(pk=attempt.pk).update(provider_object_id=pi.get('id', ''))
             return services.record_failure(attempt, code=exc.code or 'card_error', message=str(exc),
                                            provider_status=(pi or {}).get('status', ''))
-        except Exception as exc:  # network etc.: the next run retries with the same key
-            return services.record_failure(attempt, code='provider_unreachable', message=str(exc))
+        except Exception as exc:  # noqa: BLE001 - no answer: the next run re-sends with the same key
+            return _keep_for_resend(attempt, exc)
         PaymentAttempt.objects.filter(pk=attempt.pk).update(provider_object_id=pi.get('id', ''))
         if pi.get('status') == 'requires_action':
             return services.record_failure(attempt, code='authentication_required',
                                            message='The bank asked the customer to authenticate this payment.',
                                            provider_status='requires_action')
         return services.stripe_sync_payment_intent(attempt.connection, pi, attempt)
-    return services._gc_create_payment(attempt)
+    return services._gc_create_payment(attempt, on_unknown=_keep_for_resend)
+
+
+# A provider keeps an idempotency key's answer for at least 24 hours (Stripe:
+# 24 h; GoCardless: longer). Within this window an attempt whose outcome is
+# unknown is sent again with the same key, which can only return the first
+# answer; after it, it is left for staff to check in the provider (153.81).
+RESEND_WINDOW = timedelta(hours=23)
+OUTCOME_UNKNOWN = 'outcome_unknown'
+
+
+outcome_unknown = services.outcome_unknown
+
+
+def _keep_for_resend(attempt, exc):
+    """Leave the attempt 'created' (so no new attempt with a new key can be
+    made for the cycle) and note why; the next run re-sends it with the same
+    idempotency key. Recording it as failed scheduled attempt n+1 with a new
+    key, which charged twice when the first request had in fact gone through."""
+    PaymentAttempt.objects.filter(pk=attempt.pk, status='created').update(
+        failure_code=OUTCOME_UNKNOWN, failure_message=str(exc)[:2000])
+    logger.warning('autopay attempt %s: no answer from the provider (%s); will re-send with the same key',
+                   attempt.pk, type(exc).__name__)
+    return PaymentAttempt.objects.get(pk=attempt.pk)
+
+
+def _resend_unresolved(inv, cycle, now, dry_run):
+    """An attempt of this cycle still 'created' (no answer, or the process
+    stopped before the provider call): send it again with its own key inside
+    the window. Returns (handled, status)."""
+    pending = (PaymentAttempt.objects.filter(invoice=inv, kind='autopay', autopay_cycle=cycle, status='created')
+               .order_by('attempt_number').first())
+    if pending is None:
+        return False, None
+    if dry_run or pending.created_at < now - RESEND_WINDOW:
+        if not dry_run:
+            logger.warning('autopay attempt %s has had no answer for over %s; check it in the provider before '
+                           'charging this invoice again', pending.pk, RESEND_WINDOW)
+        return True, 'skipped'
+    result = charge(pending)
+    result = PaymentAttempt.objects.get(pk=pending.pk) if result is None else result
+    return True, getattr(result, 'status', 'failed')
 
 
 def run(*, now=None, dry_run=False, stdout=None):
@@ -114,6 +157,11 @@ def run(*, now=None, dry_run=False, stdout=None):
                 summary['skipped'] += 1
                 continue
             cycle = cycle_for(inv)
+            handled, status = _resend_unresolved(inv, cycle, now or timezone.now(), dry_run)
+            if handled:
+                status = 'skipped' if status == 'created' else status
+                summary[status if status in summary else 'failed'] += 1
+                continue
             n = next_attempt_number(inv, cycle, gs)
             if n is None:
                 summary['skipped'] += 1

@@ -214,11 +214,15 @@ def _counts(user, ctx):
     # So is the authorization generation (accounts.authz_cache): a role,
     # membership or scope change anywhere drops the cached counts at once,
     # instead of showing figures from the old access for up to a minute.
+    # The shared generation (database row, read once per request) carries a
+    # change made in another worker process; generation() alone is this
+    # process's cache (153.80).
     from accounts import authz_cache
-    key = 'navnotes:%s:%s:%s:%d%d:g%s' % (user.pk, joined.timestamp() if joined else '',
-                                          getattr(org, 'pk', ''), bool(ctx.get('psa_enabled')),
-                                          bool(ctx.get('secure_notes_enabled')),
-                                          authz_cache.generation())
+    key = 'navnotes:%s:%s:%s:%d%d:g%s:s%s' % (user.pk, joined.timestamp() if joined else '',
+                                              getattr(org, 'pk', ''), bool(ctx.get('psa_enabled')),
+                                              bool(ctx.get('secure_notes_enabled')),
+                                              authz_cache.generation(),
+                                              authz_cache.shared_generation(ctx.get('request')))
     counts = cache.get(key)
     if counts is not None:
         return counts

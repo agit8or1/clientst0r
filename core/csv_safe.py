@@ -65,3 +65,27 @@ class DictWriter(csv.DictWriter):
     def writerows(self, rowdicts):
         for r in rowdicts:
             self.writerow(r)
+
+
+class _Echo:
+    """A file whose write() hands the line back, so a csv writer produces
+    one CSV line per writerow() call instead of filling a buffer."""
+
+    def write(self, value):
+        return value
+
+
+def streaming_response(rows, filename, *, content_type='text/csv', make_writer=None):
+    """A StreamingHttpResponse that writes `rows` (any iterable of rows,
+    usually a generator over ``QuerySet.iterator()``) one CSV line at a time,
+    so an export never holds the whole file or every row in memory (153.82).
+
+    The bytes are those of ``writer(HttpResponse(...))`` with the same rows:
+    same dialect, same line endings, same charset. `make_writer` defaults to
+    this module's formula-safe ``writer``; pass ``csv.writer`` only where the
+    caller neutralises cells itself."""
+    from django.http import StreamingHttpResponse
+    w = (make_writer or writer)(_Echo())
+    resp = StreamingHttpResponse((w.writerow(row) for row in rows), content_type=content_type)
+    resp['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return resp
