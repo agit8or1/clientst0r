@@ -25,7 +25,9 @@ finding-by-finding register is [FINDINGS.md](FINDINGS.md).
   28 modules, 21 dead files removed; all held by a CI ratchet.
 - **Found by this final comparison and fixed before reporting**: two plan regressions from the new ticket indexes
   (DB-012, DB-013) and, on MariaDB, exports that were not really streamed (153.82); MariaDB-only test failures.
-- **Still slow** (open, with figures): documents list (19.8 s at 1,000,000 tickets), dispatch board (17.4 s), mobile
+- **Fixed after the final comparison**: the documents list, 19.8 s → 0.58 s median at the enterprise size (100 per
+  page, OPT-010, figures below).
+- **Still slow** (open, with figures): dispatch board (17.4 s at 1,000,000 tickets), mobile
   dashboard (7.2 s), global search (3.1 s), monitor lists; Client 360 counts.
 - Full suite 16,293 tests, 0 failures; CI coverage 83.62 % (reference 83.47 %).
 
@@ -335,6 +337,12 @@ SQL). What still grows with the data, all open findings: documents list 19.8 s a
 dispatch board 17.4 s (OPT-003), mobile dashboard 7.0 s SQL (OPT-012), global search 2.9 s SQL, asset list 1.5 s
 and 41 MB, dashboard figures 0.5 s SQL, website and WAN monitor lists 2.2 s.
 
+Documents list after 153.13 (measured 2026-12-18 on the same enterprise copy, 4,010 documents, superuser, 5 warm
+runs; the table above has 20): median 19,760.5 → 582.8 ms, P95 19,941.6 → 603.5 ms, cold 19,637.9 → 1,302.7 ms,
+17 → 16 queries, SQL 29.2 → 7.4 ms, peak allocation 175.6 → 6.7 MB, page 17,748,854 → 622,327 B. The page now shows
+100 documents, grouped as before; most of the remaining time is rendering those 100 in both the card and the table
+view. The copy had the two 153.85 migrations applied first (nullable columns, no data change).
+
 ### Other measured results
 
 | Area | Before | After | Method and evidence |
@@ -488,6 +496,8 @@ improvement in this report is estimated.
 - A fire-once workflow rule whose action fails is not run again (it used to repeat its earlier actions at every
   tick until the hourly limit); the error is shown on the rule (153.85).
 - KB review reminders list an article at most once every 7 days (153.85).
+- The documents list shows 100 documents per page (with First / Previous / Next / Last); column sorting in the
+  table view sorts within the page; "select all" for the bulk action selects the page (153.13).
 - Background jobs (153.85): the breach, security and Python dependency scans run from `clientst0r-scheduler-long`;
   oneshot jobs stop after 6 h. New installs do not enable the `monitor` and `breach-scan` timers (the scheduler runs
   both). Existing native installs get the same at the update from the root helper: the long-scan unit is installed
@@ -544,7 +554,8 @@ These are not measured; they are where the measurements point.
 
 - Dispatch board: build the board from narrower values and paginate or virtualize columns (OPT-003); at the medium
   profile it still takes 3.5–3.8 s and 32 MB per request.
-- Document and invoice lists: paginate (OPT-010: 1.9 MB page and 19 MB per request for documents at the medium profile).
+- Invoice list: paginate (OPT-010; the documents list is paginated, 153.13). The global KB and portal article lists
+  still group every article.
 - Mobile dashboard: the same aggregation approach as the wallboard (OPT-012: about 600 ms SQL at 100,000 tickets).
 - Client 360: one grouped count per section instead of one per table (OPT-008).
 - Run the benchmark on MariaDB and on the large profile before any capacity statement (SIZING.md).

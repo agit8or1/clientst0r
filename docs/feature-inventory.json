@@ -28584,13 +28584,14 @@
     "api_mobile/views_assets.py",
     "monitoring/views.py",
     "docs/optimization/DATABASE.md",
-    "psa/views/tickets.py"
+    "psa/views/tickets.py",
+    "docs/kb_grouping.py"
    ],
    "implementation_note": "Fixed with query-count / equivalence tests: ticket list and search page by key (OPT-001), global search ticket page and materialized bm25 MATCH (OPT-002), REST API list prefetching (OPT-006), SLA trend one query, ticket aging one read, mobile asset list (OPT-005) and WAN list (OPT-009). Open: dispatch board (OPT-003), Client 360 counts (OPT-008), list page sizes (OPT-010), scoped scope reads (OPT-011), mobile dashboard/ticket SQL growth (OPT-012), per-widget wallboard queries. Ticket detail growth (OPT-004) fixed under 153.72.",
    "phase": "153",
    "readiness": "not_ready",
    "readiness_gap": "Open findings OPT-003, OPT-008, OPT-010, OPT-011, OPT-012 and per-widget wallboard queries not addressed.",
-   "reviewed": "2026-12-18 W2 dev/opt-db",
+   "reviewed": "2026-12-18 153.13 documents list dev/opt-base",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_ticket_list_page.py::TicketListPageTests",
@@ -28600,7 +28601,8 @@
     "reports/tests_sla_trend_queries.py::SLATrendByPriorityTests",
     "reports/tests_ticket_aging_queries.py::TicketAgingReportTests",
     "api_mobile/tests_query_growth.py::MobileAssetListQueriesDoNotGrowTests",
-    "monitoring/tests_query_growth.py::WANListQueriesDoNotGrowTests"
+    "monitoring/tests_query_growth.py::WANListQueriesDoNotGrowTests",
+    "docs/tests_document_list_pages.py::DocumentListPageTests"
    ],
    "testing": "automated",
    "title": "Query review of frequently used pages and polling endpoints"
