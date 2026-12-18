@@ -18,7 +18,8 @@ cached template loader as in production):
   queries);
 * warm: --runs further requests: median, P95 and P99 (nearest rank; with fewer
   than 100 runs P99 is the slowest run), min and max wall time; SQL query count
-  and SQL time (perf_counter around every statement, median of the runs);
+  and SQL time (perf_counter around every execute(), median of the runs; SQLite work done
+  while rows are fetched is not included, see docs/optimization/RESULTS.md);
   duplicate queries (identical SQL with identical parameters executed again in
   the same request) and the three slowest statements (SQL with placeholders),
   from the last warm run;

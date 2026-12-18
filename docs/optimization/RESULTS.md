@@ -27,7 +27,9 @@ finding-by-finding register is [FINDINGS.md](FINDINGS.md).
   (DB-012, DB-013) and, on MariaDB, exports that were not really streamed (153.82); MariaDB-only test failures.
 - **Fixed after the final comparison**: the documents list, 19.8 s → 0.58 s median at the enterprise size (100 per
   page, OPT-010, figures below).
-- **Still slow** (open, with figures): dispatch board (17.4 s at 1,000,000 tickets), mobile
+- **Dispatch board after the final comparison**: 17.4 s → 8.3 s median at 1,000,000 tickets (open-ticket counts
+  per technician from a new index, DB-015, psa 0120).
+- **Still slow** (open, with figures): dispatch board (8.3 s at 1,000,000 tickets, rendering a 9.3 MB page), mobile
   dashboard (7.2 s), global search (3.1 s), monitor lists; Client 360 counts.
 - Full suite 16,293 tests, 0 failures; CI coverage 83.62 % (reference 83.47 %).
 
@@ -68,7 +70,13 @@ SQLite. Each run used a fresh copy (SQLite backup API) of the baseline's own gen
 (exported with `git archive`, with today's `scripts/bench/` so both sides use the same harness); **after** ran
 ``8d9148653`` on a copy migrated to `psa 0119` (the only schema change, indexes). The runs went one after another
 on 2026-12-18 with the host otherwise idle (load average 0.4–1.3 on 40 vCPUs), unlike the baseline (load 8–82), so
-wall times are comparable within these pairs; SQL time is the sum of statement times of the median run. The bench
+wall times are comparable within these pairs; SQL time is the sum of statement times of the median run.
+**Limit of the SQL figure (found 2026-12-18, 153.13)**: it is timed around `execute()` only. SQLite does part of a
+statement's work while rows are fetched, after `execute()` returns, and that time counts as Python time here. On the
+dispatch board at 1,000,000 tickets the harness reported 1.3 s of SQL, but a profile showed 8.2 s more in the
+driver's `fetchmany`, and each statement run on its own to the last row took up to 4.5 s. So a page whose SQL figure is
+small is not proven to spend its time in Python; the wall time (median, P95) is the complete figure. All SQL
+comparisons in this report used the same method on both sides, so the before/after changes stay comparable. The bench
 JSON files are in `/var/tmp/clientst0r-opt-final/` (disposable copies, not committed).
 
 **Expected +1 query on HTML pages**: a user who may switch to more than 10 customers now reads the first 11 and one
@@ -397,7 +405,7 @@ or recorded. All measurements use the disposable benchmark databases; it was not
 | 153.1–153.5 | Code metrics, duplication measurement, endpoint benchmark harness with disposable-database guard, baseline and register, quality ratchet in CI | shipped |
 | 153.10, 153.11, 153.14 | Wallboard in one aggregate, on-shift technicians without per-user queries, ticket date indexes (with the 0119 follow-up, DB-012, DB-013) | shipped |
 | 153.12 | Wallboard conditional refresh | dropped with measurements (a poll is 9 queries) |
-| 153.13 | Query review of frequently used pages: ticket list, ticket search, global search, REST and mobile lists, SLA trend, ticket aging, WAN monitors | partial (open: dispatch board rendering, Client 360 counts, document/invoice list size, scoped-technician reads, mobile dashboard) |
+| 153.13 | Query review of frequently used pages: ticket list, ticket search, global search, REST and mobile lists, SLA trend, ticket aging, WAN monitors, documents list (paginated), dispatch board open-ticket counts (psa 0120) | partial (open: dispatch board rendering, Client 360 counts, invoice list size, scoped-technician reads, mobile dashboard) |
 | 153.20 | Dashboard client-side refresh review | shipped |
 | 152.78, 152.79 | Dashboard server time at 10,000 customers (Phase 152 follow-up) | 152.79 shipped, 152.78 partial (map) |
 | 153.30–153.32 | Shared line-total and rounding helpers; financial characterization tests; line totals without rounding | 153.30/153.32 shipped, 153.31 partial |
@@ -464,12 +472,15 @@ improvement in this report is estimated.
 
 ## Database changes and migration requirements
 
-- Four migrations. Indexes: `psa/migrations/0118_ticket_date_indexes.py` adds Ticket `created_at` and
+- Five migrations. Indexes: `psa/migrations/0118_ticket_date_indexes.py` adds Ticket `created_at` and
   `closed_at` indexes; `psa/migrations/0119_ticket_closed_at_partial_index.py` replaces the `closed_at` index with a
   partial one (`closed_at IS NOT NULL`, DB-012). On MariaDB, which has no partial indexes, Django creates no
   `closed_at` index (system check W037 at migrate), so MariaDB gets the `created_at` index only. No data change, both
   reversible. Measured on the medium benchmark copy (100,000 tickets, SQLite): `migrate` including Django start-up
   13.8 s for 0118, 17.6 s for both; not measured on MariaDB or on a production-size copy.
+  One more index (153.13): `psa` 0120 `psa_ticket_assignee_open_idx` (assigned_to, status, closed_at), then
+  `ANALYZE` of that index on SQLite (0.2 s); 1.7 s to build at 1,000,000 tickets, migrate 22.5 s with Django
+  start-up; not timed on MariaDB. Reversible (drops the index and its statistics row).
   Two nullable columns (153.85): `docs` 0024 `Document.review_reminder_sent_at` and `integrations` 0054
   `PSAConnection.sync_lock_until`, both `AddField` without a default: one `ALTER TABLE ... ADD COLUMN ... NULL` each on
   SQLite (`sqlmigrate`, no table rebuild); a plain `ADD COLUMN` on MariaDB, not timed there. Reversible.
@@ -509,17 +520,17 @@ improvement in this report is estimated.
 
 ## Remaining technical debt
 
-- **Open findings** (FINDINGS.md): dispatch board build and render (OPT-003: 1.7 MB page, 20 MB per request at the
-  small profile, `build` complexity 183), Client 360 section counts (OPT-008, 64 queries), document and invoice list
-  page size (OPT-010), scoped-technician repeated scope reads (OPT-011), mobile dashboard SQL growth (OPT-012),
+- **Open findings** (FINDINGS.md): dispatch board build and render (OPT-003: its open-ticket counts are fixed, DB-015;
+  a 9.3 MB page and 86 MB per request remain at the enterprise size, `build` complexity 183), Client 360 section counts
+  (OPT-008, 64 queries), invoice list page size (OPT-010; the documents list is paginated), scoped-technician repeated scope reads (OPT-011), mobile dashboard SQL growth (OPT-012),
   complexity (OPT-021: max 183, 2,674 functions over 10), long functions (OPT-022: 64 over 150 lines), the
   `office/providers` import cycle (OPT-028).
 - **Modules over 2,000 lines**: 7 (four models files, `core/dashboard_widgets.py`, `core/navigation.py`,
   `vault/views.py`), 153.71.
 - **Planned follow-ups**: financial items FIN-07 to FIN-20 that are open (FINANCIAL.md).
 - **Not investigated**: the mobile asset list's SQL time rose at the large and enterprise sizes (23 → 29 ms, 71 →
-  110 ms) although it makes 8 queries instead of 58 and answers faster; the documents list, dispatch board, mobile
-  dashboard and global search grow with the data (enterprise figures above).
+  110 ms) although it makes 8 queries instead of 58 and answers faster; the dispatch board, mobile dashboard and global
+  search grow with the data (enterprise figures above).
 - **Accepted ratchet increase**: `complexity_over_10` 2,674 against the 2,671 baseline, from four functions that
   gained branches in the 153.81 fixes (`scripts/quality/quality-reasons.json`, review by 2027-03-31).
 - **MariaDB**: the program's measurements are SQLite only; on MariaDB the `closed_at` index does not exist (DB-012).
@@ -552,8 +563,8 @@ improvement in this report is estimated.
 
 These are not measured; they are where the measurements point.
 
-- Dispatch board: build the board from narrower values and paginate or virtualize columns (OPT-003); at the medium
-  profile it still takes 3.5–3.8 s and 32 MB per request.
+- Dispatch board: build the board from narrower values and paginate or virtualize columns (OPT-003); at the enterprise
+  size it still takes 8.3 s and 86 MB per request, most of it building and rendering a 9.3 MB page.
 - Invoice list: paginate (OPT-010; the documents list is paginated, 153.13). The global KB and portal article lists
   still group every article.
 - Mobile dashboard: the same aggregation approach as the wallboard (OPT-012: about 600 ms SQL at 100,000 tickets).
