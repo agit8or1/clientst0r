@@ -688,6 +688,20 @@ def stripe_complete_session(connection, session: dict):
     return attempt
 
 
+def outcome_unknown(exc) -> bool:
+    """Whether a provider call may have charged although it raised: a provider-side 5xx, or the request was
+    sent and no answer came back (timeout, connection reset). A provider error raised before any request
+    (not configured, invalid input) and every 4xx answer are definite failures (153.81)."""
+    import requests
+    from integrations.providers.payment.base import PaymentProviderError
+    status = getattr(exc, 'status', None)
+    if status is not None:
+        return status >= 500
+    if isinstance(exc, PaymentProviderError):
+        return isinstance(exc.__cause__, requests.RequestException)
+    return True  # an unexpected error: assume the request may have gone out
+
+
 def _gc_create_payment(attempt, on_unknown=None):
     """Collect against the attempt's mandate (GoCardless). `on_unknown`
     (autopay) handles an error that leaves the outcome unknown (no HTTP
@@ -700,8 +714,7 @@ def _gc_create_payment(attempt, on_unknown=None):
             currency=attempt.currency, description=f'Invoice {attempt.invoice.invoice_number}',
             metadata={'clientst0r_attempt': attempt.idempotency_key}, idempotency_key=attempt.idempotency_key)
     except Exception as exc:  # noqa: BLE001 - every provider error is recorded on the attempt
-        status = getattr(exc, 'status', None)
-        if on_unknown is not None and (status is None or status >= 500):
+        if on_unknown is not None and outcome_unknown(exc):
             return on_unknown(attempt, exc)
         code = getattr(exc, 'code', '') or 'provider_error'
         return record_failure(attempt, code=code, message=str(exc))

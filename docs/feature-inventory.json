@@ -28925,7 +28925,8 @@
     "psa/tests/test_scheduled_job_idempotency.py::RecurringTicketCatchUpTests",
     "psa/tests/test_scheduled_job_idempotency.py::LateFeeTagTests",
     "monitoring/tests_check_overlap.py::OverlappingRunsTests",
-    "core/tests/test_background_jobs.py::EmailTimeoutTests"
+    "core/tests/test_background_jobs.py::EmailTimeoutTests",
+    "payments/tests.py::OutcomeUnknownRuleTests"
    ],
    "testing": "automated",
    "title": "Background task review"

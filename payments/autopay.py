@@ -105,11 +105,7 @@ RESEND_WINDOW = timedelta(hours=23)
 OUTCOME_UNKNOWN = 'outcome_unknown'
 
 
-def outcome_unknown(exc) -> bool:
-    """No HTTP answer, or a provider-side 5xx: the charge may or may not
-    have been made."""
-    status = getattr(exc, 'status', None)
-    return status is None or status >= 500
+outcome_unknown = services.outcome_unknown
 
 
 def _keep_for_resend(attempt, exc):

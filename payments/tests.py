@@ -14,7 +14,7 @@ from unittest import mock
 from django.conf import settings as django_settings
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import Client, TestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -1139,3 +1139,38 @@ class AutopayUnknownOutcomeTests(PaymentsBase):
         self.assertEqual(len(self.http.calls), n_calls)
         self.assertEqual(summary['skipped'], 1)
         self.assertEqual(PaymentAttempt.objects.filter(kind='autopay').count(), 1)
+
+
+class OutcomeUnknownRuleTests(SimpleTestCase):
+    """153.81 review: only an error after which the charge may have gone through keeps the attempt open. A
+    provider error raised before any request (secret key not configured) was also held open for 23 hours and
+    then left for staff, instead of failing and following the retry schedule."""
+
+    def test_rule(self):
+        import requests
+        from integrations.providers.payment.gocardless import GoCardlessError
+        from integrations.providers.payment.stripe import StripeError
+
+        def sent(cls):
+            try:
+                try:
+                    raise requests.exceptions.ReadTimeout('timed out')
+                except requests.RequestException as exc:
+                    raise cls('Could not reach the provider') from exc
+            except cls as err:
+                return err
+
+        cases = [
+            (StripeError('Stripe secret key is not configured.'), False),
+            (StripeError('card declined', status=402), False),
+            (StripeError('rate limited', status=429), False),
+            (StripeError('internal', status=500), True),
+            (sent(StripeError), True),
+            (GoCardlessError('bad mandate', status=422), False),
+            (GoCardlessError('unavailable', status=503), True),
+            (sent(GoCardlessError), True),
+            (requests.exceptions.ConnectionError('reset'), True),
+        ]
+        for exc, unknown in cases:
+            with self.subTest(exc=repr(exc)):
+                self.assertIs(services.outcome_unknown(exc), unknown)
