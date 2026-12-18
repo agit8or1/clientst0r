@@ -28952,17 +28952,24 @@
    "title": "Streaming and chunked exports"
   },
   "153.83": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/optimization/SIZING.md"
+   ],
+   "implementation_note": "SIZING.md strictly from measurements: dataset sizes, benchmark process max RSS (small 338 MiB, medium 356 MiB), per-request figures after the fixes (small and medium re-run 2026-12-18 at cb82c7be7); NOT RUN list (MariaDB, large/enterprise, concurrency, worker RSS under traffic, disk, network). No invented hardware or capacity claim.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 W5 dev/opt-runtime",
    "scope": "current",
    "test_evidence": [],
-   "testing": "none",
-   "title": "Deployment sizing from measurements"
+   "testing": "manual",
+   "title": "Deployment sizing from measurements",
+   "verification": {
+    "by": "Claude Code (scripts/bench/endpoint_bench.py under /usr/bin/time -v)",
+    "date": "2026-12-18",
+    "note": "Endpoint benchmark re-run on disposable copies /var/tmp/clientst0r-opt-bench-w5/{small,medium} (3 warm runs, commit cb82c7be7); figures in SIZING.md taken from those JSON results and the existing BASELINE/DATABASE/DASHBOARD registers."
+   }
   },
   "153.90": {
    "implementation": "not_started",
