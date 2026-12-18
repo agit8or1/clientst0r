@@ -1041,7 +1041,7 @@ class RankingFacts:
     def __init__(self, pool=None, today=None):
         from datetime import date
         from accounts.models import Membership
-        from psa.models import Ticket
+        from psa.models import Ticket, TicketStatus
         from psa.visibility import msp_technicians
         self.today = today or date.today()
         self.pool = list(pool if pool is not None else msp_technicians().select_related('profile'))
@@ -1069,7 +1069,11 @@ class RankingFacts:
         self.geo_cfg, self.positions = _geo_inputs(self.pool)
         try:
             self.open_counts = {r['assigned_to_id']: r['n'] for r in (
-                Ticket.objects.filter(assigned_to_id__in=ids, status__is_terminal=False)
+                # Status as a subquery so the (assigned_to, status, closed_at)
+                # index answers it (psa 0120, 153.13); same rows as
+                # status__is_terminal=False.
+                Ticket.objects.filter(assigned_to_id__in=ids, status_id__in=TicketStatus.objects.filter(
+                    is_terminal=False).values('pk'))
                 .order_by().values('assigned_to_id').annotate(n=Count('pk')))}
         except Exception:
             self.open_counts = {}

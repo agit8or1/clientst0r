@@ -533,7 +533,8 @@ def build(request, prefs, *, can_assign, org=None):
             grid[row['user'].pk] = {c['day']: c for c in row['cells']}
     except Exception:  # noqa: BLE001 — resourcing is optional
         book = None
-    open_counts = dict(Ticket.objects.filter(open_q(), assigned_to_id__in=[u.pk for u in users])
+    from .my_work import open_by_status_id_q
+    open_counts = dict(Ticket.objects.filter(open_by_status_id_q(), assigned_to_id__in=[u.pk for u in users])
                        .values_list('assigned_to_id').annotate(n=Count('id')).values_list('assigned_to_id', 'n'))
 
     rows = []

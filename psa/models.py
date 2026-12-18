@@ -549,6 +549,10 @@ class Ticket(models.Model):
             # as before 0118.
             models.Index(fields=['closed_at'], name='psa_ticket_closed_at_idx',
                          condition=models.Q(closed_at__isnull=False)),
+            # psa 0120 (153.13): open tickets per technician (dispatch board,
+            # ranking) from the index alone; with assigned_to_id alone every
+            # ticket a technician ever had was read (4.2 s at 1,000,000).
+            models.Index(fields=['assigned_to', 'status', 'closed_at'], name='psa_ticket_assignee_open_idx'),
         ]
 
     def __str__(self):
