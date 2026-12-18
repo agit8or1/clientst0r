@@ -69,6 +69,9 @@ jobs:
             echo "$name=$value" >> "$GITHUB_ENV"
           done
           echo "DB_ENGINE=sqlite3" >> "$GITHUB_ENV"
+          # File test database (shared-cache memory crashes the parallel pool); the project test runner
+          # checkpoints it before each worker copy (core/testing_runner.py), so the shipped WAL setting stays.
+          echo "SQLITE_TEST_NAME=$RUNNER_TEMP/test.sqlite3" >> "$GITHUB_ENV"
           echo "ITDOCS_LOG_DIR=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
       - name: Test shard ${{ matrix.shard }} of 4 under coverage
         env:
@@ -77,8 +80,13 @@ jobs:
           labels=$(venv/bin/python scripts/ci/test_shards.py --shards 4 --shard "$SHARD")
           echo "Labels: $labels"
           # shellcheck disable=SC2086 # labels is a space-separated list of module names
+          # pipefail: without it tee's status hides a crashed test run and the shard reports success.
+          set -o pipefail
           venv/bin/python -m coverage run --rcfile=.coveragerc manage.py test --noinput --parallel 4 $labels \
             2>&1 | tee "$RUNNER_TEMP/test.log"
+          # A run that ends without Django's summary did not finish; its coverage is incomplete.
+          grep -qE '^Ran [0-9]+ tests? in' "$RUNNER_TEMP/test.log" \
+            || { echo "::error::shard $SHARD: the test run did not finish (no summary line)"; exit 1; }
       - name: Test counts
         if: always()
         env:

@@ -27744,11 +27744,12 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "First CI run pending: implemented, not yet verified on GitHub Actions.",
-   "reviewed": "2026-12-17",
+   "reviewed": "2026-12-18",
    "scope": "current",
    "test_evidence": [
     "scripts/ci/test_coverage_ratchet.py::RepositoryCoverageConfigTests",
-    "core/tests/test_dependency_lock.py::ScannerEnvironmentAuditTests"
+    "core/tests/test_dependency_lock.py::ScannerEnvironmentAuditTests",
+    "core/tests/test_ci_shards.py::TestShardsCoverEveryAppTests"
    ],
    "testing": "automated",
    "title": "Line coverage of the full test suite, weekly and on demand"

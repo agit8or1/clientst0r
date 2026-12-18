@@ -307,6 +307,12 @@ if DB_ENGINE == 'sqlite3':
             'CONN_HEALTH_CHECKS': True,
         }
     }
+    # Test runs only: a file test database instead of Django's in-memory one. In shared-cache memory mode a test
+    # that touches the database from a second thread fails with "database table is locked", and that error crashes
+    # the parallel test pool (the CI coverage run, 117.154). core/testing_runner.py checkpoints the WAL before
+    # each worker copy.
+    if os.getenv('SQLITE_TEST_NAME'):
+        DATABASES['default']['TEST'] = {'NAME': os.getenv('SQLITE_TEST_NAME')}
 else:
     # MariaDB for production
     DATABASES = {
