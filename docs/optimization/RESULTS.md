@@ -399,7 +399,7 @@ or recorded. All measurements use the disposable benchmark databases; it was not
 | 153.70, 153.72 | `psa/views.py` split into 28 modules; ticket detail query count | shipped |
 | 153.71 | Other modules over 2,000 lines | partial (7 of 14 candidates split) |
 | 153.80, 153.81, 153.83 | Cache boundary review, background task review, sizing from measurements | shipped |
-| 153.82 | Streaming exports | partial (audit log, managed devices); rest planned as 153.86 |
+| 153.82 | Streaming exports | shipped (audit log, managed devices; the rest in 153.86) |
 | 153.84, 153.85 | Follow-ups found by the reviews | planned |
 | 153.86 | Audit JSON and mileage CSV streamed, payroll CSV without per-row queries (RUNTIME.md EXP-03 to EXP-05) | shipped |
 | 153.87 | Plan review of unbounded ticket reads: 7 report and executive reads unordered (DB-014) | shipped |
