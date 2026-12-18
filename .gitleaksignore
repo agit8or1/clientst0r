@@ -278,3 +278,7 @@ d7723642534b5c114d01307f31443193379acccd:vault/migration_tools.py:generic-api-ke
 # 153.60 (2026-12-18): the API help example (placeholder key cst_live_xxxxx) moved from core/help_views.py into its
 # help template; same placeholder as the reviewed entries above. Reviewed 2026-12-18.
 b31b47cf12737e8fcb7f12be6aa6d44e1a2a9ea1:templates/core/help/content/api.html:curl-auth-header:44
+
+# 153.50 (2026-12-18): fake provider key literal in an LLM provider test, replaced by a runtime-built value in
+# 66265a6c7; the earlier commit stays in history. Not a real key. Reviewed 2026-12-18.
+b6ae8871bf39aec1a67340c0e584c04226e08b54:docs/tests_llm_providers.py:generic-api-key:17

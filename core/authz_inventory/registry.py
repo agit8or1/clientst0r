@@ -41,6 +41,10 @@ DECORATORS = {
     # access requirement.
     'audit.guard:audited_change.<locals>.decorator.<locals>.wrapped': {},
     'audit.guard:audited_export.<locals>.decorator.<locals>.wrapped': {},
+    # Monitoring JSON endpoints' shared error handling (153.52): turns JSON/value errors into 400s and
+    # other errors into a logged JSON 500, re-raises Http404; adds no access requirement. It sits
+    # innermost, below login_required and monitoring_perm.
+    'monitoring.api_views:_api_errors.<locals>.decorator.<locals>.wrapped': {},
     'django.views.decorators.clickjacking:xframe_options_sameorigin.<locals>._view_wrapper': {},
     'django.utils.decorators:_multi_decorate.<locals>._wrapper': {'special': 'method_decorator'},
     'django.utils.decorators:make_middleware_decorator.<locals>._make_decorator.<locals>._decorator.'

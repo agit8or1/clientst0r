@@ -250,6 +250,32 @@ class BaseAccountingProvider:
             'pushed_to_accounting_at', 'last_push_error', 'updated_at',
         ])
 
+    def _reconcile_logged(self, invoice, key, status, *, external_id='', data=None,
+                          error='', http_status=None) -> Dict[str, Any]:
+        """Log a find_invoice_by_key outcome and return it in the shape callers read
+        ({'status': 'found'|'absent'|'error', 'external_id', 'data', 'error'}).
+        Shared by QuickBooks Online and Xero (153.51)."""
+        log_accounting_call(
+            connection=self.connection, action='reconcile_invoice',
+            resource_type='invoice', resource_id=invoice.pk,
+            external_id=external_id, success=status != 'error',
+            http_status=http_status, error_message=error,
+            request_summary=f'invoice={invoice.invoice_number} key={key}',
+            response_summary=f'status={status}',
+        )
+        return {'status': status, 'external_id': external_id,
+                'data': data or {}, 'error': error}
+
+    def _adopt_memo(self, memo, ext):
+        """Record a credit memo created (or found) provider-side as this memo's copy."""
+        from django.utils import timezone
+        memo.accounting_provider = self.provider_type
+        memo.accounting_external_id = str(ext)
+        memo.pushed_to_accounting_at = timezone.now()
+        memo.last_push_error = ''
+        memo.save(update_fields=['accounting_provider', 'accounting_external_id',
+                                 'pushed_to_accounting_at', 'last_push_error', 'updated_at'])
+
     def record_payment(self, payment, *, request_id=None) -> Dict[str, Any]:
         """Optional. Record a Payment row against the provider's invoice
         (when accounting_external_id is set)."""

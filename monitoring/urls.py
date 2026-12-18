@@ -97,7 +97,8 @@ urlpatterns = [
     path('api/rack-devices/<int:pk>/ports/<int:port_num>/', api_views.rack_device_port_update, name='api_rack_device_port_update'),
 
     # Patch Panel Port API endpoints
-    path('api/patch-panels/<int:pk>/ports/', api_views.patch_panel_ports_list, name='api_patch_panel_ports_list'),
+    # Same path as patch_panel_api_ports above, which always served it (153.52); the name is kept.
+    path('api/patch-panels/<int:pk>/ports/', patch_panel_views.patch_panel_api_ports, name='api_patch_panel_ports_list'),
     path('api/patch-panels/<int:pk>/ports/<int:port_num>/connect/', api_views.patch_panel_port_connect, name='api_patch_panel_port_connect'),
     path('api/patch-panels/<int:pk>/ports/<int:port_num>/disconnect/', api_views.patch_panel_port_disconnect, name='api_patch_panel_port_disconnect'),
     path('api/patch-panels/<int:pk>/ports/<int:port_num>/', api_views.patch_panel_port_update, name='api_patch_panel_port_update'),

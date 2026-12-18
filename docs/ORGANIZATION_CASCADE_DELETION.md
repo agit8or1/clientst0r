@@ -34,7 +34,7 @@ When an organization is deleted, ALL of the following related records will be au
 - **Assets** (`assets.models.Asset`) - All asset records
 - **Asset Relationships** (`assets.models.AssetRelationship`) - All asset relationships
 - **Asset Types** (`assets.models.AssetType`) - Custom asset types
-- **Flexible Assets** (`assets.models_flexible.FlexibleAsset`) - All flexible assets
+- **Flexible Assets** (`assets.models.FlexibleAsset`) - All flexible assets
 
 ### Vault
 - **Password Folders** (`vault.models.PasswordFolder`) - All password folders

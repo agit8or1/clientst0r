@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.4%** | 1223 complete, 27 substantial, 15 partial, 0 early, 33 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.8%** | 1257 of 1298 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **74.3%** | 965 of 1298 features implemented, tested and without a known gap |
+| **Development completion** | **96.7%** | 1228 complete, 27 substantial, 15 partial, 0 early, 28 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.2%** | 1262 of 1298 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **74.7%** | 969 of 1298 features implemented, tested and without a known gap |
 
 1298 current features counted; 147 future and 5 withdrawn features are excluded (1450 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 427 | 93.5% | 95.6% | 63.5% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 88.6% | 88.8% | 59.2% |
+| Usability | 169 | 91.6% | 91.7% | 61.5% |
 
 <!-- /generated:progress -->
 
@@ -5074,11 +5074,11 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.31 Financial characterization tests** *(partial — psa/tests/test_financial_characterization.py pins 30 calculations, v3.17.NEXT; refunds/disputes, distributor prices and report figures not pinned yet, see docs/optimization/FINANCIAL.md)* — line totals, document totals, tax, discounts, credits, payments, recurring and contract billing, accounting provider amounts: half-cent, zero, fractional, negative, large and invalid values
 - **153.32 Line totals without rounding reviewed** *(shipped v3.17.NEXT — contract bundle, requisition and purchase order lines now round like invoice lines (behaviour change, documented); register docs/optimization/FINANCIAL.md FIN-03/FIN-04, open items listed there)* — the remaining line_total that multiplies without Decimal rounding, compared with the documented rules
 - **153.40 Legacy permission definitions consolidated** *(shipped v3.17.NEXT — accounts/role_definitions.py holds the simple roles, the classic system templates and the MSP sample roles as grant sets built from each other plus two small helpers, and the one "can write" key list (4 copies before); accounts/models.py 3,217 → 1,913 lines; characterization snapshot from the unrefactored code (22 scenarios × 209 keys at 4 customers, every legacy namespace, template data and row scope) passes byte-identical; no permission name, stored value or migration changed; docs/optimization/PERMISSIONS.md)* — accounts/models.py: shared construction of the legacy namespaces; effective permissions of every role compared before and after, no expansion
-- **153.50 AI provider implementations share request and response handling** *(planned)* — docs/services/llm_providers.py, provider-specific behaviour kept; no key in logs or errors
-- **153.51 Integration provider workflows share compatible helpers** *(planned)* — network providers (UniFi, Omada, Grandstream), RMM operating-system mapping, accounting reconciliation
-- **153.52 Monitoring API validation and responses consolidated** *(planned)* — monitoring/api_views.py
-- **153.53 Obsolete code removed with evidence** *(planned)* — assets/models_flexible.py and other unreferenced code proven unused (imports, dynamic loading, URLs, templates, commands, migrations)
-- **153.54 Unused dependencies removed** *(planned)* — each proven unused
+- **153.50 AI provider implementations share request and response handling** *(shipped v3.17.NEXT — Moonshot, OpenAI and MiniMax on one chat-completions base, Anthropic and MiniMax Coding on one SDK base; keys redacted from errors, bounded connect/read timeouts, one retry with backoff; MiniMax Coding factory TypeError fixed)* — docs/services/llm_providers.py, provider-specific behaviour kept; no key in logs or errors
+- **153.51 Integration provider workflows share compatible helpers** *(shipped v3.17.NEXT — UniFi, Omada and Grandstream connection views on shared helpers; ConnectWise Automate and Datto RMM share one OS mapping; QuickBooks Online and Xero share the reconcile audit and credit-memo adoption; characterization tests first, URL names and permissions unchanged)* — network providers (UniFi, Omada, Grandstream), RMM operating-system mapping, accounting reconciliation
+- **153.52 Monitoring API validation and responses consolidated** *(shipped v3.17.NEXT — one error-handling decorator and shared lookup, validation and response helpers; responses byte-compatible, characterization tests first; unreachable duplicate patch-panel ports view removed, URL name kept)* — monitoring/api_views.py
+- **153.53 Obsolete code removed with evidence** *(shipped v3.17.NEXT — 2,116 lines removed with evidence: the unimportable assets/models_flexible.py, three unreferenced modules, 15 never-rendered templates and a stylesheet, two management commands that could not run; four candidates kept for an owner decision; every project command now loads in a test)* — assets/models_flexible.py and other unreferenced code proven unused (imports, dynamic loading, URLs, templates, commands, migrations)
+- **153.54 Unused dependencies removed** *(shipped v3.17.NEXT — audit of every direct dependency: none further removable after 117.112, pyasn1 kept as the LDAP security floor with its reason; a test now requires each dependency to be imported or to carry a recorded reason)* — each proven unused
 - **153.60 Help pages: illustrations and markup in templates** *(shipped v3.17.NEXT — the 11 help sections' HTML moved to templates/core/help/content/, the top bar repeated in all 17 SVG illustrations and the sidebar rail repeated in 16 became two includes, the section views share one table; core/help_views.py 2,977 → 529 lines, help source 241,218 → 188,398 bytes; all 14 help pages render identical normalised HTML to a snapshot taken before the move; docs/optimization/FRONTEND.md)* — core/help_views.py embedded HTML and SVG moved to templates or static files, content and accessibility unchanged
 - **153.61 Shared template components for near-duplicate forms and detail pages** *(shipped v3.17.NEXT — six pairs share a base template or includes: profitability by contract/project, Quick Add PC/Server, the asset and rack image attachments, the process stage script, the purchase order/requisition line items, the location WAN table (−548 lines); invoice/quote, vehicle/shop inventory, network closet/rack and document/KB forms kept apart with the reason recorded; 23 rendered cases identical to a snapshot taken before; docs/optimization/FRONTEND.md)* — the pairs found by the duplication scan, visual output unchanged
 - **153.62 Static asset review** *(shipped v3.17.NEXT — DataTables (101,742 bytes) loads only on the 16 pages that build a table, in the same cascade and script position; the second Select2 copy on the document and KB forms removed; no library vendored twice and no unused first-party CSS or JS (now a test); lossless image recompression measured at 0.67 % and not applied; −6.2 % static bytes on sampled pages, screenshots light and dark unchanged; docs/optimization/FRONTEND.md)* — duplicate libraries, unused CSS and JS, page-specific loading, image sizes

@@ -10,6 +10,29 @@ from .base import BaseProvider, ProviderError, AuthenticationError, RateLimitErr
 logger = logging.getLogger('integrations')
 
 
+
+def standard_os_type(os_name: str) -> str:
+    """Map an RMM's operating-system text to windows / macos / linux / ios / android / other.
+
+    Shared by the ConnectWise Automate and Datto RMM providers (153.51), whose
+    copies were identical. Other providers keep their own mapping: their rules
+    differ (empty text, extra distributions, word matching) and merging them
+    would change stored values.
+    """
+    os_lower = (os_name or '').lower()
+    if 'windows' in os_lower:
+        return 'windows'
+    if 'mac' in os_lower or 'darwin' in os_lower or 'os x' in os_lower:
+        return 'macos'
+    if 'linux' in os_lower or 'ubuntu' in os_lower or 'centos' in os_lower or 'debian' in os_lower:
+        return 'linux'
+    if 'ios' in os_lower:
+        return 'ios'
+    if 'android' in os_lower:
+        return 'android'
+    return 'other'
+
+
 class BaseRMMProvider(BaseProvider):
     """
     Base RMM provider class extending BaseProvider.

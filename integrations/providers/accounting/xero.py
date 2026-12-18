@@ -520,15 +520,6 @@ class XeroProvider(BaseAccountingProvider):
         result['note'] = self._allocate_credit(memo, ext, request_id)
         return result
 
-    def _adopt_memo(self, memo, ext):
-        from django.utils import timezone
-        memo.accounting_provider = self.provider_type
-        memo.accounting_external_id = str(ext)
-        memo.pushed_to_accounting_at = timezone.now()
-        memo.last_push_error = ''
-        memo.save(update_fields=['accounting_provider', 'accounting_external_id',
-                                 'pushed_to_accounting_at', 'last_push_error', 'updated_at'])
-
     def _allocate_credit(self, memo, note_id, request_id):
         from decimal import Decimal as _D
         from django.utils import timezone
@@ -640,17 +631,8 @@ class XeroProvider(BaseAccountingProvider):
         safe = key.replace('"', '')
         where = quote(f'Type=="ACCREC"&&Reference!=null&&Reference.Contains("{safe}")')
 
-        def _done(status, *, external_id='', data=None, error='', http_status=None):
-            log_accounting_call(
-                connection=self.connection, action='reconcile_invoice',
-                resource_type='invoice', resource_id=invoice.pk,
-                external_id=external_id, success=status != 'error',
-                http_status=http_status, error_message=error,
-                request_summary=f'invoice={invoice.invoice_number} key={key}',
-                response_summary=f'status={status}',
-            )
-            return {'status': status, 'external_id': external_id,
-                    'data': data or {}, 'error': error}
+        def _done(status, **kw):
+            return self._reconcile_logged(invoice, key, status, **kw)
 
         try:
             resp = self._api('GET', f'/Invoices?where={where}')
