@@ -346,9 +346,19 @@ def plan(contract, on_date, minutes, *, exclude_entry=None, balances=None):
         balances = cached_balances
     if exclude_entry is not None and getattr(exclude_entry, 'pk', None):
         # What this entry already holds is available to it again (re-allocation).
-        held = (PrepaidPosting.objects.filter(time_entry_ref=exclude_entry.pk, kind='consumption',
-                                              reversed_by__isnull=True, contract=contract)
-                .values('block_id').annotate(t=Sum('hours')))
+        known = memo.get(('entry_postings', exclude_entry.pk)) if memo is not None else None
+        if known is not None:
+            # The entry's active postings were read with the others of the pass
+            # (active_postings_by_entry): the same rows, summed here (OPT-004).
+            sums = {}
+            for p in known:
+                if p.kind == 'consumption' and p.contract_id == contract.pk:
+                    sums[p.block_id] = sums.get(p.block_id, ZERO) + p.hours
+            held = [{'block_id': k, 't': v} for k, v in sums.items()]
+        else:
+            held = (PrepaidPosting.objects.filter(time_entry_ref=exclude_entry.pk, kind='consumption',
+                                                  reversed_by__isnull=True, contract=contract)
+                    .values('block_id').annotate(t=Sum('hours')))
         balances = dict(balances)
         for r in held:
             balances[r['block_id']] = balances.get(r['block_id'], ZERO) - (r['t'] or ZERO)
@@ -415,6 +425,13 @@ def active_postings_by_entry(entry_refs):
     for p in (PrepaidPosting.objects.filter(time_entry_ref__in=refs, kind__in=ENTRY_KINDS,
                                             reversed_by__isnull=True).select_related('contract', 'block')):
         out[p.time_entry_ref].append(p)
+    # Inside a read-only pass (coverage.agreements_read_once) plan() takes an
+    # entry's held hours from these rows instead of one query per entry.
+    from .coverage import _agreement_memo
+    memo = _agreement_memo.get()
+    if memo is not None:
+        for r in refs:
+            memo[('entry_postings', r)] = out[r]
     return out
 
 
@@ -836,7 +853,11 @@ def display_date(contract, today=None):
 
 def summary(contract, as_of=None):
     from psa.models import PrepaidLedgerAccount, PrepaidPosting
-    acc = PrepaidLedgerAccount.objects.filter(contract_id=contract.pk).first()
+    # In a read-only pass plan() may have read the contract's blocks and
+    # account already (coverage.agreements_read_once): the same rows (OPT-004).
+    memo = coverage._agreement_memo.get()
+    state = memo.get(('ledger_plan', contract.pk)) if memo is not None else None
+    acc = state[2] if state is not None else PrepaidLedgerAccount.objects.filter(contract_id=contract.pk).first()
     if acc is None:
         if not coverage.has_allowance(contract):
             return PrepaidSummary(tracked=False, unlimited=True)
@@ -845,7 +866,7 @@ def summary(contract, as_of=None):
         return PrepaidSummary(tracked=False, unlimited=False, purchased=total, used=used,
                               remaining=max(ZERO, total - used), threshold=_threshold(contract, total))
     as_of = as_of or display_date(contract)
-    blocks = [b for b in contract.prepaid_blocks.all() if b.covers(as_of)]
+    blocks = [b for b in (state[0] if state is not None else contract.prepaid_blocks.all()) if b.covers(as_of)]
     ids = [b.pk for b in blocks]
     by_kind = {r['kind']: r['t'] or ZERO for r in PrepaidPosting.objects.filter(block_id__in=ids)
                .values('kind').annotate(t=Sum('hours'))}

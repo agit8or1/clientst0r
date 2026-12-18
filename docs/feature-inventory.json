@@ -28535,10 +28535,10 @@
     "monitoring/views.py",
     "docs/optimization/DATABASE.md"
    ],
-   "implementation_note": "Fixed with query-count / equivalence tests: ticket list and search page by key (OPT-001), global search ticket page and materialized bm25 MATCH (OPT-002), REST API list prefetching (OPT-006), SLA trend one query, ticket aging one read, mobile asset list (OPT-005) and WAN list (OPT-009). Open: ticket detail (OPT-004), dispatch board (OPT-003), Client 360 counts (OPT-008), list page sizes (OPT-010), scoped scope reads (OPT-011), mobile dashboard/ticket SQL growth (OPT-012), per-widget wallboard queries.",
+   "implementation_note": "Fixed with query-count / equivalence tests: ticket list and search page by key (OPT-001), global search ticket page and materialized bm25 MATCH (OPT-002), REST API list prefetching (OPT-006), SLA trend one query, ticket aging one read, mobile asset list (OPT-005) and WAN list (OPT-009). Open: dispatch board (OPT-003), Client 360 counts (OPT-008), list page sizes (OPT-010), scoped scope reads (OPT-011), mobile dashboard/ticket SQL growth (OPT-012), per-widget wallboard queries. Ticket detail growth (OPT-004) fixed under 153.72.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Open findings OPT-003, OPT-004, OPT-008, OPT-010, OPT-011, OPT-012 and per-widget wallboard queries not addressed.",
+   "readiness_gap": "Open findings OPT-003, OPT-008, OPT-010, OPT-011, OPT-012 and per-widget wallboard queries not addressed.",
    "reviewed": "2026-12-18 W2 dev/opt-db",
    "scope": "current",
    "test_evidence": [
@@ -28956,6 +28956,26 @@
    ],
    "testing": "automated",
    "title": "Defects found by the frontend review"
+  },
+  "153.72": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/ledger.py",
+    "core/tests/test_page_budgets.py",
+    "docs/optimization/DATABASE.md"
+   ],
+   "implementation_note": "ledger.plan(exclude_entry) sums the entry postings pre-read by active_postings_by_entry inside coverage.agreements_read_once instead of one query per pending entry; summary() reuses the blocks/account plan() read. Ticket page 98/101 -> 94/97 queries, no growth with rows.",
+   "phase": "153",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 dev/opt-psa-views",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_ticket_detail_queries.py::TicketPageQueriesDoNotGrowTests",
+    "psa/tests/test_ticket_detail_queries.py::PlanFromPreReadPostingsTests"
+   ],
+   "testing": "automated",
+   "title": "Ticket detail query count"
   }
  },
  "schema": 1

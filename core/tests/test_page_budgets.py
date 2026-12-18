@@ -82,7 +82,9 @@ BUDGETS = {
     # (the prepaid plan now reads its contract once per page).
     # 51.90 (v3.17.888): +1 — the RMM summary checks containment, explicit
     # denies and deny overrides (integrations.rmm_visibility), one query.
-    'psa:ticket_detail': (98, 102),               # 117.1 tech +2; 51.125 -1
+    # 153.72 (OPT-004): 98/101 -> 94/97 measured; plan() sums the pre-read postings of each pending
+    # entry instead of a query per entry, and summary() reuses the blocks and account plan() read.
+    'psa:ticket_detail': (94, 98),                # 117.1 tech +2; 51.125 -1; 153.72 -4
     'psa:billing_review': (21, 32),               # 23/38 -> 19/31; 51.125 tech -1
     'connect:index': (20, None),                  # 21 -> 18
     'vault:password_list': (12, 15),              # 14/20 -> 10/13
