@@ -32,7 +32,6 @@ from datetime import timedelta
 from typing import Callable, Optional
 
 from django.conf import settings
-from django.core.cache import cache
 from django.db import close_old_connections, transaction
 from django.db.models import Count, Q
 from django.urls import NoReverseMatch, reverse
@@ -890,7 +889,8 @@ def request_retry(request, source_key, pk):
     if not source.can_retry(request, conn):
         raise RetryRefused('You may not sync this connection.')
     key = _lock_key(source.key, conn.pk)
-    if not cache.add(key, request.user.pk, RETRY_LOCK_SECONDS):
+    from core import shared_counter          # one retry per connection across workers (153.84)
+    if not shared_counter.acquire(key, request.user.pk, RETRY_LOCK_SECONDS):
         raise RetryRefused('A retry of this connection is already running.')
     name = _name(source, conn)
     _audit(request.user, source, conn, f'Retry requested for {source.group} connection "{name}".', request=request)
@@ -907,7 +907,7 @@ def request_retry(request, source_key, pk):
             _audit(user, source, conn, f'Retry of {source.group} connection "{name}" '
                                        f'{"finished" if ok else "failed"}: {message}', success=ok)
         finally:
-            cache.delete(key)
+            shared_counter.release(key)
 
     _dispatch(run)
     return source, conn

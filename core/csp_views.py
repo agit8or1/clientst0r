@@ -14,7 +14,6 @@ import json
 import logging
 
 from django.conf import settings
-from django.core.cache import cache
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -38,13 +37,8 @@ _FIELDS = (
 
 
 def _over_limit(key, limit):
-    cache.add(key, 0, 60)
-    try:
-        count = cache.incr(key)
-    except ValueError:  # expired between add and incr
-        cache.set(key, 1, 60)
-        count = 1
-    return count > limit
+    from core import shared_counter          # every worker counts together (153.84)
+    return shared_counter.hit(key, 60) > limit
 
 
 def _reports(payload):

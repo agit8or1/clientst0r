@@ -104,8 +104,8 @@ def check_limits(request, route, ctx):
     """Per-address rate and body-size limits for the surface, or None.
 
     The size check reads the declared Content-Length (chunked bodies are still
-    capped by the server's general upload limits). Counters use the cache, so
-    with the default per-process cache each worker counts separately."""
+    capped by the server's general upload limits). Counters are in the shared
+    counter store, counted atomically by every worker (core.shared_counter, 153.84)."""
     policy = P._cache['policy']
     if policy is None:
         return None
@@ -121,13 +121,8 @@ def check_limits(request, route, ctx):
         import time
         window = int(time.time() // 60)
         key = f'apiacc:rate:{route.surface}:{ctx.ip}:{window}'
-        if cache.add(key, 1, 70):
-            count = 1
-        else:
-            try:
-                count = cache.incr(key)
-            except ValueError:
-                count = 1
+        from core import shared_counter
+        count = shared_counter.hit(key, 70)
         if count > rate:
             return P.Decision(False, P.RATE_LIMITED, detail=f'over {rate}/min', policy_version=policy.version)
     return None

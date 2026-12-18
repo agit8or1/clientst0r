@@ -29084,16 +29084,27 @@
    "title": "Defects found by the frontend review"
   },
   "153.84": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-18 from the 153.80 cache review (CACHING.md CACHE-06, CACHE-07; RUNTIME.md RUN-14).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/shared_counter.py",
+    "core/ai_abuse_control.py",
+    "connect/ratelimit.py",
+    "api_access/enforce.py",
+    "office/providers/onlyoffice/callback.py",
+    "core/csp_views.py",
+    "integrations/health_overview.py"
+   ],
+   "implementation_note": "Atomic counters and locks in the shared file cache (striped flock); rate limits, AI counters and the retry lock moved onto it. Verified across forked processes (900/900; 357 without the lock). Single host only.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-18 W5 dev/opt-runtime",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 153.84 dev/opt-base",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_shared_counter.py::SharedFileCounterTests",
+    "core/tests/test_shared_counter.py::InProcessCounterTests"
+   ],
+   "testing": "automated",
    "title": "Shared rate counters and atomic AI counters"
   },
   "153.85": {

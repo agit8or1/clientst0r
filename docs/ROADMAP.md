@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.2%** | 1238 complete, 27 substantial, 16 partial, 0 early, 22 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.7%** | 1273 of 1303 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 979 of 1303 features implemented, tested and without a known gap |
+| **Development completion** | **97.3%** | 1239 complete, 27 substantial, 16 partial, 0 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.8%** | 1274 of 1303 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.2%** | 980 of 1303 features implemented, tested and without a known gap |
 
 1303 current features counted; 147 future and 5 withdrawn features are excluded (1455 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 427 | 93.7% | 95.8% | 63.7% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 174 | 94.4% | 94.8% | 64.9% |
+| Usability | 174 | 95.0% | 95.4% | 65.5% |
 
 <!-- /generated:progress -->
 
@@ -405,7 +405,7 @@ unchanged. Click a feature for its details.
 | 96 | [First-install setup wizard and interactive onboarding](#phase-96) | P0 | 🔵 In progress | 59, 64, 67 | 96.5 sample data |
 | 113 | [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 67 | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed |
 | 152 | [Operations dashboard redesign](#phase-152) | P1 | 🔵 In progress | 67 | — |
-| 153 | [Platform optimization, performance and maintainability](#phase-153) | P1 | 🔵 In progress | 117, 152 | 153.84 shared rate counters and atomic AI counters |
+| 153 | [Platform optimization, performance and maintainability](#phase-153) | P1 | 🔵 In progress | 117, 152 | 153.85 background task defects |
 
 <details markdown="1">
 <summary>6 completed phases</summary>
@@ -5046,9 +5046,9 @@ integration required.
 
 <a id="phase-153"></a>
 ## Phase 153 — Platform optimization, performance and maintainability **(XL · P1 · usability)** [in progress]
-<!-- phase: ws=I area=usability deps="117, 152" next="153.84 shared rate counters and atomic AI counters" -->
+<!-- phase: ws=I area=usability deps="117, 152" next="153.85 background task defects" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** 117, 152  
-**Next:** 153.84 shared rate counters and atomic AI counters
+**Next:** 153.85 background task defects
 
 Requested 2026-12-17 against v3.17.911 (25c39c817). Measure first, then reduce database work, duplicated logic and
 oversized modules without changing behaviour: every change keeps functionality, customer isolation, permissions,
@@ -5089,7 +5089,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.81 Background task review** *(shipped v3.17.NEXT — timers, scheduler claim and per-job guards reviewed (docs/optimization/RUNTIME.md RUN-01-14); fixed: autopay recorded a timeout or provider 5xx as a failure and the retry charged with a new idempotency key, so a charge that had gone through was made twice — the attempt now stays open and is re-sent with the same key within 23 h, and an attempt left by a stopped process is re-sent instead of blocking the cycle (`payments/tests.py` AutopayUnknownOutcomeTests); one refused recipient made scheduled reports retry and re-send to every recipient already served (PartialDeliveryTests); recurring tickets saved the schedule advance after the whole catch-up, so a stopped run made its tickets again (RecurringTicketCatchUpTests); late fees: INV-10's fee hid INV-1's (LateFeeTagTests); overlapping website-check runs checked each monitor twice (OverlappingRunsTests); SMTP without core.mailer had no timeout (EMAIL_TIMEOUT 30 s, EmailTimeoutTests); open items in 153.85)* — overlap, retries, timeouts, idempotency, duplicate notifications or invoices Review 2026-12-18: only an error after which the charge may have gone through (5xx, or the request was sent and no answer came back) keeps an autopay attempt open; a provider error raised before any request (not configured) or a 4xx fails as before (`payments/tests.py::OutcomeUnknownRuleTests`).
 - **153.82 Streaming and chunked exports** *(shipped v3.17.NEXT: the audit log CSV and managed devices CSV are streamed (`core.csv_safe.streaming_response`; rows read in key chunks by `core.csv_safe.iter_rows`, because on MariaDB `QuerySet.iterator` still loaded the whole result into the driver: CI 0.6 MB at 1,000 audit rows, 2.5 MB at 4,000, found 2026-12-18 by the 153.90 MariaDB run, `core/tests/test_csv_safe.py` IterRowsTests), byte-identical to the previous exports, same filters; devices read their customer, asset and connection with the row (2,501 → 1 query at 1,000 devices); tracemalloc peak 5.92 → 1.77 MB (audit, 5,000 rows) and 54.8 → 3.8 MB (devices, 5,000) (`audit/tests_export_streaming.py` AuditCsvStreamingTests, `mdm/tests_export_streaming.py` DeviceCsvStreamingTests); report and timesheet CSVs in reports/views.py and psa/views.py and the audit JSON are left for 153.86 (done there: audit JSON, mileage and payroll; report CSVs reviewed, not streamed); PDF and XLSX are built whole by their libraries; docs/optimization/RUNTIME.md EXP-01/02)* — CSV, PDF, Excel, report and customer data exports without whole-table loads
 - **153.83 Deployment sizing from measurements** *(shipped v3.17.NEXT — docs/optimization/SIZING.md: dataset and database sizes (46.2 MB at 10,000 tickets, 262.7 MB at 100,000, 551 MB for the 10,000-customer dashboard set), maximum resident size of one benchmark process serving all 37 pages (338 MiB small, 356 MiB medium, re-run 2026-12-18 at cb82c7be7), per-request queries, SQL time, peak allocation and bytes after the Phase 153 fixes (ticket list SQL 21,720 → 21.5 ms, global search 33,644 → 404 ms at 100,000 tickets), the pages whose memory grows with rows; no hardware, user or throughput figure (none measured); MariaDB, large and enterprise profiles, concurrency, worker RSS under traffic, disk and network NOT RUN)* — only what the benchmarks support
-- **153.84 Shared rate counters and atomic AI counters** *(planned — from the 153.80 review: the Connect, API access, ONLYOFFICE callback and CSP report rate counters count per worker process (limit × workers); the AI counters are read then written, not atomic; the integration retry lock is per worker process; docs/optimization/CACHING.md CACHE-06, CACHE-07, RUNTIME.md RUN-14)*
+- **153.84 Shared rate counters and atomic AI counters** *(shipped v3.17.NEXT: `core/shared_counter.py` — counters and locks in the shared counter store, each read and write under an exclusive per-key `flock` in its private directory; the Connect, API access, ONLYOFFICE callback and CSP report limits now count across workers (a limit is the configured one, no longer × workers), the AI request and spend counters lose no update (900 of 900 from six processes, 357 without the lock), one integration retry per connection across workers (`core/tests/test_shared_counter.py` SharedFileCounterTests, InProcessCounterTests); one host only: a multi-host install would need a networked store. Was planned — from the 153.80 review: the Connect, API access, ONLYOFFICE callback and CSP report rate counters count per worker process (limit × workers); the AI counters are read then written, not atomic; the integration retry lock is per worker process; docs/optimization/CACHING.md CACHE-06, CACHE-07, RUNTIME.md RUN-14)*
 - **153.85 Background task defects left by the 153.81 review** *(planned — fire-once workflow rules write their marker after all actions (an action error repeats earlier actions each tick); recurring purchase requisitions are not created in one transaction with the template advance; kb_review_reminders has no sent marker; PSA sync has no per-connection overlap lock; website checks and the breach scan ship both as a systemd timer and as an enabled scheduler task; oneshot units have no start timeout; the scheduler runs every task in one sequence; docs/optimization/RUNTIME.md RUN-07-13)*
 - **153.86 Streamed report and timesheet exports** *(shipped v3.17.NEXT: audit log JSON streamed with the bytes of `json.dumps(rows, indent=2)`, mileage CSV streamed (both rows in key chunks), payroll CSV without two queries per submission (prefetched entries: 26 queries at 2 and at 12 submissions, was 26 → 46); all byte-identical to the previous code (oracle tests `audit/tests_export_streaming.py` AuditJsonStreamingTests, `psa/tests/test_export_streaming_153_86.py` ExportTests); the 17 report CSVs write rows already computed for the page and are left as they are (docs/optimization/RUNTIME.md EXP-03 to EXP-05). Was planned — the CSV exports in reports/views.py and the psa/views.py timesheet export, after their modules are split (153.70/153.71), and the audit log JSON; docs/optimization/RUNTIME.md)*
 - **153.72 Ticket detail query count** *(shipped v3.17.NEXT — OPT-004: with a prepaid agreement the ticket page's billing estimate read each pending time entry's held prepaid hours with its own query; plan() now sums the postings already read for all entries (ledger.active_postings_by_entry) inside the page's read-only pass, and summary() reuses the blocks and account plan() read: 98/101 → 94/97 queries (superuser / technician, page-budget fixture), duplicates 4 → 1, no growth with time entries, comments, attachments, watchers or expenses (was +1 per pending entry); same allocations and summary; `psa/tests/test_ticket_detail_queries.py` TicketPageQueriesDoNotGrowTests, PlanFromPreReadPostingsTests; budget lowered to 94/98)* — query count independent of the ticket's rows, constant reads removed where they repeat

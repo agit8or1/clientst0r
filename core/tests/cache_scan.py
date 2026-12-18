@@ -7,7 +7,8 @@ Three kinds of cache are found:
 
 * shared-cache call sites: ``cache.get/set/add/...`` on the Django cache
   (``from django.core.cache import cache``, ``caches[...]``,
-  ``core.proxy_headers.shared_counter_cache()``), one entry per
+  ``core.proxy_headers.shared_counter_cache()``) and ``core.shared_counter``
+  operations (``shared_counter.hit(key, ...)`` and the like), one entry per
   ``path::function`` that calls it, with the identifiers its key is built from
   (followed through local assignments, module constants and key-builder
   functions of the same module);
@@ -28,6 +29,9 @@ ROOT = Path(__file__).resolve().parents[2]
 CACHE_METHODS = {'get', 'set', 'add', 'get_or_set', 'incr', 'decr', 'delete', 'get_many', 'set_many',
                  'delete_many', 'touch', 'has_key'}
 COUNTER_FACTORIES = {'shared_counter_cache', '_counters'}
+# core.shared_counter (153.84): atomic operations on the shared counter cache,
+# the key as first argument; each call is a shared-cache site of its caller.
+SHARED_COUNTER_OPS = {'hit', 'add_amount', 'value', 'acquire', 'release'}
 STORE_NAME = re.compile(r'(cache|store|memo|snapshots|seen)', re.I)
 
 
@@ -203,10 +207,12 @@ def scan(files=None):
                         and isinstance(a.value, (ast.Call, ast.Subscript)):
                     counter_names |= {t.id for t in a.targets if isinstance(t, ast.Name)}
             for call in ast.walk(func):
-                if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
-                        and call.func.attr in CACHE_METHODS):
+                if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)):
                     continue
-                if not _is_cache_receiver(call.func.value, aliases, shadowed, counter_names):
+                counter_op = (call.func.attr in SHARED_COUNTER_OPS and isinstance(call.func.value, ast.Name)
+                              and call.func.value.id == 'shared_counter')
+                if not counter_op and not (call.func.attr in CACHE_METHODS and _is_cache_receiver(
+                        call.func.value, aliases, shadowed, counter_names)):
                     continue
                 # Only the innermost function owns the call.
                 owner = func

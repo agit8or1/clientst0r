@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.urls import Resolver404, resolve
 from decimal import Decimal
 
+from core import shared_counter
+
 logger = logging.getLogger('core')
 
 
@@ -79,11 +81,9 @@ def record_ai_spend(user, organization, amount):
     ttl = 86400
     amount = Decimal(str(amount))
     if user is not None:
-        key = f'ai_spend_user_{user.id}_today'
-        _counters().set(key, Decimal(str(_counters().get(key, 0))) + amount, ttl)
+        shared_counter.add_amount(f'ai_spend_user_{user.id}_today', amount, ttl)
     if organization is not None:
-        key = f'ai_spend_org_{organization.id}_today'
-        _counters().set(key, Decimal(str(_counters().get(key, 0))) + amount, ttl)
+        shared_counter.add_amount(f'ai_spend_org_{organization.id}_today', amount, ttl)
 
 
 class AIAbuseControlMiddleware:
@@ -247,11 +247,11 @@ class AIAbuseControlMiddleware:
         ttl = 86400  # 24 hours
 
         user_cache_key = f'ai_requests_user_{user.id}_today'
-        _counters().set(user_cache_key, _counters().get(user_cache_key, 0) + 1, ttl)
+        shared_counter.add_amount(user_cache_key, 1, ttl)   # atomic between workers (153.84)
 
         if org:
             org_cache_key = f'ai_requests_org_{org.id}_today'
-            _counters().set(org_cache_key, _counters().get(org_cache_key, 0) + 1, ttl)
+            shared_counter.add_amount(org_cache_key, 1, ttl)
 
         # Log usage for auditing
         logger.info(f'AI request: user={user.username}, org={org.slug if org else "none"}, path={request.path}')

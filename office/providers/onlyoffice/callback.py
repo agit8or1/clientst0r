@@ -43,7 +43,6 @@ import hashlib
 import json
 
 from django.conf import settings
-from django.core.cache import cache
 from django.utils import timezone
 
 from office import audit, net, quarantine, sessions, storage
@@ -68,15 +67,8 @@ def rate_limited(session_id) -> bool:
     limit = int(getattr(settings, 'OFFICE_ONLYOFFICE_CALLBACK_RATE', 120))
     minute = int(timezone.now().timestamp() // 60)
     key = f'office.oo.cb.{session_id}.{minute}'
-    if cache.add(key, 1, 90):
-        count = 1
-    else:
-        try:
-            count = cache.incr(key)
-        except ValueError:
-            cache.set(key, 1, 90)
-            count = 1
-    return count > limit
+    from core import shared_counter          # every worker counts together (153.84)
+    return shared_counter.hit(key, 90) > limit
 
 
 def authenticate(request, instance, body):

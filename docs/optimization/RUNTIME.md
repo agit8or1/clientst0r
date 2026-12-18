@@ -38,7 +38,7 @@ keeps its timer from firing again (RUN-08).
 | RUN-11 | `psa_run_recurring_purchases` (`psa/models.py` `spawn_pr`) | Reported by the review, not reproduced: requisition, lines and the template advance are not one transaction; a bad snapshot value raises after the requisition exists and the template never advances (one partial draft a day) | Medium | open (153.85) | — |
 | RUN-12 | `kb_review_reminders` | No sent marker (the docstring's 7-day de-duplication does not exist): any extra run re-mails every owner of an overdue article | Low | open (153.85) | — |
 | RUN-13 | `run_scheduler` | Tasks run one after another in one process: a long task (breach scan, security scan) delays every other due task, including outbound mail, for its duration | Low | open (153.85) | — |
-| RUN-14 | `integrations/health_overview.py` retry lock | Kept in the per-process cache: two workers can both start a retry of one connection (RMM is protected by its database lock) | Low | open (153.84) | — |
+| RUN-14 | `integrations/health_overview.py` retry lock | Kept in the per-process cache: two workers can both start a retry of one connection (RMM is protected by its database lock). Now `core.shared_counter.acquire`/`release` in the shared store (153.84): one of six processes takes it | Low | fixed | `core/tests/test_shared_counter.py::SharedFileCounterTests` |
 
 Reviewed, safe (claim before send, unique constraint, or marker in the same transaction): `psa_ticket_reminders`,
 `vehicles_service_alerts`, `agreement_usage_alerts`, `pulse_send_due`, `psa_send_outbound`,
