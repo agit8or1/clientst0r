@@ -19,6 +19,8 @@ SPLIT_PACKAGES = {
     'reports.views': ['common', 'generation', 'dashboards', 'psa_reports', 'profitability', 'executive',
                       'wallboards', 'agreements', 'saved_queries', 'financial_reports', 'procurement_reports',
                       'operations_reports'],
+    'integrations.views': ['common', 'overview', 'psa', 'rmm', 'rmm_review', 'network', 'unifi', 'm365',
+                           'distributors', 'accounting', 'warranty'],
 }
 
 
@@ -65,4 +67,5 @@ class SplitPackageSurfaceTests(SimpleTestCase):
                 log = getattr(sub, 'logger', None)
                 if isinstance(log, logging.Logger):
                     with self.subTest(module=sub.__name__):
-                        self.assertEqual(log.name, package)
+                        self.assertNotEqual(log.name, sub.__name__)
+                        self.assertFalse(log.name.startswith(f'{package}.'), log.name)

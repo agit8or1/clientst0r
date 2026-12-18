@@ -364,7 +364,7 @@
   },
   {
    "match": {
-    "view": "integrations.views.accounting_webhook"
+    "view": "integrations.views.accounting.accounting_webhook"
    },
    "reason": "Accounting provider change notifications.",
    "owner": "integrations",
@@ -373,7 +373,7 @@
   },
   {
    "match": {
-    "view": "integrations.views.distributor_webhook"
+    "view": "integrations.views.distributors.distributor_webhook"
    },
    "reason": "Distributor order / shipment callbacks.",
    "owner": "integrations",

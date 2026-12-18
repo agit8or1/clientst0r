@@ -122,8 +122,8 @@ DECORATORS = {
     'integrations.ownership:integration_access.<locals>.decorator.<locals>.wrapper': {
         'auth': SESSION, 'perm_vars': ('level', 'org_flag'),
         'boundary': 'integration owner customer (integrations.ownership)'},
-    'integrations.views:rmm_staff_only.<locals>.wrapper': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
-    'integrations.views:psa_staff_only.<locals>.wrapper': {
+    'integrations.views.common:rmm_staff_only.<locals>.wrapper': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
+    'integrations.views.common:psa_staff_only.<locals>.wrapper': {
         'auth': SESSION_STAFF, 'perm': 'integrations_view_synced_psa', 'boundary': 'permission at the selected customer'},
     'integrations.m365docs.views:handles_microsoft_errors.<locals>.wrapper': {},
     'integrations.m365docs.views_edit:_permission_message.<locals>.wrapper': {},

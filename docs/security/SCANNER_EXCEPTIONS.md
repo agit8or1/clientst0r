@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 165 code findings and 2 dependency advisories in the register, 22 in-code suppressions, 248 reviewed gitleaks findings.
+Totals: 165 code findings and 2 dependency advisories in the register, 22 in-code suppressions, 249 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -183,7 +183,7 @@ Totals: 165 code findings and 2 dependency advisories in the register, 22 in-cod
 | py/incomplete-url-substring-sanitization | `integrations/m365docs/views.py` | 1 | Not a sanitizer: the host was already checked by valid_sharepoint_host; the suffix test only rewrites a OneDrive host to the tenant's SharePoint host. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `integrations/network_assets.py` | 1 | Logs a network device's MAC address when its import fails (flagged as private data); no credentials are involved. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `integrations/providers/base.py` | 2 | Logs an API date string; the taint path is the ITFlow URL, whose key is now redacted in itflow.py. | security maintainers | 2027-06-10 |
-| py/clear-text-logging-sensitive-data | `integrations/views.py` | 1 | Logs PSA company and organization names only. | security maintainers | 2027-06-10 |
+| py/clear-text-logging-sensitive-data | `integrations/views/psa.py` | 1 | Logs PSA company and organization names only. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `locations/views.py` | 1 | Logs floor-plan generation parameters (dimensions, head count, department names) entered by staff; no secrets. | security maintainers | 2027-06-10 |
 | py/full-ssrf | `office/net.py` | 1 | check_url runs on every hop against the editor instance's allowed origin, the address is resolved and pinned by the adapter, redirects are followed by hand and capped, and the response is size- and time-limited. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `office/test_data/managed/fake-docker` | 1 | Test fixture: a stand-in docker command that prints a dummy value from the test's environment so the office log-redaction tests can check it is removed; never installed or run outside tests. | security maintainers | 2027-06-11 |
@@ -253,3 +253,4 @@ Each entry is one reviewed finding in one commit; none is a credential. Owner ma
 | 9 | Test fixtures: plainly synthetic values (synthetic-hp-secret-…, wp08-synthetic-secret-…, S2-verify-…, hec-token-Quiet-Otter-…, nvd-key-0123456789abcdef-SECRET, SECRET-KEY-98765, the public jwt.io sample token, a truncated non-key PEM string) that only the tests use. Reviewed 2026-12-17. |
 | 1 | vault/migration_tools.py line 3: docstring text naming the APP_MASTER_KEY setting and a module path, not a value. Reviewed 2026-12-17. |
 | 1 | 153.60 (2026-12-18): the API help example (placeholder key cst_live_xxxxx) moved from core/help_views.py into its help template; same placeholder as the reviewed entries above. Reviewed 2026-12-18. |
+| 1 | 153.50 (2026-12-18): fake provider key literal in an LLM provider test, replaced by a runtime-built value in 66265a6c7; the earlier commit stays in history. Not a real key. Reviewed 2026-12-18. |

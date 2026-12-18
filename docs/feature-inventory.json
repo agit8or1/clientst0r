@@ -2374,7 +2374,9 @@
     "integrations/provider_screens.py",
     "integrations/provider_catalog.py",
     "integrations/forms.py",
-    "integrations/views.py",
+    "integrations/views/common.py",
+    "integrations/views/psa.py",
+    "integrations/views/rmm.py",
     "mdm/provider_screens.py",
     "backup_monitoring/provider_screens.py",
     "payments/provider_screens.py",
@@ -4036,7 +4038,7 @@
     "customer360/infra_sync.py",
     "integrations/sync.py",
     "integrations/network_assets.py",
-    "integrations/views.py"
+    "integrations/views/rmm_review.py"
    ],
    "implementation_note": "shipped v3.17.848 — per-location and customer-wide infrastructure views over existing assets, hardware, racks, subnets, IPs, VLANs, WAN, diagrams and discovery; Subnet.site link with preview-first exact-name backfill (admin action and customer page); DirectoryEnvironment, VPNConnection, DHCPScope and HAGroup records. v3.17.877: configuration backups in the site and customer views (customer360.sites.config_backups: latest ConfigBackup per network device or backed-up asset, capture and last-confirmed times, stale after 7 days, drift, baseline, devices without a backup; metadata only, never the body; hidden when netconfig or monitoring is off). v3.17.885: integrations fill the records from the data their sync already stores (customer360.infra_sync): RMM site name → asset placement at the exactly-matching customer location, joined Windows domains → Active Directory DirectoryEnvironment with member sites; UniFi controller networks → DHCPScope (location by site name, IPAM subnet when it matches) and site-to-site / remote-user / client VPN → VPNConnection; a customer's own Microsoft 365 connection → Entra DirectoryEnvironment (tenant ID, primary domain). Runs after each RMM sync (RMMSync), UniFi sync (scheduled and manual) and Microsoft 365 sync, never raising, and on demand with Fill from integrations (assets_edit, audited, shown only when an integration is configured). Platform-owned connections fill only through their customer mapping; every value goes through 116.25 provenance; records deleted by a person are not re-created. No integration reports HA groups; they stay manual.",
    "phase": "116",
@@ -5596,7 +5598,8 @@
     "docs/views.py",
     "vault/views.py",
     "accounts/middleware.py",
-    "integrations/views.py",
+    "integrations/views/rmm_review.py",
+    "integrations/views/warranty.py",
     "core/media_views.py",
     "psa/views.py",
     "monitoring/views.py",
@@ -5662,7 +5665,7 @@
     "docs/permissions.py",
     "assets/views.py",
     "monitoring/views.py",
-    "integrations/views.py",
+    "integrations/views/warranty.py",
     "api/views.py",
     "monitoring/access.py",
     "accounts/middleware.py",
@@ -5742,7 +5745,9 @@
     "psa/views.py",
     "resourcing/views.py",
     "integrations/ownership.py",
-    "integrations/views.py",
+    "integrations/views/overview.py",
+    "integrations/views/accounting.py",
+    "integrations/views/warranty.py",
     "core/navigation.py",
     "scheduling/views.py",
     "reports/views/common.py",
@@ -5928,7 +5933,9 @@
     "accounts/access_group_views.py",
     "tech_access/views.py",
     "integrations/settings_audit.py",
-    "integrations/views.py",
+    "integrations/views/psa.py",
+    "integrations/views/rmm.py",
+    "integrations/views/accounting.py",
     "reports/views/generation.py",
     "reports/views/financial_reports.py",
     "reports/views/operations_reports.py",
@@ -6344,7 +6351,7 @@
     "psa_ai/migrations/0013_rem0te_alert_event_kept.py",
     "integrations/services/invoice_push.py",
     "integrations/services/accounting_queue.py",
-    "integrations/views.py",
+    "integrations/views/accounting.py",
     "integrations/admin.py",
     "templates/integrations/accounting_removed_history.html",
     "templates/integrations/accounting_queue.html",
@@ -6839,7 +6846,9 @@
     "accounts/ldap_mapping_views.py",
     "oidc_sso/admin_views.py",
     "integrations/m365docs/views.py",
-    "integrations/views.py",
+    "integrations/views/rmm.py",
+    "integrations/views/psa.py",
+    "integrations/views/accounting.py",
     "integrations/settings_audit.py",
     "security_alerts/views.py"
    ],
@@ -8024,7 +8033,7 @@
   "13.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/views.py"
+    "integrations/views/distributors.py"
    ],
    "implementation_note": "Distributor stock check.",
    "phase": "13",
@@ -13354,7 +13363,8 @@
   "44.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/views.py",
+    "integrations/views/psa.py",
+    "integrations/views/rmm.py",
     "core/management/commands/run_scheduler.py"
    ],
    "implementation_note": "Scheduled and on-demand sync implemented.",
@@ -14656,7 +14666,9 @@
    "implementation_evidence": [
     "core/credential_destination.py",
     "integrations/forms.py",
-    "integrations/views.py",
+    "integrations/views/distributors.py",
+    "integrations/views/accounting.py",
+    "integrations/views/rmm.py",
     "mdm/forms.py",
     "backup_monitoring/forms.py",
     "core/settings_views.py",
@@ -15509,7 +15521,7 @@
   "51.65": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/views.py"
+    "integrations/views/overview.py"
    ],
    "implementation_note": "Global-view integrations page.",
    "phase": "51",
@@ -15895,7 +15907,8 @@
    "implementation": "complete",
    "implementation_evidence": [
     "integrations/rmm_visibility.py",
-    "integrations/views.py",
+    "integrations/views/rmm.py",
+    "integrations/views/rmm_review.py",
     "core/dashboard_global.py",
     "core/dashboard_widgets.py",
     "core/search_views.py",
@@ -15922,7 +15935,9 @@
    "implementation": "complete",
    "implementation_evidence": [
     "integrations/ownership.py",
-    "integrations/views.py",
+    "integrations/views/overview.py",
+    "integrations/views/unifi.py",
+    "integrations/views/network.py",
     "security_alerts/views.py",
     "security_alerts/overview.py",
     "security_alerts/forms.py",
@@ -18277,7 +18292,7 @@
     "integrations/providers/rmm/ninjaone.py",
     "integrations/forms.py",
     "integrations/provider_catalog.py",
-    "integrations/views.py",
+    "integrations/views/rmm.py",
     "templates/integrations/rmm_form.html"
    ],
    "implementation_note": "NinjaOneProvider exchanges client_id/client_secret at {base_url}/ws/oauth/token (client_credentials with scope monitoring, or refresh_token grant when stored; rotated refresh token re-sealed) through the guarded session (no redirects, interactive/background timeouts), caches the token in memory until 60 s before expiry; a legacy stored access_token still works; refusals carry the OAuth error code only. Refresh token optional on the form. The edit screen offers \"Clear stored refresh token (use client credentials)\" when one is stored; audited without the value.",
@@ -20060,7 +20075,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "integrations/services/accounting_webhooks.py",
-    "integrations/views.py",
+    "integrations/views/accounting.py",
     "integrations/models.py"
    ],
    "implementation_note": "No accounting-provider webhook endpoints; payment webhooks only cover Stripe and GoCardless. 2026-12-08: Receiver /integrations/accounting/webhooks/<provider>/<id>/ verifies QBO intuit-signature and Xero x-xero-signature (HMAC-SHA256, base64, constant-time) with the encrypted per-connection webhook key; Xero intent-to-receive; realm/tenant check; replay guard; AccountingWebhookEvent rows; webhook_refresh jobs re-read invoices and payments in the worker. Firewall/API-access routing updated.",
@@ -20081,7 +20096,7 @@
    "implementation_evidence": [
     "integrations/models.py",
     "integrations/services/accounting_queue.py",
-    "integrations/views.py",
+    "integrations/views/accounting.py",
     "templates/integrations/accounting_queue.html"
    ],
    "implementation_note": "InvoicePushAttempt records attempts; no retry queue or error review page. 2026-12-08: AccountingSyncJob durable outbox with states, exponential backoff, max attempts, stale-run release; review page /integrations/accounting/queue/ with retry now, cancel and resolve-with-note (audited, MSP staff only); recurring-invoice pushes that fail are queued.",
@@ -20312,7 +20327,7 @@
     "assets/health.py",
     "integrations/migrations/0047_warranty_single_store.py",
     "integrations/providers/warranty",
-    "integrations/views.py",
+    "integrations/views/warranty.py",
     "integrations/warranty_lookup.py",
     "templates/integrations/warranty_list.html"
    ],
@@ -26251,7 +26266,7 @@
     "audit/middleware.py",
     "core/dashboard_widgets.py",
     "psa/billing/ticket_charges.py",
-    "integrations/views.py"
+    "integrations/views/common.py"
    ],
    "implementation_note": "Duplicate reads removed on the busiest pages (audit middleware client, request-memoized settings, dashboard profile and my-open count, network links, forecast balances, billing review accounts, dispatch technician pool); budgets lowered.",
    "phase": "51",
@@ -28700,7 +28715,8 @@
   "153.51": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/views.py",
+    "integrations/views/network.py",
+    "integrations/views/unifi.py",
     "integrations/providers/rmm_base.py",
     "integrations/providers/accounting/base.py",
     "docs/optimization/PROVIDERS_AND_DEAD_CODE.md"
@@ -28861,10 +28877,11 @@
    "implementation": "partial",
    "implementation_evidence": [
     "reports/views/__init__.py",
+    "integrations/views/__init__.py",
     "core/tests/test_module_decomposition.py",
     "docs/optimization/DECOMPOSITION_MODULES.md"
    ],
-   "implementation_note": "reports/views.py split into the reports/views package (12 submodules, largest 957 lines); statements moved verbatim (verified against the old file), every old name re-exported; authorization inventory identical apart from view paths. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
+   "implementation_note": "reports/views.py and integrations/views.py split into packages (largest submodules 957 and 824 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
    "phase": "153",
    "readiness": "not_ready",
    "readiness_gap": "Modules still above 2,000 lines, see docs/optimization/DECOMPOSITION_MODULES.md.",

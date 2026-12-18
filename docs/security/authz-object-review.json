@@ -81,8 +81,8 @@
   },
   {
    "route": "/assets/<int:asset_id>/warranty/check/",
-   "view": "integrations.views.warranty_check_asset",
-   "check": "can_view_row(asset,'assets_view') gives 404, then can_act_on_record(asset,'assets_edit') gives 403, both on the asset's own organization (integrations/views.py:4988-4991)",
+   "view": "integrations.views.warranty.warranty_check_asset",
+   "check": "can_view_row(asset,'assets_view') gives 404, then can_act_on_record(asset,'assets_edit') gives 403, both on the asset's own organization (integrations/views/warranty.py:193-196)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
@@ -312,99 +312,99 @@
   },
   {
    "route": "/integrations/accounting/<int:pk>/audit-log/",
-   "view": "integrations.views.accounting_audit_log",
+   "view": "integrations.views.accounting.accounting_audit_log",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/accounting/<int:pk>/connect/",
-   "view": "integrations.views.accounting_connect",
+   "view": "integrations.views.accounting.accounting_connect",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/accounting/<int:pk>/customers/",
-   "view": "integrations.views.accounting_customers",
+   "view": "integrations.views.accounting.accounting_customers",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/accounting/<int:pk>/customers/<int:org_pk>/push/",
-   "view": "integrations.views.accounting_push_customer",
+   "view": "integrations.views.accounting.accounting_push_customer",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/accounting/<int:pk>/customers/pull/",
-   "view": "integrations.views.accounting_pull_customers",
+   "view": "integrations.views.accounting.accounting_pull_customers",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/accounting/<int:pk>/delete/",
-   "view": "integrations.views.accounting_delete",
+   "view": "integrations.views.accounting.accounting_delete",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/accounting/<int:pk>/sync/",
-   "view": "integrations.views.accounting_sync_now",
+   "view": "integrations.views.accounting.accounting_sync_now",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/accounting/<int:pk>/test/",
-   "view": "integrations.views.accounting_test",
+   "view": "integrations.views.accounting.accounting_test",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/accounting/queue/<int:pk>/<str:action>/",
-   "view": "integrations.views.accounting_job_action",
-   "check": "_require_accounting_staff calls can_manage_platform: superuser, or a global integrations_configure flag reaching every customer (integrations/views.py:4916-4920, integrations/ownership.py:92-99)",
+   "view": "integrations.views.accounting.accounting_job_action",
+   "check": "_require_accounting_staff calls can_manage_platform: superuser, or a global integrations_configure flag reaching every customer (integrations/views/accounting.py:556-560, integrations/ownership.py:92-99)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/accounting/webhooks/<str:provider_type>/<int:pk>/",
-   "view": "integrations.views.accounting_webhook",
-   "check": "per-connection HMAC verified before processing (integrations/views.py hooks.verify)",
+   "view": "integrations.views.accounting.accounting_webhook",
+   "check": "per-connection HMAC verified before processing (integrations/views/accounting.py:537 hooks.verify)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/distributors/<int:pk>/delete/",
-   "view": "integrations.views.distributor_delete",
+   "view": "integrations.views.distributors.distributor_delete",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/distributors/<int:pk>/pricing/",
-   "view": "integrations.views.distributor_pricing",
+   "view": "integrations.views.distributors.distributor_pricing",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/distributors/<int:pk>/test/",
-   "view": "integrations.views.distributor_test",
+   "view": "integrations.views.distributors.distributor_test",
    "check": "platform managers only: can_manage_platform (superuser or integrations_configure for every customer) (integrations/ownership.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/distributors/webhooks/<str:token>/",
-   "view": "integrations.views.distributor_webhook",
-   "check": "Connection is found by lookup_by_webhook_token (HMAC of the token); provider.handle_webhook checks the signature, and invalid gives 401 before storing; duplicates are refused (integrations/views.py:4164-4190)",
+   "view": "integrations.views.distributors.distributor_webhook",
+   "check": "Connection is found by lookup_by_webhook_token (HMAC of the token); provider.handle_webhook checks the signature, and invalid gives 401 before storing; duplicates are refused (integrations/views/distributors.py:346-377)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
@@ -417,22 +417,22 @@
   },
   {
    "route": "/integrations/rmm/devices/<int:pk>/open/",
-   "view": "integrations.views.rmm_device_open",
-   "check": "rmm_staff_only, then get_object_or_404 over scope_devices(user, within=descendant_org_ids(selected org)); with no org selected, within is empty and gives 404 (integrations/views.py:1430-1435, rmm_visibility.py:112-130)",
+   "view": "integrations.views.rmm_review.rmm_device_open",
+   "check": "rmm_staff_only, then get_object_or_404 over scope_devices(user, within=descendant_org_ids(selected org)); with no org selected, within is empty and gives 404 (integrations/views/rmm_review.py:193-198, rmm_visibility.py:112-130)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/warranty/<int:pk>/delete/",
-   "view": "integrations.views.warranty_delete",
-   "check": "@user_passes_test(_warranty_staff) calls can_manage_platform: superuser or a platform admin reaching every customer (integrations/views.py:4714-4718, 4840-4847)",
+   "view": "integrations.views.warranty.warranty_delete",
+   "check": "@user_passes_test(_warranty_staff) calls can_manage_platform: superuser or a platform admin reaching every customer (integrations/views/warranty.py:21-25, 145-149)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/integrations/warranty/<int:pk>/test/",
-   "view": "integrations.views.warranty_test",
-   "check": "@user_passes_test(_warranty_staff) calls can_manage_platform, which covers every customer (integrations/views.py:4853-4862)",
+   "view": "integrations.views.warranty.warranty_test",
+   "check": "@user_passes_test(_warranty_staff) calls can_manage_platform, which covers every customer (integrations/views/warranty.py:21-25, 158-161)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },

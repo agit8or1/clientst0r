@@ -113,7 +113,7 @@ class PlatformScopeTests(TestCase):
         a customer by the middleware, so the page's global-view branch is
         driven directly here."""
         from unittest import mock
-        with mock.patch('integrations.views.get_request_organization', return_value=None):
+        with mock.patch('integrations.views.overview.get_request_organization', return_value=None):
             r = self.login(self.only_a).get(reverse('integrations:integration_list'))
             self.assertEqual(r.status_code, 200)
             self.assertEqual({o.pk for o in r.context['pick_orgs']}, {self.a.pk})

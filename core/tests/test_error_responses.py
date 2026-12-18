@@ -88,7 +88,7 @@ class ConnectionTestViewTests(TestCase):
     def _call(self, view):
         req = self.rf.post('/x/')
         req.user = self.user
-        with mock.patch('integrations.views.get_object_or_404', return_value=mock.Mock()):
+        with mock.patch(f'{view.__module__}.get_object_or_404', return_value=mock.Mock()):
             with self.assertLogs('clientst0r.errors', level='ERROR'):
                 return view(req, pk=1)
 

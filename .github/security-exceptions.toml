@@ -762,7 +762,7 @@ expires = 2027-06-10
 [[finding]]
 tool = "codeql"
 rule = "py/clear-text-logging-sensitive-data"
-path = "integrations/views.py"
+path = "integrations/views/psa.py"
 count = 1
 reason = "Logs PSA company and organization names only."
 owner = "security maintainers"

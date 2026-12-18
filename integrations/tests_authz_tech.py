@@ -54,7 +54,7 @@ class IntegrationFlagTests(TestCase):
     def test_editor_without_integrations_sync_cannot_sync(self):
         # Built-in Editor: integrations_sync is off (it passed require_write).
         self._member(Role.EDITOR)
-        with mock.patch('integrations.views._get_unifi_provider') as gp:
+        with mock.patch('integrations.views.unifi._get_unifi_provider') as gp:
             resp = self.c.post(reverse('integrations:unifi_sync', args=[self.unifi.pk]))
         self.assertEqual(resp.status_code, 403)
         gp.assert_not_called()
@@ -82,7 +82,7 @@ class IntegrationFlagTests(TestCase):
         from integrations.views import _get_unifi_connection
         from django.http import Http404
         req = mock.Mock(user=tech, is_staff_user=True, current_organization=self.org)
-        with mock.patch('integrations.views.get_request_organization', return_value=self.org):
+        with mock.patch('integrations.views.unifi.get_request_organization', return_value=self.org):
             with self.assertRaises(Http404):
                 _get_unifi_connection(req, self.unifi_b.pk, 'write')
 
