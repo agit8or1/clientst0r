@@ -456,6 +456,35 @@ class KBReviewReminderCommandTests(TestCase):
         call_command('kb_review_reminders', '--dry-run', verbosity=0)
         self.assertEqual(len(mail.outbox), 0)
 
+    def test_second_run_within_a_week_sends_nothing(self):
+        """153.85 (RUN-12): the 7-day de-duplication the command promised;
+        any extra run used to re-mail every owner."""
+        from datetime import timedelta
+        from unittest import mock
+        from django.core import mail
+        from django.core.management import call_command
+        from django.utils import timezone
+        mail.outbox = []
+        call_command('kb_review_reminders', verbosity=0)
+        call_command('kb_review_reminders', verbosity=0)
+        self.assertEqual(len(mail.outbox), 1)
+        later = timezone.now() + timedelta(days=8)
+        with mock.patch('django.utils.timezone.now', return_value=later):
+            call_command('kb_review_reminders', verbosity=0)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn('2 article', mail.outbox[1].subject)
+
+    def test_failed_send_is_not_marked(self):
+        from unittest import mock
+        from django.core import mail
+        from django.core.management import call_command
+        mail.outbox = []
+        with mock.patch('docs.management.commands.kb_review_reminders.send_mail', side_effect=OSError('down')):
+            call_command('kb_review_reminders', verbosity=0)
+        self.assertFalse(Document.objects.filter(review_reminder_sent_at__isnull=False).exists())
+        call_command('kb_review_reminders', verbosity=0)
+        self.assertEqual(len(mail.outbox), 1)
+
     @override_settings(TIME_ZONE='America/New_York')
     def test_last_reviewed_date_is_the_local_date(self):
         # Reviewed at 23:00 Eastern, which is already the next day in UTC.

@@ -197,6 +197,11 @@ class Document(BaseModel):
         help_text='When the owner last marked this article reviewed. '
                   'Drives the review reminder cron.',
     )
+    review_reminder_sent_at = models.DateTimeField(
+        null=True, blank=True, editable=False,
+        help_text='When the owner was last reminded about this article; the '
+                  'reminder job reminds again at most every 7 days (153.85).',
+    )
     review_interval_days = models.PositiveIntegerField(
         default=90,
         help_text='Send a review reminder this many days after the last '

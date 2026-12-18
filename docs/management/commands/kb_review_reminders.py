@@ -1,21 +1,24 @@
 """
 v3.17.245 — Phase 22 v1: email KB owners about overdue articles.
 
-Run hourly / daily via cron. Idempotent: per-article reminders are
-de-duplicated within a 7-day window via a session-style flag stored on
-the article (`last_reminder_sent_at` is *not* a separate field — we
-just look at last_reviewed_at + the cron's known frequency).
+Run daily. An article is in an owner's reminder at most once every
+REMIND_EVERY_DAYS (7): `Document.review_reminder_sent_at` is set when the
+reminder that listed it was sent (153.85; before, the docstring promised this
+de-duplication but nothing stored it, so any extra run re-mailed every owner).
 
 Usage:
     python manage.py kb_review_reminders [--dry-run]
 """
 from collections import defaultdict
+from datetime import timedelta
 
 from django.core.mail import send_mail
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from docs.models import Document, SearchQueryLog
+
+REMIND_EVERY_DAYS = 7
 
 
 class Command(BaseCommand):
@@ -34,8 +37,10 @@ class Command(BaseCommand):
         # query. The base filter narrows the set to articles that
         # could possibly be overdue (review_interval_days > 0,
         # published, not archived).
+        recently = timezone.now() - timedelta(days=REMIND_EVERY_DAYS)
         candidates = (Document.objects.published()
                       .filter(review_interval_days__gt=0, is_template=False)
+                      .exclude(review_reminder_sent_at__gt=recently)
                       .select_related('owner'))
 
         # Group by owner to send a digest rather than one email per
@@ -78,6 +83,8 @@ class Command(BaseCommand):
                 try:
                     send_mail(subject, body, None, [owner.email], fail_silently=False)
                     sent += 1
+                    Document.objects.filter(pk__in=[d.pk for d in docs]).update(
+                        review_reminder_sent_at=timezone.now())
                 except Exception as exc:
                     self.stdout.write(self.style.ERROR(
                         f'send to {owner.email} failed: {exc}'
