@@ -23,6 +23,8 @@ SPLIT_PACKAGES = {
                            'distributors', 'accounting', 'warranty'],
     'core.settings_views': ['common', 'security', 'general', 'directory', 'system', 'ai', 'snyk', 'data', 'sms',
                             'api_keys'],
+    'docs.views': ['common', 'documents', 'global_kb', 'doc_templates', 'diagrams', 'categories', 'ai', 'review',
+                   'export'],
 }
 
 

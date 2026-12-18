@@ -129,10 +129,10 @@ DECORATORS = {
     'integrations.m365docs.views_edit:_permission_message.<locals>.wrapper': {},
 
     # --- docs / vault ---------------------------------------------------------------------------------
-    'docs.views:_docs_flag.<locals>.decorator.<locals>.wrapper': {
+    'docs.views.common:_docs_flag.<locals>.decorator.<locals>.wrapper': {
         'perm_vars': ('action',), 'boundary': 'docs permission at the selected customer'},
-    'docs.views:require_staff_user.<locals>.wrapper': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
-    'docs.views:require_kb_perm.<locals>.deco.<locals>.wrapper': {'auth': SESSION, 'perm_vars': ('perm_name',)},
+    'docs.views.common:require_staff_user.<locals>.wrapper': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
+    'docs.views.common:require_kb_perm.<locals>.deco.<locals>.wrapper': {'auth': SESSION, 'perm_vars': ('perm_name',)},
     'vault.extension_auth:extension_auth_required.<locals>._wrapped': {
         'auth': 'browser extension token', 'boundary': 'token owner + selected customer'},
     'vault.views:_write_or_msp_staff.<locals>.wrapper': {'auth': SESSION, 'perm': 'write role or MSP staff'},

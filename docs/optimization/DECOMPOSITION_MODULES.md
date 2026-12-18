@@ -49,6 +49,7 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
 | `reports/views.py` | 5,218 | 12 submodules + `__init__.py` (5,425 in all) | `operations_reports.py` 957 | Done |
 | `integrations/views.py` | 4,954 | 11 submodules + `__init__.py` (5,198 in all) | `unifi.py` 824 | Done |
 | `core/settings_views.py` | 3,656 | 10 submodules + `__init__.py` (3,822 in all) | `snyk.py` 1,037 | Done |
+| `docs/views.py` | 3,412 | 9 submodules + `__init__.py` (3,619 in all) | `documents.py` 865 | Done |
 
 ## reports/views.py → reports/views/
 
@@ -186,3 +187,40 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
 - Quality ratchet: PASS.
 - Tests: `core` (all core tests, including the authorization inventory, page budgets, dev status, roadmap dashboard,
   setup assistant, settings access and scanner register tests): 3,172 tests, OK (6 skipped).
+
+## docs/views.py → docs/views/
+
+| Submodule | Lines | Contents (old lines) |
+|---|---|---|
+| `__init__.py` | 80 | old docstring and import blocks (including the second block at old lines 46–49); re-exports |
+| `common.py` | 455 | access checks and decorators (`_require_customer_visible`, `_require_full_source`, `_docs_flag`, `require_staff_user`, `require_kb_perm`), slug and upload helpers, document chooser, template reach, lifecycle and make-global / KB-scope helpers, action helpers (26–131, 2436–2527 and the named helpers) |
+| `documents.py` | 865 | list, detail, create, edit, delete, upload, import, AI review and drafts (132–1089 without the helpers moved to `common`) |
+| `global_kb.py` | 288 | global KB views (1090–1488 without the helpers moved to `common`) |
+| `doc_templates.py` | 245 | templates and template lineage (1489–1613, 2816–2918) |
+| `diagrams.py` | 447 | diagrams and diagram templates (1614–2044) |
+| `categories.py` | 166 | categories (2045–2199) |
+| `ai.py` | 212 | AI assistant, generate, enhance, validate, template lookup (2200–2396) |
+| `review.py` | 448 | review and approval queues, versions, archive and drafts, KB analytics (2397–2435, 2528–2815, 2919–3021) |
+| `export.py` | 413 | exports, bulk audience, customer groups, bulk make-global (3022–3412) |
+
+- The submodule for templates is `doc_templates.py`, not `templates.py`, to keep it apart from template folders.
+- verify: 117 statements, none missing or added. exports: 159 names, none missing or of another type. The first
+  layout had a cycle (common → documents → global_kb → common); the helpers both document and global-KB views use
+  (`_require_live_or_editor`, `_count_staff_view`, `_lifecycle_context`, `_link_source_template`, the
+  make-global and KB-scope helpers) moved to `common`, after which the imports are acyclic.
+- Rewrites inside moved code: relative imports; `logging.getLogger(__name__)` in `document_upload` (old line 674) →
+  `logging.getLogger('docs.views')` (`core/tests/test_review_wave4.py` asserts on that logger name; unchanged).
+- Patch targets changed: `docs/tests.py` `test_ai_review_unexpected_error_returns_json`:
+  `docs.views._docs_ai_ready` → `docs.views.documents._docs_ai_ready` (the AI review view that test posts to).
+  `docs/agreement_views.py` imports `_get_accessible_document` from the package (re-export).
+- Authorization: the registry keys of `_docs_flag`, `require_staff_user` and `require_kb_perm` name
+  `docs.views.common`; 3 review entries renamed and their text names the new files. Inventory identical apart
+  from view paths and those texts.
+- Scanner register: no entry names `docs/views.py`. (GitHub shows one open CodeQL `py/stack-trace-exposure` alert at
+  old line 950 on main, not in the register; out of scope here and unchanged by the move.)
+- Feature inventory: 16 entries now name the submodule(s).
+- Ruff 0.17.7: CI rule sets and F821–F823 pass; `S` rules: no finding before or after.
+- Quality ratchet: PASS.
+- Tests: `docs audit.tests_audit_first_exports core.tests.test_review_wave4 core.tests.test_page_budgets
+  core.tests.security core.tests.test_dev_status core.tests.test_roadmap_dashboard
+  core.tests.test_module_decomposition core.tests.test_security_scanning`: 556 tests, OK.

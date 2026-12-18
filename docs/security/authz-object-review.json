@@ -263,22 +263,22 @@
   },
   {
    "route": "/docs/api/template/<int:template_id>/",
-   "view": "docs.views.api_get_template",
-   "check": "_template_reach_q: the selected customer's templates and global templates (customer users only those whose audience includes their customer) (docs/views.py)",
+   "view": "docs.views.ai.api_get_template",
+   "check": "_template_reach_q: the selected customer's templates and global templates (customer users only those whose audience includes their customer) (docs/views/common.py _template_reach_q, docs/views/ai.py api_get_template)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/docs/kb/<slug:slug>/",
-   "view": "docs.views.global_kb_detail",
-   "check": "global KB rows only (is_global=True), MSP staff only: require_staff_user (docs/views.py)",
+   "view": "docs.views.global_kb.global_kb_detail",
+   "check": "global KB rows only (is_global=True), MSP staff only: require_staff_user (docs/views/common.py, docs/views/global_kb.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/docs/kb/<slug:slug>/delete/",
-   "view": "docs.views.global_kb_delete",
-   "check": "global KB rows only (is_global=True), require_kb_perm(kb_edit_articles) MSP staff (docs/views.py)",
+   "view": "docs.views.global_kb.global_kb_delete",
+   "check": "global KB rows only (is_global=True), require_kb_perm(kb_edit_articles) MSP staff (docs/views/common.py, docs/views/global_kb.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },

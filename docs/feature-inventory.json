@@ -5597,7 +5597,9 @@
     "accounts/signals.py",
     "accounts/permission_utils.py",
     "assets/views.py",
-    "docs/views.py",
+    "docs/views/common.py",
+    "docs/views/documents.py",
+    "docs/views/diagrams.py",
     "vault/views.py",
     "accounts/middleware.py",
     "integrations/views/rmm_review.py",
@@ -5642,7 +5644,8 @@
     "psa/visibility.py",
     "core/media_views.py",
     "psa/views.py",
-    "docs/views.py",
+    "docs/views/common.py",
+    "docs/views/documents.py",
     "docs/permissions.py"
    ],
    "implementation_note": "shipped v3.17.892 — psa.visibility.is_msp_staff and msp_staff_q (used by accounts.permission_utils.is_msp_staff, can_see_internal, docs.permissions.is_customer_user / customer_document_q) count superusers and User Type Staff only; core.media_views.is_msp_staff delegates to it; psa.views._is_msp_staff and docs template editing no longer read the Django flag. Other admin-site flag shortcuts outside internal content are 117.44.",
@@ -5674,7 +5677,8 @@
     "office/targets.py",
     "office/creation.py",
     "office/templatetags/office_tags.py",
-    "docs/views.py"
+    "docs/views/common.py",
+    "docs/views/documents.py"
    ],
    "implementation_note": "can_act_on_record (one grant covers customer and record scope) for existing records, user_has_org_perm for create: documents, files on a record (upload/delete/download, asset and rack file buttons), asset warranty check, REST API create/edit/delete and document publish/archive; monitoring.access.monitoring_perm (org_flag_required): create flags as a capability at the customer, record flags via can_act_on_record on the URL's record; section gate RECORD_SCOPED_VIEWS extended to asset create/delete/warranty, document create/upload/delete and the files endpoints. Other has_perm_for_org capability callers (office file targets, locations, network discovery, customer 360 sections, doc templates / diagrams, section pages outside RECORD_SCOPED_VIEWS) still need org-wide rights (fail closed). v3.17.906: Office targets (AttachmentTarget / TicketAttachmentTarget / OfficeFileTarget can_edit/can_view, creation.can_create_attachment per record, can_create_document as a capability) and diagrams (_docs_flag(record=True) + can_act_on_diagram; diagram pages added to RECORD_SCOPED_VIEWS) apply record scope. Reviewed and kept org-wide by design: locations (no owner/assignee field: an own/assigned grant covers none), network discovery (imports write any asset; site-wide pages), Customer 360 sections (customer-wide summaries), document/diagram templates (customer-wide building blocks).",
    "phase": "117",
@@ -5741,7 +5745,9 @@
     "core/dashboard_widgets.py",
     "psa/ticket_workspace.py",
     "accounts/client_workspace.py",
-    "docs/views.py",
+    "docs/views/global_kb.py",
+    "docs/views/export.py",
+    "docs/views/documents.py",
     "docs/permissions.py",
     "readiness/permissions.py",
     "psa/views.py",
@@ -5788,7 +5794,9 @@
     "core/tenancy.py",
     "core/middleware.py",
     "assets/views.py",
-    "docs/views.py",
+    "docs/views/documents.py",
+    "docs/views/diagrams.py",
+    "docs/views/export.py",
     "locations/views.py",
     "locations/wan_views.py",
     "monitoring/views.py",
@@ -5829,7 +5837,7 @@
   "117.47": {
    "implementation": "complete",
    "implementation_evidence": [
-    "docs/views.py",
+    "docs/views/documents.py",
     "reports/widget_sources.py"
    ],
    "implementation_note": "Staff document access by id, approval and review queues and template lists need docs_view at the customer; widget viewer bounded by reports.access.viewer_client_scope.",
@@ -5874,7 +5882,8 @@
     "vault/views.py",
     "core/authz_inventory/detector.py",
     "docs/security/authz-object-review.json",
-    "docs/views.py",
+    "docs/views/global_kb.py",
+    "docs/views/ai.py",
     "onboarding/access.py",
     "psa/views.py",
     "core/media_views.py",
@@ -6087,7 +6096,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "docs/models.py",
-    "docs/views.py",
+    "docs/views/documents.py",
     "docs/urls.py",
     "docs/migrations/0023_document_ai_drafts.py",
     "templates/docs/ai_draft_review.html",
@@ -6838,7 +6847,7 @@
     "connect/views_ui.py",
     "core/dashboard_views.py",
     "customer360/views.py",
-    "docs/views.py",
+    "docs/views/export.py",
     "executive/views.py",
     "hardware/views_tools.py",
     "imports/rehearsal_views.py",
@@ -9898,7 +9907,7 @@
   "22.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "docs/views.py",
+    "docs/views/review.py",
     "docs/urls.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9934,7 +9943,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "docs/management/commands/kb_review_reminders.py",
-    "docs/views.py"
+    "docs/views/review.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "22",
@@ -9973,7 +9982,7 @@
    "implementation_evidence": [
     "docs/kb_link_models.py",
     "docs/services/link_check.py",
-    "docs/views.py"
+    "docs/views/review.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "22",
@@ -9990,7 +9999,7 @@
   "22.7": {
    "implementation": "complete",
    "implementation_evidence": [
-    "docs/views.py"
+    "docs/views/categories.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "22",
@@ -10008,7 +10017,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "docs/services/document_import.py",
-    "docs/views.py"
+    "docs/views/documents.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "22",
@@ -14813,7 +14822,7 @@
   "51.26": {
    "implementation": "complete",
    "implementation_evidence": [
-    "docs/views.py",
+    "docs/views/doc_templates.py",
     "accounts/views.py"
    ],
    "implementation_note": "Template edit and role assignment limited.",
@@ -16564,7 +16573,7 @@
   "53.5": {
    "implementation": "complete",
    "implementation_evidence": [
-    "docs/views.py"
+    "docs/views/review.py"
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "53",
@@ -28883,10 +28892,11 @@
     "reports/views/__init__.py",
     "integrations/views/__init__.py",
     "core/settings_views/__init__.py",
+    "docs/views/__init__.py",
     "core/tests/test_module_decomposition.py",
     "docs/optimization/DECOMPOSITION_MODULES.md"
    ],
-   "implementation_note": "reports/views.py, integrations/views.py and core/settings_views.py split into packages (largest submodules 957, 824 and 1,037 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths; scanner register entries follow their findings. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
+   "implementation_note": "reports/views.py, integrations/views.py, core/settings_views.py and docs/views.py split into packages (largest submodules 957, 824, 1,037 and 865 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths; scanner register entries follow their findings. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
    "phase": "153",
    "readiness": "not_ready",
    "readiness_gap": "Modules still above 2,000 lines, see docs/optimization/DECOMPOSITION_MODULES.md.",
