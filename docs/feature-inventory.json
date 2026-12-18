@@ -29108,7 +29108,7 @@
    "title": "Shared rate counters and atomic AI counters"
   },
   "153.85": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa/workflow_engine.py",
     "psa/models.py",
@@ -29116,19 +29116,24 @@
     "integrations/sync.py",
     "integrations/views/psa.py",
     "docs/migrations/0024_document_review_reminder_sent_at.py",
-    "integrations/migrations/0054_psaconnection_sync_lock_until.py"
+    "integrations/migrations/0054_psaconnection_sync_lock_until.py",
+    "core/management/commands/run_scheduler.py",
+    "deploy/clientst0r-scheduler-long.service",
+    "deploy/clientst0r-scheduler-long.timer",
+    "install.sh"
    ],
-   "implementation_note": "RUN-07, RUN-09, RUN-11, RUN-12 fixed with regression tests. RUN-08 (systemd start timeouts), RUN-10 (duplicate timer and scheduler routes), RUN-13 (serial scheduler) wait for an owner decision.",
+   "implementation_note": "RUN-07, RUN-09, RUN-11, RUN-12 fixed with regression tests; RUN-08, RUN-10, RUN-13 as the owner accepted 2026-12-18 (start timeouts, installer no longer enables duplicate timers, long-scan scheduler lane). Existing installs adopt the unit changes by hand.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "RUN-08, RUN-10, RUN-13 open (owner decision).",
+   "readiness": "ready",
    "reviewed": "2026-12-18 153.85 dev/opt-base",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_workflow_fire_once.py::FireOnceFailureTests",
     "psa/tests/test_phase3_5_features.py::RecurringPurchaseTemplateTests",
     "docs/tests.py::KBReviewReminderCommandTests",
-    "integrations/tests_unifi_sync_health.py::PsaRmmHealthTests"
+    "integrations/tests_unifi_sync_health.py::PsaRmmHealthTests",
+    "core/tests/test_scheduler_lanes.py::SchedulerLaneTests",
+    "core/tests/test_scheduler_lanes.py::SchedulerUnitTests"
    ],
    "testing": "automated",
    "title": "Background task defects left by the 153.81 review"

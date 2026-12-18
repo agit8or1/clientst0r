@@ -352,20 +352,20 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 95.3,
+        "development_pct": 95.5,
         "features": 174,
         "implementation": {
-          "complete": 161,
+          "complete": 162,
           "early": 0,
           "not_started": 6,
-          "partial": 2,
+          "partial": 1,
           "substantial": 5
         },
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 65.5,
-        "ready": 114,
+        "readiness_pct": 66.1,
+        "ready": 115,
         "tested": 167,
         "tested_share_of_implemented_pct": 99.4,
         "testing_pct": 96.0
@@ -383,15 +383,15 @@
       "development_pct": 97.3,
       "features": 1303,
       "implementation": {
-        "complete": 1239,
+        "complete": 1240,
         "early": 0,
         "not_started": 20,
-        "partial": 17,
+        "partial": 16,
         "substantial": 27
       },
       "implemented_untested": 7,
-      "readiness_pct": 75.2,
-      "ready": 980,
+      "readiness_pct": 75.3,
+      "ready": 981,
       "scope": {
         "current": 1303,
         "future": 147,

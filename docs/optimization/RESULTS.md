@@ -401,7 +401,7 @@ or recorded. All measurements use the disposable benchmark databases; it was not
 | 153.80, 153.81, 153.83 | Cache boundary review, background task review, sizing from measurements | shipped |
 | 153.82 | Streaming exports | shipped (audit log, managed devices; the rest in 153.86) |
 | 153.84 | Rate limits, AI counters and the integration retry lock shared and atomic across workers (`core/shared_counter.py`) | shipped |
-| 153.85 | Background task defects: RUN-07, 09, 11, 12 fixed; RUN-08, 10, 13 wait for an owner decision | partial |
+| 153.85 | Background task defects: RUN-07, 09, 11, 12 fixed; RUN-08, 10, 13 as the owner accepted | complete |
 | 153.86 | Audit JSON and mileage CSV streamed, payroll CSV without per-row queries (RUNTIME.md EXP-03 to EXP-05) | shipped |
 | 153.87 | Plan review of unbounded ticket reads: 7 report and executive reads unordered (DB-014) | shipped |
 
@@ -488,6 +488,9 @@ improvement in this report is estimated.
 - A fire-once workflow rule whose action fails is not run again (it used to repeat its earlier actions at every
   tick until the hourly limit); the error is shown on the rule (153.85).
 - KB review reminders list an article at most once every 7 days (153.85).
+- New installs: the breach, security and Python dependency scans run from `clientst0r-scheduler-long`; the
+  `monitor` and `breach-scan` timers are installed but not enabled (the scheduler runs both); oneshot jobs stop
+  after 6 h (153.85).
 - The Connect, API access, ONLYOFFICE callback and CSP report rate limits are counted by all workers together
   (153.84): each limit is now the configured number, where before every worker counted on its own (the
   effective limit was the configured one times the worker count).
@@ -501,9 +504,7 @@ improvement in this report is estimated.
   `office/providers` import cycle (OPT-028).
 - **Modules over 2,000 lines**: 7 (four models files, `core/dashboard_widgets.py`, `core/navigation.py`,
   `vault/views.py`), 153.71.
-- **Planned follow-ups**: background task defects (153.85: fire-once
-  workflow rules, systemd start timeouts, PSA sync overlap, duplicate scheduling routes, recurring purchases, KB
-  reminders, serial scheduler), financial items FIN-07 to FIN-20 that are open (FINANCIAL.md).
+- **Planned follow-ups**: financial items FIN-07 to FIN-20 that are open (FINANCIAL.md).
 - **Not investigated**: the mobile asset list's SQL time rose at the large and enterprise sizes (23 → 29 ms, 71 →
   110 ms) although it makes 8 queries instead of 58 and answers faster; the documents list, dispatch board, mobile
   dashboard and global search grow with the data (enterprise figures above).
@@ -529,9 +530,9 @@ improvement in this report is estimated.
 - FIN-10 tiered pricing (2.00 vs 2.01 on a tier boundary) and FIN-09 contract lines that can exceed the document
   total: which result is intended (FINANCIAL.md; both pinned by tests as they are).
 - `tblib` as a CI test dependency (readable tracebacks from parallel test workers).
-- Background tasks (RUNTIME.md): systemd start timeouts from measured run lengths (RUN-08); one route for the
-  website checks and the breach scan, timer or scheduler task (RUN-10); long scans in their own unit so the
-  scheduler's other tasks are not delayed (RUN-13).
+- Background tasks (RUNTIME.md RUN-08, RUN-10, RUN-13): accepted 2026-12-18 and done (6h start timeouts, the
+  installer no longer enables the duplicate timers, long scans in `clientst0r-scheduler-long`); existing installs
+  adopt them by hand (docs/SYSTEMD_SANDBOXING.md). The 6h limit is not from measured run lengths.
 - Release: the behaviour changes listed above need to be in the release notes.
 
 ## Recommended future improvements (untested recommendations)
