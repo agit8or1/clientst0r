@@ -8271,7 +8271,15 @@ class RecurringPurchaseTemplate(models.Model):
         template after — `spawn_pr()` does that itself."""
         from datetime import date as _d
         from decimal import Decimal as _D
+        from django.db import transaction
 
+        # One transaction (153.85, RUN-11): a snapshot value that does not
+        # parse used to leave the requisition (and its first lines) behind
+        # with the template not advanced, so a partial draft every day.
+        with transaction.atomic():
+            return self._spawn_pr(_d, _D)
+
+    def _spawn_pr(self, _d, _D):
         pr = PurchaseRequisition.objects.create(
             organization=self.organization,
             client_org=self.client_org,

@@ -1891,6 +1891,30 @@ class RecurringPurchaseTemplateTests(TestCase):
         from datetime import date, timedelta
         self.assertEqual(tpl.next_run_at, date.today() - timedelta(days=1))
 
+    def test_bad_snapshot_value_leaves_no_partial_draft(self):
+        """153.85 (RUN-11): requisition, lines and the template advance are one
+        transaction. A quantity that does not parse raised after the requisition
+        and its first line existed, and the template never advanced."""
+        from django.core.management import call_command
+        from io import StringIO
+        from psa.models import PurchaseRequisition
+        tpl = self._make(line_items_snapshot=[
+            {'description': 'Good line', 'quantity': 1, 'unit_price': 10},
+            {'description': 'Bad line', 'quantity': 'four', 'unit_price': 10},
+        ])
+        due = tpl.next_run_at
+        good = self._make(name='Fine template')
+        out = StringIO()
+        call_command('psa_run_recurring_purchases', stdout=out)
+        tpl.refresh_from_db()
+        self.assertEqual(tpl.next_run_at, due)
+        self.assertIsNone(tpl.last_run_at)
+        self.assertFalse(PurchaseRequisition.objects.filter(title='Monthly Toner').exists())
+        self.assertIn('Monthly Toner:', out.getvalue())
+        self.assertTrue(PurchaseRequisition.objects.filter(title='Fine template').exists())
+        good.refresh_from_db()
+        self.assertGreater(good.next_run_at, due)
+
 
 class QuoteApprovalRoutingTests(TestCase):
     """Phase 20 v4 (v3.17.270) — Quote.send_for_approval()."""
