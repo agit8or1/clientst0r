@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.9%** | 1207 complete, 24 substantial, 15 partial, 0 early, 53 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.3%** | 1238 of 1299 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **73.6%** | 956 of 1299 features implemented, tested and without a known gap |
+| **Development completion** | **95.0%** | 1208 complete, 24 substantial, 15 partial, 0 early, 52 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.4%** | 1239 of 1299 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.7%** | 957 of 1299 features implemented, tested and without a known gap |
 
 1299 current features counted; 147 future and 3 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 428 | 93.3% | 95.3% | 63.3% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 77.8% | 77.5% | 53.8% |
+| Usability | 169 | 78.4% | 78.1% | 54.4% |
 
 <!-- /generated:progress -->
 
@@ -5030,7 +5030,7 @@ integration required.
 - **152.76 Dashboard performance regression tests** *(shipped v3.17.911 — audit 2026-12-16 phase 4: core/tests/test_dashboard_perf.py: query counts of the page, every widget, the figures, the panel templates and the map data stay equal when the number of clients (and a scoped technician's scope) grows; stored health figures equal the full computation for every role; map payload per-site size ceiling and 304 behaviour; no dashboard request opens an outbound connection; the integration strip cache is keyed by user, customer and permission generation; none of them depends on timing)*
 - **152.77 Dashboard benchmark on isolated datasets** *(shipped v3.17.911 — audit 2026-12-16 phase 4: scripts/bench/dashboard_dataset.py builds a new SQLite database of N clients with sites, WAN links, RMM devices and alerts, tickets, monitors and health snapshots from the real scorer (never the installation database, demo settings, outbound connections refused); scripts/bench/dashboard_bench.py measures page, widget, figures, map and strip time, query count, SQL time, peak memory, response and static sizes and the refresh schedule; measured before and after at 100, 1,000 and 10,000 clients, results and budgets in docs/DASHBOARD.md "Performance")*
 - **152.78 Dashboard server time at 10,000 clients** *(planned)* — measured 2026-12-16 on the isolated 10,000-client dataset after 152.70–152.75 (scripts/bench): map data for 5,000 sites 3.3–4.8 s (2.2–2.7 s for an unchanged 304 refresh, which still computes every status: the RMM and backup sources bind lists of asset and device ids, each site is hashed for its signature), client health in Global View 2.1–2.4 s (ranks every customer's stored figures to show the lowest few), Needs attention 0.5–1.3 s and Today's schedule up to 1.0 s for a technician who reaches every customer; budgets and figures in docs/DASHBOARD.md "Performance"
-- **152.79 Rendered pages stop listing every customer a user may switch to** *(planned)* — found by profiling 2026-12-16: the `organization_context` context processor (core/context_processors.py `_user_lists`) loads every authorized customer as a list on each request that renders a template, the dashboard page and the integration strip refresh included (the client switcher shows ten of them; the PSA scope banner loops over all); about 0.5–0.6 s of each such request at 10,000 customers with 1–2 ms of SQL; affects every page, not only the dashboard
+- **152.79 Rendered pages stop listing every customer a user may switch to** *(shipped v3.17.NEXT — `organization_context` gives templates `user_organizations` as a lazy `AuthorizedOrganizations` (same queryset and rules: every active customer for superusers and unscoped staff, a scoped technician's scope plus access-group customers, a customer user's active memberships at active customers, by name); the navbar switcher reads the first 11 rows and, past ten, one COUNT; its recents check the ids without listing every customer; iterating (the PSA scope banner template) still reads them all; measured 2026-12-18 on the isolated 10,000-client dataset (scripts/bench, 5 warm runs each, medians, base commit run immediately before, load 4-8 on 40 cores): dashboard page 1,043 -> 194 ms and 30.2 -> 2.2 MB peak (superuser, Global View), 744 -> 348 ms (one customer), 800 -> 334 ms (technician reaching every customer), 842 -> 242 ms (scoped technician); integration strip refresh 577-1,047 -> 32-100 ms; one more query per page (the COUNT), flat as customers grow; tests core/tests/test_switchable_customers.py)* — found by profiling 2026-12-16: the `organization_context` context processor (core/context_processors.py `_user_lists`) loads every authorized customer as a list on each request that renders a template, the dashboard page and the integration strip refresh included (the client switcher shows ten of them; the PSA scope banner loops over all); about 0.5–0.6 s of each such request at 10,000 customers with 1–2 ms of SQL; affects every page, not only the dashboard
 
 </details>
 

@@ -90,22 +90,10 @@ def _user_lists(request, context):
     except Exception:
         out['resolved_quick_actions'] = []
 
-    # Superusers and MSP staff: the customers they may switch to (116.33)
-    # -- every active customer, or a scoped technician's client scope
-    # plus access-group customers, the rule the switch view refuses with.
-    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        from .client_switcher import authorized_organizations
-        out['user_organizations'] = list(authorized_organizations(request).order_by('name'))
-    # Org users see only their memberships
-    elif hasattr(request.user, 'memberships'):
-        out['user_organizations'] = [
-            m.organization for m in request.user.memberships.filter(
-                is_active=True,
-                organization__is_active=True
-            ).select_related('organization').order_by('organization__name')
-        ]
-    else:
-        out['user_organizations'] = []
+    # The customers the user may switch to, as a lazy list (152.79): the
+    # navbar shows at most ten of them, so a page reads their number and the
+    # few it shows instead of every customer the user may reach.
+    out['user_organizations'] = AuthorizedOrganizations(_switchable_queryset(request))
 
     # Navbar client switcher (templates/core/_client_switcher.html): recents,
     # search and the "View all clients" link, bounded for large client lists.
@@ -115,6 +103,69 @@ def _user_lists(request, context):
     except Exception:
         out['client_switcher'] = None
     return out
+
+
+def _switchable_queryset(request):
+    """Customers the user may switch to, by name (None: no customer)."""
+    from .models import Organization
+    # Superusers and MSP staff (116.33): every active customer, or a scoped
+    # technician's client scope plus access-group customers, the rule the
+    # switch view refuses with.
+    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
+        from .client_switcher import authorized_organizations
+        return authorized_organizations(request).order_by('name', 'pk')
+    # Org users see only their memberships
+    if hasattr(request.user, 'memberships'):
+        return Organization.objects.filter(
+            is_active=True, memberships__user=request.user, memberships__is_active=True,
+        ).distinct().order_by('name', 'pk')
+    return None
+
+
+class AuthorizedOrganizations:
+    """The customers a user may switch to, ordered by name, read only as far
+    as a template uses them (152.79): its length is one COUNT, a slice
+    (``|slice:":10"``) reads only those rows, and iterating reads them all
+    once. Before, every request that rendered a template loaded every
+    authorized customer (10,000 rows for a superuser at 10,000 customers)."""
+
+    def __init__(self, queryset):
+        self._qs = queryset
+        self._rows = [] if queryset is None else None
+        self._count = None
+
+    def _all(self):
+        if self._rows is None:
+            self._rows = list(self._qs)
+        return self._rows
+
+    def __iter__(self):
+        return iter(self._all())
+
+    def __len__(self):
+        if self._rows is not None:
+            return len(self._rows)
+        if self._count is None:
+            self._count = self._qs.count()
+        return self._count
+
+    def __bool__(self):
+        return len(self) > 0
+
+    def __getitem__(self, index):
+        if self._rows is not None:
+            return self._rows[index]
+        if isinstance(index, slice):
+            bounds = (index.start, index.stop)
+            if any(b is not None and b < 0 for b in bounds) or index.step not in (None, 1):
+                return self._all()[index]
+            return list(self._qs[index])
+        if index < 0:
+            return self._all()[index]
+        return self._qs[index]
+
+    def __repr__(self):
+        return f'<AuthorizedOrganizations {"unread" if self._rows is None else len(self._rows)}>'
 
 
 class _SectionView(dict):

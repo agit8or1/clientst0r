@@ -28337,16 +28337,22 @@
    "title": "Client scope of a technician read in bounded queries"
   },
   "152.79": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; found by profiling 2026-12-16: core/context_processors.py _user_lists materialises every authorized customer per rendered request (~0.5-0.6 s at 10,000 customers).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/context_processors.py",
+    "core/client_switcher.py",
+    "core/tests/test_switchable_customers.py"
+   ],
+   "implementation_note": "Lazy AuthorizedOrganizations in organization_context (count + first 11 rows for the switcher, full list only when a template iterates); same authorization rules; 10,000 customers: page 1,043 -> 194 ms, strip 577 -> 32 ms (bench 2026-12-18).",
    "phase": "152",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-16 audit-perf",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 opt-dashboard",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_switchable_customers.py::SwitchableCustomersTests"
+   ],
+   "testing": "automated",
    "title": "Rendered pages stop listing every customer a user may switch to"
   },
   "153.1": {
