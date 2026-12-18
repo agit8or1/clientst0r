@@ -50,6 +50,7 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
 | `integrations/views.py` | 4,954 | 11 submodules + `__init__.py` (5,198 in all) | `unifi.py` 824 | Done |
 | `core/settings_views.py` | 3,656 | 10 submodules + `__init__.py` (3,822 in all) | `snyk.py` 1,037 | Done |
 | `docs/views.py` | 3,412 | 9 submodules + `__init__.py` (3,619 in all) | `documents.py` 865 | Done |
+| `core/views.py` | 2,836 | 5 submodules + `__init__.py` (2,923 in all) | `mobile.py` 1,111 | Done |
 
 ## reports/views.py → reports/views/
 
@@ -224,3 +225,39 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
 - Tests: `docs audit.tests_audit_first_exports core.tests.test_review_wave4 core.tests.test_page_budgets
   core.tests.security core.tests.test_dev_status core.tests.test_roadmap_dashboard
   core.tests.test_module_decomposition core.tests.test_security_scanning`: 556 tests, OK.
+
+## core/views.py → core/views/
+
+| Submodule | Lines | Contents (old lines) |
+|---|---|---|
+| `__init__.py` | 48 | old docstring and import blocks (including the `csrf_exempt` import at old line 341); re-exports |
+| `common.py` | 41 | `BOOTSTRAP_CSS`, `logger`, `is_superuser`, `_json_superuser_required`, `_superuser_test` (21–31, 1286–1300, 1706–1710) |
+| `pages.py` | 420 | documentation, roadmap and its JSON, about, consultation, health, privacy, beta onboarding, consult requests, install page (32–417, 2810–2836) |
+| `updates.py` | 985 | system updates, channel, upgrade backups and rehearsal, review, root helper install, checks, repair, apply, progress APIs, version diagnostic (418–1403) |
+| `operations.py` | 318 | forced restart, emergency restart webhook, bug report (1404–1705) |
+| `mobile.py` | 1,111 | mobile app builds and downloads (`download_mobile_app` alone is 885 lines), browser extension (1706–2809) |
+
+- verify (with the rewrite below applied to the old text): 48 statements, none missing or added. exports: 69
+  names, none missing or of another type. Imports acyclic (everything → `common`).
+- Rewrites inside moved code: relative imports; `logging.getLogger(__name__)` (module logger and the one in
+  `force_restart_services`) → `logging.getLogger('core.views')`; the fallback used when settings has no `BASE_DIR`,
+  `Path(__file__).resolve().parent.parent` (four places in `pages.py`), becomes `.parent.parent.parent` so it still
+  names the repository root from one directory deeper. Settings always define `BASE_DIR`, so the fallback is not
+  reached in practice; the change keeps it correct.
+- Patch targets changed: `core/tests/test_update_ux.py` `mock.patch('core.views.UpdateService')` →
+  `core.views.updates.UpdateService` (`check_updates_now`). `audit/tests_audit_first_exports.py` keys its reviewed
+  downloads by `module.function` of the routed view: `core.views.download_mobile_app` /
+  `download_browser_extension` → `core.views.mobile.*`. `config/urls.py` imports `privacy_policy`,
+  `beta_onboarding`, `health` from the package (re-exports).
+- Authorization: the registry key of `_json_superuser_required` names `core.views.common`; 8 public allowlist
+  entries renamed. Inventory identical apart from view paths.
+- Scanner register: the CodeQL `py/clear-text-logging-sensitive-data` entry (root helper install output, GitHub
+  alert at old line 957, `root_helper_install`) → `core/views/updates.py`. Semgrep (2 WARNING rules, 9 + 1),
+  Bandit (B110 2, B404 4, B603 8, B607 7) and Ruff `S` (S607 7, S603 5, S110 2): same totals before and after;
+  no other register entry names the file.
+- Feature inventory: 8 entries. Four (49.13 search scoping, 49.16 export scoping, 49.18 AI data access, 51.30
+  protected file downloads) named `core/views.py` without any view of it doing that work; they now name the
+  package entry `core/views/__init__.py`, keeping what they claimed before (a reconciliation of those Phase 49
+  entries is outside this item).
+- Ruff 0.17.7: CI rule sets and F821–F823 pass. Quality ratchet: PASS.
+- Tests: `core audit.tests_audit_first_exports`: 3,188 tests, OK (6 skipped).

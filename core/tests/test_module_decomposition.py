@@ -25,6 +25,7 @@ SPLIT_PACKAGES = {
                             'api_keys'],
     'docs.views': ['common', 'documents', 'global_kb', 'doc_templates', 'diagrams', 'categories', 'ai', 'review',
                    'export'],
+    'core.views': ['common', 'pages', 'updates', 'operations', 'mobile'],
 }
 
 

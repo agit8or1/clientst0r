@@ -6253,7 +6253,7 @@
     "templates/base.html",
     "static/css/ui.css",
     ".env.example",
-    "core/views.py",
+    "core/views/mobile.py",
     "static/css/pages/",
     "scripts/security/inline_styles.py",
     "docs/security/CSP_INLINE_STYLES.md",
@@ -13166,7 +13166,7 @@
   "42.5": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/views.py"
+    "core/views/pages.py"
    ],
    "implementation_note": "health() endpoint present.",
    "phase": "42",
@@ -13689,7 +13689,7 @@
   "49.13": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/views.py"
+    "core/views/__init__.py"
    ],
    "implementation_note": "Search scoped via organization hierarchy.",
    "phase": "49",
@@ -13740,7 +13740,7 @@
   "49.16": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/views.py"
+    "core/views/__init__.py"
    ],
    "implementation_note": "Export scoping and data export implemented.",
    "phase": "49",
@@ -13775,7 +13775,7 @@
   "49.18": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/views.py"
+    "core/views/__init__.py"
    ],
    "implementation_note": "Receipt scanning uses configured provider.",
    "phase": "49",
@@ -14894,7 +14894,7 @@
   "51.30": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/views.py"
+    "core/views/__init__.py"
    ],
    "implementation_note": "Authenticated media serving.",
    "phase": "51",
@@ -24988,7 +24988,7 @@
     "docs/services/ai_guard.py",
     "customer360/intelligence.py",
     "locations/services/ai_floor_plan_generator.py",
-    "core/views.py"
+    "core/views/operations.py"
    ],
    "implementation_note": "partial v3.17.902 (WP-16) — vault.ai_boundary: no_vault_decrypt/vault_free scope (open_field, decrypt_v2 password/TOTP/personal contexts and vault enc2$ columns raise inside it) around prompt builders, the AI scrub and provider calls; check_outbound refuses vault model instances, storage keys and vault ciphertext (cs0r3$, enc2$, Fernet) in prompts, evidence, troubleshoot observations, queued AnalysisJob evidence at execution and bug-report payloads; never reads stored values. Builders were already allowlist-based (51.145). Integration/service credential least privilege is 151.21.",
    "phase": "151",
@@ -26435,7 +26435,7 @@
    "implementation_evidence": [
     "core/upgrade/rehearsal.py",
     "core/management/commands/upgrade_rehearse.py",
-    "core/views.py",
+    "core/views/updates.py",
     "templates/core/system_updates.html",
     "core/migrations/0151_upgrade_auto_rehearse.py"
    ],
@@ -28893,10 +28893,11 @@
     "integrations/views/__init__.py",
     "core/settings_views/__init__.py",
     "docs/views/__init__.py",
+    "core/views/__init__.py",
     "core/tests/test_module_decomposition.py",
     "docs/optimization/DECOMPOSITION_MODULES.md"
    ],
-   "implementation_note": "reports/views.py, integrations/views.py, core/settings_views.py and docs/views.py split into packages (largest submodules 957, 824, 1,037 and 865 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths; scanner register entries follow their findings. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
+   "implementation_note": "reports/views.py, integrations/views.py, core/settings_views.py, docs/views.py and core/views.py split into packages (largest submodules 957, 824, 1,037, 865 and 1,111 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths; scanner register entries follow their findings. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
    "phase": "153",
    "readiness": "not_ready",
    "readiness_gap": "Modules still above 2,000 lines, see docs/optimization/DECOMPOSITION_MODULES.md.",

@@ -355,7 +355,7 @@
   },
   {
    "match": {
-    "view": "core.views.emergency_restart_webhook"
+    "view": "core.views.operations.emergency_restart_webhook"
    },
    "reason": "Operator emergency restart; disabled unless EMERGENCY_RESTART_SECRET is set.",
    "owner": "platform",
@@ -751,7 +751,7 @@
   },
   {
    "match": {
-    "view": "core.views.about"
+    "view": "core.views.pages.about"
    },
    "reason": "About page: product version and feature overview.",
    "owner": "core",
@@ -760,7 +760,7 @@
   },
   {
    "match": {
-    "view": "core.views.beta_onboarding"
+    "view": "core.views.pages.beta_onboarding"
    },
    "reason": "Mobile app beta tester landing page.",
    "owner": "core",
@@ -769,7 +769,7 @@
   },
   {
    "match": {
-    "view": "core.views.free_consult"
+    "view": "core.views.pages.free_consult"
    },
    "reason": "Public consultation request form.",
    "owner": "core",
@@ -778,7 +778,7 @@
   },
   {
    "match": {
-    "view": "core.views.install_app"
+    "view": "core.views.pages.install_app"
    },
    "reason": "Add-to-home-screen page with the site address QR code.",
    "owner": "core",
@@ -787,7 +787,7 @@
   },
   {
    "match": {
-    "view": "core.views.roadmap_status_json"
+    "view": "core.views.pages.roadmap_status_json"
    },
    "reason": "Public roadmap status feed (docs/ROADMAP.md).",
    "owner": "core",
@@ -796,7 +796,7 @@
   },
   {
    "match": {
-    "view": "core.views.privacy_policy"
+    "view": "core.views.pages.privacy_policy"
    },
    "reason": "Privacy policy (app stores need a public URL).",
    "owner": "core",
@@ -805,7 +805,7 @@
   },
   {
    "match": {
-    "view": "core.views.health"
+    "view": "core.views.pages.health"
    },
    "reason": "Liveness check for Docker / load balancers; no data.",
    "owner": "core",

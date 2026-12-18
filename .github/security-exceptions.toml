@@ -1007,7 +1007,7 @@ expires = 2027-06-10
 [[finding]]
 tool = "codeql"
 rule = "py/clear-text-logging-sensitive-data"
-path = "core/views.py"
+path = "core/views/updates.py"
 count = 1
 reason = "Logs the root helper installer's output; bootstrap_with_password replaces the sudo password in that output with [redacted] before it is returned."
 owner = "security maintainers"
