@@ -21,3 +21,25 @@ class TimedCacheFreezeTests(SimpleTestCase):
     def test_parallel_workers_freeze_after_django_initialises_them(self):
         suite = testing_runner.ClientstorTestRunner.parallel_test_suite
         self.assertIs(suite.init_worker, testing_runner._init_worker_with_frozen_caches)
+
+    def test_sqlite_clone_checkpoints_first(self):
+        from django.db.backends.sqlite3 import creation
+        self.assertTrue(getattr(creation.DatabaseCreation._clone_test_db, '_checkpoints', False))
+
+    def test_every_test_starts_with_empty_caches(self):
+        from django.test import SimpleTestCase as STC
+        self.assertTrue(getattr(STC._setup_and_call, '_resets_caches', False))
+
+
+class CacheResetBetweenTestsTests(SimpleTestCase):
+    """A value cached by one test is gone in the next (order: test_a before test_b, unittest sorts by name)."""
+
+    def test_a_fill_cache(self):
+        from django.core.cache import cache
+        cache.set('core.testing_runner.probe', 'from test_a', 3600)
+        self.assertEqual(cache.get('core.testing_runner.probe'), 'from test_a')
+
+    def test_b_cache_is_empty(self):
+        from django.core.cache import cache
+        self.assertIsNone(cache.get('core.testing_runner.probe'))
+

@@ -69,10 +69,9 @@ jobs:
             echo "$name=$value" >> "$GITHUB_ENV"
           done
           echo "DB_ENGINE=sqlite3" >> "$GITHUB_ENV"
-          # File test database (not shared-cache memory, which crashes the parallel pool), without WAL so every
-          # worker's copy is complete.
+          # File test database (shared-cache memory crashes the parallel pool); the project test runner
+          # checkpoints it before each worker copy (core/testing_runner.py), so the shipped WAL setting stays.
           echo "SQLITE_TEST_NAME=$RUNNER_TEMP/test.sqlite3" >> "$GITHUB_ENV"
-          echo "SQLITE_JOURNAL_MODE=DELETE" >> "$GITHUB_ENV"
           echo "ITDOCS_LOG_DIR=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
       - name: Test shard ${{ matrix.shard }} of 4 under coverage
         env:

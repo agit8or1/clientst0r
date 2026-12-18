@@ -98,7 +98,7 @@ class RepositoryCoverageConfigTests(unittest.TestCase):
         # Shared-cache in-memory SQLite raises "database table is locked" across threads and crashes the pool.
         wf = (ROOT / '.github' / 'workflows' / 'coverage.yml').read_text()
         self.assertIn('SQLITE_TEST_NAME=', wf)
-        self.assertIn('SQLITE_JOURNAL_MODE=DELETE', wf)
+        self.assertNotIn('SQLITE_JOURNAL_MODE', wf)  # the shipped WAL setting is what the suite checks
         self.assertIn("os.getenv('SQLITE_TEST_NAME')", (ROOT / 'config' / 'settings.py').read_text())
 
 if __name__ == '__main__':
