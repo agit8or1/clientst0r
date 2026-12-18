@@ -472,7 +472,7 @@
   },
   {
    "match": {
-    "view": "psa.views.ticket_partner_webhook"
+    "view": "psa.views.outsourcing.ticket_partner_webhook"
    },
    "reason": "Partner ticket updates for a shared ticket.",
    "owner": "psa",
@@ -589,7 +589,7 @@
   },
   {
    "match": {
-    "view": "psa.views.csat_respond"
+    "view": "psa.views.customer_responses.csat_respond"
    },
    "reason": "Customer satisfaction answer.",
    "owner": "psa",
@@ -598,7 +598,7 @@
   },
   {
    "match": {
-    "view": "psa.views.secure_reply_submit"
+    "view": "psa.views.customer_responses.secure_reply_submit"
    },
    "reason": "Secure reply form sent to a ticket contact.",
    "owner": "psa",

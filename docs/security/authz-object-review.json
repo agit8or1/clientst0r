@@ -634,7 +634,7 @@
   },
   {
    "route": "/psa/csat/<str:token>/",
-   "view": "psa.views.csat_respond",
+   "view": "psa.views.customer_responses.csat_respond",
    "check": "TicketCSATSurvey.lookup: HMAC token_hash of token_urlsafe(32), throttled (psa/views.py:11400, psa/models.py:4770)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
@@ -648,7 +648,7 @@
   },
   {
    "route": "/psa/partners/webhook/<int:share_pk>/",
-   "view": "psa.views.ticket_partner_webhook",
+   "view": "psa.views.outsourcing.ticket_partner_webhook",
    "check": "HMAC with share.partner_org.partner_secret, compare_digest, empty secret refused, recalled/declined shares refused, replay claim (psa/views.py:11225-11290)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
@@ -676,7 +676,7 @@
   },
   {
    "route": "/psa/secure-reply/<str:token>/",
-   "view": "psa.views.secure_reply_submit",
+   "view": "psa.views.customer_responses.secure_reply_submit",
    "check": "note_for_reply_token: signing.loads with salt and max_age, bound to the note's link stamp; the ticket comes from that note (psa/ticket_secure.py:194)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
@@ -781,7 +781,7 @@
   },
   {
    "route": "/psa/time-entries/<int:pk>/correct/",
-   "view": "psa.views.time_entry_correct",
+   "view": "psa.views.time_tracking.time_entry_correct",
    "check": "superuser only (404 otherwise); install-wide administrator action (psa/views.py:11751-11758)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"

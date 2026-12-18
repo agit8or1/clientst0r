@@ -268,3 +268,8 @@ OBJECT_MARKERS = {
 
 # Attribute reads that make an in-view ``if`` an authentication / role test.
 AUTH_ATTRS = {'is_authenticated', 'is_anonymous', 'is_superuser', 'is_staff', 'is_staff_user', 'is_active'}
+
+# Modules that became packages and keep their former namespace on the package (every name re-exported):
+# code in their submodules is resolved through the package as well, as when it was one module, so the
+# helpers the detector follows do not depend on where an import now sits (psa/views.py -> psa.views, 153.70).
+SPLIT_MODULES = {'psa.views'}

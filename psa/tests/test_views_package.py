@@ -147,3 +147,23 @@ class PatchTargetTests(SimpleTestCase):
             with mock.patch('psa.views._staff_or_403') as fake:
                 self.assertIs(vars(module)['_staff_or_403'], sentinel)
                 self.assertIs(psa.views._staff_or_403, fake)
+
+
+class AuthorizationInventoryResolutionTests(SimpleTestCase):
+    """The authorization inventory (core.authz_inventory) follows the helpers a view calls by resolving their
+    names; inside psa.views it resolves through the package too, as it did when the views were one module."""
+
+    def test_names_resolve_through_the_package(self):
+        from accounts.permission_utils import user_has_perm
+        from core.authz_inventory import detector, registry
+        self.assertIn('psa.views', registry.SPLIT_MODULES)
+        helper = psa.views._check_kb_perm
+        self.assertNotIn('user_has_perm', helper.__globals__)   # imported inside the function
+        self.assertIs(detector._resolution_namespace(helper)['user_has_perm'], user_has_perm)
+
+    def test_other_modules_resolve_through_their_own_globals_only(self):
+        from core.authz_inventory import detector
+        from psa import dispatch
+        fn = next(v for v in vars(dispatch).values()
+                  if getattr(v, '__module__', '') == dispatch.__name__ and hasattr(v, '__globals__'))
+        self.assertIs(detector._resolution_namespace(fn), fn.__globals__)

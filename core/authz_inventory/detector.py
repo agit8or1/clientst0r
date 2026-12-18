@@ -20,10 +20,12 @@ in its URL puts it on the review list.
 from __future__ import annotations
 
 import ast
+import collections
 import functools
 import inspect
 import json
 import re
+import sys
 from pathlib import Path
 
 from . import registry
@@ -188,6 +190,17 @@ def _guard_test(test):
     return None
 
 
+def _resolution_namespace(fn):
+    """The names a function body is resolved against: its module's globals. A module that became a package
+    (registry.SPLIT_MODULES) keeps its former namespace on the package, so its submodules also resolve
+    through the package, as the code did when it was one module (psa.views, roadmap 153.70)."""
+    glb = getattr(fn, '__globals__', {}) or {}
+    package = (glb.get('__name__') or '').rpartition('.')[0]
+    if package not in registry.SPLIT_MODULES or package not in sys.modules:
+        return glb
+    return collections.ChainMap(glb, vars(sys.modules[package]))
+
+
 def analyze_function(fn, depth=0, seen=None):
     facts = BodyFacts()
     seen = seen if seen is not None else set()
@@ -197,7 +210,7 @@ def analyze_function(fn, depth=0, seen=None):
     node = _func_node(fn)
     if node is None:
         return facts
-    glb = getattr(fn, '__globals__', {}) or {}
+    glb = _resolution_namespace(fn)
     for sub in ast.walk(node):
         if isinstance(sub, ast.If):
             for cmp_ in [n for n in ast.walk(sub.test) if isinstance(n, ast.Compare)]:
