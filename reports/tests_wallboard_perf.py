@@ -11,16 +11,16 @@
   split working hours) for a superuser, a technician limited to one client and
   a technician limited to the tickets assigned to them; written against the
   code before 153.10 / 153.11 and unchanged since;
-* that the six counts are one query (153.10);
+* that the six counts are two queries bounded to the rows they count (153.10);
 * that the number of queries does not grow with the number of technicians
   (153.11: the profile and working hours were read per technician).
 """
-from datetime import datetime, time, timedelta, timezone as dt_timezone
+from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from unittest import mock
 
 from django.contrib.auth.models import User
 from django.db import connection
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
@@ -183,12 +183,18 @@ class WallboardDataQueryTests(_WallboardFixture):
         self.assertEqual(r.status_code, 200)
         return [q['sql'] for q in ctx.captured_queries]
 
-    def test_six_counts_are_one_query(self):
-        # 153.10: was six COUNT queries on the ticket table.
+    def test_six_counts_in_two_bounded_queries(self):
+        # 153.10: was six COUNT queries over every ticket. Now one over the
+        # open tickets and one over the tickets created or closed today, by
+        # an instant range (no per-row timezone cast).
         for user in (self.su, self.scoped, self.assignee):
             with self.subTest(user=user.username):
                 counts = [s for s in self._queries(user) if 'COUNT(' in s.upper() and '"psa_native_tickets"' in s]
-                self.assertEqual(len(counts), 1, counts)
+                self.assertEqual(len(counts), 2, counts)
+                self.assertIn('NOT "psa_ticket_statuses"."is_terminal"', counts[0])
+                self.assertIn('"psa_native_tickets"."closed_at" >=', counts[1])
+                for sql in counts:
+                    self.assertNotIn('cast_date', sql)
 
     def test_queries_do_not_grow_with_technicians(self):
         # 153.11: the profile and the working hours were read per technician.
@@ -200,3 +206,69 @@ class WallboardDataQueryTests(_WallboardFixture):
                 WorkingHours.objects.create(user=u, weekday=0, start_time=time(9), end_time=time(17))
         large = len(self._queries(self.scoped))
         self.assertEqual(small, large)
+
+
+class LocalDayBoundsTests(SimpleTestCase):
+    """The range used for "opened / closed today" selects exactly the instants
+    whose local date is that day, also on daylight-saving days and in zones
+    whose clocks change at midnight (153.10)."""
+
+    CASES = [
+        ('America/New_York', date(2026, 3, 8)), ('America/New_York', date(2026, 11, 1)),
+        ('America/New_York', date(2026, 6, 15)), ('Europe/Berlin', date(2026, 3, 29)),
+        ('America/Santiago', date(2026, 4, 5)), ('America/Santiago', date(2026, 9, 6)),
+        ('America/Havana', date(2026, 3, 8)), ('America/Havana', date(2026, 11, 1)),
+        ('Asia/Beirut', date(2026, 3, 29)), ('Australia/Lord_Howe', date(2026, 4, 5)),
+        ('Pacific/Apia', date(2011, 12, 30)),     # a calendar day skipped entirely
+        ('UTC', date(2026, 1, 1)), ('Asia/Kolkata', date(2026, 1, 1)),
+    ]
+
+    def test_bounds_match_the_local_date(self):
+        import zoneinfo
+        from django.utils import timezone as dj_tz
+        from reports.views import _local_day_bounds
+        for name, day in self.CASES:
+            tz = zoneinfo.ZoneInfo(name)
+            with self.subTest(zone=name, day=day):
+                bounds = _local_day_bounds(day, tz)
+                t0 = datetime.combine(day - timedelta(days=1), time.min, tzinfo=dt_timezone.utc)
+                instants = [t0 + timedelta(minutes=15 * k) for k in range(4 * 24 * 3)]
+                if bounds:
+                    instants += [b + d for b in bounds for d in (-timedelta(microseconds=1), timedelta(0))]
+                for t in instants:
+                    on_day = dj_tz.localtime(t, tz).date() == day
+                    if bounds is None:
+                        continue    # the caller falls back to the date lookup
+                    self.assertEqual(bounds[0] <= t < bounds[1], on_day, (name, day, t))
+
+
+class TicketDateIndexPlanTests(SimpleTestCase):
+    """153.14: the wallboard ticker / ticket list order and the closed-today
+    range are served by the psa 0118 indexes (SQLite plans; on MariaDB the same
+    single-column B-tree indexes exist)."""
+    databases = {'default'}
+
+    def _plan(self, qs):
+        if connection.vendor != 'sqlite':
+            self.skipTest('EXPLAIN QUERY PLAN text is SQLite-specific')
+        sql, params = qs.query.sql_with_params()
+        with connection.cursor() as cur:
+            cur.execute('EXPLAIN QUERY PLAN ' + sql, params)
+            return ' | '.join(str(r[-1]) for r in cur.fetchall())
+
+    def test_indexes_exist(self):
+        from psa.models import Ticket
+        names = {i.name for i in Ticket._meta.indexes}
+        self.assertTrue({'psa_ticket_created_at_idx', 'psa_ticket_closed_at_idx'} <= names)
+
+    def test_newest_first_uses_the_created_at_index(self):
+        from psa.models import Ticket
+        plan = self._plan(Ticket.objects.order_by('-created_at').values_list('pk', flat=True)[:5])
+        self.assertIn('psa_ticket_created_at_idx', plan)
+        self.assertNotIn('TEMP B-TREE', plan)
+
+    def test_closed_range_uses_the_closed_at_index(self):
+        from psa.models import Ticket
+        plan = self._plan(Ticket.objects.filter(closed_at__gte=NOW, closed_at__lt=NOW + timedelta(days=1))
+                          .values_list('pk', flat=True))
+        self.assertIn('psa_ticket_closed_at_idx', plan)

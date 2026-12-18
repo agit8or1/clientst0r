@@ -1662,6 +1662,36 @@ def wallboard(request):
     })
 
 
+def _local_day_bounds(day, tz):
+    """(first instant of the local date `day` in `tz`, first instant of the
+    next day), or None when the computed bounds are not exactly those (then
+    callers use the date lookup)."""
+    from datetime import datetime as _dt, time as _time
+    nxt = day + timedelta(days=1)
+    start = _dt.combine(day, _time.min, tzinfo=tz)
+    end = _dt.combine(nxt, _time.min, tzinfo=tz)
+    tick = timedelta(microseconds=1)
+
+    def first_instant(bound, d):
+        return (timezone.localtime(bound, tz).date() == d
+                and timezone.localtime(bound - tick, tz).date() < d)
+
+    if first_instant(start, day) and first_instant(end, nxt):
+        return start, end
+    return None
+
+
+def _on_local_day(field, day):
+    """Q for `field` falling on the local date `day` (current timezone):
+    the same rows as `<field>__date=day`, written as a range on the stored
+    instant so no per-row timezone conversion runs (153.10, OPT-007: the cast
+    took 127 ms per count at 10,000 tickets)."""
+    bounds = _local_day_bounds(day, timezone.get_current_timezone())
+    if bounds is None:
+        return Q(**{f'{field}__date': day})
+    return Q(**{f'{field}__gte': bounds[0], f'{field}__lt': bounds[1]})
+
+
 @login_required
 @require_perm('reports_view_dashboards')
 def wallboard_data(request):
@@ -1676,18 +1706,25 @@ def wallboard_data(request):
     # the board shows ticket subjects and client names.
     tickets = filter_by_org_perm(Ticket.objects.all(), request.user, 'tickets_view')
 
-    # Mega-tile counts: one conditional aggregation over the visible tickets
-    # (153.10; was six COUNT queries). Same filters as before: open = a
-    # non-terminal status; "today" is the local date in the current timezone.
-    is_open = Q(status__is_terminal=False)
-    counts = tickets.aggregate(
-        open_total=Count('pk', filter=is_open),
-        sla_overdue=Count('pk', filter=is_open & Q(resolution_due_at__lt=timezone.now())),
-        unassigned=Count('pk', filter=is_open & Q(assigned_to__isnull=True)),
-        p1=Count('pk', filter=is_open & Q(priority__code='P1')),
-        opened_today=Count('pk', filter=Q(created_at__date=today)),
-        closed_today=Count('pk', filter=Q(closed_at__date=today, status__is_terminal=True)),
+    # Mega-tile counts (153.10; were six COUNT queries over every ticket).
+    # Same filters as before: open = a non-terminal status; "today" is the
+    # local date in the current timezone. Two conditional aggregations, each
+    # over only the rows it can count: the open tickets, and the tickets
+    # created or closed today (an index range on created_at / closed_at;
+    # measured 45 + 6 ms against 236 ms for one aggregation over all
+    # 100,000 tickets of the medium benchmark, docs/optimization/DATABASE.md).
+    created_today = _on_local_day('created_at', today)
+    closed_today_q = _on_local_day('closed_at', today) & Q(status__is_terminal=True)
+    counts = tickets.filter(status__is_terminal=False).aggregate(
+        open_total=Count('pk'),
+        sla_overdue=Count('pk', filter=Q(resolution_due_at__lt=timezone.now())),
+        unassigned=Count('pk', filter=Q(assigned_to__isnull=True)),
+        p1=Count('pk', filter=Q(priority__code='P1')),
     )
+    counts.update(tickets.filter(created_today | _on_local_day('closed_at', today)).aggregate(
+        opened_today=Count('pk', filter=created_today),
+        closed_today=Count('pk', filter=closed_today_q),
+    ))
     open_total = counts['open_total']
     sla_overdue = counts['sla_overdue']
     unassigned = counts['unassigned']
