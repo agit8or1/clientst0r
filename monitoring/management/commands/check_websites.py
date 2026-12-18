@@ -22,6 +22,19 @@ class Command(BaseCommand):
             help='Check all enabled monitors (same as --force)',
         )
 
+    @staticmethod
+    def _claim(monitor):
+        """Take this check in one conditional UPDATE: True only when the
+        monitor is still due (never checked, or last checked an interval or
+        more ago), so two overlapping runs never check the same monitor."""
+        from datetime import timedelta
+
+        from django.db.models import Q
+        now = timezone.now()
+        due = Q(last_checked_at__isnull=True) | Q(
+            last_checked_at__lte=now - timedelta(minutes=monitor.check_interval_minutes))
+        return bool(WebsiteMonitor.objects.filter(pk=monitor.pk).filter(due).update(last_checked_at=now))
+
     def handle(self, *args, **options):
         force = options.get('force', False) or options.get('all', False)
 
@@ -51,6 +64,12 @@ class Command(BaseCommand):
                 if minutes_since_check < monitor.check_interval_minutes:
                     skipped_count += 1
                     continue
+            if not force and not self._claim(monitor):
+                # Another run (the scheduler's website_monitoring task and
+                # clientst0r-monitor.timer both run this command) checked it
+                # after this run read the list (153.81).
+                skipped_count += 1
+                continue
 
             self.stdout.write(f"\nChecking: {monitor.name}")
             self.stdout.write(f"  URL: {monitor.url}")

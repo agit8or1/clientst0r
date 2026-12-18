@@ -569,7 +569,7 @@ class ViewTests(Fixture):
             body = c.get(reverse(f'mdm:{name}') + '?customer=all').content.decode()
             self.assertIn('DEV-A', body if name != 'dashboard' else 'DEV-A')
             self.assertNotIn('DEV-B', body, name)
-        csv_body = c.get(reverse('mdm:device_list') + '?format=csv').content.decode()
+        csv_body = b''.join(c.get(reverse('mdm:device_list') + '?format=csv').streaming_content).decode()
         self.assertIn('DEV-A', csv_body)
         self.assertNotIn('DEV-B', csv_body)
         rep = c.get(reverse('mdm:report') + '?customer=all&format=csv').content.decode()

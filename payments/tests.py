@@ -1050,3 +1050,92 @@ class GatewayProviderScreenTests(PaymentsBase):
         self.assertEqual(t.get(reverse('payments:connection_create')).status_code, 403)
         t.post(reverse('payments:connection_provider_new', args=['stripe']), {'name': 'Nope', 'secret_key': 'x'})
         self.assertFalse(PaymentConnection.objects.filter(name='Nope').exists())
+
+
+class AutopayUnknownOutcomeTests(PaymentsBase):
+    """153.81: when the provider does not answer (timeout, connection reset,
+    5xx) the charge may have gone through. The attempt was recorded as failed
+    and the retry made attempt 2 with a new idempotency key, so the provider
+    charged the card a second time. Now the attempt stays open and the next
+    run re-sends it with the same key (which can only return the first
+    answer); a process that stopped before the provider call is re-sent the
+    same way instead of blocking the cycle for good."""
+
+    def setUp(self):
+        super().setUp()
+        self.gs = services.settings_for(self.stripe)
+        self.gs.autopay_enabled = True
+        self.gs.autopay_max_attempts = 2
+        self.gs.autopay_retry_days = '3'
+        self.gs.save()
+        self.customer = GatewayCustomer.objects.create(connection=self.stripe, client_org=self.acme,
+                                                       provider_customer_id='cus_1')
+        self.method = StoredPaymentMethod.objects.create(
+            connection=self.stripe, client_org=self.acme, gateway_customer=self.customer,
+            provider_method_id='pm_1', brand='visa', last4='4242', is_default=True,
+            authorized_for_autopay=True, autopay_authorized_at=timezone.now())
+
+    decline = AutopayTests.decline
+
+    def _timeout_then(self, answer):
+        import requests
+        calls = {'n': 0}
+
+        def handler(p, d, j):
+            calls['n'] += 1
+            if calls['n'] == 1:
+                raise requests.exceptions.ReadTimeout('read timed out')
+            return answer()
+        self.http.add('POST', '/v1/payment_intents', handler)
+        return calls
+
+    def test_timeout_is_resent_with_the_same_key_never_a_second_attempt(self):
+        self._timeout_then(lambda: pi_obj('pi_auto', PaymentAttempt.objects.get(kind='autopay')))
+        autopay.run()
+        a = PaymentAttempt.objects.get(kind='autopay')
+        self.assertEqual((a.status, a.failure_code), ('created', 'outcome_unknown'))
+        # Even past any retry date, the next run re-sends attempt 1.
+        PaymentAttempt.objects.filter(pk=a.pk).update(next_retry_at=timezone.now() - timedelta(days=5))
+        autopay.run()
+        self.assertEqual(PaymentAttempt.objects.filter(kind='autopay').count(), 1)
+        a.refresh_from_db()
+        self.assertEqual(a.status, 'succeeded')
+        keys = {c['headers']['Idempotency-Key'] for c in self.http.calls if c['path'] == '/v1/payment_intents'}
+        self.assertEqual(keys, {a.idempotency_key})
+        self.assertEqual(Payment.objects.filter(invoice=self.inv_a).count(), 1)
+
+    def test_provider_5xx_is_also_unknown(self):
+        self.http.add('POST', '/v1/payment_intents', {'error': {'message': 'internal'}}, status=500)
+        autopay.run()
+        a = PaymentAttempt.objects.get(kind='autopay')
+        self.assertEqual((a.status, a.failure_code), ('created', 'outcome_unknown'))
+
+    def test_a_decline_still_fails_and_schedules_the_retry(self):
+        self.decline()
+        autopay.run()
+        a = PaymentAttempt.objects.get(kind='autopay')
+        self.assertEqual(a.status, 'failed')
+        self.assertIsNotNone(a.next_retry_at)
+
+    def test_attempt_left_created_by_a_stopped_process_is_resent(self):
+        cycle = autopay.cycle_for(self.inv_a)
+        a = PaymentAttempt.objects.create(
+            invoice=self.inv_a, client_org=self.acme, connection=self.stripe, provider='stripe', kind='autopay',
+            payment_method=self.method, amount=Decimal('100.00'), currency='USD',
+            idempotency_key=f'autopay-{self.inv_a.pk}-{cycle}-1', autopay_cycle=cycle, attempt_number=1)
+        self.http.add('POST', '/v1/payment_intents', lambda p, d, j: pi_obj('pi_auto', a))
+        autopay.run()
+        a.refresh_from_db()
+        self.assertEqual(a.status, 'succeeded')
+        self.assertEqual(PaymentAttempt.objects.filter(kind='autopay').count(), 1)
+
+    def test_unanswered_past_the_window_is_left_for_staff(self):
+        self._timeout_then(lambda: pi_obj('pi_auto', PaymentAttempt.objects.get(kind='autopay')))
+        autopay.run()
+        a = PaymentAttempt.objects.get(kind='autopay')
+        PaymentAttempt.objects.filter(pk=a.pk).update(created_at=timezone.now() - timedelta(hours=30))
+        n_calls = len(self.http.calls)
+        summary = autopay.run()
+        self.assertEqual(len(self.http.calls), n_calls)
+        self.assertEqual(summary['skipped'], 1)
+        self.assertEqual(PaymentAttempt.objects.filter(kind='autopay').count(), 1)

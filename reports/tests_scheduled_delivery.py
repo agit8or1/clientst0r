@@ -99,3 +99,40 @@ class ScheduleListTests(_Base):
         self.client.force_login(self.root)
         r = self.client.get(reverse('reports:scheduled_retry', args=[self.s.pk]))
         self.assertEqual(r.status_code, 405)
+
+
+class PartialDeliveryTests(_Base):
+    """153.81: one refused address no longer makes the run retry and re-send
+    the report to every recipient already served (it was re-sent on every
+    retry, 15 minutes doubling up to a day, with no end)."""
+
+    def test_refused_address_does_not_resend_to_the_others(self):
+        from django.core import mail
+        ScheduledReport.objects.filter(pk=self.s.pk).update(
+            recipients=['a@example.com', 'bad@example.com', 'c@example.com'])
+        real_send = mail.EmailMessage.send
+
+        def send(msg, fail_silently=False):
+            if 'bad@example.com' in msg.to:
+                raise OSError('550 mailbox unavailable')
+            return real_send(msg, fail_silently=fail_silently)
+        conn = mail.get_connection('django.core.mail.backends.locmem.EmailBackend')
+        with mock.patch('core.mailer.get_smtp_connection', return_value=conn), \
+                mock.patch.object(mail.EmailMessage, 'send', send):
+            self.run_due()
+            self.assertEqual(sorted(m.to[0] for m in mail.outbox), ['a@example.com', 'c@example.com'])
+            self.assertEqual(self.s.last_status, 'delivery_failed')
+            self.assertIn('bad@example.com', self.s.last_error)
+            self.assertGreater(self.s.next_run, timezone.now() + timedelta(hours=23))   # not retried
+            self.run_due()
+            self.assertEqual(len(mail.outbox), 2)
+
+    def test_nothing_delivered_is_still_retried(self):
+        from django.core import mail
+        ScheduledReport.objects.filter(pk=self.s.pk).update(recipients=['bad@example.com'])
+        conn = mail.get_connection('django.core.mail.backends.locmem.EmailBackend')
+        with mock.patch('core.mailer.get_smtp_connection', return_value=conn), \
+                mock.patch.object(mail.EmailMessage, 'send', side_effect=OSError('550')):
+            self.run_due()
+        self.assertEqual(self.s.last_status, 'delivery_failed')
+        self.assertEqual(self.s.next_run - self.s.last_run, timedelta(minutes=15))

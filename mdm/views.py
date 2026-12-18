@@ -21,6 +21,7 @@ from .models import (ALERT_ACK, ALERT_RESOLVED, COMPLIANCE_CHOICES, OWNERSHIP_CH
 from .providers import PROVIDER_FIELDS, UNAVAILABLE
 from .summary import age_text, customer_summary, customers_with_data, device_counts, device_row, unified_rows
 from .sync import sync_connection, test_and_record
+from core import csv_safe
 from audit.guard import audited_change
 from audit.guard import audited_export
 
@@ -144,22 +145,23 @@ def _safe_cell(v):
 
 
 def _devices_csv(qs):
-    resp = HttpResponse(content_type='text/csv')
-    resp['Content-Disposition'] = 'attachment; filename="managed-devices.csv"'
-    w = csv.writer(resp)
-    w.writerow(['Customer', 'Device', 'Platform', 'OS version', 'Serial', 'Model', 'Ownership', 'Assigned user',
-                'Compliance', 'Encrypted', 'Last check-in (UTC)', 'Enrollment', 'Asset', 'Match', 'Source',
-                'Last sync (UTC)'])
-    for d in qs[:20000]:
-        w.writerow([_safe_cell(x) for x in (
-            d.organization.name if d.organization_id else 'Unmapped', d.name, d.get_platform_display(), d.os_version,
-            d.serial_number, d.model, d.get_ownership_display(), d.assigned_user_email or d.assigned_user_name,
-            d.get_compliance_display(), {True: 'yes', False: 'no'}.get(d.encrypted, 'not reported'),
-            d.last_checkin_at.strftime('%Y-%m-%d %H:%M') if d.last_checkin_at else '',
-            d.enrollment, d.asset.name if d.asset_id else '', d.get_link_status_display(),
-            d.connection.get_provider_display(),
-            d.connection.last_sync_at.strftime('%Y-%m-%d %H:%M') if d.connection.last_sync_at else '')])
-    return resp
+    # Streamed (153.82) with the customer, asset and connection read with each
+    # row (they were three queries per device): same rows, order and bytes.
+    def rows():
+        yield ['Customer', 'Device', 'Platform', 'OS version', 'Serial', 'Model', 'Ownership', 'Assigned user',
+               'Compliance', 'Encrypted', 'Last check-in (UTC)', 'Enrollment', 'Asset', 'Match', 'Source',
+               'Last sync (UTC)']
+        for d in qs.select_related('organization', 'asset', 'connection')[:20000].iterator(chunk_size=500):
+            yield [_safe_cell(x) for x in (
+                d.organization.name if d.organization_id else 'Unmapped', d.name, d.get_platform_display(),
+                d.os_version, d.serial_number, d.model, d.get_ownership_display(),
+                d.assigned_user_email or d.assigned_user_name,
+                d.get_compliance_display(), {True: 'yes', False: 'no'}.get(d.encrypted, 'not reported'),
+                d.last_checkin_at.strftime('%Y-%m-%d %H:%M') if d.last_checkin_at else '',
+                d.enrollment, d.asset.name if d.asset_id else '', d.get_link_status_display(),
+                d.connection.get_provider_display(),
+                d.connection.last_sync_at.strftime('%Y-%m-%d %H:%M') if d.connection.last_sync_at else '')]
+    return csv_safe.streaming_response(rows(), 'managed-devices.csv', make_writer=csv.writer)
 
 
 @login_required

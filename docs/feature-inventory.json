@@ -28902,29 +28902,53 @@
    "title": "Cache review with tenant and permission boundaries"
   },
   "153.81": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "payments/autopay.py",
+    "payments/services.py",
+    "reports/management/commands/run_scheduled_reports.py",
+    "psa/management/commands/psa_run_recurring_tickets.py",
+    "psa/management/commands/psa_apply_late_fees.py",
+    "monitoring/management/commands/check_websites.py",
+    "config/settings.py",
+    "docs/optimization/RUNTIME.md"
+   ],
+   "implementation_note": "Timers, scheduler claim and job guards reviewed (RUNTIME.md RUN-01-14). Fixed: autopay double charge on unknown provider outcome (RUN-02), scheduled report re-sends after one refused recipient (RUN-03), late fee prefix match (RUN-04), recurring tickets catch-up repeated after a stopped run (RUN-05), overlapping website checks (RUN-01), SMTP without timeout (RUN-06). Open items in 153.85 / 153.84.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 W5 dev/opt-runtime",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "payments/tests.py::AutopayUnknownOutcomeTests",
+    "reports/tests_scheduled_delivery.py::PartialDeliveryTests",
+    "psa/tests/test_scheduled_job_idempotency.py::RecurringTicketCatchUpTests",
+    "psa/tests/test_scheduled_job_idempotency.py::LateFeeTagTests",
+    "monitoring/tests_check_overlap.py::OverlappingRunsTests",
+    "core/tests/test_background_jobs.py::EmailTimeoutTests"
+   ],
+   "testing": "automated",
    "title": "Background task review"
   },
   "153.82": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "core/csv_safe.py",
+    "audit/views.py",
+    "mdm/views.py",
+    "docs/optimization/RUNTIME.md"
+   ],
+   "implementation_note": "Audit log CSV and managed devices CSV streamed over QuerySet.iterator, byte-identical (oracle tests); devices without per-row reads. Measured tracemalloc peak 5.92 -> 1.77 MB (audit 5,000 rows), 54.8 -> 3.8 MB (devices 5,000). Report/timesheet CSVs (modules being split) and audit JSON left for 153.86.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Report and timesheet CSV exports in reports/views.py and psa/views.py and the audit JSON not streamed yet (153.86).",
+   "reviewed": "2026-12-18 W5 dev/opt-runtime",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "audit/tests_export_streaming.py::AuditCsvStreamingTests",
+    "mdm/tests_export_streaming.py::DeviceCsvStreamingTests"
+   ],
+   "testing": "automated",
    "title": "Streaming and chunked exports"
   },
   "153.83": {
@@ -28975,7 +28999,7 @@
   "153.84": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-18 from the 153.80 cache review (CACHING.md CACHE-06, CACHE-07).",
+   "implementation_note": "Planned 2026-12-18 from the 153.80 cache review (CACHING.md CACHE-06, CACHE-07; RUNTIME.md RUN-14).",
    "phase": "153",
    "readiness": "not_ready",
    "readiness_gap": "Not started.",
@@ -28984,6 +29008,32 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Shared rate counters and atomic AI counters"
+  },
+  "153.85": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-18 from the 153.81 review (RUNTIME.md RUN-07-13).",
+   "phase": "153",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-18 W5 dev/opt-runtime",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Background task defects left by the 153.81 review"
+  },
+  "153.86": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-18 from the 153.82 review (RUNTIME.md).",
+   "phase": "153",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-18 W5 dev/opt-runtime",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Streamed report and timesheet exports"
   }
  },
  "schema": 1

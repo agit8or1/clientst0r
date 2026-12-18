@@ -113,26 +113,25 @@ def audit_log_list(request):
 def export_audit_logs(logs, format_type):
     """Export audit logs as CSV or JSON."""
     if format_type == 'csv':
-        response = HttpResponse(content_type='text/csv')
-        response['Content-Disposition'] = f'attachment; filename="audit_logs_{timezone.now().strftime("%Y%m%d_%H%M%S")}.csv"'
-
-        writer = csv_safe.writer(response)
-        writer.writerow(['Timestamp', 'User', 'Action', 'Object Type', 'Object ID', 'Object', 'IP Address', 'Success', 'Details'])
-
-        for log in logs[:5000]:  # Limit export to 5000 rows
-            writer.writerow([
-                log.timestamp.strftime('%Y-%m-%d %H:%M:%S'),
-                log.username or 'System',
-                log.action,
-                log.object_type or '',
-                log.object_id or '',
-                log.object_repr or '',
-                log.ip_address or '',
-                'Yes' if log.success else 'No',
-                log.description or '',
-            ])
-
-        return response
+        # Streamed (153.82): one row at a time from the database, never the
+        # whole export in memory. Same rows, order and bytes as before.
+        def rows():
+            yield ['Timestamp', 'User', 'Action', 'Object Type', 'Object ID', 'Object', 'IP Address', 'Success',
+                   'Details']
+            for log in logs[:5000].iterator(chunk_size=500):  # Limit export to 5000 rows
+                yield [
+                    log.timestamp.strftime('%Y-%m-%d %H:%M:%S'),
+                    log.username or 'System',
+                    log.action,
+                    log.object_type or '',
+                    log.object_id or '',
+                    log.object_repr or '',
+                    log.ip_address or '',
+                    'Yes' if log.success else 'No',
+                    log.description or '',
+                ]
+        return csv_safe.streaming_response(
+            rows(), f'audit_logs_{timezone.now().strftime("%Y%m%d_%H%M%S")}.csv')
 
     elif format_type == 'json':
         data = []

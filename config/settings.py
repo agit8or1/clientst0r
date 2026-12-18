@@ -1090,6 +1090,13 @@ CORS_ALLOW_HEADERS = [
     'x-requested-with',
 ]
 
+# Seconds an SMTP connection made without core.mailer (django.core.mail with no
+# connection: digests, licensing and warranty alerts, KB reminders, threaded
+# replies) may block. Django's default is no timeout, so one unanswering mail
+# server held a scheduled task at "running" until the 6-hour stale reclaim
+# (153.81). core.mailer.get_smtp_connection keeps its own 15 s.
+EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '30'))
+
 # ---------------------------------------------------------------------------
 # PSA email-to-ticket — Phase 10.2 attachment ingestion limits.
 # Override per-deployment via env or local settings if needed.

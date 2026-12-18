@@ -11,6 +11,7 @@ prevent runaway).
 from __future__ import annotations
 
 from django.core.management.base import BaseCommand
+from django.db import transaction
 from django.utils import timezone
 
 from psa.models import (
@@ -43,11 +44,19 @@ class Command(BaseCommand):
         created = 0
         for sched in qs.select_related('queue', 'priority', 'ticket_type', 'assigned_to'):
             cycles = 0
+            failed = False
             while sched.next_run_at <= now and cycles < cap:
                 if dry:
                     self.stdout.write(f'[dry] would create ticket from "{sched.name}" at {sched.next_run_at.isoformat()}')
-                else:
-                    try:
+                    sched.advance_next_run()
+                    cycles += 1
+                    continue
+                # The ticket and the schedule's advance commit together, cycle
+                # by cycle: a run stopped part-way through a catch-up left the
+                # tickets it made and the old next_run_at, so the next run made
+                # them again (153.81).
+                try:
+                    with transaction.atomic():
                         Ticket.objects.create(
                             organization=sched.organization,
                             subject=sched.template_subject,
@@ -60,21 +69,28 @@ class Command(BaseCommand):
                             source='recurring',
                             recurring_schedule=sched,
                         )
-                        created += 1
-                    except Exception as exc:
-                        sched.last_error = str(exc)[:1000]
-                        sched.save(update_fields=['last_error'])
-                        self.stdout.write(self.style.ERROR(
-                            f'{sched.name}: {exc}'
-                        ))
-                        break
-                sched.advance_next_run()
+                        sched.advance_next_run()
+                        sched.save(update_fields=['next_run_at'])
+                    created += 1
+                except Exception as exc:  # noqa: BLE001 - recorded on the schedule; retried next run
+                    sched.refresh_from_db(fields=['next_run_at'])
+                    sched.last_error = str(exc)[:1000]
+                    sched.save(update_fields=['last_error'])
+                    self.stdout.write(self.style.ERROR(
+                        f'{sched.name}: {exc}'
+                    ))
+                    failed = True
+                    break
                 cycles += 1
 
             if not dry:
                 sched.last_run_at = now
-                sched.last_error = ''
-                sched.save(update_fields=['next_run_at', 'last_run_at', 'last_error'])
+                fields = ['last_run_at']
+                if not failed:
+                    # The error recorded above is kept until a run succeeds.
+                    sched.last_error = ''
+                    fields.append('last_error')
+                sched.save(update_fields=fields)
 
         self.stdout.write(self.style.SUCCESS(
             f'{"[dry] " if dry else ""}Created {created} ticket(s) from {qs.count()} due schedule(s).'

@@ -688,8 +688,10 @@ def stripe_complete_session(connection, session: dict):
     return attempt
 
 
-def _gc_create_payment(attempt):
-    """Collect against the attempt's mandate (GoCardless)."""
+def _gc_create_payment(attempt, on_unknown=None):
+    """Collect against the attempt's mandate (GoCardless). `on_unknown`
+    (autopay) handles an error that leaves the outcome unknown (no HTTP
+    answer or a 5xx), so the attempt is re-sent with its key, not replaced."""
     provider = provider_for(attempt.connection)
     method = attempt.payment_method
     try:
@@ -697,7 +699,10 @@ def _gc_create_payment(attempt):
             mandate_id=method.mandate_id or method.provider_method_id, amount=attempt.amount,
             currency=attempt.currency, description=f'Invoice {attempt.invoice.invoice_number}',
             metadata={'clientst0r_attempt': attempt.idempotency_key}, idempotency_key=attempt.idempotency_key)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - every provider error is recorded on the attempt
+        status = getattr(exc, 'status', None)
+        if on_unknown is not None and (status is None or status >= 500):
+            return on_unknown(attempt, exc)
         code = getattr(exc, 'code', '') or 'provider_error'
         return record_failure(attempt, code=code, message=str(exc))
     return gocardless_apply_payment_state(attempt, p.get('status', ''), payment_id=p.get('id', ''))

@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.8%** | 1230 complete, 27 substantial, 15 partial, 0 early, 27 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.3%** | 1264 of 1299 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **74.7%** | 971 of 1299 features implemented, tested and without a known gap |
+| **Development completion** | **96.8%** | 1231 complete, 27 substantial, 16 partial, 0 early, 27 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.3%** | 1266 of 1301 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **74.7%** | 972 of 1301 features implemented, tested and without a known gap |
 
-1299 current features counted; 147 future and 5 withdrawn features are excluded (1451 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1301 current features counted; 147 future and 5 withdrawn features are excluded (1453 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 427 | 93.7% | 95.8% | 63.7% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 170 | 91.6% | 91.8% | 61.8% |
+| Usability | 172 | 91.4% | 91.9% | 61.6% |
 
 <!-- /generated:progress -->
 
@@ -5086,10 +5086,12 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.70 Decompose psa/views.py by responsibility** *(planned)* — package with compatible imports; URL names unchanged
 - **153.71 Decompose other modules above 2,000 lines** *(planned)* — psa/models.py, reports/views.py, integrations/views.py and the rest, without schema changes
 - **153.80 Cache review with tenant and permission boundaries** *(shipped v3.17.NEXT — every cache inventoried (owner, key, data, invalidation, TTL, stampede) in docs/optimization/CACHING.md; fixed: the Business Overview "Critical customer issues" card was cached under the tickets_view scope only although it lists security incidents read with security_alerts_view, so a viewer without that permission was served incident titles cached for one with it (providers now declare related_permissions, part of the key; `executive/tests.py` CachePermissionBoundaryTests); notification counts and the integration strip now key on the shared access generation, so a change in another worker is seen at once; the AI request and spend caps and the vault extension nonce moved to the shared counter store (caps were multiplied by the worker count; the nonce POST was refused on another worker; `core/tests/test_cache_boundaries.py`, `vault/tests_fa_vault.py` ExtensionNonceAcrossWorkersTests); no decrypted vault secret in any shared cache; open items in 153.84)* — ownership, keys, invalidation, expiry and stampede behaviour; includes 117.146
-- **153.81 Background task review** *(planned)* — overlap, retries, timeouts, idempotency, duplicate notifications or invoices
-- **153.82 Streaming and chunked exports** *(planned)* — CSV, PDF, Excel, report and customer data exports without whole-table loads
+- **153.81 Background task review** *(shipped v3.17.NEXT — timers, scheduler claim and per-job guards reviewed (docs/optimization/RUNTIME.md RUN-01-14); fixed: autopay recorded a timeout or provider 5xx as a failure and the retry charged with a new idempotency key, so a charge that had gone through was made twice — the attempt now stays open and is re-sent with the same key within 23 h, and an attempt left by a stopped process is re-sent instead of blocking the cycle (`payments/tests.py` AutopayUnknownOutcomeTests); one refused recipient made scheduled reports retry and re-send to every recipient already served (PartialDeliveryTests); recurring tickets saved the schedule advance after the whole catch-up, so a stopped run made its tickets again (RecurringTicketCatchUpTests); late fees: INV-10's fee hid INV-1's (LateFeeTagTests); overlapping website-check runs checked each monitor twice (OverlappingRunsTests); SMTP without core.mailer had no timeout (EMAIL_TIMEOUT 30 s, EmailTimeoutTests); open items in 153.85)* — overlap, retries, timeouts, idempotency, duplicate notifications or invoices
+- **153.82 Streaming and chunked exports** *(partial — shipped v3.17.NEXT: the audit log CSV and managed devices CSV are streamed (`core.csv_safe.streaming_response` over `QuerySet.iterator`), byte-identical to the previous exports, same filters; devices read their customer, asset and connection with the row (2,501 → 1 query at 1,000 devices); tracemalloc peak 5.92 → 1.77 MB (audit, 5,000 rows) and 54.8 → 3.8 MB (devices, 5,000) (`audit/tests_export_streaming.py` AuditCsvStreamingTests, `mdm/tests_export_streaming.py` DeviceCsvStreamingTests); report and timesheet CSVs in reports/views.py and psa/views.py and the audit JSON are left for 153.86; PDF and XLSX are built whole by their libraries; docs/optimization/RUNTIME.md EXP-01/02)* — CSV, PDF, Excel, report and customer data exports without whole-table loads
 - **153.83 Deployment sizing from measurements** *(planned)* — only what the benchmarks support
-- **153.84 Shared rate counters and atomic AI counters** *(planned — from the 153.80 review: the Connect, API access, ONLYOFFICE callback and CSP report rate counters count per worker process (limit × workers); the AI counters are read then written, not atomic; docs/optimization/CACHING.md CACHE-06, CACHE-07)*
+- **153.84 Shared rate counters and atomic AI counters** *(planned — from the 153.80 review: the Connect, API access, ONLYOFFICE callback and CSP report rate counters count per worker process (limit × workers); the AI counters are read then written, not atomic; the integration retry lock is per worker process; docs/optimization/CACHING.md CACHE-06, CACHE-07, RUNTIME.md RUN-14)*
+- **153.85 Background task defects left by the 153.81 review** *(planned — fire-once workflow rules write their marker after all actions (an action error repeats earlier actions each tick); recurring purchase requisitions are not created in one transaction with the template advance; kb_review_reminders has no sent marker; PSA sync has no per-connection overlap lock; website checks and the breach scan ship both as a systemd timer and as an enabled scheduler task; oneshot units have no start timeout; the scheduler runs every task in one sequence; docs/optimization/RUNTIME.md RUN-07-13)*
+- **153.86 Streamed report and timesheet exports** *(planned — the CSV exports in reports/views.py and the psa/views.py timesheet export, after their modules are split (153.70/153.71), and the audit log JSON; docs/optimization/RUNTIME.md)*
 - **153.90 Optimization results** *(planned)* — before/after report with measured, estimated and untested items kept apart
 
 </details>
