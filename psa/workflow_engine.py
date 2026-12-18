@@ -627,6 +627,18 @@ def fire(trigger: str, ticket, *, prior_status=None) -> int:
                 rule.last_error = problem[:1000]
                 rule.save(update_fields=['last_error'])
                 continue
+            if getattr(rule, 'fire_once_per_ticket', False) and ticket.pk:
+                # Claimed before the actions run (153.85, RUN-07): written after
+                # them, an action that raised left the marker unwritten, so the
+                # actions before it (note, assignment, watcher) ran again at
+                # every tick. A failure is recorded below, not retried. The unique
+                # (rule, ticket) pair also stops two runs firing it at once.
+                from django.db import IntegrityError, transaction
+                try:
+                    with transaction.atomic():
+                        WorkflowRuleFiring.objects.create(rule=rule, ticket=ticket)
+                except IntegrityError:
+                    continue
             run = workflow_runs.begin(rule, ticket, trigger, branch, chain, branch_name)
             chain.append(rule.pk)
             skipped = []
@@ -644,11 +656,6 @@ def fire(trigger: str, ticket, *, prior_status=None) -> int:
             rule.fire_count = (rule.fire_count or 0) + 1
             rule.last_error = '; '.join(skipped)[:1000]
             rule.save(update_fields=['last_fired_at', 'fire_count', 'last_error'])
-
-            if getattr(rule, 'fire_once_per_ticket', False) and ticket.pk:
-                WorkflowRuleFiring.objects.get_or_create(
-                    rule=rule, ticket=ticket,
-                )
             fired += 1
             workflow_runs.finish(run)
         except Exception as exc:
