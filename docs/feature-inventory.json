@@ -28146,16 +28146,25 @@
    "title": "Dashboard page without the hidden widgets' panels"
   },
   "117.146": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Only CachedDataIsolationTests (dashboard data cache) and NavCacheTests (role/access group) cover cache isolation.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/cache_scan.py",
+    "core/tests/test_cache_boundaries.py",
+    "docs/optimization/CACHING.md"
+   ],
+   "implementation_note": "AST inventory check of every cache in production code with classification and reasons; customer/user-scoped keys must carry the customer/user; runtime isolation tests per customer-scoped cache (with 153.80).",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-17 audit Phase 8",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 W5 dev/opt-runtime",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_cache_boundaries.py::CacheInventoryTests",
+    "core/tests/test_cache_boundaries.py::NotificationCountIsolationTests",
+    "core/tests/test_dashboard_perf.py::CachedDataIsolationTests",
+    "executive/tests.py::CachePermissionBoundaryTests"
+   ],
+   "testing": "automated",
    "title": "Customer-scoped cache keys checked everywhere"
   },
   "117.133": {
@@ -28864,16 +28873,32 @@
    "title": "Decompose other modules above 2,000 lines"
   },
   "153.80": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "executive/metrics.py",
+    "executive/providers.py",
+    "core/notifications.py",
+    "integrations/status_strip.py",
+    "core/ai_abuse_control.py",
+    "vault/extension_views.py",
+    "docs/optimization/CACHING.md"
+   ],
+   "implementation_note": "Every Django cache call site, module-level store and lru_cache inventoried (owner, key, data, invalidation, TTL, stampede) in docs/optimization/CACHING.md. Fixed: executive Critical issues card cached without the security_alerts_view scope (permission leak, CACHE-01); notification counts and integration strip keyed on the shared access generation (CACHE-02/03); AI caps and the vault extension nonce in the shared counter store (CACHE-04/05). Open: CACHE-06/07 (153.84).",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 W5 dev/opt-runtime",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_cache_boundaries.py::CacheInventoryTests",
+    "core/tests/test_cache_boundaries.py::NotificationCountIsolationTests",
+    "core/tests/test_cache_boundaries.py::StatusStripCrossWorkerTests",
+    "core/tests/test_cache_boundaries.py::PresenceIsolationTests",
+    "core/tests/test_cache_boundaries.py::AICountersSharedTests",
+    "executive/tests.py::CachePermissionBoundaryTests",
+    "vault/tests_fa_vault.py::ExtensionNonceAcrossWorkersTests"
+   ],
+   "testing": "automated",
    "title": "Cache review with tenant and permission boundaries"
   },
   "153.81": {
@@ -28946,6 +28971,19 @@
    ],
    "testing": "automated",
    "title": "Defects found by the frontend review"
+  },
+  "153.84": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-18 from the 153.80 cache review (CACHING.md CACHE-06, CACHE-07).",
+   "phase": "153",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-18 W5 dev/opt-runtime",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Shared rate counters and atomic AI counters"
   }
  },
  "schema": 1

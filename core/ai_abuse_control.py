@@ -4,7 +4,6 @@ Provides cost protection, PII redaction, request size limits, and spend tracking
 """
 import re
 import logging
-from django.core.cache import cache
 from django.conf import settings
 from django.http import JsonResponse
 from django.utils import timezone
@@ -50,6 +49,15 @@ AI_PATH_PREFIXES = (
 )
 
 
+def _counters():
+    """The request and spend counters live in the shared counter cache
+    ('ratelimit', one store for every worker, config/settings.py). In the
+    per-process default cache each worker counted on its own, so a daily cap
+    was multiplied by the number of workers (153.80)."""
+    from core.proxy_headers import shared_counter_cache
+    return shared_counter_cache()
+
+
 def _request_org(request):
     """The org to attribute this call to.
 
@@ -72,10 +80,10 @@ def record_ai_spend(user, organization, amount):
     amount = Decimal(str(amount))
     if user is not None:
         key = f'ai_spend_user_{user.id}_today'
-        cache.set(key, Decimal(str(cache.get(key, 0))) + amount, ttl)
+        _counters().set(key, Decimal(str(_counters().get(key, 0))) + amount, ttl)
     if organization is not None:
         key = f'ai_spend_org_{organization.id}_today'
-        cache.set(key, Decimal(str(cache.get(key, 0))) + amount, ttl)
+        _counters().set(key, Decimal(str(_counters().get(key, 0))) + amount, ttl)
 
 
 class AIAbuseControlMiddleware:
@@ -168,7 +176,7 @@ class AIAbuseControlMiddleware:
 
         # Check user request count
         user_cache_key = f'ai_requests_user_{user.id}_today'
-        user_requests = cache.get(user_cache_key, 0)
+        user_requests = _counters().get(user_cache_key, 0)
 
         if user_requests >= self.max_daily_requests_per_user:
             logger.warning(f'User {user.username} exceeded daily AI request limit: {user_requests}/{self.max_daily_requests_per_user}')
@@ -182,7 +190,7 @@ class AIAbuseControlMiddleware:
         # Check org request count
         if org:
             org_cache_key = f'ai_requests_org_{org.id}_today'
-            org_requests = cache.get(org_cache_key, 0)
+            org_requests = _counters().get(org_cache_key, 0)
 
             if org_requests >= self.max_daily_requests_per_org:
                 logger.warning(f'Organization {org.slug} exceeded daily AI request limit: {org_requests}/{self.max_daily_requests_per_org}')
@@ -199,7 +207,7 @@ class AIAbuseControlMiddleware:
         # bounded by the request caps above. The PSA AI path has its own,
         # finer-grained token ceiling in `psa_ai.services.guardrails`.
         user_spend_key = f'ai_spend_user_{user.id}_today'
-        user_spend = Decimal(str(cache.get(user_spend_key, 0)))
+        user_spend = Decimal(str(_counters().get(user_spend_key, 0)))
 
         if user_spend >= self.max_daily_spend_per_user:
             logger.warning(f'User {user.username} exceeded daily AI spend limit: ${user_spend}/${self.max_daily_spend_per_user}')
@@ -213,7 +221,7 @@ class AIAbuseControlMiddleware:
         # Check org spend
         if org:
             org_spend_key = f'ai_spend_org_{org.id}_today'
-            org_spend = Decimal(str(cache.get(org_spend_key, 0)))
+            org_spend = Decimal(str(_counters().get(org_spend_key, 0)))
 
             if org_spend >= self.max_daily_spend_per_org:
                 logger.warning(f'Organization {org.slug} exceeded daily AI spend limit: ${org_spend}/${self.max_daily_spend_per_org}')
@@ -239,11 +247,11 @@ class AIAbuseControlMiddleware:
         ttl = 86400  # 24 hours
 
         user_cache_key = f'ai_requests_user_{user.id}_today'
-        cache.set(user_cache_key, cache.get(user_cache_key, 0) + 1, ttl)
+        _counters().set(user_cache_key, _counters().get(user_cache_key, 0) + 1, ttl)
 
         if org:
             org_cache_key = f'ai_requests_org_{org.id}_today'
-            cache.set(org_cache_key, cache.get(org_cache_key, 0) + 1, ttl)
+            _counters().set(org_cache_key, _counters().get(org_cache_key, 0) + 1, ttl)
 
         # Log usage for auditing
         logger.info(f'AI request: user={user.username}, org={org.slug if org else "none"}, path={request.path}')
@@ -345,9 +353,9 @@ def get_ai_usage_stats(user=None, organization=None):
         user_spend_key = f'ai_spend_user_{user.id}_today'
 
         stats['user'] = {
-            'requests_used': cache.get(user_cache_key, 0),
+            'requests_used': _counters().get(user_cache_key, 0),
             'requests_limit': getattr(settings, 'AI_MAX_DAILY_REQUESTS_PER_USER', 100),
-            'spend_used': float(cache.get(user_spend_key, 0)),
+            'spend_used': float(_counters().get(user_spend_key, 0)),
             'spend_limit': float(getattr(settings, 'AI_MAX_DAILY_SPEND_PER_USER', 10.00)),
         }
 
@@ -356,9 +364,9 @@ def get_ai_usage_stats(user=None, organization=None):
         org_spend_key = f'ai_spend_org_{organization.id}_today'
 
         stats['organization'] = {
-            'requests_used': cache.get(org_cache_key, 0),
+            'requests_used': _counters().get(org_cache_key, 0),
             'requests_limit': getattr(settings, 'AI_MAX_DAILY_REQUESTS_PER_ORG', 1000),
-            'spend_used': float(cache.get(org_spend_key, 0)),
+            'spend_used': float(_counters().get(org_spend_key, 0)),
             'spend_limit': float(getattr(settings, 'AI_MAX_DAILY_SPEND_PER_ORG', 100.00)),
         }
 

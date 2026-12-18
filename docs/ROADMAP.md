@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.7%** | 1228 complete, 27 substantial, 15 partial, 0 early, 28 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.2%** | 1262 of 1298 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **74.7%** | 969 of 1298 features implemented, tested and without a known gap |
+| **Development completion** | **96.8%** | 1230 complete, 27 substantial, 15 partial, 0 early, 27 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.3%** | 1264 of 1299 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **74.7%** | 971 of 1299 features implemented, tested and without a known gap |
 
-1298 current features counted; 147 future and 5 withdrawn features are excluded (1450 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1299 current features counted; 147 future and 5 withdrawn features are excluded (1451 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,10 +33,10 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 427 | 93.5% | 95.6% | 63.5% |
+| Security | 427 | 93.7% | 95.8% | 63.7% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 91.6% | 91.7% | 61.5% |
+| Usability | 170 | 91.6% | 91.8% | 61.8% |
 
 <!-- /generated:progress -->
 
@@ -4778,7 +4778,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.140 Regression tests for the existing security controls on the Phase 152 dashboard endpoints** *(shipped v3.17.911 — audit 2026-12-16: CSRF with the real CsrfViewMiddleware on layout save, widget options, role defaults, status strip preferences, map view and portal links (refused without a token and from a foreign Origin, accepted with one); idle and over-age sessions and sessions that never passed their second factor or must enrol first get no widget, figure, status strip or map data and save no layout (real SessionIdleTimeoutMiddleware and Enforce2FAMiddleware); coverage matrix of the 17 listed controls in the audit report)*
 - **117.142 Clearing a dashboard role default is audited like saving one** *(shipped v3.17.911 — `action: clear` on dashboard_role_default_save writes a `delete` audit row when a default existed)*
 - **117.145 Data migrations use historical models (CI check)** *(shipped v3.17.911 — audit 2026-12-16 Phase 8: `core/tests/test_migration_historical_models.py` fails on any import of an app's live models inside a migration function, with file:line; the one reviewed exception (integrations 0029, decryption on an unsaved instance) is listed with its reason and fails when stale)*
-- **117.146 Customer-scoped cache keys checked everywhere** *(planned — audit 2026-12-16 Phase 8: customer-keyed caching is tested for the dashboard data cache (CachedDataIsolationTests) and role/access-group navigation cache only; a general check that every cache key built from customer data includes the customer is missing)*
+- **117.146 Customer-scoped cache keys checked everywhere** *(shipped v3.17.NEXT — with 153.80: `core/tests/test_cache_boundaries.py` CacheInventoryTests scans the AST of every production file: each Django cache call site, module-level cache store and lru_cache must be classified with what it holds; customer- or user-scoped keys must be built from the customer / user (followed through local names, constants and key builders), install-wide keys may not sit next to a read of the viewer's customer, no lru_cache takes a request, user or customer; runtime isolation tests for the notification counts, integration strip, RMM presence, Business Overview and AI counters; register docs/optimization/CACHING.md)* — audit 2026-12-16 Phase 8: customer-keyed caching is tested for the dashboard data cache (CachedDataIsolationTests) and role/access-group navigation cache only; a general check that every cache key built from customer data includes the customer is missing
 - **117.147 Failed-migration cleanup tested beyond the conditional-unique rules** *(planned — audit 2026-12-16 Phase 8: RestoreLatestSchemaTests and the conditional-unique rollback are the only failed-migration cleanup tests; other multi-step migrations have none)*
 - **117.148 Remove the unregistered assets/domain_models.py** *(planned — audit 2026-12-17: `assets.domain_models.Domain` and `SSLCertificate` have existed since v2.0.0 with no migration and no table and nothing imports them; importing the module registers two unmigrated models (a Phase 5 test did, and failed MariaDB shard 6: makemigrations --check and schema comparison). Domains live in customer360.CustomerDomain; delete the module after checking no template or string reference remains)*
 - **117.160 Trusted-proxy cache reads the saved proxies on a freshly booted host** *(shipped v3.17.911)* — `core/client_ip` marked its cache stale with a 0.0 timestamp; `time.monotonic()` counts from boot, so within 10 s of boot the first lookup and every reset skipped the proxies saved in Settings and the forwarded address was not used. The marker is now minus infinity. Found when the test runner froze cache lifetimes (CI runners are freshly booted); the runner (`core/testing_runner.py`) keeps per-process cache lifetimes from expiring mid-test so query-count comparisons no longer flake. Tests: `api_access/tests.py::TrustedProxyTests`, `core/tests/test_testing_runner.py::TimedCacheFreezeTests`.
@@ -5085,10 +5085,11 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.63 Defects found by the frontend review** *(shipped v3.17.NEXT — creating a global process returned HTTP 500 on every request: `global_process_create` passed `is_global=True` to `ProcessForm`, which did not accept it; the form now takes it and leaves out the customer-scoped tags and diagram fields the global form never shows. The document editor printed the first 200 characters of the document body and other debug lines to the browser console; removed. Tests: `processes/tests_global_create.py::GlobalProcessCreateTests`, `::DocumentFormLoggingTests`)*
 - **153.70 Decompose psa/views.py by responsibility** *(planned)* — package with compatible imports; URL names unchanged
 - **153.71 Decompose other modules above 2,000 lines** *(planned)* — psa/models.py, reports/views.py, integrations/views.py and the rest, without schema changes
-- **153.80 Cache review with tenant and permission boundaries** *(planned)* — ownership, keys, invalidation, expiry and stampede behaviour; includes 117.146
+- **153.80 Cache review with tenant and permission boundaries** *(shipped v3.17.NEXT — every cache inventoried (owner, key, data, invalidation, TTL, stampede) in docs/optimization/CACHING.md; fixed: the Business Overview "Critical customer issues" card was cached under the tickets_view scope only although it lists security incidents read with security_alerts_view, so a viewer without that permission was served incident titles cached for one with it (providers now declare related_permissions, part of the key; `executive/tests.py` CachePermissionBoundaryTests); notification counts and the integration strip now key on the shared access generation, so a change in another worker is seen at once; the AI request and spend caps and the vault extension nonce moved to the shared counter store (caps were multiplied by the worker count; the nonce POST was refused on another worker; `core/tests/test_cache_boundaries.py`, `vault/tests_fa_vault.py` ExtensionNonceAcrossWorkersTests); no decrypted vault secret in any shared cache; open items in 153.84)* — ownership, keys, invalidation, expiry and stampede behaviour; includes 117.146
 - **153.81 Background task review** *(planned)* — overlap, retries, timeouts, idempotency, duplicate notifications or invoices
 - **153.82 Streaming and chunked exports** *(planned)* — CSV, PDF, Excel, report and customer data exports without whole-table loads
 - **153.83 Deployment sizing from measurements** *(planned)* — only what the benchmarks support
+- **153.84 Shared rate counters and atomic AI counters** *(planned — from the 153.80 review: the Connect, API access, ONLYOFFICE callback and CSP report rate counters count per worker process (limit × workers); the AI counters are read then written, not atomic; docs/optimization/CACHING.md CACHE-06, CACHE-07)*
 - **153.90 Optimization results** *(planned)* — before/after report with measured, estimated and untested items kept apart
 
 </details>

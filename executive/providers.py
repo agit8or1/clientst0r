@@ -717,6 +717,7 @@ class CriticalIssues(PsaProvider):
     permission = 'tickets_view'
     source = 'Open P1 tickets and open high / critical security incidents'
     supported_filters = (F_CUSTOMER, F_LOCATION)
+    related_permissions = ('security_alerts_view',)   # incidents (collect: scope.other)
     columns = (Column('kind', 'Type'), Column('label', 'Record'), Column('title', 'Title'),
                Column('client_name', 'Customer'), Column('opened', 'Opened', 'date'))
     INCIDENT_OPEN = ('open', 'investigating', 'contained')

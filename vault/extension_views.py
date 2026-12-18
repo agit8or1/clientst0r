@@ -732,7 +732,10 @@ def verify_master_nonce(request):
     token's id; the matching POST must arrive within 60 seconds.
     """
     import secrets
-    from django.core.cache import cache
+    from core.proxy_headers import shared_counter_cache
+    # One store for every worker: the matching POST may reach another worker
+    # process than this GET (the per-process default cache refused it there).
+    cache = shared_counter_cache()
     nonce = secrets.token_urlsafe(32)
     cache.set(f'extension_master_nonce:{request.extension_token.pk}', nonce, 60)
     return no_store(JsonResponse({
@@ -761,8 +764,9 @@ def verify_master(request):
     """
     import hmac
     import hashlib
-    from django.core.cache import cache
+    from core.proxy_headers import shared_counter_cache
     from .encryption import EncryptionError
+    cache = shared_counter_cache()   # where verify_master_nonce stored it (153.80)
 
     payload = _parse_body(request)
     nonce = payload.get('nonce') or ''

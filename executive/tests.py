@@ -710,3 +710,44 @@ class ExportAgreesTests(Base):
         url = reverse('executive:records', args=['revenue_trend'])
         self.assertNotIn('format=csv', self.client.get(url).content.decode())
         self.assertEqual(self.client.get(url, {'format': 'csv'}).status_code, 403)
+
+
+class CachePermissionBoundaryTests(Base):
+    """153.80: a cached card is only served to viewers whose every scope the
+    result read is the same. Critical issues reads security incidents through
+    a second permission (security_alerts_view); before the fix the key held
+    only tickets_view, so a viewer without security_alerts_view was served the
+    incidents cached for one with it."""
+
+    def setUp(self):
+        super().setUp()
+        from security_alerts.models import SecurityIncident
+        self.ticket(self.a, 'down', priority=self.p1)
+        SecurityIncident.objects.create(organization=self.a, title='secret incident', severity='critical')
+
+    def test_viewer_without_the_second_permission_is_not_served_the_cached_incidents(self):
+        p = providers.get('critical_issues')
+        f = _filters()
+        full = metrics.compute(p, self.su, f)
+        self.assertEqual(full.value, 2)
+        limited = metrics.compute(p, self.l1, f)
+        self.assertFalse(limited.cached)
+        self.assertEqual(limited.value, 1)
+        self.assertFalse(limited.is_complete)
+        _r, _c, rows, _cap = metrics.drilldown(p, self.l1, f)
+        self.assertNotIn('secret incident', [r['title'] for r in rows])
+
+    def test_the_same_scopes_still_share_the_entry(self):
+        p = providers.get('critical_issues')
+        f = _filters()
+        metrics.compute(p, self.l1, f)
+        self.assertTrue(metrics.compute(p, self.l1, f).cached)
+
+    def test_every_provider_declares_the_other_permissions_it_reads(self):
+        import inspect
+        import re
+        for p in providers.PROVIDERS:
+            src = inspect.getsource(type(p))
+            used = set(re.findall(r"scope\.other\('([a-z_]+)'\)", src))
+            self.assertLessEqual(used, set(p.related_permissions),
+                                 f'{p.key} reads {used} through scope.other() but its cache key omits them')

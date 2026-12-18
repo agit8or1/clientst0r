@@ -349,7 +349,10 @@ def _cache_key(request):
         gen = authz_cache.local_generation()
     except Exception:
         gen = 0
-    return f'integration-strip:v2:{request.user.pk}:{getattr(org, "pk", "g")}:{gen}'
+    # The shared generation carries an access change made in another worker
+    # process (read once per request; None when unreadable) (153.80).
+    shared = authz_cache.shared_generation(request)
+    return f'integration-strip:v2:{request.user.pk}:{getattr(org, "pk", "g")}:{gen}:{shared}'
 
 
 def all_items(request, now=None):
