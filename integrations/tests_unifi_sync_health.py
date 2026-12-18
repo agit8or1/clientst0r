@@ -510,6 +510,58 @@ class PsaRmmHealthTests(TestCase):
         self.assertEqual(row.status, 'error')
         self.assertIn('re-enter', row.corrective_action)
 
+    def _psa_conn(self, slug):
+        org = Organization.objects.create(name=slug, slug=slug)
+        conn = PSAConnection(organization=org, provider_type='connectwise_manage', name=slug,
+                             base_url='https://psa.example.com', sync_companies=True,
+                             sync_contacts=False, sync_tickets=False)
+        conn.set_credentials({'company_id': 'x', 'public_key': 'p', 'private_key': 'q'})
+        conn.save()
+        return conn
+
+    def test_psa_sync_refused_while_another_holds_the_lock(self):
+        """153.85 (RUN-09): one sync per PSA connection at a time, as RMM."""
+        from integrations.sync import PSASync, SyncAlreadyRunning, acquire_sync_lock, release_sync_lock
+        conn = self._psa_conn('p-lock')
+        self.assertTrue(acquire_sync_lock(conn))
+        self.assertFalse(acquire_sync_lock(conn))
+        s = PSASync(conn)
+        with mock.patch.object(type(s.provider), 'test_connection', return_value=True) as probe, \
+                mock.patch.object(type(s.provider), 'list_companies', return_value=[]):
+            with self.assertRaises(SyncAlreadyRunning):
+                s.sync_all()
+            probe.assert_not_called()                      # nothing ran, nothing recorded
+            conn.refresh_from_db()
+            self.assertEqual(conn.last_sync_status, '')
+            release_sync_lock(conn)
+            s.sync_all()
+        conn.refresh_from_db()
+        self.assertIsNone(conn.sync_lock_until)            # released after the run
+
+    @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+    def test_manual_sync_while_locked_says_so(self):
+        from integrations.sync import acquire_sync_lock
+        conn = self._psa_conn('p-lock-view')
+        self.assertTrue(acquire_sync_lock(conn))
+        su = User.objects.create_superuser('p-lock-su', 'su@x.test', 'pw')
+        self.client.force_login(su)
+        s = self.client.session
+        s['current_organization_id'] = conn.organization_id
+        s.save()
+        r = self.client.post(reverse('integrations:integration_sync', args=[conn.pk]))
+        self.assertEqual(r.status_code, 409)
+        self.assertIn('already running', r.json()['message'])
+
+    def test_psa_lock_released_after_a_failed_sync(self):
+        from integrations.sync import PSASync
+        conn = self._psa_conn('p-lock-fail')
+        s = PSASync(conn)
+        with mock.patch.object(type(s.provider), 'test_connection', side_effect=RuntimeError('down')):
+            with self.assertRaises(RuntimeError):
+                s.sync_all()
+        conn.refresh_from_db()
+        self.assertIsNone(conn.sync_lock_until)
+
     def test_connection_without_health_row_falls_back_to_legacy_fields(self):
         org = Organization.objects.create(name='P3', slug='p3')
         conn = UnifiConnection.objects.create(organization=org, name='old', host='https://10.0.0.2',

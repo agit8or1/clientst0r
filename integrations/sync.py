@@ -164,10 +164,18 @@ class PSASync:
 
     def sync_all(self):
         """
-        Sync all enabled entity types.
+        Sync all enabled entity types, holding the connection's sync lock.
         """
         logger.info(f"Starting sync for {self.connection}")
+        if not acquire_sync_lock(self.connection):
+            raise SyncAlreadyRunning(
+                f"A sync of {self.connection.name} is already running; this one was not started.")
+        try:
+            return self._sync_all()
+        finally:
+            release_sync_lock(self.connection)
 
+    def _sync_all(self):
         try:
             # Test connection first
             if not self.provider.test_connection():
@@ -574,17 +582,18 @@ SYNC_LOCK_MINUTES = 30
 
 def acquire_sync_lock(connection):
     """Take the connection's sync lock in one conditional UPDATE, so two
-    processes (a manual sync and the scheduler, or a retry) can't both win."""
+    processes (a manual sync and the scheduler, or a retry) can't both win.
+    For an RMM or a PSA connection (153.85: PSA had none)."""
     now = timezone.now()
     from django.db.models import Q
-    got = RMMConnection.objects.filter(pk=connection.pk).filter(
+    got = type(connection).objects.filter(pk=connection.pk).filter(
         Q(sync_lock_until__isnull=True) | Q(sync_lock_until__lt=now)
     ).update(sync_lock_until=now + timedelta(minutes=SYNC_LOCK_MINUTES))
     return bool(got)
 
 
 def release_sync_lock(connection):
-    RMMConnection.objects.filter(pk=connection.pk).update(sync_lock_until=None)
+    type(connection).objects.filter(pk=connection.pk).update(sync_lock_until=None)
     connection.sync_lock_until = None
 
 

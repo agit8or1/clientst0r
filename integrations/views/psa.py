@@ -10,7 +10,7 @@ from django.http import Http404, JsonResponse
 from core.middleware import get_request_organization
 from ..models import PSAConnection, PSACompany, PSAContact, PSATicket
 from ..forms import PSAConnectionForm
-from ..sync import PSASync
+from ..sync import PSASync, SyncAlreadyRunning
 from ..providers import get_provider
 from vault.encryption import EncryptionError
 from django.conf import settings
@@ -270,6 +270,11 @@ def integration_sync(request, pk):
                 'stats': stats
             })
 
+        except SyncAlreadyRunning:
+            # 153.85: another sync of this connection holds its lock.
+            return JsonResponse({'success': False,
+                                 'message': 'A sync of this connection is already running. Try again when it ends.'},
+                                status=409)
         except Exception as e:
             return JsonResponse({'success': False, 'message': public_error(e, 'Sync failed')}, status=500)
 

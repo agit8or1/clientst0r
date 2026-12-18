@@ -98,6 +98,10 @@ class PSAConnection(ConnectionOwnership, BaseModel):
     last_sync_at = models.DateTimeField(null=True, blank=True)
     last_sync_status = models.CharField(max_length=50, blank=True)
     last_error = models.TextField(blank=True)
+    # 153.85 (RUN-09): held while a sync runs, as on RMMConnection: the timer,
+    # the scheduler task and a retry from the page never sync one connection at
+    # once. Expires on its own if a worker dies mid-sync.
+    sync_lock_until = models.DateTimeField(null=True, blank=True)
 
     objects = OrganizationManager()
 
