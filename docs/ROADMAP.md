@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.7%** | 1228 complete, 27 substantial, 15 partial, 0 early, 28 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.2%** | 1262 of 1298 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **96.8%** | 1228 complete, 27 substantial, 16 partial, 0 early, 27 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.3%** | 1263 of 1298 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **74.7%** | 969 of 1298 features implemented, tested and without a known gap |
 
 1298 current features counted; 147 future and 5 withdrawn features are excluded (1450 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 427 | 93.5% | 95.6% | 63.5% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 91.6% | 91.7% | 61.5% |
+| Usability | 169 | 91.9% | 92.3% | 61.5% |
 
 <!-- /generated:progress -->
 
@@ -5084,7 +5084,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.62 Static asset review** *(shipped v3.17.NEXT — DataTables (101,742 bytes) loads only on the 16 pages that build a table, in the same cascade and script position; the second Select2 copy on the document and KB forms removed; no library vendored twice and no unused first-party CSS or JS (now a test); lossless image recompression measured at 0.67 % and not applied; −6.2 % static bytes on sampled pages, screenshots light and dark unchanged; docs/optimization/FRONTEND.md)* — duplicate libraries, unused CSS and JS, page-specific loading, image sizes
 - **153.63 Defects found by the frontend review** *(shipped v3.17.NEXT — creating a global process returned HTTP 500 on every request: `global_process_create` passed `is_global=True` to `ProcessForm`, which did not accept it; the form now takes it and leaves out the customer-scoped tags and diagram fields the global form never shows. The document editor printed the first 200 characters of the document body and other debug lines to the browser console; removed. Tests: `processes/tests_global_create.py::GlobalProcessCreateTests`, `::DocumentFormLoggingTests`)*
 - **153.70 Decompose psa/views.py by responsibility** *(planned)* — package with compatible imports; URL names unchanged
-- **153.71 Decompose other modules above 2,000 lines** *(planned)* — psa/models.py, reports/views.py, integrations/views.py and the rest, without schema changes
+- **153.71 Decompose other modules above 2,000 lines** *(partial — v3.17.NEXT: reports/views.py (5,218 lines) is a package of 12 submodules, largest 957 lines, code moved verbatim, every old name re-exported, URL names unchanged; other modules open, see docs/optimization/DECOMPOSITION_MODULES.md)* — psa/models.py, reports/views.py, integrations/views.py and the rest, without schema changes
 - **153.80 Cache review with tenant and permission boundaries** *(planned)* — ownership, keys, invalidation, expiry and stampede behaviour; includes 117.146
 - **153.81 Background task review** *(planned)* — overlap, retries, timeouts, idempotency, duplicate notifications or invoices
 - **153.82 Streaming and chunked exports** *(planned)* — CSV, PDF, Excel, report and customer data exports without whole-table loads

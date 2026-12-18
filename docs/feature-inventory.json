@@ -890,7 +890,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/financials.py",
-    "reports/views.py"
+    "reports/views/common.py"
    ],
    "implementation_note": "Single DEFINITIONS module used by reports for billed, collected, recognized, cost, margin.",
    "phase": "102",
@@ -1843,7 +1843,7 @@
    "implementation_evidence": [
     "reports/models.py",
     "reports/management/commands/run_scheduled_reports.py",
-    "reports/views.py",
+    "reports/views/generation.py",
     "templates/reports/scheduled_list.html"
    ],
    "implementation_note": "ScheduledReport last_status/last_error/last_success_at/consecutive_failures; failed generation records a failed GeneratedReport; failed generation or e-mail retried with 15 min doubling delay capped at a day; list banner and retry-on-next-run button.",
@@ -5603,7 +5603,8 @@
     "monitoring/api_views.py",
     "monitoring/access.py",
     "reports/access.py",
-    "reports/views.py",
+    "reports/views/psa_reports.py",
+    "reports/views/operations_reports.py",
     "reports/generators.py",
     "assets/workspace_views.py",
     "psa/feature_flags.py"
@@ -5744,7 +5745,8 @@
     "integrations/views.py",
     "core/navigation.py",
     "scheduling/views.py",
-    "reports/views.py",
+    "reports/views/common.py",
+    "reports/views/wallboards.py",
     "reports/models.py",
     "field_ops/views.py",
     "psa/workflow_engine.py",
@@ -5927,7 +5929,9 @@
     "tech_access/views.py",
     "integrations/settings_audit.py",
     "integrations/views.py",
-    "reports/views.py",
+    "reports/views/generation.py",
+    "reports/views/financial_reports.py",
+    "reports/views/operations_reports.py",
     "core/settings_views.py"
    ],
    "implementation_note": "2026-12-11: audit.guard.required_audit_scope / audited_change make every audit entry inside a sensitive web change required (AuditLog.save routes through guard.store_entry; a failed write marks the change failed even when the caller swallows it, and the transaction rolls back; 503 via guard.unavailable_response). vault.disclosure.disclose(reveal=...) decrypts only after the audit row (web reveal, OTP, QR, extension, REST POST reveal, mobile, portal). Break-glass, reveal requests and decisions call require_audit before the change. Role/membership/profile signals, access groups and tech_access services audit inside audited_change views. integrations.settings_audit writes integration.created/updated/deleted (changed field names only) through require_audit in pre_save/pre_delete for 15 connection models inside audited_change pages. audited_export writes an export entry before the file leaves (data export, ~33 report views, backup protection report, payroll export). No web download of application backups exists. The remaining paths were completed by 117.99 (v3.17.903).",
@@ -6434,7 +6438,8 @@
     "core/safe_redirect.py",
     "psa/views.py",
     "portal/views.py",
-    "reports/views.py",
+    "reports/views/saved_queries.py",
+    "reports/views/wallboards.py",
     "psa_ai/profile_views.py",
     "psa/routing/views.py",
     "psa/request_builder_views.py",
@@ -7951,7 +7956,7 @@
   "13.11": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/procurement_reports.py"
    ],
    "implementation_note": "Vendor cost history.",
    "phase": "13",
@@ -7968,7 +7973,7 @@
   "13.12": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/procurement_reports.py"
    ],
    "implementation_note": "Procurement summary.",
    "phase": "13",
@@ -8070,7 +8075,7 @@
   "13.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/procurement_reports.py"
    ],
    "implementation_note": "Hardware margin report.",
    "phase": "13",
@@ -8123,7 +8128,7 @@
   "13.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/procurement_reports.py"
    ],
    "implementation_note": "Procurement forecasting.",
    "phase": "13",
@@ -8322,7 +8327,7 @@
   "15.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/profitability.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "15",
@@ -8463,7 +8468,7 @@
   "15.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/financial_reports.py",
     "reports/urls.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -8518,7 +8523,7 @@
   "15.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/financial_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "15",
@@ -8796,7 +8801,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "assets/models.py",
-    "reports/views.py"
+    "reports/views/procurement_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "17",
@@ -8917,7 +8922,7 @@
   "18.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/financial_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9038,7 +9043,7 @@
   "18.8": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/financial_reports.py",
     "templates/reports/multi_location.html"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9056,7 +9061,7 @@
   "18.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/financial_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9074,7 +9079,8 @@
   "19.1": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/executive.py",
+    "reports/views/profitability.py",
     "executive/providers.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9092,7 +9098,7 @@
   "19.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9109,7 +9115,7 @@
   "19.11": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9126,7 +9132,7 @@
   "19.12": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9143,7 +9149,7 @@
   "19.13": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/generation.py",
     "reports/management/commands/run_scheduled_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9162,7 +9168,7 @@
   "19.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9179,7 +9185,7 @@
   "19.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9196,7 +9202,7 @@
   "19.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/profitability.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9213,7 +9219,7 @@
   "19.5": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9230,7 +9236,7 @@
   "19.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/executive.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9247,7 +9253,7 @@
   "19.7": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/executive.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9264,7 +9270,7 @@
   "19.8": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -9281,7 +9287,7 @@
   "19.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/operations_reports.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "19",
@@ -10355,7 +10361,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/models.py",
-    "reports/views.py"
+    "reports/views/saved_queries.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "26",
@@ -10374,7 +10380,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/models.py",
-    "reports/views.py"
+    "reports/views/saved_queries.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "26",
@@ -10427,7 +10433,7 @@
   "27.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/financial_reports.py",
     "integrations/models.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
@@ -10445,7 +10451,7 @@
   "27.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/financial_reports.py",
     "integrations/models.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
@@ -10482,7 +10488,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "reports/views.py"
+    "reports/views/financial_reports.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -10499,7 +10505,7 @@
   "27.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/financial_reports.py",
     "reports/urls.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
@@ -10518,7 +10524,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "reports/views.py"
+    "reports/views/financial_reports.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -12005,7 +12011,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/billing/reconciliation.py",
-    "reports/views.py"
+    "reports/views/agreements.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "36",
@@ -12026,7 +12032,7 @@
     "reports/agreement_usage.py",
     "reports/management/commands/agreement_usage_alerts.py",
     "reports/models.py",
-    "reports/views.py",
+    "reports/views/agreements.py",
     "templates/reports/agreement_reconciliation.html"
    ],
    "implementation_note": "Status badges and counts exist (threshold 110% not 130%); multi-month recurring pattern detection and account-manager alert missing. 36.3 v3.17.885: pattern over the last 3 complete months (thresholds overridable in settings); included hours from the retainer cycle or the allowance over the term, unlimited/open-ended skipped; used hours from the prepaid ledger; AgreementUsageAlert unique per contract, pattern and month, AgreementUsageNotice per recipient; bell + e-mail; reconciliation pages now limited to the viewer's client scope.",
@@ -12048,7 +12054,7 @@
     "reports/agreement_pnl.py",
     "reports/queries.py",
     "reports/urls.py",
-    "reports/views.py",
+    "reports/views/agreements.py",
     "templates/reports/agreement_profitability.html",
     "templates/reports/agreement_profitability_detail.html"
    ],
@@ -12087,7 +12093,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/queries.py",
-    "reports/views.py",
+    "reports/views/profitability.py",
     "templates/reports/psa_revenue_leakage.html"
    ],
    "implementation_note": "Base revenue_leakage query exists; aging buckets, per-tech attribution and per-client trend not found. 36.6 v3.17.885: revenue_leakage returns aging, aging_total, by_technician and a per-client 6-month trend (Decimal) over all unbilled billable time; three cards on the leakage page and CSV columns; unbilled_hours widget unchanged.",
@@ -22624,7 +22630,7 @@
   "83.4": {
    "implementation": "early",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/wallboards.py",
     "reports/models.py"
    ],
    "implementation_note": "Add, delete and drag reorder of widgets exist; no resizing, drafts, versions, clone or import.",
@@ -22643,7 +22649,7 @@
   "83.5": {
    "implementation": "early",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/wallboards.py"
    ],
    "implementation_note": "Per-widget refresh endpoints; no single cached snapshot per board.",
    "phase": "83",
@@ -23062,7 +23068,7 @@
   "89.2": {
    "implementation": "early",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/executive.py",
     "executive/views.py"
    ],
    "implementation_note": "Executive scorecard and client health reports exist; no monthly customer review report.",
@@ -23589,7 +23595,7 @@
     "core/workspace.py",
     "psa/ticket_workspace.py",
     "resourcing/views.py",
-    "reports/views.py",
+    "reports/views/operations_reports.py",
     "psa/workflow_engine.py",
     "templates/psa/ticket_detail.html"
    ],
@@ -28472,7 +28478,7 @@
   "153.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "reports/views/wallboards.py"
    ],
    "implementation_note": "wallboard_data: six tile counts as two conditional aggregations bounded to the rows they count (open tickets; created or closed today by an instant range, _on_local_day); same visibility, statuses and local-day rules. Measured: 27 -> 9 queries, SQL 296 -> 12 ms (small), 87 -> 9, 2,529 -> 74 ms (medium) (docs/optimization/DATABASE.md DB-001).",
    "phase": "153",
@@ -28491,7 +28497,7 @@
   "153.11": {
    "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py",
+    "reports/views/wallboards.py",
     "accounts/models.py"
    ],
    "implementation_note": "Users loaded with select_related(profile) and prefetch_related(resourcing_working_hours); UserProfile.is_working_now answers from prefetched rows with the same rule. Query count flat in the number of technicians (DATABASE.md DB-002).",
@@ -28530,7 +28536,8 @@
     "core/search_ranking.py",
     "api/views.py",
     "reports/queries.py",
-    "reports/views.py",
+    "reports/views/profitability.py",
+    "reports/views/operations_reports.py",
     "api_mobile/views_assets.py",
     "monitoring/views.py",
     "docs/optimization/DATABASE.md"
@@ -28851,16 +28858,22 @@
    "title": "Decompose psa/views.py by responsibility"
   },
   "153.71": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "reports/views/__init__.py",
+    "core/tests/test_module_decomposition.py",
+    "docs/optimization/DECOMPOSITION_MODULES.md"
+   ],
+   "implementation_note": "reports/views.py split into the reports/views package (12 submodules, largest 957 lines); statements moved verbatim (verified against the old file), every old name re-exported; authorization inventory identical apart from view paths. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Modules still above 2,000 lines, see docs/optimization/DECOMPOSITION_MODULES.md.",
+   "reviewed": "2026-12-18",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_module_decomposition.py::SplitPackageSurfaceTests"
+   ],
+   "testing": "automated",
    "title": "Decompose other modules above 2,000 lines"
   },
   "153.80": {

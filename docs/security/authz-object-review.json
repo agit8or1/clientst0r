@@ -795,15 +795,15 @@
   },
   {
    "route": "/reports/saved-queries/<int:pk>/delete/",
-   "view": "reports.views.saved_query_delete",
-   "check": "SavedQuery.can_edit: owner or superuser (reports/views.py:2905, reports/models.py:527)",
+   "view": "reports.views.saved_queries.saved_query_delete",
+   "check": "SavedQuery.can_edit: owner or superuser (reports/views/saved_queries.py:209, reports/models.py:527)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/reports/saved-queries/<int:pk>/edit/",
-   "view": "reports.views.saved_query_form",
-   "check": "can_edit (owner or superuser) checked before both GET and POST; posted organization limited to the user's memberships (reports/views.py:2740-2750,2789)",
+   "view": "reports.views.saved_queries.saved_query_form",
+   "check": "can_edit (owner or superuser) checked before both GET and POST; posted organization limited to the user's memberships (reports/views/saved_queries.py:46-55,88)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
