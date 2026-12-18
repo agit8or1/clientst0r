@@ -118,7 +118,7 @@ def export_audit_logs(logs, format_type):
         def rows():
             yield ['Timestamp', 'User', 'Action', 'Object Type', 'Object ID', 'Object', 'IP Address', 'Success',
                    'Details']
-            for log in logs[:5000].iterator(chunk_size=500):  # Limit export to 5000 rows
+            for log in csv_safe.iter_rows(logs, 5000):  # Limit export to 5000 rows; bounded memory on MariaDB too
                 yield [
                     log.timestamp.strftime('%Y-%m-%d %H:%M:%S'),
                     log.username or 'System',

@@ -151,7 +151,8 @@ def _devices_csv(qs):
         yield ['Customer', 'Device', 'Platform', 'OS version', 'Serial', 'Model', 'Ownership', 'Assigned user',
                'Compliance', 'Encrypted', 'Last check-in (UTC)', 'Enrollment', 'Asset', 'Match', 'Source',
                'Last sync (UTC)']
-        for d in qs.select_related('organization', 'asset', 'connection')[:20000].iterator(chunk_size=500):
+        # Chunks by key (csv_safe.iter_rows): bounded memory on MariaDB as well.
+        for d in csv_safe.iter_rows(qs.select_related('organization', 'asset', 'connection'), 20000):
             yield [_safe_cell(x) for x in (
                 d.organization.name if d.organization_id else 'Unmapped', d.name, d.get_platform_display(),
                 d.os_version, d.serial_number, d.model, d.get_ownership_display(),

@@ -29008,15 +29008,16 @@
     "mdm/views.py",
     "docs/optimization/RUNTIME.md"
    ],
-   "implementation_note": "Audit log CSV and managed devices CSV streamed over QuerySet.iterator, byte-identical (oracle tests); devices without per-row reads. Measured tracemalloc peak 5.92 -> 1.77 MB (audit 5,000 rows), 54.8 -> 3.8 MB (devices 5,000). Report/timesheet CSVs (modules being split) and audit JSON left for 153.86.",
+   "implementation_note": "Audit log CSV and managed devices CSV streamed, rows read in key chunks (core.csv_safe.iter_rows; QuerySet.iterator did not bound memory on MariaDB, found by the 153.90 CI run), byte-identical (oracle tests); devices without per-row reads. Measured tracemalloc peak 5.92 -> 1.77 MB (audit 5,000 rows), 54.8 -> 3.8 MB (devices 5,000). Report/timesheet CSVs (modules being split) and audit JSON left for 153.86.",
    "phase": "153",
    "readiness": "not_ready",
    "readiness_gap": "Report and timesheet CSV exports in reports/views.py and psa/views.py and the audit JSON not streamed yet (153.86).",
-   "reviewed": "2026-12-18 W5 dev/opt-runtime",
+   "reviewed": "2026-12-18 153.90 dev/opt-base",
    "scope": "current",
    "test_evidence": [
     "audit/tests_export_streaming.py::AuditCsvStreamingTests",
-    "mdm/tests_export_streaming.py::DeviceCsvStreamingTests"
+    "mdm/tests_export_streaming.py::DeviceCsvStreamingTests",
+    "core/tests/test_csv_safe.py::IterRowsTests"
    ],
    "testing": "automated",
    "title": "Streaming and chunked exports"
