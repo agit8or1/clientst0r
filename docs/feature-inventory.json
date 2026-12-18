@@ -28480,16 +28480,22 @@
    "title": "Indexes from measured query plans"
   },
   "153.20": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-17.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "static/js/dashboard.js",
+    "core/tests/test_dashboard_refresh_js.py"
+   ],
+   "implementation_note": "Request slot per widget (same URL joins, another URL aborts the obsolete request; a cancelled answer never applied); unchanged fragments and figures row not redrawn; lazy figures keep their value while refreshing. Hidden-tab pause, one scheduler, map/strip guards verified unchanged.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 opt-dashboard",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_refresh_js.py::DashboardRequestSlotTests",
+    "core/tests/test_dashboard_refresh_js.py::DashboardRefreshSourceTests"
+   ],
+   "testing": "automated",
    "title": "Dashboard client-side refresh review"
   },
   "153.30": {

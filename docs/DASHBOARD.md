@@ -229,7 +229,10 @@ The dashboard keeps itself current without reloading the page:
 - each widget refreshes on its own interval (one to five minutes, by widget), and the figures and daily
   summary every minute;
 - refresh pauses while the browser tab is hidden, while you are customising and while a widget menu is open;
-- only one request per widget runs at a time;
+- only one request per widget runs at a time; when a widget's options or size change while it is loading, the
+  out-of-date request is cancelled and its answer never shown;
+- a widget, the figures row or a figure whose content has not changed is left as it is (no redraw, scroll and
+  focus kept), and a figure loaded on its own keeps its last value while its new one loads;
 - if a refresh fails, the widget keeps what it showed and says since when it has not been updated, instead of
   going blank;
 - the map keeps its position and the layout never moves during a refresh.

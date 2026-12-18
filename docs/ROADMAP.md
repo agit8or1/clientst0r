@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.8%** | 1206 complete, 24 substantial, 15 partial, 0 early, 54 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.2%** | 1237 of 1299 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **73.5%** | 955 of 1299 features implemented, tested and without a known gap |
+| **Development completion** | **94.9%** | 1207 complete, 24 substantial, 15 partial, 0 early, 53 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.3%** | 1238 of 1299 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.6%** | 956 of 1299 features implemented, tested and without a known gap |
 
 1299 current features counted; 147 future and 3 withdrawn features are excluded (1449 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 428 | 93.3% | 95.3% | 63.3% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 169 | 77.2% | 76.9% | 53.3% |
+| Usability | 169 | 77.8% | 77.5% | 53.8% |
 
 <!-- /generated:progress -->
 
@@ -5069,7 +5069,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.12 Wallboard refresh without recomputing unchanged data** *(planned)* — only where tenant visibility and permissions stay exact
 - **153.13 Query review of frequently used pages and polling endpoints** *(planned)* — ticket list and detail, client detail and Client 360, asset list and detail, search, reports, portal, API and mobile API; query-count regression tests for each fix
 - **153.14 Indexes from measured query plans** *(planned)* — composite indexes only where a plan on SQLite and MariaDB shows the need
-- **153.20 Dashboard client-side refresh review** *(planned)* — overlapping timers, duplicate requests, obsolete request cancellation, DOM updates; builds on 152.11
+- **153.20 Dashboard client-side refresh review** *(shipped v3.17.NEXT — review 2026-12-18 of static/js/dashboard*.js: confirmed and fixed in static/js/dashboard.js: a reload for a changed URL (options saved, cell resized, ?fit= rows) joined the request still in flight for the old URL and showed its out-of-date answer; each widget now has one request slot (same URL joins, another URL cancels the obsolete request with AbortController and a cancelled or superseded answer never touches the widget); an unchanged widget fragment is no longer torn down and redrawn on every refresh (no destroy/mount, scroll and focus kept); the one-minute figures refresh no longer replaces the row when unchanged nor resets the three figures loaded on their own to their loading placeholder (each keeps its value until its new one arrives); verified, nothing to change: one 5-second scheduler for widgets and figures, paused while the tab is hidden, in edit mode or with a widget menu open (152.11), the map and integration strip skip their refresh while hidden and keep one request at a time, the map sends its ETag (152.74); no two widgets request the same endpoint; tests core/tests/test_dashboard_refresh_js.py (node harness for the request slot); no inline script or style added)* — overlapping timers, duplicate requests, obsolete request cancellation, DOM updates; builds on 152.11
 - **153.30 One shared line-total calculation** *(planned)* — quote and invoice line totals through one tested Decimal ROUND_HALF_UP helper; results identical
 - **153.31 Financial characterization tests** *(planned)* — line totals, document totals, tax, discounts, credits, payments, recurring and contract billing, accounting provider amounts: half-cent, zero, fractional, negative, large and invalid values
 - **153.32 Line totals without rounding reviewed** *(planned)* — the remaining line_total that multiplies without Decimal rounding, compared with the documented rules
