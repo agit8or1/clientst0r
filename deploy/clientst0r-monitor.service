@@ -14,7 +14,7 @@ Group=administrator
 WorkingDirectory=/home/administrator
 Environment="PATH=/home/administrator/venv/bin"
 EnvironmentFile=/home/administrator/.env
-ExecStart=/home/administrator/venv/bin/python manage.py check_websites
+ExecStart=/home/administrator/venv/bin/python manage.py check_websites --skip-if-scheduled
 StandardOutput=journal
 StandardError=journal
 

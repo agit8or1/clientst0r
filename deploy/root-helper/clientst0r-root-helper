@@ -1407,6 +1407,109 @@ def _install_sudoers(path, content):
             os.unlink(tmp)
 
 
+# ---------------------------------------------------------------------------
+# Background job units on existing installs (153.85). The installer copies the
+# units once and an update never overwrites them, so this adopts the 153.85
+# changes without replacing an administrator's unit: drop-ins only, plus the
+# new long-scan scheduler when it is missing. Nothing is read from the app
+# directory; the templates are part of this signed helper.
+
+JOB_DROPIN = '60-clientst0r-jobs.conf'
+JOB_TIMEOUT = '6h'          # the scheduler's stale-run window (ScheduledTask.STALE_RUN_MINUTES)
+JOB_UNITS = ('scheduler', 'scheduler-long', 'psa-sync', 'rmm-sync', 'monitor',
+             'breach-scan', 'accounting-sync')
+# unit -> (management command its ExecStart must run, flag 153.85 adds)
+JOB_FLAGS = {
+    'scheduler': ('run_scheduler', '--lane short'),
+    'monitor': ('check_websites', '--skip-if-scheduled'),
+    'breach-scan': ('check_password_breaches', '--skip-if-scheduled'),
+}
+_EXEC_RE = re.compile(r'^ExecStart=(\S+/python3?) (\S*manage\.py) ([a-z_]+)$')
+
+
+def render_scheduler_long_unit(conf):
+    d, u = conf['APP_DIR'], conf['APP_USER']
+    return '[Unit]\nDescription=Clientst0r Task Scheduler (long scans)\nAfter=network.target\n\n[Service]\nType=oneshot\n# 153.85 (RUN-08): a hung run is stopped. A oneshot that never ends keeps its\n# timer from starting it again, so the job silently stopped for good. 6h is the\n# scheduler\'s stale-run window (ScheduledTask.STALE_RUN_MINUTES), past which a\n# task is reclaimed anyway; no run lengths were measured to set it closer.\nTimeoutStartSec=6h\nUser={u}\nGroup={u}\nWorkingDirectory={d}\nEnvironment="PATH={d}/venv/bin"\nEnvironmentFile={d}/.env\nExecStart={d}/venv/bin/python manage.py run_scheduler --lane long\nStandardOutput=journal\nStandardError=journal\nSyslogIdentifier=clientst0r-scheduler-long\n\n# Sandboxing (roadmap 117.57, docs/SYSTEMD_SANDBOXING.md). Deliberately\n# limited: this service calls `sudo -n clientst0r-root-helper` (reload,\n# apt upgrades, nginx and unit changes, fail2ban, the vault and office\n# setup), and every sandbox setting also applies to what sudo starts.\n# NoNewPrivileges would make sudo fail outright; ProtectSystem, ProtectHome,\n# PrivateDevices and the kernel protections would make the helper\'s writes to\n# /etc, /usr and /boot (apt upgrades, sudoers, systemd units, nginx) fail.\n# What is safe for the helper too: a private /tmp (nothing is handed to\n# another service through /tmp), no realtime scheduling and no personality\n# changes.\nPrivateTmp=true\nRestrictRealtime=true\nLockPersonality=true\n'.format(d=d, u=u)
+
+
+SCHEDULER_LONG_TIMER = '[Unit]\nDescription=Clientst0r Task Scheduler Timer (long scans)\nRequires=clientst0r-scheduler-long.service\n\n[Timer]\nOnBootSec=3min\nOnUnitActiveSec=5min\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n'
+
+
+def _job_dropin(name, unit_text, lane_ready):
+    """(drop-in text or '', note) for one installed unit."""
+    lines = []
+    if not re.search(r'(?m)^\s*TimeoutStartSec=', unit_text):
+        lines.append(f'TimeoutStartSec={JOB_TIMEOUT}')
+    note = ''
+    if name in JOB_FLAGS and not (name == 'scheduler' and not lane_ready):
+        command, flag = JOB_FLAGS[name]
+        execs = re.findall(r'(?m)^ExecStart=.*$', unit_text)
+        if len(execs) == 1 and flag not in execs[0]:
+            m = _EXEC_RE.match(execs[0].strip())
+            if m and m.group(3) == command:
+                lines += ['ExecStart=', f'{execs[0].strip()} {flag}']
+            else:
+                note = f'clientst0r-{name}.service: custom ExecStart left alone (no {flag})'
+    if not lines:
+        return '', note
+    return ('# Written by clientst0r-root-helper apply-system-config (153.85).\n'
+            '# Remove this file to undo; the unit itself is not changed.\n'
+            '[Service]\n' + '\n'.join(lines) + '\n'), note
+
+
+def adopt_background_units(conf, changes):
+    sched = os.path.join(SYSTEMD_DIR, 'clientst0r-scheduler.service')
+    if not os.path.exists(sched):
+        return                                   # no native timers on this host (Docker, custom)
+    reload_needed = False
+    long_svc = os.path.join(SYSTEMD_DIR, 'clientst0r-scheduler-long.service')
+    long_tmr = os.path.join(SYSTEMD_DIR, 'clientst0r-scheduler-long.timer')
+    new_long = False
+    if not os.path.exists(long_svc) and not os.path.exists(long_tmr):
+        _write_atomic(long_svc, render_scheduler_long_unit(conf), 0o644)
+        _write_atomic(long_tmr, SCHEDULER_LONG_TIMER, 0o644)
+        changes.append(f'installed {long_svc} and its timer')
+        reload_needed = new_long = True
+    lane_ready = os.path.exists(long_svc)
+    for name in JOB_UNITS:
+        unit = os.path.join(SYSTEMD_DIR, f'clientst0r-{name}.service')
+        if not os.path.exists(unit):
+            continue
+        with open(unit, encoding='utf-8') as f:
+            text = f.read()
+        wanted, note = _job_dropin(name, text, lane_ready)
+        if note:
+            changes.append(note)
+        ddir = unit + '.d'
+        path = os.path.join(ddir, JOB_DROPIN)
+        try:
+            with open(path, encoding='utf-8') as f:
+                current = f.read()
+        except FileNotFoundError:
+            current = ''
+        if wanted == current:
+            continue
+        if wanted:
+            os.makedirs(ddir, mode=0o755, exist_ok=True)
+            _write_atomic(path, wanted, 0o644)
+            changes.append(f'wrote {path}')
+        else:
+            os.unlink(path)
+            changes.append(f'removed {path} (the unit has it now)')
+        reload_needed = True
+    if reload_needed:
+        _run(['systemctl', 'daemon-reload'])
+    if new_long:
+        r = _run(['systemctl', 'enable', '--now', 'clientst0r-scheduler-long.timer'], capture=True)
+        if r.returncode != 0:
+            # Not fatal: the every-minute scheduler keeps running the long scans
+            # until the long lane runs (run_scheduler LONG_LANE_ALIVE_SECONDS).
+            changes.append('could not enable clientst0r-scheduler-long.timer: '
+                           + (r.stderr or '').strip()[:200])
+        else:
+            changes.append('enabled clientst0r-scheduler-long.timer')
+
+
 def apply_system_config(conf):
     changes = []
 
@@ -1447,6 +1550,8 @@ def apply_system_config(conf):
             _write_atomic(unit, wanted, 0o644)
             _run(['systemctl', 'daemon-reload'])
             changes.append(f'rewrote {unit}')
+
+    adopt_background_units(conf, changes)
 
     for line in changes:
         print(line)

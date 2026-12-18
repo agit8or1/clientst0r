@@ -95,3 +95,47 @@ class SchedulerUnitTests(TestCase):
         ScheduledTask.get_or_create_defaults()
         for t in ('website_monitoring', 'password_breach_scan'):
             self.assertTrue(ScheduledTask.objects.get(task_type=t).enabled, t)
+
+
+class SkipIfScheduledTests(TestCase):
+    """RUN-10 on existing installs: the kept timers do nothing while the
+    scheduler runs the same job, and take over when it does not."""
+
+    def setUp(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.now = timezone.now()
+        self.td = timedelta
+        self.task, _ = ScheduledTask.objects.update_or_create(
+            task_type='website_monitoring',
+            defaults={'interval_minutes': 5, 'enabled': True, 'last_run_at': self.now - timedelta(minutes=3)})
+
+    def run_cmd(self):
+        out = StringIO()          # no monitors in the test database: a real run checks nothing
+        call_command('check_websites', '--skip-if-scheduled', stdout=out)
+        return out.getvalue()
+
+    def test_skips_while_the_scheduler_runs_it(self):
+        from core import scheduler_routes
+        self.assertTrue(scheduler_routes.scheduler_runs('website_monitoring'))
+        self.assertIn('Skipped: the scheduler runs this job', self.run_cmd())
+
+    def test_runs_when_the_task_is_off_or_stale(self):
+        from core import scheduler_routes
+        self.task.enabled = False
+        self.task.save()
+        self.assertFalse(scheduler_routes.scheduler_runs('website_monitoring'))
+        self.assertNotIn('Skipped: the scheduler', self.run_cmd())
+        self.task.enabled = True
+        self.task.last_run_at = self.now - self.td(minutes=30)
+        self.task.save()
+        self.assertFalse(scheduler_routes.scheduler_runs('website_monitoring'))
+        self.assertFalse(scheduler_routes.scheduler_runs('no_such_task'))
+
+    def test_breach_scan_flag(self):
+        ScheduledTask.objects.update_or_create(
+            task_type='password_breach_scan',
+            defaults={'interval_minutes': 1440, 'enabled': True, 'last_run_at': self.now - self.td(hours=20)})
+        out = StringIO()
+        call_command('check_password_breaches', '--skip-if-scheduled', stdout=out)
+        self.assertIn('Skipped: the scheduler runs this job (password_breach_scan)', out.getvalue())

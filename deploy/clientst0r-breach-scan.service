@@ -13,7 +13,7 @@ User=administrator
 Group=administrator
 WorkingDirectory=/home/administrator
 Environment="PATH=/home/administrator/venv/bin:/usr/local/bin:/usr/bin:/bin"
-ExecStart=/home/administrator/venv/bin/python /home/administrator/manage.py check_password_breaches
+ExecStart=/home/administrator/venv/bin/python /home/administrator/manage.py check_password_breaches --skip-if-scheduled
 
 # Logging
 StandardOutput=append:/var/log/itdocs/breach-scan.log

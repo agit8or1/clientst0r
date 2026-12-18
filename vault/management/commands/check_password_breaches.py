@@ -13,6 +13,8 @@ class Command(BaseCommand):
     help = 'Check all passwords against breach databases (HaveIBeenPwned)'
 
     def add_arguments(self, parser):
+        from core import scheduler_routes
+        scheduler_routes.add_argument(parser)
         parser.add_argument(
             '--force',
             action='store_true',
@@ -30,6 +32,9 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        from core import scheduler_routes
+        if scheduler_routes.skip(self, options, 'password_breach_scan'):
+            return
         checker = PasswordBreachChecker()
         verbosity = options.get('verbosity', 1)
 

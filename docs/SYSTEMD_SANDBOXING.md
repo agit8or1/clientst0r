@@ -75,20 +75,15 @@ done
 sudo systemctl daemon-reload && sudo systemctl restart clientst0r-gunicorn.service
 ```
 
-To adopt the scheduler lanes and the start timeouts (153.85) as well, install the long-scan scheduler and turn off
-the two timers that ran the website checks and the breach scan a second time (they are scheduler tasks, on by
-default in Settings > Scheduler):
-
-```bash
-for f in clientst0r-scheduler-long.service clientst0r-scheduler-long.timer; do
-  sed -e "s|/home/administrator|$PWD|g" -e "s|^User=administrator$|User=$USER|" \
-      -e "s|^Group=administrator$|Group=$(id -gn)|" deploy/$f | sudo tee /etc/systemd/system/$f >/dev/null
-done
-sudo systemctl daemon-reload && sudo systemctl enable --now clientst0r-scheduler-long.timer
-sudo systemctl disable --now clientst0r-monitor.timer clientst0r-breach-scan.timer
-```
-
-Until the long-scan scheduler runs, the every-minute scheduler keeps running the long scans itself.
+The background job changes of 153.85 are adopted by the update itself: after `self-update`, the root helper's
+`apply-system-config` (from the signed release) installs `clientst0r-scheduler-long.service` and its timer when they
+are missing, enables the timer, and writes `60-clientst0r-jobs.conf` drop-ins next to the installed units (it never
+rewrites them): `TimeoutStartSec=6h` where a unit has no start timeout, `--lane short` on the scheduler, and
+`--skip-if-scheduled` on the website-monitor and breach-scan timers, which then do nothing while the in-app scheduler
+runs those jobs and take over when it does not (task turned off, scheduler stopped). A unit whose `ExecStart` was
+customised keeps its command (the helper logs it). Deleting a drop-in undoes it; the helper writes it again at the
+next update unless the unit itself has the setting. Until the long-scan scheduler runs, the every-minute scheduler
+keeps running the long scans itself.
 
 Keep a tuned worker count (`clientst0r-root-helper web-workers N`) by running it again afterwards. Check the
 result with `systemd-analyze security clientst0r-monitor.service` (and the other units).

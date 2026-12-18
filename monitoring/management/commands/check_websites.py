@@ -11,6 +11,8 @@ class Command(BaseCommand):
     help = 'Check enabled website monitors (respects check intervals unless --force or --all)'
 
     def add_arguments(self, parser):
+        from core import scheduler_routes
+        scheduler_routes.add_argument(parser)
         parser.add_argument(
             '--force',
             action='store_true',
@@ -36,6 +38,9 @@ class Command(BaseCommand):
         return bool(WebsiteMonitor.objects.filter(pk=monitor.pk).filter(due).update(last_checked_at=now))
 
     def handle(self, *args, **options):
+        from core import scheduler_routes
+        if scheduler_routes.skip(self, options, 'website_monitoring'):
+            return
         force = options.get('force', False) or options.get('all', False)
 
         # Settings → Modules: no checks while Monitoring is turned off

@@ -384,6 +384,89 @@ class ApplySystemConfigTests(SimpleTestCase):
         self.assertEqual(self.systemctl, [])
 
 
+class BackgroundUnitAdoptionTests(ApplySystemConfigTests):
+    """153.85: an existing install gets the long-scan scheduler, start timeouts
+    and the lane / skip flags from drop-ins; its own units are not rewritten."""
+
+    OLD = {  # units as v3.17.911 and earlier installed them (paths rewritten)
+        'scheduler': 'Type=oneshot\nExecStart=/srv/app/venv/bin/python manage.py run_scheduler\n',
+        'monitor': 'Type=oneshot\nExecStart=/srv/app/venv/bin/python manage.py check_websites\n',
+        'breach-scan': 'Type=oneshot\nExecStart=/srv/app/venv/bin/python /srv/app/manage.py check_password_breaches\n',
+        'psa-sync': 'Type=oneshot\nExecStart=/srv/app/venv/bin/python manage.py sync_psa\n',
+        'auto-update': 'Type=oneshot\nExecStart=/srv/app/scripts/auto_update.sh\n',
+    }
+
+    def install_old(self):
+        sd = self.tmp / 'systemd'
+        for name, text in self.OLD.items():
+            (sd / f'clientst0r-{name}.service').write_text(text)
+        return sd
+
+    def dropin(self, sd, name):
+        p = sd / f'clientst0r-{name}.service.d' / '60-clientst0r-jobs.conf'
+        return p.read_text() if p.exists() else None
+
+    def test_existing_install_adopts_the_job_changes(self):
+        sd = self.install_old()
+        before = {n: (sd / f'clientst0r-{n}.service').read_text() for n in self.OLD if n != 'auto-update'}
+        self.assertEqual(self.h.apply_system_config(self.conf), 0)
+        for n, text in before.items():
+            self.assertEqual((sd / f'clientst0r-{n}.service').read_text(), text, n)   # not rewritten
+        sch = self.dropin(sd, 'scheduler')
+        self.assertIn('TimeoutStartSec=6h', sch)
+        self.assertIn('ExecStart=\nExecStart=/srv/app/venv/bin/python manage.py run_scheduler --lane short\n', sch)
+        self.assertIn('check_websites --skip-if-scheduled', self.dropin(sd, 'monitor'))
+        self.assertIn('/srv/app/manage.py check_password_breaches --skip-if-scheduled', self.dropin(sd, 'breach-scan'))
+        psa = self.dropin(sd, 'psa-sync')
+        self.assertIn('TimeoutStartSec=6h', psa)
+        self.assertNotIn('ExecStart', psa)
+        self.assertIsNone(self.dropin(sd, 'auto-update'))                  # the updater has no limit
+        long_unit = (sd / 'clientst0r-scheduler-long.service').read_text()
+        self.assertIn('ExecStart=/srv/app/venv/bin/python manage.py run_scheduler --lane long', long_unit)
+        self.assertIn('User=svc', long_unit)
+        self.assertNotIn('/home/administrator', long_unit)
+        self.assertIsNone(self.dropin(sd, 'scheduler-long'))                # has its timeout already
+        self.assertIn(['systemctl', 'enable', '--now', 'clientst0r-scheduler-long.timer'], self.systemctl)
+
+    def test_second_run_changes_nothing(self):
+        self.install_old()
+        super().test_second_run_changes_nothing()
+
+    def test_shipped_units_need_no_dropin(self):
+        """A new install (units from deploy/) is already current."""
+        from django.conf import settings as dj
+        sd = self.tmp / 'systemd'
+        for name in ('scheduler', 'scheduler-long', 'monitor', 'breach-scan', 'psa-sync', 'rmm-sync', 'accounting-sync'):
+            src = (Path(dj.BASE_DIR) / 'deploy' / f'clientst0r-{name}.service').read_text()
+            (sd / f'clientst0r-{name}.service').write_text(src.replace('/home/administrator', '/srv/app'))
+        (sd / 'clientst0r-scheduler-long.timer').write_text('x')
+        self.h.apply_system_config(self.conf)
+        self.assertEqual(list(sd.glob('*.d')), [])
+        self.assertNotIn(['systemctl', 'enable', '--now', 'clientst0r-scheduler-long.timer'], self.systemctl)
+
+    def test_helper_long_unit_matches_the_shipped_one(self):
+        from django.conf import settings as dj
+        deploy = Path(dj.BASE_DIR) / 'deploy'
+        shipped = ((deploy / 'clientst0r-scheduler-long.service').read_text()
+                   .replace('/home/administrator', '/srv/app')
+                   .replace('User=administrator', 'User=svc').replace('Group=administrator', 'Group=svc'))
+        self.assertEqual(self.h.render_scheduler_long_unit(self.conf), shipped)
+        self.assertEqual(self.h.SCHEDULER_LONG_TIMER, (deploy / 'clientst0r-scheduler-long.timer').read_text())
+
+    def test_custom_execstart_is_left_alone(self):
+        sd = self.tmp / 'systemd'
+        (sd / 'clientst0r-scheduler.service').write_text(
+            'Type=oneshot\nExecStart=/usr/bin/flock /run/x /srv/app/venv/bin/python manage.py run_scheduler\n')
+        self.h.apply_system_config(self.conf)
+        sch = self.dropin(sd, 'scheduler')
+        self.assertIn('TimeoutStartSec=6h', sch)
+        self.assertNotIn('ExecStart', sch)
+
+    def test_no_scheduler_unit_no_changes(self):
+        self.h.apply_system_config(self.conf)
+        self.assertFalse((self.tmp / 'systemd' / 'clientst0r-scheduler-long.service').exists())
+
+
 class ManagedOfficeEngineGuardTests(SimpleTestCase):
     """With Managed Local ONLYOFFICE configured, package updates from the app
     must not restart dockerd (and the editor container) without a drain."""
