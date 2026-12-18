@@ -13,9 +13,20 @@ every app (every directory with an `apps.py`), `config/` and `agit8or_connect/`;
 migrations, the virtualenv, static files and vendored code. Files no test imports count as 0%, they are not
 left out. Line coverage, no branch coverage.
 
-**CI baseline: not yet measured.** No run of `coverage.yml` has happened yet (it lands with this change), so
-`scripts/ci/coverage-baseline.json` has `"percent": null` and the ratchet is in `report-only` mode: every run
-reports WARNING ("no baseline recorded") and does not fail.
+**CI baseline: not yet recorded.** `scripts/ci/coverage-baseline.json` still has `"percent": null` and the
+ratchet is in `report-only` mode; it is armed from the first complete run on `main` (below).
+
+**First complete CI run (branch, reference until the run on main):**
+
+| | |
+|---|---|
+| Run | Coverage run 50201805929, 2026-12-18, branch dev/coverage-complete on commit 3be779ba1 |
+| Tests | four shards, 16,080 run, 22 skipped, 0 failures; every shard printed its summary line |
+| **Total** | **83.47%**: 229,845 of 275,354 production lines covered |
+
+Earlier runs are not baselines: run 50160394736 (v3.17.911, reported 53.49%) had three crashed shards hidden
+by `tee`; run 50191412518 (82.89%) left out the `docs` app's 280 tests because the shard script skipped every
+directory named docs (fixed in 3be779ba1, `core/tests/test_ci_shards.py`).
 
 **Local measurement (reference only, not the CI baseline):**
 
