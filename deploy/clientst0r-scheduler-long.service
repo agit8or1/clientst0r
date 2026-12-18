@@ -1,0 +1,34 @@
+[Unit]
+Description=Clientst0r Task Scheduler (long scans)
+After=network.target
+
+[Service]
+Type=oneshot
+# 153.85 (RUN-08): a hung run is stopped. A oneshot that never ends keeps its
+# timer from starting it again, so the job silently stopped for good. 6h is the
+# scheduler's stale-run window (ScheduledTask.STALE_RUN_MINUTES), past which a
+# task is reclaimed anyway; no run lengths were measured to set it closer.
+TimeoutStartSec=6h
+User=administrator
+Group=administrator
+WorkingDirectory=/home/administrator
+Environment="PATH=/home/administrator/venv/bin"
+EnvironmentFile=/home/administrator/.env
+ExecStart=/home/administrator/venv/bin/python manage.py run_scheduler --lane long
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=clientst0r-scheduler-long
+
+# Sandboxing (roadmap 117.57, docs/SYSTEMD_SANDBOXING.md). Deliberately
+# limited: this service calls `sudo -n clientst0r-root-helper` (reload,
+# apt upgrades, nginx and unit changes, fail2ban, the vault and office
+# setup), and every sandbox setting also applies to what sudo starts.
+# NoNewPrivileges would make sudo fail outright; ProtectSystem, ProtectHome,
+# PrivateDevices and the kernel protections would make the helper's writes to
+# /etc, /usr and /boot (apt upgrades, sudoers, systemd units, nginx) fail.
+# What is safe for the helper too: a private /tmp (nothing is handed to
+# another service through /tmp), no realtime scheduling and no personality
+# changes.
+PrivateTmp=true
+RestrictRealtime=true
+LockPersonality=true

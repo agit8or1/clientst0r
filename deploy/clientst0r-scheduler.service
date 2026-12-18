@@ -4,12 +4,17 @@ After=network.target
 
 [Service]
 Type=oneshot
+# 153.85 (RUN-08): a hung run is stopped. A oneshot that never ends keeps its
+# timer from starting it again, so the job silently stopped for good. 6h is the
+# scheduler's stale-run window (ScheduledTask.STALE_RUN_MINUTES), past which a
+# task is reclaimed anyway; no run lengths were measured to set it closer.
+TimeoutStartSec=6h
 User=administrator
 Group=administrator
 WorkingDirectory=/home/administrator
 Environment="PATH=/home/administrator/venv/bin"
 EnvironmentFile=/home/administrator/.env
-ExecStart=/home/administrator/venv/bin/python manage.py run_scheduler
+ExecStart=/home/administrator/venv/bin/python manage.py run_scheduler --lane short
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=clientst0r-scheduler

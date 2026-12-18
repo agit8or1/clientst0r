@@ -1,0 +1,11 @@
+[Unit]
+Description=Clientst0r Task Scheduler Timer (long scans)
+Requires=clientst0r-scheduler-long.service
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

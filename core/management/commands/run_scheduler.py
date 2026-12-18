@@ -131,8 +131,50 @@ COMMAND_TASKS = {
 }
 
 
+# 153.85 (RUN-13): tasks that can run for a long time. The scheduler runs due
+# tasks one after another, so one of these used to hold up everything behind it
+# (outbound mail, SLA ticks) until it finished. With two units, `--lane short`
+# (every minute) leaves them to `--lane long` (clientst0r-scheduler-long). The
+# short lane only leaves them while the long lane is alive (it ran within
+# LONG_LANE_ALIVE_SECONDS); an install without the long unit keeps running them
+# in the one scheduler, as before. ScheduledTask.claim() keeps the two lanes from
+# running one task twice.
+LONG_TASKS = frozenset({'password_breach_scan', 'security_scan', 'python_dep_scan'})
+LONG_LANE_HEARTBEAT_KEY = 'scheduler:long-lane:alive'
+LONG_LANE_ALIVE_SECONDS = 15 * 60
+
+
+def _heartbeat_cache():
+    # The file-based cache every process on the host shares (core.proxy_headers).
+    from core.proxy_headers import shared_counter_cache
+    return shared_counter_cache()
+
+
+def long_lane_alive():
+    try:
+        return bool(_heartbeat_cache().get(LONG_LANE_HEARTBEAT_KEY))
+    except Exception:
+        # Unknown means the short lane runs everything: a long task is late,
+        # never skipped.
+        return False
+
+
+def mark_long_lane_alive():
+    try:
+        _heartbeat_cache().set(LONG_LANE_HEARTBEAT_KEY, timezone.now().isoformat(),
+                               LONG_LANE_ALIVE_SECONDS)
+    except Exception:
+        pass
+
+
 class Command(BaseCommand):
     help = 'Run the task scheduler - checks and executes due scheduled tasks'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--lane', choices=['all', 'short', 'long'], default='all',
+            help='all (default): every due task. short: all but the long scans, '
+                 'while a long lane is running. long: only the long scans.')
 
     def handle(self, *args, **options):
         self.stdout.write(f"[{timezone.now()}] Task Scheduler starting...")
@@ -143,6 +185,11 @@ class Command(BaseCommand):
         # their first run one interval out, so they are never due right here.
         ScheduledTask.get_or_create_defaults()
 
+        lane = options.get('lane') or 'all'
+        if lane == 'long':
+            mark_long_lane_alive()
+        leave_long = lane == 'short' and long_lane_alive()
+
         # Get all tasks that should run
         tasks = ScheduledTask.objects.all()
         ran_count = 0
@@ -150,6 +197,12 @@ class Command(BaseCommand):
         reclaimed_count = 0
 
         for task in tasks:
+            if lane == 'long':
+                if task.task_type not in LONG_TASKS:
+                    continue
+                mark_long_lane_alive()   # still alive between long tasks
+            if leave_long and task.task_type in LONG_TASKS:
+                continue
             if task.should_run() and not task_allowed(task.task_type):
                 # Settings → Modules: the job's module is turned off. Not
                 # claimed, so it runs on the first tick after the module is

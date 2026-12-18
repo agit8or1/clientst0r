@@ -1044,7 +1044,12 @@ install_timer_units() {
     #   auto-update      applies releases to a live system unattended
     #   accounting-sync  writes to a live accounting system, and can be run
     #                    from Settings > Scheduler instead
-    local enable_by_default="scheduler monitor breach-scan psa-sync rmm-sync"
+    #   monitor,         the website checks and the breach scan are scheduler
+    #   breach-scan      tasks (Settings > Scheduler, on by default); the timers
+    #                    ran them a second time (153.85, RUN-10)
+    # scheduler-long runs the long scans so they do not hold up the
+    # every-minute scheduler (153.85, RUN-13).
+    local enable_by_default="scheduler scheduler-long psa-sync rmm-sync"
     local installed=""
     local enabled=""
     local skipped=""
