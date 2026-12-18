@@ -2417,7 +2417,8 @@
    "implementation_evidence": [
     "core/settings_provider_screens.py",
     "tax/provider_screens.py",
-    "core/settings_views.py",
+    "core/settings_views/ai.py",
+    "core/settings_views/sms.py",
     "tax/views.py",
     "templates/core/settings_sms.html",
     "templates/core/settings_ai.html",
@@ -5345,7 +5346,7 @@
     "vault/secret_fields.py",
     "core/management/commands/rotate_encryption_key.py",
     "vault/master_key_setup.py",
-    "core/settings_views.py"
+    "core/settings_views/data.py"
    ],
    "implementation_note": "Reviewed 2026-12-10: AEAD (AES-256-GCM, random 96-bit nonces), HKDF-SHA256 purpose keys, AAD binding, legacy Fernet read path; key from APP_MASTER_KEY or APP_MASTER_KEY_FILE (production refuses to start without it); rotate_encryption_key re-encrypts envelope, hex-envelope and v2 row columns in one verified transaction. Fixed: the demo-data import could replace a configured key it misjudged as invalid and logged key prefixes; vault/master_key_setup.py never replaces a configured key, creates .env 0600 and logs no key material.",
    "phase": "117",
@@ -5514,7 +5515,8 @@
     "assets/views.py",
     "core/securenotes_views.py",
     "psa/models.py",
-    "core/settings_views.py",
+    "core/settings_views/system.py",
+    "core/settings_views/snyk.py",
     "templates/monitoring/rack_detail.html"
    ],
    "implementation_note": "shipped v3.17.890 — manual review of SQL/command injection, XSS, CSRF exemptions, SSRF/DNS rebinding, redirects, path traversal, deserialization, uploads, archives, resource exhaustion, races and crypto; confirmed findings fixed: document data-* attributes and the markup dispatcher, DOM escaping on rack/closet/vehicle pages, device SSH and IMAP address policy, M365 redirect guard, import decompression/size limits, atomic read-once links and approval decisions, Snyk fix versions, report day clamp, fail2ban jail names. Follow-ups 117.71-117.73.",
@@ -5939,7 +5941,8 @@
     "reports/views/generation.py",
     "reports/views/financial_reports.py",
     "reports/views/operations_reports.py",
-    "core/settings_views.py"
+    "core/settings_views/data.py",
+    "core/settings_views/directory.py"
    ],
    "implementation_note": "2026-12-11: audit.guard.required_audit_scope / audited_change make every audit entry inside a sensitive web change required (AuditLog.save routes through guard.store_entry; a failed write marks the change failed even when the caller swallows it, and the transaction rolls back; 503 via guard.unavailable_response). vault.disclosure.disclose(reveal=...) decrypts only after the audit row (web reveal, OTP, QR, extension, REST POST reveal, mobile, portal). Break-glass, reveal requests and decisions call require_audit before the change. Role/membership/profile signals, access groups and tech_access services audit inside audited_change views. integrations.settings_audit writes integration.created/updated/deleted (changed field names only) through require_audit in pre_save/pre_delete for 15 connection models inside audited_change pages. audited_export writes an export entry before the file leaves (data export, ~33 report views, backup protection report, payroll export). No web download of application backups exists. The remaining paths were completed by 117.99 (v3.17.903).",
    "phase": "117",
@@ -6406,7 +6409,7 @@
     "accounts/ldap_mapping_views.py",
     "psa/subject_pattern.py",
     "psa/management/commands/psa_poll_email.py",
-    "core/settings_views.py",
+    "core/settings_views/snyk.py",
     "core/management/commands/run_snyk_scan.py",
     "monitoring/models.py",
     "integrations/forms.py",
@@ -6716,7 +6719,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "docs/services/llm_providers.py",
-    "core/settings_views.py",
+    "core/settings_views/ai.py",
     "docs/services/ai_guard.py",
     "psa_ai/models.py",
     "psa_ai/profile_views.py"
@@ -6807,7 +6810,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/component_health.py",
-    "core/settings_views.py",
+    "core/settings_views/system.py",
     "templates/core/system_status.html",
     "statuspage/models.py"
    ],
@@ -13400,7 +13403,7 @@
   "45.1": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/settings_views.py",
+    "core/settings_views/general.py",
     "core/models.py"
    ],
    "implementation_note": "Four-mode background policy setting implemented.",
@@ -14629,7 +14632,7 @@
     "vault/views.py",
     "core/dashboard_panels.py",
     "netconfig/views.py",
-    "core/settings_views.py",
+    "core/settings_views/security.py",
     "core/management/commands/run_scheduler.py"
    ],
    "implementation_note": "visible_passwords excludes other users' personal entries (personal_scope); every vault web view resolves through personal_scope; dashboard expiry panel, netconfig picker/link, admin export and expiry e-mails exclude or owner-route personal entries; REST, GraphQL, mobile, extension and search already owner-only (G-17).",
@@ -14671,7 +14674,8 @@
     "integrations/views/rmm.py",
     "mdm/forms.py",
     "backup_monitoring/forms.py",
-    "core/settings_views.py",
+    "core/settings_views/general.py",
+    "core/settings_views/directory.py",
     "core/offhost_backup_views.py",
     "psa_ai/profile_views.py"
    ],
@@ -15451,7 +15455,7 @@
   "51.61": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/settings_views.py"
+    "core/settings_views/snyk.py"
    ],
    "implementation_note": "Daily Snyk version check implemented.",
    "phase": "51",
@@ -19079,7 +19083,7 @@
   "67.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/settings_views.py"
+    "core/settings_views/general.py"
    ],
    "implementation_note": "Customer Portal settings page implemented.",
    "phase": "67",
@@ -19114,7 +19118,7 @@
   "67.12": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/settings_views.py"
+    "core/settings_views/general.py"
    ],
    "implementation_note": "Settings center with ten categories exists.",
    "phase": "67",
@@ -19487,7 +19491,7 @@
   "67.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/settings_views.py",
+    "core/settings_views/general.py",
     "core/navigation.py"
    ],
    "implementation_note": "Settings workspace with search present.",
@@ -24752,7 +24756,7 @@
     "vault/server_use.py",
     "vault/management/commands/check_password_breaches.py",
     "netconfig/collector.py",
-    "core/settings_views.py",
+    "core/settings_views/data.py",
     "vault/admin.py",
     "core/media_views.py",
     "files/views.py",
@@ -28878,10 +28882,11 @@
    "implementation_evidence": [
     "reports/views/__init__.py",
     "integrations/views/__init__.py",
+    "core/settings_views/__init__.py",
     "core/tests/test_module_decomposition.py",
     "docs/optimization/DECOMPOSITION_MODULES.md"
    ],
-   "implementation_note": "reports/views.py and integrations/views.py split into packages (largest submodules 957 and 824 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
+   "implementation_note": "reports/views.py, integrations/views.py and core/settings_views.py split into packages (largest submodules 957, 824 and 1,037 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths; scanner register entries follow their findings. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
    "phase": "153",
    "readiness": "not_ready",
    "readiness_gap": "Modules still above 2,000 lines, see docs/optimization/DECOMPOSITION_MODULES.md.",

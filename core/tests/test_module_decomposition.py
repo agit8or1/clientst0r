@@ -21,6 +21,8 @@ SPLIT_PACKAGES = {
                       'operations_reports'],
     'integrations.views': ['common', 'overview', 'psa', 'rmm', 'rmm_review', 'network', 'unifi', 'm365',
                            'distributors', 'accounting', 'warranty'],
+    'core.settings_views': ['common', 'security', 'general', 'directory', 'system', 'ai', 'snyk', 'data', 'sms',
+                            'api_keys'],
 }
 
 

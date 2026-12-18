@@ -65,7 +65,7 @@ expires = 2027-06-10
 [[finding]]
 tool = "semgrep"
 rule = "python.django.security.injection.command.subprocess-injection.subprocess-injection"
-path = "core/settings_views.py"
+path = "core/settings_views/snyk.py"
 count = 2
 reason = "argv list without a shell (pip install name==version); superuser only; name and version validated, the package must already be installed and the version must be newer (_pip_upgrade_refusal)."
 owner = "security maintainers"
@@ -74,7 +74,7 @@ expires = 2027-06-10
 [[finding]]
 tool = "semgrep"
 rule = "python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use"
-path = "core/settings_views.py"
+path = "core/settings_views/snyk.py"
 count = 2
 reason = "argv list without a shell (pip install name==version); superuser only; name and version validated, the package must already be installed and the version must be newer (_pip_upgrade_refusal)."
 owner = "security maintainers"
@@ -246,7 +246,7 @@ expires = 2027-06-10
 [[finding]]
 tool = "bandit"
 rule = "B608"
-path = "core/settings_views.py"
+path = "core/settings_views/system.py"
 count = 1
 reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
 owner = "security maintainers"
@@ -552,7 +552,7 @@ expires = 2027-06-10
 [[finding]]
 tool = "ruff"
 rule = "S608"
-path = "core/settings_views.py"
+path = "core/settings_views/system.py"
 count = 1
 reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
 owner = "security maintainers"
@@ -897,7 +897,7 @@ expires = 2027-06-10
 [[finding]]
 tool = "codeql"
 rule = "py/command-line-injection"
-path = "core/settings_views.py"
+path = "core/settings_views/snyk.py"
 count = 2
 reason = "argv list without a shell; superuser only; name and version validated, the package must already be installed and the version must be newer (_pip_upgrade_refusal)."
 owner = "security maintainers"
@@ -1088,7 +1088,7 @@ expires = 2027-06-10
 [[finding]]
 tool = "codeql"
 rule = "py/stack-trace-exposure"
-path = "core/settings_views.py"
+path = "core/settings_views/data.py"
 count = 2
 reason = "Superuser-only: the data export writes stored record fields (including saved last-error texts) into the file the superuser asked for; the APP_MASTER_KEY step shows MasterKeySetupError, whose messages are fixed operator texts."
 owner = "security maintainers"
@@ -1227,7 +1227,7 @@ expires = 2027-06-11
 [[finding]]
 tool = "semgrep"
 rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
-path = "core/settings_views.py"
+path = "core/settings_views/system.py"
 count = 6
 reason = "Superuser maintenance actions: table names come from the database's own catalog (SHOW TABLES / sqlite_master / pg_tables), are quoted with quote_name and, for optimize/analyze, must be letters, digits and underscores; no request data reaches the SQL."
 owner = "security maintainers"

@@ -214,22 +214,22 @@
   },
   {
    "route": "/core/settings/snyk/scan/cancel/<str:scan_id>/",
-   "view": "core.settings_views.cancel_snyk_scan",
-   "check": "@user_passes_test(is_superuser) (core/settings_views.py:2567-2569). SnykScan is an install-wide row",
+   "view": "core.settings_views.snyk.cancel_snyk_scan",
+   "check": "@user_passes_test(is_superuser) (core/settings_views/snyk.py:883-885). SnykScan is an install-wide row",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/core/settings/snyk/scan/status/<str:scan_id>/",
-   "view": "core.settings_views.snyk_scan_status",
-   "check": "@user_passes_test(is_superuser) (core/settings_views.py:2145-2147). Install-wide SnykScan",
+   "view": "core.settings_views.snyk.snyk_scan_status",
+   "check": "@user_passes_test(is_superuser) (core/settings_views/snyk.py:461-463). Install-wide SnykScan",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/core/settings/snyk/scans/<int:scan_id>/",
-   "view": "core.settings_views.snyk_scan_detail",
-   "check": "@user_passes_test(is_superuser) (core/settings_views.py:2058-2060). Install-wide SnykScan",
+   "view": "core.settings_views.snyk.snyk_scan_detail",
+   "check": "@user_passes_test(is_superuser) (core/settings_views/snyk.py:374-376). Install-wide SnykScan",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },

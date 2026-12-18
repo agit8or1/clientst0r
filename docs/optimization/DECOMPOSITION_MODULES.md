@@ -48,6 +48,7 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
 |---|---|---|---|---|
 | `reports/views.py` | 5,218 | 12 submodules + `__init__.py` (5,425 in all) | `operations_reports.py` 957 | Done |
 | `integrations/views.py` | 4,954 | 11 submodules + `__init__.py` (5,198 in all) | `unifi.py` 824 | Done |
+| `core/settings_views.py` | 3,656 | 10 submodules + `__init__.py` (3,822 in all) | `snyk.py` 1,037 | Done |
 
 ## reports/views.py → reports/views/
 
@@ -141,3 +142,47 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
   audit.tests_audit_first_exports core.tests.test_page_budgets core.tests.security core.tests.test_dev_status
   core.tests.test_roadmap_dashboard core.tests.test_module_decomposition core.tests.test_security_scanning`:
   1,328 tests, OK (1 skipped).
+
+## core/settings_views.py → core/settings_views/
+
+| Submodule | Lines | Contents (old lines) |
+|---|---|---|
+| `__init__.py` | 77 | old docstring and import block; re-exports |
+| `common.py` | 47 | `_HEX_COLOR_RE`, `_is_hex_color`, `logger`, `get_project_home`, `get_user_home`, `is_superuser`, `_every_minutes` (29–68) |
+| `security.py` | 188 | security dashboard, security features, vault import, vault visibility (69–164, 3449–3461, 3586–3656) |
+| `general.py` | 491 | general, security, features, SMTP, scheduler settings and the `apply_*_post` helpers the Setup Assistant imports (165–644) |
+| `directory.py` | 169 | LDAP settings and test (645–802) |
+| `system.py` | 512 | system status, maintenance (803–1296) |
+| `ai.py` | 416 | AI and LLM settings and test (1297–1699) |
+| `snyk.py` | 1,037 | Snyk settings, scans, remediation, CLI install and upgrade, restart (1700–2723) |
+| `data.py` | 607 | KB import, data export, demo data import (2724–3317) |
+| `sms.py` | 143 | SMS provider settings (3318–3448) |
+| `api_keys.py` | 135 | API key validation endpoints (3462–3585) |
+
+- verify: 93 statements, none missing or added. exports: 122 names, none missing or of another type. Imports
+  acyclic (only `api_keys` → `ai` for `_saved_ai_key`, everything else → `common`).
+- Rewrites inside moved code: relative imports only (the module logger is `logging.getLogger('core')`, unchanged).
+- Patch targets: none (no `patch('core.settings_views.…')` or `patch.object` on the module). `core/setup_assistant_steps.py`
+  imports `apply_*_post`, `NOTIFICATION_DAYS`, `NOTIFICATION_FLAGS` through the package; `core/urls.py` uses
+  `settings_views.<view>` (re-exports).
+- Authorization: 3 Snyk review entries renamed to `core.settings_views.snyk.*`, their line references now name
+  `core/settings_views/snyk.py` (same decorator lines). Inventory regenerated: 3,562 endpoints, 0 unknown; identical
+  apart from view paths and those texts, and one AI-workflow record: the inventory lists modules that call an AI
+  provider with the scoping helpers and user-facing-output names found in the whole module file. The record was
+  `core/settings_views.py` (helpers `for_organization`, `get_request_organization`, `orgs_with_perm` and
+  user-facing output, all from other views in that file) and is now `core/settings_views/ai.py`, which references
+  neither (the AI settings test is superuser-only and returns a JSON status). A file-level fact of the inventory,
+  not a change in what the code does; no review rule applies to a record without user-facing output.
+- Scanner register: 7 entries followed their findings, checked by running the scanners on the old file and on the
+  package (Semgrep 1.189.0 with p/default p/django p/owasp-top-ten p/python, Bandit 1.9.4, Ruff 0.17.7): Semgrep
+  `subprocess-injection` and `dangerous-subprocess-use` (2 each, the pip installs) and CodeQL
+  `py/command-line-injection` (2) → `snyk.py`; Semgrep `sqlalchemy-execute-raw-query` (6), Bandit B608 and Ruff
+  S608 (1 each, maintenance) → `system.py`; CodeQL `py/stack-trace-exposure` (2: data export and the APP_MASTER_KEY
+  step of the demo import; the open GitHub alert at old line 3207 on main and the dismissed one at 2974) →
+  `data.py`. Same totals per rule before and after (Semgrep 2/2/6 and `formatted-sql-query` 6; Bandit B404 6,
+  B603 8, B105 2, B607 2, B110 1, B112 1, B608 1; Ruff S603 5, S607 2, S105 1, S608 1, S112 1, S110 1). CodeQL was
+  not run locally; its two entries were placed from the alert locations on GitHub.
+- Feature inventory: 15 entries now name the submodule(s).
+- Quality ratchet: PASS.
+- Tests: `core` (all core tests, including the authorization inventory, page budgets, dev status, roadmap dashboard,
+  setup assistant, settings access and scanner register tests): 3,172 tests, OK (6 skipped).
