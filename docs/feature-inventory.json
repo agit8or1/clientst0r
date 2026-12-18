@@ -96,7 +96,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "ContractBundleItem and editor complete; billing bundle items on invoices is counted under 70.4",
    "phase": "1",
@@ -652,7 +652,7 @@
    "implementation_evidence": [
     "psa/billing/integrity.py",
     "psa/models.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "templates/psa/_invoice_integrity.html"
    ],
    "implementation_note": "InvoiceLineItem.provenance snapshot for agreement/meter/bundle lines and manual lines (who added, hand edits); describe_lines reads time entries (timesheet approver), items, charges, fees, milestones and queue decisions. Staff only.",
@@ -1481,7 +1481,7 @@
   "11.1": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Dispatch priority and SLA-burn panel.",
    "phase": "11",
@@ -1499,7 +1499,7 @@
   "11.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Priority auto-rank.",
    "phase": "11",
@@ -1516,7 +1516,7 @@
   "11.11": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "SLA burn panel.",
    "phase": "11",
@@ -1550,7 +1550,7 @@
   "11.13": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Geo-aware routing with opt-in.",
    "phase": "11",
@@ -1568,7 +1568,7 @@
   "11.14": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Travel time estimation.",
    "phase": "11",
@@ -1585,7 +1585,7 @@
   "11.15": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Heatmap.",
    "phase": "11",
@@ -1619,7 +1619,7 @@
   "11.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "PTO and calendar conflicts.",
    "phase": "11",
@@ -1636,7 +1636,7 @@
   "11.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Dispatch heatmap.",
    "phase": "11",
@@ -1653,7 +1653,7 @@
   "11.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Drag/drop dispatch board.",
    "phase": "11",
@@ -1706,7 +1706,7 @@
   "11.7": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "PTO conflict awareness.",
    "phase": "11",
@@ -1724,7 +1724,7 @@
   "11.8": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Calendar conflict detection.",
    "phase": "11",
@@ -2446,7 +2446,7 @@
     "templates/core/dashboard/_w_attention.html",
     "templates/psa/_ticket_preview.html",
     "static/js/dashboard_attention.js",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "shipped v3.17.889 — first panel on the global and customer dashboards (lazy widget attention / g_attention); one row per ticket with primary reason and secondary icons, deterministic order; Mine/Team/All scope (technicians Mine, dispatchers Team, administrators All); chips and View all open psa:ticket_list?attention=&ascope= with the same predicate and order; Due today KPI now opens ?due=today; keyboard list and ticket preview drawer that restores scope, row and scroll; saved layouts get the panel prepended.",
    "phase": "113",
@@ -2488,7 +2488,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/ticket_filters.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "psa/dispatch_board.py",
     "templates/psa/_ticket_filters.html",
     "templates/psa/dispatch_board.html",
@@ -2588,7 +2588,7 @@
    "implementation_evidence": [
     "static/js/service_desk.js",
     "static/js/time_draft.js",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "templates/psa/_ticket_time_charges.html"
    ],
    "implementation_note": "Batch 3 — reply drafts are the existing server-side TicketDraft, autosaved from the pane and mirrored in localStorage; time entries kept in localStorage per user and ticket (pane and ticket page) until the server confirms; time_entry_manual answers JSON for the pane.",
@@ -2613,7 +2613,7 @@
    "implementation_evidence": [
     "psa/desk.py",
     "psa/desk_views.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "templates/psa/ticket_detail.html",
     "static/js/service_desk.js"
    ],
@@ -3026,7 +3026,7 @@
     "core/palette.py",
     "core/tests/test_page_budgets.py",
     "core/tests/test_page_timing.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Ctrl+K 9/10 queries and ticket detail 92/94 (budget fixture) after v3.17.885; page frame lighter; worker warm-up v3.17.828. Ticket detail 400 ms time target not met (0.6-0.9 s on a loaded host). 2026-12-09: owner accepted the 400 ms target and the 30 s kept grants (accounts.access_groups.GRANTS_TTL, refreshed early on any authorization change). Ticket page warm on the budget fixture: median 298/303 ms then 357/338 ms (superuser/technician, 15 requests, SQLite) — target met; opt-in core/tests/test_page_timing.py (CLIENTST0R_PAGE_TIMING=1).",
    "phase": "113",
@@ -3112,7 +3112,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/dispatch_board.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "psa/dispatch.py",
     "static/js/dispatch_board.js"
    ],
@@ -3201,7 +3201,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/dispatch_board.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "shipped v3.17.830 — preferences on the user profile; v3.17.833 fixes the Previous / Today / Next and Go to links (base.html's nav variable had replaced them) and Alt+arrows",
    "phase": "114",
@@ -3273,7 +3273,7 @@
    "implementation_evidence": [
     "templates/psa/_dispatch_card.html",
     "static/js/dispatch_board.js",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "shipped v3.17.830; status and priority from the quick view shipped v3.17.831 — priority moves the SLA deadlines, resolving or closing stays on the ticket page's close-out",
    "phase": "114",
@@ -3338,7 +3338,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "resourcing/models.py",
     "resourcing/views.py",
     "static/js/dispatch_board.js",
@@ -3363,7 +3363,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "api_mobile/views_tickets.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "service_intelligence/communication.py",
     "service_intelligence/communication_forms.py",
     "service_intelligence/communication_views.py",
@@ -3948,7 +3948,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "customer360/policies.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "api_mobile/views_tickets.py",
     "templates/customer360/_policy_ticket_alert.html"
    ],
@@ -4523,7 +4523,7 @@
     "customer360/models/governance.py",
     "customer360/register_governance.py",
     "customer360/access.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "customer360/migrations/0018_c360a_governance_templates_portal.py"
    ],
    "implementation_note": "The hash-chained audit log, document versions with approval and PSAApproval exist; soft delete and field history for profile records are not built. v3.17.885: model signals on every Customer 360 record write RecordChange (create/update/delete/restore, before/after per field incl. many-to-many, user and source web/api/import/bulk/portal/approval/restore; bookkeeping-only saves skipped) and keep a DeletedRecord snapshot before every delete; restore view (record edit permission) re-creates it with surviving links. CustomerGovernance (off by default, org_manage_settings): approval for changes to verified critical records (people without the approver permission get 403 and use Request a change: PendingChange + PSAApproval kind change, decided on the customer page or in the Approvals queue via psa.views hook, no self-approval, applied only when values are unchanged) and field protection for financial and security sections with a chosen permission. Rules apply to people, not scheduled jobs. History pages honour each section's read flags.",
@@ -4687,7 +4687,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/visibility.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "core/notifications.py"
    ],
    "implementation_note": "shipped v3.17.855 — scope_staff_approvals (navigable_org_ids) applied to approval_list, approval_decide, approval_history, My Work approvals and the notification count when no customer is selected.",
@@ -5000,7 +5000,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "customer360/standards.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "templates/customer360/_standards_warnings.html"
    ],
    "implementation_note": "shipped v3.17.848 — check_product warnings on quote lines, requisitions, purchase orders and ticket kit items (prohibited, not approved, below minimum, missing warranty); override with justification is audited; unknown products warn and never block.",
@@ -5083,7 +5083,7 @@
     "accounts/scope.py",
     "core/tenancy.py",
     "core/decorators.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "core/navigation.py"
    ],
    "implementation_note": "Grants are evaluated one at a time: global role inside the client scope with its record scope; without a global role each membership at its own customer and subsidiaries; access groups per group. Memberships never add to a global role; user_has_perm answers at the selected customer; org-level filters count only organization-wide record scope; decorators decide MSP staff by grants at the target customer.",
@@ -5598,7 +5598,7 @@
     "accounts/middleware.py",
     "integrations/views.py",
     "core/media_views.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "monitoring/views.py",
     "monitoring/api_views.py",
     "monitoring/access.py",
@@ -5635,7 +5635,7 @@
    "implementation_evidence": [
     "psa/visibility.py",
     "core/media_views.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "docs/views.py",
     "docs/permissions.py"
    ],
@@ -5689,7 +5689,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/decorators.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "core/quick_actions.py",
     "core/authz_inventory/registry.py"
    ],
@@ -5738,7 +5738,7 @@
     "docs/views.py",
     "docs/permissions.py",
     "readiness/permissions.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "resourcing/views.py",
     "integrations/ownership.py",
     "integrations/views.py",
@@ -5838,7 +5838,7 @@
   "117.48": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py",
+    "psa/views/__init__.py",
     "psa/routing/alert_views.py",
     "crm/views.py",
     "processes/views.py",
@@ -5867,7 +5867,7 @@
     "docs/security/authz-object-review.json",
     "docs/views.py",
     "onboarding/access.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "core/media_views.py",
     "service_intelligence/workflows.py",
     "core/tests/security/test_authz_inventory.py"
@@ -6432,7 +6432,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/safe_redirect.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "portal/views.py",
     "reports/views.py",
     "psa_ai/profile_views.py",
@@ -6829,7 +6829,7 @@
     "imports/rehearsal_views.py",
     "licensing/views.py",
     "mdm/views.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "pulse/views.py",
     "accounts/ldap_mapping_views.py",
     "oidc_sso/admin_views.py",
@@ -8252,7 +8252,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "14",
@@ -8287,7 +8287,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Heuristic suggestions with review UI, gated by psa_ai_enabled; no LLM backend.",
    "phase": "14",
@@ -9549,7 +9549,7 @@
    "implementation_evidence": [
     "psa/models.py",
     "psa/field_views.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "static/js/voice_dictation.js",
     "templates/psa/ticket_detail.html",
     "templates/psa/ticket_create.html"
@@ -9569,7 +9569,7 @@
   "21.11": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py",
+    "psa/views/__init__.py",
     "psa/urls.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9666,7 +9666,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "templates/psa/ticket_detail.html",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "psa/attachment_rules.py"
    ],
    "implementation_note": "Take photo form on the ticket page: file input with capture=\"environment\" and image types, posting to psa:ticket_attach (attachment rules, internal flag for staff only).",
@@ -9757,7 +9757,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/field_mode.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "psa/models.py",
     "static/js/field_mode.js",
     "static/js/ticket_timer_inline.js",
@@ -9803,7 +9803,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "psa/signals.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -10250,7 +10250,7 @@
   "25.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "25",
@@ -10267,7 +10267,7 @@
   "25.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py",
+    "psa/views/__init__.py",
     "psa/models.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -10302,7 +10302,7 @@
   "25.5": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "25",
@@ -10319,7 +10319,7 @@
   "25.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "25",
@@ -10337,7 +10337,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "25",
@@ -10554,7 +10554,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -11393,7 +11393,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11411,7 +11411,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11429,7 +11429,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11447,7 +11447,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11465,7 +11465,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11483,7 +11483,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11501,7 +11501,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11519,7 +11519,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11537,7 +11537,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11555,7 +11555,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11573,7 +11573,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11591,7 +11591,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11609,7 +11609,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11627,7 +11627,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11645,7 +11645,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11663,7 +11663,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11681,7 +11681,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11699,7 +11699,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11717,7 +11717,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11735,7 +11735,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11753,7 +11753,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11771,7 +11771,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11789,7 +11789,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11807,7 +11807,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11825,7 +11825,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11843,7 +11843,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11861,7 +11861,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11879,7 +11879,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11897,7 +11897,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11915,7 +11915,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11933,7 +11933,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11951,7 +11951,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11969,7 +11969,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "35",
@@ -11987,7 +11987,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/billing_review.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Billing review screen with included/overage split, invoices and approve/hold implemented.",
    "phase": "36",
@@ -12488,7 +12488,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/po_pdf.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Drop-ship flag with address override.",
    "phase": "4",
@@ -12522,7 +12522,7 @@
   "4.8": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Quote to draft PO.",
    "phase": "4",
@@ -13868,7 +13868,7 @@
   "49.24": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Bundle items survive save.",
    "phase": "49",
@@ -14721,7 +14721,7 @@
   "51.22": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Throttles on public endpoints.",
    "phase": "51",
@@ -14739,7 +14739,7 @@
   "51.23": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Workflow rule scoping implemented.",
    "phase": "51",
@@ -14774,7 +14774,7 @@
   "51.25": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Customer users blocked from staff PSA forms.",
    "phase": "51",
@@ -15005,7 +15005,7 @@
   "51.38": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Approvals staff-only.",
    "phase": "51",
@@ -15022,7 +15022,7 @@
   "51.39": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Global KB staff-only.",
    "phase": "51",
@@ -15128,7 +15128,7 @@
   "51.45": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Assignee pickers MSP technicians only.",
    "phase": "51",
@@ -15608,7 +15608,7 @@
   "51.71": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Edit forms preserve unsubmitted fields.",
    "phase": "51",
@@ -15643,7 +15643,7 @@
   "51.73": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Review fixes wave one in place.",
    "phase": "51",
@@ -16125,7 +16125,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/attachment_rules.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "52",
@@ -16418,7 +16418,7 @@
   "52.37": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "52",
@@ -19206,7 +19206,7 @@
   "67.18": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Ticket list tabs and unassigned/SLA/escalated views implemented.",
    "phase": "67",
@@ -19633,7 +19633,7 @@
   "68.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py",
+    "psa/views/__init__.py",
     "pricing/catalog.py",
     "static/js/catalog_picker.js",
     "templates/psa/quote_form.html",
@@ -19781,7 +19781,7 @@
    "implementation_evidence": [
     "psa/quote_contracting.py",
     "psa/models.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "templates/psa/_quote_contract_terms.html",
     "templates/psa/quote_contract.html"
    ],
@@ -19842,7 +19842,7 @@
     "psa/models.py",
     "psa/management/commands/psa_generate_recurring_invoices.py",
     "psa/management/commands/psa_auto_renew_contracts.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "ContractBundleItem model exists but recurring invoice generation does not bill bundle items. v3.17.885: Contract.bill_bundle_items; recurring_period_lines adds bundle lines (frequency conversion, proration, one-time once via live invoice lines); base fallback suppressed; esign legacy/renewal checks include bundle; renewal carries it.",
    "phase": "70",
@@ -19875,7 +19875,7 @@
   "70.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py",
+    "psa/views/__init__.py",
     "templates/psa/quote_form.html"
    ],
    "implementation_note": "psa.views._quote_scope: with a customer selected, the quote and requisition list, detail, PDF, email, signature evidence, accept, approval, invoice, contract, purchase order and requisition submit/decide pages match the owning organization or the client; customer users stay limited to records their organizations own (_for_customer), also with no customer selected. The quote form labels its fields Owning organization and Client.",
@@ -19986,7 +19986,7 @@
     "integrations/providers/accounting/quickbooks_online.py",
     "integrations/providers/accounting/xero.py",
     "integrations/services/accounting_queue.py",
-    "psa/views.py"
+    "psa/views/__init__.py"
    ],
    "implementation_note": "Local credit memos exist; no provider-side update, refund or void sync. 2026-12-08: Pushed invoices queue a provider update when saved and a void when voided (QBO sparse update / void operation with SyncToken; Xero line update, VOIDED or DELETED for drafts); credit memos push as QBO CreditMemo applied via zero-amount Payment / Xero ACCRECCREDIT credit note allocated to the source invoice; refunds and lost disputes post as QBO RefundReceipt / Xero credit note plus refund payment (two-step, resumable).",
    "phase": "71",
@@ -20247,7 +20247,7 @@
     "integrations/providers/distributors/synnex.py",
     "psa/distributor_orders.py",
     "psa/models.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "templates/psa/po_detail.html"
    ],
    "implementation_note": "Provider place_order methods exist but nothing calls them; no PO submission UI. 73.2 v3.17.885: DistributorOrder records each submission (lines sent, distributor order number/status, tracking, error); po_distributor_submit/refresh/cancel views (procurement_send_po, MSP staff, order scoped to the current client, only platform or the order's own distributor accounts); lines need SKUs and whole quantities; Pax8 uses the license customer mapping; get_order_status added to all three adapters; live orders refreshed by sync_distributors.",
@@ -20285,7 +20285,7 @@
    "implementation_evidence": [
     "psa/models.py",
     "psa/receiving.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "templates/psa/po_receive_form.html"
    ],
    "implementation_note": "po_receive creates receipts, back-orders and assets from serials; no stock movements and one broad except. 73.4 v3.17.885: parse_receipt validates first (bad quantity, too many or duplicate serials, fractional stock, assets without serials); record_receipt in one transaction writes InventoryTransaction(stock_in) linked from POReceiptLine.stock_transaction, assets linked via POReceiptLine.assets, back-orders; broad except blocks and the silent asset skip removed; audit records stock units and assets.",
@@ -20660,7 +20660,7 @@
     "pricing/permissions.py",
     "pricing/views.py",
     "pricing/catalog.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "payments/permissions.py"
    ],
    "implementation_note": "Pricing, profitability, payments and tax permissions exist; remaining commercial roles not done. v3.17.885: pricing permissions enforced on the new screens and JSON (cost/margin only with the cost permission); customer users cannot change contract hours, rates, payment terms or bundle.",
@@ -23414,7 +23414,7 @@
     "psa/sla_calendar.py",
     "psa/sla_calendar_views.py",
     "psa/sla_calendar_customer.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "resourcing/models.py",
     "psa/migrations/0115_sla_calendars.py",
     "resourcing/migrations/0008_sla_calendars.py"
@@ -23499,7 +23499,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "psa/sla_calendar.py",
     "templates/psa/contract_form.html"
    ],
@@ -23560,7 +23560,7 @@
    "implementation_evidence": [
     "psa/sla_forecast.py",
     "psa/ticket_filters.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "psa/dispatch_board.py",
     "templates/psa/_sla_cell.html",
     "templates/psa/ticket_list.html",
@@ -26288,7 +26288,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/middleware.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "assets/views.py",
     "core/navigation.py"
    ],
@@ -27808,7 +27808,7 @@
     "core/guide_coverage.py",
     "integrations/rem0te/actions.py",
     "portal/views.py",
-    "psa/views.py",
+    "psa/views/__init__.py",
     "vault/views_access.py"
    ],
    "implementation_note": "Blocking ruff step F811,F601,F632,PLE2502,DTZ003,B006 over production code; passes locally with scanner-requirements ruff 0.17.7.",
@@ -28524,7 +28524,7 @@
   "153.13": {
    "implementation": "substantial",
    "implementation_evidence": [
-    "psa/views.py",
+    "psa/views/__init__.py",
     "core/paging.py",
     "core/search_views.py",
     "core/search_ranking.py",

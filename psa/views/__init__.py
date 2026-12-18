@@ -4,256 +4,72 @@ PSA staff-side views.
 Phase 1: list + detail + minimal create — enough to exercise the feature
 flag gating, RBAC integration, audit logging, and tenant scoping. Phase 2
 will flesh out merge/split, macros, canned replies, etc.
+
+Roadmap 153.70: the former psa/views.py is this package, one module per
+responsibility (see docs/optimization/DECOMPOSITION.md). Every name the
+module had stays importable from psa.views (urls.py, `from psa.views import
+X`, `psa.views.X`), and mock.patch('psa.views.X') still reaches the code that
+uses X (_ViewsPackage below).
 """
-from core import csv_safe
-from core.error_responses import public_error
-import logging
-
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
-from core.public_throttle import limited, throttled
-from django.db import models
-from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
-from django.utils import timezone
-from django.views.decorators.http import require_http_methods
-from audit.guard import audited_export
-
-from audit.models import AuditLog
-from core.decorators import WRITE_PERMS, require_admin, require_form_write, require_write
-from core.permissions_policy import allow_browser_features
-from core.safe_redirect import redirect_to_current_path, safe_post_next, safe_referer
-from core.middleware import get_request_organization
-from core.tenancy import get_scoped_object_or_404, scope_to_request
-from vault.models import Password
-from inventory.models import InventoryItem, Tool
-
-from .feature_flags import (
-    is_psa_enabled_for_client,
-    require_psa_enabled,
+from core import csv_safe  # noqa: F401
+from core.error_responses import public_error  # noqa: F401
+import logging  # noqa: F401
+from django.contrib import messages  # noqa: F401
+from django.contrib.auth.decorators import login_required  # noqa: F401
+from django.core.exceptions import PermissionDenied  # noqa: F401
+from core.public_throttle import limited, throttled  # noqa: F401
+from django.db import models  # noqa: F401
+from django.http import Http404, JsonResponse, HttpResponseForbidden  # noqa: F401
+from django.shortcuts import get_object_or_404, redirect, render  # noqa: F401
+from django.urls import reverse  # noqa: F401
+from django.utils import timezone  # noqa: F401
+from django.views.decorators.http import require_http_methods  # noqa: F401
+from audit.guard import audited_export  # noqa: F401
+from audit.models import AuditLog  # noqa: F401
+from core.decorators import WRITE_PERMS, require_admin, require_form_write, require_write  # noqa: F401
+from core.permissions_policy import allow_browser_features  # noqa: F401
+from core.safe_redirect import redirect_to_current_path, safe_post_next, safe_referer  # noqa: F401
+from core.middleware import get_request_organization  # noqa: F401
+from core.tenancy import get_scoped_object_or_404, scope_to_request, is_cross_tenant_user  # noqa: F401
+from vault.models import Password  # noqa: F401
+from inventory.models import InventoryItem, Tool  # noqa: F401
+from ..feature_flags import is_psa_enabled_for_client, require_psa_enabled  # noqa: F401
+from ..models import (  # noqa: F401
+    CannedReply, ClientPSASettings, Contract, EmailIngestionConfig, Project, PSAApproval, Queue, Quote, QuoteLineItem,
+    QuoteSignature, RecurringTicketSchedule, ServiceCatalogItem, Ticket, TicketAttachment, TicketComment,
+    TicketExpense, TicketKBLink, TicketPriority, TicketStatus, TicketTimeEntry, TicketType, TicketWatcher,
 )
-from .models import (
-    CannedReply,
-    ClientPSASettings,
-    Contract,
-    EmailIngestionConfig,
-    Project,
-    PSAApproval,
-    Queue,
-    Quote,
-    QuoteLineItem,
-    QuoteSignature,
-    RecurringTicketSchedule,
-    ServiceCatalogItem,
-    Ticket,
-    TicketAttachment,
-    TicketComment,
-    TicketExpense,
-    TicketKBLink,
-    TicketPriority,
-    TicketStatus,
-    TicketTimeEntry,
-    TicketType,
-    TicketWatcher,
+from ..sla import DUE_DATE_FIELDS, hygiene_flags, recompute_for_priority_change, status_chip  # noqa: F401
+from ..attachment_rules import attachment_problem  # noqa: F401
+from ..visibility import (  # noqa: F401
+    can_see_internal, is_msp_staff, msp_technicians, scope_staff_approvals, visible_attachments, visible_comments,
 )
-from .sla import DUE_DATE_FIELDS, hygiene_flags, recompute_for_priority_change, status_chip
+from integrations.settings_audit import audited_settings_view  # noqa: F401
+import re as _re  # noqa: F401
+from ..closeout import closeout_errors as _closeout_errors, requires_time as _closeout_requires_time  # noqa: F401
+from accounts.permission_utils import require_perm, user_has_perm  # noqa: F401
+import hashlib as _phase7_hashlib  # noqa: F401
+import hmac as _phase7_hmac  # noqa: F401
+import json as _phase7_json  # noqa: F401
+import logging as _phase7_logging  # noqa: F401
+import time as _phase7_time  # noqa: F401
+from django.views.decorators.csrf import csrf_exempt  # noqa: F401
 
-logger = logging.getLogger('psa.views')
-
-
-# Phase 2a constants
-ATTACHMENT_MAX_BYTES = 25 * 1024 * 1024  # 25 MB
-from .attachment_rules import attachment_problem  # noqa: E402  (SR-06)
-
-
-from .visibility import (can_see_internal, is_msp_staff, msp_technicians, scope_staff_approvals, visible_attachments,
-                         visible_comments)
-from core.tenancy import is_cross_tenant_user
-from integrations.settings_audit import audited_settings_view
-
-
-def _is_msp_staff(request):
-    """MSP techs work across every customer; customer users don't.
-    Superusers and User Type Staff only, never the Django admin-site flag
-    (117.40: psa.visibility.is_msp_staff)."""
-    from .visibility import is_msp_staff
-    return (request.user.is_superuser or getattr(request, 'is_staff_user', False)
-            or is_msp_staff(request.user))
-
-
-def _member_org_ids(request):
-    return list(
-        request.user.memberships.filter(is_active=True).values_list('organization_id', flat=True)
-    )
-
-
-def _staff_reach(request):
-    """MSP staff reach (None = every customer): superusers and technicians
-    whose global role covers every client; otherwise only the customers
-    their grants reach (client scope, or memberships without a global role;
-    117.1 / 117.3)."""
-    from accounts.permission_utils import staff_client_org_ids
-    return staff_client_org_ids(request.user)
-
-
-def _customer_orgs(request):
-    """Customers this user may act for: the customers in an MSP staff
-    member's reach (client scope; every customer when unrestricted), only
-    their own memberships for customer users."""
-    from core.models import Organization
-    qs = Organization.objects.all()
-    if _is_msp_staff(request):
-        from core.tenancy import accessible_org_ids
-        reach = accessible_org_ids(request)
-        return qs if reach is None else qs.filter(id__in=reach)
-    return qs.filter(id__in=_member_org_ids(request))
-
-
-def _for_customer(request, qs):
-    """Restrict a queryset of customer-owned records (`organization` FK) to
-    the customers this user may act for."""
-    if _is_msp_staff(request):
-        from core.tenancy import accessible_org_ids
-        reach = accessible_org_ids(request)
-        return qs if reach is None else qs.filter(organization_id__in=reach)
-    return qs.filter(organization_id__in=_member_org_ids(request))
-
-
-def _quote_scope(request, qs):
-    """70.6: quotes and requisitions for the selected customer.
-
-    A record has an owning organization (`organization`) and a client
-    (`client_org`); with a customer selected, either side matching shows it,
-    so the list, detail and action pages agree with the edit page. Customer
-    users stay limited to records their own organizations own
-    (`_for_customer`), with or without a selection."""
-    from django.db.models import Q
-    qs = _for_customer(request, qs)
-    org = get_request_organization(request)
-    if org is not None:
-        qs = qs.filter(Q(organization=org) | Q(client_org=org))
-    elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
-        qs = qs.none()
-    if qs.model is Quote:
-        qs = _quotes_viewable(request, qs)
-    return qs
-
-
-def _quotes_viewable(request, qs):
-    """64.8: MSP staff see the quotes of customers where their role grants
-    quotes_view (every role that existed got it, accounts 0046). Customer
-    users keep their own rule (_for_customer: the quotes addressed to them).
-    Superusers and Django-staff accounts without a role are unchanged."""
-    user = request.user
-    if user.is_superuser or not _is_msp_staff(request) or _django_staff_without_role(user):
-        return qs
-    from django.db.models import Q
-    from accounts.permission_utils import orgs_with_perm
-    allowed = orgs_with_perm(user, 'quotes_view')
-    if allowed is None:
-        return qs
-    return qs.filter(Q(client_org_id__in=allowed) | Q(client_org__isnull=True, organization_id__in=allowed))
-
-
-def _scoped_ticket_qs(request):
-    """
-    Tickets visible to the current request — PSA is now a global tool.
-
-      * superuser / staff_user → every ticket of every client whose role
-        (global role template) includes `tickets_view`; staff without a
-        global role keep every client (accounts.permission_utils.orgs_with_perm)
-      * org user               → only shared (`client_can_view`) tickets of
-        orgs they're a member of with `tickets_view`, and of those only their
-        own unless the role lets them see the whole organization's
-        (psa.visibility.customer_ticket_q). Regardless of which org they have
-        currently "selected" — the PSA page is global.
-    """
-    from accounts.permission_utils import filter_by_org_perm
-    from .visibility import customer_ticket_q, membership_flag
-    qs = Ticket.objects.select_related(
-        'organization', 'status', 'priority', 'queue', 'ticket_type', 'assigned_to'
-    )
-    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        return filter_by_org_perm(qs, request.user, 'tickets_view')
-    if hasattr(request.user, 'memberships'):
-        memberships = [
-            m for m in request.user.memberships.filter(is_active=True).select_related('role_template')
-            if membership_flag(m, 'tickets_view', True)
-        ]
-        # Customer users see what the portal shows them: shared tickets only.
-        return qs.filter(customer_ticket_q(request.user, memberships))
-    return qs.none()
-
-
-def _org_perm(request, org, flag):
-    """`flag` on this customer (`org` instance, id or None for global view):
-    a grant holding it there (superusers hold every customer)."""
-    from accounts.permission_utils import has_perm_for_org
-    return _django_staff_without_role(request.user) or has_perm_for_org(request.user, org, flag)
-
-
-def _django_staff_without_role(user):
-    """Retired (117.3, v3.17.890): a Django `is_staff` account that is not
-    User Type Staff no longer reaches every customer by default; it holds
-    what its explicit grants (superuser, memberships) give. Always False;
-    kept so callers need no change."""
-    return False
-
-
-def _require_org_perm(request, org, flag):
-    """403 unless the user holds `flag` for `org` (never a flag held only in
-    some other customer)."""
-    if not _org_perm(request, org, flag):
-        raise PermissionDenied(f"Your role does not include '{flag}' for this customer.")
-
-
-def _require_ticket_perm(request, ticket, flag):
-    _require_org_perm(request, ticket.organization_id, flag)
-
-
-def _may_see_margin(request, org):
-    """Provider cost and margin (project / contract profitability): MSP
-    staff holding view_profitability for the customer. Customer users
-    never, whatever their role says."""
-    return _is_msp_staff(request) and _org_perm(request, org, 'view_profitability')
-
-
-def _usable_m365_connections(request, item_org=None):
-    """Active M365 connections this user may point a mailbox config at:
-    connections of customers whose role includes integrations_configure. A
-    customer user additionally only gets their mailbox config's own
-    customer's connection (`item_org`, when known)."""
-    from accounts.permission_utils import filter_by_org_perm
-    from integrations.models import M365Connection
-    qs = filter_by_org_perm(M365Connection.objects.filter(is_active=True),
-                            request.user, 'integrations_configure')
-    if not _is_msp_staff(request):
-        qs = qs.filter(organization_id__in=_member_org_ids(request))
-        if item_org is not None:
-            qs = qs.filter(organization=item_org)
-    return qs
-
-
-def _require_quote_writer(request):
-    """Quotes are the MSP's offers to a customer. A customer user reads the
-    quotes addressed to them and accepts one by signing it in the portal;
-    only MSP staff write, send, route or accept them here. Before this a
-    customer user with any write role could change their own quote's prices
-    and mark it accepted, bypassing the signature. MSP staff also need
-    crm_manage_pipeline for the quote's customer (checked per quote)."""
-    if not _is_msp_staff(request):
-        raise PermissionDenied('Only MSP staff can change quotes.')
+from ._common import (  # noqa: F401
+    ATTACHMENT_MAX_BYTES, _can_assign, _client_ip, _customer_orgs, _django_staff_without_role, _eligible_assignees,
+    _for_customer, _is_msp_staff, _may_see_margin, _member_org_ids, _org_perm, _quote_scope, _quotes_viewable,
+    _require_org_perm, _require_quote_writer, _require_ticket_perm, _scoped_ticket_for_write, _scoped_ticket_qs,
+    _staff_or_403, _staff_reach, _usable_m365_connections, _wants_json, logger,
+)
 
 
 def _ticket_list_params(GET):
     """The ticket list's own URL filters (the shared ones are
     psa.ticket_filters.parse), each reset to '' when its value is unknown so
     a bookmark never breaks the page."""
-    from . import attention as att
-    from . import ticket_workspace as tw
-    from .my_work import WORK_QUEUES
+    from .. import attention as att
+    from .. import ticket_workspace as tw
+    from ..my_work import WORK_QUEUES
 
     def pick(name, allowed):
         value = GET.get(name) or ''
@@ -288,9 +104,9 @@ def _ticket_list_filter(request, GET, view):
     and the queue counts (psa/queues.py, 113.19), so a queue's count is the
     number of rows its list shows. Returns a dict with the parsed values,
     ``qs`` (filtered, unordered) and ``pre_sla`` (before the SLA state)."""
-    from . import attention as att
-    from . import ticket_filters as tf
-    from .my_work import open_q
+    from .. import attention as att
+    from .. import ticket_filters as tf
+    from ..my_work import open_q
     qs = _scoped_ticket_qs(request)
     p = _ticket_list_params(GET)
     # 113.18: customer, site, team, access group, owner, status, priority and
@@ -314,7 +130,7 @@ def _ticket_list_filter(request, GET, view):
     if sla:
         qs = qs.filter(tf.sla_q(sla))
     if p['due']:
-        from .my_work import due_today_q
+        from ..my_work import due_today_q
         qs = qs.filter(open_q()).filter(due_today_q('sla_due_at'))
     if p['attention']:
         qs = att.filter_for_list(request, qs, p['attention'], p['ascope'] or 'all')
@@ -329,7 +145,7 @@ def _ticket_list_filter(request, GET, view):
 
 def _order_ticket_list(qs, sort, att):
     """The ticket list in the order `sort` names (newest first otherwise)."""
-    from .my_work import order_by_sla
+    from ..my_work import order_by_sla
     if sort == 'attention':
         return qs.order_by(*att.ORDERING)
     if sort == 'deadline':
@@ -367,8 +183,8 @@ def ticket_list(request):
     overview, unassigned, sla, escalated, approvals — MSP technicians).
     Unknown values are ignored, so a bookmark never breaks the page.
     """
-    from . import ticket_workspace as tw
-    from .my_work import SLA_BUCKETS, sla_bucket_qs
+    from .. import ticket_workspace as tw
+    from ..my_work import SLA_BUCKETS, sla_bucket_qs
     view = tw.view_for(request)
     lf = _ticket_list_filter(request, request.GET, view)
     qs, shared, att = lf['qs'], lf['shared'], lf['att']
@@ -377,8 +193,8 @@ def ticket_list(request):
                                                     lf['ascope'], lf['due'])
     queue_id, work_queue, search = lf['queue_id'], lf['work_queue'], lf['search']
     request_type, type_id, age = lf['request_type'], lf['type_id'], lf['age']
-    from . import ticket_filters as tf
-    from .my_work import WORK_QUEUES
+    from .. import ticket_filters as tf
+    from ..my_work import WORK_QUEUES
 
     if view in ('overview', 'approvals'):
         qs = _scoped_ticket_qs(request)
@@ -407,8 +223,8 @@ def ticket_list(request):
 
     # Bound the page; full pagination is Phase 2 polish. Work queues and the
     # SLA / unassigned views read soonest-SLA-first, like My Work.
-    from .activity import decorate
-    from .visibility import is_msp_staff
+    from ..activity import decorate
+    from ..visibility import is_msp_staff
     qs = qs.select_related('status', 'priority', 'queue', 'organization', 'assigned_to', 'ticket_type',
                            'escalated_by')
     if not sort:
@@ -427,7 +243,7 @@ def ticket_list(request):
         # Only the views with an SLA column show it (unassigned rows have no
         # queue to forecast from).
         if view in ('sla', 'escalated'):
-            from .sla_forecast import decorate as decorate_forecast
+            from ..sla_forecast import decorate as decorate_forecast
             decorate_forecast(tickets)
         technicians = tw.decorate_assign(request, tickets)
 
@@ -450,7 +266,7 @@ def ticket_list(request):
         from locations.models import Location
         filter_choices['sites'] = list(Location.objects.filter(pk__in=shared['site']).values_list('id', 'name'))
     from urllib.parse import urlencode as _urlencode
-    from .bulk_tickets import ACTIONS as bulk_actions
+    from ..bulk_tickets import ACTIONS as bulk_actions
     return render(request, 'psa/ticket_list.html', {
         'filter_choices': filter_choices,
         'sla_states': tf.SLA_STATES,
@@ -495,8 +311,8 @@ def _filter_ticket_list(request, qs, p, user):
     """Apply the ticket list's validated URL filters (``p``) to ``qs``. The
     result carries psa.my_work.annotate_activity()'s columns (sla_due_at)."""
     from django.db.models import Q
-    from . import ticket_workspace as tw
-    from .my_work import WORK_QUEUES, annotate_activity, apply_work_queue
+    from .. import ticket_workspace as tw
+    from ..my_work import WORK_QUEUES, annotate_activity, apply_work_queue
     rt = p['request_type']
     if rt == 'any':
         qs = qs.filter(service_request_submission__isnull=False)
@@ -552,7 +368,7 @@ def _record_ai_draft_decision(ticket, request, body, **kw):
 def _can_edit_request_answers(user, ticket):
     if not isinstance((ticket.custom_fields or {}).get('service_request'), dict):
         return False
-    from .request_builder_views import can_edit_answers
+    from ..request_builder_views import can_edit_answers
     return can_edit_answers(user, ticket)
 
 
@@ -594,7 +410,7 @@ def ticket_detail(request, ticket_number):
 
     # Phase 2c — SLA + time + hygiene + similar tickets (recurring detect)
     sla = status_chip(ticket)
-    from .sla import clock_info
+    from ..sla import clock_info
     sla_clock = clock_info(ticket)
     time_entries = list(ticket.time_entries.select_related('user').order_by('-started_at')[:30])
     # An empty first page means no time entry at all.
@@ -718,7 +534,7 @@ def ticket_detail(request, ticket_number):
     # (psa/conversation.py). Customer users reaching this page get the
     # customer rule from visible_comments / visible_attachments, and
     # build_conversation re-applies it.
-    from .conversation import build_conversation
+    from ..conversation import build_conversation
     comments = list(visible_comments(ticket, request.user)
                     .select_related('author', 'author__profile').order_by('created_at'))
 
@@ -796,7 +612,7 @@ def ticket_detail(request, ticket_number):
             # technology standards (no queries when the kit is empty).
             from customer360.standards import document_context as _standards_context
             context.update(_standards_context(request, 'ticket_kit', ticket, kit_items))
-        from .ticket_secure import thread_for_ticket
+        from ..ticket_secure import thread_for_ticket
         context['secure_thread'] = thread_for_ticket(ticket)
         # 116.11: the customer's critical instructions and the "requester is
         # not an authorized requestor" notice (one query; staff only).
@@ -805,13 +621,13 @@ def ticket_detail(request, ticket_number):
         # Roadmap 52.21: the technician's own reminders on this ticket.
         context['ticket_reminders'] = list(ticket.reminders.filter(
             user=request.user, completed_at__isnull=True))
-        from .followup import schedule_for
+        from ..followup import schedule_for
         context['followup'] = schedule_for(ticket)
         # Phase 115.1/115.3: reply-rule findings and the communication preference in the composer.
         if not is_closed:
             from service_intelligence.communication_views import composer_context
             context['si_comm'] = composer_context(request, ticket)
-        from .handoff import build_handoff, render_text
+        from ..handoff import build_handoff, render_text
         _handoff = build_handoff(ticket, request.user)
         context['handoff'] = _handoff
         context['handoff_text'] = render_text(_handoff) if _handoff else ''
@@ -835,8 +651,8 @@ def _ticket_charges_context(request, ticket, inventory=None):
     Cost and margin are computed only with pricing_view_internal_cost_rates
     at the ticket's customer; the agreement picker only with
     billing_manage_charges, listing agreements valid for the customer today."""
-    from .billing import coverage
-    from .billing import ticket_charges as tc
+    from ..billing import coverage
+    from ..billing import ticket_charges as tc
     org = ticket.organization
     show_costs = tc.can_view_costs(request.user, org)
     can_choose = tc.can_choose_agreement(request.user, org)
@@ -856,7 +672,7 @@ def _ticket_charges_context(request, ticket, inventory=None):
     raw_loc = (request.GET.get('stock_location') or '')
     stock, stock_locations = tc.stock_choices(ticket, get_request_organization(request),
                                               int(raw_loc) if raw_loc.isdigit() else None)
-    from .billing import extra_work as _xw
+    from ..billing import extra_work as _xw
     return {
         'charges': charges,
         'show_costs': show_costs,
@@ -903,7 +719,7 @@ def ticket_conversation(request, ticket_number):
     Same tenant-isolation rules as ``ticket_detail``: org users only see
     their own org's tickets; superusers / staff see anything.
     """
-    from .models import EmailMessage
+    from ..models import EmailMessage
 
     # The raw mail log holds every captured message — mail with vendors and
     # Cc'd third parties, and inbound mail never posted as a reply — so it is
@@ -1052,7 +868,7 @@ def ticket_create(request):
 
         customer_visible = request.POST.get('client_can_view') in ('1', 'on', 'true')
         # 21.10: dictated description — recorded in the audit entry.
-        from .field_views import clean_voice_meta
+        from ..field_views import clean_voice_meta
         voice_meta = clean_voice_meta(request.POST.get('voice_meta'))
         ticket = Ticket.objects.create(
             organization=org,
@@ -1233,7 +1049,7 @@ def ticket_create(request):
     eligible_assignees = []
     if can_assign:
         from django.contrib.auth.models import User
-        from .visibility import msp_staff_q
+        from ..visibility import msp_staff_q
         client_ids = list(eligible_clients.values_list('id', flat=True))
         eligible_assignees = list(
             User.objects.filter(is_active=True)
@@ -1408,7 +1224,7 @@ def psa_global_settings_view(request):
         messages.success(request, 'PSA global settings saved.')
         return redirect('psa:settings')
 
-    from .models import FollowUpPolicy, TicketStatus
+    from ..models import FollowUpPolicy, TicketStatus
     return render(request, 'psa/global_settings.html', {
         'settings': settings,
         'followup': FollowUpPolicy.get(),
@@ -1477,7 +1293,7 @@ _FOLLOWUP_INT_FIELDS = {'first_after_days': (1, 90), 'second_after_days': (0, 90
 
 def _save_followup_policy(request):
     """Superuser POST from the global settings page (action=save_followup)."""
-    from .models import FollowUpPolicy, TicketStatus
+    from ..models import FollowUpPolicy, TicketStatus
     policy = FollowUpPolicy.get()
     before = {f: getattr(policy, f) for f in (
         'enabled', 'business_days', 'first_after_days', 'second_after_days',
@@ -1754,17 +1570,6 @@ def _asset_for_ticket(org, raw_id):
         raise ValueError('That asset belongs to a different customer, or no longer exists.')
 
 
-def _client_ip(request):
-    from core.client_ip import get_client_ip
-    return get_client_ip(request)
-
-
-def _scoped_ticket_for_write(request, ticket_number):
-    """Resolve a ticket the user can write to (404 if outside their scope)."""
-    qs = _scoped_ticket_qs(request)
-    return get_object_or_404(qs, ticket_number=ticket_number)
-
-
 # ---------------------------------------------------------------------------
 # Phase 2a — comments / internal notes / attachments / quick actions / close
 # ---------------------------------------------------------------------------
@@ -1782,7 +1587,7 @@ def ticket_post_comment(request, ticket_number):
     if not _wants_json(request):
         return response
     from django.contrib.messages import constants as _mc
-    from .desk import as_json
+    from ..desk import as_json
     stored = list(messages.get_messages(request))
     conflict = getattr(request, '_desk_conflict', None)
     if conflict:
@@ -1813,8 +1618,8 @@ def _ticket_post_comment(request, ticket_number):
     re-renders with the new entries highlighted so they can re-read and
     confirm. Clients that don't send ``last_seen_comment_id`` skip the check.
     """
-    from .models import TicketDraft
-    from .visibility import is_msp_staff
+    from ..models import TicketDraft
+    from ..visibility import is_msp_staff
 
     ticket = _scoped_ticket_for_write(request, ticket_number)
     _require_ticket_perm(request, ticket, 'tickets_edit')
@@ -1833,7 +1638,7 @@ def _ticket_post_comment(request, ticket_number):
     # Cc and secure message (v3.17.654) — both technician-only, both only on
     # a public reply that is e-mailed. Refused before anything is saved, with
     # the text kept as the draft.
-    from .ticket_secure import (DEFAULT_SECURE_EXPIRY, MAX_SECURE_LENGTH, create_secure_message,
+    from ..ticket_secure import (DEFAULT_SECURE_EXPIRY, MAX_SECURE_LENGTH, create_secure_message,
                                 parse_addresses)
     cc_emails, secure_text, secure_hours, secure_once = [], '', DEFAULT_SECURE_EXPIRY, True
     if is_msp_staff(request.user) and not is_internal:
@@ -1888,7 +1693,7 @@ def _ticket_post_comment(request, ticket_number):
     # since the form was shown (seen_rev: status, owner, priority, ... from
     # the audit trail) hold the post too, and the user is told who changed
     # what and when. The text is kept as the draft either way.
-    from .desk import changes_since, markers_from_post, summary_text
+    from ..desk import changes_since, markers_from_post, summary_text
     last_seen_id, seen_rev, confirm_stale = markers_from_post(request.POST)
     if (last_seen_id is not None or seen_rev is not None) and not confirm_stale:
         changes = changes_since(ticket, request.user, last_seen_comment_id=last_seen_id, seen_rev=seen_rev)
@@ -1898,7 +1703,7 @@ def _ticket_post_comment(request, ticket_number):
                 defaults={'body': body, 'is_internal': is_internal},
             )
             request._desk_conflict = changes
-            from .desk import fresh_markers
+            from ..desk import fresh_markers
             request._desk_markers = fresh_markers(ticket, request.user)
             n = len(changes)
             messages.warning(
@@ -1941,7 +1746,7 @@ def _ticket_post_comment(request, ticket_number):
         secure_note = create_secure_message(ticket=ticket, sender=request.user, text=secure_text,
                                             expires_hours=secure_hours, read_once=secure_once)
     # 21.10: a dictated reply is stored as source='voice' with its metadata.
-    from .field_views import clean_voice_meta
+    from ..field_views import clean_voice_meta
     voice_meta = clean_voice_meta(request.POST.get('voice_meta'))
     comment = TicketComment.objects.create(
         ticket=ticket, author=request.user,
@@ -2004,9 +1809,9 @@ def _ticket_post_comment(request, ticket_number):
 
 def _ticket_activity(request, ticket):
     """Last activity and whose move it is, for the ticket page header."""
-    from .activity import decorate
-    from .my_work import annotate_activity
-    from .visibility import can_see_internal
+    from ..activity import decorate
+    from ..my_work import annotate_activity
+    from ..visibility import can_see_internal
     rows = decorate(annotate_activity(Ticket.objects.filter(pk=ticket.pk)).select_related('status'),
                     include_internal=can_see_internal(request.user, ticket))
     return rows[0] if rows else None
@@ -2103,7 +1908,6 @@ def _withdraw_secure_note(note, request):
 # Phase 2c — @mentions
 # ---------------------------------------------------------------------------
 
-import re as _re
 
 # Match @username — letters, digits, underscore, dot, hyphen. Anchor on
 # whitespace or start-of-string so we don't grab `email@domain.com`.
@@ -2136,7 +1940,7 @@ def _process_mentions(ticket, comment, actor):
         return 0
     qs = User.objects.filter(username__in=usernames, is_active=True)
     notified = 0
-    from .visibility import user_can_see_comment
+    from ..visibility import user_can_see_comment
     for u in qs:
         # Tenant-scope: only staff/superuser can be mentioned cross-tenant;
         # everyone else must be a member of the ticket's org.
@@ -2165,34 +1969,6 @@ def _user_is_org_member(user, org_id):
     if not hasattr(user, 'memberships'):
         return False
     return user.memberships.filter(organization_id=org_id, is_active=True).exists()
-
-
-def _can_assign(request, org):
-    """
-    True if `request.user` may assign work to technicians.
-
-    Assigning is the MSP's job: only MSP staff (superusers, Django staff,
-    User Type Staff) can, on any customer. A customer's own users — even an
-    organization admin or owner — can't; they'd be choosing from the MSP's
-    technician roster, which customer users don't see.
-
-    Reassigning also needs the `tickets_assign` role flag for `org` (None =
-    global view). MSP staff without a global role keep it everywhere, as
-    before; a global role without `tickets_assign` leaves "Assign to me".
-    """
-    return is_msp_staff(request.user) and _org_perm(request, org, 'tickets_assign')
-
-
-def _eligible_assignees(org):
-    """
-    Users who can be assigned work in `org`: the MSP's technicians
-    (superusers and User Type Staff; 117.44: not the Django admin-site
-    flag), who can work any customer.
-    A customer's own users are never assignees, so `org` doesn't widen the
-    pool. Returns a queryset ordered by username.
-    """
-    from psa.visibility import msp_technicians
-    return msp_technicians()
 
 
 def _send_mention_email(ticket, comment, actor, recipient):
@@ -2420,8 +2196,6 @@ def _attach_as_step_evidence(request, ticket, attachment):
 # ---------------------------------------------------------------------------
 
 # Shared with the mobile API, AI actions and change verification.
-from .closeout import closeout_errors as _closeout_errors  # noqa: E402
-from .closeout import requires_time as _closeout_requires_time  # noqa: E402
 
 
 def _closeout_transition(request, ticket, target_status, *, mark_closed):
@@ -2441,7 +2215,7 @@ def _closeout_transition(request, ticket, target_status, *, mark_closed):
     summary = posted_summary or (ticket.resolution_summary or '').strip()
     category = posted_category or (ticket.closure_category or '')
 
-    from .visibility import is_msp_staff
+    from ..visibility import is_msp_staff
     errors = _closeout_errors(ticket, target_status, summary, category,
                               show_labels=is_msp_staff(request.user))
     if errors:
@@ -2521,14 +2295,14 @@ def ticket_quick_action(request, ticket_number):
     from django.core.exceptions import ValidationError
     # 113.22: a form that says when it was shown (seen_rev) is held when
     # others changed the ticket since, unless the user confirmed.
-    from .desk import as_json, changes_since, markers_from_post, summary_text
+    from ..desk import as_json, changes_since, markers_from_post, summary_text
     last_seen_id, seen_rev, confirmed = markers_from_post(request.POST)
     if (seen_rev is not None or last_seen_id is not None) and not confirmed:
         held_ticket = _scoped_ticket_for_write(request, ticket_number)
         changes = changes_since(held_ticket, request.user, last_seen_comment_id=last_seen_id, seen_rev=seen_rev)
         if changes:
             if _wants_json(request):
-                from .desk import fresh_markers
+                from ..desk import fresh_markers
                 return JsonResponse({'ok': False, 'conflict': True, 'changes': as_json(changes),
                                      'markers': fresh_markers(held_ticket, request.user),
                                      'message': 'Others changed this ticket since you opened it.'}, status=409)
@@ -2856,7 +2630,7 @@ def _notify_watchers(ticket, comment, actor):
     # Re-checked at send time: a watcher whose access was revoked, or a
     # customer user watching the ticket, never receives an internal note (or
     # anything the ticket pages would no longer show them).
-    from .visibility import user_can_see_comment
+    from ..visibility import user_can_see_comment
     watchers = TicketWatcher.objects.filter(ticket=ticket).exclude(user=actor).select_related('user')
     recipients = [w.user.email for w in watchers
                   if w.user.email and user_can_see_comment(w.user, ticket, comment)]
@@ -2938,7 +2712,7 @@ def ticket_watch_toggle(request, ticket_number):
 def ticket_cc_update(request, ticket_number):
     """Set who is copied on this ticket's e-mailed replies (v3.17.654).
     Technicians only. POST: cc (comma / space separated addresses)."""
-    from .ticket_secure import parse_addresses
+    from ..ticket_secure import parse_addresses
     _staff_or_403(request)
     ticket = _scoped_ticket_for_write(request, ticket_number)
     _require_ticket_perm(request, ticket, 'tickets_edit')
@@ -3134,7 +2908,7 @@ def _time_form_billing(request, ticket, on_date=None, role_code=''):
     agreement from the timer / manual time forms. Returns (classification,
     rate_type, agreement or None). Blank classification keeps the billable
     tick box deciding, as before."""
-    from .billing import ticket_charges as tc
+    from ..billing import ticket_charges as tc
     cls = (request.POST.get('classification') or '').strip()
     if cls and cls not in tc.CLASSIFICATION_CODES:
         cls = ''
@@ -3156,17 +2930,11 @@ def _time_form_billing(request, ticket, on_date=None, role_code=''):
 def _choose_time_agreement(request, entry, agreement):
     if agreement is None:
         return
-    from .billing import ledger as _ledger
+    from ..billing import ledger as _ledger
     try:
         _ledger.choose_agreement(entry, agreement, actor=request.user)
     except _ledger.LedgerError as exc:
         messages.warning(request, str(exc))
-
-
-def _wants_json(request):
-    """Inline timer (113.9): fetch() asks for JSON; the plain form POST keeps
-    its redirect."""
-    return 'application/json' in (request.headers.get('Accept') or '')
 
 
 def _timer_done(request, ticket, entry, message):
@@ -3228,7 +2996,7 @@ def timer_start(request, ticket_number):
     classification, work_type, agreement = _time_form_billing(request, ticket, role_code=role_code)
     # 21.1: a start queued offline carries when it happened; 21.6: an
     # opted-in location fix (psa/field_mode.py).
-    from . import field_mode
+    from .. import field_mode
     if field_mode.already_synced(request) is not None:
         return _timer_done(request, ticket, None, 'Timer start already synced.')
     refusal = field_mode.replay_refusal(request)
@@ -3271,7 +3039,7 @@ def timer_stop(request, ticket_number):
             return JsonResponse(_timer_payload(ticket, None, 'No running timer to stop.'))
         messages.info(request, 'No running timer to stop.')
         return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}))
-    from . import field_mode
+    from .. import field_mode
     refusal = field_mode.replay_refusal(request)
     if refusal is not None:
         return refusal
@@ -3454,7 +3222,7 @@ def service_catalog_form(request, pk=None):
         if not name:
             messages.error(request, 'Name is required.')
             return redirect_to_current_path(request)
-        from .request_forms import name_taken
+        from ..request_forms import name_taken
         if name_taken(name, getattr(item, 'organization', None),
                       exclude_pk=getattr(item, 'pk', None)):
             messages.error(request, f'Another catalog item is already called "{name}".')
@@ -3463,7 +3231,7 @@ def service_catalog_form(request, pk=None):
         # Guided service requests: the editor posts the form builder's
         # schema + portal/routing settings. Older posts (no marker) keep
         # the legacy fields_json path below.
-        from . import catalog_editor
+        from .. import catalog_editor
         guided, guided_error = catalog_editor.parse_guided_post(request.POST, item)
         if guided_error:
             messages.error(request, guided_error)
@@ -3518,7 +3286,7 @@ def service_catalog_form(request, pk=None):
         if guided:
             catalog_editor.apply_values(item, guided)
         else:
-            from .service_requests import schema_from_legacy
+            from ..service_requests import schema_from_legacy
             item.form_schema = schema_from_legacy(fields)
         # Governance toggle (Phase 6.3 — v3.17.165)
         item.requires_approval = request.POST.get('requires_approval') == 'on'
@@ -3541,7 +3309,7 @@ def service_catalog_form(request, pk=None):
         return redirect('psa:service_catalog')
 
     import json as _json
-    from . import catalog_editor
+    from .. import catalog_editor
     return render(request, 'psa/service_catalog_form.html', {
         'item': item,
         'queues': queues,
@@ -3564,9 +3332,9 @@ def service_catalog_approvers(request, pk):
     customer members of that customer can be named; people who have since
     left are listed as ignored and dropped on the next save.
     """
-    from . import catalog_editor
-    from .models import ServiceRequestApprover
-    from .service_requests import eligible_approver_memberships, named_approver_rows
+    from .. import catalog_editor
+    from ..models import ServiceRequestApprover
+    from ..service_requests import eligible_approver_memberships, named_approver_rows
 
     _catalog_admin_or_404(request)
     item = _catalog_item_or_404(request, pk)
@@ -3807,13 +3575,13 @@ def project_detail(request, pk):
     item = get_object_or_404(qs, pk=pk)
     tickets = item.tickets.select_related('status', 'priority').order_by('-created_at')[:100]
     tasks = item.tasks.select_related('assigned_to').order_by('sort_order', 'created_at')
-    from .models import ProjectTask
+    from ..models import ProjectTask
     # v3.17.129 — surface assignee picker on tasks for admins of the
     # project's org.
     can_assign = _can_assign(request, item.organization)
     eligible_assignees = _eligible_assignees(item.organization).select_related('profile') if can_assign else []
     # Phase 35.1 (v3.17.548) — templates available to apply to this project.
-    from .models import ProjectTemplate
+    from ..models import ProjectTemplate
     templates = ProjectTemplate.objects.filter(
         organization=item.organization, is_active=True).order_by('name')
     return render(request, 'psa/project_detail.html', {
@@ -4420,7 +4188,7 @@ def _require_contract_writer(request, *orgs):
 @require_http_methods(['GET', 'POST'])
 def contract_form(request, pk=None):
     from core.models import Organization
-    from .contract_terms import TERM_TYPES
+    from ..contract_terms import TERM_TYPES
     if pk:
         item = get_object_or_404(_for_customer(request, Contract.objects.all()), pk=pk)
         _require_contract_writer(request, item.organization_id, item.client_org_id)
@@ -4437,7 +4205,7 @@ def contract_form(request, pk=None):
         matrix = (item.sla_matrix if item else None) or {}
         priorities = list(TicketPriority.objects.all().order_by('sort_order'))
         # 93.1 / 93.5: the contract's calendar and per-priority coverage.
-        from .models import ContractSLACoverage, SLACalendar
+        from ..models import ContractSLACoverage, SLACalendar
         coverage = ({c.priority_id: c.calendar_id for c in ContractSLACoverage.objects.filter(contract=item)}
                     if item and item.pk else {})
         for p in priorities:
@@ -4498,7 +4266,7 @@ def contract_form(request, pk=None):
         # A field the POST does not carry keeps the saved value; only a
         # field posted blank is a clear (see psa/form_fields.py).
         from decimal import Decimal
-        from .form_fields import PostedFields
+        from ..form_fields import PostedFields
         f = PostedFields(request.POST)
         item.contract_type = f.choice('contract_type', item.contract_type or 'block_hours',
                                       dict(Contract.CONTRACT_TYPES))
@@ -4507,7 +4275,7 @@ def contract_form(request, pk=None):
         item.end_date = f.date('end_date', item.end_date, blank=None)
         # Term (psa.contract_terms). Anything but month-to-month is activated
         # and billed only after the customer's e-signature.
-        from .contract_terms import normalize as _norm_term, term_errors as _term_errors
+        from ..contract_terms import normalize as _norm_term, term_errors as _term_errors
         term = f.choice('term_type', item.term_type or 'month_to_month', dict(TERM_TYPES))
         months = f.integer('term_months', item.term_months, blank=None, minimum=1)
         bad_term = _term_errors(term, months)
@@ -4590,7 +4358,7 @@ def contract_form(request, pk=None):
         # the saved value; blank clears it.
         coverage_posted = {}
         if is_staff:
-            from .models import SLACalendar
+            from ..models import SLACalendar
             cal_ids = set(SLACalendar.objects.values_list('pk', flat=True))
 
             def _cal(raw):
@@ -4605,7 +4373,7 @@ def contract_form(request, pk=None):
         item.save()
         if coverage_posted:
             # 93.5: priority-specific coverage schedules.
-            from .models import ContractSLACoverage
+            from ..models import ContractSLACoverage
             for prio_id, cal_id in coverage_posted.items():
                 if cal_id is None:
                     ContractSLACoverage.objects.filter(contract=item, priority_id=prio_id).delete()
@@ -5232,7 +5000,7 @@ def quote_form(request, pk=None):
         # Missing fields keep the saved value, malformed ones too (reported);
         # only a field posted blank clears (see psa/form_fields.py).
         from decimal import Decimal
-        from .form_fields import PostedFields
+        from ..form_fields import PostedFields
         f = PostedFields(request.POST)
         item.description = f.text('description', item.description or '')
         status_before = item.status if pk else 'draft'
@@ -5587,7 +5355,7 @@ def project_task_add(request, pk):
         except (User.DoesNotExist, ValueError, TypeError):
             pass
 
-    from .models import ProjectTask
+    from ..models import ProjectTask
     ProjectTask.objects.create(
         project=project,
         title=title[:300],
@@ -5607,7 +5375,7 @@ def project_task_add(request, pk):
 @require_psa_enabled
 @require_http_methods(['POST'])
 def project_task_update(request, task_pk):
-    from .models import ProjectTask
+    from ..models import ProjectTask
     org = get_request_organization(request)
     qs = ProjectTask.objects.select_related('project')
     if org is not None:
@@ -5651,7 +5419,7 @@ def project_task_update(request, task_pk):
 @require_psa_enabled
 @require_http_methods(['POST'])
 def project_task_delete(request, task_pk):
-    from .models import ProjectTask
+    from ..models import ProjectTask
     org = get_request_organization(request)
     qs = ProjectTask.objects.select_related('project')
     if org is not None:
@@ -5679,8 +5447,8 @@ def workflow_rule_list(request):
     scope sees the rules of their customers plus the MSP-wide ones
     (read-only); see psa.workflow_access."""
     _staff_or_403(request)  # MSP-wide automation: technicians only
-    from .models import WorkflowRule
-    from . import workflow_access
+    from ..models import WorkflowRule
+    from .. import workflow_access
     qs = workflow_access.visible_rules(
         WorkflowRule.objects.select_related('organization').order_by('sort_order', 'name'), request.user)
     rules = list(qs[:200])
@@ -5698,8 +5466,8 @@ def workflow_template_list(request):
     one-click instantiation against the active org."""
     # Offers only the customers the caller may write rules for.
     _staff_or_403(request)
-    from .models import WorkflowRuleTemplate
-    from . import workflow_access
+    from ..models import WorkflowRuleTemplate
+    from .. import workflow_access
     qs = WorkflowRuleTemplate.objects.order_by('category', 'name')
     return render(request, 'psa/workflow_template_list.html', {
         'templates': qs,
@@ -5716,9 +5484,9 @@ def workflow_template_instantiate(request, pk):
     """Phase 14 v9 (v3.17.288): clone a template into a new
     WorkflowRule. Optional `organization` POST field scopes it to a
     specific client; blank = MSP-wide."""
-    from .models import WorkflowRuleTemplate
+    from ..models import WorkflowRuleTemplate
     from core.models import Organization
-    from . import workflow_access
+    from .. import workflow_access
     # Customer users never qualify (a customer Owner/Admin once could create
     # a rule for every customer's tickets).
     _staff_or_403(request)
@@ -5763,7 +5531,7 @@ def workflow_suggestion_list(request):
     payload + accept/dismiss buttons. The list is empty when
     `psa_ai_enabled=False` so admins on AI-disabled installs see
     nothing."""
-    from .models import WorkflowSuggestion
+    from ..models import WorkflowSuggestion
     from core.models import SystemSetting
     from psa.visibility import is_msp_staff
     ss = SystemSetting.get_settings()
@@ -5791,7 +5559,7 @@ def workflow_suggestion_list(request):
 @require_http_methods(['POST'])
 def workflow_suggestion_decide(request, pk):
     """Accept or dismiss a workflow suggestion. POST `action=accept|dismiss`."""
-    from .models import WorkflowSuggestion
+    from ..models import WorkflowSuggestion
     from core.models import SystemSetting
     ss = SystemSetting.get_settings()
     if not getattr(ss, 'psa_ai_enabled', False):
@@ -5826,7 +5594,7 @@ def workflow_suggestion_decide(request, pk):
 def _workflow_manager_or_403(request):
     """Roles registry permission psa_manage_workflow_rules (Phase 64.8),
     replacing @require_admin on the workflow rule pages."""
-    from . import workflow_access
+    from .. import workflow_access
     if not workflow_access.can_manage(request.user):
         from accounts.role_audit import record_denied
         record_denied(request, workflow_access.PERM)
@@ -5837,8 +5605,8 @@ def _workflow_rule_for_edit(request, pk):
     """The rule `pk` if the caller may change it: 404 when it is another
     customer's (outside the client scope), 403 when visible but read-only
     (MSP-wide rules for a restricted technician)."""
-    from .models import WorkflowRule
-    from . import workflow_access
+    from ..models import WorkflowRule
+    from .. import workflow_access
     item = get_object_or_404(workflow_access.visible_rules(WorkflowRule.objects.all(), request.user), pk=pk)
     if not workflow_access.can_edit_rule(request.user, item):
         raise PermissionDenied('You may not change this workflow rule.')
@@ -5858,11 +5626,11 @@ def workflow_rule_form(request, pk=None):
     validated (action types, required settings, fire_rule targets, loops)
     before it is saved; on an error the form comes back with what was
     entered."""
-    from .models import WorkflowRule
+    from ..models import WorkflowRule
     from core.models import Organization
-    from . import workflow_graph
+    from .. import workflow_graph
     import json as _json
-    from . import workflow_access
+    from .. import workflow_access
     # Rules run on customers' tickets; customer users never write them.
     _staff_or_403(request)
     _workflow_manager_or_403(request)
@@ -5951,9 +5719,9 @@ def workflow_rule_form(request, pk=None):
 
 def _workflow_rule_form_render(request, item, posted=None):
     from django.contrib.auth.models import Group
-    from .workflow_engine import LIMIT_CEILING, default_limits
-    from .models import WorkflowRule
-    from . import workflow_access
+    from ..workflow_engine import LIMIT_CEILING, default_limits
+    from ..models import WorkflowRule
+    from .. import workflow_access
     import json as _json
 
     def pretty(raw, fallback):
@@ -6018,7 +5786,7 @@ def _workflow_limit_fields(request, item, scoped_org):
     unless the user may set it; a change attempted without that permission is
     refused."""
     from decimal import Decimal, InvalidOperation
-    from .workflow_engine import LIMIT_CEILING as _ceiling
+    from ..workflow_engine import LIMIT_CEILING as _ceiling
     out, errors = {}, []
     for field, label in (('max_fires_per_hour', 'Most runs per hour'),
                          ('max_fires_per_ticket_per_hour', 'Most runs per ticket per hour')):
@@ -6066,8 +5834,8 @@ def workflow_rule_flow(request, pk=None):
     targets, loops) flagged."""
     _staff_or_403(request)
     _workflow_manager_or_403(request)
-    from .models import WorkflowRule
-    from . import workflow_access, workflow_graph
+    from ..models import WorkflowRule
+    from .. import workflow_access, workflow_graph
     visible = workflow_access.visible_rules(WorkflowRule.objects.select_related('organization'), request.user)
     if pk:
         rules = [get_object_or_404(visible, pk=pk)]
@@ -6086,12 +5854,12 @@ def workflow_rule_flow(request, pk=None):
                       'can_edit': workflow_access.can_edit_rule(request.user, rule)})
     runs, current_fp, rule_limits = [], '', None
     if pk:
-        from .workflow_engine import effective_limits
+        from ..workflow_engine import effective_limits
         rule_limits = effective_limits(rules[0])
         # Roadmap 91.2: the rule's recent runs, limited to tickets of
         # customers the viewer can reach (an MSP-wide rule's runs on other
         # customers' tickets are left out).
-        from . import workflow_runs
+        from .. import workflow_runs
         runs = list(workflow_runs.visible_runs(rules[0].runs.select_related('ticket', 'actor'), request.user)
                     .order_by('-started_at', '-id')[:RULE_RUNS_SHOWN])
         current_fp = workflow_runs.fingerprint(rules[0])
@@ -6112,7 +5880,7 @@ def _dry_run_tickets(request, rule):
     """Tickets the caller may dry-run `rule` on: visible to them (the ticket
     pages' rule), inside their client scope, at a customer where they hold
     psa_manage_workflow_rules, and the rule's own customer when it has one."""
-    from . import workflow_access
+    from .. import workflow_access
     qs = _scoped_ticket_qs(request)
     scope = workflow_access.client_scope(request.user)
     if scope is not None:
@@ -6137,8 +5905,8 @@ def workflow_rule_dry_run(request, pk):
     that customer. A ticket outside the caller's reach is a 404."""
     _staff_or_403(request)
     _workflow_manager_or_403(request)
-    from .models import WorkflowRule
-    from . import workflow_access, workflow_dry_run
+    from ..models import WorkflowRule
+    from .. import workflow_access, workflow_dry_run
     from django.db.models import Q
     rule = get_object_or_404(
         workflow_access.visible_rules(WorkflowRule.objects.select_related('organization'), request.user), pk=pk)
@@ -6376,9 +6144,9 @@ def dispatch_board(request):
     from datetime import timedelta
     from django.db.models import Q
     from core.models import Organization
-    from . import dispatch_board as db
-    from . import ticket_workspace as tw
-    from .my_work import open_q
+    from .. import dispatch_board as db
+    from .. import ticket_workspace as tw
+    from ..my_work import open_q
 
     org = get_request_organization(request)
     can_assign = _can_assign(request, org)
@@ -6505,7 +6273,7 @@ def dispatch_board(request):
             sites.setdefault(loc.organization_id or 0, []).append({'id': loc.pk, 'name': loc.name})
     # Filter choices, and the quick view's status and priority lists (114.6).
     # Closing goes through the ticket page's close-out (summary, checklist).
-    from .models import TicketPriority, TicketStatus
+    from ..models import TicketPriority, TicketStatus
     priorities = list(TicketPriority.objects.order_by('sort_order'))
     statuses = list(TicketStatus.objects.filter(is_terminal=False).order_by('name'))
     board_json = {
@@ -6560,7 +6328,7 @@ def dispatch_board(request):
     filters_active = any(prefs[k] for k in ('tech', 'team', 'client', 'priority', 'status', 'mode', 'sla')) \
         or bool(prefs['q']) or bool(prefs.get('site')) or prefs['hide_idle']
     from urllib.parse import urlencode as _urlencode
-    from . import ticket_filters as tf
+    from .. import ticket_filters as tf
     list_query = _urlencode(tf.to_query({
         'client': prefs['client'], 'site': [prefs['site']] if prefs.get('site') else [],
         'status': prefs['status'], 'priority': prefs['priority'], 'sla': prefs['sla']}))
@@ -6604,7 +6372,7 @@ def dispatch_changes(request):
     _staff_or_403(request)
     from datetime import datetime as _dt
     from accounts.permission_utils import filter_by_org_perm
-    from .models import TicketAppointment
+    from ..models import TicketAppointment
     try:
         since = _dt.fromisoformat(request.GET.get('since', ''))
     except ValueError:
@@ -6615,7 +6383,7 @@ def dispatch_changes(request):
     org = get_request_organization(request)
     if org is not None:
         tickets = tickets.filter(organization=org)
-    from .models import TicketChecklistItem
+    from ..models import TicketChecklistItem
     changed = (TicketAppointment.objects.filter(updated_at__gt=since, ticket__in=tickets).exists()
                or tickets.filter(updated_at__gt=since).exists()
                # 115.9: cards show checklist progress.
@@ -6629,7 +6397,7 @@ def dispatch_changes(request):
 def dispatch_prefs(request):
     """Save the viewer's own board display settings (queue width, queue open)."""
     _staff_or_403(request)
-    from . import dispatch_board as db
+    from .. import dispatch_board as db
     db.save_prefs(request.user, {k: request.POST[k] for k in ('queue_width', 'queue_open', 'queue', 'density')
                                  if k in request.POST})
     return JsonResponse({'ok': True})
@@ -6643,7 +6411,7 @@ def dispatch_prefs(request):
 @login_required
 @require_psa_enabled
 def invoice_list(request):
-    from .models import Invoice
+    from ..models import Invoice
     org = get_request_organization(request)
     qs = Invoice.objects.select_related('client_org', 'created_by')
     if org is not None:
@@ -6725,7 +6493,7 @@ def _require_invoice_flag(request, invoice, flag):
 @login_required
 @require_psa_enabled
 def invoice_detail(request, pk):
-    from .models import Invoice
+    from ..models import Invoice
     org = get_request_organization(request)
     qs = Invoice.objects.select_related('client_org', 'source_quote', 'source_ticket', 'source_contract')
     if org is not None:
@@ -6734,9 +6502,9 @@ def invoice_detail(request, pk):
         qs = qs.none()
     item = get_object_or_404(_invoices_for_customer(request, qs), pk=pk)
     _require_invoice_view(request, item)
-    from . import doc_views
-    from .billing import integrity, presentation
-    from .visibility import is_msp_staff
+    from .. import doc_views
+    from ..billing import integrity, presentation
+    from ..visibility import is_msp_staff
     staff = is_msp_staff(request.user) or request.user.is_superuser
     return render(request, 'psa/invoice_detail.html', {
         'item': item,
@@ -6810,7 +6578,7 @@ def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None, item_
     line's saved value (1 and 0 for a new line).
     """
     from decimal import Decimal
-    from .models import InvoiceLineItem
+    from ..models import InvoiceLineItem
     from pricing import catalog as _catalog
     existing = {li.pk: li for li in invoice.line_items.all()}
     kept = set()
@@ -6858,7 +6626,7 @@ def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None, item_
             if actor is not None and (line.quantity != qty or line.unit_price != price):
                 # Phase 102.10: a hand change to a line's quantity or price
                 # stays visible on the line's provenance.
-                from .billing.integrity import record_line_edit
+                from ..billing.integrity import record_line_edit
                 record_line_edit(line, actor, line.quantity, line.unit_price, qty, price)
             line.sort_order = i
             line.description = d[:300]
@@ -6875,7 +6643,7 @@ def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None, item_
                 invoice=invoice, sort_order=i, description=d[:300],
                 quantity=qty, unit_price=price, source='manual')
             if actor is not None:
-                from .billing.integrity import manual_snapshot
+                from ..billing.integrity import manual_snapshot
                 new_line.provenance = manual_snapshot(actor)
             _link(new_line, ref)
             new_line.save()
@@ -6980,10 +6748,10 @@ def _invoice_form_locked_post(request, item, render_form):
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
 def invoice_form(request, pk=None):
-    from .models import Invoice
+    from ..models import Invoice
     from core.models import Organization, SystemSetting
     from datetime import date as _date
-    from .billing.presentation import LAYOUTS
+    from ..billing.presentation import LAYOUTS
     # Creating or editing an invoice needs `billing_send_invoices` (there is
     # no separate invoice-edit flag) for its customer; customer users reach
     # only their own customers' invoices.
@@ -7072,7 +6840,7 @@ def invoice_form(request, pk=None):
         # one keeps it too and is reported. Only a field posted blank clears
         # (see psa/form_fields.py).
         from decimal import Decimal
-        from .form_fields import PostedFields
+        from ..form_fields import PostedFields
         f = PostedFields(request.POST)
         item.description = f.text('description', item.description or '')
         # Only drafts reach this path (see `locked` above). The invoice is
@@ -7093,7 +6861,7 @@ def invoice_form(request, pk=None):
         item.currency = (f.text('currency', default_currency) or default_currency)[:8]
         item.tax_rate = f.decimal('tax_rate', default_tax, minimum=Decimal('0'), maximum=Decimal('1'))
         item.notes = f.text('notes', item.notes or '')
-        from .billing.presentation import LAYOUT_KEYS
+        from ..billing.presentation import LAYOUT_KEYS
         item.presentation = f.choice('presentation', item.presentation or '', ('',) + LAYOUT_KEYS)
         total_before = item.total if pk else None
         item.save()
@@ -7236,7 +7004,7 @@ def invoice_from_ticket(request, ticket_number):
     # Phase 102.1: one transaction under the customer's billing lock (and the
     # ticket row), re-reading what is unbilled after taking it; a concurrent
     # writer that billed a line first rolls this one back.
-    from .billing.billed import DoubleBilling, draft_ticket_invoice
+    from ..billing.billed import DoubleBilling, draft_ticket_invoice
     include_earlier = request.POST.get('include_before_cutoff') in ('1', 'on', 'true')
     try:
         invoice, info, contract = draft_ticket_invoice(
@@ -7270,7 +7038,7 @@ def invoice_from_ticket(request, ticket_number):
 def payment_add(request, pk):
     """Record a payment. Needs `billing_record_payments` for the invoice's
     customer; customer users reach only their own customers' invoices."""
-    from .models import Invoice, Payment
+    from ..models import Invoice, Payment
     from datetime import date as _date
     org = get_request_organization(request)
     qs = _invoices_for_customer(request, _for_customer(request, Invoice.objects.all()))
@@ -7307,7 +7075,7 @@ def invoice_approve(request, pk):
     `approved_by` + `approved_at`, clears `requires_approval`. Logs the
     action to AuditLog. Restricted to admin/owner roles.
     """
-    from .models import Invoice
+    from ..models import Invoice
     org = get_request_organization(request)
     qs = Invoice.objects.all()
     if org is not None:
@@ -7329,7 +7097,7 @@ def invoice_approve(request, pk):
     self_approval = bool(item.created_by_id and item.created_by_id == request.user.pk)
     if self_approval:
         from django.contrib.auth import get_user_model
-        from .visibility import msp_staff_q
+        from ..visibility import msp_staff_q
         others = (get_user_model().objects.filter(msp_staff_q(), is_active=True)
                   .exclude(pk=request.user.pk).exists())
         if others:
@@ -7357,12 +7125,12 @@ def invoice_approve(request, pk):
 
 
 def _tc_queue(user):
-    from .billing.ticket_charges import billing_queue
+    from ..billing.ticket_charges import billing_queue
     return billing_queue(user)
 
 
 def _billing_review_contracts(request):
-    from .models import Contract
+    from ..models import Contract
     org = get_request_organization(request)
     qs = Contract.objects.all()
     if org is not None:
@@ -7380,13 +7148,13 @@ def billing_review(request):
     consumed, overage and the draft invoice for every agreement, with
     approve / hold feeding the pre-invoice approval gate."""
     from dateutil.relativedelta import relativedelta
-    from . import billing_review as br
+    from .. import billing_review as br
     if not (request.user.is_superuser or is_msp_staff(request.user)):
         raise Http404
     _require_org_perm(request, get_request_organization(request), 'billing_view_invoices')
     start, end = br.parse_cycle(request.GET.get('period'))
     rows = br.build_rows(br.contracts_for_cycle(_billing_review_contracts(request), start, end), start, end)
-    from .billing import queue as bq
+    from ..billing import queue as bq
     customer = request.GET.get('customer') or ''
     customer = int(customer) if customer.isdigit() else None
     ready_queue = bq.build_queue(request.user, customer=customer)
@@ -7414,8 +7182,8 @@ def billing_review(request):
 @require_http_methods(['POST'])
 def billing_review_decide(request, pk):
     """Approve or hold one agreement's draft invoice from the billing review."""
-    from . import billing_review as br
-    from .models import Invoice
+    from .. import billing_review as br
+    from ..models import Invoice
     if not (request.user.is_superuser or is_msp_staff(request.user)):
         raise Http404
     period = (request.POST.get('period') or '')[:7]
@@ -7463,7 +7231,7 @@ def invoice_request_approval(request, pk):
     approval before it can be sent. Used when the threshold-based auto
     flag missed an edge case (e.g. unusual customer, billing dispute).
     """
-    from .models import Invoice
+    from ..models import Invoice
     org = get_request_organization(request)
     qs = Invoice.objects.all()
     if org is not None:
@@ -7506,7 +7274,7 @@ def invoice_credit_memo(request, pk):
 
     Forbidden against credit memos themselves (model raises ValueError).
     """
-    from .models import Invoice
+    from ..models import Invoice
     org = get_request_organization(request)
     qs = Invoice.objects.all()
     if org is not None:
@@ -7561,7 +7329,7 @@ def invoice_credit_memo(request, pk):
 @require_http_methods(['POST'])
 def invoice_push_to_accounting(request, pk):
     """Push the invoice to the configured accounting provider for this org."""
-    from .models import Invoice
+    from ..models import Invoice
     from integrations.providers.accounting import get_accounting_provider
     org = get_request_organization(request)
     qs = Invoice.objects.all()
@@ -7596,7 +7364,7 @@ def invoice_push_to_accounting(request, pk):
     # is gone and searches for one carrying our push key before creating.
     force = bool(request.POST.get('force'))
     if force and invoice.accounting_external_id:
-        from .visibility import is_msp_staff
+        from ..visibility import is_msp_staff
         if not (is_msp_staff(request.user)
                 and request.user.has_perm('psa.force_repush_invoice')):
             messages.error(
@@ -7636,7 +7404,7 @@ def invoice_push_to_accounting(request, pk):
         # The customer's own connection, else the platform's — the platform
         # books only for MSP staff, never a customer's own admins.
         from integrations.ownership import accounting_connection_for
-        from .visibility import is_msp_staff
+        from ..visibility import is_msp_staff
         conn = accounting_connection_for(invoice.organization,
                                          platform_fallback=is_msp_staff(request.user))
     if conn is None:
@@ -7717,7 +7485,7 @@ def invoice_push_to_accounting(request, pk):
 @require_psa_enabled
 def quote_pdf(request, pk):
     from django.http import HttpResponse
-    from .pdf import render_quote_pdf
+    from ..pdf import render_quote_pdf
     qs = Quote.objects.all()
     qs = _quote_scope(request, qs)
     quote = get_object_or_404(qs.select_related('client_org', 'organization'), pk=pk)
@@ -7738,8 +7506,8 @@ def invoice_pdf(request, pk):
     from django.http import HttpResponse
     # `Invoice` is not in the module-level imports; without this the PDF
     # view raised NameError on every call.
-    from .models import Invoice
-    from .pdf import render_invoice_pdf
+    from ..models import Invoice
+    from ..pdf import render_invoice_pdf
     org = get_request_organization(request)
     qs = Invoice.objects.all()
     if org is not None:
@@ -7761,7 +7529,7 @@ def invoice_pdf(request, pk):
 @require_psa_enabled
 @require_http_methods(['POST'])
 def quote_email(request, pk):
-    from .pdf import email_quote
+    from ..pdf import email_quote
     _require_quote_writer(request)
     qs = Quote.objects.all()
     qs = _quote_scope(request, qs)
@@ -7816,8 +7584,8 @@ def quote_email(request, pk):
 def invoice_email(request, pk):
     # `Invoice` is not in the module-level import list; without this the view
     # raised NameError on every call.
-    from .models import Invoice
-    from .pdf import email_invoice
+    from ..models import Invoice
+    from ..pdf import email_invoice
     org = get_request_organization(request)
     qs = Invoice.objects.all()
     if org is not None:
@@ -7880,15 +7648,15 @@ def invoice_email(request, pk):
 @require_psa_enabled
 def quote_detail(request, pk):
     from accounts.permission_utils import user_has_perm
-    from . import doc_views
+    from .. import doc_views
     qs = Quote.objects.select_related('client_org', 'organization', 'created_by')
     qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
     sig = QuoteSignature.objects.filter(quote=item).first()
     from core import workflow_links
     from customer360.standards import document_context as _standards_context
-    from .quote_invoicing import existing_invoice
-    from .quote_contracting import existing_contract
+    from ..quote_invoicing import existing_invoice
+    from ..quote_contracting import existing_contract
     line_items = list(item.line_items.select_related('price_book_item'))
     return render(request, 'psa/quote_detail.html', {
         # 116.7: technology standards warnings for the quote's customer.
@@ -7964,7 +7732,7 @@ def quote_signature_evidence(request, pk):
 def client_account(request, org_id):
     """Per-client account summary: balance, aging, invoices, charges,
     payments, unbilled time + expenses ready to invoice."""
-    from .models import Charge, Invoice, Payment, get_psa_balance
+    from ..models import Charge, Invoice, Payment, get_psa_balance
     client = get_object_or_404(_customer_orgs(request), pk=org_id)
     from accounts.permission_utils import has_perm_for_org
     if not has_perm_for_org(request.user, client, 'billing_view_invoices'):
@@ -7985,7 +7753,7 @@ def client_account(request, org_id):
     # Unbilled work — billable time and items on this client's tickets that
     # are not on a live invoice. Phase 102.2: the same rule invoicing uses
     # (psa.billing.billed); this list used to show invoiced time too.
-    from .billing.billed import unbilled_expenses as _unbilled_exp, unbilled_time as _unbilled_time
+    from ..billing.billed import unbilled_expenses as _unbilled_exp, unbilled_time as _unbilled_time
     unbilled_time = (_unbilled_time(TicketTimeEntry.objects.filter(ticket__organization=client))
                      .select_related('ticket', 'user').order_by('-started_at')[:50])
     unbilled_expenses = (_unbilled_exp(TicketExpense.objects.filter(ticket__organization=client))
@@ -8008,7 +7776,7 @@ def client_account(request, org_id):
 @require_http_methods(['POST'])
 def charge_add(request, org_id):
     """Quick-add a one-off charge against a client's account."""
-    from .models import Charge
+    from ..models import Charge
     from datetime import date as _date
     org = get_request_organization(request)
     client = get_object_or_404(_customer_orgs(request), pk=org_id)
@@ -8065,7 +7833,7 @@ def charge_invoice(request, org_id):
     # Phase 102.1: one transaction under the customer's billing lock; each
     # charge is claimed only while still unbilled, so a double click or retry
     # bills nothing twice (psa.billing.billed.bundle_charges).
-    from .billing.billed import DoubleBilling, bundle_charges
+    from ..billing.billed import DoubleBilling, bundle_charges
     try:
         invoice, bundled = bundle_charges(client, actor=request.user, msp_org=org)
     except DoubleBilling:
@@ -8083,7 +7851,7 @@ def charge_invoice(request, org_id):
 def aging_report(request):
     """Cross-client aging report. Sums each client's outstanding balance
     bucketed by 0-30 / 31-60 / 61-90 / 90+ days past due_date."""
-    from .models import Invoice, get_psa_balance
+    from ..models import Invoice, get_psa_balance
     from core.models import Organization
     from accounts.permission_utils import orgs_with_perm
     org = get_request_organization(request)
@@ -8552,7 +8320,6 @@ def dispatch_heatmap(request):
 # Procurement (Phase 4.1) — Purchase Requisitions + Purchase Orders
 # ---------------------------------------------------------------------------
 
-from accounts.permission_utils import require_perm, user_has_perm  # noqa: E402
 
 
 def _msp_staff_only(view_fn):
@@ -8626,7 +8393,7 @@ def _procurement_save_lines(item, line_model, request):
 @_msp_staff_only
 @require_perm('procurement_view')
 def requisition_list(request):
-    from .models import PurchaseRequisition
+    from ..models import PurchaseRequisition
     org = get_request_organization(request)
     qs = PurchaseRequisition.objects.select_related('client_org', 'requested_by', 'approver')
     if org is not None:
@@ -8662,7 +8429,7 @@ def requisition_list(request):
 @_msp_staff_only
 @require_perm('procurement_view')
 def requisition_detail(request, pk):
-    from .models import PurchaseRequisition
+    from ..models import PurchaseRequisition
     from accounts.permission_utils import user_has_perm
     qs = PurchaseRequisition.objects.select_related(
         'client_org', 'organization', 'requested_by', 'approver',
@@ -8689,7 +8456,7 @@ def requisition_detail(request, pk):
 @require_http_methods(['GET', 'POST'])
 def requisition_form(request, pk=None):
     from decimal import Decimal
-    from .models import PurchaseRequisition, PurchaseRequisitionLineItem
+    from ..models import PurchaseRequisition, PurchaseRequisitionLineItem
     from core.models import Organization
     if pk:
         item = get_object_or_404(_for_customer(request, PurchaseRequisition.objects.all()), pk=pk)
@@ -8731,7 +8498,7 @@ def requisition_form(request, pk=None):
             messages.error(request, 'Title is required.')
             return _render()
 
-        from .form_fields import PostedFields
+        from ..form_fields import PostedFields
         f = PostedFields(request.POST)
         # Absent keeps the saved client; blank clears it; unknown keeps it.
         client_org = item.client_org if item else None
@@ -8791,7 +8558,7 @@ def requisition_form(request, pk=None):
 @require_perm('procurement_create_pr')
 @require_http_methods(['POST'])
 def requisition_submit(request, pk):
-    from .models import PurchaseRequisition
+    from ..models import PurchaseRequisition
     qs = PurchaseRequisition.objects.all()
     qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
@@ -8825,7 +8592,7 @@ def requisition_submit(request, pk):
 @require_perm('procurement_approve_pr')
 @require_http_methods(['POST'])
 def requisition_decide(request, pk):
-    from .models import PurchaseRequisition
+    from ..models import PurchaseRequisition
     qs = PurchaseRequisition.objects.all()
     qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
@@ -8878,7 +8645,7 @@ def requisition_to_po(request, pk):
         raise PermissionDenied(
             "You don't have the 'procurement_approve_pr' or 'procurement_create_po' permission."
         )
-    from .models import (
+    from ..models import (
         PurchaseRequisition, PurchaseOrder, PurchaseOrderLineItem,
     )
     qs = PurchaseRequisition.objects.all()
@@ -8939,7 +8706,7 @@ def requisition_to_po(request, pk):
 @_msp_staff_only
 @require_perm('procurement_view')
 def po_list(request):
-    from .models import PurchaseOrder
+    from ..models import PurchaseOrder
     org = get_request_organization(request)
     qs = PurchaseOrder.objects.select_related('client_org', 'created_by')
     if org is not None:
@@ -8960,8 +8727,8 @@ def po_list(request):
 @_msp_staff_only
 @require_perm('procurement_view')
 def po_detail(request, pk):
-    from .distributor_orders import available_connections as _distributor_connections
-    from .models import PurchaseOrder
+    from ..distributor_orders import available_connections as _distributor_connections
+    from ..models import PurchaseOrder
     from accounts.permission_utils import user_has_perm
     org = get_request_organization(request)
     qs = PurchaseOrder.objects.select_related(
@@ -8998,7 +8765,7 @@ def po_detail(request, pk):
 @require_http_methods(['GET', 'POST'])
 def po_form(request, pk=None):
     from decimal import Decimal
-    from .models import PurchaseOrder, PurchaseOrderLineItem
+    from ..models import PurchaseOrder, PurchaseOrderLineItem
     from core.models import Organization
     if pk:
         item = get_object_or_404(_for_customer(request, PurchaseOrder.objects.all()), pk=pk)
@@ -9059,7 +8826,7 @@ def po_form(request, pk=None):
             messages.error(request, 'Title and vendor name are required.')
             return _render()
 
-        from .form_fields import PostedFields
+        from ..form_fields import PostedFields
         f = PostedFields(request.POST)
         client_org = item.client_org if item else None
         if f.has('client_org'):
@@ -9147,8 +8914,8 @@ def po_form(request, pk=None):
 @require_perm('procurement_view')
 def po_pdf(request, pk):
     from django.http import HttpResponse
-    from .po_pdf import render_po_pdf
-    from .models import PurchaseOrder
+    from ..po_pdf import render_po_pdf
+    from ..models import PurchaseOrder
     org = get_request_organization(request)
     qs = PurchaseOrder.objects.all()
     if org is not None:
@@ -9171,8 +8938,8 @@ def po_pdf(request, pk):
 @require_perm('procurement_send_po')
 @require_http_methods(['POST'])
 def po_send(request, pk):
-    from .po_pdf import email_po
-    from .models import PurchaseOrder
+    from ..po_pdf import email_po
+    from ..models import PurchaseOrder
     org = get_request_organization(request)
     qs = PurchaseOrder.objects.all()
     if org is not None:
@@ -9215,7 +8982,7 @@ def po_send(request, pk):
 # ---------------------------------------------------------------------------
 
 def _po_for_request(request, pk):
-    from .models import PurchaseOrder
+    from ..models import PurchaseOrder
     org = get_request_organization(request)
     qs = PurchaseOrder.objects.select_related('client_org', 'organization')
     if org is not None:
@@ -9241,7 +9008,7 @@ def _audit_distributor_order(request, po, description, order):
 @require_perm('procurement_send_po')
 @require_http_methods(['POST'])
 def po_distributor_submit(request, pk):
-    from .distributor_orders import OrderError, available_connections, submit_po
+    from ..distributor_orders import OrderError, available_connections, submit_po
     po = _po_for_request(request, pk)
     conn_id = (request.POST.get('connection') or '').strip()
     conn = available_connections(po).filter(pk=conn_id).first() if conn_id.isdigit() else None
@@ -9273,7 +9040,7 @@ def po_distributor_submit(request, pk):
 @require_perm('procurement_send_po')
 @require_http_methods(['POST'])
 def po_distributor_refresh(request, pk, order_id):
-    from .distributor_orders import refresh_order
+    from ..distributor_orders import refresh_order
     po = _po_for_request(request, pk)
     order = get_object_or_404(po.distributor_orders.select_related('connection'), pk=order_id)
     ok, msg = refresh_order(order)
@@ -9340,7 +9107,7 @@ def po_receive(request, pk):
     create POBackOrder rows for shorted lines, optionally create
     assets.Asset rows from captured serial numbers, audit-log.
     """
-    from .models import (
+    from ..models import (
         PurchaseOrder,
     )
     org = get_request_organization(request)
@@ -9366,7 +9133,7 @@ def po_receive(request, pk):
         return redirect('psa:po_detail', pk=po.pk)
 
     if request.method == 'POST':
-        from .receiving import ReceivingError, parse_receipt, record_receipt
+        from ..receiving import ReceivingError, parse_receipt, record_receipt
 
         plan = parse_receipt(po, request.POST)
         if plan.errors:
@@ -9411,7 +9178,7 @@ def po_receive(request, pk):
 @_msp_staff_only
 @require_perm('procurement_view')
 def back_order_list(request):
-    from .models import POBackOrder
+    from ..models import POBackOrder
     org = get_request_organization(request)
     status = (request.GET.get('status') or 'open').strip()
     qs = POBackOrder.objects.select_related('po', 'po_line', 'po__client_org', 'po__organization')
@@ -9435,7 +9202,7 @@ def back_order_list(request):
 @require_perm('procurement_create_po')
 @require_http_methods(['POST'])
 def back_order_cancel(request, pk):
-    from .models import POBackOrder
+    from ..models import POBackOrder
     org = get_request_organization(request)
     qs = POBackOrder.objects.select_related('po')
     if org is not None:
@@ -9510,7 +9277,7 @@ def vendor_list(request):
 def vendor_detail(request, pk):
     """Vendor detail: metadata header, open POs, recent POs, 90d spend."""
     from assets.models import Vendor
-    from .models import PurchaseOrder
+    from ..models import PurchaseOrder
     from datetime import timedelta as _td
     from decimal import Decimal as _Dec
     from django.db.models import Sum
@@ -9636,7 +9403,7 @@ def quote_to_po(request, pk):
 
     Optional vendor preselection via POST/GET ``vendor_id`` / ``vendor``.
     """
-    from .models import Quote, PurchaseOrder, PurchaseOrderLineItem
+    from ..models import Quote, PurchaseOrder, PurchaseOrderLineItem
 
     qs = Quote.objects.select_related('client_org', 'organization')
     qs = _quote_scope(request, qs)
@@ -9750,7 +9517,7 @@ def _itil_org_choices(request, perm):
 def _scoped_change_request_qs(request):
     """Tenant-scoped ChangeRequest queryset following the same staff/org
     pattern as `_scoped_ticket_qs`."""
-    from .models import ChangeRequest
+    from ..models import ChangeRequest
     qs = ChangeRequest.objects.select_related(
         'organization', 'ticket', 'ticket__ticket_type', 'ticket__status',
         'submitted_by', 'decided_by',
@@ -9762,7 +9529,7 @@ def _get_change_for_ticket(request, ticket_number):
     """Resolve a ChangeRequest by ticket number with tenant scoping. Auto-
     creates the CR if the ticket is type='change' but no CR exists yet
     (covers tickets created before the signal was wired up)."""
-    from .models import ChangeRequest
+    from ..models import ChangeRequest
     qs = _scoped_ticket_qs(request).filter(ticket_number=ticket_number)
     ticket = get_object_or_404(qs)
     if not ticket.ticket_type or ticket.ticket_type.slug != 'change':
@@ -9782,7 +9549,7 @@ def change_request_list(request):
     if not user_has_perm(request.user, 'change_view'):
         from django.core.exceptions import PermissionDenied
         raise PermissionDenied("You don't have the 'change_view' permission.")
-    from .models import ChangeRequest
+    from ..models import ChangeRequest
     qs = _scoped_change_request_qs(request)
     risk = request.GET.get('risk') or ''
     status = request.GET.get('status') or ''
@@ -9946,7 +9713,7 @@ def change_request_vote(request, ticket_number):
     """A CAB member casts (or updates) their vote on a change request."""
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
-    from .models import CABVote
+    from ..models import CABVote
     if not user_has_perm(request.user, 'change_approve_cab'):
         raise PermissionDenied("You don't have the 'change_approve_cab' permission.")
     ticket, cr = _get_change_for_ticket(request, ticket_number)
@@ -10142,7 +9909,7 @@ def change_request_fail(request, ticket_number):
 def _scoped_problem_qs(request):
     """Tenant-scoped Problem queryset following the same staff/org pattern
     as `_scoped_change_request_qs`."""
-    from .models import Problem
+    from ..models import Problem
     qs = Problem.objects.select_related(
         'organization', 'assigned_to', 'investigated_by', 'created_by',
         'duplicate_of', 'fix_change_request',
@@ -10164,7 +9931,7 @@ def problem_list(request):
     from django.core.exceptions import PermissionDenied
     if not user_has_perm(request.user, 'problem_view'):
         raise PermissionDenied("You don't have the 'problem_view' permission.")
-    from .models import Problem
+    from ..models import Problem
 
     qs = _scoped_problem_qs(request)
 
@@ -10229,7 +9996,7 @@ def problem_form(request, pk=None):
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
     from django.contrib.auth.models import User as _User
-    from .models import Problem, ChangeRequest
+    from ..models import Problem, ChangeRequest
 
     if not user_has_perm(request.user, 'problem_create'):
         raise PermissionDenied("You don't have the 'problem_create' permission.")
@@ -10371,7 +10138,7 @@ def problem_form(request, pk=None):
 
     fix_cr_choices = []
     if is_edit:
-        from .models import ChangeRequest
+        from ..models import ChangeRequest
         fix_cr_choices = ChangeRequest.objects.filter(
             organization=problem.organization,
         ).select_related('ticket').order_by('-created_at')[:200]
@@ -10505,7 +10272,7 @@ def problem_add_note(request, pk):
     """Add an investigation note to a Problem."""
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
-    from .models import ProblemNote
+    from ..models import ProblemNote
     if not user_has_perm(request.user, 'problem_create'):
         raise PermissionDenied("You don't have the 'problem_create' permission.")
     problem = get_object_or_404(_scoped_problem_qs(request), pk=pk)
@@ -10539,7 +10306,7 @@ def problem_advance_status(request, pk):
     """Advance a Problem's status. Validates RCA gates via `can_advance_to`."""
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
-    from .models import Problem
+    from ..models import Problem
     if not user_has_perm(request.user, 'problem_resolve'):
         raise PermissionDenied("You don't have the 'problem_resolve' permission.")
     problem = get_object_or_404(_scoped_problem_qs(request), pk=pk)
@@ -10582,7 +10349,7 @@ def problem_advance_status(request, pk):
 
 def _scoped_release_qs(request):
     """Tenant-scoped ReleaseWindow queryset."""
-    from .models import ReleaseWindow
+    from ..models import ReleaseWindow
     qs = ReleaseWindow.objects.select_related(
         'organization', 'release_manager', 'created_by',
     ).prefetch_related('changes')
@@ -10602,7 +10369,7 @@ def release_list(request):
     from django.core.exceptions import PermissionDenied
     if not user_has_perm(request.user, 'release_view'):
         raise PermissionDenied("You don't have the 'release_view' permission.")
-    from .models import ReleaseWindow
+    from ..models import ReleaseWindow
     qs = _scoped_release_qs(request)
     status = (request.GET.get('status') or '').strip()
     valid_statuses = {s for s, _ in ReleaseWindow.STATUS_CHOICES}
@@ -10626,7 +10393,7 @@ def release_form(request, pk=None):
     from django.core.exceptions import PermissionDenied
     from django.contrib.auth.models import User as _User
     from django.utils.dateparse import parse_datetime
-    from .models import ReleaseWindow
+    from ..models import ReleaseWindow
 
     if not user_has_perm(request.user, 'release_manage'):
         raise PermissionDenied("You don't have the 'release_manage' permission.")
@@ -10739,7 +10506,7 @@ def release_detail(request, pk):
     """Full release view with bundled changes + actions."""
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
-    from .models import ChangeRequest
+    from ..models import ChangeRequest
     if not user_has_perm(request.user, 'release_view'):
         raise PermissionDenied("You don't have the 'release_view' permission.")
     release = get_object_or_404(_scoped_release_qs(request), pk=pk)
@@ -10768,7 +10535,7 @@ def release_add_change(request, pk):
     """Add a ChangeRequest to this release."""
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
-    from .models import ChangeRequest
+    from ..models import ChangeRequest
     if not user_has_perm(request.user, 'release_manage'):
         raise PermissionDenied("You don't have the 'release_manage' permission.")
     release = get_object_or_404(_scoped_release_qs(request), pk=pk)
@@ -10971,7 +10738,7 @@ def _catalog_snapshot(item):
     """Snapshot the governed fields of a ServiceCatalogItem to a dict.
     Includes the guided-request fields (form schema, portal settings,
     routing, availability) so proposals can change them too."""
-    from . import catalog_editor
+    from .. import catalog_editor
     snap = {f: getattr(item, f) for f in _CATALOG_GOVERNED_FIELDS}
     snap.update(catalog_editor.snapshot(item))
     return snap
@@ -10990,7 +10757,7 @@ def catalog_propose_change(request, pk):
     """
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
-    from .models import ServiceCatalogChange
+    from ..models import ServiceCatalogChange
     # The catalog is MSP-wide configuration (its editor is staff-only); a
     # customer role's catalog_* flags never reach it.
     _catalog_admin_or_404(request)
@@ -11011,7 +10778,7 @@ def catalog_propose_change(request, pk):
             after['sort_order'] = int(request.POST.get('sort_order') or 0)
         except ValueError:
             after['sort_order'] = item.sort_order
-        from . import catalog_editor
+        from .. import catalog_editor
         guided, guided_error = catalog_editor.parse_guided_post(request.POST, item)
         if guided_error:
             messages.error(request, guided_error)
@@ -11059,7 +10826,7 @@ def catalog_propose_change(request, pk):
         )
         return redirect('psa:catalog_change_list')
 
-    from . import catalog_editor
+    from .. import catalog_editor
     return render(request, 'psa/catalog_propose_change.html', {
         'item': item,
         'queues': Queue.objects.filter(is_active=True).order_by('name'),
@@ -11075,7 +10842,7 @@ def catalog_change_list(request):
     """Queue of pending ServiceCatalogChange proposals (and recent decisions)."""
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
-    from .models import ServiceCatalogChange
+    from ..models import ServiceCatalogChange
     _catalog_admin_or_404(request)
     if not user_has_perm(request.user, 'catalog_propose_change') \
             and not user_has_perm(request.user, 'catalog_approve_change'):
@@ -11103,7 +10870,7 @@ def catalog_change_decide(request, pk):
     """Approve or reject a pending ServiceCatalogChange."""
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
-    from .models import ServiceCatalogChange
+    from ..models import ServiceCatalogChange
     # A customer Owner/Admin role grants catalog_approve_change, and this
     # publishes into the catalog every customer sees: MSP staff only.
     _catalog_admin_or_404(request)
@@ -11171,14 +10938,7 @@ def catalog_change_decide(request, pk):
 # Phase 7 — Outsourcing: share-ticket-to-partner endpoint + inbound webhook
 # ---------------------------------------------------------------------------
 
-import hashlib as _phase7_hashlib
-import hmac as _phase7_hmac
-import json as _phase7_json
-import logging as _phase7_logging
-import time as _phase7_time
 
-from django.http import HttpResponseForbidden
-from django.views.decorators.csrf import csrf_exempt
 
 _phase7_log = _phase7_logging.getLogger('psa.outsourcing')
 
@@ -11249,7 +11009,7 @@ def ticket_share(request, ticket_number):
     _staff_or_403(request)  # technician operation; customers use the portal
     from accounts.permission_utils import user_has_perm
     from core.models import Organization
-    from .models import TicketShare
+    from ..models import TicketShare
 
     if not (request.user.is_superuser or user_has_perm(request.user, 'outsourcing_share_tickets')):
         return HttpResponseForbidden('You do not have permission to share tickets to outsourcing partners.')
@@ -11342,7 +11102,7 @@ def ticket_partner_webhook(request, share_pk):
       * On 'status'   -> map partner status string to local TicketStatus
                          (best-effort match by slug; fall back to 'in_progress').
     """
-    from .models import TicketShare
+    from ..models import TicketShare
 
     share = TicketShare.objects.select_related('ticket', 'partner_org').filter(pk=share_pk).first()
     if share is None:
@@ -11406,7 +11166,7 @@ def ticket_partner_webhook(request, share_pk):
 
 
 def _ticket_partner_apply(request, share, raw_body):
-    from .models import TicketComment, TicketStatus as _TS
+    from ..models import TicketComment, TicketStatus as _TS
 
     try:
         data = _phase7_json.loads(raw_body.decode('utf-8') or '{}')
@@ -11515,7 +11275,7 @@ def csat_respond(request, token):
     changes it. Changes are limited per survey (SR-12) and each change is
     counted on the survey.
     """
-    from .models import TicketCSATSurvey
+    from ..models import TicketCSATSurvey
     # Submissions get a tighter limit than page views (the decorator's),
     # checked before the token lookup so a 429 never reveals a valid token.
     if request.method == 'POST' and limited(request, 'psa.csat_submit', '10/m', token, '10/h'):
@@ -11571,7 +11331,7 @@ def my_timesheet(request, year=None, week=None):
          /psa/timesheet/<year>/<week>/      → ISO year+week
     """
     from datetime import date as _date, timedelta as _td
-    from .models import TimesheetSubmission, TicketTimeEntry
+    from ..models import TimesheetSubmission, TicketTimeEntry
     if year is None or week is None:
         today = timezone.localdate()
         period_start, period_end = _week_bounds(today)
@@ -11641,7 +11401,7 @@ def my_timesheet(request, year=None, week=None):
         TicketTimeEntry.objects.filter(pk__in=[e.pk for e in unsubmitted]).update(
             submission=submission, rejection_reason='', rejected_at=None,
             rejected_by=None)
-        from .models import TimeEntryAuditEvent
+        from ..models import TimeEntryAuditEvent
         TimeEntryAuditEvent.record_for_entries(
             unsubmitted, action='submitted', actor=request.user, submission=submission,
             note=notes)
@@ -11670,7 +11430,7 @@ def my_timesheet(request, year=None, week=None):
 @require_psa_enabled
 def timesheet_approval_queue(request):
     """Staff queue of pending TimesheetSubmissions to approve/reject."""
-    from .models import TimesheetSubmission
+    from ..models import TimesheetSubmission
     if not _may_approve_timesheets(request):
         messages.error(request, 'Only staff/superuser can review timesheets.')
         return redirect('core:dashboard')
@@ -11712,7 +11472,7 @@ def timesheet_approval_queue(request):
 @require_http_methods(['POST'])
 def timesheet_decide(request, pk):
     """Staff approve / reject a TimesheetSubmission."""
-    from .models import TimesheetSubmission
+    from ..models import TimesheetSubmission
     if not _may_approve_timesheets(request):
         messages.error(request, 'Only staff can decide timesheets.')
         return redirect('core:dashboard')
@@ -11771,7 +11531,7 @@ def timesheet_bulk_decide(request):
     by pk. POST `submission_ids` (multi-value) and `decision` (approve | reject).
     Staff/superuser only.
     """
-    from .models import TimesheetSubmission
+    from ..models import TimesheetSubmission
     if not _may_approve_timesheets(request):
         messages.error(request, 'Only staff can decide timesheets.')
         return redirect('core:dashboard')
@@ -11844,7 +11604,7 @@ def time_entry_history(request, pk):
     """Phase 25: one time entry's approval trail — submitted, approved or
     rejected (by whom, when, with what note) and any change after approval.
     Staff, superusers and the entry's own technician."""
-    from .models import TicketTimeEntry, TimeEntryAuditEvent
+    from ..models import TicketTimeEntry, TimeEntryAuditEvent
     entry = TicketTimeEntry.objects.select_related('ticket', 'user', 'submission').filter(pk=pk).first()
     events = TimeEntryAuditEvent.objects.filter(entry_ref=pk).select_related('actor', 'submission')
     if entry is None:
@@ -11871,7 +11631,7 @@ def time_entry_correct(request, pk):
     """Phase 25: a superuser changes an entry after its timesheet was
     approved. A reason is required and the change is recorded field by
     field on the entry's trail (and in the audit log)."""
-    from .models import TicketTimeEntry
+    from ..models import TicketTimeEntry
     if not request.user.is_superuser:
         raise Http404
     entry = get_object_or_404(TicketTimeEntry.objects.select_related('submission', 'ticket'), pk=pk)
@@ -11895,7 +11655,7 @@ def time_entry_correct(request, pk):
     # Phase 101.5: a classification change on approved time goes through
     # here (save re-allocates the prepaid hours through the ledger), never
     # on time already on a live invoice.
-    from .billing import ticket_charges as _tc
+    from ..billing import ticket_charges as _tc
     cls = (request.POST.get('classification') or '').strip()
     if cls and cls in _tc.CLASSIFICATION_CODES and cls != entry.classification:
         if _tc.entry_on_invoice(entry):
@@ -11935,7 +11695,7 @@ def timesheet_payroll_export(request):
         — period_start within the inclusive range. Defaults to last 30
           days.
     """
-    from .models import TimesheetSubmission
+    from ..models import TimesheetSubmission
     from datetime import date as _date, timedelta as _td
     from django.http import HttpResponse
     is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
@@ -12108,7 +11868,7 @@ def ticket_kit_toggle_packed(request, ticket_number, pk):
 @login_required
 @require_psa_enabled
 def project_template_list(request):
-    from .models import ProjectTemplate
+    from ..models import ProjectTemplate
     org = get_request_organization(request)
     qs = ProjectTemplate.objects.all()
     if org is not None:
@@ -12123,7 +11883,7 @@ def project_template_list(request):
 @login_required
 @require_psa_enabled
 def project_template_detail(request, pk):
-    from .models import ProjectTemplate, ProjectTemplateTask
+    from ..models import ProjectTemplate, ProjectTemplateTask
 
     org = get_request_organization(request)
     qs = ProjectTemplate.objects.all()
@@ -12189,7 +11949,7 @@ def project_template_detail(request, pk):
 @login_required
 @require_psa_enabled
 def project_template_create(request):
-    from .models import ProjectTemplate
+    from ..models import ProjectTemplate
 
     org = get_request_organization(request)
     if request.method == 'POST':
@@ -12220,7 +11980,7 @@ def project_template_create(request):
 @require_psa_enabled
 def project_apply_template(request, pk):
     """Copy a template's tasks onto an existing project."""
-    from .models import Project, ProjectTemplate
+    from ..models import Project, ProjectTemplate
 
     org = get_request_organization(request)
     qs = Project.objects.all()
@@ -12262,7 +12022,7 @@ def project_task_to_ticket(request, task_pk):
     unit of work with time, SLA and comments hanging off it. The link is the
     task's existing `related_ticket`.
     """
-    from .models import ProjectTask, Queue, Ticket, TicketPriority, TicketStatus, TicketType
+    from ..models import ProjectTask, Queue, Ticket, TicketPriority, TicketStatus, TicketType
 
     org = get_request_organization(request)
     qs = ProjectTask.objects.select_related('project', 'assigned_to')
@@ -12433,7 +12193,7 @@ def project_task_reschedule(request, task_pk):
     """Move a task's bar. Backs the drag handler and the date inputs alike."""
     from datetime import date as _date
 
-    from .models import ProjectTask
+    from ..models import ProjectTask
 
     org = get_request_organization(request)
     qs = ProjectTask.objects.select_related('project')
@@ -12486,7 +12246,7 @@ def project_task_reschedule(request, task_pk):
 @require_psa_enabled
 def project_task_dependency(request, task_pk):
     """Add or remove a "must finish first" edge between two tasks."""
-    from .models import ProjectTask
+    from ..models import ProjectTask
 
     org = get_request_organization(request)
     qs = ProjectTask.objects.select_related('project')
@@ -12578,7 +12338,7 @@ def _my_work_approvals(request):
         not the Django admin-site flag).
     """
     from accounts.permission_utils import user_has_perm
-    from .models import Invoice, TimesheetSubmission
+    from ..models import Invoice, TimesheetSubmission
 
     org = get_request_organization(request)
     staff_flag = request.user.is_superuser or getattr(request, 'is_staff_user', False)
@@ -12748,8 +12508,8 @@ def my_work(request):
     `client_can_view` tickets, and the queues read public comments only.
     ?scope=all (MSP staff only) widens the two waiting queues to every ticket.
     """
-    from .my_work import apply_work_queue, order_by_sla
-    from .visibility import is_msp_staff
+    from ..my_work import apply_work_queue, order_by_sla
+    from ..visibility import is_msp_staff
 
     staff = is_msp_staff(request.user)
     scope_all = staff and request.GET.get('scope') == 'all'
@@ -12790,7 +12550,7 @@ def my_work(request):
     approvals = _my_work_approvals(request) if staff else []
     reminders = []
     if staff:
-        from .reminders import reminders_for
+        from ..reminders import reminders_for
         reminders = list(reminders_for(request.user, base).order_by('remind_at')[:MY_WORK_LIMIT])
     appointments = _my_work_appointments(request.user)
     # SLA risk, alerts, device health, maintenance, recent devices, remote
@@ -12839,8 +12599,8 @@ def _ticket_workspace_context(request, ticket, visible_comment_list=None, time_e
     `time_entry_page`: the page's first 30 time entries; when there are fewer
     than 30 they are all of them, so "time logged" needs no query."""
     from django.db.models import Max
-    from .models import TicketDraft, TicketPresence
-    from .visibility import is_msp_staff
+    from ..models import TicketDraft, TicketPresence
+    from ..visibility import is_msp_staff
 
     staff = is_msp_staff(request.user)
     visible = visible_comments(ticket, request.user)
@@ -12935,13 +12695,6 @@ def _checklist_progress(items):
     return progress(items) if items else None
 
 
-def _staff_or_403(request):
-    from django.core.exceptions import PermissionDenied
-    from .visibility import is_msp_staff
-    if not is_msp_staff(request.user):
-        raise PermissionDenied('MSP staff only.')
-
-
 @login_required
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
@@ -12954,8 +12707,8 @@ def ticket_draft(request, ticket_number):
            overwrite another user's draft, and the ticket is resolved through
            the caller's ticket scope (404 outside it).
     """
-    from .models import TicketDraft
-    from .visibility import is_msp_staff
+    from ..models import TicketDraft
+    from ..visibility import is_msp_staff
 
     ticket = get_object_or_404(_scoped_ticket_qs(request), ticket_number=ticket_number)
     if request.method == 'GET':
@@ -12991,8 +12744,8 @@ def ticket_presence(request, ticket_number):
     POST mode=viewing|replying records this user; mode=left removes them.
     Returns the other staff currently on the ticket.
     """
-    from .models import TicketPresence
-    from .visibility import is_msp_staff
+    from ..models import TicketPresence
+    from ..visibility import is_msp_staff
 
     if not is_msp_staff(request.user):
         return JsonResponse({'ok': False, 'error': 'forbidden'}, status=403)
@@ -13024,7 +12777,7 @@ def ticket_presence(request, ticket_number):
 @require_http_methods(['POST'])
 def ticket_checklist_add(request, ticket_number):
     """Add a closeout checklist item. MSP staff only."""
-    from .models import TicketChecklistItem
+    from ..models import TicketChecklistItem
     _staff_or_403(request)
     ticket = _scoped_ticket_for_write(request, ticket_number)
     label = (request.POST.get('label') or '').strip()[:300]
@@ -13130,7 +12883,7 @@ def _kb_draft_body(ticket, include_internal):
     """Markdown body for a KB draft: the resolution plus the public
     conversation. Internal notes only when explicitly requested. Authors are
     labelled by role, not name, so no customer identities land in the KB."""
-    from .visibility import is_msp_staff
+    from ..visibility import is_msp_staff
 
     def role(c):
         return 'Technician' if (c.author and is_msp_staff(c.author)) else 'Requester'
@@ -13227,7 +12980,7 @@ def ticket_kb_draft(request, ticket_number):
 @require_http_methods(['POST'])
 def secure_reply_reveal(request, ticket_number, pk):
     """Show one secure reply to a technician. POST-only, audit-logged, not cached."""
-    from .models import TicketSecureReply
+    from ..models import TicketSecureReply
     if not is_msp_staff(request.user) and not request.user.is_superuser:
         raise Http404
     ticket = _scoped_ticket_for_write(request, ticket_number)
@@ -13263,8 +13016,8 @@ def secure_reply_submit(request, token):
     No login: the reply token is signed, handed out only when the message is
     opened, bound to that message's link and short-lived."""
     from django_ratelimit.core import is_ratelimited
-    from .models import TicketSecureReply
-    from .ticket_secure import MAX_SECURE_LENGTH, comment_for_note, create_secure_reply, note_for_reply_token, replies_left
+    from ..models import TicketSecureReply
+    from ..ticket_secure import MAX_SECURE_LENGTH, comment_for_note, create_secure_reply, note_for_reply_token, replies_left
     if is_ratelimited(request, group='psa.secure_reply', key='ip', rate='20/h', increment=True):
         return render(request, 'psa/secure_reply_sent.html', {'error': 'Too many replies from here. Try again later.'},
                       status=429)
@@ -13299,7 +13052,7 @@ def doc_view_notices(request):
     to the document's own page, which applies its usual access checks."""
     if not _is_msp_staff(request):
         raise PermissionDenied
-    from .models import DocumentViewNotice
+    from ..models import DocumentViewNotice
     mine = DocumentViewNotice.objects.filter(user=request.user)
     if request.method == 'POST':
         mine.filter(read_at__isnull=True).update(read_at=timezone.now())
@@ -13320,7 +13073,7 @@ def quote_invoice(request, pk):
     signed quote's one-off lines (psa.quote_invoicing). MSP staff with
     billing_send_invoices for the customer; one invoice per quote."""
     from accounts.permission_utils import has_perm_for_org
-    from . import quote_invoicing as qi
+    from .. import quote_invoicing as qi
     if not _is_msp_staff(request):
         raise PermissionDenied
     qs = Quote.objects.select_related('client_org', 'organization')
@@ -13357,8 +13110,8 @@ def quote_contract(request, pk):
     staff with billing_send_invoices for the customer; one per quote."""
     from datetime import date as _date
     from accounts.permission_utils import has_perm_for_org
-    from .contract_terms import TERM_TYPES
-    from . import quote_contracting as qc
+    from ..contract_terms import TERM_TYPES
+    from .. import quote_contracting as qc
     if not _is_msp_staff(request):
         raise PermissionDenied
     qs = Quote.objects.select_related('client_org', 'organization')
@@ -13391,3 +13144,36 @@ def quote_contract(request, pk):
     return render(request, 'psa/quote_contract.html', {
         'quote': quote, 'rows': qc.line_rows(quote), 'refusal': qc.refusal(quote), 'term_types': TERM_TYPES,
         'today': timezone.localdate(), 'page_title': f'Create a billing contract from quote {quote.quote_number}'})
+
+
+# ---------------------------------------------------------------------------
+# mock.patch('psa.views.<name>') compatibility (153.70)
+# ---------------------------------------------------------------------------
+# The views were one module, so patching psa.views.<name> replaced the name
+# every view looked up. Each view module now looks names up in its own
+# globals; rebinding a name on the package rebinds it in every view module
+# that holds the same object, and restoring it (the end of the patch) puts
+# the original back the same way. Plain imports and attribute reads are
+# unaffected.
+import sys as _sys  # noqa: E402
+import types as _types  # noqa: E402
+
+_VIEW_MODULES = (
+    '_common',
+)
+_UNSET = object()
+
+
+class _ViewsPackage(_types.ModuleType):
+    def __setattr__(self, name, value):
+        old = self.__dict__.get(name, _UNSET)
+        super().__setattr__(name, value)
+        if old is _UNSET or name.startswith('__'):
+            return
+        for module_name in _VIEW_MODULES:
+            module = _sys.modules.get(f'{self.__name__}.{module_name}')
+            if module is not None and module.__dict__.get(name, _UNSET) is old:
+                setattr(module, name, value)
+
+
+_sys.modules[__name__].__class__ = _ViewsPackage
