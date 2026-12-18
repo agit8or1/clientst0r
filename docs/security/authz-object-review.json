@@ -88,21 +88,21 @@
   },
   {
    "route": "/assets/api/equipment-model/<int:pk>/",
-   "view": "assets.views.equipment_model_api",
-   "check": "EquipmentModel is a global catalog (no organization FK, assets/models.py:1751). Only login and assets_view are needed; returns vendor and model name only (assets/views.py:1177-1197)",
+   "view": "assets.views.asset_pages.equipment_model_api",
+   "check": "EquipmentModel is a global catalog (no organization FK, assets/models.py:1751). Only login and assets_view are needed; returns vendor and model name only (assets/views/asset_pages.py:541-561)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/assets/api/equipment-models-by-vendor/<int:vendor_id>/",
-   "view": "assets.views.equipment_models_by_vendor_api",
-   "check": "Global EquipmentModel/Vendor catalog with no customer data; filtered by vendor_id and is_active (assets/views.py:1202-1214)",
+   "view": "assets.views.asset_pages.equipment_models_by_vendor_api",
+   "check": "Global EquipmentModel/Vendor catalog with no customer data; filtered by vendor_id and is_active (assets/views/asset_pages.py:566-578)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },
   {
    "route": "/assets/equipment-models/<int:pk>/edit/",
-   "view": "assets.views.equipment_model_edit",
+   "view": "assets.views.catalog.equipment_model_edit",
    "check": "@require_catalog_manager: can_manage_asset_catalog needs superuser, or MSP staff with assets_edit at every customer (assets/views_custom.py:25-45). Global catalog row",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
@@ -123,8 +123,8 @@
   },
   {
    "route": "/assets/vendors/<int:pk>/edit/",
-   "view": "assets.views.vendor_edit",
-   "check": "@require_catalog_manager, same as above (assets/views.py:1301-1306). Vendor is global with no organization",
+   "view": "assets.views.catalog.vendor_edit",
+   "check": "@require_catalog_manager, same as above (assets/views/catalog.py:95-100). Vendor is global with no organization",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },

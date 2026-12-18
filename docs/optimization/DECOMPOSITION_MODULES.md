@@ -52,6 +52,7 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
 | `docs/views.py` | 3,412 | 9 submodules + `__init__.py` (3,619 in all) | `documents.py` 865 | Done |
 | `core/views.py` | 2,836 | 5 submodules + `__init__.py` (2,923 in all) | `mobile.py` 1,111 | Done |
 | `accounts/views.py` | 2,415 | 7 submodules + `__init__.py` (2,535 in all) | `organizations.py` 662 | Done |
+| `assets/views.py` | 2,100 | 6 submodules + `__init__.py` (2,212 in all) | `asset_pages.py` 579 | Done |
 
 ## reports/views.py → reports/views/
 
@@ -289,3 +290,43 @@ per submodule), `verify.py` (statements moved verbatim), `check_exports.py` (eve
 - Tests: `accounts core.tests.test_safe_redirect core.tests.test_page_budgets core.tests.security
   core.tests.test_dev_status core.tests.test_roadmap_dashboard core.tests.test_module_decomposition
   core.tests.test_security_scanning`: 971 tests, OK.
+
+## assets/views.py → assets/views/
+
+Not in the original candidate list, but a production module above 2,000 lines (2,100), so in scope for 153.71.
+
+| Submodule | Lines | Contents (old lines) |
+|---|---|---|
+| `__init__.py` | 49 | old docstring and import block; re-exports |
+| `asset_pages.py` | 579 | field filters, asset list, detail, create, edit, delete, asset JSON detail, equipment model lookups (21–437, 1050–1071, 1092–1217) |
+| `contacts.py` | 266 | contacts (438–666, 1072–1091) |
+| `ai_profile.py` | 398 | asset profile generation and AI documentation (667–1049) |
+| `catalog.py` | 230 | equipment catalog (1218–1437) |
+| `network_scan.py` | 435 | network scan import (1438–1861) |
+| `rma.py` | 255 | RMA tracking, serial search and events (1862–2100) |
+
+- The asset submodule is `asset_pages.py`, not `assets.py`, so `assets.views.assets` does not shadow the app name
+  in reading.
+- verify: 46 statements, none missing or added. exports: 75 names, none missing or of another type. Imports acyclic
+  (no submodule imports another).
+- Rewrites inside moved code: relative imports only (the loggers name `'assets'` / `'assets.views'` literally).
+- Patch targets: none. `assets/tests_web_security_117.py` calls `views.network_scan_upload` through the package.
+  `audit/tests_audit_first_exports.py` reviewed-download key `assets.views.network_scanner_download` →
+  `assets.views.network_scan.network_scanner_download`.
+- Authorization: registry key of `_catalog_staff_only` → `assets.views.catalog`; 6 review entries renamed, 3 texts
+  name the new files and lines. Inventory: view paths and those texts, plus two file-level differences of the
+  detector, recorded here:
+  - `assets:contact_detail` lists one boundary fewer ("customers holding the permission"). The detector follows
+    called names through the module's globals: `contact_detail` imports `can_view_row` inside the function, but the
+    old module also imported it at the top, so the detector followed the top-level one into `can_view_row` and
+    found `orgs_with_perm` there. `contacts.py` has no top-level `can_view_row` (no code in it uses one), so the
+    detector no longer follows it. At run time the view always used its local import; the check is the same.
+    Classification unchanged (protected).
+  - The AI-workflow record `assets/views.py` is now two records, `ai_profile.py` and `asset_pages.py` (each calls the
+    AI provider module), each with the scoping-helper names found in its own file.
+- Scanner register: no entry names the file. Ruff `S`: 2 S110 before and after.
+- Feature inventory: 11 entries now name the submodule(s).
+- Ruff 0.17.7: CI rule sets and F821–F823 pass. Quality ratchet: PASS.
+- Tests: `assets audit.tests_audit_first_exports core.tests.test_page_budgets core.tests.security
+  core.tests.test_dev_status core.tests.test_roadmap_dashboard core.tests.test_module_decomposition
+  core.tests.test_security_scanning`: 449 tests, OK.

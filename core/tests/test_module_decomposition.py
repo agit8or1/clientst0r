@@ -27,6 +27,7 @@ SPLIT_PACKAGES = {
                    'export'],
     'core.views': ['common', 'pages', 'updates', 'operations', 'mobile'],
     'accounts.views': ['common', 'switching', 'profile', 'organizations', 'members', 'users', 'sign_in'],
+    'assets.views': ['asset_pages', 'contacts', 'ai_profile', 'catalog', 'network_scan', 'rma'],
 }
 
 

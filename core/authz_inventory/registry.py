@@ -113,7 +113,7 @@ DECORATORS = {
     'hardware.access:catalog_view.<locals>.wrapper': {'auth': SESSION, 'perm': 'assets_view or catalog manager'},
     'hardware.access:catalog_admin.<locals>.wrapper': {'auth': SESSION, 'perm': 'catalog manager'},
     'assets.views_custom:require_catalog_manager.<locals>.wrapper': {'auth': SESSION, 'perm': 'catalog manager'},
-    'assets.views:_catalog_staff_only.<locals>.wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
+    'assets.views.catalog:_catalog_staff_only.<locals>.wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
     # Lets anonymous requests through to the view's own @login_required.
     'inventory.access:msp_staff_only.<locals>.wrapped': {'perm': 'MSP staff (signed-in users)'},
     'vehicles.urls:_msp_staff_only.<locals>._wrapped': {'perm': 'MSP staff (signed-in users)'},

@@ -5512,7 +5512,7 @@
     "integrations/providers/m365.py",
     "docs/services/document_import.py",
     "imports/services/tabular.py",
-    "assets/views.py",
+    "assets/views/network_scan.py",
     "core/securenotes_views.py",
     "psa/models.py",
     "core/settings_views/system.py",
@@ -5596,7 +5596,8 @@
     "accounts/authz_cache.py",
     "accounts/signals.py",
     "accounts/permission_utils.py",
-    "assets/views.py",
+    "assets/views/asset_pages.py",
+    "assets/views/contacts.py",
     "docs/views/common.py",
     "docs/views/documents.py",
     "docs/views/diagrams.py",
@@ -5668,7 +5669,7 @@
     "files/views.py",
     "core/media_views.py",
     "docs/permissions.py",
-    "assets/views.py",
+    "assets/views/asset_pages.py",
     "monitoring/views.py",
     "integrations/views/warranty.py",
     "api/views.py",
@@ -5793,7 +5794,9 @@
    "implementation_evidence": [
     "core/tenancy.py",
     "core/middleware.py",
-    "assets/views.py",
+    "assets/views/asset_pages.py",
+    "assets/views/contacts.py",
+    "assets/views/rma.py",
     "docs/views/documents.py",
     "docs/views/diagrams.py",
     "docs/views/export.py",
@@ -6544,7 +6547,7 @@
   "117.85": {
    "implementation": "complete",
    "implementation_evidence": [
-    "assets/views.py"
+    "assets/views/network_scan.py"
    ],
    "implementation_note": "shipped v3.17.891 — network_scan_upload/preview need assets_create+assets_edit in the selected customer (org_flag_required) and a customer within reach; the pending import carries its customer id and preview/apply ignore another customer's.",
    "phase": "117",
@@ -8598,7 +8601,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "assets/urls.py",
-    "assets/views.py"
+    "assets/views/asset_pages.py"
    ],
    "implementation_note": "relationship_map view and template exist.",
    "phase": "16",
@@ -8615,7 +8618,7 @@
   "16.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "assets/views.py",
+    "assets/views/asset_pages.py",
     "assets/urls.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -8702,7 +8705,7 @@
   "16.8": {
    "implementation": "complete",
    "implementation_evidence": [
-    "assets/views.py"
+    "assets/views/asset_pages.py"
    ],
    "implementation_note": "Topology JSON includes rack-type assets; separate rack artwork views exist.",
    "phase": "16",
@@ -14369,7 +14372,7 @@
   "51.100": {
    "implementation": "complete",
    "implementation_evidence": [
-    "assets/views.py"
+    "assets/views/catalog.py"
    ],
    "implementation_note": "equipment_model_edit imports EquipmentModel; invalid noqa on asset_api_detail replaced with a comment.",
    "phase": "51",
@@ -18433,7 +18436,7 @@
   "63.3": {
    "implementation": "complete",
    "implementation_evidence": [
-    "assets/views.py"
+    "assets/views/asset_pages.py"
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "63",
@@ -26326,7 +26329,7 @@
    "implementation_evidence": [
     "core/middleware.py",
     "psa/views.py",
-    "assets/views.py",
+    "assets/views/asset_pages.py",
     "core/navigation.py"
    ],
    "implementation_note": "Five hot-path functions split into helpers with unchanged behaviour.",
@@ -28898,10 +28901,11 @@
     "docs/views/__init__.py",
     "core/views/__init__.py",
     "accounts/views/__init__.py",
+    "assets/views/__init__.py",
     "core/tests/test_module_decomposition.py",
     "docs/optimization/DECOMPOSITION_MODULES.md"
    ],
-   "implementation_note": "reports/views.py, integrations/views.py, core/settings_views.py, docs/views.py, core/views.py and accounts/views.py split into packages (largest submodules 957, 824, 1,037, 865, 1,111 and 662 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths; scanner register entries follow their findings. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
+   "implementation_note": "reports/views.py, integrations/views.py, core/settings_views.py, docs/views.py, core/views.py, accounts/views.py and assets/views.py split into packages (largest submodules 957, 824, 1,037, 865, 1,111, 662 and 579 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths and recorded file-level detector facts; scanner register entries follow their findings. Remaining modules above 2,000 lines listed in docs/optimization/DECOMPOSITION_MODULES.md.",
    "phase": "153",
    "readiness": "not_ready",
    "readiness_gap": "Modules still above 2,000 lines, see docs/optimization/DECOMPOSITION_MODULES.md.",
