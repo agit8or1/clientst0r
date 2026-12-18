@@ -352,13 +352,13 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 95.0,
+        "development_pct": 95.3,
         "features": 174,
         "implementation": {
           "complete": 161,
           "early": 0,
-          "not_started": 7,
-          "partial": 1,
+          "not_started": 6,
+          "partial": 2,
           "substantial": 5
         },
         "implemented_untested": 1,
@@ -366,9 +366,9 @@
         "label": "Usability",
         "readiness_pct": 65.5,
         "ready": 114,
-        "tested": 166,
+        "tested": 167,
         "tested_share_of_implemented_pct": 99.4,
-        "testing_pct": 95.4
+        "testing_pct": 96.0
       }
     ],
     "method": {
@@ -385,8 +385,8 @@
       "implementation": {
         "complete": 1239,
         "early": 0,
-        "not_started": 21,
-        "partial": 16,
+        "not_started": 20,
+        "partial": 17,
         "substantial": 27
       },
       "implemented_untested": 7,
@@ -397,9 +397,9 @@
         "future": 147,
         "withdrawn": 5
       },
-      "tested": 1274,
+      "tested": 1275,
       "tested_share_of_implemented_pct": 99.4,
-      "testing_pct": 97.8,
+      "testing_pct": 97.9,
       "total": 1455
     },
     "source": "docs/feature-inventory.json"

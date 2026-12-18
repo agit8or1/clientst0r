@@ -401,7 +401,7 @@ or recorded. All measurements use the disposable benchmark databases; it was not
 | 153.80, 153.81, 153.83 | Cache boundary review, background task review, sizing from measurements | shipped |
 | 153.82 | Streaming exports | shipped (audit log, managed devices; the rest in 153.86) |
 | 153.84 | Rate limits, AI counters and the integration retry lock shared and atomic across workers (`core/shared_counter.py`) | shipped |
-| 153.85 | Background task defects found by the review | planned |
+| 153.85 | Background task defects: RUN-07, 09, 11, 12 fixed; RUN-08, 10, 13 wait for an owner decision | partial |
 | 153.86 | Audit JSON and mileage CSV streamed, payroll CSV without per-row queries (RUNTIME.md EXP-03 to EXP-05) | shipped |
 | 153.87 | Plan review of unbounded ticket reads: 7 report and executive reads unordered (DB-014) | shipped |
 
@@ -456,13 +456,16 @@ improvement in this report is estimated.
 
 ## Database changes and migration requirements
 
-- Two migrations, indexes only: `psa/migrations/0118_ticket_date_indexes.py` adds Ticket `created_at` and
+- Four migrations. Indexes: `psa/migrations/0118_ticket_date_indexes.py` adds Ticket `created_at` and
   `closed_at` indexes; `psa/migrations/0119_ticket_closed_at_partial_index.py` replaces the `closed_at` index with a
   partial one (`closed_at IS NOT NULL`, DB-012). On MariaDB, which has no partial indexes, Django creates no
   `closed_at` index (system check W037 at migrate), so MariaDB gets the `created_at` index only. No data change, both
   reversible. Measured on the medium benchmark copy (100,000 tickets, SQLite): `migrate` including Django start-up
   13.8 s for 0118, 17.6 s for both; not measured on MariaDB or on a production-size copy.
-- No model, field or table change otherwise; no historical migration edited.
+  Two nullable columns (153.85): `docs` 0024 `Document.review_reminder_sent_at` and `integrations` 0054
+  `PSAConnection.sync_lock_until`, both `AddField` without a default: one `ALTER TABLE ... ADD COLUMN ... NULL` each on
+  SQLite (`sqlmigrate`, no table rebuild); a plain `ADD COLUMN` on MariaDB, not timed there. Reversible.
+- No other model, field or table change; no historical migration edited.
 
 ## Installation and upgrade implications
 
@@ -482,6 +485,9 @@ improvement in this report is estimated.
 - Audit log (CSV and JSON), managed-devices and mileage CSV exports stream (same content, `StreamingHttpResponse`), reading rows in chunks
   of 500 by key, so memory stays bounded on MariaDB as well (1 + rows/500 queries).
 - Global process creation works (it returned an error, 153.63).
+- A fire-once workflow rule whose action fails is not run again (it used to repeat its earlier actions at every
+  tick until the hourly limit); the error is shown on the rule (153.85).
+- KB review reminders list an article at most once every 7 days (153.85).
 - The Connect, API access, ONLYOFFICE callback and CSP report rate limits are counted by all workers together
   (153.84): each limit is now the configured number, where before every worker counted on its own (the
   effective limit was the configured one times the worker count).
@@ -523,6 +529,9 @@ improvement in this report is estimated.
 - FIN-10 tiered pricing (2.00 vs 2.01 on a tier boundary) and FIN-09 contract lines that can exceed the document
   total: which result is intended (FINANCIAL.md; both pinned by tests as they are).
 - `tblib` as a CI test dependency (readable tracebacks from parallel test workers).
+- Background tasks (RUNTIME.md): systemd start timeouts from measured run lengths (RUN-08); one route for the
+  website checks and the breach scan, timer or scheduler task (RUN-10); long scans in their own unit so the
+  scheduler's other tasks are not delayed (RUN-13).
 - Release: the behaviour changes listed above need to be in the release notes.
 
 ## Recommended future improvements (untested recommendations)

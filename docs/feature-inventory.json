@@ -29108,16 +29108,29 @@
    "title": "Shared rate counters and atomic AI counters"
   },
   "153.85": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-18 from the 153.81 review (RUNTIME.md RUN-07-13).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/workflow_engine.py",
+    "psa/models.py",
+    "docs/management/commands/kb_review_reminders.py",
+    "integrations/sync.py",
+    "integrations/views/psa.py",
+    "docs/migrations/0024_document_review_reminder_sent_at.py",
+    "integrations/migrations/0054_psaconnection_sync_lock_until.py"
+   ],
+   "implementation_note": "RUN-07, RUN-09, RUN-11, RUN-12 fixed with regression tests. RUN-08 (systemd start timeouts), RUN-10 (duplicate timer and scheduler routes), RUN-13 (serial scheduler) wait for an owner decision.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-18 W5 dev/opt-runtime",
+   "readiness_gap": "RUN-08, RUN-10, RUN-13 open (owner decision).",
+   "reviewed": "2026-12-18 153.85 dev/opt-base",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_workflow_fire_once.py::FireOnceFailureTests",
+    "psa/tests/test_phase3_5_features.py::RecurringPurchaseTemplateTests",
+    "docs/tests.py::KBReviewReminderCommandTests",
+    "integrations/tests_unifi_sync_health.py::PsaRmmHealthTests"
+   ],
+   "testing": "automated",
    "title": "Background task defects left by the 153.81 review"
   },
   "153.86": {
