@@ -14,7 +14,7 @@ from django.test import SimpleTestCase, override_settings
 
 from docs.services import llm_providers as lp
 
-KEY = 'sk-test-SECRET-0123456789abcdef'
+KEY = 'test-' + 'x' * 8  # placeholder API key, built at runtime
 GUNICORN_WORKER_TIMEOUT = 300
 
 
