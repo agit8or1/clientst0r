@@ -5,7 +5,7 @@
         --json /var/tmp/clientst0r-opt-bench/small/bench.json
 
 Refuses to run unless bench_profiles.check_bench_db accepts the database: the
---disposable-db flag, a file under /var/tmp or a Claude scratchpad that is not
+--disposable-db flag, a file under /var/tmp or the temporary directory (TMPDIR) that is not
 db.sqlite3 / the production database, with the <db>.bench.json marker that
 scripts/bench/endpoint_dataset.py writes. Then dashboard_bench.setup() checks
 it again and requires the synthetic MSP. Outbound connections are refused for

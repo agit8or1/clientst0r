@@ -155,6 +155,15 @@ expires = 2027-06-10
 
 [[finding]]
 tool = "bandit"
+rule = "B108"
+path = "scripts/bench/bench_profiles.py"
+count = 1
+reason = "'/var/tmp' is an allow-list entry of the benchmark guard (where a disposable benchmark database may live), not a temporary file: nothing is created there by this module, and the guard refuses any database outside the allowed roots, named db.sqlite3 or without its marker file (153.3)."
+owner = "maintainers"
+expires = 2027-06-18
+
+[[finding]]
+tool = "bandit"
 rule = "B608"
 path = "accounts/migrations/0036_encrypt_otp_secrets.py"
 count = 6

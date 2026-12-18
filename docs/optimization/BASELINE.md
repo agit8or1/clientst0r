@@ -84,7 +84,7 @@ OPT-027 in the register.
    (`scripts/bench/dashboard_dataset.py`), a portal user, and memberships of one all-customer technician in every
    customer (the mobile API lists member customers only). Fixed seeds. It writes the marker `<db>.bench.json`.
 2. `scripts/bench/endpoint_bench.py <db> --disposable-db --runs N --merge-into docs/optimization/baseline-bench.json`
-   refuses any database without the flag, outside /var/tmp or the scratchpad, named `db.sqlite3` or without the
+   refuses any database without the flag, outside /var/tmp or the temporary directory (TMPDIR), named `db.sqlite3` or without the
    marker; outbound connections are refused for the whole run; DRF throttles are switched off.
 3. Per endpoint: **cold** = caches cleared and connections closed, then the first request (includes the first
    compilation of templates and the SQLite page cache of a new connection); **warm** = N further requests: median,
@@ -107,7 +107,7 @@ under the same conditions, ideally both runs back to back.
 | small | 25 | 500 | 5 | 10,000 (39,973 comments, 15,070 time entries) | 38 sites, 100 contacts, 370 RMM devices, 110 documents, 100 vault entries, 300 invoices, 25 quotes | run, 20 warm runs (46 MB database, built in 50 s) |
 | medium | 100 | 5,000 | 25 | 100,000 (400,557 comments, 150,374 time entries) | 149 sites, 400 contacts, 3,684 RMM devices, 410 documents, 400 vault entries, 1,200 invoices, 100 quotes | run, 7 warm runs (263 MB database, built in 7 min 16 s) |
 | large | 500 | 25,000 | 100 | 500,000 | | **NOT RUN**: defined; at the medium profile one ticket-list request already takes about 20 s and global search 34 s, and both grow linearly with tickets (OPT-001, OPT-002), so the large run is left until those are fixed |
-| enterprise | 2,000 | 100,000 | 250 | 2,000,000 | | **NOT RUN**: SQLite file and generation time out of scope for this host |
+| enterprise | 1,000 | 100,000 | 250 | 1,000,000 | | **NOT RUN**: SQLite file and generation time out of scope for this host |
 
 ### Small profile (20 warm runs)
 

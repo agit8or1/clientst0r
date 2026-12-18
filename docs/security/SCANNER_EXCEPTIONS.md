@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 164 code findings and 2 dependency advisories in the register, 22 in-code suppressions, 247 reviewed gitleaks findings.
+Totals: 165 code findings and 2 dependency advisories in the register, 22 in-code suppressions, 248 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -53,6 +53,7 @@ Totals: 164 code findings and 2 dependency advisories in the register, 22 in-cod
 | B308 | `psa/templatetags/ticket_conversation.py` | 1 | The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants. | security maintainers | 2027-06-10 |
 | B703 | `psa/templatetags/ticket_conversation.py` | 1 | The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants. | security maintainers | 2027-06-10 |
 | B613 | `psa_ai/services/guardrails.py` | 1 | The bidirectional-control characters are inside a character class that strips them from untrusted text before it reaches a model. | security maintainers | 2027-06-10 |
+| B108 | `scripts/bench/bench_profiles.py` | 1 | '/var/tmp' is an allow-list entry of the benchmark guard (where a disposable benchmark database may live), not a temporary file: nothing is created there by this module, and the guard refuses any database outside the allowed roots, named db.sqlite3 or without its marker file (153.3). | maintainers | 2027-06-18 |
 | B310 | `scripts/browser_tests/form_friction.py` | 1 | Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it. | security maintainers | 2027-06-10 |
 | B310 | `scripts/browser_tests/workspace_nav.py` | 1 | Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it. | security maintainers | 2027-06-10 |
 | B310 | `scripts/docs_check.py` | 1 | Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it. | security maintainers | 2027-06-10 |
@@ -251,3 +252,4 @@ Each entry is one reviewed finding in one commit; none is a credential. Owner ma
 | 10 | Rem0te contract revision-3 examples (integrations/rem0te/contract/examples/revision-3): delegation tokens signed with Rem0te's published TEST-ONLY example keys (issuer clientst0r-example, audience rem0te:example) and example idempotency keys (cs-r3-…). No live system accepts them. Reviewed 2026-12-17. |
 | 9 | Test fixtures: plainly synthetic values (synthetic-hp-secret-…, wp08-synthetic-secret-…, S2-verify-…, hec-token-Quiet-Otter-…, nvd-key-0123456789abcdef-SECRET, SECRET-KEY-98765, the public jwt.io sample token, a truncated non-key PEM string) that only the tests use. Reviewed 2026-12-17. |
 | 1 | vault/migration_tools.py line 3: docstring text naming the APP_MASTER_KEY setting and a module path, not a value. Reviewed 2026-12-17. |
+| 1 | 153.60 (2026-12-18): the API help example (placeholder key cst_live_xxxxx) moved from core/help_views.py into its help template; same placeholder as the reviewed entries above. Reviewed 2026-12-18. |

@@ -11,7 +11,7 @@ Profiles (bench_profiles.PROFILES): customers / assets / technicians / tickets
   small        25 /     500 /   5 /    10,000
   medium      100 /   5,000 /  25 /   100,000
   large       500 /  25,000 / 100 /   500,000   (defined; not run on the 31 GB development host so far)
-  enterprise 2000 / 100,000 / 250 / 2,000,000   (defined; not run: SQLite file and seed time out of scope)
+  enterprise 1000 / 100,000 / 250 / 1,000,000   (defined; not run: SQLite file and seed time out of scope)
 
 The records come from scripts/ux/seed_scale.py (customers, sites, contacts,
 assets with RMM device rows, documents and the knowledge base, vault entries,
@@ -24,7 +24,7 @@ customer (the mobile API lists only member customers). Fixed seeds, so a profile
 
 Everything is invented (.example domains, RFC 1918 / 192.0.2.x addresses,
 placeholder secrets, unusable passwords). Safety: seed_scale.check_target (a
-new or empty file under /var/tmp or a Claude scratchpad, never the production
+new or empty file under /var/tmp or the temporary directory (TMPDIR), never the production
 database); demo settings (throwaway keys, the deployment's .env is never
 read). On success the marker file <db>.bench.json is written next to the
 database; endpoint_bench.py refuses a database without it.
@@ -116,7 +116,7 @@ def upgrade(db):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('db', help='path of the NEW SQLite database (under /var/tmp or the scratchpad)')
+    ap.add_argument('db', help='path of the NEW SQLite database (under /var/tmp or the temporary directory (TMPDIR))')
     ap.add_argument('--profile', choices=sorted(bench_profiles.PROFILES))
     ap.add_argument('--upgrade', action='store_true',
                     help='add the newer records (mobile memberships) to an existing benchmark database')

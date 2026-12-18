@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import json
 import pathlib
+import tempfile
 
 PROD_DB = pathlib.Path('/home/administrator/db.sqlite3')
-ALLOWED_ROOTS = (pathlib.Path('/var/tmp'), pathlib.Path('/tmp/claude-1000'))
+# Where a disposable benchmark database may live: /var/tmp (survives a reboot, for the large datasets) and this
+# process's temporary directory (TMPDIR). An allow-list for the guard below, not a temporary file.
+ALLOWED_ROOTS = (pathlib.Path('/var/tmp'), pathlib.Path(tempfile.gettempdir()))
 MARKER_KIND = 'clientst0r-endpoint-bench-db'
 CONFIRM_FLAG = '--disposable-db'
 
@@ -18,7 +21,7 @@ PROFILES = {
     'small': dict(customers=25, assets=500, technicians=5, tickets=10_000),
     'medium': dict(customers=100, assets=5_000, technicians=25, tickets=100_000),
     'large': dict(customers=500, assets=25_000, technicians=100, tickets=500_000),
-    'enterprise': dict(customers=2_000, assets=100_000, technicians=250, tickets=2_000_000),
+    'enterprise': dict(customers=1_000, assets=100_000, technicians=250, tickets=1_000_000),
 }
 
 

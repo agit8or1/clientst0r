@@ -274,3 +274,7 @@ ec2e91e318e21d19a238da9da19a108b68d30390:vault/tests_s2_verify.py:generic-api-ke
 
 # vault/migration_tools.py line 3: docstring text naming the APP_MASTER_KEY setting and a module path, not a value. Reviewed 2026-12-17.
 d7723642534b5c114d01307f31443193379acccd:vault/migration_tools.py:generic-api-key:3
+
+# 153.60 (2026-12-18): the API help example (placeholder key cst_live_xxxxx) moved from core/help_views.py into its
+# help template; same placeholder as the reviewed entries above. Reviewed 2026-12-18.
+b31b47cf12737e8fcb7f12be6aa6d44e1a2a9ea1:templates/core/help/content/api.html:curl-auth-header:44
