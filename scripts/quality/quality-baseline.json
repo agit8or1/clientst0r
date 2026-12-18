@@ -8,24 +8,24 @@
  "rules_version": 1,
  "tolerance": {},
  "metrics": {
-  "duplication_percent": 3.25,
-  "duplication_percent_python": 2.63,
-  "duplication_percent_template": 6.02,
+  "duplication_percent": 2.63,
+  "duplication_percent_python": 2.03,
+  "duplication_percent_template": 5.1,
   "duplication_percent_js": 0.79,
-  "duplication_percent_css": 5.26,
-  "structural_groups": 84,
+  "duplication_percent_css": 5.19,
+  "structural_groups": 73,
   "complexity_max": 183,
-  "complexity_average": 5.28,
-  "complexity_over_10": 2677,
+  "complexity_average": 5.27,
+  "complexity_over_10": 2671,
   "complexity_over_20": 711,
-  "functions_over_150_lines": 74,
-  "modules_over_2000_lines": 17,
+  "functions_over_150_lines": 64,
+  "modules_over_2000_lines": 14,
   "import_cycles": 1,
   "modules_in_import_cycles": 3
  },
  "measured": {
-  "date": "2026-12-17",
-  "commit": "2f7c6f931443473bea913c7838c447136de3f75b"
+  "date": "2026-12-18",
+  "commit": "6c6ed0de09fc3ac30aeea104337437c21b3426e0"
  },
  "history": [
   {
@@ -46,6 +46,43 @@
     "complexity_over_20": 711,
     "functions_over_150_lines": 74,
     "modules_over_2000_lines": 17,
+    "import_cycles": 1,
+    "modules_in_import_cycles": 3
+   }
+  },
+  {
+   "date": "2026-12-18",
+   "commit": "6c6ed0de09fc3ac30aeea104337437c21b3426e0",
+   "reason": "153.70 psa/views.py split into psa/views/ (modules over 2,000 lines 15 -> 14) and 153.72 (no figure grew); records the figures measured on dev/opt-psa-views, whose base dev/opt-base 69be7e26d was already below the previous baseline",
+   "previous": {
+    "duplication_percent": 3.25,
+    "duplication_percent_python": 2.63,
+    "duplication_percent_template": 6.02,
+    "duplication_percent_js": 0.79,
+    "duplication_percent_css": 5.26,
+    "structural_groups": 84,
+    "complexity_max": 183,
+    "complexity_average": 5.28,
+    "complexity_over_10": 2677,
+    "complexity_over_20": 711,
+    "functions_over_150_lines": 74,
+    "modules_over_2000_lines": 17,
+    "import_cycles": 1,
+    "modules_in_import_cycles": 3
+   },
+   "recorded": {
+    "duplication_percent": 2.63,
+    "duplication_percent_python": 2.03,
+    "duplication_percent_template": 5.1,
+    "duplication_percent_js": 0.79,
+    "duplication_percent_css": 5.19,
+    "structural_groups": 73,
+    "complexity_max": 183,
+    "complexity_average": 5.27,
+    "complexity_over_10": 2671,
+    "complexity_over_20": 711,
+    "functions_over_150_lines": 64,
+    "modules_over_2000_lines": 14,
     "import_cycles": 1,
     "modules_in_import_cycles": 3
    }
