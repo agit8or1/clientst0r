@@ -28610,9 +28610,10 @@
    "implementation_evidence": [
     "psa/models.py",
     "psa/migrations/0118_ticket_date_indexes.py",
-    "psa/migrations/0119_ticket_closed_at_partial_index.py"
+    "psa/migrations/0119_ticket_closed_at_partial_index.py",
+    "psa/sla_forecast.py"
    ],
-   "implementation_note": "psa 0118 AddIndex created_at and closed_at on Ticket, from EXPLAIN QUERY PLAN on the medium benchmark (temp b-tree sort over every ticket; closed_at range table scan). Reversible; makemigrations --check clean. MariaDB plans not run locally. 2026-12-18 final A/B: the full closed_at index made SQLite read a customer's open tickets (closed_at IS NULL) through it instead of the customer index (0.31 -> 6.2 ms per count, also after ANALYZE); psa 0119 makes it partial (closed_at IS NOT NULL). MariaDB: no partial indexes, Django creates none (W037 at migrate), as before 0118.",
+   "implementation_note": "psa 0118 AddIndex created_at and closed_at on Ticket, from EXPLAIN QUERY PLAN on the medium benchmark (temp b-tree sort over every ticket; closed_at range table scan). Reversible; makemigrations --check clean. MariaDB plans not run locally. 2026-12-18 final A/B: the full closed_at index made SQLite read a customer's open tickets (closed_at IS NULL) through it instead of the customer index (0.31 -> 6.2 ms per count, also after ANALYZE); psa 0119 makes it partial (closed_at IS NOT NULL). MariaDB: no partial indexes, Django creates none (W037 at migrate), as before 0118. The SLA forecast query (dispatch board) inherited Ticket's -created_at ordering and SQLite walked every ticket through the 0118 created_at index (3.6 -> 27 ms on the small copy for no row); it is unordered now (queues are sorted in Python).",
    "phase": "153",
    "readiness": "ready",
    "readiness_gap": "",
@@ -28620,7 +28621,8 @@
    "scope": "current",
    "test_evidence": [
     "reports/tests_wallboard_perf.py::TicketDateIndexPlanTests",
-    "reports/tests_wallboard_perf.py::OpenTicketCountPlanTests"
+    "reports/tests_wallboard_perf.py::OpenTicketCountPlanTests",
+    "psa/tests/test_sla_forecast.py::ForecastQueryTests"
    ],
    "testing": "automated",
    "title": "Indexes from measured query plans"

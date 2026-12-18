@@ -181,6 +181,42 @@ class ForecastRuleTests(_Fixture):
         self.assertEqual(len(many), 1)
 
 
+class ForecastQueryTests(_Fixture):
+    """The forecast reads every open assigned ticket and orders each queue in
+    Python, so its query carries no ORDER BY. With Ticket's default ordering
+    (-created_at) SQLite walked every ticket through the created_at index (psa 0118)
+    to skip the sort: 3.6 -> 27 ms on the 10,000-ticket benchmark copy for a
+    query that returned no row (dispatch board; RESULTS.md, DB-013)."""
+
+    def test_forecast_query_is_not_ordered(self):
+        now = timezone.now()
+        self.queue_of(self.busy, 2, now)
+        with CaptureQueriesContext(connection) as ctx:
+            sla_forecast.forecast([self.busy.pk, self.idle.pk], now=now)
+        ticket_reads = [q['sql'] for q in ctx.captured_queries
+                        if 'FROM "psa_native_tickets"' in q['sql'] and '"resolution_due_at"' in q['sql']]
+        self.assertTrue(ticket_reads)
+        for sql in ticket_reads:
+            self.assertNotIn('ORDER BY', sql)
+
+    def test_order_of_rows_does_not_change_the_forecast(self):
+        now = timezone.now()
+        self.queue_of(self.busy, 5, now)
+        heavy = self.ticket(now + 4 * H, assignee=self.busy)
+        expected = sla_forecast.forecast(now=now)
+        from django.db.models.query import QuerySet
+        original = QuerySet.values_list
+
+        def reversed_rows(qs, *fields, **kw):
+            return original(qs.order_by('created_at'), *fields, **kw)
+        with mock.patch.object(QuerySet, 'values_list', reversed_rows):
+            sla_forecast.clear_cache()
+            again = sla_forecast.forecast(now=now)
+        self.assertIn(heavy.pk, expected)
+        self.assertEqual({k: (v.ahead, v.ahead_count, v.own, v.which) for k, v in expected.items()},
+                         {k: (v.ahead, v.ahead_count, v.own, v.which) for k, v in again.items()})
+
+
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class ForecastSurfaceTests(_Fixture):
 

@@ -164,7 +164,10 @@ def forecast(assignee_ids: Optional[Iterable[int]] = None, now=None) -> Dict[int
         qs = qs.filter(assigned_to_id__in=ids)
     qs = qs.filter(Q(resolution_due_at__isnull=False)
                    | Q(first_response_at__isnull=True, first_response_due_at__isnull=False))
-    rows = list(qs.values_list('pk', 'assigned_to_id', 'priority_id', 'first_response_at',
+    # Unordered: each queue is sorted below on a complete key. Ticket's default
+    # ordering (-created_at) made SQLite walk every ticket through the created_at
+    # index (psa 0118) instead of reading the open ones (DB-013).
+    rows = list(qs.order_by().values_list('pk', 'assigned_to_id', 'priority_id', 'first_response_at',
                                'first_response_due_at', 'resolution_due_at', 'created_at',
                                'sla_calendar_id', 'organization_id'))
     if not rows:
