@@ -349,11 +349,8 @@ def _ticket_page(ordered_qs, limit):
     it), and only those rows are read with every column. The order is the
     first query's, so rows that tie on every sort key keep one order within
     the response (SQL never defined one for them)."""
-    pks = list(ordered_qs.values_list('pk', flat=True)[:limit])
-    if not pks:
-        return []
-    by_pk = {t.pk: t for t in ordered_qs.order_by().filter(pk__in=pks)}
-    return [by_pk[pk] for pk in pks if pk in by_pk]
+    from core.paging import page_by_pk
+    return page_by_pk(ordered_qs, limit)
 
 
 @login_required

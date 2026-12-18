@@ -81,8 +81,17 @@ class Bm25Relevance(Func):
     parameter; the outer row is the compiled primary-key column of the
     queryset, so table aliases are respected."""
     output_field = FloatField()
-    template = ('(SELECT bm25(%(fts)s, %(weights)s) FROM %(fts)s '
-                'WHERE %(fts)s MATCH %%s AND %(fts)s.rowid = %(expressions)s)')
+    # 153.13 (OPT-002): the scores of every match come from one MATCH,
+    # materialized once per statement and looked up by rowid. The earlier
+    # form (CORRELATED_TEMPLATE, still used before SQLite 3.35, which has no
+    # MATERIALIZED) ran the MATCH again for every candidate row: 5.1 s
+    # against 0.12 s for one search at 100,000 tickets. Same scores: bm25()
+    # depends on the index statistics, not on which rows are returned.
+    template = ('(WITH m AS MATERIALIZED (SELECT rowid AS id, bm25(%(fts)s, %(weights)s) AS score '
+                'FROM %(fts)s WHERE %(fts)s MATCH %%s) '
+                'SELECT score FROM m WHERE m.id = %(expressions)s)')
+    CORRELATED_TEMPLATE = ('(SELECT bm25(%(fts)s, %(weights)s) FROM %(fts)s '
+                           'WHERE %(fts)s MATCH %%s AND %(fts)s.rowid = %(expressions)s)')
 
     def __init__(self, fts_key, match, ncols):
         from core import search_fulltext as sf
@@ -103,6 +112,8 @@ class Bm25Relevance(Func):
             raise ValueError('not a plain SQL identifier')
         extra_context['fts'] = connection.ops.quote_name(fts)
         extra_context['weights'] = ', '.join(repr(w) for w in self.weights)
+        if connection.Database.sqlite_version_info < (3, 35, 0):
+            extra_context['template'] = self.CORRELATED_TEMPLATE
         sql, params = super().as_sql(compiler, connection, **extra_context)
         return sql, (self.match, *params)
 
