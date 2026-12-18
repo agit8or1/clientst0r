@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.0%** | 1235 complete, 27 substantial, 17 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.5%** | 1271 of 1303 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **74.9%** | 976 of 1303 features implemented, tested and without a known gap |
+| **Development completion** | **97.1%** | 1236 complete, 27 substantial, 17 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.6%** | 1272 of 1303 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.0%** | 977 of 1303 features implemented, tested and without a known gap |
 
 1303 current features counted; 147 future and 5 withdrawn features are excluded (1455 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 427 | 93.7% | 95.8% | 63.7% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 174 | 93.0% | 93.7% | 63.2% |
+| Usability | 174 | 93.5% | 94.3% | 63.8% |
 
 <!-- /generated:progress -->
 
@@ -405,7 +405,7 @@ unchanged. Click a feature for its details.
 | 96 | [First-install setup wizard and interactive onboarding](#phase-96) | P0 | 🔵 In progress | 59, 64, 67 | 96.5 sample data |
 | 113 | [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 67 | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed |
 | 152 | [Operations dashboard redesign](#phase-152) | P1 | 🔵 In progress | 67 | — |
-| 153 | [Platform optimization, performance and maintainability](#phase-153) | P1 | 🔵 In progress | 117, 152 | 153.87 plan review of unbounded ticket reads |
+| 153 | [Platform optimization, performance and maintainability](#phase-153) | P1 | 🔵 In progress | 117, 152 | 153.86 streamed report and timesheet exports |
 
 <details markdown="1">
 <summary>6 completed phases</summary>
@@ -5046,9 +5046,9 @@ integration required.
 
 <a id="phase-153"></a>
 ## Phase 153 — Platform optimization, performance and maintainability **(XL · P1 · usability)** [in progress]
-<!-- phase: ws=I area=usability deps="117, 152" next="153.87 plan review of unbounded ticket reads" -->
+<!-- phase: ws=I area=usability deps="117, 152" next="153.86 streamed report and timesheet exports" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** 117, 152  
-**Next:** 153.87 plan review of unbounded ticket reads
+**Next:** 153.86 streamed report and timesheet exports
 
 Requested 2026-12-17 against v3.17.911 (25c39c817). Measure first, then reduce database work, duplicated logic and
 oversized modules without changing behaviour: every change keeps functionality, customer isolation, permissions,
@@ -5093,7 +5093,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.85 Background task defects left by the 153.81 review** *(planned — fire-once workflow rules write their marker after all actions (an action error repeats earlier actions each tick); recurring purchase requisitions are not created in one transaction with the template advance; kb_review_reminders has no sent marker; PSA sync has no per-connection overlap lock; website checks and the breach scan ship both as a systemd timer and as an enabled scheduler task; oneshot units have no start timeout; the scheduler runs every task in one sequence; docs/optimization/RUNTIME.md RUN-07-13)*
 - **153.86 Streamed report and timesheet exports** *(planned — the CSV exports in reports/views.py and the psa/views.py timesheet export, after their modules are split (153.70/153.71), and the audit log JSON; docs/optimization/RUNTIME.md)*
 - **153.72 Ticket detail query count** *(shipped v3.17.NEXT — OPT-004: with a prepaid agreement the ticket page's billing estimate read each pending time entry's held prepaid hours with its own query; plan() now sums the postings already read for all entries (ledger.active_postings_by_entry) inside the page's read-only pass, and summary() reuses the blocks and account plan() read: 98/101 → 94/97 queries (superuser / technician, page-budget fixture), duplicates 4 → 1, no growth with time entries, comments, attachments, watchers or expenses (was +1 per pending entry); same allocations and summary; `psa/tests/test_ticket_detail_queries.py` TicketPageQueriesDoNotGrowTests, PlanFromPreReadPostingsTests; budget lowered to 94/98)* — query count independent of the ticket's rows, constant reads removed where they repeat
-- **153.87 Plan review of unbounded ticket reads after the date indexes** *(planned — from the 153.90 A/B: with the psa 0118 created_at index SQLite may walk every ticket in created_at order for a query that keeps Ticket's default ordering and has no LIMIT (DB-013, the SLA forecast, 3.6 → 27 ms for no row, also after ANALYZE). The 37 benchmark endpoints have no such plan left; other code paths (reports, exports, management commands, syncs) were not reviewed; docs/optimization/RESULTS.md)* — EXPLAIN every unbounded Ticket read on the medium copy, `.order_by()` where the order is not used, a plan test per fix
+- **153.87 Plan review of unbounded ticket reads after the date indexes** *(shipped v3.17.NEXT: every ticket SELECT with an ORDER BY and no LIMIT recorded over the full test suite (352 statements, about 80 production sites) and EXPLAINed on the 500,000-ticket copy; 7 report and executive reads made unordered or sorted in Python (2.1-2.6 s → 0-0.5 s each), the scorecard chart reads creation times only (DB-014, docs/optimization/DATABASE.md; `reports/tests_unordered_ticket_reads.py` UnorderedTicketReadTests, `executive/tests.py` CriticalIssuesOrderTests); 3 reads left (no gain unordered). Code paths the tests do not run were not recorded. Was planned — from the 153.90 A/B: with the psa 0118 created_at index SQLite may walk every ticket in created_at order for a query that keeps Ticket's default ordering and has no LIMIT (DB-013, the SLA forecast, 3.6 → 27 ms for no row, also after ANALYZE). The 37 benchmark endpoints have no such plan left; other code paths (reports, exports, management commands, syncs) were not reviewed; docs/optimization/RESULTS.md)* — EXPLAIN every unbounded Ticket read on the medium copy, `.order_by()` where the order is not used, a plan test per fix
 - **153.90 Optimization results** *(shipped v3.17.NEXT: docs/optimization/RESULTS.md — code metrics before/after, back-to-back A/B of 37 endpoints at 10,000, 100,000, 500,000 and 1,000,000 tickets on identical SQLite data (SQL time of all endpoints 74.3 → 1.8 s at 100,000; ticket list 179 s → 0.54 s and global search 625 → 3.1 s at 1,000,000), full suite, CI coverage 83.62 % and MariaDB suite results, behaviour changes, debt and rollback; the A/B found DB-012, DB-013 and the MariaDB export buffering, fixed before reporting; CPU, concurrency and MariaDB benchmarks NOT MEASURED, stated)* — before/after report with measured, estimated and untested items kept apart
 
 </details>

@@ -729,10 +729,13 @@ class CriticalIssues(PsaProvider):
         qs = limit_to(Ticket.objects.filter(status__is_terminal=False, priority__code='P1'), 'organization', ids)
         if filters.location:
             qs = qs.filter(site_id=filters.location)
+        # Read unordered and sorted here on the same key (153.87): ordered in SQL,
+        # SQLite walked every ticket through the created_at index (psa 0118).
+        p1 = sorted(qs.select_related('organization').order_by(), key=lambda t: (t.created_at, t.pk))
         rows = [{'part': 'p1', 'kind': 'P1 ticket', 'id': t.pk, 'label': t.ticket_number, 'title': t.subject,
                  'client_name': t.organization.name, 'opened': t.created_at,
                  'url': _url('psa:ticket_detail', t.ticket_number)}
-                for t in qs.select_related('organization').order_by('created_at', 'pk')]
+                for t in p1]
         reasons, notes, incidents = [], [], 0
         if filters.location:
             notes.append('Security incidents carry no location; with a location filter only P1 tickets count.')

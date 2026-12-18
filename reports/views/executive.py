@@ -66,7 +66,7 @@ def exec_scorecard(request):
     )).exclude(closed_at__isnull=True)
     mttr_secs = 0
     cnt = 0
-    for t in closed:
+    for t in closed.order_by():  # unordered: the order is unused (153.87)
         mttr_secs += (t.closed_at - t.created_at).total_seconds()
         cnt += 1
     mttr_hours = (mttr_secs / cnt / 3600) if cnt else 0.0
@@ -164,10 +164,12 @@ def exec_scorecard(request):
         if inv.invoice_date in rev_by_day:
             rev_by_day[inv.invoice_date] += float(invoice_revenue(inv))
     tix_by_day = {d: 0 for d in days}
-    for t in _in_scope(Ticket.objects).filter(
+    # Creation times only, unordered (153.87): the full rows in created_at order
+    # walked the created_at index and built every ticket just to count it.
+    for created in _in_scope(Ticket.objects).filter(
         created_at__date__gte=start_30, created_at__date__lte=today,
-    ):
-        d = timezone.localtime(t.created_at).date()
+    ).order_by().values_list('created_at', flat=True):
+        d = timezone.localtime(created).date()
         if d in tix_by_day:
             tix_by_day[d] += 1
 

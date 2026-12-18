@@ -400,7 +400,8 @@ or recorded. All measurements use the disposable benchmark databases; it was not
 | 153.71 | Other modules over 2,000 lines | partial (7 of 14 candidates split) |
 | 153.80, 153.81, 153.83 | Cache boundary review, background task review, sizing from measurements | shipped |
 | 153.82 | Streaming exports | partial (audit log, managed devices); rest planned as 153.86 |
-| 153.84–153.87 | Follow-ups found by the reviews | planned |
+| 153.84–153.86 | Follow-ups found by the reviews | planned |
+| 153.87 | Plan review of unbounded ticket reads: 7 report and executive reads unordered (DB-014) | shipped |
 
 ## Files reorganized
 
@@ -491,8 +492,7 @@ improvement in this report is estimated.
   `vault/views.py`), 153.71.
 - **Planned follow-ups**: shared rate counters and atomic AI counters (153.84), background task defects (153.85: fire-once
   workflow rules, systemd start timeouts, PSA sync overlap, duplicate scheduling routes, recurring purchases, KB
-  reminders, serial scheduler), streamed report and timesheet exports (153.86), plan review of unbounded ticket reads
-  (153.87), financial items FIN-07 to FIN-20 that are open (FINANCIAL.md).
+  reminders, serial scheduler), streamed report and timesheet exports (153.86), financial items FIN-07 to FIN-20 that are open (FINANCIAL.md).
 - **Not investigated**: the mobile asset list's SQL time rose at the large and enterprise sizes (23 → 29 ms, 71 →
   110 ms) although it makes 8 queries instead of 58 and answers faster; the documents list, dispatch board, mobile
   dashboard and global search grow with the data (enterprise figures above).
@@ -560,6 +560,7 @@ These are not measured; they are where the measurements point.
 | `7a83dbcaa`, `8d9148653` | DB-012 (partial `closed_at` index, psa 0119), DB-013 (unordered SLA forecast), found by the A/B |
 | `5a38702b1` | merge `dev/coverage-complete` (test runner, CI shards, coverage reference; 117.154) |
 | `a6b304aee`, `226f2b705` | findings register; 153.87 planned |
+| the commit after `de75df8d2` | DB-014 (153.87): unbounded ordered ticket reads in reports and executive cards, from a whole-suite SQL capture |
 | `d22615cb7` | actionlint findings in `coverage.yml` from the merge |
 | `787e29f28`, `f3d52bc10`, `5475ba44b` | MariaDB: quoted-identifier test filters, key-chunked exports (153.82), snapshot keys |
 

@@ -308,7 +308,7 @@ def avg_resolution_hours(params):
     ), params).exclude(closed_at__isnull=True).exclude(created_at__isnull=True)
     total = 0
     cnt = 0
-    for t in closed:
+    for t in closed.order_by():  # unordered: the order is unused (153.87)
         delta = (t.closed_at - t.created_at).total_seconds() / 3600
         if delta > 0:
             total += delta

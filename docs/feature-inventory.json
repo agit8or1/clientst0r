@@ -29143,16 +29143,25 @@
    "title": "Ticket detail query count"
   },
   "153.87": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-18 from the 153.90 before/after benchmark (DATABASE.md DB-013).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "reports/views/executive.py",
+    "reports/views/operations_reports.py",
+    "reports/widget_sources.py",
+    "executive/providers.py",
+    "docs/optimization/DATABASE.md"
+   ],
+   "implementation_note": "Recorded every unbounded ordered ticket SELECT over the full suite (352 statements, ~80 production sites), EXPLAIN + timing on the 500,000-ticket copy: 13 walked the created_at index; 7 sites fixed (order unused or re-made in Python), scorecard chart reads created_at only; 3 left (no gain). DB-014.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-18 153.90 dev/opt-base",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-18 153.87 dev/opt-base",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "reports/tests_unordered_ticket_reads.py::UnorderedTicketReadTests",
+    "executive/tests.py::CriticalIssuesOrderTests"
+   ],
+   "testing": "automated",
    "title": "Plan review of unbounded ticket reads after the date indexes"
   }
  },

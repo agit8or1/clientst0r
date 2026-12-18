@@ -16,7 +16,9 @@ from django.conf import settings as django_settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.management import call_command
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -751,3 +753,31 @@ class CachePermissionBoundaryTests(Base):
             used = set(re.findall(r"scope\.other\('([a-z_]+)'\)", src))
             self.assertLessEqual(used, set(p.related_permissions),
                                  f'{p.key} reads {used} through scope.other() but its cache key omits them')
+
+
+class CriticalIssuesOrderTests(Base):
+    """153.87: the open P1 tickets are read unordered and sorted in Python on
+    (created_at, pk), the order the SQL gave. Ordered in SQL, SQLite walked
+    every ticket through the created_at index (psa 0118): 2.8 s against 0.5 s at
+    500,000 tickets on the benchmark copy."""
+
+    def test_rows_oldest_first_ties_by_key(self):
+        from psa.models import Ticket
+        t = [self.ticket(self.a, f'p1 {i}', priority=self.p1) for i in range(4)]
+        when = self.now - timedelta(days=2)
+        stamps = {t[0]: when, t[1]: when - timedelta(hours=5), t[2]: when, t[3]: when + timedelta(hours=1)}
+        for ticket, ts in stamps.items():
+            Ticket.objects.filter(pk=ticket.pk).update(created_at=ts)
+        got = [x['id'] for x in self.rows('critical_issues', part='p1')]
+        self.assertEqual(got, [t[1].pk, t[0].pk, t[2].pk, t[3].pk])
+
+    def test_ticket_read_is_unordered(self):
+        self.ticket(self.a, 'down', priority=self.p1)
+        with CaptureQueriesContext(connection) as ctx:
+            self.rows('critical_issues', part='p1')
+        reads = [q['sql'].replace('`', '"') for q in ctx.captured_queries]
+        reads = [s for s in reads if 'FROM "psa_native_tickets"' in s and ' LIMIT ' not in s
+                 and s.lstrip().upper().startswith('SELECT "PSA_NATIVE_TICKETS"."ID"')]
+        self.assertTrue(reads)
+        for sql in reads:
+            self.assertNotIn('ORDER BY', sql)

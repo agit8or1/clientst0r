@@ -139,7 +139,7 @@ def ticket_aging_report(request):
     # of every open ticket per bucket (15 queries). Same half-open ranges.
     # values_list avoids loading the full Ticket row + the select_related
     # FK clash with .only().
-    open_rows = list(qs.values_list('priority__code', 'created_at'))
+    open_rows = list(qs.order_by().values_list('priority__code', 'created_at'))  # unordered: the order is unused (153.87)
     all_open = len(open_rows)
     for label, ge, lt in buckets:
         codes = [code for code, created in open_rows
@@ -462,7 +462,7 @@ def kpi_dashboard(request):
     if open_count:
         total_seconds = sum(
             (now - t).total_seconds()
-            for t in open_qs.values_list('created_at', flat=True)
+            for t in open_qs.order_by().values_list('created_at', flat=True)  # unordered: the order is unused (153.87)
             if t is not None
         )
         mean_age_hours = round(total_seconds / open_count / 3600.0, 1)
@@ -600,7 +600,7 @@ def operational_metrics_report(request):
                                    first_response_at__gte=cutoff)
     total_fr_seconds = 0
     fr_count = 0
-    for created, fr in fr_qs.values_list('created_at', 'first_response_at'):
+    for created, fr in fr_qs.order_by().values_list('created_at', 'first_response_at'):  # unordered: the order is unused (153.87)
         if created and fr and fr >= created:
             total_fr_seconds += (fr - created).total_seconds()
             fr_count += 1
@@ -612,7 +612,7 @@ def operational_metrics_report(request):
     total_res_seconds = 0
     res_count = 0
     res_ticket_ids = []
-    for tid, created, res in res_qs.values_list('id', 'created_at', 'resolved_at'):
+    for tid, created, res in res_qs.order_by().values_list('id', 'created_at', 'resolved_at'):  # unordered: the order is unused (153.87)
         if created and res and res >= created:
             total_res_seconds += (res - created).total_seconds()
             res_count += 1
@@ -647,7 +647,7 @@ def operational_metrics_report(request):
     # Age distribution buckets (current open)
     open_qs = Ticket.objects.filter(org_filter, status__is_terminal=False)
     age_buckets = {'0-24h': 0, '24-72h': 0, '3-7d': 0, '7-30d': 0, '30+d': 0}
-    for ct in open_qs.values_list('created_at', flat=True):
+    for ct in open_qs.order_by().values_list('created_at', flat=True):  # unordered: the order is unused (153.87)
         if not ct:
             continue
         age_h = (now - ct).total_seconds() / 3600.0
