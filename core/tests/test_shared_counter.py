@@ -13,7 +13,9 @@ import time
 from decimal import Decimal
 from unittest import mock
 
-from django.test import SimpleTestCase, override_settings
+from django.core.cache.backends.filebased import FileBasedCache
+from django.core.cache.backends.locmem import LocMemCache
+from django.test import SimpleTestCase
 
 from core import shared_counter
 
@@ -21,12 +23,12 @@ PROCS = 6
 EACH = 150
 
 
-def _caches(directory):
-    return {
-        'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'sc-default'},
-        'ratelimit': {'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache', 'LOCATION': directory,
-                      'TIMEOUT': 600, 'OPTIONS': {'MAX_ENTRIES': 20000}},
-    }
+def _use(cache):
+    """Point core.shared_counter at `cache`. A patch, not override_settings(CACHES):
+    that rebuilds django.core.cache.caches, and objects bound to the old
+    'ratelimit' cache at import (DRF's SimpleRateThrottle.cache) then no longer
+    match it for the rest of the run (seen on the MariaDB shard 2026-12-18)."""
+    return mock.patch('core.proxy_headers.shared_counter_cache', return_value=cache)
 
 
 def _hit_many(key):
@@ -49,11 +51,11 @@ class SharedFileCounterTests(SimpleTestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = os.path.join(self.tmp.name, 'counters')
         os.makedirs(self.dir, mode=0o700)
-        self.override = override_settings(CACHES=_caches(self.dir))
-        self.override.enable()
+        self.override = _use(FileBasedCache(self.dir, {'TIMEOUT': 600, 'OPTIONS': {'MAX_ENTRIES': 20000}}))
+        self.override.start()
 
     def tearDown(self):
-        self.override.disable()
+        self.override.stop()
         self.tmp.cleanup()
 
     def _run(self, target, *args):
@@ -119,9 +121,7 @@ class InProcessCounterTests(SimpleTestCase):
     own add/incr are used, as before."""
 
     def test_window_and_lock(self):
-        with override_settings(CACHES={
-                'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'sc-a'},
-                'ratelimit': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'sc-a'}}):
+        with _use(LocMemCache('sc-a', {})):
             self.assertEqual([shared_counter.hit('k', 60) for _ in range(3)], [1, 2, 3])
             self.assertEqual(shared_counter.value('k'), 3)
             self.assertEqual(shared_counter.add_amount('s', Decimal('1.5'), 60), Decimal('1.5'))
