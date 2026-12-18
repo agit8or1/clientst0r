@@ -130,11 +130,23 @@ def record_recent_client(user, organization):
         RecentClient.objects.filter(id__in=stale).delete()
 
 
+class _EveryActive:
+    """authorized_ids meaning every active client (the recents query keeps
+    active clients only)."""
+
+    def __contains__(self, org_id):
+        return True
+
+
+EVERY_ACTIVE = _EveryActive()
+
+
 def recent_clients(request, authorized_ids=None, limit=RECENT_LIMIT):
     """The user's most recently switched-to clients they can still reach.
 
-    `authorized_ids` (a set of org ids) avoids a second access query when the
-    caller already has the authorized list; otherwise it is resolved here.
+    `authorized_ids` (a set of org ids, or EVERY_ACTIVE) avoids a second
+    access query when the caller already knows them; otherwise it is
+    resolved here.
     """
     if not request.user.is_authenticated:
         return []
@@ -159,27 +171,41 @@ def switcher_context(request, user_organizations):
     """Template context for templates/core/_client_switcher.html.
 
     `user_organizations` is the authorized list the org context processor
-    already built (same rules as `authorized_organizations`).
+    built (same rules as `authorized_organizations`): a list, or its lazy
+    core.context_processors.AuthorizedOrganizations, of which only the first
+    INLINE_ALL_LIMIT + 1 rows and, past those, the count are read (152.79).
     """
-    orgs = list(user_organizations or [])
-    total = len(orgs)
-    show_all_inline = total <= INLINE_ALL_LIMIT
+    orgs = user_organizations if user_organizations is not None else []
+    head = list(orgs[:INLINE_ALL_LIMIT + 1])
+    show_all_inline = len(head) <= INLINE_ALL_LIMIT
+    total = len(head) if show_all_inline else len(orgs)
     ctx = {
         'total': total,
         'show_all_inline': show_all_inline,
-        'inline_orgs': orgs if show_all_inline else [],
+        'inline_orgs': head if show_all_inline else [],
         'recents': [],
         'search_enabled': not show_all_inline,
         'can_global_view': has_all_client_access(request),
         'can_view_list': False,
     }
     if not show_all_inline:
-        ctx['recents'] = recent_clients(request, authorized_ids={o.id for o in orgs})
+        ctx['recents'] = _switcher_recents(request)
     try:
         ctx['can_view_list'] = can_view_client_list(request.user)
     except Exception:
         ctx['can_view_list'] = False
     return ctx
+
+
+def _switcher_recents(request):
+    """recent_clients(request) without listing every authorized client: the
+    ids are known without a query for superusers and MSP staff (every active
+    client, or a scoped technician's set); members are filtered in SQL."""
+    try:
+        ids = authorized_organization_ids(request)
+    except LookupError:
+        return recent_clients(request)
+    return recent_clients(request, authorized_ids=EVERY_ACTIVE if ids is None else ids)
 
 
 def _search(request, query, limit):

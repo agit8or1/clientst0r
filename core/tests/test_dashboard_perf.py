@@ -25,7 +25,7 @@ from unittest import mock
 
 from django.core.cache import cache
 from django.db import connection
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -216,6 +216,30 @@ class HealthHeadlineFiguresTests(R681Base):
         for q in ctx.captured_queries:
             if 'customer_health' in q['sql'] or 'health_score' in q['sql']:
                 self.assertNotIn('"dimensions"', q['sql'].split(' FROM ')[0], q['sql'][:200])
+
+
+class VariantFromTextTests(SimpleTestCase):
+    """152.78: the widget reads one stored variant from the JSON text; the
+    answer equals decoding the whole object, for every key and format."""
+
+    def test_equals_full_decode_for_every_key_and_format(self):
+        import itertools
+        import json as _json
+
+        from core.dashboard_ops import _variant_from_text
+        from health_score.present import REQUIREMENTS, variant_key
+        stored = {}
+        for n in range(len(REQUIREMENTS) + 1):
+            for i, hidden in enumerate(itertools.combinations(REQUIREMENTS, n)):
+                stored[variant_key(hidden)] = [None if i % 5 == 0 else 50.5 + i, i, 9, bool(i % 2)]
+        texts = (_json.dumps(stored), _json.dumps(stored, separators=(',', ':')),
+                 _json.dumps(stored, indent=2), _json.dumps(dict(reversed(list(stored.items())))))
+        for text in texts:
+            for key, want in stored.items():
+                self.assertEqual(_variant_from_text(text, key), want, (key, text[:40]))
+            self.assertIsNone(_variant_from_text(text, 'nope'))
+        for empty in ('', None, '{}', '[]', 'not json'):
+            self.assertIsNone(_variant_from_text(empty, ''))
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

@@ -490,6 +490,104 @@ class SiteStatusTests(TestCase):
         self.assertEqual(by_query[self.loc.pk]['status'], 'critical')
 
 
+    def test_backup_counts_equal_with_and_without_bound_asset_ids(self):
+        # 152.78: past BACKUP_BIND_LIMIT assets the backup source reads the
+        # open alerts of its customers instead of binding every asset id.
+        from unittest import mock
+
+        from backup_monitoring.models import BackupAlert
+        a1, _ = self.device(online=True, asset_name='bb1')
+        a2, _ = self.device(online=True, asset_name='bb2')
+        from assets.models import Asset
+        elsewhere = Asset.objects.create(organization=self.org, name='not here', asset_type='server')
+        for i, (asset, sev) in enumerate(((a1, 'critical'), (a2, 'warning'), (a2, 'warning'), (elsewhere, 'critical'))):
+            BackupAlert.objects.create(organization=self.org, asset=asset, kind='failed', severity=sev,
+                                       title='Backup failed', dedup_key=f'd2-bb{i}')
+        BackupAlert.objects.create(organization=self.other, asset=a1, kind='failed', severity='critical',
+                                   title='Other customer', dedup_key='d2-bb-other')
+        now = timezone.now()
+        for backups in (ss.ALL, {self.org.pk}, {self.other.pk}):
+            access = ss.Access(wan=ss.ALL, rmm=None, backups=backups)
+            bound = ss.compute([self.loc.pk], access, now=now)
+            with mock.patch.object(ss, 'BACKUP_BIND_LIMIT', 0):
+                unbound = ss.compute([self.loc.pk], access, now=now)
+            self.assertEqual(unbound, bound)
+        st = ss.compute([self.loc.pk], ss.Access(wan=ss.ALL, rmm=None, backups={self.org.pk}), now=now)[self.loc.pk]
+        self.assertIn('1 critical backup alert', st['reason'])
+        self.assertIn('2 backup alerts', st['problems'])
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class DashboardMapTruncatedTests(_MapData):
+    """152.78: when the map stops at MAX_SITES the source queries select the
+    drawn sites with a subquery (sites up to the last one drawn, in the map's
+    order) instead of binding every site id; the answer is the same."""
+
+    def setUp(self):
+        super().setUp()
+        from core.models import Organization
+        self.c_org = Organization.objects.create(name='Charlie qzx', slug='d2-charlie')
+        # Several sites per customer around the cut, and a shared site of no
+        # customer (a customer's site names are unique, so ties are among
+        # sites of no customer only).
+        for i, (org, name) in enumerate(((self.a, 'Alpha Two'), (self.b, 'Bravo One'), (self.b, 'Bravo Two'),
+                                         (self.c_org, 'Zulu'), (None, 'Shared nowhere'))):
+            loc = Location.objects.create(organization=org, name=name, latitude=30 + i, longitude=-70 - i,
+                                          is_shared=org is None)
+            WAN.objects.create(location=loc, organization=org or self.a, name=f'w{i}', wan_type='fiber',
+                               isp_name='i', monitoring_enabled=True, status='down' if i % 2 else 'up',
+                               last_checked_at=timezone.now())
+
+    def body(self, c):
+        r = c.get(reverse('locations:dashboard_map_data'))
+        self.assertEqual(r.status_code, 200)
+        d = r.json()
+        d.pop('generated_at')
+        return d
+
+    def test_same_sites_and_statuses_as_binding_every_id(self):
+        from unittest import mock
+
+        from locations import dashboard_map as dm
+        now = timezone.now()
+        for user in (self.su, self.scoped):
+            for limit in (1, 2, 3, 4, 6):
+                with self.subTest(user=user.username, limit=limit), \
+                        mock.patch('django.utils.timezone.now', return_value=now), \
+                        mock.patch.object(dm, 'MAX_SITES', limit):
+                    c = self.login(user)
+                    cut = self.body(c)
+                    with mock.patch.object(dm, '_drawn_sites', side_effect=AssertionError('not truncated')) \
+                            if not cut['truncated'] else mock.patch.object(ss, 'compute', wraps=ss.compute) as spy:
+                        again = self.body(c)
+                    if cut['truncated']:
+                        self.assertIsNotNone(spy.call_args.kwargs['within'])
+                        with mock.patch.object(dm, '_drawn_sites', return_value=None):
+                            by_ids = self.body(c)
+                        self.assertEqual(cut, by_ids)
+                    self.assertEqual(cut, again)
+
+    def test_drawn_sites_cover_every_drawn_site(self):
+        from django.db.models import Q
+
+        from locations import dashboard_map as dm
+        mapped = Location.objects.exclude(status='closed').filter(
+            Q(organization__isnull=True) | Q(organization__is_active=True)).filter(
+            latitude__isnull=False, longitude__isnull=False)
+        ordered = list(mapped.order_by('organization__name', 'name').values('id', 'organization__name', 'name'))
+        for n in range(1, len(ordered) + 1):
+            drawn = ordered[:n]
+            last = (drawn[-1]['organization__name'], drawn[-1]['name'])
+            got = set(dm._drawn_sites(mapped, last).values_list('id', flat=True))
+            self.assertTrue({r['id'] for r in drawn} <= got, n)
+            if last[0] is None:
+                continue        # cut among the sites of no customer: every mapped site
+            # Never more than the ties with the last site and sites of no customer.
+            extra = {r['id'] for r in ordered[n:]
+                     if r['organization__name'] is not None and (r['organization__name'], r['name']) != last}
+            self.assertFalse(got & extra, n)
+
+
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class DashboardMapQueryBudgetTests(_MapData):
 

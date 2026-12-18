@@ -347,16 +347,30 @@ def _rmm(out, assets, scope_q, now):
             s.stale.append(_plural(stale, 'device') + ' not reported recently')
 
 
+# Above this many placed assets the backup source reads its customers' open
+# alerts with an asset instead of binding every asset id twice (152.78; Django
+# prepares each bound value one by one).
+BACKUP_BIND_LIMIT = 1000
+
+
 def _backups(out, assets, orgs):
     from backup_monitoring.models import ALERT_ACK, ALERT_OPEN, BackupAlert
     all_assets = {a for v in assets.values() for a in v}
     if not all_assets:
         return
-    qs = _org_filter(BackupAlert.objects.filter(status__in=(ALERT_OPEN, ALERT_ACK)).filter(
-        Q(asset_id__in=all_assets) | Q(system__asset_id__in=all_assets)), orgs)
+    qs = _org_filter(BackupAlert.objects.filter(status__in=(ALERT_OPEN, ALERT_ACK)), orgs)
+    if len(all_assets) <= BACKUP_BIND_LIMIT:
+        qs = qs.filter(Q(asset_id__in=all_assets) | Q(system__asset_id__in=all_assets))
+    else:
+        # 152.78: thousands of asset ids bound twice cost more than reading
+        # the open alerts of these customers with any asset; those of other
+        # assets are left out below, so the counts are the same.
+        qs = qs.filter(Q(asset_id__isnull=False) | Q(system__asset_id__isnull=False))
     per_asset = defaultdict(lambda: [0, 0])
     for r in qs.values('asset_id', 'system__asset_id', 'severity'):
         aid = r['asset_id'] or r['system__asset_id']
+        if aid not in all_assets:
+            continue
         per_asset[aid][1 if r['severity'] == 'critical' else 0] += 1
     for loc, aset in assets.items():
         s = out.get(loc)

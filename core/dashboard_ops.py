@@ -27,10 +27,11 @@ pages would.
 """
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from urllib.parse import urlencode
 
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, OuterRef, Q, Subquery, TextField, Value
+from django.db.models.functions import Cast, Concat
 from django.utils import timezone
 
 
@@ -293,11 +294,59 @@ def _viewer_score(snapshot, user, client, config):
     }
 
 
-def _variant_score(snapshot, hidden, config):
-    """_viewer_score from the snapshot's stored variants (no signal decoding),
-    or None when the snapshot has none for this combination."""
+class _SnapshotHead:
+    """What the Global View rows read of a snapshot (pk, date; dimensions
+    only for a snapshot stored before its variants)."""
+    __slots__ = ('pk', 'date', 'dimensions')
+
+    def __init__(self, pk, date):
+        self.pk, self.date, self.dimensions = pk, date, None
+
+
+def _snapshot_head(head):
+    """(_SnapshotHead, variants JSON text) from build_health's
+    "id|date|variants" text, or (None, None) without a snapshot."""
+    if not head:
+        return None, None
+    pk, day, variants = head.split('|', 2)
+    return _SnapshotHead(int(pk), date.fromisoformat(day[:10])), variants
+
+
+def _variant_from_text(text, key):
+    """The stored variant `key` from the variants JSON text: the one
+    `"key": [...]` member is parsed instead of the whole object (16 members;
+    decoding all of them for every customer was most of the widget's time at
+    10,000 customers, 152.78). A key is matched only whole (a member name
+    starts after a quote, and names hold no quote); anything unexpected falls
+    back to decoding the whole object. None when the variant is not stored."""
+    import json
+    if not text:
+        return None
+    for sep in ('": [', '":['):
+        at = text.find('"' + key + sep)
+        if at < 0:
+            continue
+        start = at + len(key) + len(sep)
+        end = text.find(']', start)
+        if end < 0:
+            break
+        try:
+            return json.loads(text[start:end + 1])
+        except ValueError:
+            break
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    return data.get(key) if isinstance(data, dict) else None
+
+
+def _variant_score_text(text, hidden, config):
+    """_viewer_score from the snapshot's stored variants (JSON text; no
+    signal decoding), or None when the snapshot has none for this
+    combination."""
     from health_score.present import variant_key
-    v = (snapshot.variants or {}).get(variant_key(hidden))
+    v = _variant_from_text(text, variant_key(hidden))
     if not isinstance(v, list) or len(v) != 4:
         return None
     overall, known, total, stale = v
@@ -374,21 +423,27 @@ def build_health(request, org, size=None, settings=None):
     if allowed is not None:
         clients = clients.filter(pk__in=allowed)
     latest = (CustomerHealthSnapshot.objects.filter(client=OuterRef('pk'))
-              .order_by('-date', '-computed_at').values('pk')[:1])
-    clients = list(clients.only('pk', 'name').annotate(snap_id=Subquery(latest)).order_by('name'))
+              .order_by('-date', '-computed_at'))
+    # 152.78: the latest snapshot comes with the customers in one query, as
+    # one text "id|date|variants" (one lookup of the latest snapshot per
+    # customer instead of one per column; no snapshot objects, no ids bound
+    # back into a second query); only the viewer's combination is read from
+    # the variants (_variant_from_text) instead of decoding all of them.
+    clients = list(clients.only('pk', 'name').annotate(snap=Subquery(latest.annotate(
+        head=Concat(Cast('pk', output_field=TextField()), Value('|'), Cast('date', output_field=TextField()),
+                    Value('|'), Cast('variants', output_field=TextField()), output_field=TextField()),
+    ).values('head')[:1])).order_by('name'))
     # 152.73: the snapshots' headline figures per combination of hidden
     # requirements (health_score.present.variants) instead of every signal;
     # only snapshots stored before those existed are decoded in full.
-    snaps = (CustomerHealthSnapshot.objects.defer('dimensions')
-             .in_bulk([c.snap_id for c in clients if c.snap_id]))
     hidden_for = permissions.hidden_requirements_reader(request.user)
     scored, legacy = [], []
     for c in clients:
-        snap = snaps.get(c.snap_id)
+        snap, variants = _snapshot_head(c.snap)
         score = None
         if snap is not None:
             cfg = own.get(c.pk, default_cfg)
-            score = _variant_score(snap, hidden_for(c, cfg), cfg)
+            score = _variant_score_text(variants, hidden_for(c, cfg), cfg)
             if score is None:
                 legacy.append((len(scored), c, snap, cfg))
         scored.append((c, score, snap))
@@ -590,12 +645,18 @@ def _schedule_items(request, org, scope, start, end, now):
             })
         # Ticket deadlines due in the window (the next SLA deadline, as the
         # ticket list's ?due= filter reads it), open tickets only.
-        from psa.my_work import annotate_activity
-        due = annotate_activity(tickets.filter(open_q())).filter(
+        # Only the deadline is annotated (152.78): annotate_activity's two
+        # comment subqueries, unused here, ran for every open ticket in reach
+        # before the LIMIT (0.5 s per call at 10,000 customers).
+        from psa.my_work import next_sla_due
+        due = tickets.filter(open_q()).annotate(sla_due_at=next_sla_due()).filter(
             status__pauses_sla=False, sla_due_at__gte=max(start, now), sla_due_at__lt=end)
         if scope == 'mine':
             due = due.filter(assigned_to=user)
-        for t in due.select_related('organization').order_by('sla_due_at', 'pk')[:SOURCE_LIMIT]:
+        due = due.select_related(None).select_related('organization').only(
+            'pk', 'subject', 'ticket_number', 'first_response_at', 'first_response_due_at',
+            'resolution_due_at', 'organization__name')
+        for t in due.order_by('sla_due_at', 'pk')[:SOURCE_LIMIT]:
             first = t.first_response_at is None and t.first_response_due_at is not None
             items.append({
                 'kind': 'deadline', 'deadline': True, 'start': t.sla_due_at, 'end': None,

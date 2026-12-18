@@ -259,59 +259,106 @@
         el.classList.toggle('is-stale', !!stale);
     }
 
+    // ------------------------------------------------------------------
+    // Request slots (153.20): one request per widget at a time. A load for
+    // the URL already in flight joins it; a load for another URL (the
+    // options, the cell size or the row count changed meanwhile) cancels the
+    // obsolete request, whose answer would otherwise be shown.
+    // ------------------------------------------------------------------
+    function slotRequest(st, url, make) {
+        if (st.inflight) {
+            if (st.inflightUrl === url) return {promise: st.inflight, joined: true};
+            if (st.abort) st.abort.abort();
+        }
+        var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+        var token = {};
+        st.token = token;
+        st.abort = ctl;
+        st.inflightUrl = url;
+        var promise = make(ctl ? ctl.signal : undefined, function () { return st.token === token; });
+        st.inflight = promise;
+        promise.then(release, release);
+        function release() {
+            if (st.token !== token) return;
+            st.inflight = null;
+            st.inflightUrl = null;
+            st.abort = null;
+        }
+        return {promise: promise, joined: false};
+    }
+
+    function isAbort(err) {
+        return !!err && err.name === 'AbortError';
+    }
+
     function loadBody(article, manual) {
         var key = article.getAttribute('data-key');
         var body = article.querySelector('.dash-w-body');
         if (!key || !body) return Promise.resolve();
         var st = stateOf(article);
-        if (st.inflight) return st.inflight;   // no duplicate requests
         var first = !st.last;
-        body.setAttribute('aria-busy', 'true');
-        article.classList.add('is-refreshing');
-        st.inflight = fetch(urlFor(key, article), {
-            credentials: 'same-origin',
-            headers: {'X-Requested-With': 'XMLHttpRequest'}
-        }).then(function (resp) {
-            if (resp.status === 404) {
-                // The server's check refused it (or there is nothing to show).
-                removeArticle(article);
-                return null;
-            }
-            if (!resp.ok) throw new Error('HTTP ' + resp.status);
-            return resp.text();
-        }).then(function (html) {
-            if (html == null) return;
-            destroy(article);
-            var scroll = body.scrollTop;
-            body.innerHTML = html;
-            body.scrollTop = scroll;
-            moveHeadx(article);
-            st.last = Date.now();
-            st.failedSince = 0;
-            article.classList.remove('is-stale');
-            setStatus(article, '', false);
-            article.setAttribute('data-updated', hhmm(new Date()));
-            article.title = '';
-            mount(article);
-            fitLists(article);
-            article.dispatchEvent(new CustomEvent('dash:loaded', {bubbles: true}));
-        }).catch(function () {
-            if (first || manual === 'force') {
-                body.innerHTML = '<div class="dash-w-state"><i class="fas fa-triangle-exclamation text-danger" aria-hidden="true"></i> ' +
-                    'This widget could not be loaded. <button type="button" class="btn btn-link btn-sm p-0" data-dash-retry>Try again</button></div>';
-            } else {
-                // Keep what is shown; say it is not current.
-                if (!st.failedSince) st.failedSince = st.last || Date.now();
-                article.classList.add('is-stale');
-                setStatus(article, 'Not updated since ' + hhmm(new Date(st.failedSince)), true);
-            }
-            st.last = Date.now();
-        }).finally(function () {
-            body.removeAttribute('aria-busy');
-            article.classList.remove('is-refreshing');
-            st.inflight = null;
+        var url = urlFor(key, article);
+        var slot = slotRequest(st, url, function (signal, current) {
+            body.setAttribute('aria-busy', 'true');
+            article.classList.add('is-refreshing');
+            return fetch(url, {
+                credentials: 'same-origin',
+                headers: {'X-Requested-With': 'XMLHttpRequest'},
+                signal: signal
+            }).then(function (resp) {
+                if (!current()) return null;
+                if (resp.status === 404) {
+                    // The server's check refused it (or there is nothing to show).
+                    removeArticle(article);
+                    return null;
+                }
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                return resp.text();
+            }).then(function (html) {
+                if (html == null || !current()) return;
+                st.last = Date.now();
+                st.failedSince = 0;
+                article.classList.remove('is-stale');
+                setStatus(article, '', false);
+                article.setAttribute('data-updated', hhmm(new Date()));
+                article.title = '';
+                // 153.20: an unchanged fragment leaves the widget as it is
+                // (no teardown, no new DOM, scroll and focus kept).
+                if (html === st.html && st.mounted) {
+                    // A reload for a new cell size still lays the widget out.
+                    if (manual) resizeOne(article);
+                    return;
+                }
+                destroy(article);
+                var scroll = body.scrollTop;
+                body.innerHTML = html;
+                body.scrollTop = scroll;
+                st.html = html;
+                moveHeadx(article);
+                mount(article);
+                fitLists(article);
+                article.dispatchEvent(new CustomEvent('dash:loaded', {bubbles: true}));
+            }).catch(function (err) {
+                // Cancelled because a newer request replaced it: not a failure.
+                if (isAbort(err) || !current()) return;
+                if (first || manual === 'force') {
+                    st.html = null;
+                    body.innerHTML = '<div class="dash-w-state"><i class="fas fa-triangle-exclamation text-danger" aria-hidden="true"></i> ' +
+                        'This widget could not be loaded. <button type="button" class="btn btn-link btn-sm p-0" data-dash-retry>Try again</button></div>';
+                } else {
+                    // Keep what is shown; say it is not current.
+                    if (!st.failedSince) st.failedSince = st.last || Date.now();
+                    article.classList.add('is-stale');
+                    setStatus(article, 'Not updated since ' + hhmm(new Date(st.failedSince)), true);
+                }
+                st.last = Date.now();
+            }).finally(function () {
+                if (!current()) return;
+                body.removeAttribute('aria-busy');
+                article.classList.remove('is-refreshing');
+            });
         });
-        return st.inflight;
+        return slot.promise;
     }
 
     function refreshWidget(article, manual) {
@@ -426,19 +473,53 @@
             if (!resp.ok) throw new Error('HTTP ' + resp.status);
             return resp.text();
         }).then(function (html) {
-            if (html == null) return;
+            if (html == null || !card.isConnected) return;
+            html = html.trim();
+            // 153.20: an unchanged figure stays as it is.
+            if (card.outerHTML === html) return;
             var tmp = document.createElement('div');
-            tmp.innerHTML = html.trim();
+            tmp.innerHTML = html;
             if (tmp.firstElementChild) card.replaceWith(tmp.firstElementChild);
         }).catch(function () { /* keep the old figure */ });
     }
 
-    function loadLazyKpis(scope) {
+    function loadLazyKpis(scope, keys) {
         var jobs = [];
-        (scope || root).querySelectorAll('[data-kpi][data-dash-lazy]').forEach(function (card) {
-            jobs.push(loadKpi(card));
+        (scope || root).querySelectorAll('[data-kpi]').forEach(function (card) {
+            if (card.hasAttribute('data-dash-lazy') || (keys && keys[card.getAttribute('data-kpi')])) {
+                jobs.push(loadKpi(card));
+            }
         });
         return Promise.all(jobs);
+    }
+
+    // The figures row from the refresh, applied without a full redraw
+    // (153.20): an unchanged row is left as it is, and a figure fetched on
+    // its own (lazy) keeps showing its last value until its new one arrives
+    // instead of falling back to the loading placeholder every minute.
+    // Returns the keys of the lazy figures to fetch again.
+    var kpiHtml = null;
+    function applyKpis(sec, html) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        var lazy = {};
+        tmp.querySelectorAll('[data-kpi][data-dash-lazy]').forEach(function (ph) {
+            lazy[ph.getAttribute('data-kpi')] = true;
+        });
+        if (html === kpiHtml) return lazy;
+        kpiHtml = html;
+        var shown = {};
+        sec.querySelectorAll('[data-kpi]').forEach(function (card) {
+            if (!card.hasAttribute('data-dash-lazy')) shown[card.getAttribute('data-kpi')] = card;
+        });
+        tmp.querySelectorAll('[data-kpi][data-dash-lazy]').forEach(function (ph) {
+            var old = shown[ph.getAttribute('data-kpi')];
+            if (old) ph.replaceWith(old);
+        });
+        sec.replaceChildren.apply(sec, Array.prototype.slice.call(tmp.childNodes));
+        sec.setAttribute('data-ui-vars', '--dash-kpi-count: ' + sec.children.length);
+        sec.style.setProperty('--dash-kpi-count', String(sec.children.length));
+        return lazy;
     }
 
     function refreshKpis() {
@@ -453,15 +534,13 @@
             return r.json();
         }).then(function (data) {
             if (sec && typeof data.kpis_html === 'string') {
-                sec.innerHTML = data.kpis_html;
-                sec.setAttribute('data-ui-vars', '--dash-kpi-count: ' + sec.children.length);
-                sec.style.setProperty('--dash-kpi-count', String(sec.children.length));
+                var lazy = applyKpis(sec, data.kpis_html);
                 sec.classList.remove('is-stale');
-                loadLazyKpis(sec);
+                loadLazyKpis(sec, lazy);
             }
             var sum = root.querySelector('[data-dash-summary]');
             if (sum && typeof data.summary === 'string') {
-                sum.textContent = data.summary;
+                if (sum.textContent !== data.summary) sum.textContent = data.summary;
                 sum.classList.toggle('is-urgent', !!data.urgent);
             }
         }).catch(function () {
