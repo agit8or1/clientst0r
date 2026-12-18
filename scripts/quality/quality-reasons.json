@@ -4,5 +4,13 @@
   "Each entry: metric (a name from quality_ratchet.METRICS), allowed (the highest accepted value), reason (why the increase is needed, at least 20 characters), owner, review_by (YYYY-MM-DD, at most a year ahead).",
   "An expired entry stops accepting the increase: the ratchet fails again until it is reviewed. Prefer reducing the figure, or lowering the baseline after an improvement."
  ],
- "accepted": []
+ "accepted": [
+  {
+   "metric": "complexity_over_10",
+   "allowed": 2674,
+   "reason": "153.81 correctness fixes add branches to four functions (payments/autopay.py charge 10->11, psa_run_recurring_tickets handle 10->11, run_scheduled_reports _run_one 10->13 and _email_artifact 8->11): unknown-outcome re-send, per-ticket commit, per-recipient delivery state. Splitting them is left to a follow-up so the fixes stay reviewable.",
+   "owner": "maintainers",
+   "review_by": "2027-03-31"
+  }
+ ]
 }
