@@ -58,7 +58,17 @@ class ThrottleClientAddressTests(SimpleTestCase):
     def test_throttles_count_in_the_shared_rate_limit_cache(self):
         from django.core.cache import caches
         from rest_framework.throttling import SimpleRateThrottle
-        self.assertIs(SimpleRateThrottle.cache, caches['ratelimit'])
+        # Same storage, not the same object: Django builds new cache objects after
+        # any test's override_settings(CACHES=...), while the throttle keeps the one
+        # it was given at import (core.proxy_headers); identity failed by test order.
+        key = 'test-web-hardening-117-shared-throttle'
+        SimpleRateThrottle.cache.set(key, 'seen', 30)
+        try:
+            self.assertEqual(caches['ratelimit'].get(key), 'seen')
+            self.assertIsNone(caches['default'].get(key)
+                              if django_settings.CACHES['default'] != django_settings.CACHES['ratelimit'] else None)
+        finally:
+            SimpleRateThrottle.cache.delete(key)
         self.assertEqual(django_settings.RATELIMIT_USE_CACHE, 'ratelimit')
 
     def test_axes_uses_the_trusted_proxy_client_address(self):

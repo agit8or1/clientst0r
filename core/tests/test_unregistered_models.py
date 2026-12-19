@@ -18,7 +18,16 @@ MODEL_BASES = {'Model', 'BaseModel'}
 
 
 def _project_apps():
-    return {Path(c.path).resolve() for c in apps.get_app_configs() if Path(c.path).resolve().is_relative_to(ROOT.resolve())}
+    """App directories of this project: under BASE_DIR and not in a virtualenv inside it
+    (CI creates ``venv/`` in the checkout, so installed apps such as graphene_django are under BASE_DIR)."""
+    root = ROOT.resolve()
+    out = set()
+    for c in apps.get_app_configs():
+        path = Path(c.path).resolve()
+        if path.is_relative_to(root) and not SKIP_PARTS.intersection(path.relative_to(root).parts) \
+                and 'site-packages' not in path.parts:
+            out.add(path)
+    return out
 
 
 def _is_abstract(node):
@@ -63,6 +72,13 @@ class UnregisteredModelTests(SimpleTestCase):
                 if name not in registered:
                     missing.append(f'{path.relative_to(ROOT)}: {name}')
         self.assertEqual(missing, [], 'model classes that are not registered (no migration, no table)')
+
+    def test_installed_packages_inside_the_checkout_are_not_project_apps(self):
+        from unittest import mock
+        fake = mock.Mock(path=str(ROOT / 'venv' / 'lib' / 'python3.12' / 'site-packages' / 'graphene_django'))
+        real = apps.get_app_config('assets')
+        with mock.patch.object(apps, 'get_app_configs', return_value=[fake, real]):
+            self.assertEqual(_project_apps(), {Path(real.path).resolve()})
 
     def test_scanner_finds_model_classes(self):
         found = {name for _, name in model_classes(ROOT / 'assets')}
