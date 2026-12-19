@@ -64,6 +64,14 @@ class SafeNextTests(SimpleTestCase):
         self.assertEqual(safe_referer(req, '/f/'), 'http://testserver/docs/')
         self.assertEqual(safe_referer(self.rf.get('/'), '/f/'), '/f/')
 
+    def test_referer_that_is_not_a_page_gets_the_fallback(self):
+        # A request the service worker makes carries /sw.js as its Referer.
+        for ref in ('http://testserver/sw.js', 'http://testserver/static/js/app.js',
+                    'http://testserver/media/x.png', '/favicon.ico', 'http://testserver/csp-report/'):
+            self.assertEqual(safe_referer(self.rf.get('/', HTTP_REFERER=ref), '/f/'), '/f/', ref)
+        self.assertEqual(safe_referer(self.rf.get('/', HTTP_REFERER='http://testserver/sw.json-help/'), '/f/'),
+                         'http://testserver/sw.json-help/')
+
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class SwitchGlobalViewRedirectTests(TestCase):
@@ -87,6 +95,19 @@ class SwitchGlobalViewRedirectTests(TestCase):
             r = self.client.get('/accounts/switch-global/', {'next': url})
             self.assertEqual(r.status_code, 302)
             self.assertNotIn('evil.example', r['Location'], url)
+
+    def test_service_worker_referer_goes_to_the_global_dashboard(self):
+        # Switching to Global View with "stay on page" redirected to /sw.js and
+        # showed the service worker's source.
+        from core.models import SystemSetting
+        st = SystemSetting.get_settings()
+        st.stay_on_page_after_org_switch = True
+        st.save()
+        r = self.client.get('/accounts/switch-global/', HTTP_REFERER='http://testserver/sw.js')
+        self.assertEqual(r.status_code, 302)
+        self.assertNotIn('sw.js', r['Location'])
+        r = self.client.get('/accounts/switch-global/', HTTP_REFERER='http://testserver/core/settings/')
+        self.assertEqual(r['Location'], '/core/settings/')
 
     def test_offsite_referer_is_ignored(self):
         from core.models import SystemSetting

@@ -186,6 +186,17 @@ async function navigationFallback(request) {
     return offline || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
 }
 
+// Options for re-sending a navigation. A Request rebuilt with options gets
+// the worker as its referrer (Fetch spec: a non-empty init resets referrer to
+// "client"), so every page request reached the server with Referer /sw.js and
+// "stay on page" after a customer or Global View switch sent the browser to
+// the worker's source (117.163). The page's own referrer and policy are kept.
+function navigationInit(request) {
+    const init = { cache: 'no-cache', referrerPolicy: request.referrerPolicy };
+    if (request.referrer && request.referrer !== 'about:client') init.referrer = request.referrer;
+    return init;
+}
+
 function handleNavigation(event) {
     // The copy is taken as soon as the response arrives, before the page
     // reads the body; saving it is kept alive with waitUntil (called while
@@ -195,7 +206,7 @@ function handleNavigation(event) {
     // copy (with its banner) and never passes as current.
     const net = (self.navigator && self.navigator.onLine === false)
         ? Promise.reject(new Error('offline'))
-        : fetch(event.request, { cache: 'no-cache' }).then((response) => ({ response, copy: response.clone() }));
+        : fetch(event.request, navigationInit(event.request)).then((response) => ({ response, copy: response.clone() }));
     event.respondWith(net.then((x) => x.response).catch(() => navigationFallback(event.request)));
     event.waitUntil(net.then((x) => notePageResponse(event.request, x.copy)).catch(() => {}));
 }

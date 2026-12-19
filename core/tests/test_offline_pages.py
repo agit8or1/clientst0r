@@ -80,6 +80,35 @@ class AllowListTests(SimpleTestCase):
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class ServedWorkerTests(TestCase):
 
+    def test_navigation_keeps_the_pages_referrer(self):
+        # 117.163: fetch(request, {cache}) rebuilt the request with the worker as
+        # its referrer, so the server saw Referer /sw.js on every page request.
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node not installed')
+        src = Client().get('/sw.js').content.decode()
+        m = re.search(r'^function navigationInit\(request\) \{.*?^\}', src, re.M | re.S)
+        self.assertIsNotNone(m)
+        script = m.group(0) + '''
+const page = new Request('https://h.test/accounts/switch/3/',
+                         {referrer: 'https://h.test/psa/tickets/', referrerPolicy: 'same-origin'});
+const sent = new Request(page, navigationInit(page));
+console.log(JSON.stringify([sent.referrer, sent.referrerPolicy, sent.cache]));'''
+        res = subprocess.run([node, '-e', script], capture_output=True, text=True, timeout=60)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout), ['https://h.test/psa/tickets/', 'same-origin', 'no-cache'])
+        self.assertNotIn("fetch(event.request, { cache: 'no-cache' })", src)
+
+    def test_opened_as_a_page_goes_home(self):
+        # 117.163: a navigation to /sw.js showed the script's source.
+        r = Client().get('/sw.js', HTTP_SEC_FETCH_DEST='document')
+        self.assertEqual((r.status_code, r['Location']), (302, '/'))
+        for dest in ('serviceworker', None):
+            extra = {'HTTP_SEC_FETCH_DEST': dest} if dest else {}
+            r = Client().get('/sw.js', **extra)
+            self.assertEqual(r.status_code, 200, dest)
+            self.assertTrue(r['Content-Type'].startswith('application/javascript'), dest)
+
     def test_served_worker_carries_the_policy(self):
         r = Client().get('/sw.js')
         self.assertEqual(r.status_code, 200)

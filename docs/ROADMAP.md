@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.5%** | 1242 complete, 27 substantial, 17 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.9%** | 1277 of 1304 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.4%** | 983 of 1304 features implemented, tested and without a known gap |
+| **Development completion** | **97.5%** | 1244 complete, 27 substantial, 17 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.9%** | 1279 of 1306 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.4%** | 985 of 1306 features implemented, tested and without a known gap |
 
-1304 current features counted; 147 future and 5 withdrawn features are excluded (1456 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1306 current features counted; 147 future and 5 withdrawn features are excluded (1458 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,10 +33,10 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 428 | 94.1% | 96.0% | 64.0% |
+| Security | 429 | 94.1% | 96.0% | 64.1% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 174 | 95.5% | 96.0% | 66.1% |
+| Usability | 175 | 95.6% | 96.0% | 66.3% |
 
 <!-- /generated:progress -->
 
@@ -3641,6 +3641,7 @@ existing settings; it is not a second settings system. Spec:
   their own configuration screens (113.14), with each connection's last sync, its last error and a fix link; optional.
 - **96.12 Mailbox intake status** *(shipped v3.17.890 — Batch 3)* — the mail step lists each mailbox that turns e-mail
   into tickets with its last check, the last error when it failed and a link to fix it, or a link to add the first one.
+- **96.13 Off-host backup readiness warning can be set aside when backups are made elsewhere** *(shipped v3.17.NEXT — owner request 2026-12-19: Settings → Maintenance → Off-host backups, "Backed up another way": a superuser records how the install is backed up (a note, and confirmation that `keys.env` is included or kept elsewhere); while off-host backups are not configured or switched off, the readiness check shows that statement, who recorded it and when, instead of a warning, and says Clientst0r does not check those backups; a configured destination that fails still warns; recorded and withdrawn in the audit log; core 0159, `core/tests/test_readiness.py` ExternalBackupStatementTests)*
 
 Dependencies: Phases 59 (preflight), 64 (roles), 67 (navigation). Acceptance: fresh installs (script and
 Docker) are offered the wizard after 2FA enrolment and upgraded installs are not; every step saves through the
@@ -4794,6 +4795,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.159 Machine-readable audit report of every security run** *(shipped v3.17.911 — final `audit-report` job in security.yml (needs every other job, always runs): `audit-report.json` artifact and job summary with repository, version, commit, date, each check's tool and pinned version and its state from PASS, FAIL, WARNING, NOT RUN, NOT APPLICABLE, UNAVAILABLE derived from the job results and per-step outcomes; skipped or cancelled is NOT RUN, never PASS; gate test counts included; `scripts/ci/audit_report.py` with unit tests; not ready until the first CI run)*
 - **117.161 Measure duplicate code and gate it as a ratchet** *(moved to 153.2 and 153.5 — 2026-12-17: the duplication measurement is 153.2 (`scripts/quality/code_metrics.py`, standard library only, so no new CI dependency) and the ratchet is 153.5 (`scripts/quality/quality_ratchet.py` in security.yml); measured baseline in docs/optimization/BASELINE.md)*
 - **117.162 Code-scanning alert on main after v3.17.911 fixed at the source** *(shipped v3.17.NEXT — CodeQL `py/bad-tag-filter` (high) on `scripts/ci/scanner_exceptions_doc.py`: the pattern that strips a comment end from a suppression reason matched `-->` but not the `--!>` form; it now matches both. Found because the code-scanning gate of a branch security run (50168509874) reads main's open alerts. Test: `core/tests/test_security_scanning.py::ScannerConfigurationTests`)*
+- **117.163 "Back to the page you were on" never lands on the service worker** *(shipped v3.17.NEXT — 2026-12-19, owner report: choosing a customer from the company drop-down or switching to Global View showed the service worker's JavaScript. Root cause: the worker re-sent every page navigation as `fetch(request, {cache: 'no-cache'})`; a request rebuilt with options gets the worker as its referrer (Fetch spec), so the server saw `Referer: /sw.js` and "stay on page" redirected there. `static/sw.js` `navigationInit` keeps the page's referrer and policy; `core.safe_redirect.safe_referer` also refuses `/sw.js`, `/favicon.ico`, `/csp-report/`, `/static/` and `/media/`; `/sw.js` opened as a page (Sec-Fetch-Dest: document) redirects home. `core/tests/test_offline_pages.py` ServedWorkerTests (runs the worker's function in Node; fails on the old worker), `core/tests/test_safe_redirect.py` SafeNextTests, SwitchGlobalViewRedirectTests)*
 
 **Sizing:** **XL**.
 

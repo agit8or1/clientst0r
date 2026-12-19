@@ -198,6 +198,23 @@ def _check_app_version():
                   'Up to date, or no newer release is known yet.')
 
 
+def _external_backup_statement(state):
+    """The administrator's recorded statement that backups are made outside
+    Clientst0r, for an install without off-host backups here; '' otherwise.
+    Only for not_configured / disabled: a configured destination that fails
+    still warns. Says plainly that Clientst0r does not check those backups."""
+    if state not in ('not_configured', 'disabled'):
+        return ''
+    from core.models import OffhostBackupConfig
+    cfg = OffhostBackupConfig.objects.filter(pk=1).select_related('external_backup_acknowledged_by').first()
+    if cfg is None or cfg.external_backup_acknowledged_at is None:
+        return ''
+    who = cfg.external_backup_acknowledged_by
+    by = (who.get_full_name() or who.username) if who else 'a former administrator'
+    return (f'Backups are made outside Clientst0r: {cfg.external_backup_note} (recorded by {by} on '
+            f'{cfg.external_backup_acknowledged_at:%Y-%m-%d}). Clientst0r does not check those backups.')
+
+
 def _check_offhost_backup():
     """Phase 94.3 / SR-17: a copy of the data (and the keys) off this host."""
     from core.offhost_backup.service import health
@@ -208,6 +225,9 @@ def _check_offhost_backup():
         return _check('offhost_backup', True, title, h['detail'])
     severity = 'high' if h['state'] in ('stale', 'verify_failed', 'not_ready') else 'medium'
     detail = h['detail']
+    external = _external_backup_statement(h['state'])
+    if external:
+        return _check('offhost_backup', True, title, external)
     if h['state'] in ('not_configured', 'disabled'):
         detail += (' Pre-upgrade snapshots stay on this host together with keys.env, so losing the host '
                    'loses the data and the keys together.')

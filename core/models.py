@@ -3854,6 +3854,15 @@ class OffhostBackupConfig(models.Model):
     backup_requested_at = models.DateTimeField(null=True, blank=True)
     verify_requested_at = models.DateTimeField(null=True, blank=True)
 
+    # An administrator's statement that backups are made outside Clientst0r
+    # (another backup product, host snapshots, ...). While off-host backups
+    # are not configured or switched off, the readiness check shows this
+    # statement instead of a warning; Clientst0r does not check those backups.
+    external_backup_note = models.CharField(max_length=300, blank=True)
+    external_backup_acknowledged_at = models.DateTimeField(null=True, blank=True)
+    external_backup_acknowledged_by = models.ForeignKey(
+        'auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
     updated_at = models.DateTimeField(auto_now=True)
 
     # netconfig.hostkeys audit hooks

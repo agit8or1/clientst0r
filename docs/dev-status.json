@@ -296,9 +296,9 @@
       },
       {
         "development_pct": 94.1,
-        "features": 428,
+        "features": 429,
         "implementation": {
-          "complete": 379,
+          "complete": 380,
           "early": 0,
           "not_started": 12,
           "partial": 16,
@@ -307,9 +307,9 @@
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 64.0,
-        "ready": 274,
-        "tested": 411,
+        "readiness_pct": 64.1,
+        "ready": 275,
+        "tested": 412,
         "tested_share_of_implemented_pct": 99.2,
         "testing_pct": 96.0
       },
@@ -352,10 +352,10 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 95.5,
-        "features": 174,
+        "development_pct": 95.6,
+        "features": 175,
         "implementation": {
-          "complete": 162,
+          "complete": 163,
           "early": 0,
           "not_started": 6,
           "partial": 1,
@@ -364,9 +364,9 @@
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 66.1,
-        "ready": 115,
-        "tested": 167,
+        "readiness_pct": 66.3,
+        "ready": 116,
+        "tested": 168,
         "tested_share_of_implemented_pct": 99.4,
         "testing_pct": 96.0
       }
@@ -381,9 +381,9 @@
     },
     "overall": {
       "development_pct": 97.5,
-      "features": 1304,
+      "features": 1306,
       "implementation": {
-        "complete": 1242,
+        "complete": 1244,
         "early": 0,
         "not_started": 18,
         "partial": 17,
@@ -391,16 +391,16 @@
       },
       "implemented_untested": 7,
       "readiness_pct": 75.4,
-      "ready": 983,
+      "ready": 985,
       "scope": {
-        "current": 1304,
+        "current": 1306,
         "future": 147,
         "withdrawn": 5
       },
-      "tested": 1277,
+      "tested": 1279,
       "tested_share_of_implemented_pct": 99.4,
       "testing_pct": 97.9,
-      "total": 1456
+      "total": 1458
     },
     "source": "docs/feature-inventory.json"
   },
