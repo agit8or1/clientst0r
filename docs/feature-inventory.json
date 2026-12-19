@@ -27842,6 +27842,24 @@
    "title": "Duplicate-code measurement and ratchet",
    "scope_reason": "Moved to 153.2 (duplication measurement) and 153.5 (ratchet), shipped there."
   },
+  "117.163": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/safe_redirect.py"
+   ],
+   "implementation_note": "safe_referer refuses same-site URLs that are not pages (/sw.js, /favicon.ico, /csp-report/, /static/, /media/); the Global View switch with stay-on-page redirected to /sw.js and showed the service worker source.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-19 owner report",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_safe_redirect.py::SafeNextTests",
+    "core/tests/test_safe_redirect.py::SwitchGlobalViewRedirectTests"
+   ],
+   "testing": "automated",
+   "title": "Redirect back to the Referer only when it is a page"
+  },
   "117.131": {
    "implementation": "complete",
    "implementation_evidence": [

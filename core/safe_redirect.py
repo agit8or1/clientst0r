@@ -33,9 +33,20 @@ def safe_next(request, candidate, fallback='/'):
     return fallback
 
 
+# Same-site URLs that are not pages a person was on. A request the service
+# worker makes itself (its offline-copy fetch) carries /sw.js as its Referer,
+# and redirecting "back" there showed the worker's source as a page (seen
+# after switching to Global View with "stay on page").
+_NOT_PAGES = re.compile(r'^/(?:sw\.js$|favicon\.ico$|csp-report/|static/|media/)')
+
+
 def safe_referer(request, fallback='/'):
     """The Referer if it is a page on this site, else ``fallback``."""
-    return safe_next(request, request.META.get('HTTP_REFERER'), fallback)
+    from urllib.parse import urlsplit
+    referer = safe_next(request, request.META.get('HTTP_REFERER'), fallback)
+    if referer != fallback and _NOT_PAGES.match(urlsplit(referer).path or '/'):
+        return fallback
+    return referer
 
 
 def safe_post_next(request, fallback='/'):

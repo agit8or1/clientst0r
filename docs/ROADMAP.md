@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.3%** | 1240 complete, 27 substantial, 16 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.9%** | 1275 of 1303 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.3%** | 981 of 1303 features implemented, tested and without a known gap |
+| **Development completion** | **97.3%** | 1241 complete, 27 substantial, 16 partial, 0 early, 20 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.9%** | 1276 of 1304 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.3%** | 982 of 1304 features implemented, tested and without a known gap |
 
-1303 current features counted; 147 future and 5 withdrawn features are excluded (1455 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1304 current features counted; 147 future and 5 withdrawn features are excluded (1456 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 427 | 93.7% | 95.8% | 63.7% |
+| Security | 428 | 93.8% | 95.8% | 63.8% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 174 | 95.5% | 96.0% | 66.1% |
@@ -4793,6 +4793,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.158 Burn down the Hadolint baseline debt (6 findings in 2 Dockerfiles)** *(planned — DL3008 unpinned apt packages (Dockerfile x2, .oss-scanner/Dockerfile x1), DL3025 shell-form CMD, DL3066 non-numeric USER (x2): fix or accept each with an inline `# hadolint ignore=` and a reason)*
 - **117.159 Machine-readable audit report of every security run** *(shipped v3.17.911 — final `audit-report` job in security.yml (needs every other job, always runs): `audit-report.json` artifact and job summary with repository, version, commit, date, each check's tool and pinned version and its state from PASS, FAIL, WARNING, NOT RUN, NOT APPLICABLE, UNAVAILABLE derived from the job results and per-step outcomes; skipped or cancelled is NOT RUN, never PASS; gate test counts included; `scripts/ci/audit_report.py` with unit tests; not ready until the first CI run)*
 - **117.161 Measure duplicate code and gate it as a ratchet** *(moved to 153.2 and 153.5 — 2026-12-17: the duplication measurement is 153.2 (`scripts/quality/code_metrics.py`, standard library only, so no new CI dependency) and the ratchet is 153.5 (`scripts/quality/quality_ratchet.py` in security.yml); measured baseline in docs/optimization/BASELINE.md)*
+- **117.163 "Back to the page you were on" never lands on a non-page URL** *(shipped v3.17.NEXT — 2026-12-19, owner report: switching to Global View showed the service worker's JavaScript as a page. With "stay on page" the switch redirects to the Referer, and a request the service worker makes itself carries `/sw.js` as its Referer. `core.safe_redirect.safe_referer` now refuses `/sw.js`, `/favicon.ico`, `/csp-report/`, `/static/` and `/media/` and uses the caller's fallback; covers the Global View and customer switches, favourites, KB moves and the relationship map; `core/tests/test_safe_redirect.py` SafeNextTests, SwitchGlobalViewRedirectTests)*
 
 **Sizing:** **XL**.
 
