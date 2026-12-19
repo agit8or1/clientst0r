@@ -131,22 +131,27 @@ def normalize_line_items(raw, errors=None) -> list[dict]:
 
 
 def totals(line_items, tax_rate) -> dict:
+    """Document totals from the rounded lines (owner decision 2026-12-19, FIN-09):
+    the lines a reader sees always add up to the total, the rule invoices and
+    quotes use. Subtotal is the rounded gross per line, discount the difference
+    to the rounded line totals, tax is rounded once on the taxable line totals.
+    Issued versions keep the totals frozen in their content."""
     rate = Decimal(str(tax_rate or 0))
     out = {}
     for kind in ('one_time', 'recurring'):
-        sub = disc = taxable = Decimal('0')
+        sub = net = taxable = Decimal('0')
         for li in line_items:
             if li['kind'] != kind:
                 continue
-            gross = Decimal(li['quantity']) * Decimal(li['unit_price'])
-            d = gross * Decimal(li['discount_percent']) / Decimal('100')
+            gross = money(Decimal(li['quantity']) * Decimal(li['unit_price']))
+            line = line_total(li)
             sub += gross
-            disc += d
+            net += line
             if li['taxable']:
-                taxable += gross - d
-        tax = taxable * rate / Decimal('100')
-        out[kind] = {'subtotal': str(money(sub)), 'discount': str(money(disc)), 'tax': str(money(tax)),
-                     'total': str(money(sub - disc + tax))}
+                taxable += line
+        tax = money(taxable * rate / Decimal('100'))
+        out[kind] = {'subtotal': str(sub), 'discount': str(sub - net), 'tax': str(tax),
+                     'total': str(net + tax)}
     return out
 
 

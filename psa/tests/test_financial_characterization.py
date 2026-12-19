@@ -352,12 +352,21 @@ class RoundingHelperTests(SimpleTestCase):
         self.assertEqual((itflow_money('2.525'), itflow_money('2.535'), itflow_money('bad')),
                          (D('2.52'), D('2.54'), D('0.00')))
         self.assertEqual((exec_money('2.525'), exec_money(None)), (D('2.52'), D('0.00')))
-        # contracts documents: lines round each line, totals round the sums once (FIN-09)
+        # contracts documents: the total is the sum of the rounded lines (FIN-09, owner
+        # decision 2026-12-19; it was 0.05 from unrounded figures while the lines showed 0.06)
         lines = [{'kind': 'one_time', 'quantity': '1', 'unit_price': '0.03', 'discount_percent': '50',
                   'taxable': True}] * 3
         self.assertEqual([line_total(li) for li in lines], [D('0.02')] * 3)
         self.assertEqual(totals(lines, '0')['one_time'],
-                         {'subtotal': '0.09', 'discount': '0.05', 'tax': '0.00', 'total': '0.05'})
+                         {'subtotal': '0.09', 'discount': '0.03', 'tax': '0.00', 'total': '0.06'})
+        t = totals(lines, '8.25')['one_time']                  # tax rounded once on the line totals
+        self.assertEqual((t['tax'], t['total']), ('0.00', '0.06'))
+        lines = [{'kind': 'recurring', 'quantity': '3', 'unit_price': '33.335', 'discount_percent': '0',
+                  'taxable': True}, {'kind': 'recurring', 'quantity': '1', 'unit_price': '10', 'discount_percent':
+                  '10', 'taxable': False}]
+        t = totals(lines, '7.5')['recurring']
+        self.assertEqual(D(t['subtotal']) - D(t['discount']), sum(line_total(li) for li in lines))
+        self.assertEqual(t, {'subtotal': '110.01', 'discount': '1.00', 'tax': '7.50', 'total': '116.51'})
 
 
 # ---------------------------------------------------------------------------
@@ -416,10 +425,15 @@ class PricingResolveTests(TestCase):
         PriceTier.objects.create(item=self.item, min_quantity=D('1'), max_quantity=D('1'), unit_price=D('1.00'))
         PriceTier.objects.create(item=self.item, min_quantity=D('2'), unit_price=D('0.50'))
         r = resolve_price(self.item, qty=D('3'), on_date=date(2026, 6, 1))
-        self.assertEqual((r.unit_price, r.total), (D('0.6667'), D('2.00')))
+        # Owner decision 2026-12-19: the line bills quantity x the shown unit price;
+        # the band total is reported next to it.
+        self.assertEqual((r.unit_price, r.total, r.line_total), (D('0.6667'), D('2.00'), D('2.01')))
+        self.assertIn('The tiers total 2.00; at the unit price 0.67 the line bills 3 x 0.67 = 2.01.', r.warnings)
         li = InvoiceLineItem(quantity=D('3'), description='x')
         apply_price_to_line(li, self.item, on_date=date(2026, 6, 1))
-        self.assertEqual((li.unit_price, li.line_total), (D('0.67'), D('2.01')))
+        self.assertEqual((li.unit_price, li.line_total), (D('0.67'), r.line_total))
+        r = resolve_price(self.item, qty=D('2'), on_date=date(2026, 6, 1))     # bands 1.50 = 2 x 0.75
+        self.assertEqual((r.total, r.line_total, r.warnings), (D('1.50'), D('1.50'), []))
 
 
 # ---------------------------------------------------------------------------

@@ -78,7 +78,8 @@ def _pk(obj):
 @dataclass
 class PriceResult:
     unit_price: Optional[Decimal] = None      # effective unit price (4 dp for tiered math)
-    total: Optional[Decimal] = None           # quantity x price, 2 dp half-up
+    total: Optional[Decimal] = None           # quantity x price (tiered: sum of the bands), 2 dp half-up
+    line_total: Optional[Decimal] = None      # what a line bills: quantity x the 2-dp unit price (FIN-10)
     quantity: Decimal = Decimal('1')
     unit_cost: Optional[Decimal] = None       # internal; hide without view_internal_cost_rates
     list_price: Optional[Decimal] = None      # the price book price before overrides
@@ -251,6 +252,13 @@ def resolve_price(item, client=None, contract=None, on_date=None, qty=1):
 
     res.unit_price = unit
     res.total = _q2(total if total is not None else quantity * unit)
+    # Owner decision 2026-12-19 (FIN-10): a line bills quantity x the unit price
+    # it shows (2 places), so every line can be checked by hand. For tiered
+    # models the sum of the bands can differ by a cent or so; say so.
+    res.line_total = _q2(quantity * _q2(unit))
+    if total is not None and res.line_total != res.total:
+        res.warnings.append(f'The tiers total {res.total}; at the unit price {_q2(unit)} the line bills '
+                            f'{quantity.normalize():f} x {_q2(unit)} = {res.line_total}.')
     if minimum is not None and unit < minimum:
         res.below_minimum = True
         res.warnings.append(f'Price {unit} is below the minimum {minimum}; needs discount approval.')
