@@ -28587,7 +28587,8 @@
     "psa/views/tickets.py",
     "docs/kb_grouping.py",
     "psa/migrations/0120_ticket_assignee_open_index.py",
-    "psa/my_work.py"
+    "psa/my_work.py",
+    "psa/migrations/0121_ticket_updated_and_org_status_indexes.py"
    ],
    "implementation_note": "Fixed with query-count / equivalence tests: ticket list and search page by key (OPT-001), global search ticket page and materialized bm25 MATCH (OPT-002), REST API list prefetching (OPT-006), SLA trend one query, ticket aging one read, mobile asset list (OPT-005) and WAN list (OPT-009). Open: dispatch board (OPT-003), Client 360 counts (OPT-008), list page sizes (OPT-010), scoped scope reads (OPT-011), mobile dashboard/ticket SQL growth (OPT-012), per-widget wallboard queries. Ticket detail growth (OPT-004) fixed under 153.72.",
    "phase": "153",
@@ -28606,7 +28607,8 @@
     "monitoring/tests_query_growth.py::WANListQueriesDoNotGrowTests",
     "docs/tests_document_list_pages.py::DocumentListPageTests",
     "psa/tests/test_dispatch_open_counts.py::OpenCountTests",
-    "psa/tests/test_invoice_list_pages.py::InvoiceListPageTests"
+    "psa/tests/test_invoice_list_pages.py::InvoiceListPageTests",
+    "psa/tests/test_dispatch_open_counts.py::TicketIndexes0121Tests"
    ],
    "testing": "automated",
    "title": "Query review of frequently used pages and polling endpoints"

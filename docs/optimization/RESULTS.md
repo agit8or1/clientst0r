@@ -26,11 +26,12 @@ finding-by-finding register is [FINDINGS.md](FINDINGS.md).
 - **Found by this final comparison and fixed before reporting**: two plan regressions from the new ticket indexes
   (DB-012, DB-013) and, on MariaDB, exports that were not really streamed (153.82); MariaDB-only test failures.
 - **Fixed after the final comparison**: the documents list, 19.8 s → 0.58 s median at the enterprise size (100 per
-  page, OPT-010, figures below); the invoice list, 966 → 524 ms, 50 per page (it showed only the newest 200).
+  page, OPT-010, figures below); the invoice list, 966 → 524 ms, 50 per page (it showed only the newest 200); the
+  mobile dashboard, 7.2 s → 0.98 s, and Client 360, 594 → 275 ms (two ticket indexes, DB-016, psa 0121).
 - **Dispatch board after the final comparison**: 17.4 s → 8.3 s median at 1,000,000 tickets (open-ticket counts
   per technician from a new index, DB-015, psa 0120).
-- **Still slow** (open, with figures): dispatch board (8.3 s at 1,000,000 tickets, rendering a 9.3 MB page), mobile
-  dashboard (7.2 s), global search (3.1 s), monitor lists; Client 360 counts.
+- **Still slow** (open, with figures): dispatch board (8.4 s at 1,000,000 tickets, rendering a 9.3 MB page), global
+  search (3.2 s), website and WAN monitor lists (2.0–2.3 s), asset list (1.5 s); Client 360 still makes one count per section.
 - Full suite 16,293 tests, 0 failures at the final comparison; after the follow-ups (153.85, 153.13) 16,350 tests
   with 1 failure, a test that still expected the monitor timer (fixed in `3803c9fca`, re-run with its class: OK).
   CI coverage 83.62 % (reference 83.47 %).
@@ -407,7 +408,7 @@ or recorded. All measurements use the disposable benchmark databases; it was not
 | 153.1–153.5 | Code metrics, duplication measurement, endpoint benchmark harness with disposable-database guard, baseline and register, quality ratchet in CI | shipped |
 | 153.10, 153.11, 153.14 | Wallboard in one aggregate, on-shift technicians without per-user queries, ticket date indexes (with the 0119 follow-up, DB-012, DB-013) | shipped |
 | 153.12 | Wallboard conditional refresh | dropped with measurements (a poll is 9 queries) |
-| 153.13 | Query review of frequently used pages: ticket list, ticket search, global search, REST and mobile lists, SLA trend, ticket aging, WAN monitors, documents and invoice lists (paginated), dispatch board open-ticket counts (psa 0120) | partial (open: dispatch board rendering, Client 360 counts, scoped-technician reads, mobile dashboard) |
+| 153.13 | Query review of frequently used pages: ticket list, ticket search, global search, REST and mobile lists, SLA trend, ticket aging, WAN monitors, documents and invoice lists (paginated), dispatch board open-ticket counts (psa 0120), mobile dashboard and Client 360 ticket indexes (psa 0121) | partial (open: dispatch board rendering, Client 360 per-section counts, scoped-technician reads) |
 | 153.20 | Dashboard client-side refresh review | shipped |
 | 152.78, 152.79 | Dashboard server time at 10,000 customers (Phase 152 follow-up) | 152.79 shipped, 152.78 partial (map) |
 | 153.30–153.32 | Shared line-total and rounding helpers; financial characterization tests; line totals without rounding | 153.30/153.32 shipped, 153.31 partial |
@@ -474,7 +475,7 @@ improvement in this report is estimated.
 
 ## Database changes and migration requirements
 
-- Five migrations. Indexes: `psa/migrations/0118_ticket_date_indexes.py` adds Ticket `created_at` and
+- Six migrations. Indexes: `psa/migrations/0118_ticket_date_indexes.py` adds Ticket `created_at` and
   `closed_at` indexes; `psa/migrations/0119_ticket_closed_at_partial_index.py` replaces the `closed_at` index with a
   partial one (`closed_at IS NOT NULL`, DB-012). On MariaDB, which has no partial indexes, Django creates no
   `closed_at` index (system check W037 at migrate), so MariaDB gets the `created_at` index only. No data change, both
@@ -483,6 +484,10 @@ improvement in this report is estimated.
   One more index (153.13): `psa` 0120 `psa_ticket_assignee_open_idx` (assigned_to, status, closed_at), then
   `ANALYZE` of that index on SQLite (0.2 s); 1.7 s to build at 1,000,000 tickets, migrate 22.5 s with Django
   start-up; not timed on MariaDB. Reversible (drops the index and its statistics row).
+  Two more (153.13): `psa` 0121 `psa_ticket_updated_at_idx` (updated_at) and `psa_ticket_org_status_idx`
+  (organization, status), analyzed on SQLite the same way; about 1.4 s each to build, migrate 26.3 s with Django
+  start-up at 1,000,000 tickets; not timed on MariaDB. The ticket table now has three more indexes than at the start
+  of 153.13; each ticket write updates them (not measured).
   Two nullable columns (153.85): `docs` 0024 `Document.review_reminder_sent_at` and `integrations` 0054
   `PSAConnection.sync_lock_until`, both `AddField` without a default: one `ALTER TABLE ... ADD COLUMN ... NULL` each on
   SQLite (`sqlmigrate`, no table rebuild); a plain `ADD COLUMN` on MariaDB, not timed there. Reversible.
@@ -526,15 +531,14 @@ improvement in this report is estimated.
 
 - **Open findings** (FINDINGS.md): dispatch board build and render (OPT-003: its open-ticket counts are fixed, DB-015;
   a 9.3 MB page and 86 MB per request remain at the enterprise size, `build` complexity 183), Client 360 section counts
-  (OPT-008, 64 queries), scoped-technician repeated scope reads (OPT-011), mobile dashboard SQL growth (OPT-012),
-  complexity (OPT-021: max 183, 2,674 functions over 10), long functions (OPT-022: 64 over 150 lines), the
+  (OPT-008, 64 queries), scoped-technician repeated scope reads (OPT-011),   complexity (OPT-021: max 183, 2,674 functions over 10), long functions (OPT-022: 64 over 150 lines), the
   `office/providers` import cycle (OPT-028).
 - **Modules over 2,000 lines**: 7 (four models files, `core/dashboard_widgets.py`, `core/navigation.py`,
   `vault/views.py`), 153.71.
 - **Planned follow-ups**: financial items FIN-07 to FIN-20 that are open (FINANCIAL.md).
 - **Not investigated**: the mobile asset list's SQL time rose at the large and enterprise sizes (23 → 29 ms, 71 →
-  110 ms) although it makes 8 queries instead of 58 and answers faster; the dispatch board, mobile dashboard and global
-  search grow with the data (enterprise figures above).
+  110 ms) although it makes 8 queries instead of 58 and answers faster; the dispatch board and global search grow with the
+  data (enterprise figures above).
 - **Accepted ratchet increase**: `complexity_over_10` 2,674 against the 2,671 baseline, from four functions that
   gained branches in the 153.81 fixes (`scripts/quality/quality-reasons.json`, review by 2027-03-31).
 - **MariaDB**: the program's measurements are SQLite only; on MariaDB the `closed_at` index does not exist (DB-012).
@@ -571,7 +575,7 @@ These are not measured; they are where the measurements point.
   size it still takes 8.3 s and 86 MB per request, most of it building and rendering a 9.3 MB page.
 - Global KB and portal article lists: page them like the documents list if article counts grow (they group every
   article).
-- Mobile dashboard: the same aggregation approach as the wallboard (OPT-012: about 600 ms SQL at 100,000 tickets).
+- Mobile dashboard: the P1 count (priority join) is now its largest statement (OPT-012 fixed, 0.98 s at 1,000,000).
 - Client 360: one grouped count per section instead of one per table (OPT-008).
 - Run the benchmark on MariaDB and on the large profile before any capacity statement (SIZING.md).
 
