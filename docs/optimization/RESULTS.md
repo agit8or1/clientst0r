@@ -516,6 +516,10 @@ improvement in this report is estimated.
 - KB review reminders list an article at most once every 7 days (153.85).
 - The documents list shows 100 documents per page (with First / Previous / Next / Last); column sorting in the
   table view sorts within the page; "select all" for the bulk action selects the page (153.13).
+- AI (Anthropic and MiniMax Coding): a rate-limited (429) or dropped call is no longer retried by the SDK; the error
+  is shown and the user retries. The API key test gives up after 40 s, the property URL import after 280 s (was up to
+  30 minutes with SDK defaults).
+- GraphQL: anonymous `__schema` / `__type` queries are refused ("Introspection requires sign-in") unless DEBUG.
 - The invoice list shows 50 invoices per page with First / Previous / Next / Last; before, it showed the newest 200
   and older invoices were reachable only by search or filters (153.13).
 - Background jobs (153.85): the breach, security and Python dependency scans run from `clientst0r-scheduler-long`;
@@ -554,18 +558,28 @@ improvement in this report is estimated.
 
 ## Decisions needed from the owner
 
-- GraphQL anonymous introspection block (`api/graphql/middleware.py`): written but not wired in; wire it in or delete
-  it. The other kept candidates in the same list (`core/secrets_management.py`, `licensing/costing.py`, three operator
-  commands) also need an owner's decision (PROVIDERS_AND_DEAD_CODE.md, C-53).
-- Anthropic SDK retries: two retries of a 280 s request can exceed the 300 s worker timeout; cap them (P-50c, partial).
-- FIN-10 tiered pricing (2.00 vs 2.01 on a tier boundary) and FIN-09 contract lines that can exceed the document
-  total: which result is intended (FINANCIAL.md; both pinned by tests as they are).
-- `tblib` as a CI test dependency (readable tracebacks from parallel test workers).
+Decided 2026-12-19 ("accept recs"):
+- GraphQL: anonymous schema introspection is refused outside DEBUG (`api.graphql.middleware.AuthenticationMiddleware`
+  wired in; it was written but never configured, so an anonymous POST returned the schema). The placeholder
+  permission and logging middlewares beside it were removed. Signed-in users still introspect.
+- Kept: `core/secrets_management.py` (documented developer import path), `licensing/costing.py` (tested helper), the
+  three operator commands (support tools). C-53 closed.
+- Anthropic SDK: no SDK retries; connect 10 s and the whole attempt within 280 s, for every Anthropic client
+  (providers, the API key test at 30 s, the property URL importer, which used the SDK defaults of 600 s and 2
+  retries). P-50c done.
+- `tblib`: not added. It only makes tracebacks from parallel test workers readable (a serial run already shows them)
+  and would be a new locked dependency.
 - Background tasks (RUNTIME.md RUN-08, RUN-10, RUN-13): accepted 2026-12-18 and done (6h start timeouts, the
   installer no longer enables the duplicate timers, long scans in `clientst0r-scheduler-long`); existing installs
   adopt them at the update through the root helper (docs/SYSTEMD_SANDBOXING.md). The 6h limit is not from measured
   run lengths.
-- Release: the behaviour changes listed above need to be in the release notes.
+
+Still open:
+- FIN-10 tiered pricing (2.00 vs 2.01 on a tier boundary) and FIN-09 contract lines that can exceed the document
+  total: which result is intended (FINANCIAL.md; both pinned by tests as they are). Not changed under "accept recs":
+  money results change only on an explicit answer.
+- Release: the behaviour changes listed above need to be in the release notes; merging dev/opt-base with
+  dev/shellcheck-debt and dev/remove-domain-models.
 
 ## Recommended future improvements (untested recommendations)
 

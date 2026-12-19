@@ -28742,13 +28742,13 @@
    "implementation_note": "2026-12-17 (dev/opt-providers): Anthropic and MiniMax Coding share _AnthropicCompatibleProvider (SDK client, text-block parsing, error formatting, connection test; MiniMax keeps its own endpoint and HTML-answer hint, only Anthropic does receipt vision). Moonshot, OpenAI and MiniMax chat v2 share _ChatCompletionsProvider (headers, payload, bounded connect/read timeouts, one retry with backoff only on connect timeout/429/503, HTTP error formatting); MiniMax keeps its GroupId URL, tokens_to_generate field and base_resp check. API keys are redacted from every error message; error bodies capped at 500 characters. Fixed: get_configured_provider() raised TypeError for minimax_coding (group_id). Cloud provider section 513 -> 297 lines; module 930 -> 710.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Anthropic SDK keeps its default of 2 retries at a 280 s timeout, so the worst case can exceed the 300 s worker timeout (pre-existing; recorded in PROVIDERS_AND_DEAD_CODE.md P-50c). No live call against the providers was made.",
+   "readiness_gap": "No live call against the providers was made (tests use mocked clients).",
    "reviewed": "2026-12-17 opt-providers",
    "scope": "current",
    "test_evidence": [
     "docs/tests_llm_providers.py::AnthropicCompatibleProviderTests",
-    "docs/tests_llm_providers.py::OpenAICompatibleProviderTests",
-    "docs/tests_llm_providers.py::FactoryTests"
+    "docs/tests_llm_providers.py::FactoryTests",
+    "docs/tests_llm_providers.py::OpenAICompatibleProviderTests"
    ],
    "testing": "automated",
    "title": "AI provider implementations share request and response handling"
@@ -28809,7 +28809,8 @@
    "reviewed": "2026-12-17 opt-providers",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_management_commands_load.py::ProjectManagementCommandsLoadTests"
+    "core/tests/test_management_commands_load.py::ProjectManagementCommandsLoadTests",
+    "api/tests_graphql_introspection.py::AnonymousIntrospectionTests"
    ],
    "testing": "automated",
    "title": "Obsolete code removed with evidence"
