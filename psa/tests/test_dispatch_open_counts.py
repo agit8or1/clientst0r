@@ -74,3 +74,30 @@ class OpenCountTests(TestCase):
             cur.execute("SELECT stat FROM sqlite_stat1 WHERE idx = 'psa_ticket_assignee_open_idx'")
             row = cur.fetchone()
         self.assertTrue(row and row[0].startswith('7 '), row)      # 7 tickets in this class
+
+
+class TicketIndexes0121Tests(TestCase):
+    """153.13 (OPT-012): updated_at and (organization, status) indexes, analyzed
+    on SQLite by the migration (mobile dashboard 7.2 s -> 0.98 s, Client 360
+    594 -> 275 ms at 1,000,000 tickets)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        OpenCountTests.setUpTestData.__func__(cls)
+
+    def test_indexes_declared(self):
+        names = {i.name: i.fields for i in Ticket._meta.indexes}
+        self.assertEqual(names.get('psa_ticket_updated_at_idx'), ['updated_at'])
+        self.assertEqual(names.get('psa_ticket_org_status_idx'), ['organization', 'status'])
+
+    def test_migration_gives_both_indexes_statistics_on_sqlite(self):
+        if connection.vendor != 'sqlite':
+            self.skipTest('SQLite statistics')
+        import importlib
+        from types import SimpleNamespace
+        mig = importlib.import_module('psa.migrations.0121_ticket_updated_and_org_status_indexes')
+        mig.analyze_new_indexes(None, SimpleNamespace(connection=connection))
+        with connection.cursor() as cur:
+            cur.execute("SELECT idx FROM sqlite_stat1 WHERE idx IN ('psa_ticket_updated_at_idx', "
+                        "'psa_ticket_org_status_idx')")
+            self.assertEqual({r[0] for r in cur.fetchall()}, set(mig.NEW))

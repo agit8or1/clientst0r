@@ -553,6 +553,12 @@ class Ticket(models.Model):
             # ranking) from the index alone; with assigned_to_id alone every
             # ticket a technician ever had was read (4.2 s at 1,000,000).
             models.Index(fields=['assigned_to', 'status', 'closed_at'], name='psa_ticket_assignee_open_idx'),
+            # psa 0121 (153.13, OPT-012): "most recently updated" lists stop
+            # after a few rows instead of sorting every open ticket (mobile
+            # dashboard 5.8 s at 1,000,000), and open-ticket counts per
+            # customer read only the index (~455 -> 13-30 ms).
+            models.Index(fields=['updated_at'], name='psa_ticket_updated_at_idx'),
+            models.Index(fields=['organization', 'status'], name='psa_ticket_org_status_idx'),
         ]
 
     def __str__(self):
