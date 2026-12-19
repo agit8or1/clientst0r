@@ -28709,7 +28709,9 @@
     "psa/tests/test_financial_fixes.py::ProcurementRoundingTests",
     "psa/tests/test_financial_fixes.py::ReconciliationHalfCentTests",
     "psa/tests/test_financial_fixes.py::MoneyFormInputTests",
-    "psa/tests/test_financial_characterization.py::ContractBundleTests"
+    "psa/tests/test_financial_characterization.py::ContractBundleTests",
+    "psa/tests/test_financial_characterization.py::RoundingHelperTests",
+    "psa/tests/test_financial_characterization.py::PricingResolveTests"
    ],
    "testing": "automated",
    "title": "Line totals without rounding reviewed"

@@ -519,6 +519,9 @@ improvement in this report is estimated.
 - AI (Anthropic and MiniMax Coding): a rate-limited (429) or dropped call is no longer retried by the SDK; the error
   is shown and the user retries. The API key test gives up after 40 s, the property URL import after 280 s (was up to
   30 minutes with SDK defaults).
+- Contract documents: new drafts and versions total the rounded lines (a document total can differ by a cent from
+  before, now always equal to the lines shown); issued and signed versions are unchanged.
+- Tiered prices: billing unchanged (quantity × shown unit price); a warning shows the band total when it differs.
 - GraphQL: anonymous `__schema` / `__type` queries are refused ("Introspection requires sign-in") unless DEBUG.
 - The invoice list shows 50 invoices per page with First / Previous / Next / Last; before, it showed the newest 200
   and older invoices were reachable only by search or filters (153.13).
@@ -574,10 +577,11 @@ Decided 2026-12-19 ("accept recs"):
   adopt them at the update through the root helper (docs/SYSTEMD_SANDBOXING.md). The 6h limit is not from measured
   run lengths.
 
+- FIN-09 (contract documents): totals are the sum of the rounded lines, as on invoices and quotes; issued and
+  signed versions keep their frozen totals. FIN-10 (tiered prices): a line bills quantity × the unit price shown;
+  where the bands total differs, the price picker and ticket charge form say so.
+
 Still open:
-- FIN-10 tiered pricing (2.00 vs 2.01 on a tier boundary) and FIN-09 contract lines that can exceed the document
-  total: which result is intended (FINANCIAL.md; both pinned by tests as they are). Not changed under "accept recs":
-  money results change only on an explicit answer.
 - Release: the behaviour changes listed above need to be in the release notes; merging dev/opt-base with
   dev/shellcheck-debt and dev/remove-domain-models.
 
