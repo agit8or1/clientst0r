@@ -27700,12 +27700,14 @@
    "title": "About page: Security & Code Quality section"
   },
   "117.157": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "49 findings in 22 scripts recorded in scripts/ci/lint-baseline.json (2026-12-17); none fixed yet.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "scripts/ci/lint-baseline.json"
+   ],
+   "implementation_note": "49 -> 40 (2026-12-17): SC2337 x7, SC2115, SC2148 fixed; unquoted expansions in root-run scripts remain.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "40 findings remain in the baseline.",
    "reviewed": "2026-12-17",
    "scope": "current",
    "test_evidence": [],
@@ -29216,6 +29218,23 @@
    ],
    "testing": "automated",
    "title": "Plan review of unbounded ticket reads after the date indexes"
+  },
+  "117.162": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/ci/scanner_exceptions_doc.py"
+   ],
+   "implementation_note": "COMMENT_CLOSE matches --!> as well as -->; regex tested directly.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-17",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::ScannerConfigurationTests"
+   ],
+   "testing": "automated",
+   "title": "Code-scanning alert on main after v3.17.911 fixed at the source"
   }
  },
  "schema": 1

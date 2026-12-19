@@ -495,7 +495,7 @@ elif [ "$NO_NEW_PRIVS" -eq 1 ]; then
 else
 # Cron job for web GUI updates (one-time setup)
 CRON_JOB="* * * * * $BASE_DIR/scripts/check_update_trigger.sh"
-if ! crontab -l 2>/dev/null | grep -q "check_update_trigger.sh"; then
+if ! grep -q "check_update_trigger.sh" < <(crontab -l 2>/dev/null); then
     ( (crontab -l 2>/dev/null; echo "$CRON_JOB") | crontab - \
         && log "Cron job configured for web GUI updates" ) \
         || log "[WARN] Cron job setup failed (non-critical)"

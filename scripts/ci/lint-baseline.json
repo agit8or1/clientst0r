@@ -4,23 +4,15 @@
   "Lower or remove an entry when the debt is paid (burn-down: roadmap 117.157 shell scripts, 117.158 Dockerfiles); never raise one to let a new finding through."
  ],
  "shellcheck": {
-  "deploy/migrate-from-huduglue.sh": {
-   "SC2337": 1
-  },
   "deploy/setup-ai-gateway-user.sh": {
-   "SC2024": 1,
-   "SC2337": 1
+   "SC2024": 1
   },
   "deploy/update_instructions.sh": {
    "SC2043": 1,
-   "SC2086": 1,
-   "SC2337": 1
+   "SC2086": 1
   },
   "diagnose_gunicorn_fix.sh": {
    "SC2034": 1
-  },
-  "docker/mariadb/initdb/10-verify-database.sh": {
-   "SC2148": 1
   },
   "install.sh": {
    "SC1091": 2,
@@ -36,9 +28,6 @@
    "SC1091": 1,
    "SC2046": 5,
    "SC2086": 5
-  },
-  "scripts/demo/recapture.sh": {
-   "SC2115": 1
   },
   "scripts/diagnose_version.sh": {
    "SC1091": 1,
@@ -57,22 +46,14 @@
   "scripts/install_auto_update.sh": {
    "SC2181": 1
   },
-  "scripts/office/install-editor.sh": {
-   "SC2337": 1
-  },
   "scripts/office/install-managed-local.sh": {
-   "SC2174": 1,
-   "SC2337": 1
+   "SC2174": 1
   },
   "scripts/office/live/bootstrap_vm.sh": {
    "SC1091": 1
   },
-  "scripts/upgrade_rehearsal/ci_docker_checks.sh": {
-   "SC2337": 1
-  },
   "scripts/upgrade_rehearsal/rehearse.sh": {
-   "SC2046": 1,
-   "SC2337": 1
+   "SC2046": 1
   },
   "scripts/verify_image_signature.sh": {
    "SC2016": 1

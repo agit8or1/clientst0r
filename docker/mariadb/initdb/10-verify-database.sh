@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by the MariaDB image's entrypoint on the FIRST start of an empty
 # data volume (files in /docker-entrypoint-initdb.d). Grants the application
 # account a scratch database, <DB_NAME>_verify, that Clientst0r restores
