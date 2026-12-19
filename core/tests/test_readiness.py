@@ -134,3 +134,76 @@ class BackupAgeReadinessTests(TestCase):
     def test_recent_backup_passes(self):
         c = self._check('ok', 'Last backup 2026-12-03 02:00, last verified 2026-12-02 03:00.')
         self.assertTrue(c['ok'])
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ExternalBackupStatementTests(TestCase):
+    """Owner request 2026-12-19: an install backed up by other means can record
+    that, and the missing off-host backup warning is set aside (94.10)."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.admin = User.objects.create_superuser('ext-root', 'er@example.com', 'pw-Root-1234!')
+        self.staff = User.objects.create_user('ext-tech', 'et@example.com', 'pw-Tech-1234!', is_staff=True)
+        self.url = reverse('core:offhost_backup')
+
+    def _check(self, state='not_configured'):
+        with mock.patch('core.offhost_backup.service.health',
+                        return_value={'state': state, 'detail': 'No off-host backup destination is configured.'}):
+            return readiness._check_offhost_backup()
+
+    def _client(self, user):
+        from django.test import Client
+        c = Client()
+        c.force_login(user)
+        return c
+
+    def test_warns_until_recorded_then_shows_the_statement(self):
+        c = self._check()
+        self.assertFalse(c['ok'])
+        self.assertIn('keys.env', c['detail'])
+        r = self._client(self.admin).post(self.url, {'action': 'external_backups', 'confirm_keys': 'on',
+                                                     'external_backup_note': 'Nightly VM snapshots to the DR site'})
+        self.assertEqual(r.status_code, 302)
+        for state in ('not_configured', 'disabled'):
+            c = self._check(state)
+            self.assertTrue(c['ok'], state)
+            self.assertIn('Nightly VM snapshots to the DR site', c['detail'])
+            self.assertIn('recorded by ext-root', c['detail'])
+            self.assertIn('Clientst0r does not check those backups', c['detail'])
+        from audit.models import AuditLog
+        self.assertTrue(AuditLog.objects.filter(description__icontains='outside Clientst0r').exists())
+
+    def test_a_failing_configured_destination_still_warns(self):
+        from django.utils import timezone
+        from core.models import OffhostBackupConfig
+        cfg = OffhostBackupConfig.get()
+        cfg.external_backup_note, cfg.external_backup_acknowledged_at = 'other product', timezone.now()
+        cfg.save()
+        for state in ('stale', 'verify_failed', 'not_ready', 'unverified'):
+            self.assertFalse(self._check(state)['ok'], state)
+
+    def test_note_and_keys_confirmation_required(self):
+        from core.models import OffhostBackupConfig
+        c = self._client(self.admin)
+        c.post(self.url, {'action': 'external_backups', 'external_backup_note': 'Nightly snapshots'})
+        c.post(self.url, {'action': 'external_backups', 'confirm_keys': 'on', 'external_backup_note': ' x '})
+        self.assertIsNone(OffhostBackupConfig.get().external_backup_acknowledged_at)
+        self.assertFalse(self._check()['ok'])
+
+    def test_withdraw_brings_the_warning_back(self):
+        c = self._client(self.admin)
+        c.post(self.url, {'action': 'external_backups', 'confirm_keys': 'on', 'external_backup_note': 'Veeam nightly'})
+        self.assertTrue(self._check()['ok'])
+        c.post(self.url, {'action': 'external_backups', 'withdraw': '1'})
+        self.assertFalse(self._check()['ok'])
+
+    def test_only_superusers_can_record(self):
+        from core.models import OffhostBackupConfig
+        self._client(self.staff).post(self.url, {'action': 'external_backups', 'confirm_keys': 'on',
+                                                 'external_backup_note': 'Nightly snapshots'})
+        self.assertIsNone(OffhostBackupConfig.get().external_backup_acknowledged_at)
+
+    def test_page_offers_the_form_while_off(self):
+        r = self._client(self.admin).get(self.url)
+        self.assertContains(r, 'name="external_backup_note"')

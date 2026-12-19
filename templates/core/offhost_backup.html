@@ -82,6 +82,40 @@
     </div>
 </div>
 
+{% if health.state == 'not_configured' or health.state == 'disabled' %}
+{# ---- backups made elsewhere --------------------------------------------- #}
+<div class="card mb-3" id="external-backups">
+    <div class="card-header"><h5 class="mb-0"><i class="fas fa-box-archive"></i> Backed up another way</h5></div>
+    <div class="card-body">
+        {% if cfg.external_backup_acknowledged_at %}
+        <p class="mb-2">Recorded by {{ cfg.external_backup_acknowledged_by.get_full_name|default:cfg.external_backup_acknowledged_by.username|default:"a former administrator" }}
+            on {{ cfg.external_backup_acknowledged_at|date:"Y-m-d" }}: <strong>{{ cfg.external_backup_note }}</strong></p>
+        <p class="ui-page-sub mb-2">The readiness check shows this statement instead of a warning. Clientst0r does not check those backups.</p>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="external_backups">
+            <input type="hidden" name="withdraw" value="1">
+            <button class="btn btn-outline-secondary btn-sm">Withdraw</button></form>
+        {% else %}
+        <p class="mb-2">If this install is already backed up by other means (a backup product, host or VM snapshots copied
+            elsewhere), record how, and the readiness check stops warning about missing off-host backups. Clientst0r
+            does not check those backups.</p>
+        <form method="post" class="row g-2 align-items-end">{% csrf_token %}
+            <input type="hidden" name="action" value="external_backups">
+            <div class="col-md-8">
+                <label class="form-label" for="externalBackupNote">How this install is backed up</label>
+                <input class="form-control form-control-sm" id="externalBackupNote" name="external_backup_note"
+                       maxlength="300" required minlength="5" placeholder="e.g. nightly VM snapshots replicated to the DR site">
+            </div>
+            <div class="col-md-4 form-check ms-2">
+                <input class="form-check-input" type="checkbox" id="confirmKeys" name="confirm_keys" required>
+                <label class="form-check-label" for="confirmKeys">These backups include <code>keys.env</code> (or the keys are kept elsewhere)</label>
+            </div>
+            <div class="col-12"><button class="btn btn-primary btn-sm">Record</button></div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
 {# ---- key ------------------------------------------------------------- #}
 <div class="card mb-3">
     <div class="card-header"><h5 class="mb-0"><i class="fas fa-key"></i> 1. Backup encryption key</h5></div>

@@ -23967,6 +23967,26 @@
     "note": "Private copy of the demo instance at 1280 and 390 px: First customer, Service desk mail, Ticket queue, SLA targets, Accounting connection and Backups and health each show Where this stands; the accounting step shows the provider tiles. 12 pages checked with 0 problems. The demo copy has no mailbox, so a failed mailbox was only checked by the unit test."
    }
   },
+  "96.13": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/offhost_backup_views.py",
+    "core/readiness.py",
+    "core/migrations/0159_offhost_external_backup_statement.py",
+    "templates/core/offhost_backup.html"
+   ],
+   "implementation_note": "Superuser records how the install is backed up outside Clientst0r; readiness shows the statement instead of the not-configured / switched-off warning; failing configured destinations still warn; audited; withdrawable.",
+   "phase": "96",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-19 owner request",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_readiness.py::ExternalBackupStatementTests"
+   ],
+   "testing": "automated",
+   "title": "Set aside the off-host backup readiness warning when backups are made elsewhere"
+  },
   "96.2": {
    "implementation": "complete",
    "implementation_evidence": [

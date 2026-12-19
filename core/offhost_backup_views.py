@@ -323,7 +323,40 @@ def _run_now(kind):
     return handler
 
 
+def _external_backups(request, cfg):
+    """Record (or withdraw) that backups are made outside Clientst0r, so the
+    readiness warning for missing off-host backups can be set aside."""
+    from django.utils import timezone
+    if request.POST.get('withdraw') == '1':
+        if cfg.external_backup_acknowledged_at is None:
+            return None
+        cfg.external_backup_note = ''
+        cfg.external_backup_acknowledged_at = None
+        cfg.external_backup_acknowledged_by = None
+        cfg.save(update_fields=['external_backup_note', 'external_backup_acknowledged_at',
+                                'external_backup_acknowledged_by', 'updated_at'])
+        _audit(request, 'Statement that backups are made outside Clientst0r withdrawn',
+               {'event': 'offhost_external_withdrawn'})
+        messages.success(request, 'Withdrawn: readiness warns about missing off-host backups again.')
+        return None
+    note = ' '.join((request.POST.get('external_backup_note') or '').split())[:300]
+    if len(note) < 5 or request.POST.get('confirm_keys') != 'on':
+        messages.error(request, 'Describe how this install is backed up (for example the product or the host '
+                                'snapshot schedule) and confirm that keys.env is included.')
+        return None
+    cfg.external_backup_note = note
+    cfg.external_backup_acknowledged_at = timezone.now()
+    cfg.external_backup_acknowledged_by = request.user
+    cfg.save(update_fields=['external_backup_note', 'external_backup_acknowledged_at',
+                            'external_backup_acknowledged_by', 'updated_at'])
+    _audit(request, 'Recorded that backups are made outside Clientst0r',
+           {'event': 'offhost_external_acknowledged', 'note': note})
+    messages.success(request, 'Recorded. Readiness no longer warns while off-host backups are not set up here.')
+    return None
+
+
 ACTIONS = {
+    'external_backups': _external_backups,
     'save_destination': _save_destination,
     'generate_ssh_key': _generate_ssh_key,
     'fetch_host_key': _fetch_host_key,
