@@ -83,4 +83,20 @@
         </table></div>
     </div>
 </div>
+{% if page_obj.has_other_pages %}
+<nav aria-label="Invoice pages" class="d-flex align-items-center justify-content-between mt-3">
+    <span class="ui-page-sub m-0">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} invoices</span>
+    <ul class="pagination mb-0">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?{{ page_query }}page=1">First</a></li>
+        <li class="page-item"><a class="page-link" href="?{{ page_query }}page={{ page_obj.previous_page_number }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item active" aria-current="page"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?{{ page_query }}page={{ page_obj.next_page_number }}">Next</a></li>
+        <li class="page-item"><a class="page-link" href="?{{ page_query }}page={{ page_obj.paginator.num_pages }}">Last</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
 {% endblock %}

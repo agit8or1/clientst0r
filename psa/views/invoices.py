@@ -26,6 +26,9 @@ from ._common import (
 # ---------------------------------------------------------------------------
 
 
+INVOICE_PAGE_SIZE = 50
+
+
 @login_required
 @require_psa_enabled
 def invoice_list(request):
@@ -64,8 +67,18 @@ def invoice_list(request):
     if len(client_ids) > 1:
         from core.models import Organization
         clients = list(Organization.objects.filter(pk__in=client_ids).order_by('name').values('pk', 'name'))
+    # Paginated (153.13, OPT-010): the list stopped at the newest 200, so
+    # older invoices could not be reached from it at all.
+    from urllib.parse import urlencode
+    from django.core.paginator import Paginator
+    page_obj = Paginator(qs.order_by('-invoice_date', '-created_at', '-pk'), INVOICE_PAGE_SIZE).get_page(
+        request.GET.get('page'))
+    keep = {k: v for k, v in (('status', status if status in {'draft', 'sent', 'partial', 'paid', 'overdue', 'void'}
+                                         else ''), ('client', client), ('q', q)) if v}
     return render(request, 'psa/invoice_list.html', {
-        'invoices': qs.order_by('-invoice_date', '-created_at')[:200],
+        'invoices': page_obj.object_list,
+        'page_obj': page_obj,
+        'page_query': urlencode(keep) + '&' if keep else '',
         'status_filter': status or '',
         'client_filter': client,
         'clients': clients,
