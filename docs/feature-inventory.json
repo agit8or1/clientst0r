@@ -28605,7 +28605,8 @@
     "api_mobile/tests_query_growth.py::MobileAssetListQueriesDoNotGrowTests",
     "monitoring/tests_query_growth.py::WANListQueriesDoNotGrowTests",
     "docs/tests_document_list_pages.py::DocumentListPageTests",
-    "psa/tests/test_dispatch_open_counts.py::OpenCountTests"
+    "psa/tests/test_dispatch_open_counts.py::OpenCountTests",
+    "psa/tests/test_invoice_list_pages.py::InvoiceListPageTests"
    ],
    "testing": "automated",
    "title": "Query review of frequently used pages and polling endpoints"

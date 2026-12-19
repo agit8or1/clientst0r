@@ -26,7 +26,7 @@ finding-by-finding register is [FINDINGS.md](FINDINGS.md).
 - **Found by this final comparison and fixed before reporting**: two plan regressions from the new ticket indexes
   (DB-012, DB-013) and, on MariaDB, exports that were not really streamed (153.82); MariaDB-only test failures.
 - **Fixed after the final comparison**: the documents list, 19.8 s → 0.58 s median at the enterprise size (100 per
-  page, OPT-010, figures below).
+  page, OPT-010, figures below); the invoice list, 966 → 524 ms, 50 per page (it showed only the newest 200).
 - **Dispatch board after the final comparison**: 17.4 s → 8.3 s median at 1,000,000 tickets (open-ticket counts
   per technician from a new index, DB-015, psa 0120).
 - **Still slow** (open, with figures): dispatch board (8.3 s at 1,000,000 tickets, rendering a 9.3 MB page), mobile
@@ -407,7 +407,7 @@ or recorded. All measurements use the disposable benchmark databases; it was not
 | 153.1–153.5 | Code metrics, duplication measurement, endpoint benchmark harness with disposable-database guard, baseline and register, quality ratchet in CI | shipped |
 | 153.10, 153.11, 153.14 | Wallboard in one aggregate, on-shift technicians without per-user queries, ticket date indexes (with the 0119 follow-up, DB-012, DB-013) | shipped |
 | 153.12 | Wallboard conditional refresh | dropped with measurements (a poll is 9 queries) |
-| 153.13 | Query review of frequently used pages: ticket list, ticket search, global search, REST and mobile lists, SLA trend, ticket aging, WAN monitors, documents list (paginated), dispatch board open-ticket counts (psa 0120) | partial (open: dispatch board rendering, Client 360 counts, invoice list size, scoped-technician reads, mobile dashboard) |
+| 153.13 | Query review of frequently used pages: ticket list, ticket search, global search, REST and mobile lists, SLA trend, ticket aging, WAN monitors, documents and invoice lists (paginated), dispatch board open-ticket counts (psa 0120) | partial (open: dispatch board rendering, Client 360 counts, scoped-technician reads, mobile dashboard) |
 | 153.20 | Dashboard client-side refresh review | shipped |
 | 152.78, 152.79 | Dashboard server time at 10,000 customers (Phase 152 follow-up) | 152.79 shipped, 152.78 partial (map) |
 | 153.30–153.32 | Shared line-total and rounding helpers; financial characterization tests; line totals without rounding | 153.30/153.32 shipped, 153.31 partial |
@@ -511,6 +511,8 @@ improvement in this report is estimated.
 - KB review reminders list an article at most once every 7 days (153.85).
 - The documents list shows 100 documents per page (with First / Previous / Next / Last); column sorting in the
   table view sorts within the page; "select all" for the bulk action selects the page (153.13).
+- The invoice list shows 50 invoices per page with First / Previous / Next / Last; before, it showed the newest 200
+  and older invoices were reachable only by search or filters (153.13).
 - Background jobs (153.85): the breach, security and Python dependency scans run from `clientst0r-scheduler-long`;
   oneshot jobs stop after 6 h. New installs do not enable the `monitor` and `breach-scan` timers (the scheduler runs
   both). Existing native installs get the same at the update from the root helper: the long-scan unit is installed
@@ -524,7 +526,7 @@ improvement in this report is estimated.
 
 - **Open findings** (FINDINGS.md): dispatch board build and render (OPT-003: its open-ticket counts are fixed, DB-015;
   a 9.3 MB page and 86 MB per request remain at the enterprise size, `build` complexity 183), Client 360 section counts
-  (OPT-008, 64 queries), invoice list page size (OPT-010; the documents list is paginated), scoped-technician repeated scope reads (OPT-011), mobile dashboard SQL growth (OPT-012),
+  (OPT-008, 64 queries), scoped-technician repeated scope reads (OPT-011), mobile dashboard SQL growth (OPT-012),
   complexity (OPT-021: max 183, 2,674 functions over 10), long functions (OPT-022: 64 over 150 lines), the
   `office/providers` import cycle (OPT-028).
 - **Modules over 2,000 lines**: 7 (four models files, `core/dashboard_widgets.py`, `core/navigation.py`,
@@ -567,8 +569,8 @@ These are not measured; they are where the measurements point.
 
 - Dispatch board: build the board from narrower values and paginate or virtualize columns (OPT-003); at the enterprise
   size it still takes 8.3 s and 86 MB per request, most of it building and rendering a 9.3 MB page.
-- Invoice list: paginate (OPT-010; the documents list is paginated, 153.13). The global KB and portal article lists
-  still group every article.
+- Global KB and portal article lists: page them like the documents list if article counts grow (they group every
+  article).
 - Mobile dashboard: the same aggregation approach as the wallboard (OPT-012: about 600 ms SQL at 100,000 tickets).
 - Client 360: one grouped count per section instead of one per table (OPT-008).
 - Run the benchmark on MariaDB and on the large profile before any capacity statement (SIZING.md).
