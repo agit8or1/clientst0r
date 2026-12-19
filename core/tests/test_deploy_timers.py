@@ -79,9 +79,16 @@ class DeployUnitTests(SimpleTestCase):
         which is the failure that started this."""
         match = re.search(r'enable_by_default="([^"]*)"', self.installer)
         defaults = match.group(1).split()
-        for needed in ('scheduler', 'monitor'):
+        for needed in ('scheduler', 'scheduler-long'):
             self.assertIn(needed, defaults)
+        # 153.85 (RUN-10, owner decision 2026-12-18): the website checks run as
+        # the scheduler task, on by default; the monitor timer is installed but
+        # not enabled, so they no longer run twice.
+        # That the scheduler task is on by default is checked against the
+        # database in core/tests/test_scheduler_lanes.py (SchedulerUnitTests).
+        self.assertNotIn('monitor', defaults)
 
     def test_uninstall_removes_the_timers(self):
         """Left behind, they fire against a deleted directory forever."""
         self.assertIn('/etc/systemd/system/clientst0r-*.timer', self.installer)
+
