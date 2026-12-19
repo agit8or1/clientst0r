@@ -22,6 +22,16 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 
+REPORT_MIME = {'pdf': 'application/pdf', 'csv': 'text/csv', 'json': 'application/json'}
+
+
+def _recipient_list(recipients):
+    """Recipients as a list: a stored list as is, a string split on , and ;."""
+    if isinstance(recipients, str):
+        return [r.strip() for r in recipients.replace(';', ',').split(',') if r.strip()]
+    return recipients
+
+
 class Command(BaseCommand):
     help = 'Process scheduled reports whose next_run is due.'
 
@@ -295,11 +305,7 @@ class Command(BaseCommand):
         from core.mailer import brand_name, default_from_email, get_smtp_connection
         from core.models import SystemSetting
 
-        recipients = sched.recipients
-        if isinstance(recipients, str):
-            recipients = [r.strip()
-                          for r in recipients.replace(';', ',').split(',')
-                          if r.strip()]
+        recipients = _recipient_list(sched.recipients)
         if not recipients:
             return 0
         system = SystemSetting.get_settings()
@@ -312,11 +318,7 @@ class Command(BaseCommand):
             f'Your scheduled report "{sched.name}" was generated at '
             f'{gen.created_at:%Y-%m-%d %H:%M %Z}.\n\nThe report is attached.'
         )
-        mime = {
-            'pdf': 'application/pdf',
-            'csv': 'text/csv',
-            'json': 'application/json',
-        }.get((output_format or 'pdf').lower(), 'application/octet-stream')
+        mime = REPORT_MIME.get((output_format or 'pdf').lower(), 'application/octet-stream')
         sent = 0
         undelivered = []
         # One message per recipient, so recipients don't see each other. A

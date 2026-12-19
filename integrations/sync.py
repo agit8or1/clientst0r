@@ -167,13 +167,7 @@ class PSASync:
         Sync all enabled entity types, holding the connection's sync lock.
         """
         logger.info(f"Starting sync for {self.connection}")
-        if not acquire_sync_lock(self.connection):
-            raise SyncAlreadyRunning(
-                f"A sync of {self.connection.name} is already running; this one was not started.")
-        try:
-            return self._sync_all()
-        finally:
-            release_sync_lock(self.connection)
+        return run_locked(self.connection, self._sync_all)
 
     def _sync_all(self):
         try:
@@ -597,6 +591,18 @@ def release_sync_lock(connection):
     connection.sync_lock_until = None
 
 
+def run_locked(connection, sync):
+    """Run ``sync()`` holding the connection's sync lock; SyncAlreadyRunning
+    when another sync of the connection holds it (PSA and RMM, 153.85 RUN-09)."""
+    if not acquire_sync_lock(connection):
+        raise SyncAlreadyRunning(
+            f"A sync of {connection.name} is already running; this one was not started.")
+    try:
+        return sync()
+    finally:
+        release_sync_lock(connection)
+
+
 class RMMSync:
     """
     Synchronizes data from an RMM connection to local database.
@@ -623,14 +629,7 @@ class RMMSync:
         Sync all enabled entity types.
         """
         logger.info(f"Starting RMM sync for {self.connection}")
-
-        if not acquire_sync_lock(self.connection):
-            raise SyncAlreadyRunning(
-                f"A sync of {self.connection.name} is already running; this one was not started.")
-        try:
-            return self._sync_all()
-        finally:
-            release_sync_lock(self.connection)
+        return run_locked(self.connection, self._sync_all)
 
     def _sync_all(self):
         try:

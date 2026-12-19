@@ -37,6 +37,35 @@ class Command(BaseCommand):
             last_checked_at__lte=now - timedelta(minutes=monitor.check_interval_minutes))
         return bool(WebsiteMonitor.objects.filter(pk=monitor.pk).filter(due).update(last_checked_at=now))
 
+    def _due(self, monitor, force):
+        """Whether this run checks `monitor` now."""
+        if force:
+            return True
+        if monitor.last_checked_at:
+            minutes_since_check = (timezone.now() - monitor.last_checked_at).total_seconds() / 60
+            if minutes_since_check < monitor.check_interval_minutes:
+                return False
+        # Another run (the scheduler's website_monitoring task and
+        # clientst0r-monitor.timer both run this command) may have checked it
+        # after this run read the list (153.81).
+        return self._claim(monitor)
+
+    def _report(self, monitor):
+        style = self.style
+        status_color = (style.SUCCESS if monitor.status == 'active'
+                        else style.WARNING if monitor.status == 'warning' else style.ERROR)
+        self.stdout.write(status_color(f"  Status: {monitor.status.upper()}"))
+        if monitor.last_status_code:
+            self.stdout.write(f"  HTTP: {monitor.last_status_code}")
+        if monitor.last_response_time_ms:
+            self.stdout.write(f"  Response Time: {monitor.last_response_time_ms}ms")
+        if monitor.ssl_enabled and monitor.ssl_expires_at:
+            days_until = (monitor.ssl_expires_at - timezone.now()).days
+            ssl_status = style.WARNING if monitor.is_ssl_expiring_soon else style.SUCCESS
+            self.stdout.write(ssl_status(f"  SSL: Expires in {days_until} days ({monitor.ssl_subject})"))
+        if monitor.last_error:
+            self.stdout.write(style.WARNING(f"  Error: {monitor.last_error}"))
+
     def handle(self, *args, **options):
         from core import scheduler_routes
         if scheduler_routes.skip(self, options, 'website_monitoring'):
@@ -63,16 +92,7 @@ class Command(BaseCommand):
         skipped_count = 0
 
         for monitor in monitors:
-            # Check if it's time to check this monitor
-            if not force and monitor.last_checked_at:
-                minutes_since_check = (timezone.now() - monitor.last_checked_at).total_seconds() / 60
-                if minutes_since_check < monitor.check_interval_minutes:
-                    skipped_count += 1
-                    continue
-            if not force and not self._claim(monitor):
-                # Another run (the scheduler's website_monitoring task and
-                # clientst0r-monitor.timer both run this command) checked it
-                # after this run read the list (153.81).
+            if not self._due(monitor, force):
                 skipped_count += 1
                 continue
 
@@ -82,25 +102,7 @@ class Command(BaseCommand):
             # Use the model's built-in check_status method
             try:
                 monitor.check_status()
-
-                # Display results
-                status_color = self.style.SUCCESS if monitor.status == 'active' else self.style.WARNING if monitor.status == 'warning' else self.style.ERROR
-                self.stdout.write(status_color(f"  Status: {monitor.status.upper()}"))
-
-                if monitor.last_status_code:
-                    self.stdout.write(f"  HTTP: {monitor.last_status_code}")
-
-                if monitor.last_response_time_ms:
-                    self.stdout.write(f"  Response Time: {monitor.last_response_time_ms}ms")
-
-                if monitor.ssl_enabled and monitor.ssl_expires_at:
-                    days_until = (monitor.ssl_expires_at - timezone.now()).days
-                    ssl_status = self.style.WARNING if monitor.is_ssl_expiring_soon else self.style.SUCCESS
-                    self.stdout.write(ssl_status(f"  SSL: Expires in {days_until} days ({monitor.ssl_subject})"))
-
-                if monitor.last_error:
-                    self.stdout.write(self.style.WARNING(f"  Error: {monitor.last_error}"))
-
+                self._report(monitor)
                 checked_count += 1
 
             except Exception as e:

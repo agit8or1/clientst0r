@@ -49,34 +49,33 @@ def group_document_page(documents, page_number, per_page=PAGE_SIZE, full_path=Tr
     position in the whole result) and ``cat_label``.
     """
     from django.core.paginator import Paginator
-    from .models import DocumentCategory
-    rows, seen = [], set()
-    for pk, cat_id in documents.values_list('pk', 'category_id'):
-        if pk not in seen:          # a tag filter joins; one row per document
-            seen.add(pk)
-            rows.append((pk, cat_id))
-    cats = {c.pk: c for c in DocumentCategory.objects.filter(
-        pk__in={c for _, c in rows if c}).select_related('parent__parent__parent')}
-    info = _category_info(full_path)
-    keyed = [(info(cats.get(cat_id)), pk) for pk, cat_id in rows]
-    keyed.sort(key=lambda kp: kp[0][0])  # stable: keeps the incoming order inside a group
-    ordered, index, last_key = [], -1, object()
-    for (key, label), pk in keyed:
-        if key != last_key:
-            index += 1
-            last_key = key
-        ordered.append((pk, index, label))
-    page = Paginator(ordered, per_page).get_page(page_number)
-    pks = [pk for pk, _, _ in page.object_list]
-    loaded = {d.pk: d for d in documents.filter(pk__in=pks)}
+    page = Paginator(_ordered_keys(documents, full_path), per_page).get_page(page_number)
+    loaded = {d.pk: d for d in documents.filter(pk__in=[pk for pk, _, _ in page.object_list])}
     out = []
     for pk, index, label in page.object_list:
         d = loaded.get(pk)
-        if d is None:               # deleted between the two reads
-            continue
-        d.cat_index, d.cat_label = index, label
-        out.append(d)
+        if d is not None:           # None: deleted between the two reads
+            d.cat_index, d.cat_label = index, label
+            out.append(d)
     return out, page
+
+
+def _ordered_keys(documents, full_path):
+    """[(pk, group index, group label)] for every document, in group order,
+    from ``(pk, category_id)`` only."""
+    from .models import DocumentCategory
+    rows = list(dict.fromkeys(documents.values_list('pk', 'category_id')))  # a tag filter joins: dedup
+    cats = {c.pk: c for c in DocumentCategory.objects.filter(
+        pk__in={c for _, c in rows if c}).select_related('parent__parent__parent')}
+    info = _category_info(full_path)
+    keyed = sorted(((info(cats.get(cat_id)), pk) for pk, cat_id in rows),
+                   key=lambda kp: kp[0][0])  # stable: keeps the incoming order inside a group
+    ordered, index, last_key = [], -1, object()
+    for (key, label), pk in keyed:
+        if key != last_key:
+            index, last_key = index + 1, key
+        ordered.append((pk, index, label))
+    return ordered
 
 
 def group_documents_by_category(documents, full_path=True):
