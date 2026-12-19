@@ -5,6 +5,46 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.912] - 2026-12-19
+
+Much faster ticket, search, document and dispatch pages on large installs, safer background jobs, and a broad cleanup of duplicated and oversized code.
+
+### Changed
+- **Large installs are much faster** (153.13, 153.72, 153.87). Measured on synthetic copies (SQLite): at 1,000,000 tickets the ticket list loads in 0.54 s (was 179 s), global search in 3.1 s (was 625 s), the wallboard in 0.62 s (was 21 s), the mobile app dashboard in 0.98 s (was 7.2 s), the documents list in 0.58 s (was 19.8 s) and the dispatch board in 8.4 s (was 17.4 s). Seven report reads that scanned whole ticket tables take 0–0.5 s (were 2.1–2.6 s). Streaming exports (audit log, managed devices, mileage, payroll) keep memory bounded.
+- The **documents list** shows 100 documents per page and the **invoice list** 50 per page, with First / Previous / Next / Last. Before, the invoice list showed only the newest 200. In the documents table view, sorting and "select all" apply to the current page.
+- **Rate limits** on Connect, API access, ONLYOFFICE callbacks and CSP reports, and the AI daily caps, are counted by all workers together (153.84). Each limit is now the configured number; before, every worker counted separately.
+- **Background jobs** (153.85): the breach, security and dependency scans run in their own scheduler unit (`clientst0r-scheduler-long`), so they no longer hold up mail and other scheduled tasks; timed jobs stop after 6 hours; the website checks and breach scan no longer run twice. Existing native installs get this at the update through the signed root helper.
+- **Contract documents** total the rounded lines, as invoices and quotes do: the lines always add up to the total (a total can differ by one cent from before). Issued and signed versions are unchanged.
+- **Tiered prices**: a line bills quantity × the unit price it shows; where the price bands add up to a slightly different amount, the item picker and the ticket charge form show both.
+- Contract bundle, requisition and purchase order line totals round half up to the cent like quote and invoice lines (a total ending on an exact half cent can differ by one cent).
+- **AI calls** (Anthropic and MiniMax Coding) make one attempt inside the worker timeout; a rate-limited or dropped call shows an error instead of retrying. The API key test gives up after 40 s.
+- Outgoing email gives up after 30 seconds (new optional setting `EMAIL_TIMEOUT`).
+- KB review reminders list an article at most once every 7 days.
+- Code: duplicated code 3.25% → 2.64%, modules over 2,000 lines 17 → 7 (`psa/views.py` is now 28 modules; every import still works), 2,116 lines of dead code removed. A CI ratchet stops duplication, complexity, module size and import cycles from growing.
+- Shell scripts: 9 ShellCheck findings fixed, including seven pipefail races (117.157).
+
+### Added
+- **Backed up another way** (96.13): on Settings → Maintenance → Off-host backups, an administrator can record how the install is backed up outside Clientst0r (and that `keys.env` is covered). While off-host backups are not set up here, the readiness check shows that statement instead of a warning. A configured destination that fails still warns.
+
+### Fixed
+- **Choosing a customer from the company drop-down or switching to Global View showed the service worker's code** (117.163) when "stay on page" was on. The service worker sent its own address as the referring page; it now keeps the page's, "back to the page" never goes to a script or static file, and opening `/sw.js` in the browser goes to the home page.
+- The executive **"Critical customer issues"** card could show security incidents to a viewer without the security-alerts permission, for up to 5 minutes.
+- **Autopay** could charge twice after a payment-provider timeout; it now retries with the same idempotency key.
+- AI provider error messages could include the API key.
+- The document editor logged part of the document body to the browser console.
+- Anonymous GraphQL schema introspection is refused (every query already required sign-in).
+- A fire-once workflow rule whose action failed repeated its earlier actions; it now records the error and stops.
+- A PSA connection could be synced twice at once; it now has a per-connection lock, like RMM.
+- A bad recurring purchase-request template left a half-made draft every day.
+- Scheduled reports: one refused recipient re-sent the report to everyone already served.
+- Global process creation returned an error.
+- A code-scanning alert in a CI helper (117.162).
+- Three model modules that had no table were removed (117.148).
+
+### Upgrade notes
+- Seven migrations: four ticket indexes (`psa` 0118–0121) and five new nullable or blank columns (`docs` 0024, `integrations` 0054, `core` 0159). The largest index builds in about 1.7 s at 1,000,000 tickets on SQLite; not timed on MariaDB.
+- No new dependency or service.
+
 ## [3.17.911] - 2026-12-17
 
 A much faster dashboard for technicians with many clients, the fixes from the 2026-12-16 repository audit, and a Security & Code Quality section in the README and on the About page with the checks behind it.
