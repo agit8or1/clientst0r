@@ -1070,8 +1070,11 @@ GRAPHENE = {
     # DjangoDebugMiddleware records every SQL query for the response; only
     # useful (and only safe) in development.
     'MIDDLEWARE': [
+        # Anonymous schema introspection is refused outside DEBUG (153.53).
+        'api.graphql.middleware.AuthenticationMiddleware',
+    ] + ([
         'graphene_django.debug.DjangoDebugMiddleware',
-    ] if DEBUG else [],
+    ] if DEBUG else []),
 }
 
 # CORS Configuration for GraphQL API (SR-19, v3.17.729): only the API paths,

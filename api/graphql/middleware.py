@@ -1,42 +1,28 @@
 """
-GraphQL Middleware for Clientst0r
+GraphQL middleware for Clientst0r.
+
+Every query and mutation resolver already requires a signed-in user
+(``graphql_jwt.decorators.login_required``); introspection is answered by
+graphql-core itself, so without this middleware an anonymous visitor could
+read the whole schema. Wired in ``settings.GRAPHENE['MIDDLEWARE']``
+(owner decision 2026-12-19, 153.53 C-53).
 """
 
 from graphql import GraphQLError
 
+INTROSPECTION_FIELDS = frozenset({'__schema', '__type'})
+
 
 class AuthenticationMiddleware:
-    """Ensure user is authenticated for protected queries"""
+    """Anonymous requests may not introspect the schema (allowed with DEBUG,
+    where GraphiQL needs it)."""
 
     def resolve(self, next, root, info, **kwargs):
-        if info.context.user.is_anonymous:
-            # Block introspection for anonymous users in production
-            if info.field_name in ['__schema', '__type']:
+        # Only top-level fields: nested fields belong to a query that already passed.
+        if info.path.prev is None and info.field_name in INTROSPECTION_FIELDS:
+            user = getattr(info.context, 'user', None)
+            if user is None or not user.is_authenticated:
                 from django.conf import settings
                 if not settings.DEBUG:
-                    raise GraphQLError('Introspection disabled')
-                return next(root, info, **kwargs)
-
-            # Check if this is a public query
-            public_queries = ['login', 'register']
-            if info.field_name not in public_queries:
-                raise GraphQLError('Authentication required')
-
-        return next(root, info, **kwargs)
-
-
-class PermissionMiddleware:
-    """Check user permissions for queries"""
-
-    def resolve(self, next, root, info, **kwargs):
-        # Add custom permission checks here
-        return next(root, info, **kwargs)
-
-
-class LoggingMiddleware:
-    """Log GraphQL queries for debugging"""
-
-    def resolve(self, next, root, info, **kwargs):
-        # Log query execution
-        print(f'GraphQL Query: {info.field_name}')
+                    raise GraphQLError('Introspection requires sign-in')
         return next(root, info, **kwargs)
