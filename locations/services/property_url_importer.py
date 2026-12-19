@@ -28,7 +28,9 @@ class PropertyURLImporter:
             raise ValueError("Anthropic API key is required for URL import")
 
         from anthropic import Anthropic
-        self.client = Anthropic(api_key=settings.ANTHROPIC_API_KEY)
+        from docs.services.llm_providers import anthropic_client_kwargs
+        # Bounded like every AI call (P-50c): the SDK default was 600 s x 3 attempts.
+        self.client = Anthropic(**anthropic_client_kwargs(settings.ANTHROPIC_API_KEY))
         self.model = getattr(settings, 'CLAUDE_MODEL', 'claude-sonnet-4-5-20250929')
 
     def import_from_url(self, url: str) -> Dict:

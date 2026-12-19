@@ -61,20 +61,40 @@ class AnthropicCompatibleProviderTests(_AnthropicClientMixin, SimpleTestCase):
     def test_anthropic_client_construction(self):
         p = self._provider(lp.AnthropicProvider)
         self.assertEqual(self.client_kwargs['api_key'], KEY)
-        self.assertEqual(self.client_kwargs['timeout'], float(lp.AI_HTTP_TIMEOUT))
+        self.assertEqual(self.client_kwargs['timeout'].read, float(lp.AI_HTTP_TIMEOUT - lp._CONNECT_TIMEOUT))
         self.assertNotIn('base_url', self.client_kwargs)
         self.assertEqual(p.get_model_name(), 'claude-sonnet-4-5-20250929')
 
     def test_minimax_coding_client_construction(self):
         p = self._provider(lp.MiniMaxCodingProvider)
         self.assertEqual(self.client_kwargs['base_url'], 'https://api.minimax.io/anthropic')
-        self.assertEqual(self.client_kwargs['timeout'], float(lp.AI_HTTP_TIMEOUT))
+        self.assertEqual(self.client_kwargs['timeout'].read, float(lp.AI_HTTP_TIMEOUT - lp._CONNECT_TIMEOUT))
         self.assertEqual(p.get_model_name(), 'MiniMax-M2.5')
 
-    def test_sdk_retries_are_limited(self):
+    def test_sdk_attempt_fits_the_worker_timeout(self):
+        # P-50c: one attempt (no SDK retries), connect + read within AI_HTTP_TIMEOUT.
         for cls in (lp.AnthropicProvider, lp.MiniMaxCodingProvider):
             self._provider(cls)
-            self.assertLessEqual(self.client_kwargs.get('max_retries', 2), 2)
+            self.assertEqual(self.client_kwargs['max_retries'], 0)
+            t = self.client_kwargs['timeout']
+            self.assertEqual(t.connect, lp._CONNECT_TIMEOUT)
+            self.assertLessEqual(t.connect + t.read, lp.AI_HTTP_TIMEOUT)
+            self.assertLess(lp.AI_HTTP_TIMEOUT, 300)          # gunicorn worker --timeout
+
+    def test_other_anthropic_clients_use_the_same_limits(self):
+        from core.services.api_key_validator import APIKeyValidator
+        with mock.patch('anthropic.Anthropic') as client_cls:
+            client_cls.return_value.messages.create.side_effect = _SDKError('no')
+            APIKeyValidator.validate_anthropic('sk-ant-x')
+        kw = client_cls.call_args.kwargs
+        self.assertEqual((kw['max_retries'], kw['timeout'].read), (0, lp._TEST_READ_TIMEOUT))
+        from django.test import override_settings
+        from locations.services.property_url_importer import PropertyURLImporter
+        with override_settings(ANTHROPIC_API_KEY='sk-ant-y'), mock.patch('anthropic.Anthropic') as client_cls:
+            PropertyURLImporter()
+        kw = client_cls.call_args.kwargs
+        self.assertEqual(kw['max_retries'], 0)
+        self.assertLessEqual(kw['timeout'].connect + kw['timeout'].read, lp.AI_HTTP_TIMEOUT)
 
     def test_generate_payload_and_text_blocks_only(self):
         for cls in (lp.AnthropicProvider, lp.MiniMaxCodingProvider):

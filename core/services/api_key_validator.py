@@ -34,7 +34,9 @@ class APIKeyValidator:
         test_model = "claude-haiku-4-5-20251001"
 
         try:
-            client = anthropic.Anthropic(api_key=api_key.strip())
+            from docs.services.llm_providers import _TEST_READ_TIMEOUT, anthropic_client_kwargs
+            # A key test is a 10-token call: bounded like the other provider tests (P-50c).
+            client = anthropic.Anthropic(**anthropic_client_kwargs(api_key.strip(), _TEST_READ_TIMEOUT))
 
             # Try a minimal API call to test the key
             response = client.messages.create(

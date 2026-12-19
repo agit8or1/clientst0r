@@ -158,9 +158,21 @@ _CONNECT_TIMEOUT = 10
 _GENERATE_READ_TIMEOUT = 120
 _TEST_READ_TIMEOUT = 30
 _VISION_READ_TIMEOUT = 60
-# Retries the Anthropic SDK may make (its own default, pinned so an SDK upgrade
-# cannot raise it silently).
-_SDK_MAX_RETRIES = 2
+# Retries the Anthropic SDK may make: none (owner decision 2026-12-19, P-50c).
+# With its default of 2, three attempts of up to AI_HTTP_TIMEOUT each could run
+# far past the gunicorn worker timeout, and on a 429 the SDK also sleeps for the
+# provider's Retry-After (up to 60 s), so no retry fits the worker budget
+# reliably. One attempt; the caller shows the error and the user retries.
+_SDK_MAX_RETRIES = 0
+
+
+def anthropic_client_kwargs(api_key, read_timeout=AI_HTTP_TIMEOUT - _CONNECT_TIMEOUT):
+    """Keyword arguments for anthropic.Anthropic() with this module's limits:
+    connect within _CONNECT_TIMEOUT, the whole attempt within AI_HTTP_TIMEOUT,
+    no SDK retries. Every Anthropic client in the app is built from these."""
+    import httpx
+    return {'api_key': api_key, 'max_retries': _SDK_MAX_RETRIES,
+            'timeout': httpx.Timeout(float(read_timeout), connect=float(_CONNECT_TIMEOUT))}
 # HTTP providers: one retry, only when the provider certainly did not run the
 # request (connection never opened, rate limited, temporarily unavailable).
 _HTTP_RETRY_STATUSES = frozenset({429, 503})
@@ -201,7 +213,7 @@ class _AnthropicCompatibleProvider(LLMProvider):
         # gunicorn worker --timeout) so a stuck request surfaces as a caught
         # error instead of a killed worker (#138).
         import anthropic
-        kwargs = {'api_key': api_key, 'timeout': float(AI_HTTP_TIMEOUT), 'max_retries': _SDK_MAX_RETRIES}
+        kwargs = anthropic_client_kwargs(api_key)
         if self.base_url:
             kwargs['base_url'] = self.base_url
         self.client = anthropic.Anthropic(**kwargs)
