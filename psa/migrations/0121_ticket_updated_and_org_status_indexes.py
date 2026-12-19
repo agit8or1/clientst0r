@@ -21,8 +21,9 @@ def analyze_new_indexes(apps, schema_editor):
     if schema_editor.connection.vendor != 'sqlite':
         return
     with schema_editor.connection.cursor() as cur:
-        for name in NEW:
-            cur.execute(f'ANALYZE "{name}"')
+        # Literal statements (no SQL built from strings), as in 0120.
+        cur.execute('ANALYZE "psa_ticket_updated_at_idx"')
+        cur.execute('ANALYZE "psa_ticket_org_status_idx"')
 
 
 class Migration(migrations.Migration):
