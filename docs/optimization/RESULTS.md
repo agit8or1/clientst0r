@@ -31,7 +31,9 @@ finding-by-finding register is [FINDINGS.md](FINDINGS.md).
   per technician from a new index, DB-015, psa 0120).
 - **Still slow** (open, with figures): dispatch board (8.3 s at 1,000,000 tickets, rendering a 9.3 MB page), mobile
   dashboard (7.2 s), global search (3.1 s), monitor lists; Client 360 counts.
-- Full suite 16,293 tests, 0 failures; CI coverage 83.62 % (reference 83.47 %).
+- Full suite 16,293 tests, 0 failures at the final comparison; after the follow-ups (153.85, 153.13) 16,350 tests
+  with 1 failure, a test that still expected the monitor timer (fixed in `3803c9fca`, re-run with its class: OK).
+  CI coverage 83.62 % (reference 83.47 %).
 
 ## Before and after
 
