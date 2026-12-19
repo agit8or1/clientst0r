@@ -389,7 +389,16 @@ def service_worker_source() -> str:
 @require_GET
 def service_worker(request):
     """GET /sw.js — the site-wide service worker (scope /). Public: the file
-    holds no user data, and a browser fetches it on its own schedule."""
+    holds no user data, and a browser fetches it on its own schedule.
+
+    Opened as a page (Sec-Fetch-Dest: document: typed, bookmarked, or reached
+    through a redirect) it goes to the home page instead of showing the
+    script's source (117.163). The browser's own service-worker fetch says
+    "serviceworker"; a browser that sends no Sec-Fetch-Dest gets the script.
+    """
+    if request.headers.get('Sec-Fetch-Dest') == 'document':
+        from django.shortcuts import redirect
+        return redirect('/')
     response = HttpResponse(service_worker_source(), content_type='application/javascript; charset=utf-8')
     response['Cache-Control'] = 'no-cache'
     response['Service-Worker-Allowed'] = '/'

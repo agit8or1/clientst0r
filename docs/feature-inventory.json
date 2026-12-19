@@ -27845,20 +27845,23 @@
   "117.163": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/safe_redirect.py"
+    "static/sw.js",
+    "core/safe_redirect.py",
+    "core/offline_pages.py"
    ],
-   "implementation_note": "safe_referer refuses same-site URLs that are not pages (/sw.js, /favicon.ico, /csp-report/, /static/, /media/); the Global View switch with stay-on-page redirected to /sw.js and showed the service worker source.",
+   "implementation_note": "The service worker re-sent navigations with fetch(request, {cache}) and so sent Referer /sw.js; navigationInit keeps the page referrer. safe_referer refuses non-page same-site URLs; /sw.js opened as a document redirects home.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
    "reviewed": "2026-12-19 owner report",
    "scope": "current",
    "test_evidence": [
+    "core/tests/test_offline_pages.py::ServedWorkerTests",
     "core/tests/test_safe_redirect.py::SafeNextTests",
     "core/tests/test_safe_redirect.py::SwitchGlobalViewRedirectTests"
    ],
    "testing": "automated",
-   "title": "Redirect back to the Referer only when it is a page"
+   "title": "Customer / Global View switch no longer lands on the service worker"
   },
   "117.131": {
    "implementation": "complete",
