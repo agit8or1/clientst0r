@@ -5589,7 +5589,7 @@
    "title": "C02: Staff without an explicit grant see no customer records (deny by default)"
   },
   "117.4": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "accounts/scope.py",
     "core/tenancy.py",
@@ -5615,26 +5615,36 @@
     "reports/generators.py",
     "assets/workspace_views.py",
     "psa/feature_flags.py",
-    "psa/views/__init__.py"
+    "psa/views/__init__.py",
+    "integrations/views/network.py",
+    "integrations/views/unifi.py",
+    "processes/views.py",
+    "psa/views/catalog.py",
+    "psa/catalog_editor.py",
+    "core/nav_cache.py"
    ],
-   "implementation_note": "Core helpers agree between object and list checks and revocations apply to the next check; web asset, documentation and vault list/detail/edit pages apply the grant's record scope (filter_by_org_perm / can_view_row). Views that return every row for any MSP staff member outside the per-grant helpers, and other web pages without record scope, are not yet all migrated. 2026-12-15: web contact list / detail apply the grant (Global View included) and the asset warranty check refuses records outside the record scope. 2026-12-15 (v3.17.906): diagram list/detail/edit/save/delete apply the docs_view record scope (docs.permissions.diagrams_in_reach / can_view_row); stored document files, diagram exports and ticket attachments use can_view_row; location images, expense receipts and customer logos no longer open for any staff member; psa/views.py selected-customer filters return nothing without a customer unless is_cross_tenant_user. 2026-12-15 (v3.17.906): PSA change/problem/release lists and filing choices, canned replies, new-ticket customer/asset pickers, ticket list client filter and catalog customer copies use per-grant / client-scope helpers; MSP-wide report rows follow reports.access.report_scope_ids (client scope); device workspace global view needs every-customer reach + assets_view; monitoring record pages and rack JSON use monitoring.access.visible_rows, rack devices accept only the rack customer's assets. Install-wide by design: MSP-wide request types, global canned replies, superuser SLA recompute.",
+   "implementation_note": "Core helpers agree between object and list checks and revocations apply to the next check; web asset, documentation and vault list/detail/edit pages apply the grant's record scope (filter_by_org_perm / can_view_row). Views that return every row for any MSP staff member outside the per-grant helpers, and other web pages without record scope, are not yet all migrated. 2026-12-15: web contact list / detail apply the grant (Global View included) and the asset warranty check refuses records outside the record scope. 2026-12-15 (v3.17.906): diagram list/detail/edit/save/delete apply the docs_view record scope (docs.permissions.diagrams_in_reach / can_view_row); stored document files, diagram exports and ticket attachments use can_view_row; location images, expense receipts and customer logos no longer open for any staff member; psa/views.py selected-customer filters return nothing without a customer unless is_cross_tenant_user. 2026-12-15 (v3.17.906): PSA change/problem/release lists and filing choices, canned replies, new-ticket customer/asset pickers, ticket list client filter and catalog customer copies use per-grant / client-scope helpers; MSP-wide report rows follow reports.access.report_scope_ids (client scope); device workspace global view needs every-customer reach + assets_view; monitoring record pages and rack JSON use monitoring.access.visible_rows, rack devices accept only the rack customer's assets. Install-wide by design: MSP-wide request types, global canned replies, superuser SLA recompute. 2026-12-20 (v3.17.NEXT): UniFi/Omada/Grandstream site -> customer targets (picker and save) need integrations_configure for the whole target customer (_site_org_targets via orgs_with_perm); process create picker = the docs_create check (orgs_with_perm); catalog editor include/exclude pickers limited to navigable_org_ids, out-of-reach customers already on the item kept; catalog change queue and decide page limited to MSP-wide items and customer copies in reach. core.nav_cache entries end at the first expiry of the user's time-limited grants (AccessAssignment direct or via group, RMM allow override), queried only when an entry is made. The ~110 other active-customer pickers were not re-audited in this pass.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Customer-name pickers that list every customer to MSP staff (UniFi site map, process create picker, posted-form customer guard) and the service catalog change queue still need the same reach; navigation links may lag a time-based expiry by up to 30 s.",
-   "reviewed": "2026-12-15 v3.17.906",
+   "readiness_gap": "The other customer pickers that list active customers (about 110 call sites) were not re-audited for per-grant reach in this pass (each page checks the posted customer).",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "accounts/tests_authz_explicit_grants.py::RevocationTests",
-    "accounts/tests_authz_explicit_grants.py::HierarchyAndGroupTests",
-    "accounts/tests_authz_explicit_grants.py::WebRecordScopeTests",
-    "accounts/tests_authz_explicit_grants.py::ContactRecordScopeTests",
     "accounts/tests_authz_117_49.py::DiagramRecordScopeTests",
     "accounts/tests_authz_117_49.py::MediaRuleScopeTests",
-    "accounts/tests_authz_117_4_rows.py::MonitoringRecordPageTests",
+    "accounts/tests_authz_117_4_pickers.py::CatalogChangeQueueReachTests",
+    "accounts/tests_authz_117_4_pickers.py::NavigationExpiryTests",
+    "accounts/tests_authz_117_4_pickers.py::ProcessCreatePickerTests",
+    "accounts/tests_authz_117_4_pickers.py::UnifiSiteTargetTests",
+    "accounts/tests_authz_117_4_rows.py::DeviceWorkspaceScopeTests",
     "accounts/tests_authz_117_4_rows.py::ItilListScopeTests",
+    "accounts/tests_authz_117_4_rows.py::MonitoringRecordPageTests",
     "accounts/tests_authz_117_4_rows.py::PsaPickerScopeTests",
     "accounts/tests_authz_117_4_rows.py::ReportClientScopeTests",
-    "accounts/tests_authz_117_4_rows.py::DeviceWorkspaceScopeTests"
+    "accounts/tests_authz_explicit_grants.py::ContactRecordScopeTests",
+    "accounts/tests_authz_explicit_grants.py::HierarchyAndGroupTests",
+    "accounts/tests_authz_explicit_grants.py::RevocationTests",
+    "accounts/tests_authz_explicit_grants.py::WebRecordScopeTests"
    ],
    "testing": "automated",
    "title": "Record checks match list checks; revoked and expired access ends immediately"
@@ -5881,7 +5891,7 @@
    "title": "Customer boundary fixes from the authorization inventory: service desk, routing, CRM, processes, webhooks, API knowledge base"
   },
   "117.49": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "vault/views.py",
     "core/authz_inventory/detector.py",
@@ -5892,22 +5902,28 @@
     "core/media_views.py",
     "service_intelligence/workflows.py",
     "core/tests/security/test_authz_inventory.py",
-    "psa/views/__init__.py"
+    "psa/views/__init__.py",
+    "compliance/views.py",
+    "integrations/views/network.py",
+    "docs/security/SECURITY_REVIEW_2026-12.md"
    ],
-   "implementation_note": "Vault Global View access-rule pickers limited to customers where the user manages access rules (all active users were listed). The 44 flagged unscoped record lookups reviewed in docs/security/authz-object-review.json (check, reviewer, date); the inventory marks them reviewed and CI fails on a new unreviewed one or a stale entry. Global document templates follow the KB audience for customer users. 290 record-id URLs with object_check \"not detected\" remain; INV B-4 / B-5 await owner decisions. v3.17.906: all 290 record-id URLs without a detected check reviewed: 159 admin <object_id>/ redirects reported as reading no record (detector); 131 views reviewed, 118 recorded with their check in authz-object-review.json, 13 fixed (time-entry history, project task delete/reschedule/dependency, ticket KB unlink, 5 onboarding session pages, 2 customer-group pages, media rules). CI now fails on a record-id URL without a detected or reviewed check. INV B-4 / B-5 await owner decisions.",
+   "implementation_note": "Vault Global View access-rule pickers limited to customers where the user manages access rules (all active users were listed). The 44 flagged unscoped record lookups reviewed in docs/security/authz-object-review.json (check, reviewer, date); the inventory marks them reviewed and CI fails on a new unreviewed one or a stale entry. Global document templates follow the KB audience for customer users. 290 record-id URLs with object_check \"not detected\" remain; INV B-4 / B-5 await owner decisions. v3.17.906: all 290 record-id URLs without a detected check reviewed: 159 admin <object_id>/ redirects reported as reading no record (detector); 131 views reviewed, 118 recorded with their check in authz-object-review.json, 13 fixed (time-entry history, project task delete/reschedule/dependency, ticket KB unlink, 5 onboarding session pages, 2 customer-group pages, media rules). CI now fails on a record-id URL without a detected or reviewed check. INV B-4 / B-5 await owner decisions. 2026-12-20 (v3.17.NEXT): INV B-4 implemented default: compliance packs / pages need compliance_evidence for the whole customer (has_perm_for_org; own/assigned-record grants refused), plus client scope (staff) or Owner/Admin membership (customer users). INV B-5 implemented default: platform rights unchanged (flag for every customer), customer-owned controller site targets need integrations_configure at each target. Both documented as \"implemented default, owner may relax\" in docs/security/SECURITY_REVIEW_2026-12.md. authz_inventory: object_check_not_detected 0, 173 reviewed entries.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Owner decisions INV B-4 / B-5 are open.",
-   "reviewed": "2026-12-15 v3.17.906",
+   "readiness_gap": "Owner confirmation of the implemented defaults for INV B-4 / B-5 (and whether an all-customer access group keeps counting as a global role for platform rights).",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "vault/tests_authz_tech.py::AccessRuleGlobalViewPickerTests",
+    "accounts/tests_authz_117_49.py::CustomerGroupReachTests",
+    "accounts/tests_authz_117_49.py::MediaRuleScopeTests",
+    "accounts/tests_authz_117_49.py::OnboardingSessionCustomerTests",
+    "accounts/tests_authz_117_49.py::PsaRecordReviewTests",
+    "accounts/tests_authz_117_4_pickers.py::EvidencePackRecordScopeTests",
+    "accounts/tests_authz_117_4_pickers.py::UnifiSiteTargetTests",
+    "compliance/tests.py::EvidencePackPermissionTests",
     "core/tests/security/test_authz_inventory.py::AuthzInventoryGateTests",
     "docs/tests_kb_audience.py::TemplateAudienceTests",
-    "accounts/tests_authz_117_49.py::PsaRecordReviewTests",
-    "accounts/tests_authz_117_49.py::OnboardingSessionCustomerTests",
-    "accounts/tests_authz_117_49.py::CustomerGroupReachTests",
-    "accounts/tests_authz_117_49.py::MediaRuleScopeTests"
+    "vault/tests_authz_tech.py::AccessRuleGlobalViewPickerTests"
    ],
    "testing": "automated",
    "title": "Remaining authorization inventory review items (vault Global View, records without a detected record check)"
@@ -6264,18 +6280,21 @@
     "docs/security/CSP_INLINE_STYLES.md",
     "static/css/utilities.css",
     "static/js/csp-events.js",
-    "docs/security/CSP_VISUAL_CHECK_2026-12-15.md"
+    "docs/security/CSP_VISUAL_CHECK_2026-12-15.md",
+    "core/maintenance.py",
+    "core/views/mobile.py"
    ],
-   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes). v3.17.903: 72 of 105 <style> blocks moved to static/css/pages/ (linked at the same place); 33 blocks and 961 style attributes left, listed by scripts/security/inline_styles.py and docs/security/CSP_INLINE_STYLES.md, with ceilings in core/tests/test_inline_styles.py. v3.17.906: template style attributes 961 -> 0 and static/js 6 -> 0 (utility classes in static/css/utilities.css, token colours, .js-hidden / data-ui-* applied by static/js/csp-events.js via the CSSOM); <style> blocks 33 -> 13. Left: 13 template <style> blocks, core/views.py build-status pages (9 <style>, 28 attributes), locations/admin.py, Django admin / browsable API, sanitized rich text style attributes. Browser check 2026-12-15 (v3.17.906): 66 pages, 122 before/after image pairs, one regression (Support Difficulty unrated bars in the dark theme) fixed.",
+   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes). v3.17.903: 72 of 105 <style> blocks moved to static/css/pages/ (linked at the same place); 33 blocks and 961 style attributes left, listed by scripts/security/inline_styles.py and docs/security/CSP_INLINE_STYLES.md, with ceilings in core/tests/test_inline_styles.py. v3.17.906: template style attributes 961 -> 0 and static/js 6 -> 0 (utility classes in static/css/utilities.css, token colours, .js-hidden / data-ui-* applied by static/js/csp-events.js via the CSSOM); <style> blocks 33 -> 13. Left: 13 template <style> blocks, core/views.py build-status pages (9 <style>, 28 attributes), locations/admin.py, Django admin / browsable API, sanitized rich text style attributes. Browser check 2026-12-15 (v3.17.906): 66 pages, 122 before/after image pairs, one regression (Support Difficulty unrated bars in the dark theme) fixed. v3.17.NEXT (2026-12-20): policy split - style-src-elem 'self' + nonce (all 13 template <style> blocks, the maintenance page and the 9 build-status blocks carry the nonce; build-status style attributes 28 -> 0), style-src-attr 'unsafe-inline' (rich-text widths, Django admin, vendored libraries), style-src 'self' 'unsafe-inline' as CSP2 fallback; /admin/ and the DRF browsable API keep 'unsafe-inline' in style-src-elem (core.csp_middleware.INLINE_STYLE_PATHS). Tests fail on a template <style> without the nonce. No enforced-policy browser sweep after this change.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "style-src still allows 'unsafe-inline' (13 template <style> blocks, the build-status pages in core/views.py, Django admin, rich-text style attributes); the browser comparison covered 66 pages, not every converted page, and not with an enforced policy.",
-   "reviewed": "2026-12-15 v3.17.906",
+   "readiness_gap": "style-src-attr still allows 'unsafe-inline' (rich-text width/height attributes, Django admin, vendored libraries) and style-src keeps it as the CSP2 fallback; Django admin / browsable API keep inline <style>; no enforced-policy browser sweep of every page after the nonce change.",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_contrast_fixes.py::SupportRatingBarTests",
     "core/tests/test_contrast_fixes.py::TagBadgeTests",
     "core/tests/test_inline_styles.py::InlineStyleRatchetTests",
+    "core/tests/test_inline_styles.py::StyleElementPolicyTests",
     "core/tests/test_web_followup_117.py::CspPolicyTests",
     "core/tests/test_web_followup_117.py::RoadmapPageImageTests"
    ],
@@ -28117,16 +28136,23 @@
    "title": "Site statuses select the mapped sites by subquery"
   },
   "117.139": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "accounts/azure_auth.py initiate_auth_code_flow without response_mode=form_post; MSAL UserWarning.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/azure_auth.py",
+    "accounts/oauth_views.py",
+    "templates/accounts/azure_form_post_relay.html"
+   ],
+   "implementation_note": "v3.17.NEXT (2026-12-20): initiate_auth_code_flow(response_mode=form_post); azure_callback accepts GET and POST (csrf_exempt only there); cross-site POST without the session flow is relayed once through a same-site auto-submitting page (no-store, no-referrer, nonce script, Continue button), relayed POST without session refused, query-string code refused; only code/state/error/error_description/client_info/session_state relayed.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-16 code-quality audit",
+   "readiness_gap": "Not tried against a live Entra ID tenant (no tenant here); covered by view tests with MSAL's real flow generator and a patched token exchange.",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_azure_sso.py::FormPostCallbackTests",
+    "accounts/tests_azure_sso.py::SignInFlowTests"
+   ],
+   "testing": "automated",
    "title": "Azure / Entra ID sign-in with response_mode=form_post"
   },
   "152.78": {
@@ -28412,16 +28438,28 @@
    "title": "Regression tests for the existing security controls on the Phase 152 dashboard endpoints"
   },
   "117.137": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "24 strptime without zone (DTZ007) and 73 date.today() (DTZ011) in production code; not started.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/base.py",
+    "integrations/providers/autotask.py",
+    "integrations/providers/connectwise.py",
+    "integrations/providers/halo.py",
+    "integrations/providers/rmm/datto.py",
+    "threat_exposure/connectors/scanners.py",
+    "core/tests/test_naive_datetime.py"
+   ],
+   "implementation_note": "v3.17.NEXT (2026-12-20): 66 date.today() in apps -> timezone.localdate(), 8 in scripts -> local/UTC date explicitly; zone-less strptime: Autotask/ConnectWise/Halo ticket timestamps aware UTC (were naive, saved in the install zone), Nessus HOST_END UTC, Datto install date aware local midnight, certificate / MDM dates chained .replace(tzinfo=UTC), calendar-date / time-of-day parses marked noqa DTZ007 with the reason. ruff DTZ007/DTZ011 clean outside tests; core/tests/test_naive_datetime.py scans production code (AST) and fails on a new one.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-16 code-quality audit",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_naive_datetime.py::NaiveDateTimeScanTests",
+    "core/tests/test_naive_datetime.py::ProviderTimestampTests",
+    "core/tests/test_naive_datetime.py::LocalFormValueTests"
+   ],
+   "testing": "automated",
    "title": "Naive datetime parsing review"
   },
   "152.71": {
