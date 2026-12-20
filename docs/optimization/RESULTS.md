@@ -354,6 +354,44 @@ runs; the table above has 20): median 19,760.5 → 582.8 ms, P95 19,941.6 → 60
 100 documents, grouped as before; most of the remaining time is rendering those 100 in both the card and the table
 view. The copy had the two 153.85 migrations applied first (nullable columns, no data change).
 
+### Second pass (2026-12-20, roadmap 113.30 and 153.13)
+
+Measured on a private copy of the same enterprise database (`/var/tmp/clientst0r-fin-perf/enterprise`, migrated to
+this branch; only `core 0160` is new and does nothing on SQLite). **Before** = v3.17.912 (`git archive 0c2d64062`),
+**after** = this branch, back to back, 3 warm runs each, with the host shared by other work (load average 18-26):
+query counts, duplicates, bytes and peak memory are the reliable figures, wall times are indicative. Details and
+methods: DATABASE.md DB-017 to DB-023.
+
+| Endpoint | Queries before → after | Duplicates | SQL ms before → after | Median ms before → after | Peak MB before → after | Bytes before → after |
+|---|---|---|---|---|---|---|
+| dashboard (scoped L1 tech) | 27 → 20 | 4 → 0 | 9.7 → 7.2 | 259.5 → 277.7 | 1.61 → 1.61 | 162,480 → 162,480 |
+| dashboard map data (scoped L1) | 26 → 22 | 1 → 0 | 13.4 → 14.7 | 105.6 → 108.6 | 0.17 → 0.17 | 1,527 → 1,527 |
+| ticket list (scoped L1) | 37 → 31 | 3 → 0 | 25.7 → 22.6 | 890.9 → 1,243.9 (P95 1,687.7 → 1,326.2) | 10.54 → 9.83 | 662,260 → 662,260 |
+| client detail / Client 360 workspace | 65 → 63 | 0 → 0 | 98.2 → 77.4 | 468.4 → 431.3 | 2.24 → 2.24 | 215,755 → 215,755 |
+| dispatch board | 45 → 40 | 4 → 4 | 2,145.6 → 2,952.1 | 11,712.5 → 8,663.9 | 85.74 → 38.71 | 9,299,399 → 3,420,005 |
+| mobile API: dashboard | 26 → 24 | 2 → 0 | 1,069.0 → 1,088.2 | 1,375.4 → 1,374.6 | 0.54 → 0.50 | 4,003 → 4,003 |
+| global search (SQLite, unchanged path) | 35 → 35 | 0 → 0 | 4,655.8 → 4,634.7 | 5,138.6 → 5,015.1 | 1.88 → 1.88 | 168,960 → 168,960 |
+| command palette `printer` (not a bench endpoint) | 18 → 18 | — | 46,530 → 2,046 | 46,755 → 2,246 | — | — |
+
+The dispatch board's SQL figure differs between the two runs with the same statements (load); its remaining time is
+`build` (about 4.9 s, a 20,000-row scan of open tickets) and rendering (about 4.2 s), cProfile on the same copy.
+
+**MariaDB (113.30).** Local MariaDB 10.11.20 with a copy of the enterprise data (comments and time entries left
+out), superuser in Global View, 3 warm runs, the same `measure()`:
+
+| Request | No FULLTEXT index (icontains) | FULLTEXT indexes | + palette by key (DB-023) |
+|---|---:|---:|---:|
+| global search `printer` | 62,496 ms (SQL 61,693) | 9,922 ms (SQL 9,389) | — |
+| global search `printer jam` / `vlan trunk` / `the server` / `dc01` | 75,714 / 14,873 / 88,694 / 12,471 ms | 6,980 / 6,577 / 6,463 / 6,380 ms | — |
+| palette `printer` | 46,587 ms | 20,429 ms | 4,975 ms |
+| palette `printer jam` / `vlan trunk` / `the server` / `dc01` | 47,416 / 18,177 / 51,183 / 12,167 ms | 14,150 / 11,893 / 12,264 / 11,813 ms | 3,783 / 3,600 / 3,643 / 3,663 ms |
+
+Both paths return the same counts for these queries. Building the indexes on that copy took 95.5 s (tickets, subject
+and description), 16.4 s (ticket subject), 4.8 s (assets) and 0.7 s (documents): migration 0160 holds those tables
+for that long on an install of this size (MariaDB builds a FULLTEXT index in place but blocks writes to the table).
+What remains on MariaDB is the whole-query substring match on ticket number and subject (a scan, kept because it also
+finds text inside a word) and the per-group counts.
+
 ### Other measured results
 
 | Area | Before | After | Method and evidence |
@@ -388,7 +426,7 @@ view. The copy had the two 153.85 migrations applied first (nullable columns, no
 | Item | State |
 |---|---|
 | Large (500,000 tickets) and enterprise (1,000,000 tickets) benchmark profiles | large: RUN (above); enterprise: RUN (above) |
-| Any benchmark on MariaDB | NOT RUN (no local server; CI MariaDB runs the regression tests, not the benchmark) |
+| Any benchmark on MariaDB | RUN for search only (113.30, second pass above: global search and palette on a local MariaDB 10.11.20 copy of the enterprise data); the 37-endpoint benchmark: NOT RUN on MariaDB |
 | CPU consumption per request | NOT MEASURED (wall and SQL times only) |
 | Throughput, concurrency, users per worker, gunicorn RSS under real traffic | NOT MEASURED (SIZING.md) |
 | Report generation time (scheduled reports, PDF) | NOT MEASURED; report pages are covered only by query counts (DB-005, DB-006) |
@@ -491,6 +529,10 @@ improvement in this report is estimated.
   Two nullable columns (153.85): `docs` 0024 `Document.review_reminder_sent_at` and `integrations` 0054
   `PSAConnection.sync_lock_until`, both `AddField` without a default: one `ALTER TABLE ... ADD COLUMN ... NULL` each on
   SQLite (`sqlmigrate`, no table rebuild); a plain `ADD COLUMN` on MariaDB, not timed there. Reversible.
+  Second pass (113.30): `core` 0160 `search_fulltext_mysql` adds six InnoDB FULLTEXT indexes on MariaDB / MySQL only
+  (nothing on SQLite, where FTS5 tables exist already). Timed on the local MariaDB copy of the enterprise data: about
+  118 s in all, 95.5 s of it the ticket (subject, description) index; writes to the table being indexed wait meanwhile.
+  Not in Django's model state (raw `ALTER TABLE`); reversible (drops the six indexes). Non-atomic (DDL commits).
 - No other model, field or table change; no historical migration edited.
 
 ## Installation and upgrade implications
@@ -536,9 +578,9 @@ improvement in this report is estimated.
 
 ## Remaining technical debt
 
-- **Open findings** (FINDINGS.md): dispatch board build and render (OPT-003: its open-ticket counts are fixed, DB-015;
-  a 9.3 MB page and 86 MB per request remain at the enterprise size, `build` complexity 183), Client 360 section counts
-  (OPT-008, 64 queries), scoped-technician repeated scope reads (OPT-011),   complexity (OPT-021: max 183, 2,674 functions over 10), long functions (OPT-022: 64 over 150 lines), the
+- **Open findings** (FINDINGS.md): dispatch board build and render (OPT-003: its open-ticket counts are fixed, DB-015,
+  and the page is 3.4 MB instead of 9.3 MB, DB-021; about 8.7 s per request remain at the enterprise size, `build`
+  complexity 183), Client 360 one count per panel (OPT-008, 63 queries),   complexity (OPT-021: max 183, 2,674 functions over 10), long functions (OPT-022: 64 over 150 lines), the
   `office/providers` import cycle (OPT-028).
 - **Modules over 2,000 lines**: 7 (four models files, `core/dashboard_widgets.py`, `core/navigation.py`,
   `vault/views.py`), 153.71.
@@ -593,8 +635,11 @@ These are not measured; they are where the measurements point.
   size it still takes 8.3 s and 86 MB per request, most of it building and rendering a 9.3 MB page.
 - Global KB and portal article lists: page them like the documents list if article counts grow (they group every
   article).
-- Mobile dashboard: the P1 count (priority join) is now its largest statement (OPT-012 fixed, 0.98 s at 1,000,000).
-- Client 360: one grouped count per section instead of one per table (OPT-008).
+- Mobile dashboard: the P1 count (priority join) is now its largest statement (OPT-012 fixed, 0.98 s at 1,000,000);
+  one conditional aggregate for the four tiles was measured slower (DB-019).
+- Client 360: defer the panels below the fold (OPT-008; two counts merged in DB-018).
+- Search on MariaDB: the whole-query substring scan over ticket number and subject is most of the remaining 6-10 s at
+  1,000,000 tickets (DB-022).
 - Run the benchmark on MariaDB and on the large profile before any capacity statement (SIZING.md).
 
 ## Rollback
