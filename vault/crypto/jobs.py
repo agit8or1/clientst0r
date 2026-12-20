@@ -592,7 +592,8 @@ class _LegacyToV3(_Handler):
         if scope[0] == 'org':
             return Password._base_manager.filter(organization_id=scope[1], crypto_version__lt=CRYPTO_VERSION_ENVELOPE,
                                                  protection='server')
-        return PersonalVault._base_manager.filter(user_id=scope[1], crypto_version__lt=CRYPTO_VERSION_ENVELOPE)
+        return PersonalVault._base_manager.filter(user_id=scope[1], crypto_version__lt=CRYPTO_VERSION_ENVELOPE,
+                                                  protection='server')  # 151.16: host-proof My Vault items
 
     def items(self, job, after, limit):
         return list(self._qs(job).filter(pk__gt=after).order_by('pk')[:limit])

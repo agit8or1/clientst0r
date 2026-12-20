@@ -6,7 +6,9 @@
 <div id="hp-app" data-page="recovery" data-state-url="{% url 'vault:hostproof_state' %}"
      data-confirm-url="{% url 'vault:confirm_identity' %}" data-next-version="{{ next_version }}"
      data-reckey-url="{% url 'vault:hp_recovery_key_create' %}" data-retire-url="{% url 'vault:hp_recovery_key_retire' %}"
-     data-recover-url="{% url 'vault:hp_recovery_user' 0 %}">
+     data-recover-url="{% url 'vault:hp_recovery_user' 0 %}" data-request-url="{% url 'vault:hp_recovery_request' %}"
+     data-material-url="{% url 'vault:hp_recovery_request_material' 0 %}" data-release-url="{% url 'vault:hp_recovery_request_release' 0 %}"
+     data-collect-url="{% url 'vault:hp_recovery_request_collect' 0 %}">
 {% csrf_token %}
 <div class="ui-page-head mb-3">
     <h1 class="ui-page-title h3 mb-0"><i class="fas fa-life-ring"></i> High-security vault recovery</h1>
@@ -18,12 +20,14 @@
     Without a recovery key (or for users who did not opt in), a forgotten passphrase means their high-security entries are lost unless someone else holds a key to them.
 </div>
 {% include "vault/hostproof/_common.html" %}
+{{ custodian_candidates|json_script:"hp-custodian-candidates" }}
 
 <div class="card mb-3">
     <div class="card-header py-2"><span class="ui-section-title mb-0">Recovery key</span></div>
     <div class="card-body">
         {% if recovery_key %}
-        <p class="small">Active: v{{ recovery_key.version }}{% if recovery_key.label %} ({{ recovery_key.label }}){% endif %}, created {{ recovery_key.created_at|date:"Y-m-d H:i" }}, fingerprint <code>{{ recovery_key.fingerprint }}</code>.</p>
+        <p class="small">Active: v{{ recovery_key.version }}{% if recovery_key.label %} ({{ recovery_key.label }}){% endif %}, created {{ recovery_key.created_at|date:"Y-m-d H:i" }}, fingerprint <code>{{ recovery_key.fingerprint }}</code>.
+        {% if recovery_key.threshold %}<br>Split among custodians: <strong>{{ recovery_key.threshold }} of {{ recovery_key.share_count }}</strong> shares are needed ({% for s in custodians %}{{ s.custodian.get_full_name|default:s.custodian.username }}{% if not forloop.last %}, {% endif %}{% endfor %}). No complete copy of its private half exists.{% else %}<br>Held as one file (kept offline).{% endif %}</p>
         <button type="button" id="hp-reckey-retire" class="btn btn-sm btn-outline-danger mb-3">Retire it</button>
         {% else %}
         <p class="small">No recovery key is active.</p>
@@ -41,6 +45,25 @@
             <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="hp-rec-stored">
                 <label class="form-check-label small" for="hp-rec-stored">I will store the downloaded file offline (printed or on removable media) and its passphrase separately. It cannot be downloaded again.</label></div>
             <button type="submit" class="btn btn-sm btn-primary mt-2">Generate and download</button>
+        </form>
+        <form id="hp-split-form" class="mt-4" autocomplete="off">
+            <p class="small fw-semibold mb-1">Or create it split among custodians (M of N) (v{{ next_version }})</p>
+            <p class="small text-muted">The private half is split in this browser with Shamir secret sharing; each share is sealed to one custodian's vault key and the whole key is never stored or downloaded. A reset then needs the chosen number of custodians to release their shares, each in their own browser. Custodians must be install-wide vault security administrators with a vault key.</p>
+            {% for c in custodian_candidates %}
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="hp-custodian" value="{{ c.user_id }}" id="hp-cust-{{ c.user_id }}">
+                <label class="form-check-label small" for="hp-cust-{{ c.user_id }}">{{ c.name }} — key <code>{{ c.fingerprint|slice:":16" }}…</code></label></div>
+            {% empty %}
+            <p class="small text-muted">No vault security administrator has a vault key yet.</p>
+            {% endfor %}
+            <div class="row g-2 mt-1">
+                <div class="col-md-4"><label class="form-label small mb-1" for="hp-split-threshold">Shares needed (M)</label>
+                    <input type="number" class="form-control" id="hp-split-threshold" min="2" max="20" value="2"></div>
+                <div class="col-md-8"><label class="form-label small mb-1" for="hp-split-label">Label</label>
+                    <input type="text" class="form-control" id="hp-split-label" maxlength="120"></div>
+            </div>
+            <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="hp-split-informed">
+                <label class="form-check-label small" for="hp-split-informed">Every custodian knows they hold a share and must keep their vault passphrase (or their own recovery kit): if fewer than M custodians can still unlock their key, this recovery key is lost.</label></div>
+            <button type="submit" class="btn btn-sm btn-outline-primary mt-2">Generate and split</button>
         </form>
         <div id="hp-download-box" class="small mt-2 d-none">Fingerprint <code id="hp-rec-fp"></code> &middot; <a id="hp-download" href="#">Download again</a> (only until you leave this page)</div>
     </div>
@@ -66,7 +89,7 @@
                 <td>{{ kp.user.get_full_name|default:kp.user.username }}</td>
                 <td class="small">v{{ kp.version }} <code>{{ kp.fingerprint|slice:":16" }}…</code>{% if kp.must_change_passphrase %} <span class="ui-badge ui-badge--warn">reset pending</span>{% endif %}</td>
                 <td>{% if kp.recovery_wrapped_private_key %}<span class="ui-badge ui-badge--done">opted in (v{{ kp.recovery_key.version }})</span>{% else %}<span class="ui-badge ui-badge--neutral">not opted in</span>{% endif %}</td>
-                <td class="text-end">{% if kp.recovery_wrapped_private_key and kp.user_id != request.user.pk %}<button type="button" class="btn btn-sm btn-outline-warning" data-hp-recover="{{ kp.user_id }}">Reset key</button>{% endif %}</td>
+                <td class="text-end">{% if kp.recovery_wrapped_private_key and kp.user_id != request.user.pk and not kp.recovery_key.threshold %}<button type="button" class="btn btn-sm btn-outline-warning" data-hp-recover="{{ kp.user_id }}">Reset key</button>{% elif kp.recovery_key.threshold %}<span class="small text-muted">M-of-N: request below</span>{% endif %}</td>
             </tr>
             {% empty %}
             <tr><td colspan="4" class="text-muted small">Nobody has a high-security vault key yet.</td></tr>
@@ -76,6 +99,45 @@
         </div>
     </div>
 </div>
+
+{% if recovery_key.threshold %}
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">M-of-N recovery requests</span></div>
+    <div class="card-body">
+        <form id="hp-request-form" class="row g-2 align-items-end mb-3" autocomplete="off">
+            <div class="col-md-4"><label class="form-label small mb-1" for="hp-request-user">User to recover</label>
+                <select class="form-select form-select-sm" id="hp-request-user">
+                {% for kp in keypairs %}{% if kp.recovery_key_id == recovery_key.pk and kp.recovery_wrapped_private_key and kp.user_id != request.user.pk %}<option value="{{ kp.user_id }}">{{ kp.user.get_full_name|default:kp.user.username }}</option>{% endif %}{% endfor %}
+                </select></div>
+            <div class="col-md-6"><label class="form-label small mb-1" for="hp-request-reason">Reason (shown to the custodians)</label>
+                <input type="text" class="form-control form-control-sm" id="hp-request-reason" minlength="10" maxlength="2000" required></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Request</button></div>
+        </form>
+        <div class="ui-table-wrap">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th scope="col">Requested</th><th scope="col">For</th><th scope="col">Reason</th><th scope="col">Shares</th><th scope="col"></th></tr></thead>
+            <tbody>
+            {% for r in requests %}
+            <tr data-hp-request="{{ r.obj.pk }}">
+                <td class="small">{{ r.obj.created_at|date:"Y-m-d H:i" }} by {{ r.obj.requested_by.get_full_name|default:r.obj.requested_by.username }}</td>
+                <td class="small">{{ r.obj.target_user.get_full_name|default:r.obj.target_user.username }}</td>
+                <td class="small">{{ r.obj.reason }}</td>
+                <td class="small">{{ r.state.released_by|length|add:r.state.requester_holds_share }} of {{ r.state.threshold }}{% if r.state.enough %} <span class="ui-badge ui-badge--done">enough</span>{% endif %}</td>
+                <td class="text-end">
+                    {% if r.obj.requested_by_id == request.user.pk %}{% if r.state.enough %}<button type="button" class="btn btn-sm btn-outline-warning" data-hp-combine="{{ r.obj.pk }}">Combine and reset</button>{% else %}<span class="small text-muted">waiting for custodians</span>{% endif %}
+                    {% elif r.state.i_am_custodian and not r.state.i_released and r.obj.target_user_id != request.user.pk %}<button type="button" class="btn btn-sm btn-outline-primary" data-hp-release="{{ r.obj.pk }}">Release my share</button>
+                    {% elif r.state.i_released %}<span class="small text-muted">you released your share</span>{% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-muted small">No open requests.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+{% endif %}
 </div>
 {% endblock %}
 

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load vault_hostproof %}
+{% block title %}{% if item %}{{ item.title }}{% else %}New high-security note{% endif %} (My Vault) - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div id="hp-app" data-page="personal" data-state-url="{% url 'vault:hostproof_state' %}"
+     data-confirm-url="{% url 'vault:confirm_identity' %}"
+     {% if item %}data-fetch-url="{% url 'vault:hp_personal_fetch' item.pk %}"
+     data-protect-url="{% url 'vault:hp_personal_protect' item.pk %}"
+     data-confirm-url-entry="{% url 'vault:hp_personal_confirm' item.pk %}"
+     data-write-url="{% url 'vault:hp_personal_write' item.pk %}"{% else %}data-create-url="{% url 'vault:hp_personal_create' %}"{% endif %}>
+{% csrf_token %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-user-lock"></i> {% if item %}{{ item.title }}{% else %}New high-security note{% endif %}</h1>
+        <p class="ui-page-sub text-muted mb-0">My Vault &middot;
+            {% if item and item.protection == 'host_proof' %}<span class="ui-badge ui-badge--done"><i class="fas fa-lock"></i> High-security (client-side encrypted)</span>{% elif item %}<span class="ui-badge ui-badge--neutral">Standard (server-side encryption)</span>{% else %}encrypted in this browser before it is sent; only you can open it{% endif %}</p>
+    </div>
+    <div class="ui-actions">
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:personal_vault_list' %}"><i class="fas fa-arrow-left"></i> My Vault</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:hp_keys' %}"><i class="fas fa-key"></i> My vault key</a>
+    </div>
+</div>
+{% include "vault/hostproof/_honest.html" %}
+{{ entry_data|json_script:"hp-entry-data" }}
+{% include "vault/hostproof/_common.html" %}
+
+<div id="hp-unlocked" class="d-none">
+{% if not item %}
+<form id="hp-personal-new-form" class="card card-body mb-3" autocomplete="off">
+    <div class="row g-2">
+        <div class="col-md-8"><label class="form-label small mb-1" for="hp-f-title">Title (stored in clear, shown in My Vault)</label>
+            <input type="text" class="form-control" id="hp-f-title" required maxlength="255"></div>
+        <div class="col-md-4"><label class="form-label small mb-1" for="hp-f-category">Category (in clear, optional)</label>
+            <input type="text" class="form-control" id="hp-f-category" maxlength="100"></div>
+        <div class="col-12"><label class="form-label small mb-1" for="hp-f-content">Content (encrypted here)</label>
+            <textarea class="form-control font-monospace" id="hp-f-content" rows="8" data-hp-secret required></textarea></div>
+    </div>
+    <div class="mt-3"><button type="submit" class="btn btn-primary"><i class="fas fa-user-lock"></i> Encrypt and save</button></div>
+</form>
+{% elif item.protection != 'host_proof' %}
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Protect this note with high-security mode</span></div>
+    <div class="card-body">
+        <p class="small">The note is encrypted in this browser with a key only your vault key opens, stored, fetched back and checked; only then does the server delete its readable copy. Afterwards the server cannot show, export or back up a readable copy of it, and nobody else (administrators included) can open it. If you lose your passphrase and have no recovery kit or recovery opt-in, the note is lost.</p>
+        <button type="button" id="hp-personal-protect" class="btn btn-primary"><i class="fas fa-user-lock"></i> Protect</button>
+    </div>
+</div>
+{% else %}
+<div id="hp-open" class="d-none">
+    <div class="card mb-3"><div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-8"><label class="form-label small mb-1" for="hp-f-title">Title (in clear)</label>
+                <input type="text" class="form-control" id="hp-f-title" maxlength="255" value="{{ item.title }}"></div>
+            <div class="col-md-4"><label class="form-label small mb-1" for="hp-f-category">Category (in clear)</label>
+                <input type="text" class="form-control" id="hp-f-category" maxlength="100" value="{{ item.category }}"></div>
+            <div class="col-12"><label class="form-label small mb-1" for="hp-f-content">Content</label>
+                <textarea class="form-control font-monospace" id="hp-f-content" rows="10" data-hp-secret></textarea></div>
+        </div>
+        <div class="mt-3 d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-primary" data-hp-action="save-personal"><i class="fas fa-save"></i> Save (encrypted here)</button>
+            <button type="button" class="btn btn-outline-warning" data-hp-action="rekey-personal"><i class="fas fa-rotate"></i> Re-key</button>
+            <a class="btn btn-outline-danger" href="{% url 'vault:personal_vault_delete' item.pk %}"><i class="fas fa-trash"></i> Delete</a>
+        </div>
+    </div></div>
+</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% hp_script "vault/hp/hpcrypto.js" %}
+{% hp_script "vault/hp/hpui.js" %}
+{% endblock %}

@@ -16,6 +16,9 @@
         {{ item.title }}
     </h2>
     <div class="btn-group">
+        <a href="{% url 'vault:hp_personal' item.pk %}" class="btn btn-outline-primary" title="Move this note into client-side encryption">
+            <i class="fas fa-user-lock"></i> Protect (high-security)
+        </a>
         <a href="{% url 'vault:personal_vault_edit' item.pk %}" class="btn btn-primary">
             <i class="fas fa-edit"></i> Edit
         </a>

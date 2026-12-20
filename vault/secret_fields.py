@@ -706,6 +706,11 @@ ACCEPTED_PLAINTEXT_FIELDS = {
         'High-security vault mode recovery copy (151.19): the user\'s private key wrapped '
         'in the browser to the organisation recovery public key; only the holder of the '
         'offline recovery file can open it. Same reasoning as wrapped_private_key.',
+    ('vault', 'VaultUserKeypair', 'kit_wrapped_private_key'):
+        'High-security vault personal recovery kit (151.19): the user\'s private key wrapped '
+        'in the browser (AES-256-GCM) under a key derived (HKDF-SHA256) from a 256-bit random '
+        'code that is shown once to the user and never sent to the server. Same reasoning as '
+        'wrapped_private_key; shape and length are validated in vault/hostproof_keys.py.',
 }
 
 # Columns sealed to a key other than the vault master key, on purpose: the

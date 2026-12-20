@@ -97,6 +97,7 @@ class Command(BaseCommand):
         with transaction.atomic():
             self._rotate_envelope_columns(target, decrypt_keys)
             self._rotate_hex_envelope_columns(target, decrypt_keys)
+            self._rotate_vault_metadata(target, decrypt_keys)
             self._rotate_v2_row_columns(target, decrypt_keys)
             if self.failures:
                 transaction.set_rollback(True)
@@ -176,6 +177,47 @@ class Command(BaseCommand):
                 self._update(model, field.column, pk, new_value)
                 done += 1
             self.counts[label] = (done, skipped)
+
+    def _rotate_vault_metadata(self, target, decrypt_keys):
+        """151.17: vault metadata the policy stored encrypted (enc2$, AAD
+        vault.Password.<field>) and its blind indexes, which are keyed from
+        APP_MASTER_KEY too. Values stored in clear stay in clear."""
+        from vault import metadata
+        from vault.models import Password
+        label = 'vault.Password metadata'
+        done = skipped = 0
+        cols = list(metadata.METADATA_FIELDS) + [metadata.bidx_column(f) for f in metadata.INDEXED_FIELDS]
+        for row in self._rows(Password, *[Password._meta.get_field(c).column for c in cols]):
+            pk, values = row[0], dict(zip(cols, row[1:]))
+            changes = {}
+            try:
+                for field in metadata.METADATA_FIELDS:
+                    value = values[field]
+                    if not value or not sf.is_sealed_v2(value):
+                        continue
+                    aad = metadata.aad_for(field)
+                    with v1.using_master_keys(target, decrypt_keys):
+                        plaintext = sf.unseal(value, aad)
+                        new_value = sf.seal(plaintext, aad)
+                    with v1.using_master_keys(target, [target]):
+                        if sf.unseal(new_value, aad) != plaintext:
+                            raise ValueError('verification mismatch')
+                        bidx = metadata.bidx_column(field)
+                        if field in metadata.INDEXED_FIELDS and values.get(bidx):
+                            org_id = Password._base_manager.filter(pk=pk).values_list('organization_id', flat=True)[0]
+                            changes[Password._meta.get_field(bidx).column] = metadata.blind_index(
+                                org_id, field, plaintext)
+                    changes[Password._meta.get_field(field).column] = new_value
+            except Exception as e:
+                self.failures.append((label, pk, type(e).__name__))
+                continue
+            if not changes:
+                skipped += 1
+                continue
+            for column, value in changes.items():
+                self._update(Password, column, pk, value)
+            done += 1
+        self.counts[label] = (done, skipped)
 
     def _rotate_hex_envelope_columns(self, target, decrypt_keys):
         """django-otp TOTP seeds (compact enc2h$ envelope, fixed-width column)."""

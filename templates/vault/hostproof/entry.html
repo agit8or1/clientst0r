@@ -4,7 +4,7 @@
 
 {% block content %}
 <div id="hp-app" data-page="entry" data-state-url="{% url 'vault:hostproof_state' %}"
-     data-confirm-url="{% url 'vault:confirm_identity' %}"
+     data-confirm-url="{% url 'vault:confirm_identity' %}" data-pins-url="{% url 'vault:hp_pins' %}"
      data-reveal-url="{% url 'vault:password_reveal' password.pk %}"
      data-fetch-url="{% url 'vault:hp_fetch' password.pk %}"
      data-recipients-url="{% url 'vault:hp_recipients' password.pk %}"
@@ -97,7 +97,7 @@
     <div class="card mb-3">
         <div class="card-header py-2"><span class="ui-section-title mb-0">Access</span></div>
         <div class="card-body">
-            <p class="small text-muted">Ticked people hold a key. Compare fingerprints with a colleague (in person or by phone) before giving them access. Removing someone stops the server delivering their key at once; re-key afterwards so even an old copy of the ciphertext is useless to them.</p>
+            <p class="small text-muted">Ticked people hold a key. Compare fingerprints with a colleague (in person or by phone) before giving them access, then mark them verified: the pin warns you if their key ever changes. Removing someone stops the server delivering their key at once; re-key afterwards so even an old copy of the ciphertext is useless to them.</p>
             <div id="hp-recipients"></div>
             <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-hp-action="share">Apply access changes</button>
         </div>

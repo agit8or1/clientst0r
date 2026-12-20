@@ -13,6 +13,7 @@ from . import views_copy_event
 from . import views_dashboard
 from . import views_setup
 from . import views_hostproof
+from . import views_metadata
 
 app_name = 'vault'
 
@@ -127,4 +128,29 @@ urlpatterns = [
     path('hp/recovery/key/', views_hostproof.recovery_key_create, name='hp_recovery_key_create'),
     path('hp/recovery/key/retire/', views_hostproof.recovery_key_retire, name='hp_recovery_key_retire'),
     path('hp/recovery/user/<int:user_id>/', views_hostproof.recovery_user, name='hp_recovery_user'),
+    path('security/metadata/', views_metadata.metadata_policy, name='metadata_policy'),  # 151.17
+    # 151.19: personal recovery kit, pins, key-pair rotation, M-of-N recovery
+    path('hp/kit/', views_hostproof.kit_set, name='hp_kit_set'),
+    path('hp/kit/remove/', views_hostproof.kit_remove, name='hp_kit_remove'),
+    path('hp/pins/', views_hostproof.pins_save, name='hp_pins'),
+    path('hp/rotate/', views_hostproof.rotation_inventory, name='hp_rotation_inventory'),
+    path('hp/rotate/start/', views_hostproof.rotation_start, name='hp_rotation_start'),
+    path('hp/rotate/wraps/', views_hostproof.rotation_wraps, name='hp_rotation_wraps'),
+    path('hp/rotate/finish/', views_hostproof.rotation_finish, name='hp_rotation_finish'),
+    path('hp/rotate/cancel/', views_hostproof.rotation_cancel, name='hp_rotation_cancel'),
+    path('hp/recovery/request/', views_hostproof.recovery_request_open, name='hp_recovery_request'),
+    path('hp/recovery/request/<int:request_id>/material/', views_hostproof.recovery_request_material,
+         name='hp_recovery_request_material'),
+    path('hp/recovery/request/<int:request_id>/release/', views_hostproof.recovery_request_release,
+         name='hp_recovery_request_release'),
+    path('hp/recovery/request/<int:request_id>/collect/', views_hostproof.recovery_request_collect,
+         name='hp_recovery_request_collect'),
+    # 151.16: high-security My Vault items
+    path('hp/personal/new/', views_hostproof.personal_new_page, name='hp_personal_new'),
+    path('hp/personal/new/create/', views_hostproof.personal_create, name='hp_personal_create'),
+    path('hp/personal/<int:pk>/', views_hostproof.personal_page, name='hp_personal'),
+    path('hp/personal/<int:pk>/fetch/', views_hostproof.personal_fetch, name='hp_personal_fetch'),
+    path('hp/personal/<int:pk>/protect/', views_hostproof.personal_protect, name='hp_personal_protect'),
+    path('hp/personal/<int:pk>/confirm/', views_hostproof.personal_confirm, name='hp_personal_confirm'),
+    path('hp/personal/<int:pk>/write/', views_hostproof.personal_write, name='hp_personal_write'),
 ]

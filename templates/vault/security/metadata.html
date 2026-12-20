@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Metadata Protection - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-user-secret"></i> Vault metadata protection</h1>
+        <p class="ui-page-sub text-muted mb-0">Which details of standard vault entries are stored encrypted, and how search treats them. Counts only; no value is shown.</p>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-2"><span class="ui-section-title mb-0">Policy for new and edited entries</span></div>
+            <div class="card-body">
+                <form method="post" autocomplete="off">
+                    {% csrf_token %}
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="notes_encrypted" id="mp-notes" {% if notes_encrypted %}checked{% endif %} {% if not can_admin %}disabled{% endif %}>
+                        <label class="form-check-label" for="mp-notes">Encrypt notes <span class="small text-muted">(notes are then not searchable)</span></label>
+                    </div>
+                    <fieldset class="mb-3">
+                        <legend class="small fw-semibold">Encrypt with exact-match search (blind index)</legend>
+                        {% for f in fields %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="encrypted_fields" value="{{ f.name }}" id="mp-{{ f.name }}" {% if f.encrypted %}checked{% endif %} {% if not can_admin %}disabled{% endif %}>
+                            <label class="form-check-label" for="mp-{{ f.name }}">{{ f.label }}</label>
+                        </div>
+                        {% endfor %}
+                        <p class="small text-muted mt-2 mb-0">An encrypted field is found only by its exact value (case and surrounding spaces ignored), never by part of it. The index is keyed per customer: it shows which entries of one customer share a value, nothing else. Titles and URLs stay in clear (lists and browser-extension matching need them).</p>
+                    </fieldset>
+                    {% if can_admin %}
+                    {% include "vault/security/_stepup.html" with prefix="mp-" %}
+                    <button type="submit" class="btn btn-primary mt-2">Save policy</button>
+                    {% else %}
+                    <p class="small text-muted mb-0">Only an install-wide vault security administrator can change this.</p>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-2"><span class="ui-section-title mb-0">Stored now (entries with a value)</span></div>
+            <div class="card-body">
+                <div class="ui-table-wrap">
+                <table class="table table-sm mb-2">
+                    <thead><tr><th scope="col">Field</th><th scope="col" class="text-end">In clear</th><th scope="col" class="text-end">Encrypted</th></tr></thead>
+                    <tbody>
+                    {% for name, n in report.clear.items %}
+                    <tr><td>{{ name }}</td><td class="text-end">{{ n }}</td><td class="text-end">{% for k, v in report.encrypted.items %}{% if k == name %}{{ v }}{% endif %}{% endfor %}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+                <p class="small mb-1">Changing the policy applies to entries saved from now on. To convert existing entries, run on the server console (a dry run first, it only counts):</p>
+                <pre class="small mb-1"><code>manage.py vault_protect_metadata
+manage.py vault_protect_metadata --apply</code></pre>
+                <p class="small text-muted mb-0">High-security entries keep their protected metadata inside their client-side ciphertext and are not touched. Vault entries keep no history of old passwords or old metadata, so there is no credential history to encrypt.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

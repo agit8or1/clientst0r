@@ -582,6 +582,8 @@
                     });
                 });
 
+                // High-security vault pages forbid workers (worker-src 'none', 151.16): do not try there.
+                if (document.getElementById('hp-app')) return;
                 navigator.serviceWorker.register('/sw.js', {scope: '/'}).then(function(registration) {
                     console.log('ServiceWorker registered:', registration.scope);
                 }, function(err) {

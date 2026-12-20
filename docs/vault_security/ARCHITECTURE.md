@@ -347,9 +347,24 @@ confirmation to create/start/pause/resume; the request never runs a batch itself
 > - **Pages and CSP:** the pages extend the normal layout (its nonce scripts), so the policy is the default CSP tightened
 >   per page (`connect-src 'self'`, no frames, `object-src`/`base-uri`/`worker-src` none, `form-action 'self'`) rather
 >   than the stand-alone §3.5 policy; page code is in `static/vault/hp/` loaded with SRI (`{% hp_script %}`).
-> - **Not built yet:** fingerprint pins and key-change warnings, user key-pair rotation that re-wraps every held item,
->   browser-side password health checks, My Vault (PersonalVault) items, extension and mobile clients, an automated
->   browser run (151.23).
+> - **Added 2026-12-20 (151.16 / 151.19, dev/fin-hostproof, vault 0037):**
+>   - *Fingerprint pins* (`VaultKeyPin`): trust on first use, per owner and subject, each pin carrying an HMAC-SHA256
+>     under a key only the owner's unlocked private key derives (ECDH of the owner's own key pair → HKDF), so a key the
+>     server swapped shows as **changed** and a pin it rewrote as **altered**; both block wrapping to that person until
+>     the user compares the full fingerprint and accepts it. Pins are not self-signatures of the recipient's key.
+>   - *Personal recovery kit*: a 32-byte random code (Base32, shown once, printable) → HKDF-SHA256 → AES-256-GCM wrap
+>     of the user's PKCS#8 key (`kit_*` columns of `VaultUserKeypair`); using it needs a step-up and a new passphrase.
+>   - *User key-pair rotation*: a pending key pair, an inventory of everything the user holds (item wraps, My Vault
+>     items, recovery shares, pins), staged re-wraps in batches, and a finish that refuses while anything is missing
+>     (`rotation_incomplete`) and swaps everything in one transaction (old pair superseded).
+>   - *Organisational M-of-N recovery*: Shamir over GF(2^8) in `hpcrypto.js` (tested under Node); the recovery private
+>     key is split in the administrator's browser, each share sealed to a custodian's key; a reset of a user under a
+>     split key needs an open request, releases by other custodians sealed to the requester (never readable by the
+>     server), delivery once, and the threshold — the requester combines the key in their browser only.
+>   - *My Vault items* (`ProtectedPersonalItem`): owner-only, AAD scope `u<user id>` instead of a customer id; no
+>     sharing, no recovery by others except through the owner's own recovery opt-in.
+>   - Automated browser run: `scripts/ux/hostproof_browser_run.py` (headless Chromium against a local demo instance).
+> - **Not built yet:** browser-side password health checks, extension and mobile host-proof clients.
 
 ### 3.1 Client crypto stack
 
@@ -765,6 +780,20 @@ disclosed, copied, synced to clients or cached cannot be recalled.
   command finds and encrypts every such row (no lazy write on read in v3), and the report counts what remains.
 - `vault_crypto_report` (command and dashboard panel): counts of unencrypted, legacy-format and v3 values per field
   and per customer; never values, never lengths or hashes.
+
+> **As built (2026-12-20, 151.17, vault 0038), deviations from the table above:**
+> - Notes are **not** encrypted by default: an install-wide vault security administrator chooses on Vault Security →
+>   Metadata protection (step-up, audited) whether notes are encrypted (then not searchable) and which of username,
+>   database host / name, SSH host, email server and domain are encrypted with an exact-match blind index. Defaults
+>   stay in clear so an upgrade changes nothing; existing rows are converted only by
+>   `manage.py vault_protect_metadata` (dry run by default, `--apply`, `--decrypt-all`; audited, read back).
+> - Values use the existing `enc2$` envelope (APP_MASTER_KEY, AAD `vault.Password.<field>`, not row-bound) rather
+>   than v3 purposes; `rotate_encryption_key` re-seals them and recomputes the indexes.
+> - Blind index: HMAC-SHA256 under `HMAC(derive_key('cs0r-bidx-v1'), '<customer>|<field>')`, 16 bytes (32 hex) of
+>   the NFKC / lower-case / trimmed value. A sealed value is never matched by substring (no ciphertext search).
+> - No `VaultSensitiveFieldKey` for custom fields and no `VaultPasswordHistory`: the vault keeps no credential
+>   history, so there was nothing to encrypt (`vault.tests_metadata.CredentialHistoryTests` fails if one appears).
+> - Mobile search no longer matches notes at all; REST `search` uses the same blind-index rule.
 
 ---
 

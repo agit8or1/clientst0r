@@ -23,6 +23,7 @@ from audit.guard import AuditUnavailable
 from core.middleware import get_request_organization
 
 from . import hostproof as hp
+from . import hostproof_keys
 from .disclosure import (
     ApprovalAlreadyUsedError, DisclosureAuditError, DisclosureReadError, has_session_auth, no_store,
 )
@@ -198,12 +199,23 @@ def recovery_page(request):
         raise PermissionDenied('Only an install-wide vault security administrator can manage recovery.')
     keypairs = (VaultUserKeypair.objects.filter(status='active').select_related('user', 'recovery_key')
                 .order_by('user__username'))
+    from .models_hostproof import VaultRecoveryRequest
     latest = VaultRecoveryKey.objects.order_by('-version').first()
+    active = hp.active_recovery_key()
+    requests = []
+    if active is not None and active.threshold:
+        for req in (VaultRecoveryRequest.objects.filter(recovery_key=active, status='open')
+                    .select_related('requested_by', 'target_user')):
+            requests.append({'obj': req, 'state': hostproof_keys.request_state(req, request.user)})
     return render(request, 'vault/hostproof/recovery.html', {
-        'recovery_key': hp.active_recovery_key(),
+        'recovery_key': active,
         'next_version': (latest.version + 1) if latest else 1,
         'retired_keys': VaultRecoveryKey.objects.filter(status='retired').order_by('-version'),
         'keypairs': keypairs,
+        'custodian_candidates': hostproof_keys.split_custodian_candidates(),
+        'custodians': (list(active.shares.select_related('custodian').order_by('index'))
+                       if active is not None and active.threshold else []),
+        'requests': requests,
     })
 
 
@@ -226,8 +238,13 @@ def state(request):
         'next_version': (latest.version + 1) if latest else 1,
         'keypair': hp.keypair_private_record(keypair) if keypair is not None and lock_state == 'unlocked' else None,
         'recovery_key': ({'version': recovery.version, 'public_key': recovery.public_key,
-                          'fingerprint': recovery.fingerprint} if recovery else None),
+                          'fingerprint': recovery.fingerprint, 'threshold': recovery.threshold,
+                          'share_count': recovery.share_count} if recovery else None),
         'min_iterations': hp.PBKDF2_MIN_ITERATIONS,
+        # 151.19: the user's pins (verified in the browser with their own key) and an unfinished rotation.
+        'pins': hostproof_keys.pins_for(request.user) if keypair is not None else [],
+        'pending_rotation': VaultUserKeypair.objects.filter(user=request.user, status='pending')
+                                                    .values_list('version', flat=True).first(),
     }
     return JsonResponse(body)
 
@@ -353,3 +370,204 @@ def recovery_user(request, user_id):
         return JsonResponse({'ok': True, 'version': keypair.version})
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 
+
+
+# --- 151.19: personal recovery kit, pins, key-pair rotation ----------------------------------
+
+@require_POST
+@json_endpoint
+def kit_set(request):
+    from . import hostproof_keys
+    keypair = hostproof_keys.set_kit(request, _json_body(request))
+    return JsonResponse({'ok': True, 'version': keypair.version})
+
+
+@require_POST
+@json_endpoint
+def kit_remove(request):
+    from . import hostproof_keys
+    hostproof_keys.remove_kit(request, _json_body(request))
+    return JsonResponse({'ok': True})
+
+
+@require_POST
+@json_endpoint
+def pins_save(request):
+    from . import hostproof_keys
+    count = hostproof_keys.save_pins(request, _json_body(request))
+    return JsonResponse({'ok': True, 'saved': count})
+
+
+@require_GET
+@json_endpoint
+def rotation_inventory(request):
+    from . import hostproof_keys
+    return JsonResponse(hostproof_keys.rotation_inventory(request))
+
+
+@require_POST
+@json_endpoint
+def rotation_start(request):
+    from . import hostproof_keys
+    pending = hostproof_keys.rotate_start(request, _json_body(request))
+    return JsonResponse({'ok': True, 'version': pending.version})
+
+
+@require_POST
+@json_endpoint
+def rotation_wraps(request):
+    from . import hostproof_keys
+    return JsonResponse({'ok': True, 'stored': hostproof_keys.rotate_wraps(request, _json_body(request))})
+
+
+@require_POST
+@json_endpoint
+def rotation_finish(request):
+    from . import hostproof_keys
+    try:
+        keypair = hostproof_keys.rotate_finish(request, _json_body(request))
+    except hostproof_keys.RotationIncomplete as exc:
+        return JsonResponse({'error': str(exc), 'code': exc.code, 'missing': exc.missing}, status=exc.status)
+    return JsonResponse({'ok': True, 'version': keypair.version, 'fingerprint': keypair.fingerprint})
+
+
+@require_POST
+@json_endpoint
+def rotation_cancel(request):
+    from . import hostproof_keys
+    hostproof_keys.rotate_cancel(request, _json_body(request))
+    return JsonResponse({'ok': True})
+
+
+# --- 151.19: M-of-N recovery ----------------------------------------------------------------
+
+@require_POST
+@json_endpoint
+def recovery_request_open(request):
+    from . import hostproof_keys
+    req = hostproof_keys.open_request(request, _json_body(request))
+    return JsonResponse({'ok': True, 'id': req.pk})
+
+
+@require_GET
+@json_endpoint
+def recovery_request_material(request, request_id):
+    """What a custodian's browser needs to release a share: their own sealed
+    share, the recovery key's public data and the requester's public key."""
+    from . import hostproof_keys
+    from .models_hostproof import VaultRecoveryRequest, VaultRecoveryShare
+    hp._require_recovery_admin(request)
+    req = VaultRecoveryRequest.objects.select_related('recovery_key', 'requested_by').filter(
+        pk=request_id, status='open').first()
+    if req is None:
+        raise hp.HostProofError('That recovery request is not open.', status=404, code='not_open')
+    share = VaultRecoveryShare.objects.filter(recovery_key=req.recovery_key, custodian=request.user).first()
+    if share is None:
+        raise hp.HostProofError('You hold no share of this recovery key.', status=403, code='not_custodian')
+    requester = hp.active_keypair(req.requested_by)
+    if requester is None:
+        raise hp.HostProofError('The requester has no high-security vault key.', status=409,
+                                code='recipient_not_enrolled')
+    return JsonResponse({'request': hostproof_keys.request_state(req, request.user),
+                         'recovery_key': hostproof_keys.recovery_key_public(req.recovery_key),
+                         'share': {'index': share.index, 'sealed_share': share.sealed_share},
+                         'requester': hp.keypair_public(requester)})
+
+
+@require_POST
+@json_endpoint
+def recovery_request_release(request, request_id):
+    from . import hostproof_keys
+    hostproof_keys.release_share(request, request_id, _json_body(request))
+    return JsonResponse({'ok': True})
+
+
+@require_POST
+@json_endpoint
+def recovery_request_collect(request, request_id):
+    from . import hostproof_keys
+    return JsonResponse(hostproof_keys.collect_shares(request, request_id))
+
+
+# --- 151.16: high-security My Vault items ------------------------------------------------------
+
+def _personal(request, pk):
+    from .views import _personal_item
+    return _personal_item(request, pk)
+
+
+@host_proof_page
+@require_GET
+def personal_new_page(request):
+    from .models import PersonalVault
+    from .policy import AccessRequest, decide
+    probe = PersonalVault(user=request.user, title='')
+    decision = decide(AccessRequest(user=request.user, request=request, channel='web', action='create',
+                                    credential=probe))
+    if not decision.allowed:
+        raise PermissionDenied(decision.reason)
+    return render(request, 'vault/hostproof/personal.html', {
+        'item': None, 'keypair': hp.active_keypair(request.user),
+        'entry_data': {'protected': False, 'new': True, 'scope': f'u{request.user.pk}'},
+    })
+
+
+@host_proof_page
+@require_GET
+def personal_page(request, pk):
+    item = _personal(request, pk)
+    is_protected = item.protection == 'host_proof'
+    content = None
+    if not is_protected:
+        # Protecting an existing item: the content comes through the audited
+        # My Vault reveal (decide + durable audit row), as on its detail page.
+        from .views import _personal_content_or_answer
+        content, answer = _personal_content_or_answer(request, item)
+        if answer is not None:
+            return answer
+    return render(request, 'vault/hostproof/personal.html', {
+        'item': item, 'keypair': hp.active_keypair(request.user),
+        'entry_data': {'protected': is_protected, 'new': False, 'record_uuid': str(item.record_uuid),
+                       'scope': f'u{item.user_id}', 'title': item.title, 'category': item.category,
+                       'content': content if content is not None else ''},
+    })
+
+
+@require_POST
+@json_endpoint
+def personal_create(request):
+    from . import hostproof_personal
+    from django.urls import reverse
+    item = hostproof_personal.create(request, _json_body(request))
+    return JsonResponse({'ok': True, 'id': item.pk, 'url': reverse('vault:hp_personal', args=[item.pk])})
+
+
+@require_POST
+@json_endpoint
+def personal_fetch(request, pk):
+    from . import hostproof_personal
+    return JsonResponse(hostproof_personal.fetch(request, _personal(request, pk)))
+
+
+@require_POST
+@json_endpoint
+def personal_protect(request, pk):
+    from . import hostproof_personal
+    secret = hostproof_personal.stage(request, _personal(request, pk), _json_body(request))
+    return JsonResponse({'ok': True, 'status': secret.status})
+
+
+@require_POST
+@json_endpoint
+def personal_confirm(request, pk):
+    from . import hostproof_personal
+    secret = hostproof_personal.confirm(request, _personal(request, pk), _json_body(request))
+    return JsonResponse({'ok': True, 'status': secret.status})
+
+
+@require_POST
+@json_endpoint
+def personal_write(request, pk):
+    from . import hostproof_personal
+    secret = hostproof_personal.write(request, _personal(request, pk), _json_body(request))
+    return JsonResponse({'ok': True, 'item_key_version': secret.item_key_version})
