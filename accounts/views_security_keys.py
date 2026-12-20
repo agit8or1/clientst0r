@@ -22,6 +22,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponseForbidden, JsonResponse
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -217,7 +218,27 @@ def _admin_context(request):
         'fresh_auth': _fresh(request),
         'has_totp': _has_totp(request.user),
         'max_hours': hardware_keys.EXEMPTION_MAX_HOURS,
+        **_mds_context(request),
     }
+
+
+def _mds_context(request):
+    """151.11: the imported FIDO metadata (newest BLOB), searchable by name or AAGUID."""
+    from . import fido_mds
+    from .models import FidoMetadataEntry
+    blob = fido_mds.latest_blob()
+    q = (request.GET.get('mds_q') or '').strip()[:100]
+    entries = FidoMetadataEntry.objects.none()
+    if blob is not None:
+        entries = FidoMetadataEntry.objects.filter(blob=blob)
+        if q:
+            entries = entries.filter(Q(description__icontains=q) | Q(aaguid__icontains=q.lower()))
+    approved = set(ApprovedAuthenticator.objects.values_list('aaguid', flat=True))
+    rows = [{'e': e, 'approved': e.aaguid in approved} for e in entries.order_by('description')[:50]]
+    return {'mds_blob': blob, 'mds_rows': rows, 'mds_q': q,
+            'mds_compromised_approved': list(ApprovedAuthenticator.objects.filter(
+                aaguid__in=FidoMetadataEntry.objects.filter(blob=blob, compromised=True).values('aaguid'))
+                .values_list('name', flat=True)) if blob else []}
 
 
 @login_required
@@ -358,8 +379,35 @@ def _act_exemption_end(request):
     messages.success(request, 'Exemption ended.')
 
 
+def _act_mds_import(request):
+    """151.11: verify and import a FIDO Metadata Service BLOB uploaded as a file."""
+    from . import fido_mds
+    upload = request.FILES.get('blob')
+    if upload is None:
+        raise HardwareKeyError('Choose the BLOB file to upload.')
+    if upload.size > fido_mds.MAX_BLOB_BYTES:
+        raise HardwareKeyError('The file is too large for a FIDO metadata BLOB.')
+    blob, report = fido_mds.import_blob(upload.read(), request.POST.get('root_pem', ''), by=request.user,
+                                        request=request)
+    msg = f'FIDO metadata BLOB no. {blob.no} imported: {report["entries"]} authenticator models.'
+    if report['disabled']:
+        msg += ' Disabled (reported compromised or revoked): ' + ', '.join(
+            f'{name} ({status})' for name, _a, status in report['disabled']) + '.'
+    messages.success(request, msg)
+    for w in report['warnings']:
+        messages.warning(request, w)
+
+
+def _act_mds_use(request):
+    from . import fido_mds
+    entry = fido_mds.use_entry(request.POST.get('aaguid', ''), by=request.user, request=request)
+    messages.success(request, f'Approved authenticator "{entry.name}" now uses the metadata root certificates.')
+
+
 _ACTIONS = {
     'mode': _act_mode,
+    'mds_import': _act_mds_import,
+    'mds_use': _act_mds_use,
     'authenticator': _act_authenticator,
     'authenticator_delete': _act_authenticator_delete,
     'rule': _act_rule,

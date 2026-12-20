@@ -1921,3 +1921,47 @@ class HardwareKeyExemption(models.Model):
 
     def __str__(self):
         return f'Hardware key exemption for user {self.user_id}'
+
+
+class FidoMetadataBlob(models.Model):
+    """A FIDO Metadata Service BLOB an administrator imported from a file
+    (151.11, accounts.fido_mds): its signature chain was verified to the root
+    certificate given at import. Kept as a record; only the newest blob's
+    entries are kept."""
+    no = models.PositiveIntegerField(help_text='The BLOB serial number ("no").')
+    next_update = models.DateField(null=True, blank=True)
+    legal_header = models.CharField(max_length=300, blank=True, default='')
+    sha256 = models.CharField(max_length=64)
+    root_fingerprint = models.CharField(max_length=64, help_text='SHA-256 of the root the signature chains to.')
+    root_pem = models.TextField(help_text='The root certificate used to verify it (offered again next time).')
+    entry_count = models.PositiveIntegerField(default=0)
+    warnings = models.JSONField(default=list, blank=True)
+    imported_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    imported_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_fido_metadata_blob'
+        ordering = ['-imported_at', '-id']
+
+    def __str__(self):
+        return f'FIDO metadata BLOB no. {self.no}'
+
+
+class FidoMetadataEntry(models.Model):
+    """One authenticator model of the newest imported BLOB: its AAGUID,
+    description, attestation root certificates and latest status report."""
+    blob = models.ForeignKey(FidoMetadataBlob, on_delete=models.CASCADE, related_name='entries')
+    aaguid = models.CharField(max_length=36, db_index=True)
+    description = models.CharField(max_length=200, blank=True, default='')
+    roots_pem = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=40, blank=True, default='')
+    status_date = models.DateField(null=True, blank=True)
+    compromised = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = 'accounts_fido_metadata_entry'
+        ordering = ['description']
+        constraints = [models.UniqueConstraint(fields=['blob', 'aaguid'], name='accounts_fido_mds_blob_aaguid')]
+
+    def __str__(self):
+        return f'{self.description or self.aaguid} ({self.status})'

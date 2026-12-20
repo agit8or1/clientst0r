@@ -20,9 +20,12 @@ Verified formats (W3C WebAuthn Level 2, §8.2 and §8.6):
   0x00 || rpIdHash || clientDataHash || credentialId || publicKeyU2F, and the
   chain to a configured root.
 
-``none``, ``packed`` self attestation and every other format (``tpm``,
-``android-key``, ``apple``, ...) are recorded with their format and treated
-as unverified: such a credential is never an approved hardware key by
+* ``tpm``, ``android-key`` and ``apple``: see
+  accounts.webauthn_attestation_formats (151.11), then the same chain check.
+
+``none``, ``packed`` self attestation and every other format
+(``android-safetynet``, ...) are recorded with their format and treated as
+unverified: such a credential is never an approved hardware key by
 attestation (an administrator may still approve it individually when the
 authenticator entry allows that).
 
@@ -52,7 +55,7 @@ ZERO_AAGUID = '00000000-0000-0000-0000-000000000000'
 MAX_CHAIN = 5
 MAX_ROOTS = 20
 MAX_ROOTS_PEM = 64 * 1024
-VERIFIED_FORMATS = ('packed', 'fido-u2f')
+VERIFIED_FORMATS = ('packed', 'fido-u2f', 'tpm', 'android-key', 'apple')
 RECORDED_FORMATS = ('none', 'packed', 'fido-u2f', 'tpm', 'android-key', 'android-safetynet', 'apple')
 
 
@@ -313,6 +316,15 @@ def verify_security_key_registration(*, client_data_json: bytes, attestation_obj
         chain = _verify_fido_u2f(stmt, auth, client_hash, alg)
         attestation = Attestation(fmt=fmt, has_chain=True)
         aaguid = ZERO_AAGUID
+    elif fmt in ('tpm', 'android-key', 'apple'):
+        from . import webauthn_attestation_formats as formats
+        if fmt == 'tpm':
+            chain = formats.verify_tpm(stmt, auth, client_hash, key)
+        elif fmt == 'android-key':
+            chain = formats.verify_android_key(stmt, auth, client_hash, key, alg)
+        else:
+            chain = formats.verify_apple(stmt, auth, client_hash, key)
+        attestation = Attestation(fmt=fmt, has_chain=True)
     else:
         attestation = Attestation(fmt=fmt, reason=f'The "{fmt}" attestation format is not verified here.')
 
