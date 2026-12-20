@@ -62,7 +62,7 @@ ALLOWLIST = (
     ('core/securenotes_views.py', '*', 'core.SecureNote secure messages: a separate feature (get_content), not a vault entry'),
     ('psa/management/commands/psa_poll_email.py', '*',
      'EmailIngestionConfig.get_password: integration credential, not a vault entry'),
-    ('core/models.py', 'get_content', 'core.SecureNote secure message body (unseal_text), not a vault entry'),
+    ('core/models/base.py', 'get_content', 'core.SecureNote secure message body (unseal_text), not a vault entry'),
     ('psa/models.py', 'get_password', 'EmailIngestionConfig mailbox password (unseal_text), not a vault entry'),
 )
 

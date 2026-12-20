@@ -220,7 +220,7 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/mysql_partial_unique.py:150` | quoted identifiers only, no user input |
 | semgrep | python.lang.security.audit.formatted-sql-query.formatted-sql-query | `core/mysql_partial_unique.py:150` | quoted identifiers only, no user input |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `core/offhost_backup/archive.py:356` | owner-only private directory |
-| semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/testing_migrations.py:97` | quoted table names from introspection of the test database |
+| semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/testing_migrations.py:124` | quoted table names from introspection of the test database |
 | semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/testing_scratch_db.py:85` | test helper: fixed statement, quoted test database name from settings |
 | semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/tests/test_failed_migration_cleanup.py:101` | constant scratch table name |
 | semgrep | python.django.security.django-using-request-post-after-is-valid.django-using-request-post-after-is-valid | `customer360/views.py:243` | next is not a form field; _safe_next allows same-site URLs only |
@@ -234,8 +234,8 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | bandit | B603 | `vault/restore_check.py:214` | fixed argv: this interpreter and this application's manage.py |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:249` | owner-only private directory |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:264` | owner-only file |
-| ruff | S608 | `vault/tests_hostproof.py:277` | table names from introspection, quoted; test only |
-| ruff | S603 | `vault/tests_hostproof.py:806` | fixed argv, test only |
+| ruff | S608 | `vault/tests_hostproof.py:278` | table names from introspection, quoted; test only |
+| ruff | S603 | `vault/tests_hostproof.py:807` | fixed argv, test only |
 
 ## Gitleaks (`.gitleaksignore`)
 

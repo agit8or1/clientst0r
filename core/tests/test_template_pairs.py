@@ -60,6 +60,9 @@ def _engine():
 
 def describe(html):
     html = re.sub(r'value="[A-Za-z0-9]{32,}"', 'value="TOKEN"', html)
+    # ContentType ids depend on how many models the test database has; they
+    # change whenever a model is added anywhere, not when the page changes.
+    html = re.sub(r'data-content-type="\d+"', 'data-content-type="CT"', html)
     p = _Tokens()
     p.feed(html)
     p.close()
