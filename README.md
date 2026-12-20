@@ -726,23 +726,23 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.5%** | 1244 complete, 27 substantial, 17 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.9%** | 1279 of 1306 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.4%** | 985 of 1306 features implemented, tested and without a known gap |
+| **Development completion** | **96.8%** | 1244 complete, 27 substantial, 17 partial, 0 early, 27 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.3%** | 1279 of 1315 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **74.9%** | 985 of 1315 features implemented, tested and without a known gap |
 
-1306 current features counted; 147 future and 5 withdrawn features are excluded (1458 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1315 current features counted; 147 future and 5 withdrawn features are excluded (1467 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 148 | 100.0% | 98.0% | 87.2% |
+| PSA | 150 | 98.7% | 96.7% | 86.0% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 184 | 100.0% | 100.0% | 87.5% |
+| Documentation | 187 | 98.4% | 98.4% | 86.1% |
 | Security | 429 | 94.1% | 96.0% | 64.1% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 175 | 95.6% | 96.0% | 66.3% |
+| Usability | 179 | 93.4% | 93.9% | 64.8% |
 
 <!-- /generated:progress -->
 

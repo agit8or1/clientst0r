@@ -358,10 +358,16 @@ Known gaps, stated plainly:
   on the server still works; each run is recorded and e-mailed to the other
   administrators and the recovery contact. There is no automatic retention,
   and audit-log exports aren't themselves recorded.
-- **Azure AD single sign-on skips TOTP.** The identity provider is trusted for
-  the second factor. Each such sign-in is recorded as `azure_ad_2fa_bypass`.
-- **Mobile app tokens last until revoked** unless `MOBILE_TOKEN_TTL_DAYS` is
-  set.
+- **Single sign-on can stand in for TOTP.** A Microsoft (Azure AD) sign-in
+  skips the TOTP step only when Microsoft reports MFA for it or
+  `AZURE_SSO_TRUSTED_AS_2FA` is set (recorded as `azure_ad_2fa_bypass`); an OIDC
+  sign-in only when its provider is set to accept the identity provider's MFA
+  and the token shows it (recorded as `oidc_sso_2fa_accepted`). Other single
+  sign-on sessions still need the code.
+- **Mobile app tokens last until revoked.** The token code honours a
+  `MOBILE_TOKEN_TTL_DAYS` Django setting, but the settings file does not read
+  it from the environment yet, so on a standard install it cannot be set in
+  `.env` (roadmap 8.22).
 - **Content Security Policy is enforced by default** (v3.17.890). `CSP_REPORT_ONLY=True`
   switches to report-only as a temporary fallback; violations go to the `security.csp` log.
   Images load only from this server and the dashboard map tiles; add other image hosts with
