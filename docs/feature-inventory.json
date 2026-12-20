@@ -26181,7 +26181,7 @@
    "title": "Intelligence health, retention and performance"
   },
   "119.30": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/demo_intel.py",
     "threat_exposure/management/commands/seed_threat_intel_demo.py",
@@ -26194,13 +26194,17 @@
     "docs/images/guides/guide-ti-explorer.png",
     "docs/images/guides/guide-ti-threat.png",
     "docs/images/guides/guide-ti-health.png",
-    "docs/images/guides/guide-ti-campaign.png"
+    "docs/images/guides/guide-ti-campaign.png",
+    "docs/threat_intel/ADMIN_GUIDE.md",
+    "docs/threat_intel/INTEGRATION_SETUP.md",
+    "docs/threat_intel/INGESTION_API.md",
+    "README.md"
    ],
-   "implementation_note": "substantial — synthetic demo (seven mixed-source customers, CVE-2099-0001) through the real pipeline, end-to-end mixed-vendor acceptance test, the Threat Intelligence chapter of the guide and (v3.17.906) annotated screenshots of overview, newsfeed, explorer, threat page, health and a campaign from the seeded demo. Separate admin/API/integration guides and the README highlight remain.",
+   "implementation_note": "substantial — synthetic demo (seven mixed-source customers, CVE-2099-0001) through the real pipeline, end-to-end mixed-vendor acceptance test, the Threat Intelligence chapter of the guide and (v3.17.906) annotated screenshots of overview, newsfeed, explorer, threat page, health and a campaign from the seeded demo. Separate admin/API/integration guides and the README highlight remain. 2026-12-20: administrator and integration setup guides, the ingestion API guide as the API guide, README highlight.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Administrator, API and integration setup guides and the README highlight not written; fixture testing only, no live integration; the screenshot pass rendered the pages but did not exercise their actions.",
-   "reviewed": "2026-12-15 v3.17.906",
+   "readiness_gap": "Fixture testing only, no live integration; the screenshot pass rendered the pages but did not exercise their actions; the new guides are not reviewed by the owner.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ops.py::MixedVendorAcceptanceTests"
