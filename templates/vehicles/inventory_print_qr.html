@@ -4,7 +4,7 @@
 {% block title %}Print QR Codes - {{ vehicle.display_name }}{% endblock %}
 
 {% block extra_css %}
-<style>
+<style nonce="{{ csp_nonce }}">
     @media print {
         .no-print {
             display: none !important;

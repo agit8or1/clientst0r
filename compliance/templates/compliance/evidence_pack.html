@@ -2,7 +2,7 @@
 {% block title %}Evidence Pack — {{ organization.name }}{% endblock %}
 
 {% block extra_css %}
-<style>
+<style nonce="{{ csp_nonce }}">
 @media print {
     .no-print { display: none !important; }
     .evidence-section { page-break-inside: avoid; }

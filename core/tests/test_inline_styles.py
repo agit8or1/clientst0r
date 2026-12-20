@@ -100,7 +100,80 @@ class InlineStyleRatchetTests(SimpleTestCase):
                 if "{% static 'css/pages/" in text:
                     self.assertRegex(text, r'\{%\s*load\b[^%]*\bstatic\b', str(p))
 
-    def test_policy_still_documents_why_unsafe_inline_stays(self):
+    def test_policy_style_rules(self):
+        """<style> elements need the nonce (style-src-elem, 117.74); style=""
+        attributes stay allowed (style-src-attr); style-src is the CSP2
+        fallback and must not carry a nonce (it would switch 'unsafe-inline'
+        off there)."""
         from django.utils.csp import CSP
-        self.assertIn(CSP.UNSAFE_INLINE, settings.CSP_POLICY['style-src'])
-        self.assertNotIn(CSP.UNSAFE_INLINE, settings.CSP_POLICY['script-src'])
+        policy = settings.CSP_POLICY
+        self.assertEqual(policy['style-src-elem'], [CSP.SELF, CSP.NONCE])
+        self.assertEqual(policy['style-src-attr'], [CSP.UNSAFE_INLINE])
+        self.assertIn(CSP.UNSAFE_INLINE, policy['style-src'])
+        self.assertNotIn(CSP.NONCE, policy['style-src'])
+        self.assertNotIn(CSP.UNSAFE_INLINE, policy['script-src'])
+
+    def test_every_template_style_block_carries_the_nonce(self):
+        self.assertEqual(self.res['unnonced'], [],
+                         'add nonce="{{ csp_nonce }}" to the <style> element (style-src-elem, 117.74)')
+
+    def test_scanner_finds_a_style_block_without_nonce(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp) / 'templates'
+            t.mkdir()
+            (t / 'a.html').write_text('<style>a{}</style><style nonce="{{ csp_nonce }}">b{}</style>'
+                                      '<style nonce="x">c{}</style>')
+            self.assertEqual(inline_styles.scan(Path(tmp))['unnonced'], ['templates/a.html', 'templates/a.html'])
+
+    def test_build_status_pages_have_no_inline_style_and_nonce_their_blocks(self):
+        src = (ROOT / 'core' / 'views' / 'mobile.py').read_text()
+        self.assertNotRegex(src, r'(?<![\w.-])style\s*=\s*"')
+        blocks = re.findall(r'<style\b[^>]*>', src)
+        self.assertTrue(blocks)
+        self.assertEqual([b for b in blocks if b not in ('<style nonce="{csp_nonce}">',
+                                                         '<style nonce="__CSP_NONCE__">')], [])
+
+
+class StyleElementPolicyTests(SimpleTestCase):
+    """The header the middleware sends for <style> elements (117.74)."""
+
+    def _header(self, path, used_nonce=True, response=None):
+        from django.http import HttpResponse
+        from django.test import RequestFactory
+        from django.utils.csp import LazyNonce
+        from core.csp_middleware import build_csp_header
+        req = RequestFactory().get(path)
+        req._csp_nonce = LazyNonce()
+        if used_nonce:
+            str(req._csp_nonce)
+        _, value, _ = build_csp_header(req, response or HttpResponse())
+        directives = {d.split()[0]: d.split()[1:] for d in value.split('; ') if d}
+        return req, directives
+
+    def test_app_pages_need_the_nonce_for_style_elements(self):
+        req, d = self._header('/core/dashboard/')
+        self.assertEqual(d['style-src-elem'], ["'self'", f"'nonce-{req._csp_nonce}'"])
+        self.assertEqual(d['style-src-attr'], ["'unsafe-inline'"])
+
+    def test_page_without_nonce_allows_no_inline_style_element(self):
+        _, d = self._header('/core/dashboard/', used_nonce=False)
+        self.assertEqual(d['style-src-elem'], ["'self'"])
+
+    def test_django_admin_and_browsable_api_keep_inline_style_elements(self):
+        from django.http import HttpResponse
+        _, d = self._header('/admin/accounts/')
+        self.assertEqual(d['style-src-elem'], ["'self'", "'unsafe-inline'"])
+        resp = HttpResponse()
+        resp.accepted_renderer = type('R', (), {'format': 'api'})()
+        _, d = self._header('/api/assets/', response=resp)
+        self.assertEqual(d['style-src-elem'], ["'self'", "'unsafe-inline'"])
+
+    def test_maintenance_page_style_carries_the_request_nonce(self):
+        from django.test import RequestFactory
+        from django.utils.csp import LazyNonce
+        from core import maintenance
+        req = RequestFactory().get('/core/dashboard/')
+        req._csp_nonce = LazyNonce()
+        body = maintenance.maintenance_response(req, {'target_version': '1'}).content.decode()
+        self.assertIn(f'<style nonce="{req._csp_nonce}">', body)

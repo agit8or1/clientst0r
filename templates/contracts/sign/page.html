@@ -1,6 +1,6 @@
 {% extends "contracts/sign/base.html" %}{% load static %}
 {% block title %}{{ c.title }}{% endblock %}
-{% block head %}<style>{{ doc_css|safe }}</style>{% endblock %}
+{% block head %}<style nonce="{{ csp_nonce }}">{{ doc_css|safe }}</style>{% endblock %}
 {% block content %}
 <div id="cs-root" data-seen-url="{% url 'contract_sign:seen' inv.public_id %}" data-nonce="{{ nonce }}" data-csrf="{{ csrf_token }}">
 <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
