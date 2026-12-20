@@ -152,13 +152,10 @@ def password_list_datatables(request):
 
     # Apply search filter
     if search_value:
-        from django.db.models import Q
-        passwords = passwords.filter(
-            Q(title__icontains=search_value) |
-            Q(username__icontains=search_value) |
-            Q(url__icontains=search_value) |
-            Q(notes__icontains=search_value)
-        )
+        # 151.17: encrypted metadata matches by exact blind index only (vault.metadata).
+        from .metadata import search_q
+        passwords = passwords.filter(search_q(search_value, ('title', 'username', 'url', 'notes'),
+                                              organization_ids=None if in_global_view else [org.pk]))
 
     # Get total count (before pagination)
     filtered_count = passwords.count()

@@ -12,6 +12,7 @@ from . import views_lockdown
 from . import views_dashboard
 from . import views_setup
 from . import views_hostproof
+from . import views_metadata
 
 app_name = 'vault'
 
@@ -120,6 +121,7 @@ urlpatterns = [
     path('hp/recovery/key/', views_hostproof.recovery_key_create, name='hp_recovery_key_create'),
     path('hp/recovery/key/retire/', views_hostproof.recovery_key_retire, name='hp_recovery_key_retire'),
     path('hp/recovery/user/<int:user_id>/', views_hostproof.recovery_user, name='hp_recovery_user'),
+    path('security/metadata/', views_metadata.metadata_policy, name='metadata_policy'),  # 151.17
     # 151.19: personal recovery kit, pins, key-pair rotation, M-of-N recovery
     path('hp/kit/', views_hostproof.kit_set, name='hp_kit_set'),
     path('hp/kit/remove/', views_hostproof.kit_remove, name='hp_kit_remove'),

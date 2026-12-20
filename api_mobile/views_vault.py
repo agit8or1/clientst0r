@@ -94,7 +94,7 @@ def vault_list_view(request):
     POST /api/mobile/v1/vault/    (create — v3.17.479)
 
     Paginated list of vault entries the user can see. Org-scoped to
-    `accessible_org_ids`. Search matches title / username / url / notes.
+    `accessible_org_ids`. Search matches title / username / url (notes are not searched, 151.17).
 
     POST body: `{organization_id, title, password, username?, url?,
                  notes?, category?}` — `category` maps to `password_type`
@@ -168,12 +168,10 @@ def vault_list_view(request):
 
     search = (request.query_params.get('search') or '').strip()
     if search:
-        qs = qs.filter(
-            Q(title__icontains=search)
-            | Q(username__icontains=search)
-            | Q(url__icontains=search)
-            | Q(notes__icontains=search)
-        )
+        # 151.17: notes are no longer searched on mobile; an encrypted username
+        # matches by exact blind index only (vault.metadata).
+        from vault.metadata import search_q
+        qs = qs.filter(search_q(search, ('title', 'username', 'url'), organization_ids=list(org_ids)))
 
     organization_id = request.query_params.get('organization_id')
     if organization_id:

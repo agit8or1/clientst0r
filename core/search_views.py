@@ -295,9 +295,14 @@ class SearchScope:
 
     def passwords(self, query):
         """Title, username, URL and notes only — never the secret."""
-        return self._text(self.permitted(Password, 'vault_view').filter(is_personal=False), query,
-                          ('title', 'username', 'url', 'notes'), alias_fields=('title',)
-                          ).select_related('organization')
+        qs = self.permitted(Password, 'vault_view').filter(is_personal=False)
+        if query is None:
+            return qs.select_related('organization')
+        # 151.17: encrypted metadata matches by exact blind index only, never by
+        # a substring of its ciphertext (vault.metadata).
+        from vault.metadata import search_q
+        cond = search_q(query, ('title', 'username', 'url', 'notes')) | self._text_q(query, (), alias_fields=('title',))
+        return qs.filter(cond).select_related('organization')
 
     def _psa_rows(self, model):
         """PSA companies / contacts, scoped by their own organization the way

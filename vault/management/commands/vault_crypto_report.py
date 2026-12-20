@@ -28,6 +28,11 @@ class Command(BaseCommand):
         w('Fields stored in clear (entries with a value; searchable and in every backup):')
         for field, n in report['clear'].items():
             w(f'  {field:14} {n}')
+        w('Metadata stored encrypted by the metadata policy (exact-match search via blind index; notes not '
+          'searchable):')
+        for field, n in report['encrypted'].items():
+            w(f'  {field:14} {n}')
+        w('Policy now encrypts: ' + (', '.join(report['policy_encrypted_fields']) or 'nothing (all in clear)'))
         w('Metadata inside high-security ciphertext (not stored in clear, not searchable):')
         for field, n in report['protected_in_ciphertext'].items():
             w(f'  {field:14} {n}')

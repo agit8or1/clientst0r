@@ -364,6 +364,22 @@ class DocumentViewSet(OrganizationScopedViewSet):
         return Response({'status': 'archived'})
 
 
+class VaultMetadataSearchFilter(filters.SearchFilter):
+    """``?search=`` for vault entries (151.17): plaintext columns by substring as
+    before, metadata the install stores encrypted by exact blind index only
+    (vault.metadata.search_q), never by a substring of its ciphertext."""
+
+    def filter_queryset(self, request, queryset, view):
+        from vault.metadata import search_q
+        terms = self.get_search_terms(request)
+        fields = tuple(getattr(view, 'search_fields', ()) or ())
+        if not terms or not fields:
+            return queryset
+        for term in terms:
+            queryset = queryset.filter(search_q(term, fields))
+        return queryset
+
+
 class PasswordViewSet(OrganizationScopedViewSet):
     """
     API endpoint for passwords.
@@ -379,7 +395,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
     api_resource = 'vault'  # 51.85
     queryset = Password.objects.all()
     view_perm = 'vault_view'
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filter_backends = [DjangoFilterBackend, VaultMetadataSearchFilter, filters.OrderingFilter]
     filterset_fields = ['password_type']
     search_fields = ['title', 'username', 'url']
     ordering_fields = ['title', 'created_at', 'updated_at']

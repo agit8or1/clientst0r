@@ -1,6 +1,7 @@
 """Vault metadata exposure report — roadmap 151.17.
 
-Counts, per field, how many vault entries keep a value in clear in the database
+Counts, per field, how many vault entries keep a value in clear in the database,
+how many the metadata policy stores encrypted (151.17, vault.metadata)
 (and so in backups and in search), how many high-security entries moved that
 field into their client-side ciphertext, and how many legacy TOTP seeds are
 still stored unencrypted. Counts only: never a value, a length or a hash.
@@ -19,7 +20,16 @@ def build_report(organization_id=None) -> dict:
     qs = Password._base_manager.all()
     if organization_id is not None:
         qs = qs.filter(organization_id=organization_id)
-    agg = {f'clear_{f}': Count('pk', filter=~Q(**{f: ''})) for f in CLEAR_FIELDS}
+    from .metadata import METADATA_FIELDS, SEALED_PREFIXES, encrypted_fields
+
+    def sealed(f):
+        q = Q()
+        for prefix in SEALED_PREFIXES:
+            q |= Q(**{f'{f}__startswith': prefix})
+        return q
+    # 151.17: a value the metadata policy stored encrypted is not "in clear".
+    agg = {f'clear_{f}': Count('pk', filter=~Q(**{f: ''}) & ~sealed(f)) for f in CLEAR_FIELDS}
+    agg.update({f'enc_{f}': Count('pk', filter=sealed(f)) for f in METADATA_FIELDS})
     agg.update(
         total=Count('pk'),
         host_proof=Count('pk', filter=Q(protection='host_proof')),
@@ -40,4 +50,7 @@ def build_report(organization_id=None) -> dict:
         'entries_with_custom_fields': counts['custom_fields'],
         'clear': {f: counts[f'clear_{f}'] for f in CLEAR_FIELDS},
         'protected_in_ciphertext': protected_meta,
+        # 151.17: encrypted by the metadata policy (server-side), and the policy now.
+        'encrypted': {f: counts[f'enc_{f}'] for f in METADATA_FIELDS},
+        'policy_encrypted_fields': sorted(encrypted_fields()),
     }

@@ -10,6 +10,7 @@ from django.utils import timezone
 from core.models import Organization, Tag, BaseModel
 from core.utils import OrganizationManager
 from .secret_fields import EncryptedTextField, hash_token
+from .models_metadata import MetadataTextField, VaultMetadataPolicy  # noqa: F401
 from .encryption_v2 import (
     encrypt_password, decrypt_password,
     encrypt_totp_secret, decrypt_totp_secret,
@@ -87,9 +88,12 @@ class Password(EnvelopeRecordMixin, BaseModel):
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='passwords')
     folder = models.ForeignKey(PasswordFolder, on_delete=models.SET_NULL, null=True, blank=True, related_name='passwords', help_text='Password folder for organization')
     title = models.CharField(max_length=255)
-    username = models.CharField(max_length=255, blank=True)
+    # 151.17: username, notes and the connection details below may be stored
+    # encrypted by the install's metadata policy (vault.metadata); the
+    # attribute is always the clear value.
+    username = MetadataTextField(blank=True, form_max_length=255)
     url = models.URLField(max_length=2000, blank=True)
-    notes = models.TextField(blank=True)
+    notes = MetadataTextField(blank=True)
     # v3.17.659: secure notes, sealed like the password (v2, password key,
     # bound to the organization) and only ever shown through the reveal flow.
     encrypted_notes = models.TextField(
@@ -103,17 +107,17 @@ class Password(EnvelopeRecordMixin, BaseModel):
     encrypted_password = models.TextField()
 
     # Type-specific fields
-    email_server = models.CharField(max_length=255, blank=True, help_text='Email server (IMAP/SMTP)')
+    email_server = MetadataTextField(blank=True, form_max_length=255, help_text='Email server (IMAP/SMTP)')
     email_port = models.CharField(max_length=10, blank=True, help_text='Email port')
 
-    domain = models.CharField(max_length=255, blank=True, help_text='Domain name for Windows/AD')
+    domain = MetadataTextField(blank=True, form_max_length=255, help_text='Domain name for Windows/AD')
 
     database_type = models.CharField(max_length=50, blank=True, help_text='Database type (MySQL, PostgreSQL, etc.)')
-    database_host = models.CharField(max_length=255, blank=True, help_text='Database hostname')
+    database_host = MetadataTextField(blank=True, form_max_length=255, help_text='Database hostname')
     database_port = models.CharField(max_length=10, blank=True, help_text='Database port')
-    database_name = models.CharField(max_length=255, blank=True, help_text='Database name')
+    database_name = MetadataTextField(blank=True, form_max_length=255, help_text='Database name')
 
-    ssh_host = models.CharField(max_length=255, blank=True, help_text='SSH hostname/IP')
+    ssh_host = MetadataTextField(blank=True, form_max_length=255, help_text='SSH hostname/IP')
     ssh_port = models.CharField(max_length=10, blank=True, default='22', help_text='SSH port')
 
     license_key = EncryptedTextField(blank=True, help_text='Software license key (encrypted at rest)')
@@ -176,6 +180,15 @@ class Password(EnvelopeRecordMixin, BaseModel):
     # (2 = legacy APP_MASTER_KEY formats, 3 = envelope v3 only).
     record_uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     crypto_version = models.PositiveSmallIntegerField(default=2, editable=False)
+
+    # 151.17: exact-match blind indexes of the encrypted metadata (vault.metadata);
+    # empty while the column is stored in clear.
+    username_bidx = models.CharField(max_length=32, blank=True, db_index=True, editable=False)
+    database_host_bidx = models.CharField(max_length=32, blank=True, db_index=True, editable=False)
+    database_name_bidx = models.CharField(max_length=32, blank=True, db_index=True, editable=False)
+    ssh_host_bidx = models.CharField(max_length=32, blank=True, db_index=True, editable=False)
+    email_server_bidx = models.CharField(max_length=32, blank=True, db_index=True, editable=False)
+    domain_bidx = models.CharField(max_length=32, blank=True, db_index=True, editable=False)
 
     ENVELOPE_COLUMNS = {'encrypted_password': 'password', 'encrypted_notes': 'secure_notes',
                         'otp_secret': 'totp_seed'}
@@ -510,6 +523,14 @@ class Password(EnvelopeRecordMixin, BaseModel):
             delattr(self, '_plaintext_password')
         self._envelope_pre_save()
         self._license_key_pre_save()
+        from .metadata import apply_indexes
+        apply_indexes(self)  # 151.17 blind indexes
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None:
+            from .metadata import INDEXED_FIELDS, bidx_column
+            extra = [bidx_column(f) for f in INDEXED_FIELDS if f in update_fields]
+            if extra:
+                kwargs['update_fields'] = list(update_fields) + extra
         super().save(*args, **kwargs)
         self._envelope_post_save()
 

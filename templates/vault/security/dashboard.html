@@ -10,7 +10,8 @@
     </div>
     <div class="d-flex gap-2">
         {% if install %}<a class="btn btn-sm btn-outline-primary" href="{% url 'vault:security_setup' %}"><i class="fas fa-list-check"></i> Setup guide</a>
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:hp_recovery' %}"><i class="fas fa-life-ring"></i> High-security recovery</a>{% endif %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:hp_recovery' %}"><i class="fas fa-life-ring"></i> High-security recovery</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:metadata_policy' %}"><i class="fas fa-user-secret"></i> Metadata protection</a>{% endif %}
         <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:security_dashboard' %}"><i class="fas fa-arrows-rotate"></i> Refresh</a>
     </div>
 </div>

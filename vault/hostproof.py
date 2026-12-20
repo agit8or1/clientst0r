@@ -43,6 +43,7 @@ FORMAT_SEAL = 'cs0r-ecies-1'
 MAX_CIPHERTEXT_BYTES = 64 * 1024
 MAX_WRAPPED_PRIVATE_KEY_BYTES = 512
 PROTECTABLE_METADATA = ('notes', 'username', 'url')
+METADATA_INDEXED = ('username',)  # of PROTECTABLE_METADATA, those with a 151.17 blind index
 SECRET_FIELDS_CLEARED = {'encrypted_password': '', 'encrypted_notes': '', 'otp_secret': '', 'license_key': ''}
 
 
@@ -413,6 +414,8 @@ def confirm_protection(request, password, data):
         fields = dict(SECRET_FIELDS_CLEARED, protection='host_proof')
         for name in secret.protected_metadata:
             fields[name] = ''
+            if name in METADATA_INDEXED:
+                fields[f'{name}_bidx'] = ''  # 151.17: no index of a value the server no longer holds
         Password.objects.filter(pk=password.pk).update(**fields)
         purged = _purge_server_readable_copies(password)
         secret.status, secret.protected_at = 'active', timezone.now()
@@ -588,7 +591,9 @@ def write(request, password, data):
         secret.save()
         if newly_protected:
             from .models import Password
-            Password.objects.filter(pk=password.pk).update(**{m: '' for m in newly_protected})
+            cleared = {m: '' for m in newly_protected}
+            cleared.update({f'{m}_bidx': '' for m in newly_protected if m in METADATA_INDEXED})
+            Password.objects.filter(pk=password.pk).update(**cleared)
         _audit('vault_hp_write', request, user=request.user, password=password,
                description=(f"High-security entry '{password.title}' "
                             + ('re-keyed' if rekey else 'updated') + ' (client-side encrypted)'),
