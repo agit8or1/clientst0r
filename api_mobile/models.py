@@ -45,6 +45,10 @@ class MobileAuthToken(models.Model):
         null=True, blank=True,
         help_text='Optional hard expiry. Empty = valid until revoked.')
     revoked_at = models.DateTimeField(null=True, blank=True)
+    # 151.7: issued after the second factor was verified at sign-in (auth/mfa/),
+    # or refreshed from such a token. vault.policy counts it as the second
+    # factor for MFA-classified entries; a password-only sign-in never does.
+    mfa_verified = models.BooleanField(default=False)
 
     class Meta:
         db_table = 'api_mobile_auth_tokens'
@@ -62,7 +66,7 @@ class MobileAuthToken(models.Model):
         return hash_token(raw, cls.HASH_PURPOSE)
 
     @classmethod
-    def issue(cls, user, *, device_label='', ttl_days=None):
+    def issue(cls, user, *, device_label='', ttl_days=None, mfa_verified=False):
         """Create a token. Returns (raw_token, row); the raw token is not kept."""
         raw = secrets.token_urlsafe(32)
         ttl_days = ttl_days if ttl_days is not None else getattr(
@@ -73,6 +77,7 @@ class MobileAuthToken(models.Model):
             key_prefix=raw[:8],
             device_label=(device_label or '')[:120],
             expires_at=(timezone.now() + timedelta(days=int(ttl_days))) if ttl_days else None,
+            mfa_verified=bool(mfa_verified),
         )
         return raw, row
 
