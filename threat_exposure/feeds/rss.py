@@ -451,6 +451,8 @@ def register():
     for c in connectors():
         registry.register_fetcher(c)
     registry.register_sink('news', store_news)
+    from ..intel.threats_noncve import threat_facts_sink
+    registry.register_sink('threat_facts', threat_facts_sink)
     ensure_advisory_sink()
     on_material_change(link_pending_news)
 

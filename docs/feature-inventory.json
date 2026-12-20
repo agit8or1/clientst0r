@@ -25558,7 +25558,7 @@
    "title": "Ecosystem and vendor advisory feeds"
   },
   "119.8": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/feeds/rss.py",
     "threat_exposure/feeds/taxii.py",
@@ -25566,11 +25566,11 @@
     "threat_exposure/intel/sanitize.py",
     "threat_exposure/sources/builtin.py"
    ],
-   "implementation_note": "substantial — RSS 2.0 / RSS 1.0 / Atom news ingestion (defusedxml, ETag / Last-Modified, feed ttl honoured, item and size caps) into NewsItem as metadata only (headline, feed excerpt as sanitized text of at most 500 characters, dates, link without tracking parameters, categories); an allowlist HTML sanitizer (no scripts, styles, frames or images, http(s) links only); dedup per (source, guid) with update on change; story clustering by CVE, canonical link and headline similarity; CVE linking to existing threats (late linking through the material-change hook); deterministic threat categories; corroborated non-CVE news clusters and TAXII 2.1 / STIX 2.1 campaigns, intrusion sets, threat actors, malware families, reports and named indicators as TI- threats through the 119.9 store (kind, industries and regions from targets relationships, name merge); TAXII paging with added_after and next cursor, page and object caps, TLP AMBER / RED skipped; 14 built-in news sources (disabled) plus custom news_rss and taxii fetchers. Custom news (RSS / Atom) and TAXII sources offered by the 119.6 add-source form (v3.17.905); the newsfeed page is 119.13. Not built: cross-page STIX relationships.",
+   "implementation_note": "substantial — RSS 2.0 / RSS 1.0 / Atom news ingestion (defusedxml, ETag / Last-Modified, feed ttl honoured, item and size caps) into NewsItem as metadata only (headline, feed excerpt as sanitized text of at most 500 characters, dates, link without tracking parameters, categories); an allowlist HTML sanitizer (no scripts, styles, frames or images, http(s) links only); dedup per (source, guid) with update on change; story clustering by CVE, canonical link and headline similarity; CVE linking to existing threats (late linking through the material-change hook); deterministic threat categories; corroborated non-CVE news clusters and TAXII 2.1 / STIX 2.1 campaigns, intrusion sets, threat actors, malware families, reports and named indicators as TI- threats through the 119.9 store (kind, industries and regions from targets relationships, name merge); TAXII paging with added_after and next cursor, page and object caps, TLP AMBER / RED skipped; 14 built-in news sources (disabled) plus custom news_rss and taxii fetchers. Custom news (RSS / Atom) and TAXII sources offered by the 119.6 add-source form (v3.17.905); the newsfeed page is 119.13. Not built: cross-page STIX relationships. 2026-12-20: STIX relationships resolved across pages and runs (bounded StixContext in the checkpoint; late facts via the threat_facts record kind and sink).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Fixture tests only, no feed live tested; STIX relationships are resolved within one page only; non-CVE correlation with customers is 119.10.",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "readiness_gap": "Fixture tests only, no feed live tested; non-CVE correlation with customers is 119.10.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_news.py::SanitizeTests",
@@ -25579,7 +25579,8 @@
     "threat_exposure/tests/test_ti_news.py::NewsStoreTests",
     "threat_exposure/tests/test_ti_news.py::TaxiiTests",
     "threat_exposure/tests/test_ti_news.py::RegistrationTests",
-    "threat_exposure/tests/test_tea_gaps.py::CustomNewsSourceTests"
+    "threat_exposure/tests/test_tea_gaps.py::CustomNewsSourceTests",
+    "threat_exposure/tests/test_ti_stix_pages.py::StixCrossPageTests"
    ],
    "testing": "automated",
    "title": "Security newsfeed and non-CVE threat records"
