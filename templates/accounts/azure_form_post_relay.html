@@ -1,0 +1,25 @@
+{% load i18n %}<!DOCTYPE html>
+{% comment %}
+Microsoft sign-in, step 2 of the form_post response (117.139): Microsoft posted
+the sign-in response from its own site, so the browser held back this site's
+session cookie (SameSite=Lax). This page posts the same fields to the callback
+again from this site, where the cookie is sent. No inline styles, no external
+assets; the script is the page's only behaviour and a button does the same.
+{% endcomment %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>{% trans "Signing in" %}</title>
+</head>
+<body>
+<form id="azure-relay" method="post" action="{% url 'accounts:azure_callback' %}">
+{% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">
+{% endfor %}<input type="hidden" name="{{ relay_field }}" value="1">
+<p>{% trans "Completing your Microsoft sign-in..." %}</p>
+<button type="submit">{% trans "Continue" %}</button>
+</form>
+<script nonce="{{ csp_nonce }}">document.getElementById('azure-relay').submit();</script>
+</body>
+</html>
