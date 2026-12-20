@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Dict, List
 
 from .evidence import redact
 from .guardrails import output_passes_filter
@@ -66,13 +65,13 @@ def _clean(value, max_chars, notes) -> str:
     return text
 
 
-def _refs(value, valid_ids) -> List[str]:
+def _refs(value, valid_ids) -> list[str]:
     if not isinstance(value, list):
         return []
     return [r for r in value if isinstance(r, str) and r in valid_ids][:6]
 
 
-def parse(text: str, valid_ids: set) -> Dict:
+def parse(text: str, valid_ids: set) -> dict:
     data = _json_object(text)
     notes = {'filtered': 0, 'unsupported_facts': 0}
     out = {k: [] for k in _LIMITS}
@@ -130,7 +129,7 @@ def _words(text: str) -> set:
     return {w for w in re.findall(r'[a-z0-9]+', text.lower()) if w not in _STOP and len(w) > 2}
 
 
-def disagreements(runs) -> List[dict]:
+def disagreements(runs) -> list[dict]:
     """Where compared models differ: their top likely cause names different
     things (little word overlap), or they rate the same cause far apart."""
     tops = [(r.profile.name, r.result['likely_causes'][0]) for r in runs

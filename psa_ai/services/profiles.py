@@ -17,7 +17,6 @@ rules run again inside the gateway before any provider is called.
 """
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
 
 from django.utils import timezone
 
@@ -120,7 +119,7 @@ def profile_refusal(profile, organization, actor, policy=None, processor=None) -
     return ''
 
 
-def usable_profiles(organization, actor) -> List:
+def usable_profiles(organization, actor) -> list:
     from psa_ai.models import AIModelProfile
     policy = policy_for(organization)
     if policy is None or policy.ai_excluded:
@@ -144,7 +143,7 @@ def default_profile(organization, actor):
     return next((p for p in usable if p.economical), usable[0])
 
 
-def availability(ticket, actor, mode: str) -> Tuple[bool, List[str]]:
+def availability(ticket, actor, mode: str) -> tuple[bool, list[str]]:
     """Whether `mode` ('analyze' or 'compare') can run on this ticket now."""
     from core.ai_gate import ai_features_enabled
     from psa.feature_flags import is_psa_enabled_for_client
@@ -183,7 +182,7 @@ def availability(ticket, actor, mode: str) -> Tuple[bool, List[str]]:
     return (not reasons), reasons
 
 
-def estimate(profile, evidence_chars: int) -> Tuple[int, int, int]:
+def estimate(profile, evidence_chars: int) -> tuple[int, int, int]:
     """(input tokens, output tokens, cost in 1/100 cent), worst case."""
     tokens_in = PROMPT_OVERHEAD_TOKENS + evidence_chars // CHARS_PER_TOKEN
     tokens_out = profile.max_output_tokens
@@ -195,7 +194,7 @@ def actual_cost(profile, tokens_in: int, tokens_out: int) -> int:
     return (tokens_in * profile.input_price_per_1k + tokens_out * profile.output_price_per_1k + 999) // 1000
 
 
-def budget_remaining(organization) -> Optional[int]:
+def budget_remaining(organization) -> int | None:
     """Today's remaining spend in 1/100 cent, or None without a policy."""
     from psa_ai.models import AIBudgetDay
     policy = policy_for(organization)

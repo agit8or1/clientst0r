@@ -25,7 +25,6 @@ AI Troubleshoot, which run through the worker.
 """
 from __future__ import annotations
 
-from typing import Tuple
 
 from . import budget, gateway, gateway_keys, profiles
 from .tenant_rules import EXCLUDED_MESSAGE
@@ -71,13 +70,13 @@ def model_label(profile) -> str:
     return f'{profile.provider}/{profile.model}'[:100]
 
 
-def complete(ticket, policy, profile, system: str, user_text: str) -> Tuple[str, int, int]:
+def complete(ticket, policy, profile, system: str, user_text: str) -> tuple[str, int, int]:
     """(text, input tokens, output tokens). PolicyRefused when the budget
     has no room; ProviderFailed when the call failed (reservation released)."""
     return complete_for_org(ticket.organization, policy, profile, system, user_text)
 
 
-def complete_for_org(org, policy, profile, system: str, user_text: str) -> Tuple[str, int, int]:
+def complete_for_org(org, policy, profile, system: str, user_text: str) -> tuple[str, int, int]:
     """`complete` charged to `org`'s AI budget, for calls with no ticket."""
     # The customer's stored vault secrets never reach the provider (117.21).
     from .secret_scrub import scrub_for_org

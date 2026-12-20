@@ -23,14 +23,13 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from typing import Dict, List, Tuple
 
 from .guardrails import sanitize_input
 
 SCHEMA = 'ticket-rmm-v1/evidence'
 MAX_COMMENTS = 20
 
-_REDACTIONS: List[Tuple[str, re.Pattern, str]] = [
+_REDACTIONS: list[tuple[str, re.Pattern, str]] = [
     ('private_key', re.compile(r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)',
                                re.S), '[REDACTED PRIVATE KEY]'),
     ('secret', re.compile(r'\b(?:sk-ant-|sk-|rk_|ghp_|gho_|xox[abpr]-)[A-Za-z0-9_-]{16,}\b'), '[REDACTED KEY]'),
@@ -45,7 +44,7 @@ _REDACTIONS: List[Tuple[str, re.Pattern, str]] = [
 ]
 
 
-def redact(text: str, counts: Dict[str, int] | None = None, max_chars: int = 4000) -> str:
+def redact(text: str, counts: dict[str, int] | None = None, max_chars: int = 4000) -> str:
     """Sanitize and redact one string. `counts` collects what was removed."""
     text = sanitize_input(text or '', max_chars=max_chars)
     for kind, pattern, replacement in _REDACTIONS:
@@ -79,7 +78,7 @@ def _author_role(comment) -> str:
     return 'technician' if comment.author_id and is_msp_staff(comment.author) else 'customer'
 
 
-def _asset_items(ticket, counts) -> Tuple[List[dict], dict]:
+def _asset_items(ticket, counts) -> tuple[list[dict], dict]:
     """The ticket's asset and its verified RMM devices, summarised."""
     asset = ticket.related_asset
     if asset is None or asset.organization_id != ticket.organization_id:
@@ -107,8 +106,8 @@ def _asset_items(ticket, counts) -> Tuple[List[dict], dict]:
 def _build_evidence_unchecked(ticket) -> dict:
     """The evidence document for `ticket`. Deterministic for a given ticket
     revision, so a preview and the submit it leads to digest the same."""
-    counts: Dict[str, int] = {}
-    items: List[dict] = []
+    counts: dict[str, int] = {}
+    items: list[dict] = []
     items.append({'id': 'E1', 'kind': 'ticket.subject', 'role': 'customer',
                   'text': redact(ticket.subject, counts, 300)})
     if ticket.description:

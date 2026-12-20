@@ -39,7 +39,6 @@ import re
 import uuid
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Dict, List, Optional, Tuple
 
 from django.db import IntegrityError, transaction
 from django.urls import reverse
@@ -90,7 +89,7 @@ ACTION_LABEL = {
 }
 
 # (kind, event type) → (new status, statuses it may move from).
-TRANSITIONS: Dict[Tuple[str, str], Tuple[str, set]] = {
+TRANSITIONS: dict[tuple[str, str], tuple[str, set]] = {
     ('handoff', 'handoff.received'): ('sent', {'pending'}),
     ('handoff', 'handoff.rejected'): ('rejected', {'pending'}),
     ('diagnostic', 'diagnostic.accepted'): ('received', {'pending'}),
@@ -129,7 +128,7 @@ class Target:
 
 # --- targets -----------------------------------------------------------------
 
-def targets(ticket) -> List[Target]:
+def targets(ticket) -> list[Target]:
     """Devices this ticket may reach: verified, same-customer, same-tenant.
 
     Every device of every asset the ticket is about (psa.affected
@@ -203,7 +202,7 @@ def authorize(user, ticket, target: Target, action, request=None, digest=''):
     raise ActionRefused(f'{d.reason} Approval #{a.pk} has been requested; try again once it is approved.', 409)
 
 
-def action_state(user, ticket, target: Target, action) -> Tuple[bool, str, str]:
+def action_state(user, ticket, target: Target, action) -> tuple[bool, str, str]:
     """(usable, reason when not, grant 'allowed'|'request'). The access
     decision is about the target's own asset (its device class decides
     whether read-only diagnostics cover it), not the ticket's primary one."""
@@ -250,7 +249,7 @@ def agent_offline_reason(device) -> str:
     return f'The agent is offline (last check-in {when}).'
 
 
-def diagnostics_for(target: Target) -> List[dict]:
+def diagnostics_for(target: Target) -> list[dict]:
     from integrations.ticket_rmm import diagnostics
     dtype = (target.device.device_type or '').lower()
     have = {dtype}
@@ -304,7 +303,7 @@ def panel(user, ticket) -> dict:
     return data
 
 
-def _catalog(target: Target) -> List[dict]:
+def _catalog(target: Target) -> list[dict]:
     """Rem0te only: the catalog actions it advertised that Clientst0r knows."""
     if target.connection.provider_type != 'rem0te':
         return []
@@ -312,7 +311,7 @@ def _catalog(target: Target) -> List[dict]:
     return pairing.proposable_actions(target.connection)
 
 
-def analysis_suggestions(ticket) -> List[dict]:
+def analysis_suggestions(ticket) -> list[dict]:
     """Suggested checks from this ticket's latest successful analyses, for
     "Refer a fix". Referenced by job and index; the text is re-read from the
     stored result on submit, never taken from the browser."""
@@ -329,7 +328,7 @@ def analysis_suggestions(ticket) -> List[dict]:
     return out[:12]
 
 
-def _suggestion(ticket, ref) -> Optional[dict]:
+def _suggestion(ticket, ref) -> dict | None:
     for s in analysis_suggestions(ticket):
         if s['ref'] == ref:
             return s
@@ -699,7 +698,7 @@ def clean_text(value, max_chars) -> str:
     return ev.redact(text, max_chars=max_chars)
 
 
-def _clean_result(result) -> Tuple[str, int, bool]:
+def _clean_result(result) -> tuple[str, int, bool]:
     if not isinstance(result, dict):
         return '', 0, False
     raw = str(result.get('text') or '')

@@ -29,7 +29,7 @@ of running, so matching stored values can never come back unnoticed.
 from __future__ import annotations
 
 import re
-from typing import Dict, Iterable, List, Optional, Tuple
+from collections.abc import Iterable
 
 from vault.ai_boundary import vault_free
 
@@ -38,7 +38,7 @@ REPLACEMENT = '[REDACTED]'
 # Credential-shaped patterns only (no e-mail, phone or card rewriting, so
 # prompts keep their meaning). Mirrors the credential subset of
 # psa_ai.services.evidence and docs.services.ai_guard.
-_CREDENTIAL_PATTERNS: List[Tuple[re.Pattern, str]] = [
+_CREDENTIAL_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)', re.S),
      '[REDACTED PRIVATE KEY]'),
     (re.compile(r'\b(?:sk-ant-|sk-|rk_|ghp_|gho_|xox[abpr]-)[A-Za-z0-9_-]{16,}\b'), '[REDACTED KEY]'),
@@ -51,14 +51,14 @@ _CREDENTIAL_PATTERNS: List[Tuple[re.Pattern, str]] = [
 
 
 @vault_free('ai_scrub')
-def org_secrets(organization) -> List[str]:
+def org_secrets(organization) -> list[str]:
     """Withdrawn (51.145): always empty. Vault entries are never decrypted
     to scrub AI text."""
     return []
 
 
 @vault_free('ai_scrub')
-def scrub_patterns(text, counts: Optional[Dict[str, int]] = None):
+def scrub_patterns(text, counts: dict[str, int] | None = None):
     """`text` with credential-shaped substrings replaced. Independent of
     any stored value."""
     if not text:
@@ -71,14 +71,14 @@ def scrub_patterns(text, counts: Optional[Dict[str, int]] = None):
 
 
 @vault_free('ai_scrub')
-def scrub(text, secrets: Iterable[str] = (), counts: Optional[Dict[str, int]] = None) -> str:
+def scrub(text, secrets: Iterable[str] = (), counts: dict[str, int] | None = None) -> str:
     """Pattern redaction of `text`. `secrets` is ignored (kept for the old
     signature); stored vault values are never matched."""
     return scrub_patterns(text, counts)
 
 
 @vault_free('ai_scrub')
-def scrub_for_org(organization, *texts: str, counts: Optional[Dict[str, int]] = None):
+def scrub_for_org(organization, *texts: str, counts: dict[str, int] | None = None):
     """Pattern-scrub several strings bound for a model. Returns a tuple. The
     customer is not used to look anything up."""
     return tuple(scrub_patterns(t, counts) for t in texts)

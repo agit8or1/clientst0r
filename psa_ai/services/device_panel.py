@@ -25,7 +25,6 @@ Plus two technician steps with server-side rules:
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Dict, List
 
 from django.utils import timezone
 
@@ -34,7 +33,7 @@ RECENT_CHANGE_DAYS = 14
 NOTE_RESULT_CHARS = 1500
 
 
-def launches_for_ticket(ticket, devices) -> List[dict]:
+def launches_for_ticket(ticket, devices) -> list[dict]:
     """Remote launches handed out from this ticket (audit log), newest first."""
     from audit.models import AuditLog
     pks = {d.pk for d in devices}
@@ -171,7 +170,7 @@ def attach_note(user, ticket, request_id, http_request=None):
 OK, FAIL, UNKNOWN = 'ok', 'fail', 'unknown'
 
 
-def verification(ticket) -> Dict:
+def verification(ticket) -> dict:
     """Evidence, per device on the ticket, that the problem is resolved.
     Each check is ok / fail / unknown with the reason. Stored data only."""
     from integrations.rmm_association import device_status, exposed_devices
