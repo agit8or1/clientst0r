@@ -7,7 +7,6 @@ Works with Duval County and other property records sites.
 
 from django.conf import settings
 import logging
-from typing import Dict
 import json
 
 from core.ai_models import sampling_kwargs
@@ -33,7 +32,7 @@ class PropertyURLImporter:
         self.client = Anthropic(**anthropic_client_kwargs(settings.ANTHROPIC_API_KEY))
         self.model = getattr(settings, 'CLAUDE_MODEL', 'claude-sonnet-4-5-20250929')
 
-    def import_from_url(self, url: str) -> Dict:
+    def import_from_url(self, url: str) -> dict:
         """
         Import property data from a property appraiser URL.
 
@@ -67,7 +66,7 @@ class PropertyURLImporter:
         }
         return fetch_public_url(url, headers=headers).text
 
-    def _extract_with_ai(self, html_content: str, source_url: str) -> Dict:
+    def _extract_with_ai(self, html_content: str, source_url: str) -> dict:
         """Use Claude AI to extract property data from HTML."""
 
         # Truncate HTML if too long (keep first 50k chars to stay within context limits)
@@ -191,7 +190,7 @@ _STR_FIELDS = {'property_type': 120, 'property_id': 120, 'owner_name': 255, 'own
 _MAX_INT = 10 ** 12
 
 
-def validate_property_data(raw) -> Dict:
+def validate_property_data(raw) -> dict:
     """Strict schema for the model's JSON answer. Raises PropertyImportError
     when it is not an object; drops unknown keys and values of the wrong type."""
     if not isinstance(raw, dict):

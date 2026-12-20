@@ -12,7 +12,6 @@ import requests
 from django.conf import settings
 from django.core.cache import cache
 import logging
-from typing import Optional, Dict
 from .geocoding import get_geocoding_service
 
 logger = logging.getLogger('locations')
@@ -26,7 +25,7 @@ class PropertyDataService:
     def __init__(self):
         self.geocoding = get_geocoding_service()
 
-    def get_property_data(self, address: str) -> Optional[Dict]:
+    def get_property_data(self, address: str) -> dict | None:
         """
         Get comprehensive property data for an address.
 
@@ -95,7 +94,7 @@ class PropertyDataService:
 
         return property_data
 
-    def _fetch_regrid_data(self, latitude: float, longitude: float) -> Optional[Dict]:
+    def _fetch_regrid_data(self, latitude: float, longitude: float) -> dict | None:
         """
         Fetch property data from Regrid API.
 
@@ -144,7 +143,7 @@ class PropertyDataService:
             logger.error(f"Regrid API error: {e}")
             return None
 
-    def _fetch_attom_data(self, address: str) -> Optional[Dict]:
+    def _fetch_attom_data(self, address: str) -> dict | None:
         """
         Fetch property data from AttomData API.
 
@@ -193,7 +192,7 @@ class PropertyDataService:
             logger.error(f"AttomData API error: {e}")
             return None
 
-    def _fetch_local_government_data(self, geo_data: dict) -> Optional[Dict]:
+    def _fetch_local_government_data(self, geo_data: dict) -> dict | None:
         """
         Try to fetch data from local government APIs.
 
@@ -212,7 +211,7 @@ class PropertyDataService:
         logger.debug(f"No local government API integration for {state}, {county}")
         return None
 
-    def _fetch_municipal_data(self, geo_data: dict, address: str) -> Optional[Dict]:
+    def _fetch_municipal_data(self, geo_data: dict, address: str) -> dict | None:
         """
         Fetch property data from municipal tax collector / public records.
 
@@ -243,7 +242,7 @@ class PropertyDataService:
 
         return None
 
-    def _create_basic_property_data(self, geo_data: dict) -> Dict:
+    def _create_basic_property_data(self, geo_data: dict) -> dict:
         """
         Create basic property data structure from geocoding results.
 
@@ -270,7 +269,7 @@ class PropertyDataService:
             'note': 'Limited data available - no property records API configured'
         }
 
-    def get_building_dimensions(self, property_data: dict) -> Optional[Dict]:
+    def get_building_dimensions(self, property_data: dict) -> dict | None:
         """
         Extract or estimate building dimensions from property data.
 

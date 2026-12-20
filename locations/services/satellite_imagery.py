@@ -11,7 +11,6 @@ import requests
 from django.conf import settings
 from django.core.files.base import ContentFile
 import logging
-from typing import Optional, Tuple
 import os
 
 logger = logging.getLogger('locations')
@@ -48,7 +47,7 @@ class SatelliteImageryService:
         width: int = 800,
         height: int = 600,
         add_marker: bool = True
-    ) -> Optional[Tuple[bytes, str]]:
+    ) -> tuple[bytes, str] | None:
         """
         Fetch satellite image for coordinates.
 
@@ -93,7 +92,7 @@ class SatelliteImageryService:
         width: int,
         height: int,
         add_marker: bool
-    ) -> Optional[Tuple[bytes, str]]:
+    ) -> tuple[bytes, str] | None:
         """Fetch satellite image from Google Maps Static API."""
         params = {
             'center': f'{latitude},{longitude}',
@@ -125,7 +124,7 @@ class SatelliteImageryService:
         width: int,
         height: int,
         add_marker: bool
-    ) -> Optional[Tuple[bytes, str]]:
+    ) -> tuple[bytes, str] | None:
         """Fetch satellite image from Mapbox Static Images API."""
         # Mapbox URL format:
         # https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/{overlay}/{lon},{lat},{zoom}/{width}x{height}@2x
@@ -158,7 +157,7 @@ class SatelliteImageryService:
         width: int,
         height: int,
         add_marker: bool
-    ) -> Optional[Tuple[bytes, str]]:
+    ) -> tuple[bytes, str] | None:
         """Fetch satellite image from Bing Maps Imagery API."""
         # Bing URL format:
         # /REST/v1/Imagery/Map/Aerial/{centerPoint}/{zoomLevel}?mapSize={width},{height}&key={key}
@@ -190,7 +189,7 @@ class SatelliteImageryService:
         pitch: int = 0,
         width: int = 800,
         height: int = 600
-    ) -> Optional[Tuple[bytes, str]]:
+    ) -> tuple[bytes, str] | None:
         """
         Fetch street view image (Google only).
 
@@ -313,7 +312,7 @@ class SatelliteImageryService:
         longitude: float,
         zoom: int = 18,
         map_type: str = 'satellite'
-    ) -> Optional[str]:
+    ) -> str | None:
         """
         Get embeddable map tile URL for use in iframes/HTML.
 
