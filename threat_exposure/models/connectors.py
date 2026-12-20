@@ -17,7 +17,8 @@ from vault.secret_fields import EncryptedTextField
 from .feeds import AUTH_MODES
 
 CONNECTOR_KINDS = (('file', 'File import'), ('rest', 'REST pull'), ('webhook', 'Webhook receiver'),
-                   ('rss', 'RSS / Atom'), ('taxii', 'TAXII'), ('api', 'Ingestion API'))  # api: 119.22
+                   ('rss', 'RSS / Atom'), ('taxii', 'TAXII'), ('api', 'Ingestion API'),   # api: 119.22
+                   ('alerts', 'Existing security alert receivers'))   # alerts: 119.21 (connectors.alerts_source)
 CONNECTOR_TARGETS = (('inventory', 'Technology inventory'), ('advisory', 'Advisories'),
                      ('news', 'News'), ('threat', 'Threat records'), ('scanner', 'Scanner findings'))
 RUN_STATUSES = (('pending', 'Pending'), ('running', 'Running'), ('succeeded', 'Succeeded'),
@@ -183,8 +184,9 @@ class ScannerFinding(models.Model):
     (119.23), imported from a scanner export file. Keyed per customer,
     import source, host, check id and port; a later complete export of the
     same source marks findings it no longer contains as no longer reported
-    (kept, never deleted). Findings are evidence for a technician; they do
-    not change a match or a score by themselves."""
+    (kept, never deleted). Open findings naming a CVE are correlation
+    evidence (ti_impact, 119.23): potentially affected at most, never a
+    confirmation by themselves."""
     organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
     connector = models.ForeignKey(ConnectorDefinition, on_delete=models.SET_NULL, null=True, blank=True,
                                   related_name='scanner_findings')
