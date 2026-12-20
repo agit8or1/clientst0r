@@ -1,0 +1,315 @@
+# Squashed migration (roadmap 51.158), generated: a new database applies this file instead of
+# the 3 migrations in `replaces`; a database that has applied them keeps them and
+# records this one as applied. Models created here are written in their state at the end of
+# each stretch between data steps; data steps are the original operations, imported from the
+# original files, which stay and are never edited. Regenerate rather than hand-edit.
+import core.migration_ops
+import datetime
+import django.db.models.deletion
+import django.utils.timezone
+import psa.routing.models
+from django.conf import settings
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+
+    replaces = [('ticket_routing', '0001_initial'), ('ticket_routing', '0002_alert_policy'), ('ticket_routing', '0003_keep_alert_links_after_rmm_delete')]
+
+    initial = True
+
+    dependencies = [
+        ('integrations', '0045_brand_name'),
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+    ]
+
+    operations = [
+        core.migration_ops.CreateModels([
+            migrations.CreateModel(
+                name='RoundRobinPointer',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('key', models.CharField(max_length=100, unique=True)),
+                    ('counter', models.BigIntegerField(default=0)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                ],
+                options={
+                    'db_table': 'ticket_routing_round_robin',
+                },
+            ),
+            migrations.CreateModel(
+                name='CustomerRoutingSettings',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('mode', models.CharField(choices=[('inherit', 'Inherit MSP default'), ('off', 'Off'), ('suggest', 'Suggest only'), ('auto', 'Automatic')], default='inherit', max_length=10)),
+                    ('restrict_technicians', models.BooleanField(default=False, help_text='Only the technicians listed may be chosen by routing for this customer.')),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('authorized_technicians', models.ManyToManyField(blank=True, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('organization', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='ticket_routing_settings', to='core.organization')),
+                    ('updated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                ],
+                options={
+                    'db_table': 'ticket_routing_customer_settings',
+                },
+            ),
+            migrations.CreateModel(
+                name='RoutingRule',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('name', models.CharField(max_length=200)),
+                    ('description', models.TextField(blank=True)),
+                    ('priority', models.PositiveIntegerField(default=100, help_text='Lower is evaluated first.')),
+                    ('is_active', models.BooleanField(default=False)),
+                    ('conditions', models.JSONField(blank=True, default=dict)),
+                    ('destination', models.JSONField(blank=True, default=dict)),
+                    ('fallback', models.JSONField(blank=True, default=dict)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('organization', models.ForeignKey(blank=True, help_text='Blank = every customer (inherited). Customer rules are evaluated first.', null=True, on_delete=django.db.models.deletion.CASCADE, related_name='ticket_routing_rules', to='core.organization')),
+                    ('current_version', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='ticket_routing.routingruleversion')),
+                ],
+                options={
+                    'db_table': 'ticket_routing_rules',
+                    'ordering': ['organization__name', 'priority', 'pk'],
+                    'indexes': [models.Index(fields=['is_active', 'organization', 'priority'], name='ticket_rout_is_acti_2169f8_idx')],
+                },
+            ),
+            migrations.CreateModel(
+                name='RoutingRuleVersion',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('number', models.PositiveIntegerField()),
+                    ('name', models.CharField(max_length=200)),
+                    ('organization_id_snapshot', models.IntegerField(blank=True, null=True)),
+                    ('priority', models.PositiveIntegerField(default=100)),
+                    ('conditions', models.JSONField(blank=True, default=dict)),
+                    ('destination', models.JSONField(blank=True, default=dict)),
+                    ('fallback', models.JSONField(blank=True, default=dict)),
+                    ('summary', models.TextField(blank=True)),
+                    ('published_at', models.DateTimeField(default=django.utils.timezone.now)),
+                    ('published_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('rule', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='versions', to='ticket_routing.routingrule')),
+                ],
+                options={
+                    'db_table': 'ticket_routing_rule_versions',
+                    'ordering': ['rule', '-number'],
+                    'constraints': [models.UniqueConstraint(fields=('rule', 'number'), name='uniq_ticket_routing_rule_version')],
+                },
+            ),
+            migrations.CreateModel(
+                name='RoutingDecision',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('trigger', models.CharField(choices=[('created', 'Ticket created'), ('reply', 'Customer replied'), ('reopen', 'Ticket reopened'), ('sla', 'SLA threshold'), ('manual', 'Manual assignment')], max_length=10)),
+                    ('idempotency_key', models.CharField(max_length=191)),
+                    ('mode', models.CharField(blank=True, choices=[('off', 'Off'), ('suggest', 'Suggest only'), ('auto', 'Automatic')], max_length=10)),
+                    ('status', models.CharField(choices=[('pending', 'Pending'), ('applied', 'Applied'), ('fallback', 'Fallback applied'), ('suggested', 'Suggested'), ('accepted', 'Suggestion accepted'), ('rejected', 'Suggestion rejected'), ('superseded', 'Superseded'), ('skipped', 'No change'), ('override', 'Manual override')], default='pending', max_length=12)),
+                    ('destination_type', models.CharField(blank=True, max_length=20)),
+                    ('previous_team', models.CharField(blank=True, max_length=100)),
+                    ('new_team', models.CharField(blank=True, max_length=100)),
+                    ('round_robin_key', models.CharField(blank=True, max_length=100)),
+                    ('reason', models.TextField(blank=True)),
+                    ('skipped_candidates', models.JSONField(blank=True, default=list)),
+                    ('decided_at', models.DateTimeField(blank=True, null=True)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('decided_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('new_assignee', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('new_queue', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='psa.queue')),
+                    ('previous_assignee', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('previous_queue', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='psa.queue')),
+                    ('ticket', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='routing_decisions', to='psa.ticket')),
+                    ('rule', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='decisions', to='ticket_routing.routingrule')),
+                    ('rule_version', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='decisions', to='ticket_routing.routingruleversion')),
+                ],
+                options={
+                    'db_table': 'ticket_routing_decisions',
+                    'ordering': ['-created_at', '-pk'],
+                    'indexes': [models.Index(fields=['ticket', '-created_at'], name='ticket_rout_ticket__45a6be_idx'), models.Index(fields=['status', '-created_at'], name='ticket_rout_status_1f9f19_idx')],
+                    'constraints': [models.UniqueConstraint(fields=('ticket', 'idempotency_key'), name='uniq_ticket_routing_decision_key')],
+                },
+            ),
+            migrations.CreateModel(
+                name='RoutingSettings',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('mode', models.CharField(choices=[('off', 'Off'), ('suggest', 'Suggest only'), ('auto', 'Automatic')], default='off', max_length=10)),
+                    ('reroute_on_reply', models.BooleanField(default=False, help_text='Re-evaluate when the customer replies.')),
+                    ('reroute_on_reopen', models.BooleanField(default=False, help_text='Re-evaluate when a closed ticket is reopened.')),
+                    ('reroute_on_sla', models.BooleanField(default=False, help_text='Re-evaluate once when the resolution SLA reaches the threshold.')),
+                    ('sla_reroute_pct', models.PositiveSmallIntegerField(default=75, help_text='Percent of the resolution SLA window elapsed.')),
+                    ('preserve_manual_assignment', models.BooleanField(default=True, help_text='Never move a ticket away from someone a person assigned it to.')),
+                    ('max_reroutes', models.PositiveSmallIntegerField(default=5, help_text='Automatic reroutes allowed per ticket (loop guard).')),
+                    ('business_days', models.JSONField(blank=True, default=psa.routing.models._default_business_days, help_text='Weekdays 0=Monday .. 6=Sunday.')),
+                    ('business_start', models.TimeField(default=datetime.time(8, 0))),
+                    ('business_end', models.TimeField(default=datetime.time(17, 0))),
+                    ('business_timezone', models.CharField(blank=True, help_text='Blank = the server time zone.', max_length=64)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('updated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                ],
+                options={
+                    'verbose_name': 'Ticket routing settings',
+                    'verbose_name_plural': 'Ticket routing settings',
+                    'db_table': 'ticket_routing_settings',
+                },
+            ),
+            migrations.CreateModel(
+                name='OnCallShift',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('starts_at', models.DateTimeField()),
+                    ('ends_at', models.DateTimeField()),
+                    ('note', models.CharField(blank=True, max_length=200)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('team', models.ForeignKey(blank=True, help_text='Blank = on call for every team.', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='auth.group')),
+                    ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ticket_routing_on_call', to=settings.AUTH_USER_MODEL)),
+                ],
+                options={
+                    'db_table': 'ticket_routing_on_call',
+                    'ordering': ['starts_at'],
+                    'indexes': [models.Index(fields=['starts_at', 'ends_at'], name='ticket_rout_starts__5fbe90_idx')],
+                },
+            ),
+            migrations.CreateModel(
+                name='AlertIncident',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('site_key', models.CharField(max_length=300)),
+                    ('site_name', models.CharField(blank=True, max_length=255)),
+                    ('source_alert_key', models.CharField(blank=True, help_text="The RMM's own site-outage alert, when it sent one.", max_length=300)),
+                    ('status', models.CharField(choices=[('open', 'Open'), ('resolved', 'Resolved')], default='open', max_length=10)),
+                    ('member_count', models.PositiveIntegerField(default=0)),
+                    ('opened_at', models.DateTimeField(default=django.utils.timezone.now)),
+                    ('resolved_at', models.DateTimeField(blank=True, null=True)),
+                    ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to='core.organization')),
+                    ('ticket', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='alert_incidents', to='psa.ticket')),
+                ],
+                options={
+                    'db_table': 'ticket_alert_incidents',
+                    'ordering': ['-opened_at'],
+                    'indexes': [models.Index(fields=['organization', 'site_key', 'status'], name='ticket_aler_organiz_9ae103_idx')],
+                },
+            ),
+            migrations.CreateModel(
+                name='AlertMaintenanceWindow',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('site_name', models.CharField(blank=True, help_text='Blank = every site.', max_length=255)),
+                    ('categories', models.JSONField(blank=True, default=list, help_text='Empty = every alert category.')),
+                    ('starts_at', models.DateTimeField()),
+                    ('ends_at', models.DateTimeField()),
+                    ('reason', models.CharField(blank=True, max_length=300)),
+                    ('after_window', models.CharField(choices=[('ticket_if_open', 'Apply the policy when the window ends if the alert is still open'), ('drop', 'Never open a ticket for it')], default='ticket_if_open', max_length=15)),
+                    ('is_cancelled', models.BooleanField(default=False)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('device', models.ForeignKey(blank=True, help_text='Blank = every device.', null=True, on_delete=django.db.models.deletion.CASCADE, related_name='+', to='integrations.rmmdevice')),
+                    ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='alert_maintenance_windows', to='core.organization')),
+                ],
+                options={
+                    'db_table': 'ticket_alert_maintenance_windows',
+                    'ordering': ['-starts_at'],
+                    'indexes': [models.Index(fields=['organization', 'starts_at', 'ends_at'], name='ticket_aler_organiz_dd6a4f_idx')],
+                },
+            ),
+            migrations.CreateModel(
+                name='AlertPolicyRule',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('name', models.CharField(max_length=200)),
+                    ('priority', models.PositiveIntegerField(default=100, help_text='Lower is evaluated first.')),
+                    ('is_active', models.BooleanField(default=True)),
+                    ('conditions', models.JSONField(blank=True, default=dict)),
+                    ('action', models.CharField(choices=[('create', 'Open a ticket (repeats join it)'), ('attach', "Join the device's open ticket, else open one"), ('ignore', 'Record only, no ticket')], default='create', max_length=10)),
+                    ('assign_mode', models.CharField(choices=[('routing', 'Leave to ticket routing (or the queue)'), ('technician', 'Named technician'), ('on_call', 'Whoever is on call now')], default='routing', max_length=12)),
+                    ('after_hours', models.CharField(choices=[('create', 'Same as business hours'), ('hold', 'Hold until business hours (critical alerts are never held)'), ('on_call', 'Open it for whoever is on call')], default='create', max_length=10)),
+                    ('escalate_after_minutes', models.PositiveIntegerField(blank=True, help_text='Escalate when nobody has responded and the alert is still open.', null=True)),
+                    ('on_recovery', models.CharField(choices=[('note', 'Add a staff note; people close the ticket'), ('close_if_sole', 'Resolve the ticket only if this alert alone opened it and nobody has worked on it')], default='note', max_length=15)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('assign_user', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('escalation_priority', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='psa.ticketpriority')),
+                    ('escalation_queue', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='psa.queue')),
+                    ('organization', models.ForeignKey(blank=True, help_text='Blank = every customer.', null=True, on_delete=django.db.models.deletion.CASCADE, related_name='alert_policy_rules', to='core.organization')),
+                    ('queue', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='psa.queue')),
+                    ('ticket_priority', models.ForeignKey(blank=True, help_text='Blank = from the alert severity.', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='psa.ticketpriority')),
+                    ('ticket_type', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='psa.tickettype')),
+                ],
+                options={
+                    'db_table': 'ticket_alert_policy_rules',
+                    'ordering': ['organization__name', 'priority', 'pk'],
+                    'indexes': [models.Index(fields=['is_active', 'organization', 'priority'], name='ticket_aler_is_acti_273ac3_idx')],
+                },
+            ),
+            migrations.CreateModel(
+                name='AlertPolicySettings',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('mode', models.CharField(choices=[('legacy', 'Legacy (one ticket per Rem0te alert, no policy)'), ('policy', 'Alert policy')], default='legacy', max_length=10)),
+                    ('include_rmm_sync', models.BooleanField(default=False, help_text='Also apply the policy to alerts synced from other RMM providers.')),
+                    ('default_action', models.CharField(choices=[('create', 'Open a ticket (repeats join it)'), ('attach', "Join the device's open ticket, else open one"), ('ignore', 'Record only, no ticket')], default='create', help_text='When no alert rule matches.', max_length=10)),
+                    ('offline_hold_minutes', models.PositiveSmallIntegerField(default=5, help_text='Hold "computer offline" alerts this long before opening a ticket, so a site outage becomes one incident and a quick reboot opens nothing. 0 = no hold.')),
+                    ('site_outage_threshold', models.PositiveSmallIntegerField(default=5, help_text='Computers offline at one site within the window that make a site outage (one parent ticket). 0 = off.')),
+                    ('site_outage_window_minutes', models.PositiveSmallIntegerField(default=15)),
+                    ('post_recovery_notes', models.BooleanField(default=True, help_text='Add a staff-only note to the ticket when its alert recovers.')),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('default_queue', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='psa.queue')),
+                    ('updated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                ],
+                options={
+                    'verbose_name': 'Alert policy settings',
+                    'verbose_name_plural': 'Alert policy settings',
+                    'db_table': 'ticket_alert_policy_settings',
+                },
+            ),
+            migrations.CreateModel(
+                name='AlertTicketLink',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('source', models.CharField(choices=[('rem0te', 'Rem0te'), ('rmm', 'RMM sync')], max_length=10)),
+                    ('external_id', models.CharField(max_length=255)),
+                    ('endpoint_id', models.CharField(blank=True, max_length=255)),
+                    ('device_name', models.CharField(blank=True, max_length=255)),
+                    ('site_key', models.CharField(blank=True, max_length=300)),
+                    ('site_name', models.CharField(blank=True, max_length=255)),
+                    ('category', models.CharField(choices=[('offline', 'Computer offline'), ('disk', 'Disk nearly full'), ('service', 'Service stopped'), ('windows_update', 'Windows Update failure'), ('cpu', 'High CPU'), ('memory', 'High memory'), ('reboot_pending', 'Pending reboot'), ('application', 'Application failure'), ('network', 'Network connectivity'), ('unresponsive_app', 'Unresponsive application'), ('security', 'Endpoint security alert'), ('backup', 'Backup failure'), ('site_outage', 'Site outage'), ('other', 'Other')], default='other', max_length=20)),
+                    ('severity', models.CharField(choices=[('info', 'Info'), ('warning', 'Warning'), ('error', 'Error'), ('critical', 'Critical')], default='warning', max_length=10)),
+                    ('state', models.CharField(default='open', max_length=15)),
+                    ('title', models.CharField(blank=True, max_length=300)),
+                    ('issue_key', models.CharField(blank=True, max_length=300)),
+                    ('disposition', models.CharField(choices=[('created', 'Opened a ticket'), ('attached', 'Joined an existing ticket'), ('outage_member', 'Part of a site outage'), ('held', 'Held'), ('suppressed', 'Suppressed by maintenance'), ('ignored', 'Ignored by policy'), ('unmatched', 'Customer or device not matched')], max_length=15)),
+                    ('hold_reason', models.CharField(blank=True, max_length=20)),
+                    ('hold_until', models.DateTimeField(blank=True, null=True)),
+                    ('rule_snapshot', models.JSONField(blank=True, default=dict)),
+                    ('reason', models.TextField(blank=True)),
+                    ('evidence', models.JSONField(blank=True, default=dict, help_text='Sanitised alert facts as received (staff only).')),
+                    ('first_seen_at', models.DateTimeField(blank=True, null=True)),
+                    ('last_seen_at', models.DateTimeField(blank=True, null=True)),
+                    ('occurrences', models.PositiveIntegerField(default=1)),
+                    ('last_sequence', models.PositiveIntegerField(default=0)),
+                    ('recovered_at', models.DateTimeField(blank=True, null=True)),
+                    ('recovery_handled', models.BooleanField(default=False)),
+                    ('escalated_at', models.DateTimeField(blank=True, null=True)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('connection', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='integrations.rmmconnection')),
+                    ('device', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='integrations.rmmdevice')),
+                    ('incident', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='members', to='ticket_routing.alertincident')),
+                    ('maintenance', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='ticket_routing.alertmaintenancewindow')),
+                    ('organization', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='+', to='core.organization')),
+                    ('rule', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='ticket_routing.alertpolicyrule')),
+                    ('ticket', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='alert_links', to='psa.ticket')),
+                    ('connection_name', models.CharField(blank=True, default='', help_text="The RMM connection's name, kept after it is deleted.", max_length=255)),
+                    ('provider_type', models.CharField(blank=True, default='', help_text='The RMM provider, kept after the connection is deleted.', max_length=50)),
+                ],
+                options={
+                    'db_table': 'ticket_alert_links',
+                    'ordering': ['-created_at', '-pk'],
+                    'indexes': [models.Index(fields=['organization', 'issue_key', 'state'], name='ticket_aler_organiz_36aad6_idx'), models.Index(fields=['organization', 'site_key', 'category', 'state'], name='ticket_aler_organiz_408a7c_idx'), models.Index(fields=['disposition', 'hold_until'], name='ticket_aler_disposi_edb777_idx'), models.Index(fields=['ticket', 'state'], name='ticket_aler_ticket__ff552a_idx')],
+                    'constraints': [models.UniqueConstraint(fields=('connection', 'external_id'), name='uniq_ticket_alert_link')],
+                },
+            ),
+        ]),
+    ]

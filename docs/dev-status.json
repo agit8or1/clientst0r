@@ -295,13 +295,13 @@
         "testing_pct": 98.4
       },
       {
-        "development_pct": 98.1,
+        "development_pct": 98.2,
         "features": 429,
         "implementation": {
-          "complete": 407,
+          "complete": 408,
           "early": 0,
           "not_started": 2,
-          "partial": 5,
+          "partial": 4,
           "substantial": 15
         },
         "implemented_untested": 3,
@@ -383,10 +383,10 @@
       "development_pct": 98.6,
       "features": 1321,
       "implementation": {
-        "complete": 1285,
+        "complete": 1286,
         "early": 0,
         "not_started": 11,
-        "partial": 6,
+        "partial": 5,
         "substantial": 19
       },
       "implemented_untested": 7,
@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.908",
+      "last_activity_version": "3.17.912",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"

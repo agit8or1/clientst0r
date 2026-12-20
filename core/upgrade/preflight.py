@@ -161,12 +161,20 @@ def check_pending_migrations(target: Target | None, installed_sha: str):
         added = new_migrations(installed_sha, target.sha)
         if added is None:
             parts.append('could not list the migrations the new revision adds')
-        elif added:
-            parts.append(f'the new revision adds {len(added)} migration(s): ' +
-                         ', '.join(p.replace('/migrations/', '.').removesuffix('.py') for p in added[:12])
-                         + (' ...' if len(added) > 12 else ''))
         else:
-            parts.append('the new revision adds no migrations')
+            # Squashed migrations (roadmap 51.158) are for new installs: an install that has the
+            # migrations they replace only records them as applied.
+            squashed = [p for p in added if '_squashed' in p.rsplit('/', 1)[-1]]
+            added = [p for p in added if p not in squashed]
+            if added:
+                parts.append(f'the new revision adds {len(added)} migration(s): ' +
+                             ', '.join(p.replace('/migrations/', '.').removesuffix('.py') for p in added[:12])
+                             + (' ...' if len(added) > 12 else ''))
+            else:
+                parts.append('the new revision adds no migrations')
+            if squashed:
+                parts.append(f'{len(squashed)} squashed migration(s) for new installs, recorded as applied '
+                             'here once the migrations they replace are')
     if not parts:
         parts.append('all migrations of the installed code are applied')
     return Check('migrations', status, '; '.join(parts),

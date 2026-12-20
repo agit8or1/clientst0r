@@ -5,6 +5,9 @@
   emulation handled like the `migrate` command does (core.mysql_partial_unique),
   which a bare `executor.migrate()` skips: on MariaDB/MySQL a reverse migration
   that removes a covered field would otherwise fail with error 1072.
+  A target that a squashed migration replaced (roadmap 51.158: a test database
+  is a new install, so it applied the squashed migration) is reached through
+  the original migrations, which the test database also has recorded.
 * `restore_latest_schema()` is for tearDown: it migrates forward to the latest
   state, checks that every model's table and columns exist (`schema_differences`),
   and, when either fails (MariaDB runs DDL outside transactions, so a failed
@@ -18,6 +21,7 @@ import logging
 from django.core.management import call_command
 from django.db import connections
 from django.db.migrations.executor import MigrationExecutor
+from django.db.migrations.loader import MigrationLoader
 
 from core.mysql_partial_unique import executor_migrate
 
@@ -28,7 +32,30 @@ def migrate_to(targets, using='default'):
     """Migrate `using` to `targets`; returns the resulting project state."""
     executor = MigrationExecutor(connections[using])
     executor.loader.build_graph()
+    if any(tuple(t) not in executor.loader.graph.nodes for t in targets):
+        # Squashed away in this graph: plan with the original migrations. Django
+        # records the originals of an applied squashed migration as applied too.
+        executor.loader = OriginalsLoader(connections[using])
     return executor_migrate(executor, targets)
+
+
+class OriginalsLoader(MigrationLoader):
+    """The migration graph of the original migrations only: every squashed
+    migration (roadmap 51.158) is taken out, anything that depends on it
+    depends on the last migration it replaces, and its own applied record is
+    ignored. For tests that move to, or inspect, a migration a squashed one
+    replaces."""
+
+    def __init__(self, connection, **kwargs):
+        kwargs['replace_migrations'] = False
+        super().__init__(connection, **kwargs)
+
+    def build_graph(self):
+        super().build_graph()
+        for key, migration in self.replacements.items():
+            if key in self.graph.nodes:
+                self.graph.remove_replacement_node(key, migration.replaces)
+            self.applied_migrations.pop(key, None)
 
 
 def restore_latest_schema(using='default'):

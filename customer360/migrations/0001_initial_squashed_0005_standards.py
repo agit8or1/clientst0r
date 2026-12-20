@@ -1,0 +1,383 @@
+# Squashed migration (roadmap 51.158), generated: a new database applies this file instead of
+# the 5 migrations in `replaces`; a database that has applied them keeps them and
+# records this one as applied. Models created here are written in their state at the end of
+# each stretch between data steps; data steps are the original operations, imported from the
+# original files, which stay and are never edited. Regenerate rather than hand-edit.
+import core.migration_ops
+import customer360.domain_names
+import django.core.validators
+import django.db.models.deletion
+import django.utils.timezone
+from django.conf import settings
+from django.db import migrations, models
+
+
+from importlib import import_module
+
+
+def _historical(app, name):
+    """An original migration module: its data steps are used as they are."""
+    return import_module(f'{app}.migrations.{name}')
+
+
+class Migration(migrations.Migration):
+
+    replaces = [('customer360', '0001_initial'), ('customer360', '0002_foundation'), ('customer360', '0003_domains'), ('customer360', '0004_vendors'), ('customer360', '0005_standards')]
+
+    initial = True
+
+    dependencies = [
+        ('assets', '0031_vendor_category'),
+        ('core', '0128_systemsetting_portal_health'),
+        ('docs', '0022_kb_audience_customer_groups'),
+        ('pricing', '0001_initial'),
+        ('vault', '0016_password_encrypted_notes'),
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+    ]
+
+    operations = [
+        core.migration_ops.CreateModels([
+            migrations.CreateModel(
+                name='ContactPreference',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('preferred_channel', models.CharField(blank=True, choices=[('', 'No preference'), ('email', 'E-mail'), ('phone', 'Phone call'), ('sms', 'Text message'), ('portal', 'Customer portal'), ('chat', 'Chat / Teams'), ('in_person', 'In person')], max_length=20)),
+                    ('note', models.CharField(blank=True, help_text='E.g. "mobile only after 5pm" or "copy the office manager".', max_length=255)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('contact', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='c360_preference', to='assets.contact')),
+                    ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='c360_contact_preferences', to='core.organization')),
+                    ('updated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                ],
+                options={
+                    'db_table': 'c360_contact_preferences',
+                },
+            ),
+            migrations.CreateModel(
+                name='CustomerProfile',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('dba', models.CharField(blank=True, max_length=255, verbose_name='Doing business as')),
+                    ('industry', models.CharField(blank=True, max_length=120)),
+                    ('business_type', models.CharField(blank=True, choices=[('', '—'), ('sole_proprietor', 'Sole proprietor'), ('partnership', 'Partnership'), ('llc', 'LLC'), ('corporation', 'Corporation'), ('nonprofit', 'Nonprofit'), ('government', 'Government / public sector'), ('education', 'Education'), ('other', 'Other')], max_length=30)),
+                    ('employee_count', models.PositiveIntegerField(blank=True, help_text='Entered by hand; blank when not known.', null=True, validators=[django.core.validators.MaxValueValidator(10000000)])),
+                    ('special_instructions', models.TextField(blank=True, help_text='A short summary technicians should read before working for this customer.', max_length=4000, verbose_name='Special support instructions')),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('account_manager', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='c360_managed_customers', to=settings.AUTH_USER_MODEL)),
+                    ('organization', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='c360_profile', to='core.organization')),
+                    ('updated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                ],
+                options={
+                    'db_table': 'c360_customer_profiles',
+                },
+            ),
+            migrations.CreateModel(
+                name='ContactRole',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('role', models.CharField(choices=[('decision_maker', 'IT decision maker'), ('authorized_requestor', 'Authorized requestor'), ('billing', 'Billing contact'), ('emergency', 'Emergency contact'), ('purchasing_approval', 'Purchasing approval'), ('security_compliance', 'Security and compliance'), ('technical', 'Technical contact'), ('after_hours', 'After-hours contact')], max_length=30)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('contact', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='c360_roles', to='assets.contact')),
+                    ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='c360_contact_roles', to='core.organization')),
+                ],
+                options={
+                    'db_table': 'c360_contact_roles',
+                    'ordering': ['role', 'contact__last_name', 'contact__first_name'],
+                    'indexes': [models.Index(fields=['organization', 'role'], name='c360_role_org_role')],
+                    'constraints': [models.UniqueConstraint(fields=('contact', 'role'), name='c360_contact_role_unique')],
+                },
+            ),
+            migrations.CreateModel(
+                name='CustomerTerm',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('term', models.CharField(max_length=120)),
+                    ('meaning', models.CharField(max_length=500)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='c360_terms', to='core.organization')),
+                ],
+                options={
+                    'db_table': 'c360_customer_terms',
+                    'ordering': ['term'],
+                    'constraints': [models.UniqueConstraint(fields=('organization', 'term'), name='c360_term_unique')],
+                },
+            ),
+            migrations.CreateModel(
+                name='RecordVerification',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('object_id', models.PositiveBigIntegerField()),
+                    ('status', models.CharField(choices=[('verified', 'Verified'), ('pending', 'Pending verification'), ('unknown', 'Unknown'), ('not_applicable', 'Not applicable'), ('missing', 'Missing')], default='unknown', max_length=20)),
+                    ('source', models.CharField(choices=[('manual', 'Manual'), ('imported', 'Imported'), ('synced', 'Synchronized'), ('discovered', 'Discovered')], default='manual', max_length=20)),
+                    ('confidence', models.CharField(blank=True, choices=[('high', 'High'), ('medium', 'Medium'), ('low', 'Low')], max_length=10)),
+                    ('last_verified_at', models.DateTimeField(blank=True, null=True)),
+                    ('frequency_days', models.PositiveIntegerField(blank=True, help_text='Re-verify every this many days. Blank = the default for this kind of record; 0 = never.', null=True, validators=[django.core.validators.MaxValueValidator(3650)])),
+                    ('note', models.CharField(blank=True, max_length=500)),
+                    ('status_changed_at', models.DateTimeField(blank=True, null=True)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('content_type', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to='contenttypes.contenttype')),
+                    ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='c360_verifications', to='core.organization')),
+                    ('owner', models.ForeignKey(blank=True, help_text='Who keeps this record accurate.', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('status_changed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('verified_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                ],
+                options={
+                    'db_table': 'c360_record_verifications',
+                    'indexes': [models.Index(fields=['organization', 'status'], name='c360_verif_org_status')],
+                    'constraints': [models.UniqueConstraint(fields=('content_type', 'object_id'), name='c360_verification_one_per_record')],
+                },
+            ),
+            migrations.CreateModel(
+                name='CustomerDomain',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('name', models.CharField(help_text='Normalised ASCII (punycode) name, lower case', max_length=253)),
+                    ('internal_name', models.BooleanField(default=False, help_text='An internal / reserved name, recorded on purpose. Never discovered publicly.')),
+                    ('is_archived', models.BooleanField(default=False)),
+                    ('archived_at', models.DateTimeField(blank=True, null=True)),
+                    ('ownership', models.CharField(choices=[('customer', 'Customer'), ('msp', 'MSP (us)'), ('third_party', 'Third party'), ('unknown', 'Unknown')], default='unknown', max_length=20)),
+                    ('registrar', models.CharField(blank=True, max_length=200)),
+                    ('registrar_account_id', models.CharField(blank=True, max_length=200)),
+                    ('registrar_portal_url', models.URLField(blank=True, max_length=500, validators=[customer360.domain_names.validate_web_url])),
+                    ('registered_on', models.DateField(blank=True, null=True)),
+                    ('expires_on', models.DateField(blank=True, null=True)),
+                    ('auto_renew', models.BooleanField(blank=True, help_text='Empty means unknown', null=True)),
+                    ('dns_host', models.CharField(blank=True, max_length=200)),
+                    ('dns_account_id', models.CharField(blank=True, max_length=200)),
+                    ('dns_portal_url', models.URLField(blank=True, max_length=500, validators=[customer360.domain_names.validate_web_url])),
+                    ('nameservers', models.TextField(blank=True, help_text='One per line')),
+                    ('dnssec', models.CharField(choices=[('unknown', 'Unknown'), ('enabled', 'Enabled'), ('disabled', 'Not signed')], default='unknown', max_length=10)),
+                    ('website_host', models.CharField(blank=True, max_length=200)),
+                    ('website_portal_url', models.URLField(blank=True, max_length=500, validators=[customer360.domain_names.validate_web_url])),
+                    ('website_developer', models.CharField(blank=True, max_length=200)),
+                    ('website_maintainer', models.CharField(blank=True, max_length=200)),
+                    ('cms', models.CharField(blank=True, max_length=100)),
+                    ('cms_version', models.CharField(blank=True, max_length=50)),
+                    ('cdn_proxy', models.CharField(blank=True, max_length=200)),
+                    ('tls_provider', models.CharField(blank=True, max_length=200)),
+                    ('email_host', models.CharField(blank=True, max_length=200)),
+                    ('email_portal_url', models.URLField(blank=True, max_length=500, validators=[customer360.domain_names.validate_web_url])),
+                    ('email_filtering', models.CharField(blank=True, max_length=200)),
+                    ('spf_record', models.TextField(blank=True)),
+                    ('dkim_selectors', models.CharField(blank=True, help_text='Selector names separated by spaces or commas', max_length=500)),
+                    ('dmarc_record', models.TextField(blank=True)),
+                    ('mta_sts_mode', models.CharField(blank=True, choices=[('', 'Not documented'), ('none', 'none'), ('testing', 'testing'), ('enforce', 'enforce'), ('absent', 'Not published')], default='', max_length=10)),
+                    ('marketing_platforms', models.TextField(blank=True)),
+                    ('delivery_platforms', models.TextField(blank=True, help_text='E-mail delivery / sending services')),
+                    ('account_ids', models.TextField(blank=True, help_text='Other provider account ids, one per line')),
+                    ('responsible_parties', models.TextField(blank=True)),
+                    ('notes', models.TextField(blank=True)),
+                    ('discovery_enabled', models.BooleanField(default=False)),
+                    ('last_discovery_at', models.DateTimeField(blank=True, help_text='Last attempt', null=True)),
+                    ('last_discovery_ok_at', models.DateTimeField(blank=True, help_text='Last attempt that got answers', null=True)),
+                    ('expiry_notified_key', models.CharField(blank=True, default='', max_length=64)),
+                    ('cert_expiry_notified_key', models.CharField(blank=True, default='', max_length=64)),
+                    ('certificate_expiration', models.ForeignKey(blank=True, limit_choices_to={'expiration_type': 'ssl_cert'}, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='monitoring.expiration')),
+                    ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('credential', models.ForeignKey(blank=True, help_text='Vault entry for the registrar / DNS account (a reference, never the secret)', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='vault.password')),
+                    ('domain_expiration', models.ForeignKey(blank=True, limit_choices_to={'expiration_type': 'domain'}, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='monitoring.expiration')),
+                    ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='c360_domains', to='core.organization')),
+                    ('updated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('website_monitors', models.ManyToManyField(blank=True, related_name='c360_domains', to='monitoring.websitemonitor')),
+                ],
+                options={
+                    'ordering': ['name'],
+                    'indexes': [models.Index(fields=['organization', 'is_archived'], name='customer360_organiz_9e46a6_idx')],
+                    'constraints': [models.UniqueConstraint(fields=('organization', 'name'), name='c360_domain_unique_per_customer')],
+                },
+            ),
+            migrations.CreateModel(
+                name='DomainFinding',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('code', models.CharField(max_length=40)),
+                    ('severity', models.CharField(choices=[('info', 'Info'), ('warning', 'Warning'), ('critical', 'Critical')], default='warning', max_length=10)),
+                    ('message', models.CharField(max_length=500)),
+                    ('detail', models.JSONField(blank=True, default=dict)),
+                    ('key', models.CharField(help_text='Changes when the problem changes; re-arms the alert', max_length=200)),
+                    ('status', models.CharField(choices=[('open', 'Open'), ('resolved', 'Resolved')], default='open', max_length=10)),
+                    ('first_seen_at', models.DateTimeField(default=django.utils.timezone.now)),
+                    ('last_seen_at', models.DateTimeField(default=django.utils.timezone.now)),
+                    ('resolved_at', models.DateTimeField(blank=True, null=True)),
+                    ('notified_key', models.CharField(blank=True, default='', max_length=200)),
+                    ('domain', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='findings', to='customer360.customerdomain')),
+                    ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to='core.organization')),
+                ],
+                options={
+                    'ordering': ['status', 'code'],
+                    'indexes': [models.Index(fields=['organization', 'status'], name='customer360_organiz_8111ea_idx')],
+                    'constraints': [models.UniqueConstraint(fields=('domain', 'code'), name='c360_domain_finding_unique_code')],
+                },
+            ),
+            migrations.CreateModel(
+                name='DomainObservation',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('source', models.CharField(choices=[('dns', 'Public DNS'), ('rdap', 'RDAP registration data'), ('mta_sts', 'MTA-STS policy'), ('tls', 'TLS certificate (handshake)'), ('monitor', 'TLS certificate (website monitor)')], max_length=10)),
+                    ('status', models.CharField(choices=[('ok', 'OK'), ('failed', 'Failed'), ('unavailable', 'Unavailable')], max_length=12)),
+                    ('observed_at', models.DateTimeField(db_index=True, default=django.utils.timezone.now)),
+                    ('raw', models.JSONField(blank=True, default=dict)),
+                    ('parsed', models.JSONField(blank=True, default=dict)),
+                    ('error', models.CharField(blank=True, max_length=500)),
+                    ('triggered_by', models.CharField(default='schedule', max_length=20)),
+                    ('domain', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='observations', to='customer360.customerdomain')),
+                ],
+                options={
+                    'ordering': ['-observed_at', '-id'],
+                    'indexes': [models.Index(fields=['domain', 'source', '-observed_at'], name='customer360_domain__c1b597_idx')],
+                },
+            ),
+            migrations.CreateModel(
+                name='CustomerVendorAccount',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('services_provided', models.TextField(blank=True, help_text='What this vendor provides to the customer')),
+                    ('account_number', models.CharField(blank=True, max_length=120)),
+                    ('vendor_primary_contact', models.CharField(blank=True, help_text="Vendor's account manager or primary contact", max_length=255)),
+                    ('vendor_technical_contact', models.CharField(blank=True, help_text="Vendor's technical contact", max_length=255)),
+                    ('support_phone', models.CharField(blank=True, max_length=50)),
+                    ('support_email', models.EmailField(blank=True, max_length=254)),
+                    ('portal_url', models.URLField(blank=True, max_length=500, validators=[django.core.validators.URLValidator(message='Enter a web address starting with http:// or https://.', schemes=['http', 'https'])])),
+                    ('sla', models.TextField(blank=True, help_text='Service level the vendor committed to')),
+                    ('escalation_procedure', models.TextField(blank=True)),
+                    ('billing_responsibility', models.CharField(choices=[('customer', 'Customer pays the vendor'), ('msp', 'MSP pays the vendor'), ('third_party', 'Third party pays the vendor')], default='customer', max_length=20)),
+                    ('billing_party', models.CharField(blank=True, help_text='Who pays, when a third party does', max_length=255)),
+                    ('contract_start', models.DateField(blank=True, null=True)),
+                    ('contract_end', models.DateField(blank=True, help_text='Contract expiry or renewal date', null=True)),
+                    ('renewal_terms', models.TextField(blank=True)),
+                    ('auto_renew', models.BooleanField(default=False)),
+                    ('renewal_notice_days', models.PositiveSmallIntegerField(default=30, help_text='Days before the contract end date to warn')),
+                    ('notes', models.TextField(blank=True)),
+                    ('is_active', models.BooleanField(default=True, help_text='The customer currently uses this vendor')),
+                    ('archived', models.BooleanField(default=False, editable=False)),
+                    ('archived_at', models.DateTimeField(blank=True, editable=False, null=True)),
+                    ('archived_by', models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('assets', models.ManyToManyField(blank=True, related_name='vendor_accounts', to='assets.asset')),
+                    ('authorized_contacts', models.ManyToManyField(blank=True, help_text='Customer contacts the vendor accepts support requests from', related_name='authorized_vendor_accounts', to='assets.contact')),
+                    ('created_by', models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('credential', models.ForeignKey(blank=True, help_text='Vault entry with the portal login (a reference; nothing secret is stored here)', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='vendor_accounts', to='vault.password')),
+                    ('expiration', models.OneToOneField(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='vendor_account', to='monitoring.expiration')),
+                    ('locations', models.ManyToManyField(blank=True, related_name='vendor_accounts', to='locations.location')),
+                    ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vendor_accounts', to='core.organization')),
+                    ('primary_contact', models.ForeignKey(blank=True, help_text="Customer's primary contact for this vendor", null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='assets.contact')),
+                    ('services', models.ManyToManyField(blank=True, related_name='vendor_accounts', to='assets.service')),
+                    ('technical_contact', models.ForeignKey(blank=True, help_text="Customer's technical contact for this vendor", null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='assets.contact')),
+                    ('updated_by', models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('vendor', models.ForeignKey(help_text='Vendor from the shared catalog', on_delete=django.db.models.deletion.PROTECT, related_name='customer_accounts', to='assets.vendor')),
+                ],
+                options={
+                    'db_table': 'customer360_vendor_accounts',
+                    'ordering': ['vendor__name', 'account_number'],
+                    'indexes': [models.Index(fields=['organization', 'archived'], name='c360_vacct_org_arch'), models.Index(fields=['contract_end'], name='c360_vacct_end')],
+                },
+            ),
+            migrations.CreateModel(
+                name='TechnologyCategory',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('slug', models.SlugField(max_length=60, unique=True)),
+                    ('name', models.CharField(max_length=100)),
+                    ('group', models.CharField(choices=[('hardware', 'Hardware'), ('software', 'Software'), ('platform', 'Platform / service')], default='hardware', max_length=20)),
+                    ('match_keywords', models.CharField(blank=True, help_text='Comma-separated words that identify this category in a product name or price book category (e.g. "laptop, notebook, desktop").', max_length=500)),
+                    ('equipment_types', models.CharField(blank=True, help_text='Comma-separated catalog type keys (assets.EquipmentModel.equipment_type, hardware.HardwareModel.category) that belong to this category.', max_length=300)),
+                    ('sort_order', models.PositiveIntegerField(default=0)),
+                    ('is_active', models.BooleanField(default=True)),
+                ],
+                options={
+                    'verbose_name_plural': 'technology categories',
+                    'db_table': 'c360_technology_categories',
+                    'ordering': ['sort_order', 'name'],
+                },
+            ),
+            migrations.CreateModel(
+                name='TechnologyStandard',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('minimum_specifications', models.TextField(blank=True)),
+                    ('min_cpu_cores', models.PositiveSmallIntegerField(blank=True, null=True)),
+                    ('min_ram_gb', models.PositiveIntegerField(blank=True, null=True)),
+                    ('min_storage_gb', models.PositiveIntegerField(blank=True, null=True)),
+                    ('budget_amount', models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True)),
+                    ('budget_currency', models.CharField(blank=True, default='', max_length=3)),
+                    ('budget_unit', models.CharField(blank=True, default='', help_text='e.g. per device, per user, per site.', max_length=40)),
+                    ('warranty_years', models.PositiveSmallIntegerField(blank=True, null=True)),
+                    ('warranty_type', models.CharField(blank=True, choices=[('', 'Any'), ('onsite', 'Onsite / next business day'), ('advance_exchange', 'Advance exchange'), ('depot', 'Return to depot'), ('carry_in', 'Carry-in'), ('software_support', 'Software maintenance / support')], default='', max_length=20)),
+                    ('replacement_months', models.PositiveSmallIntegerField(blank=True, help_text='Planned replacement lifecycle in months.', null=True)),
+                    ('approval_requirement', models.CharField(choices=[('none', 'No approval needed (warn only)'), ('manager', 'Manager approval for exceptions'), ('customer', 'Customer approval for exceptions')], default='none', max_length=10)),
+                    ('notes', models.TextField(blank=True)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('updated_at', models.DateTimeField(auto_now=True)),
+                    ('approved_distributors', models.ManyToManyField(blank=True, help_text='Distributors / vendors purchases in this category go through.', related_name='c360_standard_distributors', to='assets.vendor')),
+                    ('category', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='standards', to='customer360.technologycategory')),
+                    ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('organization', models.ForeignKey(blank=True, help_text='Empty: the install default every customer inherits.', null=True, on_delete=django.db.models.deletion.CASCADE, related_name='c360_technology_standards', to='core.organization')),
+                    ('standard_configuration', models.ForeignKey(blank=True, help_text='Document describing the standard build / configuration.', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='docs.document')),
+                    ('updated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                ],
+                options={
+                    'db_table': 'c360_technology_standards',
+                    'ordering': ['category__sort_order', 'category__name'],
+                    'constraints': [models.UniqueConstraint(condition=models.Q(('organization__isnull', False)), fields=('category', 'organization'), name='c360_standard_one_per_customer_category'), models.UniqueConstraint(condition=models.Q(('organization__isnull', True)), fields=('category',), name='c360_standard_one_default_per_category')],
+                },
+            ),
+            migrations.CreateModel(
+                name='StandardEntry',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('kind', models.CharField(choices=[('preferred', 'Preferred'), ('approved', 'Approved alternative'), ('prohibited', 'Prohibited'), ('exception', 'Approved exception')], max_length=12)),
+                    ('manufacturer_name', models.CharField(blank=True, max_length=200)),
+                    ('product_name', models.CharField(blank=True, max_length=200)),
+                    ('reason', models.TextField(blank=True, help_text='Why (required for an exception).')),
+                    ('expires_on', models.DateField(blank=True, help_text='Exceptions only: when it lapses.', null=True)),
+                    ('sort_order', models.PositiveIntegerField(default=0)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('equipment_model', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='assets.equipmentmodel')),
+                    ('hardware_model', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='hardware.hardwaremodel')),
+                    ('manufacturer', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='hardware.manufacturer')),
+                    ('price_book_item', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='pricing.pricebookitem')),
+                    ('standard', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='entries', to='customer360.technologystandard')),
+                ],
+                options={
+                    'verbose_name_plural': 'standard entries',
+                    'db_table': 'c360_standard_entries',
+                    'ordering': ['kind', 'sort_order', 'pk'],
+                },
+            ),
+            migrations.CreateModel(
+                name='StandardOverride',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('subject_type', models.CharField(choices=[('quote', 'Quote'), ('requisition', 'Purchase requisition'), ('purchase_order', 'Purchase order'), ('ticket_kit', 'Ticket job kit')], max_length=20)),
+                    ('subject_id', models.PositiveIntegerField()),
+                    ('product_key', models.CharField(max_length=300)),
+                    ('product_label', models.CharField(blank=True, max_length=300)),
+                    ('finding_kind', models.CharField(choices=[('prohibited', 'Prohibited'), ('not_approved', 'Not approved'), ('below_minimum', 'Below minimum'), ('missing_warranty', 'Missing warranty'), ('unknown', 'Unknown product')], max_length=20)),
+                    ('justification', models.TextField()),
+                    ('customer_approval_reference', models.CharField(blank=True, help_text='Who at the customer approved, and how (required when the standard needs customer approval).', max_length=255)),
+                    ('approved_by_name', models.CharField(blank=True, max_length=150)),
+                    ('created_at', models.DateTimeField(auto_now_add=True)),
+                    ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
+                    ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='c360_standard_overrides', to='core.organization')),
+                    ('category', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='customer360.technologycategory')),
+                ],
+                options={
+                    'db_table': 'c360_standard_overrides',
+                    'ordering': ['-created_at'],
+                    'indexes': [models.Index(fields=['subject_type', 'subject_id'], name='c360_standa_subject_f9b535_idx')],
+                },
+            ),
+        ]),
+        core.migration_ops.FlushDeferredSQL(
+        ),
+        _historical('customer360', '0005_standards').Migration.operations[6],  # RunPython
+    ]

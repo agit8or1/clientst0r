@@ -37,6 +37,11 @@ Exemptions:
     file (the field cannot be in the CreateModel because the other model does
     not exist yet).
   * An operation whose first line carries `# check-migrations: allow <reason>`.
+  * Squashed migrations (a `replaces = [...]` list, roadmap 51.158). An
+    install that has applied the migrations they replace only records them as
+    applied; they run on a new, empty database (where nothing waits for the
+    write lock) or where none of the replaced migrations ran yet, which is
+    the same work the replaced migrations would do there.
 
 Fix hints: fold the fields into CreateModel (edit the unreleased migration,
 or delete the unreleased migrations and run makemigrations again), or squash
@@ -81,6 +86,7 @@ class MigrationFile:
     ops: list = field(default_factory=list)
     ops_line: int = 1
     error: str = ''
+    squashed: bool = False
 
 
 @dataclass
@@ -140,6 +146,8 @@ def parse_migration(path: Path, rel: str) -> MigrationFile:
                 value = stmt.value
             elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
                 targets, value = [stmt.target.id], stmt.value
+            if 'replaces' in targets and isinstance(value, (ast.List, ast.Tuple)) and value.elts:
+                mf.squashed = True
             if 'operations' not in targets or not isinstance(value, (ast.List, ast.Tuple)):
                 continue
             mf.ops_line = stmt.lineno
@@ -168,6 +176,8 @@ def check(files: list[MigrationFile], *, max_ops=DEFAULT_MAX_OPS, cross_file=Tru
     problems = []
     created = {}   # (app, model) -> path that creates it
     for mf in files:
+        if mf.squashed:
+            continue
         for op in mf.ops:
             if op.kind == 'CreateModel' and op.model:
                 created.setdefault((mf.app, op.model), mf.path)
@@ -177,6 +187,8 @@ def check(files: list[MigrationFile], *, max_ops=DEFAULT_MAX_OPS, cross_file=Tru
             problems.append(Problem(mf.path, 1, 'unparsable', mf.error,
                                     'make the migration a plain Django migration module'))
             continue
+        if mf.squashed:
+            continue   # see "Exemptions": squashed migrations replace released ones
         if len(mf.ops) > max_ops and 'too-many-operations' not in exempt:
             problems.append(Problem(
                 mf.path, mf.ops_line, 'too-many-operations',

@@ -26966,19 +26966,29 @@
    "title": "Blocking Bandit and Ruff diagnostics of the 2026-12-15 audit fixed in code"
   },
   "51.158": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "core/migration_ops.py",
+    "scripts/dev/squash_migrations.py",
     "core/migration_speed.py",
-    "core/management/commands/migrate.py"
+    "core/management/commands/migrate.py",
+    "core/testing_migrations.py",
+    "core/migrations/0001_initial_squashed_0103_systemsetting_latest_security_release.py"
    ],
-   "implementation_note": "Partial: migrate keeps one cache of the swappable-model lookup (Django empties it on every model a migration state renders). Local MariaDB 10.11, fresh database, same host: 64 min 35 s → 48 min 41 s (per-migration sum 3 861 s → 2 898 s). Nearly all remaining time is Python re-rendering migration state.",
+   "implementation_note": "v3.17.907: one swappable-model lookup cache during migrate (64 min 35 s -> 48 min 41 s on MariaDB). 2026-12-20 (owner decision): 70 squashed migrations (replaces=[...], scripts/dev/squash_migrations.py) for 823 of 827 original migrations; originals untouched; data steps are the original RunPython operations; new models of each stretch created by one core.migration_ops.CreateModels step; FlushDeferredSQL where an original migration ended. Rehearsals (shared host under load): fresh SQLite 48 min 51 s -> 13 min 43 s, fresh MariaDB 10.11 51 min 25 s -> 15 min 31 s; SQLite schema and seeded data identical to the original history; MariaDB identical except two index names; upgrades from v3.17.911 and v3.17.900 (SQLite) and an up-to-date MariaDB database verified.",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "A fresh install still takes ~49 min on MariaDB; consolidating old migrations for new installs (with install and upgrade rehearsals) is not done.",
-   "reviewed": "2026-12-15 measured",
+   "readiness_gap": "Not yet run by the Install and upgrade workflow (Docker and native installs, upgrade from v3.17.558/640) or on a production-size database; times measured on a busy shared host.",
+   "reviewed": "2026-12-20 squashed migrations + rehearsals",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_migration_speed.py::GlobalSwappableCacheTests"
+    "core/tests/test_migration_speed.py::GlobalSwappableCacheTests",
+    "core/tests/test_squashed_migrations.py::SquashedStateTests",
+    "core/tests/test_squashed_migrations.py::SquashedGraphTests",
+    "core/tests/test_squashed_migrations.py::SquashedSetTests",
+    "core/tests/test_squashed_migrations.py::CreateModelsDatabaseTests",
+    "core/tests/test_squashed_migrations.py::CreateModelsOperationTests",
+    "core/tests/test_squashed_migrations.py::OriginalsLoaderTests"
    ],
    "testing": "automated",
    "title": "Fast fresh install on MariaDB"
