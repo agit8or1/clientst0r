@@ -20,23 +20,23 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.1%** | 1282 complete, 20 substantial, 6 partial, 0 early, 4 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **99.1%** | 1300 of 1312 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.9%** | 996 of 1312 features implemented, tested and without a known gap |
+| **Development completion** | **98.4%** | 1282 complete, 20 substantial, 6 partial, 0 early, 13 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.4%** | 1300 of 1321 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.4%** | 996 of 1321 features implemented, tested and without a known gap |
 
-1312 current features counted; 147 future and 5 withdrawn features are excluded (1464 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1321 current features counted; 147 future and 5 withdrawn features are excluded (1473 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 148 | 100.0% | 98.0% | 87.2% |
+| PSA | 150 | 98.7% | 96.7% | 86.0% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 184 | 100.0% | 100.0% | 87.5% |
+| Documentation | 187 | 98.4% | 98.4% | 86.1% |
 | Security | 429 | 97.6% | 98.1% | 64.8% |
 | Integrations | 126 | 98.0% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 181 | 99.2% | 99.4% | 68.5% |
+| Usability | 185 | 97.0% | 97.3% | 67.0% |
 
 <!-- /generated:progress -->
 
@@ -628,6 +628,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 7
 **Status:** 🔵 In progress · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA  
 **Next:** On-device check of the mobile write flows (8.17) and app tests  
 **Note:** 8.17 write flows added v3.17.885; the app screens have no automated tests yet (8.4, 8.15, 8.17)
+
+- **8.22 Mobile app token lifetime set from the environment, with a default expiry** *(planned)* — the token model reads `MOBILE_TOKEN_TTL_DAYS`, but `config/settings.py` never sets it from the environment, so mobile tokens last until revoked on every install. Read it from `.env` with a documented default, show the active value on the security features page, and keep revocation as today. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 8](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-8).
 
@@ -2067,6 +2069,9 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
   over the current scope only, in the README, roadmap overview, status graphic and JSON, in-app page and
   `/core/roadmap.json`. Evidence checked on every push; reassessed against the code 2026-11-30
   ([method](DEVELOPMENT_STATUS.md)).
+- **59.12 High-availability reference architecture, tested** *(planned)* — a documented supported topology (database server with replica or managed database, two or more web hosts behind a load balancer, shared media storage, exactly one scheduler runner) and a recorded failover test; today only single-host installs are documented. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **59.13 Timed restore drill at production scale** *(planned)* — restore database, media and vault keys of a 500-customer / 10,000-endpoint dataset on a clean host and record the recovery time; existing restore verification (weekly off-host check, `vault_migrate restore-test`) does not time a large restore. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **59.14 Integration validation register** *(planned)* — every integration records its last live or sandbox run (date, by, provider version, result) and Administration → Integrations labels integrations without one as "built from the vendor documentation, not yet verified against a live account". Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 </details>
 
@@ -2856,6 +2861,7 @@ Depends on Phases 72, 73 and 74.
   verification, backup-related tickets; never backup contents or internal provider configuration. Needs 74.9.
 - **77.9 Maintenance notices and managed assets** — scheduled maintenance from the status page and the
   customer's managed devices (with MDM compliance once Phase 106 lands), filtered by portal permissions.
+- **77.10 Co-managed IT access** *(planned)* — a customer's own IT staff sign in with a restricted role that works that customer's tickets, assets and documentation (and credentials only through the vault policy and its approvals), never MSP-internal notes, other customers or billing administration; every action audited. Today "Co-Managed" is only an organization type label (`core/models.py`) and the portal has no asset or document pages. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 **Sizing:** **XL** — the largest portal surface; split into release-sized slices by section.
 
@@ -3584,6 +3590,8 @@ review, apply, rollback and reconciliation flow, so later sources reuse every gu
   reason and reconciled in the money totals.
 - **95.9 Whole-export run** *(planned)* — one run over every client of an export (each client to its customer,
   creating missing customers on request) instead of one migration per client.
+- **95.10 Atera and SuperOps sources** *(planned)* — two more PSA sources on the same plan, mapping, dry run, rollback and verification guarantees (95.1); listed as shipped only after a real-instance or sandbox run. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **95.11 Generic JSON import** *(planned)* — a JSON file of customers, contacts, assets, tickets or documents imported through the same mapping, preview, validation, duplicate detection, dry run and rollback as the plan-based importers. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 **Acceptance (95.2):** a real ITFlow export of at least one client with tickets, replies, time and attachments
 is applied into a test customer, the verification report shows every type complete with matching minutes, the
@@ -4673,6 +4681,7 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
   still unknown, never overwrites a recorded requirement and never marks anything configured or verified)* — requested
   2026-12-14: "For clients, have a suggested checklist for security. Dns filtering, ip reputation blocking inbound
   and outbound, etc". Extends 116.17 (shipped v3.17.848).
+- **116.43 Customer IT roadmap and budget** *(planned)* — per customer, initiatives with target quarter, estimated one-time and recurring cost and status, a multi-year budget by category built from lifecycle replacements (asset end of life, warranty), technology-standard gaps and risk findings, each line linked to its source record; shown on Customer 360, in business review reports and (optionally) in the portal. Today there is no budget or initiative model. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 </details>
 
@@ -5114,6 +5123,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.72 Ticket detail query count** *(shipped v3.17.912 — OPT-004: with a prepaid agreement the ticket page's billing estimate read each pending time entry's held prepaid hours with its own query; plan() now sums the postings already read for all entries (ledger.active_postings_by_entry) inside the page's read-only pass, and summary() reuses the blocks and account plan() read: 98/101 → 94/97 queries (superuser / technician, page-budget fixture), duplicates 4 → 1, no growth with time entries, comments, attachments, watchers or expenses (was +1 per pending entry); same allocations and summary; `psa/tests/test_ticket_detail_queries.py` TicketPageQueriesDoNotGrowTests, PlanFromPreReadPostingsTests; budget lowered to 94/98)* — query count independent of the ticket's rows, constant reads removed where they repeat
 - **153.87 Plan review of unbounded ticket reads after the date indexes** *(shipped v3.17.912: every ticket SELECT with an ORDER BY and no LIMIT recorded over the full test suite (352 statements, about 80 production sites) and EXPLAINed on the 500,000-ticket copy; 7 report and executive reads made unordered or sorted in Python (2.1-2.6 s → 0-0.5 s each), the scorecard chart reads creation times only (DB-014, docs/optimization/DATABASE.md; `reports/tests_unordered_ticket_reads.py` UnorderedTicketReadTests, `executive/tests.py` CriticalIssuesOrderTests); 3 reads left (no gain unordered). Code paths the tests do not run were not recorded. Was planned — from the 153.90 A/B: with the psa 0118 created_at index SQLite may walk every ticket in created_at order for a query that keeps Ticket's default ordering and has no LIMIT (DB-013, the SLA forecast, 3.6 → 27 ms for no row, also after ANALYZE). The 37 benchmark endpoints have no such plan left; other code paths (reports, exports, management commands, syncs) were not reviewed; docs/optimization/RESULTS.md)* — EXPLAIN every unbounded Ticket read on the medium copy, `.order_by()` where the order is not used, a plan test per fix
 - **153.90 Optimization results** *(shipped v3.17.912: docs/optimization/RESULTS.md — code metrics before/after, back-to-back A/B of 37 endpoints at 10,000, 100,000, 500,000 and 1,000,000 tickets on identical SQLite data (SQL time of all endpoints 74.3 → 1.8 s at 100,000; ticket list 179 s → 0.54 s and global search 625 → 3.1 s at 1,000,000), full suite, CI coverage 83.62 % and MariaDB suite results, behaviour changes, debt and rollback; the A/B found DB-012, DB-013 and the MariaDB export buffering, fixed before reporting; CPU, concurrency and MariaDB benchmarks NOT MEASURED, stated)* — before/after report with measured, estimated and untested items kept apart
+- **153.150 Scale acceptance at 60/1,200, 250/5,000 and 500/10,000 customers/endpoints** *(planned)* — page and API timings (p50/p95) and query counts for the dashboard, ticket list and detail, Customer 360, asset list, vault list, billing queue and portal on SQLite and MariaDB at each tier, with budgets enforced by tests; the existing profiles (`scripts/bench/bench_profiles.py`) and the 10,000-client dashboard run (152.78) do not cover these tiers across the main pages. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 </details>
 

@@ -731,23 +731,23 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.1%** | 1282 complete, 20 substantial, 6 partial, 0 early, 4 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **99.1%** | 1300 of 1312 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.9%** | 996 of 1312 features implemented, tested and without a known gap |
+| **Development completion** | **98.4%** | 1282 complete, 20 substantial, 6 partial, 0 early, 13 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.4%** | 1300 of 1321 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.4%** | 996 of 1321 features implemented, tested and without a known gap |
 
-1312 current features counted; 147 future and 5 withdrawn features are excluded (1464 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1321 current features counted; 147 future and 5 withdrawn features are excluded (1473 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 148 | 100.0% | 98.0% | 87.2% |
+| PSA | 150 | 98.7% | 96.7% | 86.0% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 184 | 100.0% | 100.0% | 87.5% |
+| Documentation | 187 | 98.4% | 98.4% | 86.1% |
 | Security | 429 | 97.6% | 98.1% | 64.8% |
 | Integrations | 126 | 98.0% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 181 | 99.2% | 99.4% | 68.5% |
+| Usability | 185 | 97.0% | 97.3% | 67.0% |
 
 <!-- /generated:progress -->
 
