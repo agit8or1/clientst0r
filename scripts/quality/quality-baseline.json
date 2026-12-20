@@ -8,24 +8,24 @@
  "rules_version": 1,
  "tolerance": {},
  "metrics": {
-  "duplication_percent": 2.64,
-  "duplication_percent_python": 2.05,
-  "duplication_percent_template": 5.1,
-  "duplication_percent_js": 0.79,
-  "duplication_percent_css": 5.19,
+  "duplication_percent": 2.6,
+  "duplication_percent_python": 2.02,
+  "duplication_percent_template": 5.08,
+  "duplication_percent_js": 0.75,
+  "duplication_percent_css": 4.99,
   "structural_groups": 73,
   "complexity_max": 183,
-  "complexity_average": 5.27,
-  "complexity_over_10": 2671,
-  "complexity_over_20": 711,
-  "functions_over_150_lines": 64,
-  "modules_over_2000_lines": 8,
+  "complexity_average": 5.24,
+  "complexity_over_10": 2659,
+  "complexity_over_20": 710,
+  "functions_over_150_lines": 61,
+  "modules_over_2000_lines": 5,
   "import_cycles": 1,
   "modules_in_import_cycles": 3
  },
  "measured": {
-  "date": "2026-12-18",
-  "commit": "3149ef8b4c33cd1b84b6e10da8a52ed5b083c0e0"
+  "date": "2026-12-20",
+  "commit": "26657128f79cb44af328aab5b775107a7afa5ce9"
  },
  "history": [
   {
@@ -83,6 +83,43 @@
     "complexity_over_20": 711,
     "functions_over_150_lines": 64,
     "modules_over_2000_lines": 8,
+    "import_cycles": 1,
+    "modules_in_import_cycles": 3
+   }
+  },
+  {
+   "date": "2026-12-20",
+   "commit": "26657128f79cb44af328aab5b775107a7afa5ce9",
+   "reason": "v3.17.914 integration: complexity pass over the merged branches (dev/cx-vault, dev/cx-ti, dev/cx-rest) left the tree below the 2026-12 baseline",
+   "previous": {
+    "duplication_percent": 2.64,
+    "duplication_percent_python": 2.05,
+    "duplication_percent_template": 5.1,
+    "duplication_percent_js": 0.79,
+    "duplication_percent_css": 5.19,
+    "structural_groups": 73,
+    "complexity_max": 183,
+    "complexity_average": 5.27,
+    "complexity_over_10": 2671,
+    "complexity_over_20": 711,
+    "functions_over_150_lines": 64,
+    "modules_over_2000_lines": 8,
+    "import_cycles": 1,
+    "modules_in_import_cycles": 3
+   },
+   "recorded": {
+    "duplication_percent": 2.6,
+    "duplication_percent_python": 2.02,
+    "duplication_percent_template": 5.08,
+    "duplication_percent_js": 0.75,
+    "duplication_percent_css": 4.99,
+    "structural_groups": 73,
+    "complexity_max": 183,
+    "complexity_average": 5.24,
+    "complexity_over_10": 2659,
+    "complexity_over_20": 710,
+    "functions_over_150_lines": 61,
+    "modules_over_2000_lines": 5,
     "import_cycles": 1,
     "modules_in_import_cycles": 3
    }
