@@ -23983,7 +23983,8 @@
    "scope": "current",
    "test_evidence": [
     "core/tests/test_readiness.py::ExternalBackupStatementTests",
-    "core/tests/test_readiness.py::StoredReadinessRefreshTests"
+    "core/tests/test_readiness.py::StoredReadinessRefreshTests",
+    "core/tests/test_readiness.py::StaleStoredOffhostTests"
    ],
    "testing": "automated",
    "title": "Set aside the off-host backup readiness warning when backups are made elsewhere"
@@ -28564,10 +28565,10 @@
     "static/js/dashboard_services.js",
     "integrations/dashboard_services.py"
    ],
-   "implementation_note": "One-line tiles: icon, name, shape+colour status mark; details in title, aria-label and hover/focus detail line; auto-fill grid; summary counts untracked services.",
+   "implementation_note": "One-line tiles: icon, name, shape+colour status mark; details in title, aria-label and hover/focus detail line; wrapping tiles sized to their name (7.25-16rem); summary counts untracked services.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not yet checked in a browser (light and dark themes, cell fit at the recommended size); the owner has not reviewed the compact layout.",
+   "readiness_gap": "Light theme not checked in a browser; the owner has not reviewed the compact layout.",
    "reviewed": "2026-12-20 dev/fin-services",
    "scope": "current",
    "test_evidence": [
@@ -28575,7 +28576,12 @@
     "integrations/tests_dashboard_services.py::ServicesStateTests"
    ],
    "testing": "automated",
-   "title": "Compact Connected services tiles"
+   "title": "Compact Connected services tiles",
+   "verification": {
+    "date": "2026-12-20",
+    "by": "Claude Code (release v3.17.913)",
+    "note": "Headless Chromium against a backup-API copy of the production database: Global View dashboard at 1920x1080, 1366x768 and 390x844, Professional Dark theme; the two switched-off PSA connections are gone, three configured services shown, tooltips state stale/last success honestly; names were cut by the fixed grid, fixed by wrapping tiles."
+   }
   },
   "153.1": {
    "implementation": "complete",

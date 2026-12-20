@@ -1460,7 +1460,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.912",
+      "last_activity_version": "3.17.913",
       "number": "96",
       "title": "First-install setup wizard and interactive onboarding",
       "workstream": "I"
@@ -1737,7 +1737,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.912",
+      "last_activity_version": "3.17.913",
       "number": "152",
       "title": "Operations dashboard redesign",
       "workstream": "I"
@@ -1754,7 +1754,7 @@
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.912",
+  "reference_version": "3.17.913",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -5,6 +5,21 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.913] - 2026-12-20
+
+Readiness warnings can be dismissed, a recorded "backed up another way" statement clears the off-host backup warning at once, and the Connected services widget shows only configured services, more of them, in compact tiles.
+
+### Fixed
+- Administration → Install readiness kept warning that no off-host backup destination is configured after an administrator recorded that backups are made another way, until the readiness check was run again. Recording or withdrawing the statement now updates the readiness list straight away, and on an install where the statement was recorded before this release the list updates by itself the first time Administration is opened after the update (96.13).
+
+### Added
+- Readiness items that need attention can be dismissed by an administrator with a reason. A dismissed item stays listed as "Dismissed by …" with the reason, no longer counts as needing attention, and can be brought back with Undo dismiss. Every dismissal is recorded in the audit log. Critical items, such as an administrator account still using the old installer password, cannot be dismissed. A dismissal ends by itself once the check passes, so the warning returns if the problem comes back (96.14).
+- The Install readiness section at the top of Administration opens by itself only while something needs attention; otherwise it folds to one line and can be opened with a click (96.14).
+
+### Changed
+- The Connected services dashboard widget shows only services that are configured and switched on: connections that are turned off or were never set up no longer get a tile. Tiles are much smaller (icon, name and a status mark), so many services fit without scrolling; the full status, last success and last attempt are in the tooltip and under the tiles on hover or keyboard focus (152.80, 152.84).
+- The widget now also covers, when configured: outgoing mail, SMS, LDAP and Microsoft Entra ID sign-in, OpenID Connect providers, the OPTIONAL AI provider (only while AI is switched on), Snyk, office document editors, website monitors, outbound webhooks, threat-intelligence feeds and connectors, off-host backups and the external audit copy. Each shows a state from stored data only; a service whose health is not tracked shows "Configured", never green. These install-wide services appear only in Global View, and only to people who can open that service's settings (152.81–152.83).
+
 ## [3.17.912] - 2026-12-19
 
 Much faster ticket, search, document and dispatch pages on large installs, safer background jobs, and a broad cleanup of duplicated and oversized code.
