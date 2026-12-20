@@ -5242,11 +5242,11 @@
     ".github/workflows/docker-image.yml",
     "requirements-build-lock.txt"
    ],
-   "implementation_note": "Production refuses placeholder (.env.example), short, low-entropy or reused SECRET_KEY / API_KEY_SECRET and a placeholder APP_MASTER_KEY; the update scripts load the new settings before migrating and roll back with the reason. Privileged temporary files (sudoers draft, Node.js setup script, update progress) moved from fixed /tmp names to private files. Reviewed: release and pre-release tags are SSH-signature verified before install; off-host backups use AES-256-GCM streaming with HKDF; pre-upgrade snapshots are 0700/0600; .env written 0600 by install.sh; superuser package upgrades limited to installed packages and newer versions. Not done: signed images / preview-channel verification (117.56), systemd sandboxing of the web service (117.57). v3.17.903: published images signed and verified (117.56), preview commits signature-checked with an opt-in requirement, systemd sandboxing of the shipped units (117.57), build dependencies of source builds hash-checked (117.16).",
+   "implementation_note": "Production refuses placeholder (.env.example), short, low-entropy or reused SECRET_KEY / API_KEY_SECRET and a placeholder APP_MASTER_KEY; the update scripts load the new settings before migrating and roll back with the reason. Privileged temporary files (sudoers draft, Node.js setup script, update progress) moved from fixed /tmp names to private files. Reviewed: release and pre-release tags are SSH-signature verified before install; off-host backups use AES-256-GCM streaming with HKDF; pre-upgrade snapshots are 0700/0600; .env written 0600 by install.sh; superuser package upgrades limited to installed packages and newer versions. Not done: signed images / preview-channel verification (117.56), systemd sandboxing of the web service (117.57). v3.17.903: published images signed and verified (117.56), preview commits signature-checked with an opt-in requirement, systemd sandboxing of the shipped units (117.57), build dependencies of source builds hash-checked (117.16). 2026-12-20: refused-configuration rollback rehearsed by the real update script in a throwaway repository (RefusedConfigurationRollbackRehearsalTests).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "The rollback on a refused configuration has not been rehearsed on a real install; signed preview builds cannot be required by default until commits on main are signed (owner decision, 117.56); the sandboxed units are not verified on a running install.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "readiness_gap": "The rollback is rehearsed in a throwaway repository but not on a real install; signed preview builds cannot be required by default until commits on main are signed (owner decision, 117.56); the sandboxed units are not verified on a running install.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_production_secrets.py::ProductionSecretTests",
@@ -5256,7 +5256,8 @@
     "core/tests/test_update_progress.py::ProgressLocationTests",
     "core/tests/test_snyk_remediation_limits.py::PipUpgradeRefusalTests",
     "core/tests/test_systemd_sandboxing.py::SystemdSandboxTests",
-    "core/tests/test_upgrade_git_path.py::PreviewCommitSignatureTests"
+    "core/tests/test_upgrade_git_path.py::PreviewCommitSignatureTests",
+    "core/tests/test_production_secrets.py::RefusedConfigurationRollbackRehearsalTests"
    ],
    "testing": "automated",
    "title": "Deployment, update, backup and release-artifact security; production fails safe without required secrets"
