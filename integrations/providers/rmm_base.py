@@ -3,8 +3,7 @@ Base provider class for RMM integrations.
 All RMM providers must implement this interface.
 """
 import logging
-from typing import List, Dict, Optional
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from .base import BaseProvider, ProviderError, AuthenticationError, RateLimitError  # noqa: F401 -- re-exported: the RMM providers import these from rmm_base
 
 logger = logging.getLogger('integrations')
@@ -75,7 +74,7 @@ class BaseRMMProvider(BaseProvider):
 
     # Required methods for all RMM providers
 
-    def list_devices(self, page_size=100, updated_since=None) -> List[Dict]:
+    def list_devices(self, page_size=100, updated_since=None) -> list[dict]:
         """
         List devices/assets from RMM.
 
@@ -107,7 +106,7 @@ class BaseRMMProvider(BaseProvider):
         """
         raise NotImplementedError("Subclass must implement list_devices()")
 
-    def get_device(self, device_id: str) -> Dict:
+    def get_device(self, device_id: str) -> dict:
         """
         Get single device by ID.
 
@@ -122,7 +121,7 @@ class BaseRMMProvider(BaseProvider):
         """
         raise NotImplementedError("Subclass must implement get_device()")
 
-    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> List[Dict]:
+    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> list[dict]:
         """
         List monitoring alerts.
 
@@ -149,7 +148,7 @@ class BaseRMMProvider(BaseProvider):
         """
         raise NotImplementedError("Subclass must implement list_alerts()")
 
-    def list_software(self, device_id: str) -> List[Dict]:
+    def list_software(self, device_id: str) -> list[dict]:
         """
         List software installed on device.
 
@@ -175,7 +174,7 @@ class BaseRMMProvider(BaseProvider):
 
     # Normalization methods (must be implemented by subclasses)
 
-    def normalize_device(self, raw_data: Dict) -> Dict:
+    def normalize_device(self, raw_data: dict) -> dict:
         """
         Normalize device data from provider-specific format to standard format.
 
@@ -187,7 +186,7 @@ class BaseRMMProvider(BaseProvider):
         """
         raise NotImplementedError("Subclass must implement normalize_device()")
 
-    def normalize_alert(self, raw_data: Dict) -> Dict:
+    def normalize_alert(self, raw_data: dict) -> dict:
         """
         Normalize alert data from provider-specific format to standard format.
 
@@ -199,7 +198,7 @@ class BaseRMMProvider(BaseProvider):
         """
         raise NotImplementedError("Subclass must implement normalize_alert()")
 
-    def normalize_software(self, raw_data: Dict) -> Dict:
+    def normalize_software(self, raw_data: dict) -> dict:
         """
         Normalize software data from provider-specific format to standard format.
 
@@ -213,7 +212,7 @@ class BaseRMMProvider(BaseProvider):
 
     # Helper methods
 
-    def _parse_datetime(self, date_string: Optional[str]) -> Optional[datetime]:
+    def _parse_datetime(self, date_string: str | None) -> datetime | None:
         """
         Parse provider datetime string to Python datetime.
         Override in subclass if provider has non-standard format.
@@ -237,15 +236,15 @@ class BaseRMMProvider(BaseProvider):
             if timestamp is not None:
                 if timestamp > 1e11:
                     timestamp /= 1000.0
-                return datetime.fromtimestamp(timestamp, tz=timezone.utc)
+                return datetime.fromtimestamp(timestamp, tz=UTC)
 
             # Try ISO 8601 format with Z timezone
             parsed = datetime.fromisoformat(date_string.replace('Z', '+00:00'))
-            return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+            return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
         except (ValueError, AttributeError, TypeError, OverflowError, OSError):
             return None
 
-    def _parse_location(self, location_string: Optional[str]) -> tuple[Optional[float], Optional[float]]:
+    def _parse_location(self, location_string: str | None) -> tuple[float | None, float | None]:
         """
         Parse location string to latitude and longitude.
         Supports formats like "lat,lon" or "-32.238923,101.393939".

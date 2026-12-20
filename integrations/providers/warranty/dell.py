@@ -9,7 +9,7 @@ The latest entitlement endDate is the warranty expiry.
 """
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 from .base import BaseWarrantyProvider, latest_date, result
 
@@ -40,7 +40,7 @@ class DellWarrantyProvider(BaseWarrantyProvider):
             return {'apikey': creds['api_key'], 'Accept': 'application/json'}, None
         return None, 'Dell TechDirect credentials missing'
 
-    def lookup_warranty(self, serial_number: str) -> Dict[str, Any]:
+    def lookup_warranty(self, serial_number: str) -> dict[str, Any]:
         headers, err = self._auth_headers()
         if err:
             return result(error=err)

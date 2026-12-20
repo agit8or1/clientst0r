@@ -22,7 +22,7 @@ health row, the connection's `last_error`, the UI or the audit log.
 from __future__ import annotations
 
 import re
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 from django.utils import timezone
 
@@ -170,7 +170,7 @@ def issue(message: str, *, customer: str = '', site: str = '', action: str = '',
 
 def record_sync(conn, kind: str, *, status: str, created: int = 0, updated: int = 0,
                 skipped: int = 0, failed: int = 0, error: str = '',
-                issues: Optional[list] = None, action: str = '',
+                issues: list | None = None, action: str = '',
                 update_connection: bool = True, legacy_ok: str = 'ok', when=None):
     """Store the outcome of one sync attempt for `conn`.
 

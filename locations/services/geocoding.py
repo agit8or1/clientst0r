@@ -10,7 +10,6 @@ import requests
 from django.conf import settings
 from django.core.cache import cache
 import logging
-from typing import Optional, Dict
 import time
 
 logger = logging.getLogger('locations')
@@ -29,7 +28,7 @@ class GeocodingService:
         self.google_api_key = getattr(settings, 'GOOGLE_MAPS_API_KEY', None)
         self.use_google = bool(self.google_api_key)
 
-    def geocode_address(self, address: str) -> Optional[Dict]:
+    def geocode_address(self, address: str) -> dict | None:
         """
         Geocode an address to coordinates and structured data.
 
@@ -64,7 +63,7 @@ class GeocodingService:
         logger.warning(f"Failed to geocode address: {address}")
         return None
 
-    def _geocode_google(self, address: str) -> Optional[Dict]:
+    def _geocode_google(self, address: str) -> dict | None:
         """Geocode using Google Maps API."""
         try:
             params = {
@@ -121,7 +120,7 @@ class GeocodingService:
             logger.error(f"Google geocoding error: {e}")
             return None
 
-    def _geocode_osm(self, address: str) -> Optional[Dict]:
+    def _geocode_osm(self, address: str) -> dict | None:
         """Geocode using OpenStreetMap Nominatim."""
         try:
             # Nominatim requires a user agent
@@ -182,7 +181,7 @@ class GeocodingService:
             logger.error(f"OSM geocoding error: {e}")
             return None
 
-    def reverse_geocode(self, latitude: float, longitude: float) -> Optional[Dict]:
+    def reverse_geocode(self, latitude: float, longitude: float) -> dict | None:
         """
         Reverse geocode coordinates to address.
 
@@ -203,7 +202,7 @@ class GeocodingService:
 
         return result
 
-    def _reverse_geocode_google(self, latitude: float, longitude: float) -> Optional[Dict]:
+    def _reverse_geocode_google(self, latitude: float, longitude: float) -> dict | None:
         """Reverse geocode using Google Maps."""
         try:
             params = {
@@ -230,7 +229,7 @@ class GeocodingService:
             logger.error(f"Google reverse geocode error: {e}")
             return None
 
-    def _reverse_geocode_osm(self, latitude: float, longitude: float) -> Optional[Dict]:
+    def _reverse_geocode_osm(self, latitude: float, longitude: float) -> dict | None:
         """Reverse geocode using OSM Nominatim."""
         try:
             headers = {
@@ -265,7 +264,7 @@ class GeocodingService:
             logger.error(f"OSM reverse geocode error: {e}")
             return None
 
-    def get_place_details(self, place_id: str) -> Optional[Dict]:
+    def get_place_details(self, place_id: str) -> dict | None:
         """
         Get detailed information about a place (Google only).
 

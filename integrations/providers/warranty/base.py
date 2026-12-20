@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import logging
 from datetime import date
-from typing import Any, Dict, Iterable, Optional
+from typing import Any
+from collections.abc import Iterable
 
 import requests
 
@@ -28,7 +29,7 @@ class WarrantyProviderError(Exception):
     pass
 
 
-def latest_date(values: Iterable) -> Optional[date]:
+def latest_date(values: Iterable) -> date | None:
     out = []
     for v in values:
         if not v:
@@ -60,7 +61,7 @@ class BaseWarrantyProvider:
         self.session.trust_env = False
 
     @property
-    def credentials(self) -> Dict[str, Any]:
+    def credentials(self) -> dict[str, Any]:
         return self.connection.get_credentials()
 
     def has_credentials(self) -> bool:
@@ -70,7 +71,7 @@ class BaseWarrantyProvider:
     def test_connection(self) -> bool:
         return self.has_credentials()
 
-    def lookup_warranty(self, serial_number: str) -> Dict[str, Any]:
+    def lookup_warranty(self, serial_number: str) -> dict[str, Any]:
         raise NotImplementedError
 
     # -- helpers -----------------------------------------------------------

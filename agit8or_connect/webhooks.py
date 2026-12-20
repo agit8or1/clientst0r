@@ -22,7 +22,7 @@ import random
 import re
 import time
 import uuid
-from typing import Dict, Mapping, Optional, Tuple
+from collections.abc import Mapping
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
@@ -46,7 +46,7 @@ def signing_string(*, connection_id: str, event_id: str, timestamp: int, sender:
 
 
 def sign(private_key: Ed25519PrivateKey, *, connection_id: str, event_id: str, sender: str, receiver: str,
-         body: bytes, timestamp: Optional[int] = None) -> Dict[str, str]:
+         body: bytes, timestamp: int | None = None) -> dict[str, str]:
     ts = int(time.time() if timestamp is None else timestamp)
     msg = signing_string(connection_id=connection_id, event_id=event_id, timestamp=ts, sender=sender,
                          receiver=receiver, body=body)
@@ -63,7 +63,7 @@ def _h(headers: Mapping[str, str], name: str) -> str:
 
 
 def verify(headers: Mapping[str, str], body: bytes, keys: Mapping[str, Ed25519PublicKey], *, sender: str,
-           receiver: str, connection_id: str, now: Optional[int] = None) -> Tuple[str, str]:
+           receiver: str, connection_id: str, now: int | None = None) -> tuple[str, str]:
     """(event id, kid) when the delivery is authentic and fresh."""
     if len(body or b'') > MAX_BODY:
         raise ConnectError('too_large', 'event body too large', 413)
@@ -88,10 +88,10 @@ def verify(headers: Mapping[str, str], body: bytes, keys: Mapping[str, Ed25519Pu
     return eid, kid
 
 
-def envelope(*, event_type: str, tenant: str, data: dict, sender: str, origin: Optional[str] = None,
-             correlation_id: Optional[str] = None, causation_id: Optional[str] = None, hops: int = 0,
-             event_id: Optional[str] = None, occurred_at: Optional[int] = None, version: int = 1,
-             idempotency_key: Optional[str] = None) -> dict:
+def envelope(*, event_type: str, tenant: str, data: dict, sender: str, origin: str | None = None,
+             correlation_id: str | None = None, causation_id: str | None = None, hops: int = 0,
+             event_id: str | None = None, occurred_at: int | None = None, version: int = 1,
+             idempotency_key: str | None = None) -> dict:
     if not EVENT_TYPE_RE.match(event_type):
         raise ConnectError(INVALID_REQUEST, 'bad event type')
     eid = event_id or str(uuid.uuid4())

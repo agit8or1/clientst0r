@@ -41,7 +41,7 @@ import socket
 import tempfile
 import threading
 import time
-from typing import Iterable, Optional
+from collections.abc import Iterable
 from urllib.parse import urlsplit
 
 from ..errors import (BLOCKED_DESTINATION, CERT_NAME_MISMATCH, DESTINATION_CHANGED, SPKI_MISMATCH, ConnectError,
@@ -231,12 +231,12 @@ class _SecretFiles:
 
 
 class SafeHttpTransport:
-    def __init__(self, *, allow_private: bool = False, ca_pem: Optional[str] = None,
+    def __init__(self, *, allow_private: bool = False, ca_pem: str | None = None,
                  max_bytes: int = DEFAULT_MAX_BYTES, timeout: float = DEFAULT_TIMEOUT,
-                 client_cert_pem: Optional[str] = None, client_key_pem: Optional[str] = None,
-                 allowed_ports: Optional[Iterable[int]] = None, allow_loopback_http: bool = False,
-                 pinned: Optional[Iterable] = None, spki_pins: Optional[Iterable[str]] = None,
-                 total_timeout: Optional[float] = None, **_ignored):
+                 client_cert_pem: str | None = None, client_key_pem: str | None = None,
+                 allowed_ports: Iterable[int] | None = None, allow_loopback_http: bool = False,
+                 pinned: Iterable | None = None, spki_pins: Iterable[str] | None = None,
+                 total_timeout: float | None = None, **_ignored):
         self.allow_private = allow_private
         self.ca_pem = ca_pem
         self.max_bytes = max_bytes
@@ -272,7 +272,7 @@ class SafeHttpTransport:
             ctx.load_cert_chain(files.path_for(self.client_cert_pem), files.path_for(self.client_key_pem))
         return ctx
 
-    def _session(self, ctx, deadline: Optional[_Deadline] = None):
+    def _session(self, ctx, deadline: _Deadline | None = None):
         import requests
         from core.safe_http import GuardedHTTPAdapter
 

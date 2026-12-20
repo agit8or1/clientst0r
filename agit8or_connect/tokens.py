@@ -22,7 +22,8 @@ from __future__ import annotations
 
 import secrets
 import time
-from typing import Callable, Dict, Iterable, Mapping, Optional, Tuple, Union
+from typing import Union
+from collections.abc import Callable, Iterable, Mapping
 from urllib.parse import urlsplit, urlunsplit
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
@@ -43,10 +44,10 @@ ACCESS_TOKEN_LIFETIME = 300
 DPOP_MAX_AGE = 120
 SKEW = 120
 
-KeySource = Union[Mapping[str, Ed25519PublicKey], Callable[[str], Optional[Ed25519PublicKey]]]
+KeySource = Union[Mapping[str, Ed25519PublicKey], Callable[[str], Ed25519PublicKey | None]]
 
 
-def _lookup(source: KeySource, kid: str) -> Optional[Ed25519PublicKey]:
+def _lookup(source: KeySource, kid: str) -> Ed25519PublicKey | None:
     if callable(source):
         return source(kid)
     return source.get(kid)
@@ -63,7 +64,7 @@ def _now(now) -> int:
 # --- client assertion -------------------------------------------------------------
 
 def build_client_assertion(private_key: Ed25519PrivateKey, client_id: str, token_endpoint: str,
-                           now: Optional[int] = None, jti: Optional[str] = None, lifetime: int = 60) -> str:
+                           now: int | None = None, jti: str | None = None, lifetime: int = 60) -> str:
     if not 0 < lifetime <= ASSERTION_MAX_LIFETIME:
         raise ConnectError(INVALID_REQUEST, 'assertion lifetime must be 1..60 s')
     iat = _now(now)
@@ -73,7 +74,7 @@ def build_client_assertion(private_key: Ed25519PrivateKey, client_id: str, token
 
 
 def verify_client_assertion(assertion: str, keys: KeySource, *, client_id: str, token_endpoint: str,
-                            replay: ReplayStore, now: Optional[int] = None) -> Tuple[dict, str]:
+                            replay: ReplayStore, now: int | None = None) -> tuple[dict, str]:
     """(claims, kid). Refuses unknown kid, wrong iss/sub/aud, a lifetime over
     60 s, expiry, and a jti seen before (recorded only after the signature)."""
     try:
@@ -100,8 +101,8 @@ def verify_client_assertion(assertion: str, keys: KeySource, *, client_id: str, 
 # --- access tokens ------------------------------------------------------------------
 
 def issue_access_token(private_key: Ed25519PrivateKey, *, issuer: str, client_id: str, scopes: Iterable[str],
-                       jkt: str, now: Optional[int] = None, lifetime: int = ACCESS_TOKEN_LIFETIME,
-                       jti: Optional[str] = None, extra: Optional[dict] = None) -> Tuple[str, dict]:
+                       jkt: str, now: int | None = None, lifetime: int = ACCESS_TOKEN_LIFETIME,
+                       jti: str | None = None, extra: dict | None = None) -> tuple[str, dict]:
     if not 0 < lifetime <= ACCESS_TOKEN_LIFETIME:
         raise ConnectError(INVALID_REQUEST, 'access token lifetime must be 1..300 s')
     iat = _now(now)
@@ -114,7 +115,7 @@ def issue_access_token(private_key: Ed25519PrivateKey, *, issuer: str, client_id
     return token, claims
 
 
-def verify_access_token(token: str, keys: KeySource, *, issuer: str, now: Optional[int] = None) -> dict:
+def verify_access_token(token: str, keys: KeySource, *, issuer: str, now: int | None = None) -> dict:
     """Signature, typ, iss = aud = this installation, exp/nbf (no leeway on
     expiry: we issued it with our own clock), lifetime cap, cnf.jkt."""
     try:
@@ -167,8 +168,8 @@ def access_token_hash(access_token: str) -> str:
     return sha256_b64url(access_token.encode('ascii'))
 
 
-def build_dpop_proof(private_key: Ed25519PrivateKey, method: str, url: str, *, now: Optional[int] = None,
-                     jti: Optional[str] = None, access_token: Optional[str] = None) -> str:
+def build_dpop_proof(private_key: Ed25519PrivateKey, method: str, url: str, *, now: int | None = None,
+                     jti: str | None = None, access_token: str | None = None) -> str:
     claims = {'jti': jti or new_jti(), 'htm': method.upper(), 'htu': normalize_htu(url), 'iat': _now(now)}
     if access_token:
         claims['ath'] = access_token_hash(access_token)
@@ -177,9 +178,9 @@ def build_dpop_proof(private_key: Ed25519PrivateKey, method: str, url: str, *, n
     return sign_compact(private_key, header, claims)
 
 
-def verify_dpop_proof(proof: str, *, method: str, url: str, replay: ReplayStore, now: Optional[int] = None,
-                      access_token: Optional[str] = None, expected_jkt: Optional[str] = None,
-                      allowed_jkts: Optional[Iterable[str]] = None) -> Tuple[str, dict]:
+def verify_dpop_proof(proof: str, *, method: str, url: str, replay: ReplayStore, now: int | None = None,
+                      access_token: str | None = None, expected_jkt: str | None = None,
+                      allowed_jkts: Iterable[str] | None = None) -> tuple[str, dict]:
     """(jkt, claims). The key is the proof's own `jwk` header; it must match
     `expected_jkt` (the token's cnf.jkt) or be one of `allowed_jkts` (the
     connection's keys, at the token endpoint). iat within ±120 s, jti
@@ -222,13 +223,13 @@ def verify_dpop_proof(proof: str, *, method: str, url: str, replay: ReplayStore,
     return jkt, claims
 
 
-def keys_by_kid(jwks) -> Dict[str, Ed25519PublicKey]:
+def keys_by_kid(jwks) -> dict[str, Ed25519PublicKey]:
     return _keys.keyring(jwks)
 
 
 def authenticate_resource_request(*, authorization: str, dpop: str, method: str, url: str, issuer: str,
                                   token_keys_for: Callable[[str], KeySource], replay: ReplayStore,
-                                  now: Optional[int] = None) -> Tuple[dict, str]:
+                                  now: int | None = None) -> tuple[dict, str]:
     """Authenticate one API call: `Authorization: DPoP <token>` + `DPoP: <proof>`.
 
     `token_keys_for(client_id)` returns OUR keys that may have signed tokens

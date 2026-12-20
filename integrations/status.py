@@ -10,7 +10,6 @@ canonical status fields (`is_active`, `last_sync_at`, `last_sync_status`,
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Optional
 
 from django.utils import timezone
 
@@ -140,7 +139,7 @@ def connection_status(conn, health_row=None) -> dict:
     }
 
 
-def _working_tooltip(last_at: Optional[object]) -> str:
+def _working_tooltip(last_at: object | None) -> str:
     if not last_at:
         return 'Enabled and reporting OK.'
     return f'Last sync OK at {last_at:%Y-%m-%d %H:%M %Z}.'

@@ -15,7 +15,7 @@ Docs:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any
 from urllib.parse import quote, urlencode
 
 import requests
@@ -65,7 +65,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
         return f'{self.AUTHORIZE_URL}?{urlencode(params)}'
 
     def handle_callback(self, *, code: str, redirect_uri: str,
-                        realm_id: Optional[str] = None) -> None:
+                        realm_id: str | None = None) -> None:
         creds = self.credentials
         client_id = creds.get('client_id') or ''
         client_secret = creds.get('client_secret') or ''
@@ -164,14 +164,14 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
 
     # ---- Customers (Phase 44.1, v3.17.531) ---------------------------------
 
-    def customer_payload(self, client_org) -> Dict[str, Any]:
+    def customer_payload(self, client_org) -> dict[str, Any]:
         """Everything QBO will accept, not just the name.
 
         Fields are omitted when blank rather than sent empty: QBO rejects some
         empty structures, and an absent key leaves any value already set on the
         provider side alone.
         """
-        body: Dict[str, Any] = {'DisplayName': client_org.name[:100]}
+        body: dict[str, Any] = {'DisplayName': client_org.name[:100]}
         if client_org.legal_name:
             body['CompanyName'] = client_org.legal_name[:100]
         if client_org.email:
@@ -252,7 +252,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
         )
         return customer_id
 
-    def push_customer(self, client_org) -> Dict[str, Any]:
+    def push_customer(self, client_org) -> dict[str, Any]:
         """Create the customer, or update an already-linked one.
 
         QBO updates are full-replace and require the current SyncToken, so an
@@ -313,7 +313,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
         return {'success': True, 'customer_id': link.provider_customer_id,
                 'created': False}
 
-    def pull_customers(self, limit: int = 500) -> Dict[str, Any]:
+    def pull_customers(self, limit: int = 500) -> dict[str, Any]:
         """Import QBO customers and link them to organizations by exact name.
 
         Deliberately does NOT create organizations. A QBO customer with no
@@ -470,7 +470,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
             body['PrivateNote'] = push_key_note(idempotency_key)[:4000]
         return {k: v for k, v in body.items() if v is not None}
 
-    def push_invoice(self, invoice, *, idempotency_key=None, request_id=None) -> Dict[str, Any]:
+    def push_invoice(self, invoice, *, idempotency_key=None, request_id=None) -> dict[str, Any]:
         """Create the invoice in QBO.
 
         Returns {'success': bool, 'invoice_id', 'error', 'ambiguous': bool,
@@ -565,7 +565,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
         )
         return {'success': True, 'invoice_id': invoice.accounting_external_id}
 
-    def find_invoice_by_key(self, invoice, key: str) -> Dict[str, Any]:
+    def find_invoice_by_key(self, invoice, key: str) -> dict[str, Any]:
         """Look for a live QBO invoice carrying our push key.
 
         PrivateNote is not queryable, so candidates are narrowed by DocNumber
@@ -617,7 +617,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
                                           data=found)
         return self._reconcile_logged(invoice, key, 'absent')
 
-    def record_payment(self, payment, *, request_id=None) -> Dict[str, Any]:
+    def record_payment(self, payment, *, request_id=None) -> dict[str, Any]:
         invoice = payment.invoice
         if not invoice.accounting_external_id:
             return {'skipped': True, 'reason': 'invoice not yet pushed'}
@@ -725,7 +725,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
             return None, f'HTTP {resp.status_code}: {resp.text[:200]}'
         return (resp.json() or {}).get('Invoice') or {}, ''
 
-    def update_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+    def update_invoice(self, invoice, *, request_id=None) -> dict[str, Any]:
         """Replace the lines, dates and tax of an invoice already in QBO.
 
         QBO updates need the current SyncToken, so the invoice is read first;
@@ -763,7 +763,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
             summary=f'update invoice={invoice.invoice_number} id={invoice.accounting_external_id}')
         return result
 
-    def void_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+    def void_invoice(self, invoice, *, request_id=None) -> dict[str, Any]:
         """Void the QBO copy. Already voided counts as done (a retry after an
         unconfirmed void must not fail)."""
         if not invoice.accounting_external_id:
@@ -788,7 +788,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
             summary=f'void invoice={invoice.invoice_number} id={invoice.accounting_external_id}')
         return result
 
-    def push_credit_memo(self, memo, *, idempotency_key, request_id) -> Dict[str, Any]:
+    def push_credit_memo(self, memo, *, idempotency_key, request_id) -> dict[str, Any]:
         """Create a QBO CreditMemo for a local credit memo, then apply it to the
         invoice it credits (when that invoice is in QBO and still has a
         balance). The application is a zero-amount Payment linking both, the
@@ -865,7 +865,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
             return f'applied {amount} to {source.invoice_number}'
         return f'credit created but not applied to {source.invoice_number}: {result.get("error")}'
 
-    def find_credit_memo_by_key(self, memo, key: str) -> Dict[str, Any]:
+    def find_credit_memo_by_key(self, memo, key: str) -> dict[str, Any]:
         from urllib.parse import quote as _q
         if not memo.invoice_number:
             return {'status': 'error', 'external_id': '', 'data': {}, 'error': 'no number to search by'}
@@ -885,7 +885,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
         return {'status': 'absent', 'external_id': '', 'data': {}, 'error': ''}
 
     def record_refund(self, payment, *, idempotency_key, request_id,
-                      state=None) -> Dict[str, Any]:
+                      state=None) -> dict[str, Any]:
         """Money returned to the customer (a gateway refund or a lost
         dispute): a QBO RefundReceipt, paid from the connection's payment
         account and booked against the default item. Both must be configured;
@@ -926,7 +926,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
 
     # ---- Real pull (Phase 44.2, v3.17.531) ---------------------------------
 
-    def fetch_payments(self, since=None, limit: int = 500) -> Dict[str, Any]:
+    def fetch_payments(self, since=None, limit: int = 500) -> dict[str, Any]:
         """Read QBO Payment records, with the invoices each one settles.
 
         This is what "bidirectional payment sync" was supposed to mean. The
@@ -987,7 +987,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
 
         return {'success': True, 'payments': payments[:limit], 'error': None}
 
-    def fetch_invoice(self, external_id: str) -> Dict[str, Any]:
+    def fetch_invoice(self, external_id: str) -> dict[str, Any]:
         """The whole invoice, not just its balance."""
         from decimal import Decimal as _D
         resp = self._api('GET', f'/invoice/{external_id}')

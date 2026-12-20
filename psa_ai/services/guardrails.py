@@ -22,14 +22,13 @@ from __future__ import annotations
 import re
 import unicodedata
 from datetime import timedelta
-from typing import Tuple
 
 from django.utils import timezone
 
 
 # --- Subject blocklist -----------------------------------------------------
 
-def subject_is_blocked(subject: str, blocklist: str) -> Tuple[bool, str]:
+def subject_is_blocked(subject: str, blocklist: str) -> tuple[bool, str]:
     """True if subject matches any line in the blocklist (case-insensitive
     substring). Empty blocklist → never blocks."""
     if not subject or not blocklist:
@@ -44,7 +43,7 @@ def subject_is_blocked(subject: str, blocklist: str) -> Tuple[bool, str]:
 
 # --- Per-user rate limit (generations / minute) ----------------------------
 
-def user_rate_exceeded(user, per_min_limit: int) -> Tuple[bool, str]:
+def user_rate_exceeded(user, per_min_limit: int) -> tuple[bool, str]:
     """True when user has already initiated >= per_min_limit generations
     in the last 60 seconds."""
     if per_min_limit <= 0:
@@ -60,7 +59,7 @@ def user_rate_exceeded(user, per_min_limit: int) -> Tuple[bool, str]:
 # --- Daily token quotas ---------------------------------------------------
 
 def quota_exceeded(organization, user, est_tokens: int,
-                   org_limit: int, user_limit: int) -> Tuple[bool, str]:
+                   org_limit: int, user_limit: int) -> tuple[bool, str]:
     """True when this generation would push (org or user) past the daily
     cap. `est_tokens` is the worst-case input+output estimate."""
     from psa_ai.models import AIUsageBucket
@@ -189,7 +188,7 @@ _OUTPUT_BLOCK_PATTERNS = [
 _DANGEROUS_HTML_TAG = re.compile(r'(?i)<\s*(?:script|iframe|object|embed|form)\b')
 
 
-def output_passes_filter(text: str) -> Tuple[bool, str]:
+def output_passes_filter(text: str) -> tuple[bool, str]:
     """True if the output is safe to render. False + reason otherwise."""
     if not text:
         return True, ''
@@ -222,7 +221,7 @@ LOW_RISK_ACTION_TYPES = {
 }
 
 
-def action_type_is_allowed(action_type: str) -> Tuple[bool, str]:
+def action_type_is_allowed(action_type: str) -> tuple[bool, str]:
     if action_type in ALLOWED_ACTION_TYPES:
         return True, ''
     return False, f'Action type {action_type!r} is not in the allowlist.'

@@ -158,3 +158,57 @@ class ClosedHandleTests(SimpleTestCase):
         self.assertIn('-----BEGIN CERTIFICATE-----\nX', text)
         self.assertGreater(len(text), 1000, 'the certifi bundle comes first')
         self.assertEqual([w for w in caught if issubclass(w.category, ResourceWarning)], [])
+
+
+class DetachedChildTests(SimpleTestCase):
+    """117.130: a detached child (upgrade rehearsal, mobile build) is kept by
+    core.detached until it exits, so dropping the caller's reference emits no
+    "subprocess N is still running" ResourceWarning, and finished children
+    are reaped by the next spawn."""
+
+    def test_no_warning_and_reaped(self):
+        import gc
+        import subprocess
+        import sys
+
+        from core import detached
+        before = detached.reap()
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            proc = detached.spawn([sys.executable, '-c', 'import time; time.sleep(0.3)'],
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL, start_new_session=True)
+            pid = proc.pid
+            del proc
+            gc.collect()
+        self.assertEqual([w for w in caught if issubclass(w.category, ResourceWarning)], [])
+        kept = [p for p in detached._children if p.pid == pid]
+        self.assertEqual(len(kept), 1)
+        kept[0].wait(timeout=10)
+        self.assertEqual(detached.reap(), before)
+        self.assertFalse([p for p in detached._children if p.pid == pid])
+
+    def test_rehearsal_start_uses_it(self):
+        import inspect
+
+        from core.upgrade import rehearsal
+        self.assertIn('detached.spawn(', inspect.getsource(rehearsal.start_background))
+
+
+class TestStaticRootTests(SimpleTestCase):
+    """117.130: the test runner creates a missing STATIC_ROOT, so WhiteNoise
+    no longer warns "No directory at: .../static_collected/"."""
+
+    def test_created_when_missing(self):
+        import tempfile
+
+        from core.testing_runner import _ensure_static_root
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'static_collected'
+            with override_settings(STATIC_ROOT=root):
+                _ensure_static_root()
+                _ensure_static_root()   # idempotent
+            self.assertTrue(root.is_dir())
+
+    def test_test_environment_has_it(self):
+        self.assertTrue(Path(settings.STATIC_ROOT).is_dir())

@@ -3,7 +3,6 @@ Kaseya BMS Provider
 Implements integration with Kaseya BMS (Business Management Solution) API.
 """
 import logging
-from typing import List, Dict, Optional
 from datetime import datetime
 from .base import BaseProvider, ProviderError, AuthenticationError
 
@@ -45,7 +44,7 @@ class KaseyaBMSProvider(BaseProvider):
             logger.error(f"Kaseya BMS connection test failed: {e}")
             return False
 
-    def list_companies(self, page_size=100, updated_since=None) -> List[Dict]:
+    def list_companies(self, page_size=100, updated_since=None) -> list[dict]:
         """List companies from Kaseya BMS."""
         companies = []
         page = 1
@@ -82,7 +81,7 @@ class KaseyaBMSProvider(BaseProvider):
 
         return companies
 
-    def get_company(self, company_id: str) -> Dict:
+    def get_company(self, company_id: str) -> dict:
         """Get single company from Kaseya BMS."""
         try:
             response = self._make_request('GET', f'/api/v1/companies/{company_id}')
@@ -92,7 +91,7 @@ class KaseyaBMSProvider(BaseProvider):
             logger.error(f"Error fetching Kaseya BMS company {company_id}: {e}")
             raise ProviderError(f"Failed to fetch company: {e}")
 
-    def list_contacts(self, company_id: Optional[str] = None, page_size=100, updated_since=None) -> List[Dict]:
+    def list_contacts(self, company_id: str | None = None, page_size=100, updated_since=None) -> list[dict]:
         """List contacts from Kaseya BMS."""
         contacts = []
         page = 1
@@ -131,8 +130,8 @@ class KaseyaBMSProvider(BaseProvider):
 
         return contacts
 
-    def list_tickets(self, company_id: Optional[str] = None, status: Optional[str] = None,
-                     updated_since: Optional[datetime] = None, page_size=100) -> List[Dict]:
+    def list_tickets(self, company_id: str | None = None, status: str | None = None,
+                     updated_since: datetime | None = None, page_size=100) -> list[dict]:
         """List tickets from Kaseya BMS."""
         tickets = []
         page = 1
@@ -174,7 +173,7 @@ class KaseyaBMSProvider(BaseProvider):
 
         return tickets
 
-    def get_ticket(self, ticket_id: str) -> Dict:
+    def get_ticket(self, ticket_id: str) -> dict:
         """Get single ticket from Kaseya BMS."""
         try:
             response = self._make_request('GET', f'/api/v1/tickets/{ticket_id}')
@@ -208,7 +207,7 @@ class KaseyaBMSProvider(BaseProvider):
         }
         return priority_map.get(priority_str.lower(), 'medium')
 
-    def normalize_company(self, raw_data: Dict) -> Dict:
+    def normalize_company(self, raw_data: dict) -> dict:
         """Normalize Kaseya BMS company data to common format."""
         return {
             'external_id': str(raw_data.get('id', '')),
@@ -231,7 +230,7 @@ class KaseyaBMSProvider(BaseProvider):
             }
         }
 
-    def normalize_contact(self, raw_data: Dict) -> Dict:
+    def normalize_contact(self, raw_data: dict) -> dict:
         """Normalize Kaseya BMS contact data to common format."""
         return {
             'external_id': str(raw_data.get('id', '')),
@@ -251,7 +250,7 @@ class KaseyaBMSProvider(BaseProvider):
             }
         }
 
-    def normalize_ticket(self, raw_data: Dict) -> Dict:
+    def normalize_ticket(self, raw_data: dict) -> dict:
         """Normalize Kaseya BMS ticket data to common format."""
         return {
             'external_id': str(raw_data.get('id', '')),

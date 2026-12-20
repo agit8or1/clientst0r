@@ -598,7 +598,8 @@ def download_mobile_app(request, app_type):
         # worker's controlling terminal + process group.
         venv_python = os.path.join(settings.BASE_DIR, 'venv', 'bin', 'python')
         try:
-            subprocess.Popen(
+            from core import detached   # kept until it exits (117.130)
+            detached.spawn(
                 [venv_python, 'manage.py', 'build_mobile_app', 'android'],
                 cwd=settings.BASE_DIR,
                 stdout=subprocess.DEVNULL,

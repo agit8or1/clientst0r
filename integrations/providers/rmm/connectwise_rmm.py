@@ -40,7 +40,7 @@ import logging
 import time
 import uuid
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from ..rmm_base import AuthenticationError, BaseRMMProvider, ProviderError, RateLimitError
 
@@ -76,7 +76,7 @@ class ConnectWiseRMMProvider(BaseRMMProvider):
 
     # -- authentication -------------------------------------------------
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         return {
             'Authorization': f'Bearer {self._token()}',
             'Accept': 'application/json',
@@ -204,7 +204,7 @@ class ConnectWiseRMMProvider(BaseRMMProvider):
             raise ProviderError('unexpected payload')
         return body
 
-    def list_devices(self, page_size: int = 100, updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    def list_devices(self, page_size: int = 100, updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """The partner's endpoint list (one unpaged call, as documented),
         then each endpoint's details (name, OS, hardware, network, software)
         and agent availability. The API has no "changed since" filter.
@@ -249,7 +249,7 @@ class ConnectWiseRMMProvider(BaseRMMProvider):
             logger.error(f'Error listing ConnectWise RMM endpoints: {e}')
             raise ProviderError(f'Failed to list devices: {e}')
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         try:
             detail = dict(self._detail(device_id))
             detail.pop('installedSoftwares', None)
@@ -263,11 +263,11 @@ class ConnectWiseRMMProvider(BaseRMMProvider):
             logger.error(f'Error getting ConnectWise RMM endpoint {device_id}: {e}')
             raise ProviderError(f'Failed to get device: {e}')
 
-    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> List[Dict[str, Any]]:
+    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> list[dict[str, Any]]:
         """The platform API has no route that lists RMM alerts."""
         return []
 
-    def list_software(self, device_id: str) -> List[Dict[str, Any]]:
+    def list_software(self, device_id: str) -> list[dict[str, Any]]:
         rows = self._software.get(str(device_id))
         if rows is None:
             try:
@@ -281,7 +281,7 @@ class ConnectWiseRMMProvider(BaseRMMProvider):
 
     # -- normalisation ----------------------------------------------------
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         An endpoint list row merged with its details (OpenAPI example):
 
@@ -378,10 +378,10 @@ class ConnectWiseRMMProvider(BaseRMMProvider):
             return 'linux'
         return 'other'
 
-    def normalize_alert(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_alert(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         raise NotImplementedError('ConnectWise RMM has no alert list in its API')
 
-    def normalize_software(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_software(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """{"name": "…", "version": "…", "publisher": "…", "installDate": "2019-01-16T14:01:12.884Z"}"""
         return {
             'external_id': '',

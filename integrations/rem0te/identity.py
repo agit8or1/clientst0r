@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import re
 import secrets
-from typing import Optional
 from urllib.parse import urlsplit
 
 from django.db import transaction
@@ -256,7 +255,7 @@ def configured(ident=None) -> str:
     return ''
 
 
-def public_view(ident=None) -> Optional[dict]:
+def public_view(ident=None) -> dict | None:
     """Everything an administrator may see and copy. No private material."""
     ident = ident or get(create=False)
     if ident is None:
@@ -279,7 +278,7 @@ def public_view(ident=None) -> Optional[dict]:
     return out
 
 
-def peer_entry(connection=None, model_profiles=None) -> Optional[dict]:
+def peer_entry(connection=None, model_profiles=None) -> dict | None:
     """Clientst0r's entry for Rem0te's peers file (peers[]). `audience` is
     Rem0te's own audience, from the connection; the rest is Clientst0r's."""
     view = public_view()

@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 165 code findings and 2 dependency advisories in the register, 22 in-code suppressions, 249 reviewed gitleaks findings.
+Totals: 165 code findings and 2 dependency advisories in the register, 23 in-code suppressions, 249 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -222,6 +222,7 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `core/offhost_backup/archive.py:356` | owner-only private directory |
 | semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/testing_migrations.py:97` | quoted table names from introspection of the test database |
 | semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/testing_scratch_db.py:85` | test helper: fixed statement, quoted test database name from settings |
+| semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/tests/test_failed_migration_cleanup.py:101` | constant scratch table name |
 | semgrep | python.django.security.django-using-request-post-after-is-valid.django-using-request-post-after-is-valid | `customer360/views.py:243` | next is not a form field; _safe_next allows same-site URLs only |
 | semgrep | generic.nginx.security.possible-h2c-smuggling.possible-nginx-h2c-smuggling | `docker/nginx/conf.d/clientst0r.conf:62` | only "websocket" passes the map above |
 | semgrep | python.jwt.security.jwt-hardcode.jwt-python-hardcoded-secret | `oidc_sso/tests.py:580` | test: an HS256 token must be refused |

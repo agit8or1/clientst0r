@@ -16,7 +16,6 @@ API reference: https://developers.taxjar.com/api/reference/
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Tuple
 from urllib.parse import quote as urlquote
 
 from .base import BaseTaxProvider, TaxRequest, TaxResult, money
@@ -49,7 +48,7 @@ class TaxJarProvider(BaseTaxProvider):
             return f'TaxJar {body.get("status") or status} {body.get("error") or ""}: {body.get("detail") or ""}'.strip()
         return f'TaxJar returned HTTP {status}'
 
-    def test_connection(self) -> Tuple[bool, str]:
+    def test_connection(self) -> tuple[bool, str]:
         missing = self.missing_credentials()
         if missing:
             return False, missing
@@ -161,7 +160,7 @@ class TaxJarProvider(BaseTaxProvider):
         result.transaction_code = req.document_code
         return result
 
-    def void(self, transaction_code: str) -> Tuple[bool, str]:
+    def void(self, transaction_code: str) -> tuple[bool, str]:
         missing = self.missing_credentials()
         if missing:
             return False, missing

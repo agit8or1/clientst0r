@@ -7,7 +7,7 @@ know HPE serials) and reported as needing a manual expiry date.
 """
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 from .base import BaseWarrantyProvider, result
 
@@ -21,6 +21,6 @@ class HPEWarrantyProvider(BaseWarrantyProvider):
     def test_connection(self) -> bool:
         return False
 
-    def lookup_warranty(self, serial_number: str) -> Dict[str, Any]:
+    def lookup_warranty(self, serial_number: str) -> dict[str, Any]:
         return result(error='HPE has no warranty lookup API available to Clientst0r; '
                             'enter the expiry date on the asset.')

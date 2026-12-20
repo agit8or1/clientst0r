@@ -36,7 +36,6 @@ from __future__ import annotations
 import logging
 import re
 from datetime import timedelta
-from typing import Dict, List, Optional, Tuple
 
 import requests
 from django.db import IntegrityError, transaction
@@ -120,7 +119,7 @@ def _usable(profile, org, user, policy):
                                                                 profiles.processor_for(org))
 
 
-def plan(org, user, policy, multi) -> Tuple[List[Tuple[object, str]], str]:
+def plan(org, user, policy, multi) -> tuple[list[tuple[object, str]], str]:
     """[(profile, role)] to run now, or ([], why not). Routing decides the
     order between the configured primary and secondary models."""
     primary = policy.primary_profile or profiles.default_profile(org, user)
@@ -146,7 +145,7 @@ def plan(org, user, policy, multi) -> Tuple[List[Tuple[object, str]], str]:
     return [candidates[0]], ''
 
 
-def availability(user, *, ticket=None, device=None, multi=False) -> Tuple[bool, List[str], list]:
+def availability(user, *, ticket=None, device=None, multi=False) -> tuple[bool, list[str], list]:
     """(ok, reasons, plan) for starting a troubleshoot session now."""
     from core.ai_gate import ai_features_enabled
     from psa_ai.permissions import has_capability
@@ -223,7 +222,7 @@ class _Masker:
         # masked text and the redaction counts cannot confirm a guess (51.145).
         self.names = sorted({n.strip() for n in names if n and len(n.strip()) >= 3}, key=len, reverse=True)
         self.hosts = sorted({h.strip() for h in hosts if h and len(h.strip()) >= 3}, key=len, reverse=True)
-        self.counts: Dict[str, int] = {}
+        self.counts: dict[str, int] = {}
 
     def _sub(self, pattern, repl, text, kind):
         text, n = pattern.subn(repl, text)
@@ -247,7 +246,7 @@ class _Masker:
         return ev.redact(text, redactions, max_chars)
 
 
-def _contact_names(ticket) -> List[str]:
+def _contact_names(ticket) -> list[str]:
     if ticket is None:
         return []
     names = [ticket.requester_name]
@@ -287,7 +286,7 @@ def _ticket_visible(user, t) -> bool:
     return has_capability(user, t.organization, 'view_output', ticket=t)
 
 
-def _actions(user, ticket, labels) -> List[dict]:
+def _actions(user, ticket, labels) -> list[dict]:
     """The approved actions the session may recommend: only what each linked
     device's paired RMM advertises AND this technician may request on this
     ticket right now. Device sessions have none (requests need a ticket)."""
@@ -314,7 +313,7 @@ def _actions(user, ticket, labels) -> List[dict]:
     return out
 
 
-def _keywords(text, limit=8) -> List[str]:
+def _keywords(text, limit=8) -> list[str]:
     words = [w.lower() for w in _WORD.findall(text or '')]
     return list(dict.fromkeys(w for w in words if w not in _STOPWORDS))[:limit]
 
@@ -360,7 +359,7 @@ def _may_read_kb(user, org):
     return bool(staff and has_perm_for_org(user, org, 'docs_view')), bool(staff)
 
 
-def _runbooks(org, text, mask, user=None) -> List[dict]:
+def _runbooks(org, text, mask, user=None) -> list[dict]:
     """Published KB articles and runbooks this technician may open at this
     customer (its own, and the global KB for MSP staff), ranked by how well
     their title, tags, category and body match the problem's words. Drafts,
@@ -442,9 +441,9 @@ def _build_observations_unchecked(user, *, ticket=None, device=None, policy=None
     if ticket is not None and ticket.related_asset_id:
         hosts.append(ticket.related_asset.hostname)
     mask = _Masker(rules, _contact_names(ticket), hosts)
-    redactions: Dict[str, int] = {}
-    items: List[dict] = []
-    withheld: List[str] = []
+    redactions: dict[str, int] = {}
+    items: list[dict] = []
+    withheld: list[str] = []
 
     def add(item_id, kind, source, at, text, max_chars=1500):
         items.append({'id': item_id, 'kind': kind, 'source': source,
@@ -603,7 +602,7 @@ def _key_ok(key):
     return isinstance(key, str) and 8 <= len(key) <= 64 and key.replace('-', '').isalnum()
 
 
-def _reserve(org, policy, profile, chars) -> Optional[int]:
+def _reserve(org, policy, profile, chars) -> int | None:
     _, _, cost = profiles.estimate(profile, chars)
     if cost and not budget.reserve(org, cost, policy.daily_budget_cents * 100):
         return None
@@ -735,7 +734,7 @@ def execute(run):
     return finish(session)
 
 
-def _add_fallback(session) -> Optional[object]:
+def _add_fallback(session) -> object | None:
     """Routing 'fallback': the primary failed, so try the secondary once."""
     from psa_ai.models import TroubleshootRun
     policy = _policy(session.organization)
@@ -824,7 +823,7 @@ def visible(user, session) -> bool:
     return False
 
 
-def current_actions(user, session) -> Dict[str, Tuple[bool, str]]:
+def current_actions(user, session) -> dict[str, tuple[bool, str]]:
     """Each action in the session, re-checked now: still advertised by the
     device's RMM and still requestable by this technician on this ticket."""
     out = {}

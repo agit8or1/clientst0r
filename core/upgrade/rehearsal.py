@@ -498,9 +498,11 @@ def start_background(target, *, user=None, trigger='manual') -> int:
     log = progress_dir() / 'upgrade_rehearsal.log'
     fd = os.open(str(log), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
-        proc = subprocess.Popen(cmd, cwd=str(settings.BASE_DIR), stdin=subprocess.DEVNULL,
-                                stdout=fd, stderr=subprocess.STDOUT, start_new_session=True,
-                                close_fds=True)
+        # Kept by core.detached until it exits: no "still running" warning, reaped (117.130).
+        from core import detached
+        proc = detached.spawn(cmd, cwd=str(settings.BASE_DIR), stdin=subprocess.DEVNULL,
+                              stdout=fd, stderr=subprocess.STDOUT, start_new_session=True,
+                              close_fds=True)
     finally:
         os.close(fd)
     from django.utils import timezone

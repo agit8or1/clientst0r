@@ -37,7 +37,7 @@ workflow, task or script route is called.
 import logging
 import re
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from ..rmm_base import AuthenticationError, BaseRMMProvider, ProviderError
 
@@ -92,14 +92,14 @@ class KaseyaVSAProvider(BaseRMMProvider):
 
     # -- authentication -------------------------------------------------
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         import base64
         credentials = self.connection.get_credentials() or {}
         token_id = (credentials.get('token_id') or '').strip()
         token_secret = credentials.get('token_secret') or ''
         if not token_id or not token_secret:
             raise AuthenticationError('Kaseya VSA 10 token ID and token secret are not configured')
-        pair = base64.b64encode(f'{token_id}:{token_secret}'.encode('utf-8')).decode('ascii')
+        pair = base64.b64encode(f'{token_id}:{token_secret}'.encode()).decode('ascii')
         return {
             'Authorization': f'Basic {pair}',
             'Accept': 'application/json',
@@ -152,7 +152,7 @@ class KaseyaVSAProvider(BaseRMMProvider):
 
     # -- devices ----------------------------------------------------------
 
-    def list_devices(self, page_size: int = 500, updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    def list_devices(self, page_size: int = 500, updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """Every device (/devices) joined with its asset record (/assets).
         VSA 10 has no "changed since" filter on either list, so every sync
         reads both in full."""
@@ -183,7 +183,7 @@ class KaseyaVSAProvider(BaseRMMProvider):
             logger.error(f'Error listing Kaseya VSA 10 devices: {e}')
             raise ProviderError(f'Failed to list devices: {e}')
 
-    def _merge(self, device: Dict[str, Any], asset: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def _merge(self, device: dict[str, Any], asset: dict[str, Any] | None) -> dict[str, Any]:
         """One record per device: the device row, then the asset's fields.
         Installed software is set aside for list_software()."""
         merged = dict(asset or {})
@@ -196,7 +196,7 @@ class KaseyaVSAProvider(BaseRMMProvider):
             merged.pop(key, None)
         return merged
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         try:
             device = self._json(f'{API}/devices/{device_id}')
             asset = self._json(f'{API}/assets/{device_id}', {'include': self.ASSET_SECTIONS})
@@ -218,7 +218,7 @@ class KaseyaVSAProvider(BaseRMMProvider):
         return list(RMMDevice.objects.filter(connection=self.connection)
                     .order_by('external_id').values_list('external_id', flat=True))
 
-    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> List[Dict[str, Any]]:
+    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> list[dict[str, Any]]:
         """Notifications per device (/devices/{id}/notifications): the
         partner-wide list carries no device, so an alert from it could not be
         tied to a device. VSA lists open notifications only; `status` and
@@ -247,7 +247,7 @@ class KaseyaVSAProvider(BaseRMMProvider):
 
     # -- software -----------------------------------------------------------
 
-    def list_software(self, device_id: str) -> List[Dict[str, Any]]:
+    def list_software(self, device_id: str) -> list[dict[str, Any]]:
         """From the asset list this sync already read; otherwise one
         /assets/{id}?include=InstalledSoftware call. A failed read raises so
         the stored list is kept."""
@@ -274,7 +274,7 @@ class KaseyaVSAProvider(BaseRMMProvider):
                 return data if isinstance(data, dict) else {}
         return {}
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         A merged /devices + /assets record (VSA 10 API reference):
 
@@ -368,7 +368,7 @@ class KaseyaVSAProvider(BaseRMMProvider):
             return 'linux'
         return 'other'
 
-    def normalize_alert(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_alert(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """A notification: {"Id": 2750, "Message": "…", "DateTime": 1463473104,
         "Priority": "critical"}. Listed notifications are open."""
         raw = dict(raw_data)
@@ -386,7 +386,7 @@ class KaseyaVSAProvider(BaseRMMProvider):
             'raw_data': raw,
         }
 
-    def normalize_software(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_software(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """{"Name": "Google Chrome", "Publisher": "Google Inc.", "Version": "60.0.3112.90"}"""
         return {
             'external_id': '',

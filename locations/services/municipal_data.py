@@ -11,7 +11,6 @@ Fetches property data from public municipal databases:
 import requests
 from django.core.cache import cache
 import logging
-from typing import Optional, Dict
 
 logger = logging.getLogger('locations')
 
@@ -24,7 +23,7 @@ class MunicipalDataService:
     def __init__(self):
         pass
 
-    def get_property_data(self, address: str, city: str = None, state: str = None, zip_code: str = None) -> Optional[Dict]:
+    def get_property_data(self, address: str, city: str = None, state: str = None, zip_code: str = None) -> dict | None:
         """
         Try to fetch property data from public municipal sources.
 
@@ -56,7 +55,7 @@ class MunicipalDataService:
 
         return property_data
 
-    def _try_florida_counties(self, address: str, city: str, zip_code: str) -> Optional[Dict]:
+    def _try_florida_counties(self, address: str, city: str, zip_code: str) -> dict | None:
         """
         Try Florida county property appraisers (many have public APIs or accessible data).
 
@@ -86,7 +85,7 @@ class MunicipalDataService:
 
         return None
 
-    def _get_florida_county_from_city(self, city: str, zip_code: str) -> Optional[str]:
+    def _get_florida_county_from_city(self, city: str, zip_code: str) -> str | None:
         """Map Florida city to county."""
         if not city:
             return None
@@ -106,7 +105,7 @@ class MunicipalDataService:
 
         return county_map.get(city_lower)
 
-    def _fetch_duval_county_data(self, address: str) -> Optional[Dict]:
+    def _fetch_duval_county_data(self, address: str) -> dict | None:
         """
         Fetch from Duval County Property Appraiser (Jacksonville, FL).
 
@@ -212,7 +211,7 @@ class MunicipalDataService:
             logger.error(f"Duval County data fetch failed: {e}", exc_info=True)
             return None
 
-    def _fetch_miami_dade_data(self, address: str) -> Optional[Dict]:
+    def _fetch_miami_dade_data(self, address: str) -> dict | None:
         """
         Fetch from Miami-Dade Property Appraiser.
 
@@ -227,7 +226,7 @@ class MunicipalDataService:
             logger.error(f"Miami-Dade data fetch failed: {e}")
             return None
 
-    def _fetch_broward_data(self, address: str) -> Optional[Dict]:
+    def _fetch_broward_data(self, address: str) -> dict | None:
         """Fetch from Broward County Property Appraiser."""
         try:
             logger.info(f"Broward County property search available for: {address}")
@@ -237,7 +236,7 @@ class MunicipalDataService:
             logger.error(f"Broward data fetch failed: {e}")
             return None
 
-    def _try_state_databases(self, address: str, city: str, state: str, zip_code: str) -> Optional[Dict]:
+    def _try_state_databases(self, address: str, city: str, state: str, zip_code: str) -> dict | None:
         """
         Try state-specific property databases.
 
@@ -255,25 +254,25 @@ class MunicipalDataService:
 
         return None
 
-    def _try_california_data(self, address: str, city: str) -> Optional[Dict]:
+    def _try_california_data(self, address: str, city: str) -> dict | None:
         """California property data sources."""
         logger.info(f"California property data lookup for {address}, {city}")
         # Would implement county-specific lookups
         return None
 
-    def _try_texas_data(self, address: str, city: str) -> Optional[Dict]:
+    def _try_texas_data(self, address: str, city: str) -> dict | None:
         """Texas property data sources."""
         logger.info(f"Texas property data lookup for {address}, {city}")
         # Would implement county-specific lookups
         return None
 
-    def _try_new_york_data(self, address: str, city: str) -> Optional[Dict]:
+    def _try_new_york_data(self, address: str, city: str) -> dict | None:
         """New York property data sources."""
         logger.info(f"New York property data lookup for {address}, {city}")
         # Would implement NYC ACRIS or other sources
         return None
 
-    def _try_open_data_portals(self, address: str, city: str, state: str) -> Optional[Dict]:
+    def _try_open_data_portals(self, address: str, city: str, state: str) -> dict | None:
         """
         Try general open data portals.
 
@@ -292,7 +291,7 @@ class MunicipalDataService:
 
         return None
 
-    def _try_socrata_search(self, address: str, city: str, state: str) -> Optional[Dict]:
+    def _try_socrata_search(self, address: str, city: str, state: str) -> dict | None:
         """
         Search Socrata-powered open data portals.
 

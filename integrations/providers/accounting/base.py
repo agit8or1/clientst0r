@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Dict, Optional
+from typing import Any
 
 import requests
 
@@ -85,7 +85,7 @@ class BaseAccountingProvider:
         self.session = guard_session(requests.Session(), configured_service_policy())
 
     @property
-    def credentials(self) -> Dict[str, Any]:
+    def credentials(self) -> dict[str, Any]:
         return self.connection.get_credentials()
 
     @property
@@ -98,7 +98,7 @@ class BaseAccountingProvider:
         raise NotImplementedError
 
     def handle_callback(self, *, code: str, redirect_uri: str,
-                        realm_id: Optional[str] = None) -> None:
+                        realm_id: str | None = None) -> None:
         raise NotImplementedError
 
     def refresh_access_token(self) -> str:
@@ -114,7 +114,7 @@ class BaseAccountingProvider:
         # Consider 60 seconds before expiry as "stale"
         return bool(token) and time.time() < float(expires_at) - 60
 
-    def _save_tokens(self, *, access_token: str, refresh_token: Optional[str],
+    def _save_tokens(self, *, access_token: str, refresh_token: str | None,
                      expires_in: int, **extra) -> None:
         kwargs = dict(extra)
         kwargs['access_token'] = access_token
@@ -221,13 +221,13 @@ class BaseAccountingProvider:
             logger.warning('%s test_connection failed: %s', self.provider_name, exc)
             return False
 
-    def push_invoice(self, invoice) -> Dict[str, Any]:
+    def push_invoice(self, invoice) -> dict[str, Any]:
         """Push an `Invoice` row to the provider. On success, sets
         invoice.accounting_external_id and pushed_to_accounting_at and
         clears last_push_error. On failure, sets last_push_error."""
         raise NotImplementedError
 
-    def find_invoice_by_key(self, invoice, key: str) -> Dict[str, Any]:
+    def find_invoice_by_key(self, invoice, key: str) -> dict[str, Any]:
         """Search the provider for a live (not voided/deleted) invoice carrying
         push key `key`.
 
@@ -238,7 +238,7 @@ class BaseAccountingProvider:
         return {'status': 'error', 'external_id': '', 'data': {},
                 'error': f'{self.provider_name} cannot search invoices by key'}
 
-    def adopt_invoice(self, invoice, external_id: str, data: Dict[str, Any] | None = None) -> None:
+    def adopt_invoice(self, invoice, external_id: str, data: dict[str, Any] | None = None) -> None:
         """Record an invoice found provider-side as this invoice's copy."""
         from django.utils import timezone
         invoice.accounting_provider = self.provider_type
@@ -251,7 +251,7 @@ class BaseAccountingProvider:
         ])
 
     def _reconcile_logged(self, invoice, key, status, *, external_id='', data=None,
-                          error='', http_status=None) -> Dict[str, Any]:
+                          error='', http_status=None) -> dict[str, Any]:
         """Log a find_invoice_by_key outcome and return it in the shape callers read
         ({'status': 'found'|'absent'|'error', 'external_id', 'data', 'error'}).
         Shared by QuickBooks Online and Xero (153.51)."""
@@ -276,7 +276,7 @@ class BaseAccountingProvider:
         memo.save(update_fields=['accounting_provider', 'accounting_external_id',
                                  'pushed_to_accounting_at', 'last_push_error', 'updated_at'])
 
-    def record_payment(self, payment, *, request_id=None) -> Dict[str, Any]:
+    def record_payment(self, payment, *, request_id=None) -> dict[str, Any]:
         """Optional. Record a Payment row against the provider's invoice
         (when accounting_external_id is set)."""
         return {'skipped': True, 'reason': 'record_payment not supported'}
@@ -290,21 +290,21 @@ class BaseAccountingProvider:
     # `preflight` means nothing was sent (missing mapping / configuration):
     # retrying will not help until somebody changes something.
 
-    def update_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+    def update_invoice(self, invoice, *, request_id=None) -> dict[str, Any]:
         return self._unsupported('update_invoice')
 
-    def void_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+    def void_invoice(self, invoice, *, request_id=None) -> dict[str, Any]:
         return self._unsupported('void_invoice')
 
-    def push_credit_memo(self, memo, *, idempotency_key, request_id) -> Dict[str, Any]:
+    def push_credit_memo(self, memo, *, idempotency_key, request_id) -> dict[str, Any]:
         return self._unsupported('push_credit_memo')
 
-    def find_credit_memo_by_key(self, memo, key: str) -> Dict[str, Any]:
+    def find_credit_memo_by_key(self, memo, key: str) -> dict[str, Any]:
         return {'status': 'error', 'external_id': '', 'data': {},
                 'error': f'{self.provider_name} cannot search credit memos by key'}
 
     def record_refund(self, payment, *, idempotency_key, request_id,
-                      state: Dict[str, Any] | None = None) -> Dict[str, Any]:
+                      state: dict[str, Any] | None = None) -> dict[str, Any]:
         return self._unsupported('record_refund')
 
     def _unsupported(self, what):
@@ -313,7 +313,7 @@ class BaseAccountingProvider:
 
     # ---- Phase 71.5: tax ---------------------------------------------------
 
-    def tax_mapping(self, invoice) -> Optional[Dict[str, Any]]:
+    def tax_mapping(self, invoice) -> dict[str, Any] | None:
         """Tax data for a push, or None to send none (the pre-71.5 behaviour).
 
         Tax is sent only once sales tax is configured (a TaxSettings row exists)
@@ -379,7 +379,7 @@ class BaseAccountingProvider:
                 f'client on this connection; unlink it first ({exc})')
 
 
-    def customer_payload(self, client_org) -> Dict[str, Any]:
+    def customer_payload(self, client_org) -> dict[str, Any]:
         """Provider-shaped customer body. Subclasses override.
 
         Before 44.1 only the display name was ever sent, so a customer created
@@ -388,15 +388,15 @@ class BaseAccountingProvider:
         """
         raise NotImplementedError
 
-    def push_customer(self, client_org) -> Dict[str, Any]:
+    def push_customer(self, client_org) -> dict[str, Any]:
         """Create or update the provider customer for `client_org`."""
         raise NotImplementedError
 
-    def pull_customers(self, limit: int = 500) -> Dict[str, Any]:
+    def pull_customers(self, limit: int = 500) -> dict[str, Any]:
         """Import provider customers, linking to organizations by name."""
         raise NotImplementedError
 
-    def fetch_payments(self, since=None, limit: int = 500) -> Dict[str, Any]:
+    def fetch_payments(self, since=None, limit: int = 500) -> dict[str, Any]:
         """Read provider payment records (not inferred from an invoice balance).
 
         Returns {'success': bool, 'payments': [...], 'error': str|None}, each
@@ -405,11 +405,11 @@ class BaseAccountingProvider:
         """
         raise NotImplementedError
 
-    def fetch_invoice(self, external_id: str) -> Dict[str, Any]:
+    def fetch_invoice(self, external_id: str) -> dict[str, Any]:
         """Full provider invoice, not just its balance."""
         raise NotImplementedError
 
-    def poll_invoice_balance(self, invoice) -> Dict[str, Any]:
+    def poll_invoice_balance(self, invoice) -> dict[str, Any]:
         """Phase 27 v8 (v3.17.280): query the provider for the current
         balance on a previously-pushed invoice. Used by the
         `accounting_sync_payments` command to detect "paid in QBO but our

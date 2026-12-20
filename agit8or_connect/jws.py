@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import time
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
@@ -68,7 +68,7 @@ def unverified_payload(token: str) -> dict:
     return payload
 
 
-def check_times(claims: dict, now: Optional[float] = None, *, max_lifetime: Optional[int] = None,
+def check_times(claims: dict, now: float | None = None, *, max_lifetime: int | None = None,
                 skew: int = DEFAULT_SKEW, require_iat: bool = True) -> None:
     """exp in the future, nbf/iat not in the future (± skew), lifetime cap."""
     now = time.time() if now is None else now
@@ -91,8 +91,8 @@ def check_times(claims: dict, now: Optional[float] = None, *, max_lifetime: Opti
         raise ConnectError(INVALID_REQUEST, 'exp must be after iat', 401)
 
 
-def verify_compact(token: str, key: Ed25519PublicKey, *, typ: str, audience: Optional[str] = None,
-                   issuer: Optional[str] = None, now: Optional[float] = None, max_lifetime: Optional[int] = None,
+def verify_compact(token: str, key: Ed25519PublicKey, *, typ: str, audience: str | None = None,
+                   issuer: str | None = None, now: float | None = None, max_lifetime: int | None = None,
                    skew: int = DEFAULT_SKEW, required: Iterable[str] = ('iat', 'exp')) -> dict:
     """Verify signature + typ + aud + iss + times. Returns the claims."""
     header = unverified_header(token)

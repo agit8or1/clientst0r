@@ -48,7 +48,6 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from typing import Tuple
 
 from django.db import IntegrityError, transaction
 from django.urls import reverse
@@ -94,7 +93,7 @@ def _envelope_problem(signed) -> str:
     return ''
 
 
-def apply_signed_alert_event(connection, signed: dict, via='push', report=None) -> Tuple[int, str]:
+def apply_signed_alert_event(connection, signed: dict, via='push', report=None) -> tuple[int, str]:
     """Verify and apply one {alert_event, signature}. Returns (HTTP status,
     outcome). Order: envelope → signature → peer/organization → schema of
     the negotiated revision → de-duplicate → apply.
@@ -201,7 +200,7 @@ def _retryable(connection):
         problem__startswith=FOREIGN)
 
 
-def _skip(connection, event, via, why, foreign=False) -> Tuple[int, str]:
+def _skip(connection, event, via, why, foreign=False) -> tuple[int, str]:
     from psa_ai.models import Rem0teAlertEvent
     from . import health
     try:

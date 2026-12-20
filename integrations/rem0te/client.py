@@ -20,7 +20,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from email.utils import parsedate_to_datetime
-from typing import Any, Optional
+from typing import Any
 from urllib.parse import urlencode, urlsplit
 
 import requests
@@ -54,7 +54,7 @@ class Result:
     code: str = ''              # Rem0te's error code, or a transport code Clientst0r assigns
     message: str = ''           # safe to show: no secrets, no request content
     transport: str = ''         # '' | 'unreachable' | 'timeout' | 'blocked' | 'too_large' | 'invalid'
-    clock_skew_s: Optional[int] = None
+    clock_skew_s: int | None = None
     headers: dict = field(default_factory=dict)
 
     @property

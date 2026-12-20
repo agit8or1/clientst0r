@@ -39,8 +39,8 @@ alerts. The API key comes from the connection's encrypted credentials and is
 sent only in the Authorization header, never in a URL.
 """
 import logging
-from datetime import datetime, timedelta, timezone as dt_timezone
-from typing import Any, Dict, List, Optional
+from datetime import datetime, timedelta, UTC
+from typing import Any
 
 from ..rmm_base import BaseRMMProvider, ProviderError
 from ..syncro import SYNCRO_API_PREFIX, syncro_api_key
@@ -73,7 +73,7 @@ class SyncroRMMProvider(BaseRMMProvider):
             self.base_url = self.base_url[:-len(SYNCRO_API_PREFIX)]
         self._assets_by_id = None
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         return {
             'Authorization': f'Bearer {syncro_api_key(self.credentials)}',
             'Accept': 'application/json',
@@ -81,7 +81,7 @@ class SyncroRMMProvider(BaseRMMProvider):
 
     # -- HTTP helpers -----------------------------------------------------------
 
-    def _get_json(self, path: str, params: Optional[dict] = None) -> Dict[str, Any]:
+    def _get_json(self, path: str, params: dict | None = None) -> dict[str, Any]:
         response = self._make_request('GET', f'{SYNCRO_API_PREFIX}{path}', params=params or {})
         try:
             data = response.json()
@@ -91,7 +91,7 @@ class SyncroRMMProvider(BaseRMMProvider):
             raise ProviderError(f'Syncro returned an unexpected response shape for {path}')
         return data
 
-    def _pages(self, path: str, key: str, params: Optional[dict] = None, page_size: int = SYNCRO_PAGE_SIZE):
+    def _pages(self, path: str, key: str, params: dict | None = None, page_size: int = SYNCRO_PAGE_SIZE):
         """Yield the items under `key` page by page (Syncro's page/meta paging)."""
         page = 1
         while page <= MAX_PAGES:
@@ -126,13 +126,13 @@ class SyncroRMMProvider(BaseRMMProvider):
 
     # -- customers ---------------------------------------------------------------
 
-    def list_organizations(self) -> List[Dict[str, Any]]:
+    def list_organizations(self) -> list[dict[str, Any]]:
         """Syncro customers as {external_id, name} for organization mapping."""
         return [{'external_id': str(c.get('id')), 'name': self._customer_name(c), 'raw_data': c}
                 for c in self._pages('/customers', 'customers') if c.get('id') is not None]
 
     @staticmethod
-    def _customer_name(customer: Dict[str, Any]) -> str:
+    def _customer_name(customer: dict[str, Any]) -> str:
         if not isinstance(customer, dict):
             return ''
         return (customer.get('business_then_name') or customer.get('business_name')
@@ -142,7 +142,7 @@ class SyncroRMMProvider(BaseRMMProvider):
     # -- devices -----------------------------------------------------------------
 
     @staticmethod
-    def _agent_info(raw: Dict[str, Any]) -> Dict[str, Any]:
+    def _agent_info(raw: dict[str, Any]) -> dict[str, Any]:
         """The agent's data: `properties.kabuto_information` where the agent
         writes it, else the RMM store's `general` object. The OpenAPI
         reference (checked 2026-12-20) documents `properties` as the asset's
@@ -157,12 +157,12 @@ class SyncroRMMProvider(BaseRMMProvider):
         return {'general': general} if isinstance(general, dict) and general else {}
 
     @classmethod
-    def is_agent_asset(cls, raw: Dict[str, Any]) -> bool:
+    def is_agent_asset(cls, raw: dict[str, Any]) -> bool:
         """An asset with the Syncro agent: it has an RMM store or agent data."""
         return bool(raw.get('rmm_store')) or bool(cls._agent_info(raw))
 
     def list_devices(self, page_size: int = SYNCRO_PAGE_SIZE,
-                     updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+                     updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """Every agent-managed asset. Syncro's asset list has no updated-since
         filter, so the whole list is read each time."""
         devices = []
@@ -183,7 +183,7 @@ class SyncroRMMProvider(BaseRMMProvider):
         logger.info(f'Syncro RMM: retrieved {len(devices)} agent assets')
         return devices
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         data = self._get_json(f'/customer_assets/{self._asset_id(device_id)}')
         asset = data.get('asset')
         if not isinstance(asset, dict):
@@ -210,7 +210,7 @@ class SyncroRMMProvider(BaseRMMProvider):
         return self._assets_by_id
 
     @staticmethod
-    def _dig(info: Dict[str, Any], *paths: str):
+    def _dig(info: dict[str, Any], *paths: str):
         for path in paths:
             cur: Any = info
             for part in path.split('.'):
@@ -219,7 +219,7 @@ class SyncroRMMProvider(BaseRMMProvider):
                 return cur
         return None
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         A Syncro asset (GET /customer_assets):
 
@@ -294,7 +294,7 @@ class SyncroRMMProvider(BaseRMMProvider):
         if status == 'active':
             queries = [{'status': 'active'}]
         else:
-            since = updated_since or (datetime.now(dt_timezone.utc) - timedelta(days=30))
+            since = updated_since or (datetime.now(UTC) - timedelta(days=30))
             resolved = {'status': 'resolved', 'created_after': since.isoformat()}
             queries = [resolved] if status == 'resolved' else [{'status': 'active'}, resolved]
         alerts, seen = [], set()
@@ -323,7 +323,7 @@ class SyncroRMMProvider(BaseRMMProvider):
         logger.info(f'Syncro RMM: retrieved {len(alerts)} alerts')
         return alerts
 
-    def normalize_alert(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_alert(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """A Syncro RMM alert: id, asset_id, customer_id, computer_name,
         description, formatted_output, status, resolved, created_at,
         updated_at, properties. No severity field: stored as a warning."""
@@ -344,7 +344,7 @@ class SyncroRMMProvider(BaseRMMProvider):
 
     # -- software ----------------------------------------------------------------
 
-    def list_software(self, device_id: str) -> List[Dict[str, Any]]:
+    def list_software(self, device_id: str) -> list[dict[str, Any]]:
         try:
             items = list(self._pages(f'/customer_assets/{self._asset_id(device_id)}/installed_applications',
                                      'installed_applications', {'per_page': 100}, page_size=100))
@@ -356,7 +356,7 @@ class SyncroRMMProvider(BaseRMMProvider):
             raise ProviderError(f'Failed to list Syncro software: {e}') from None
         return [self.normalize_software(i) for i in items if i.get('name')]
 
-    def normalize_software(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_software(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         return {
             'external_id': '',
             'name': raw_data.get('name') or '',

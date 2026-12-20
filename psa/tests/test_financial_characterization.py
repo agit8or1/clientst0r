@@ -22,6 +22,11 @@ Covered calculations (rule in brackets; HU = quantize to 0.01 ROUND_HALF_UP):
   I  accounting push amounts (QuickBooks Online, Xero)
   J  billing integrity reconciliation expected amount
   K  money typed into the payment / charge / expense forms
+  L  payments: refund and dispute amounts (FIN-08)
+  M  distributor prices: provider parsing and the stored cost (FIN-12)
+  N  report figures: billed revenue rows, margins, collected and recognized
+     revenue, cost of time, MRR / ARR, agreement overage, contract
+     profitability estimate (FIN-13)
 """
 from datetime import date
 from decimal import Decimal as D, InvalidOperation
@@ -540,3 +545,325 @@ class MoneyFormInputTests(TestCase):
             c.post(url, {'description': 'Thing', 'amount': raw})
         self.assertEqual(sorted(str(ch.amount) for ch in Charge.objects.filter(client_org=self.org)),
                          ['0.02', '12.34'])   # 0.015 half-up (also 0.02 before, by float + half-even)
+
+
+# ---------------------------------------------------------------------------
+# L  Refunds and disputes (payments.services)
+# ---------------------------------------------------------------------------
+
+from payments.tests import PaymentsBase  # noqa: E402  (fixtures: Stripe connection, fake provider HTTP)
+
+
+class RefundDisputeAmountTests(PaymentsBase):
+    """request_refund / apply_refund / record_dispute quantize the amount with
+    Decimal(str(amount)).quantize(0.01): banker's rounding, not half-up
+    (FIN-08, open). Provider amounts are whole minor units, so the difference
+    only shows for an amount typed with three or more decimals."""
+
+    def settled(self):
+        from payments import services
+        a = self.attempt(provider_object_id='pi_1')
+        services.record_success(a, amount_received=D('100.00'), provider_object_id='pi_1')
+        a.refresh_from_db()
+        return a
+
+    def _refund(self, amount):
+        from payments import services
+        a = self.settled()
+        self.http.add('POST', '/v1/refunds', {'id': 're_c', 'status': 'succeeded'})
+        return services.request_refund(a, amount, None, 'pin')
+
+    def test_typed_refund_amount_rounds_half_even(self):
+        """'40.005' -> 40.00 (half-up would give 40.01); the provider is asked
+        for the rounded amount in minor units."""
+        refund = self._refund('40.005')
+        self.assertEqual((str(refund.amount), str(refund.local_payment.amount)), ('40.00', '-40.00'))
+        call = [c for c in self.http.calls if c['path'] == '/v1/refunds'][0]
+        self.assertIn(('amount', '4000'), call['data'])
+
+    def test_odd_half_cent_rounds_up(self):
+        self.assertEqual(str(self._refund('40.015').amount), '40.02')
+
+    def test_float_amount_goes_through_str(self):
+        self.assertEqual(str(self._refund(0.1 + 0.2).amount), '0.30')
+
+    def test_non_numeric_amount_raises_invalid_operation(self):
+        """FIN-08: a non-numeric amount escapes as decimal.InvalidOperation
+        (not PaymentError); nothing is written and the provider is not called."""
+        from payments import services
+        from payments.models import Refund
+        a = self.settled()
+        with self.assertRaises(InvalidOperation):
+            services.request_refund(a, 'abc', None)
+        for bad in ('0', '-1', '0.004'):
+            with self.subTest(amount=bad), self.assertRaises(services.PaymentError):
+                services.request_refund(a, bad, None)
+        self.assertFalse(Refund.objects.exists())
+        self.assertNotIn('/v1/refunds', self.http.paths())
+
+    def test_refund_recorded_from_provider_rounds_half_even(self):
+        from payments import services
+        a = self.settled()
+        refund = services.apply_refund(a, provider_refund_id='re_x', amount='12.345', status='succeeded')
+        self.assertEqual((str(refund.amount), str(refund.local_payment.amount)), ('12.34', '-12.34'))
+        self.inv_a.refresh_from_db()
+        self.assertEqual(self.inv_a.amount_paid, D('87.66'))
+
+    def test_lost_dispute_takes_the_rounded_amount_once(self):
+        from payments import services
+        a = self.settled()
+        d = services.record_dispute(a, provider_dispute_id='dp_c', amount='10.125', status='open')
+        self.assertEqual((str(d.amount), d.local_payment_id), ('10.12', None))
+        d = services.record_dispute(a, provider_dispute_id='dp_c', amount='99', status='lost')
+        self.assertEqual(str(d.amount), '10.12')          # the amount of the first record is kept
+        self.assertEqual(str(d.local_payment.amount), '-10.12')
+        services.record_dispute(a, provider_dispute_id='dp_c', amount='10.125', status='lost')
+        self.assertEqual(Payment.objects.filter(invoice=self.inv_a, amount__lt=0).count(), 1)
+
+
+# ---------------------------------------------------------------------------
+# M  Distributor prices
+# ---------------------------------------------------------------------------
+
+class DistributorPriceParsingTests(TestCase):
+    """Each distributor provider returns float(price) (missing -> 0.0);
+    pricing.distributor_prices._price turns it into Decimal(str(value)) and
+    quantizes with banker's rounding; 0, negative, non-finite and non-numeric
+    values mean "no price" (FIN-12, open: a 3-place vendor cost 12.345 is
+    stored 12.34, half-up would store 12.35)."""
+
+    def test_price_helper(self):
+        from pricing.distributor_prices import _price
+        cases = [(12.345, '12.34'), ('12.355', '12.36'), (0.125, '0.12'), (1.005, '1.00'), ('4.25', '4.25'),
+                 (99999999.995, '100000000.00'), (D('2.675'), '2.68'), (7, '7.00')]
+        for value, expected in cases:
+            with self.subTest(value=value):
+                self.assertEqual(str(_price(value)), expected)
+        for value in (0, 0.0, '0', -1, '-0.01', None, '', 'n/a', 'NaN', 'Infinity', [], {}):
+            with self.subTest(value=value):
+                self.assertIsNone(_price(value))
+
+    def _provider(self, provider_type, response):
+        from unittest import mock
+
+        from integrations.models import DistributorConnection
+        from integrations.providers.distributors import get_distributor_provider
+        conn = DistributorConnection.objects.create(provider_type=provider_type, name=provider_type)
+        p = get_distributor_provider(conn)
+        resp = mock.Mock(status_code=200)
+        resp.json.return_value = response
+        p.session = mock.Mock(get=mock.Mock(return_value=resp), post=mock.Mock(return_value=resp))
+        p._auth_headers = lambda *a, **k: {}
+        return p
+
+    def test_provider_answers_are_floats(self):
+        feeds = {
+            'pax8': ({'priceBands': [{'cost': '12.345', 'msrp': '20', 'currency': 'USD'}]},
+                     {'priceBands': []}),
+            'synnex': ({'priceAvailabilityResponse': [{'customerPrice': '12.345', 'listPrice': 20}]},
+                       {'priceAvailabilityResponse': []}),
+            'ingram_xvantage': ([{'customerPrice': '12.345', 'retailPrice': '20', 'currencyCode': 'USD'}],
+                                [{}]),
+        }
+        for provider_type, (priced, empty) in feeds.items():
+            with self.subTest(provider=provider_type):
+                out = self._provider(provider_type, priced).get_pricing('SKU-1')
+                self.assertEqual((out['unit_price'], out['list_price'], out['currency']), (12.345, 20.0, 'USD'))
+                self.assertIs(type(out['unit_price']), float)
+                out = self._provider(provider_type, empty).get_pricing('SKU-1')
+                self.assertEqual((out['unit_price'], out['list_price']), (0.0, 0.0))
+
+    def test_normalize_money_helper(self):
+        p = self._provider('pax8', {})
+        self.assertEqual(p._normalize_money('12.345'), {'amount': 12.345, 'currency': 'USD'})
+        self.assertEqual(p._normalize_money(None, 'EUR'), {'amount': 0.0, 'currency': 'EUR'})
+
+    def test_feed_price_stored_as_cost(self):
+        """End to end: a feed cost of '12.345' becomes PriceBookItem.cost 12.34."""
+        from pricing import distributor_prices as dp
+        from pricing.models import PriceBook, PriceBookItem
+        book = PriceBook.objects.create(name='FC book', currency='USD')
+        item = PriceBookItem.objects.create(price_book=book, name='AV', default_price=D('8.00'),
+                                            cost=D('3.00'), distributor='pax8', vendor_sku='PX-1')
+        p = self._provider('pax8', {'priceBands': [{'cost': '12.345', 'currency': 'USD'}]})
+        res = dp.refresh_cost(item, None, provider_for=lambda conn: p)
+        self.assertEqual((res['status'], str(res['new'])), ('updated', '12.34'))
+        item.refresh_from_db()
+        self.assertEqual(item.cost, D('12.34'))
+
+
+# ---------------------------------------------------------------------------
+# N  Report figures
+# ---------------------------------------------------------------------------
+
+class ReportFigureHelperTests(SimpleTestCase):
+    """reports.financials: _q rounds half-up; margin_pct converts to float and
+    uses Python round() (half-even on the binary value) (FIN-13, open)."""
+
+    def test_margin_pct(self):
+        from reports.financials import margin_pct
+        self.assertEqual(margin_pct(D('8'), D('1')), 12.5)
+        self.assertEqual(margin_pct(D('200'), D('2.50')), 1.2)    # 1.25 -> 1.2 (half-up: 1.3)
+        self.assertEqual(margin_pct(D('3'), D('1')), 33.3)
+        self.assertEqual(margin_pct(D('100'), D('-12.35')), -12.3)  # -12.35 -> -12.3 (half-up: -12.4)
+        self.assertIsNone(margin_pct(D('0'), D('1')))
+        self.assertIsNone(margin_pct(D('10'), None))
+        self.assertIs(type(margin_pct(D('8'), D('1'))), float)
+
+    def test_gross_profit_and_quantize(self):
+        from reports.financials import CostRow, _q, gross_profit
+        self.assertEqual(str(_q('0.005')), '0.01')
+        self.assertEqual(str(_q(None)), '0.00')
+        row = CostRow(labour=D('2.50'))
+        self.assertEqual(str(gross_profit(D('10.005'), row)), '7.51')
+        row.unknown_cost_entries = 1          # partial cost: no profit figure
+        self.assertIsNone(gross_profit(D('10'), row))
+
+    def test_payment_net_of_tax(self):
+        from types import SimpleNamespace as NS
+
+        from reports.financials import payment_net_of_tax
+        inv = NS(tax_amount=D('0.83'), total=D('10.93'))
+        self.assertEqual(payment_net_of_tax(NS(amount=D('10.00')), inv), (D('9.24'), True))
+        self.assertEqual(payment_net_of_tax(NS(amount=D('5.005')), NS(tax_amount=D('0'), total=D('5'))),
+                         (D('5.01'), True))
+        self.assertEqual(payment_net_of_tax(NS(amount=D('5')), NS(tax_amount=D('1'), total=D('0'))),
+                         (D('5.00'), False))
+
+    def test_cost_fields_are_floats(self):
+        from reports.financials import CostRow, cost_fields
+        row = CostRow()
+        f = cost_fields(row)
+        self.assertEqual((f['hours'], f['cost'], f['cost_complete']), (0.0, 0.0, True))
+        self.assertIs(type(f['cost']), float)
+
+    def test_cost_reasons_text(self):
+        from reports.financials import cost_reasons
+        self.assertEqual(cost_reasons(technicians=2, hours=D('1.255')), ['2 technicians have no cost rate (1.25 h)'])
+        self.assertEqual(cost_reasons(hours=D('0.125')), ['0.12 h without a cost rate'])
+        self.assertEqual(cost_reasons(bill_hours=D('3.335')), ['3.33 billable h without a bill rate'])
+
+    def test_cost_of_time_rounds_half_even(self):
+        """reports.queries.cost_for_period: minutes / 60 x rate, quantized
+        banker's: 3 min at 0.50/h = 0.025 -> 0.02 (half-up: 0.03)."""
+        from unittest import mock
+
+        from reports import queries
+        with mock.patch('reports.costing.cost_rate_for', return_value=D('0.50')):
+            self.assertEqual(str(queries.cost_for_period(None, 3, date(2027, 1, 1))), '0.02')
+            self.assertEqual(str(queries.cost_for_period(None, 9, date(2027, 1, 1))), '0.08')  # 0.075
+            self.assertEqual(str(queries.cost_for_period(None, None, date(2027, 1, 1))), '0.00')
+        with mock.patch('reports.costing.cost_rate_for', return_value=None):
+            self.assertIsNone(queries.cost_for_period(None, 60, date(2027, 1, 1)))
+
+
+class ReportRevenueFigureTests(TestCase):
+    """Billed revenue rows (reports.queries, reports.financials) from stored
+    invoices: Decimal sums, converted to float at the row."""
+
+    @classmethod
+    def setUpTestData(cls):
+        _enable_psa_global()
+        cls.org = _org('fc-rep')
+        cls.inv = _invoice(cls.org, [('1', '10.10', True), ('0.25', '0.05', False)], tax_rate='0.0825')
+        Payment.objects.create(invoice=cls.inv, amount=D('5.00'), paid_on=date(2026, 1, 15))
+
+    def test_revenue_by_client_row(self):
+        from reports.queries import revenue_by_client
+        self.inv.refresh_from_db()
+        self.assertEqual((str(self.inv.subtotal), str(self.inv.tax_amount), str(self.inv.total)),
+                         ('10.11', '0.83', '10.94'))
+        rows = revenue_by_client(date(2026, 1, 1), date(2026, 1, 31))
+        self.assertEqual(len(rows), 1)
+        r = rows[0]
+        self.assertEqual((r['invoiced'], r['invoiced_gross'], r['tax'], r['paid'], r['outstanding']),
+                         (10.11, 10.94, 0.83, 5.0, 5.94))
+        self.assertIs(type(r['invoiced']), float)
+
+    def test_totals_headline(self):
+        from reports.financials import totals
+        t = totals(date(2026, 1, 1), date(2026, 1, 31))
+        self.assertEqual((str(t['billed_revenue']), str(t['collected_revenue']), str(t['collected_gross'])),
+                         ('10.11', '4.62', '5.00'))      # 5.00 x 10.11 / 10.94 = 4.6206 -> 4.62
+        self.assertEqual(str(t['recognized_revenue']), '10.11')
+        self.assertEqual((str(t['gross_profit']), t['margin_pct']), ('10.11', 100.0))
+
+    def test_recognized_revenue_prorated_half_up(self):
+        """An invoice with a monthly service period is recognized by days:
+        10.11 x 15 / 31 = 4.8919 -> 4.89."""
+        from reports.financials import recognized_amount
+        c = _contract(self.org, start_date=date(2026, 1, 1), next_billing_date=date(2026, 1, 1))
+        inv = _invoice(self.org, [('1', '10.11', False)], source_contract=c,
+                       billing_period_start=date(2026, 1, 1))
+        self.assertEqual(str(recognized_amount(inv, date(2026, 1, 1), date(2026, 1, 15))), '4.89')
+        self.assertEqual(str(recognized_amount(inv, date(2026, 1, 1), date(2026, 1, 31))), '10.11')
+        self.assertEqual(str(recognized_amount(inv, date(2026, 2, 1), date(2026, 2, 28))), '0')
+
+
+def _without_ledger(contract, *, minutes):
+    """A block contract without a prepaid-hour ledger (one created before
+    Phase 101.4): the figures come from the hours_used_minutes counter."""
+    from psa.models import PrepaidLedgerAccount
+    PrepaidLedgerAccount.objects.filter(contract=contract).delete()
+    Contract.objects.filter(pk=contract.pk).update(hours_used_minutes=minutes)
+    contract.refresh_from_db()
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ReportPageFigureTests(TestCase):
+    """MRR / ARR on the KPI dashboard and the agreement reconciliation
+    overage (reports.views)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        _setup_seed()
+        _enable_psa_global()
+        cls.org = _org('fc-kpi')
+        cls.su = User.objects.create_superuser('fc_kpi', 'kpi@x.test', 'pw-fc-123')
+
+    def _get(self, name, *args):
+        c = Client()
+        c.force_login(self.su)
+        s = c.session
+        s['2fa_prompted'] = True
+        s.save()
+        return c.get(reverse(name, args=args))
+
+    def test_mrr_and_arr(self):
+        """MRR sums monthly, quarterly / 3 and yearly / 12, rounds once to the
+        cent (banker's quantize); ARR is 12 x the rounded MRR, so it carries
+        the MRR rounding: 100 + 33.333.. + 8.333.. = 141.67 -> ARR 1700.04
+        (12 x the unrounded MRR is 1700.00)."""
+        for i, freq in enumerate(('monthly', 'quarterly', 'yearly')):
+            _contract(self.org, name=f'K{i}', status='active', billing_frequency=freq,
+                      recurring_amount=D('100.00'))
+        _contract(self.org, name='Kz', status='active', recurring_amount=D('0'))
+        w = self._get('reports:kpi_dashboard').context['widgets']
+        self.assertEqual((w['mrr_total'], w['arr_total']), (D('141.67'), D('1700.04')))
+
+    def test_agreement_overage_figures(self):
+        """Without a prepaid ledger: used = minutes / 60, overage = used -
+        allowance, cost = overage x overage rate (else hourly rate), each
+        quantized banker's then float: 100 min on a 1 h allowance at 33.33/h
+        -> 1.67 h used, 0.67 h over, 22.22 cost, 166.7 %."""
+        c = _contract(self.org, name='Block', status='active', total_hours=D('1'), hourly_rate=D('33.33'))
+        _without_ledger(c, minutes=100)
+        rows = self._get('reports:agreement_reconciliation').context['rows']
+        row = [r for r in rows if r['contract'].pk == c.pk][0]
+        self.assertEqual((row['consumed_hours'], row['allowance_hours'], row['overage_hours'],
+                          row['overage_cost'], row['pct'], row['flag']),
+                         (1.67, 1.0, 0.67, 22.22, 166.7, 'over_served'))
+
+    def test_contract_profitability_estimate(self):
+        """Contract.profitability_snapshot: terms estimate as floats.
+        hours_used is round(minutes / 60.0, 2) (float), then Decimal(str()):
+        631 min = 10.52 h on a 10 h block at 100/h, overage at 150/h ->
+        1000 + 0.52 x 150 = 1078.0; no time entries, so cost 0, nothing billed."""
+        c = _contract(self.org, name='Est', total_hours=D('10'), hourly_rate=D('100'),
+                      overage_rate=D('150'), start_date=date(2026, 1, 1))
+        _without_ledger(c, minutes=631)
+        snap = c.profitability_snapshot()
+        self.assertEqual((snap['revenue'], snap['hours_used'], snap['overage_hours'], snap['cost']),
+                         (1078.0, 10.52, 0.52, 0.0))
+        self.assertEqual(snap['billed_revenue'], 0.0)
+        self.assertIs(type(snap['revenue']), float)

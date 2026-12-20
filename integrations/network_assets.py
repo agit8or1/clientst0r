@@ -27,7 +27,6 @@ import logging
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Optional
 
 from django.db import transaction
 from django.db.models import Q
@@ -173,7 +172,7 @@ class SiteResolution:
     site_name: str
     map_key: str           # key the UI should save this site's mapping under
     status: str
-    organization: Optional[object] = None
+    organization: object | None = None
     reason: str = ''
     action: str = ''
     devices: list = field(default_factory=list)
@@ -309,7 +308,7 @@ def _empty_counts():
 
 
 def import_devices(org, devices: list, *, source: str = '', connection=None,
-                   site_id: str = '', site_name: str = '', issues: Optional[list] = None) -> dict:
+                   site_id: str = '', site_name: str = '', issues: list | None = None) -> dict:
     """Create or update assets in `org` for normalised `devices`.
 
     Dedup order: this connection's link for the device key → an asset in `org`
@@ -402,7 +401,7 @@ def import_devices(org, devices: list, *, source: str = '', connection=None,
     return counts
 
 
-def import_unifi_assets(connection, data: Optional[dict] = None, *, site_filter: str = '') -> dict:
+def import_unifi_assets(connection, data: dict | None = None, *, site_filter: str = '') -> dict:
     """Import a UniFi connection's devices into the mapped customers.
 
     Returns {'created','updated','skipped','failed','sites','issues','status',
@@ -508,7 +507,7 @@ FIX_RETYPE = 'retype'
 FIX_REMOVE_DUPLICATE = 'remove_duplicate'
 
 
-def build_unifi_placement_report(connection, data: Optional[dict] = None) -> dict:
+def build_unifi_placement_report(connection, data: dict | None = None) -> dict:
     """Find assets earlier syncs misplaced, misclassified or duplicated.
 
     Read-only. Compares the controller's last cached data with the asset

@@ -32,8 +32,7 @@ import logging
 import re
 import time
 import uuid
-from datetime import timezone as dt_timezone
-from typing import List, Optional, Tuple
+from datetime import UTC
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -54,7 +53,7 @@ _REM0TE_CLEAN = re.compile('[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-
 
 def iso(dt) -> str:
     """JavaScript's toISOString(): UTC, milliseconds, Z."""
-    dt = dt.astimezone(dt_timezone.utc)
+    dt = dt.astimezone(UTC)
     return dt.strftime('%Y-%m-%dT%H:%M:%S.') + f'{dt.microsecond // 1000:03d}Z'
 
 
@@ -73,7 +72,7 @@ def ticket_revision_int(job) -> int:
     return int((job.ticket_revision or '0')[:7] or '0', 16)
 
 
-def endpoint_for(job) -> Optional[str]:
+def endpoint_for(job) -> str | None:
     """The Rem0te computer id for this ticket, only through a verified,
     same-customer association on this very connection (rmm_actions.targets)."""
     from psa_ai.services.rmm_actions import targets
@@ -312,7 +311,7 @@ def poll(job, force=False):
     return job
 
 
-def apply_signed_event(connection, signed: dict, via='push') -> Tuple[int, str]:
+def apply_signed_event(connection, signed: dict, via='push') -> tuple[int, str]:
     """Verify and apply one {event, signature}. Returns (HTTP status, outcome)."""
     from psa_ai.models import AnalysisJob, ProcessorEvent
     event, signature = signed.get('event'), signed.get('signature')
@@ -414,7 +413,7 @@ def _refused(body_in, code, run=None, profile=None):
     return 200, _resp(body_in, 'refused', error_code=code[:64], resolved_model=resolved)
 
 
-def _segments_ok(job, segments) -> Tuple[bool, List[dict]]:
+def _segments_ok(job, segments) -> tuple[bool, list[dict]]:
     """Ticket segments must be the ticket Clientst0r sent; endpoint segments
     only for the endpoint the job named. Returns (ok, endpoint segments)."""
     req = job.processor_request or {}
@@ -439,7 +438,7 @@ def _segments_ok(job, segments) -> Tuple[bool, List[dict]]:
     return True, endpoint_segments
 
 
-def ticket_segments(req: dict) -> List[dict]:
+def ticket_segments(req: dict) -> list[dict]:
     """The ticket as segments, rebuilt from what Clientst0r sent (Rem0te's
     ticketSegments(), same refs) — never from the text in the inference
     request."""
@@ -519,7 +518,7 @@ def system_prompt() -> str:
     return (Path(__file__).resolve().parents[2] / 'psa_ai' / 'prompts' / 'rem0te_ticket_triage_v1.md').read_text().strip()
 
 
-def handle_inference(connection, body: dict) -> Tuple[int, dict]:
+def handle_inference(connection, body: dict) -> tuple[int, dict]:
     """One model run for Rem0te. The caller has verified the request
     signature and consumed its nonce; the response it returns is signed by
     the caller over this request's nonce."""

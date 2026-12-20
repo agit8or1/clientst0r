@@ -45,7 +45,7 @@ applies the same blocks (integrations.views._refuse_blocked_device).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 from django.db.models import F, Q
 
@@ -56,7 +56,7 @@ ACTION_VIEW_ALERTS = 'alert.view'
 @dataclass(frozen=True)
 class RMMScope:
     # None = every customer; otherwise the customers reached.
-    allow: Optional[frozenset]
+    allow: frozenset | None
     # Customers blocked for this technician (deny overrides, explicit denies;
     # subsidiaries of a blocked customer included).
     deny: frozenset = frozenset()
@@ -81,7 +81,7 @@ class RMMScope:
         """Covers at least one of `within` (a customer and its subsidiaries)."""
         return any(self.covers(i) for i in within)
 
-    def org_ids(self, within: Optional[Iterable[int]] = None):
+    def org_ids(self, within: Iterable[int] | None = None):
         """The customers covered, intersected with `within` (None = all);
         None only when every customer is covered and `within` is None."""
         if self.nothing:
@@ -109,7 +109,7 @@ class RMMScope:
             q &= ~Q(**{f'{field}_id__in': list(self.deny)})
         return q
 
-    def q(self, prefix: str = '', within: Optional[Iterable[int]] = None) -> Q:
+    def q(self, prefix: str = '', within: Iterable[int] | None = None) -> Q:
         """Q for RMMDevice rows (prefix '' ) or rows hanging off a device
         (prefix 'device__')."""
         if self.nothing:

@@ -692,7 +692,7 @@
     "psa/models.py",
     "psa/billing/integrity.py",
     "psa/billing/config.py",
-    "core/models.py",
+    "core/models/settings.py",
     "templates/psa/billing_integrity.html"
    ],
    "implementation_note": "ContractMeter.count_source/count_as_of (increment and record_count stamp them), snapshot on the invoice line, stale flag on drafts and the before-the-next-run list; threshold in Settings -> Billing.",
@@ -2518,7 +2518,7 @@
   "113.19": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py",
+    "core/models/user_state.py",
     "core/migrations/0140_saved_view_sharing.py",
     "core/workspace.py",
     "psa/queues.py",
@@ -2944,7 +2944,7 @@
   "113.37": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py",
+    "core/models/user_state.py",
     "core/migrations/0152_custom_menu_links.py",
     "core/menu_links.py",
     "core/menu_link_views.py",
@@ -4442,7 +4442,8 @@
    "implementation": "complete",
    "implementation_evidence": [
     "accounts/client_workspace.py",
-    "core/models.py",
+    "core/models/base.py",
+    "core/models/user_state.py",
     "core/palette.py",
     "customer360/overview.py",
     "customer360/palette_records.py",
@@ -4489,7 +4490,7 @@
     "customer360/api.py",
     "api/urls.py",
     "imports/models.py",
-    "core/models.py",
+    "core/models/webhooks.py",
     "customer360/export.py",
     "customer360/views.py",
     "customer360/record_types.py",
@@ -4632,7 +4633,7 @@
   "116.32": {
    "implementation": "complete",
    "implementation_evidence": [
-    "locations/views.py",
+    "locations/services/geocoding.py",
     "templates/locations/location_detail.html",
     "customer360/sites.py"
    ],
@@ -4679,7 +4680,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/sla.py",
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "shipped v3.17.852 — compute_due_dates applies the customer override (Organization.sla_override_for, parent inheritance) per target after the contract matrix and the priority default; blank/invalid values ignored; a failing lookup falls back. Stored due dates are not recomputed. v3.17.857 — inheritance per target: Organization.sla_override_sources resolves response and resolution separately from the nearest customer that sets each.",
    "phase": "116",
@@ -5449,7 +5450,7 @@
     "docs/services/ai_guard.py",
     "docs/services/ai_documentation_generator.py",
     "locations/services/property_url_importer.py",
-    "locations/views.py",
+    "locations/services/geocoding.py",
     "integrations/rem0te/jobs.py",
     "customer360/intelligence.py",
     "core/ai_abuse_control.py"
@@ -5830,7 +5831,7 @@
     "docs/views/documents.py",
     "docs/views/diagrams.py",
     "docs/views/export.py",
-    "locations/views.py",
+    "locations/services/geocoding.py",
     "locations/wan_views.py",
     "monitoring/views.py",
     "processes/views.py",
@@ -6159,7 +6160,7 @@
   "117.66": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa_ai/views.py",
+    "psa_ai/services/context_builder.py",
     "psa_ai/services/action_applier.py",
     "psa_ai/models.py",
     "psa_ai/profile_views.py",
@@ -6334,7 +6335,7 @@
     "core/admin.py",
     "accounts/views/organizations.py",
     "templates/accounts/organization_confirm_delete.html",
-    "integrations/models.py",
+    "integrations/models/commerce.py",
     "integrations/management/commands/cleanup_imported_orgs.py",
     "imports/rollback.py",
     "audit/models.py",
@@ -6379,7 +6380,8 @@
   "117.77": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py",
+    "integrations/models/connections.py",
+    "integrations/models/rmm.py",
     "templates/integrations/rmm_confirm_delete.html",
     "templates/integrations/integration_confirm_delete.html",
     "integrations/management/commands/cleanup_imported_orgs.py"
@@ -6400,7 +6402,7 @@
   "117.78": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py",
+    "integrations/models/commerce.py",
     "integrations/signals.py",
     "integrations/migrations/0049_accounting_history_kept.py",
     "psa_ai/models.py",
@@ -6844,7 +6846,7 @@
     "imports/retention.py",
     "imports/management/commands/purge_import_staging.py",
     "imports/models.py",
-    "core/models.py"
+    "core/models/scheduling.py"
    ],
    "implementation_note": "shipped v3.17.891 — EncryptedStagingStorage (AES-256-GCM, HKDF purpose key, 0700/0600) for ImportJob.source_file and StagedRecord.blob; hourly import_staging_cleanup deletes files of finished imports, idle ones after IMPORT_STAGING_RETENTION_DAYS (7) and unreferenced files; records kept. Files written before this release are read as plaintext until retention removes them.",
    "phase": "117",
@@ -7762,7 +7764,7 @@
   "12.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "KB groups/sharing/bulk.",
    "phase": "12",
@@ -7779,7 +7781,7 @@
   "12.11": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "Make article global from editor.",
    "phase": "12",
@@ -7969,7 +7971,7 @@
   "12.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "KB scope selector.",
    "phase": "12",
@@ -8411,7 +8413,8 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "core/models.py"
+    "core/models/settings.py",
+    "core/models/scheduling.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "15",
@@ -8622,7 +8625,7 @@
   "16.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "16",
@@ -8675,7 +8678,7 @@
   "16.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py",
+    "core/models/organization.py",
     "core/utils.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -8970,7 +8973,7 @@
   "18.1": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9004,7 +9007,7 @@
   "18.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9039,7 +9042,7 @@
   "18.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9056,7 +9059,7 @@
   "18.5": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9073,7 +9076,7 @@
   "18.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9090,7 +9093,7 @@
   "18.7": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py",
+    "core/models/organization.py",
     "core/utils.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9460,7 +9463,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/signals.py",
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "20",
@@ -9495,7 +9498,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/signals.py",
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "20",
@@ -9577,7 +9580,7 @@
     "psa/field_mode.py",
     "psa/models.py",
     "core/offline_views.py",
-    "core/models.py",
+    "core/models/user_state.py",
     "core/templatetags/offline_tags.py",
     "static/js/offline_guard.js",
     "templates/core/settings_offline.html",
@@ -10481,7 +10484,7 @@
   "27.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -10499,7 +10502,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/views/financial_reports.py",
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -10517,7 +10520,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/views/financial_reports.py",
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -13382,7 +13385,7 @@
   "44.1": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "Accounting customer mapping model and view exist.",
    "phase": "44",
@@ -13399,7 +13402,7 @@
   "44.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py",
+    "integrations/models/commerce.py",
     "integrations/providers/accounting"
    ],
    "implementation_note": "Invoice and payment pull actions exist in accounting providers.",
@@ -13439,7 +13442,7 @@
   "44.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "Retry, backoff and audit logging implemented.",
    "phase": "44",
@@ -13457,7 +13460,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/settings_views/general.py",
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "Four-mode background policy setting implemented.",
    "phase": "45",
@@ -14009,7 +14012,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/safe_http.py",
-    "locations/views.py"
+    "locations/services/geocoding.py"
    ],
    "implementation_note": "SSRF guard on property URL import.",
    "phase": "49",
@@ -14429,7 +14432,7 @@
   "51.101": {
    "implementation": "complete",
    "implementation_evidence": [
-    "locations/views.py"
+    "locations/services/geocoding.py"
    ],
    "implementation_note": "_floor_plan_diagram_org resolves the owner (or the selected customer for a shared location, with the same flags checked); _save_floor_plan_diagram reuses the floor plan diagram, snapshots the replaced drawing as a DiagramVersion and never overwrites an unrelated slug.",
    "phase": "51",
@@ -16156,7 +16159,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/webhook_outbox.py",
-    "core/models.py",
+    "core/models/webhooks.py",
     "core/migrations/0158_webhook_outbox.py",
     "core/management/commands/webhook_outbox.py",
     "core/webhook_events.py",
@@ -19549,7 +19552,7 @@
   "67.29": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "Product name unified with migration of defaults.",
    "phase": "67",
@@ -19865,7 +19868,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Partner ticket share with HMAC payload.",
    "phase": "7",
@@ -20012,7 +20015,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "integrations/services/invoice_push.py",
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "InvoicePushAttempt, idempotency keys and row lock implemented.",
    "phase": "71",
@@ -20032,7 +20035,7 @@
    "implementation_evidence": [
     "integrations/services/accounting_queue.py",
     "integrations/services/invoice_push.py",
-    "integrations/models.py",
+    "integrations/models/commerce.py",
     "psa/models.py"
    ],
    "implementation_note": "Per-period uniqueness, idempotency keys and ambiguous-submission reconcile exist; no durable queue or reconciliation report. 2026-12-08: Unique billing-event keys with refused-duplicate counting, request ids kept across retries, credit memos reconciled by push key before retrying a create, and integrity_report (unknown-outcome pushes, shared provider ids, multiply-created invoices, doubled payments) on the queue page.",
@@ -20173,7 +20176,7 @@
    "implementation_evidence": [
     "integrations/services/accounting_webhooks.py",
     "integrations/views/accounting.py",
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "No accounting-provider webhook endpoints; payment webhooks only cover Stripe and GoCardless. 2026-12-08: Receiver /integrations/accounting/webhooks/<provider>/<id>/ verifies QBO intuit-signature and Xero x-xero-signature (HMAC-SHA256, base64, constant-time) with the encrypted per-connection webhook key; Xero intent-to-receive; realm/tenant check; replay guard; AccountingWebhookEvent rows; webhook_refresh jobs re-read invoices and payments in the worker. Firewall/API-access routing updated.",
    "phase": "71",
@@ -20191,7 +20194,7 @@
   "71.8": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py",
+    "integrations/models/commerce.py",
     "integrations/services/accounting_queue.py",
     "integrations/views/accounting.py",
     "templates/integrations/accounting_queue.html"
@@ -26685,13 +26688,16 @@
    "implementation_evidence": [
     ".github/workflows/security.yml",
     "config/settings.py",
-    "integrations/providers/rmm_base.py"
+    "integrations/providers/rmm_base.py",
+    "agit8or_connect/pairing.py",
+    "psa_ai/services/context_builder.py",
+    "locations/services/geocoding.py"
    ],
-   "implementation_note": "v3.17.903: F401 (459) and F841 (87) cleared from production code with ruff 0.17.7 and blocked in CI; re-exports kept as explicit aliases or reasoned noqa; makemigrations clean; authorization inventory unchanged except one AI-caller record that listed an unused import as a scoping helper. C901, PERF and UP suggestions remain (app by app, to avoid conflicts with open branches).",
+   "implementation_note": "v3.17.903: F401 (459) and F841 (87) cleared from production code with ruff 0.17.7 and blocked in CI; re-exports kept as explicit aliases or reasoned noqa; makemigrations clean; authorization inventory unchanged except one AI-caller record that listed an unused import as a scoping helper. C901, PERF and UP suggestions remain (app by app, to avoid conflicts with open branches). 2026-12-20: UP and PERF101 safe fixes (ruff 0.17.7) in integrations, psa_ai, locations and agit8or_connect (target 3.10 there) production code, skipping files other open branches edit; typing imports they left unused removed. C901, PERF and UP remain in the other apps; C901 in 117.136.",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "C901, PERF and UP suggestions remain.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "readiness_gap": "C901, PERF and UP suggestions remain outside integrations, psa_ai, locations and agit8or_connect.",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
@@ -27060,7 +27066,7 @@
     "templates/integrations/_status_strip_body.html",
     "static/js/dashboard_integrations.js",
     "static/css/dashboard_integrations.css",
-    "integrations/models.py"
+    "integrations/models/sync_health.py"
    ],
    "implementation_note": "gate_strip/build_strip read stored health only (health_overview.collect without counts); colour mapping, problems first, +N, tooltip, popover with stats/error/retry/settings, sanitised errors, per-user IntegrationStripPreference, 60 s JSON refresh. Included by the dashboard header (core/dashboard/_header.html via core.dashboard_widgets.header_strip).",
    "phase": "152",
@@ -28732,50 +28738,68 @@
    "title": "Map refresh answers 304 when nothing changed"
   },
   "117.130": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/upgrade/apply.py",
     "core/tests/test_media_serving.py",
     "core/tests/test_image_safety.py",
-    "integrations/ticket_rmm.py"
+    "integrations/ticket_rmm.py",
+    "core/detached.py",
+    "core/testing_runner.py"
    ],
-   "implementation_note": "Project-caused DeprecationWarning/ResourceWarning locations from the full suite fixed; detached rehearsal Popen (by design), msal response_mode notice (117.139) and test-environment static_collected UserWarning remain.",
+   "implementation_note": "Project-caused DeprecationWarning/ResourceWarning locations from the full suite fixed. 2026-12-20: detached children (upgrade rehearsal, mobile build) kept by core.detached until they exit, so no \"still running\" ResourceWarning; the test runner creates the missing STATIC_ROOT, so no WhiteNoise UserWarning. The msal response_mode notice is 117.139.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Remaining warnings listed in the roadmap note (117.139 open).",
-   "reviewed": "2026-12-16 code-quality audit",
+   "readiness_gap": "Not re-measured on a full-suite run with PYTHONWARNINGS=default after the 2026-12-20 changes (full suite not run on this branch).",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_quality_audit_117.py::ClosedHandleTests",
-    "core/tests/test_quality_audit_117.py::AwareUtcTimestampTests"
+    "core/tests/test_quality_audit_117.py::AwareUtcTimestampTests",
+    "core/tests/test_quality_audit_117.py::DetachedChildTests",
+    "core/tests/test_quality_audit_117.py::TestStaticRootTests"
    ],
    "testing": "automated",
    "title": "Full test suite runs without the project's own deprecation and resource warnings"
   },
   "117.147": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Only RestoreLatestSchemaTests and test_conditional_unique cover failed-migration cleanup.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/test_failed_migration_cleanup.py"
+   ],
+   "implementation_note": "core/tests/test_failed_migration_cleanup.py: a three-step migration failing forward at its last step leaves no table and no record with transactional DDL and applies once fixed; on MariaDB/MySQL (simulated: non-atomic schema editor) the partial schema and missing record are what the schema rebuild and pre-upgrade snapshot recover from; failing backward after a schema step keeps the record; an irreversible step refuses before any change; every project migration mixing schema operations with RunPython/RunSQL is atomic and reversible (60 today). The MariaDB branch is simulated on SQLite, not run on MariaDB.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-17 audit Phase 8",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_failed_migration_cleanup.py::FailedMultiStepMigrationTests",
+    "core/tests/test_failed_migration_cleanup.py::ProjectMultiStepMigrationTests"
+   ],
+   "testing": "automated",
    "title": "Failed-migration cleanup tested beyond the conditional-unique rules"
   },
   "117.136": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "19 functions over McCabe 25 in recently changed modules (ruff C901); not started.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/m365_document.py",
+    "integrations/views/m365.py",
+    "psa/views/contracts.py",
+    "psa/views/dispatch.py",
+    "psa/views/quotes.py",
+    "threat_exposure/intel/store.py"
+   ],
+   "implementation_note": "2026-12-20: steps moved into helpers unchanged (ruff C901): integrations.views.m365_sync 60 -> 7 (section builders in integrations/m365_document.py, document pinned byte-identical by SHA-256 values recorded from the old code), psa contract_form 51 -> 16, threat_exposure intel store _process_batch 40 -> 18, dispatch_board 38 -> 10, quote_form 32 -> 16. Production functions over 25: 66 -> 61. The other 14 of the audit's 19 are not done (several are in files other open branches edit).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-16 code-quality audit",
+   "readiness_gap": "14 of the 19 functions over McCabe 25 named by the audit remain.",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_m365_document.py::M365DocumentCharacterizationTests"
+   ],
+   "testing": "automated",
    "title": "Reduce the most complex request handlers"
   },
   "152.73": {
@@ -29268,21 +29292,26 @@
    "title": "One shared line-total calculation"
   },
   "153.31": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa/tests/test_financial_characterization.py"
    ],
-   "implementation_note": "Line totals, document totals and tax, payments, credit memos, contract bundles and recurring amounts, procurement, rounding helpers, Stripe minor units, price resolution, QuickBooks/Xero push amounts, reconciliation, form input (2026-12-17 W4).",
+   "implementation_note": "Line totals, document totals and tax, payments, credit memos, contract bundles and recurring amounts, procurement, rounding helpers, Stripe minor units, price resolution, QuickBooks/Xero push amounts, reconciliation, form input (2026-12-17 W4). 2026-12-20: refund and dispute amounts (payments.services: banker's quantize, InvalidOperation on text, lost dispute takes the first recorded amount), distributor price parsing (float answers of Pax8, TD Synnex and Ingram, _price and the stored cost) and report figures (revenue, margins, cost of time, MRR/ARR, agreement overage, contract profitability estimate) pinned; FIN-08, FIN-12 and FIN-13 stay open defects in docs/optimization/FINANCIAL.md, now characterized.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Refunds and disputes (payments.services), distributor price parsing and report figures are not pinned (docs/optimization/FINANCIAL.md FIN-08, FIN-12, FIN-13).",
-   "reviewed": "2026-12-17 W4",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_financial_characterization.py::LineTotalTests",
     "psa/tests/test_financial_characterization.py::InvoiceTotalsTests",
     "psa/tests/test_financial_characterization.py::ContractBundleTests",
-    "psa/tests/test_financial_characterization.py::AccountingAmountTests"
+    "psa/tests/test_financial_characterization.py::AccountingAmountTests",
+    "psa/tests/test_financial_characterization.py::RefundDisputeAmountTests",
+    "psa/tests/test_financial_characterization.py::DistributorPriceParsingTests",
+    "psa/tests/test_financial_characterization.py::ReportFigureHelperTests",
+    "psa/tests/test_financial_characterization.py::ReportRevenueFigureTests",
+    "psa/tests/test_financial_characterization.py::ReportPageFigureTests"
    ],
    "testing": "automated",
    "title": "Financial characterization tests"
@@ -29532,16 +29561,20 @@
     "accounts/views/__init__.py",
     "assets/views/__init__.py",
     "core/tests/test_module_decomposition.py",
-    "docs/optimization/DECOMPOSITION_MODULES.md"
+    "docs/optimization/DECOMPOSITION_MODULES.md",
+    "core/models/__init__.py",
+    "integrations/models/__init__.py"
    ],
-   "implementation_note": "Seven view modules split into packages (reports, integrations, core settings, docs, core, accounts and assets views; largest submodule 1,111 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths and recorded file-level detector facts; scanner register entries follow their findings; quality baseline re-recorded (modules over 2,000 lines 8).",
+   "implementation_note": "Seven view modules split into packages (reports, integrations, core settings, docs, core, accounts and assets views; largest submodule 1,111 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths and recorded file-level detector facts; scanner register entries follow their findings; quality baseline re-recorded (modules over 2,000 lines 8). 2026-12-20 (dev/fin-debt): core/models.py (8 submodules, largest 1,143 lines) and integrations/models.py (6, largest 862) are packages; makemigrations --check --dry-run empty, ModelState of 200 models and registration order identical before/after apart from printed class paths of non-migration objects; authorization inventory unchanged apart from one path in a reviewed note.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not split: psa/models.py, core/models.py, integrations/models.py, assets/models.py (no schema-change proof yet), core/dashboard_widgets.py and core/navigation.py (registry module state), vault/views.py (module-wide test spy); psa/views.py is 153.70. On branch dev/opt-modules; not yet merged or released.",
-   "reviewed": "2026-12-18",
+   "readiness_gap": "Not split: psa/models.py and assets/models.py (other open branches have uncommitted edits to them), core/dashboard_widgets.py and core/navigation.py (registry module state; edited in parallel), vault/views.py (module-wide test spy; edited in parallel); psa/views.py is 153.70.",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_module_decomposition.py::SplitPackageSurfaceTests"
+    "core/tests/test_module_decomposition.py::SplitPackageSurfaceTests",
+    "core/tests/test_module_decomposition.py::SplitModelPackageTests",
+    "core/tests/test_module_decomposition.py::SplitModelMigrationStateTests"
    ],
    "testing": "automated",
    "title": "Decompose other modules above 2,000 lines"

@@ -67,8 +67,9 @@ import logging
 import socket
 import ssl
 import time
-from datetime import datetime, timezone
-from typing import Any, Callable, Dict, List, Optional
+from datetime import datetime, UTC
+from typing import Any
+from collections.abc import Callable
 from urllib.parse import quote, urlsplit
 
 import websocket  # websocket-client
@@ -207,7 +208,7 @@ class MeshSocket:
     # websocket.create_connection, replaceable in tests.
     create_connection = staticmethod(websocket.create_connection)
 
-    def __init__(self, url: str, headers: Dict[str, str], *, connect_timeout: float, read_timeout: float,
+    def __init__(self, url: str, headers: dict[str, str], *, connect_timeout: float, read_timeout: float,
                  deadline: float, policy=None):
         parts = urlsplit(url)
         if parts.scheme != 'https':
@@ -313,7 +314,7 @@ class MeshSocket:
 
     # -- messages -----------------------------------------------------------------
 
-    def recv_message(self) -> Optional[str]:
+    def recv_message(self) -> str | None:
         """The next text message, None for a binary one. Raises on close."""
         try:
             self.sock.settimeout(min(self.read_timeout, self._remaining()))
@@ -337,7 +338,7 @@ class MeshSocket:
         except UnicodeDecodeError:
             raise MeshProtocolError('MeshCentral sent text that is not UTF-8.') from None
 
-    def send_json(self, message: Dict[str, Any]):
+    def send_json(self, message: dict[str, Any]):
         if message.get('action') not in READ_ACTIONS:
             raise ProviderError(f"Refusing to send MeshCentral action {message.get('action')!r}: read-only client.")
         try:
@@ -348,7 +349,7 @@ class MeshSocket:
         except (websocket.WebSocketException, ssl.SSLError, OSError) as e:
             raise _Transient(f'Connection to MeshCentral lost: {e}') from None
 
-    def recv_json(self) -> Dict[str, Any]:
+    def recv_json(self) -> dict[str, Any]:
         """The next JSON object message (binary and non-object ones skipped)."""
         while True:
             text = self.recv_message()
@@ -404,7 +405,7 @@ class MeshCentralProvider(BaseRMMProvider):
 
     # -- credentials --------------------------------------------------------------
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         creds = self.credentials or {}
         username, password = creds.get('username') or '', creds.get('password') or ''
         if not username or not password:
@@ -420,7 +421,7 @@ class MeshCentralProvider(BaseRMMProvider):
             return INTERACTIVE_TIMEOUT[0], INTERACTIVE_TIMEOUT[1], remaining, 1
         return self.CONNECT_TIMEOUT, self.READ_TIMEOUT, self.TOTAL_TIMEOUT, self.RETRIES
 
-    def _run(self, work: Callable[['MeshSocket', Dict[str, Any]], Any]):
+    def _run(self, work: Callable[['MeshSocket', dict[str, Any]], Any]):
         """Sign in, run `work(ws, serverinfo)`, close. Transient failures are
         retried a limited number of times with backoff, inside one deadline."""
         connect, read, total, retries = self._budget()
@@ -444,7 +445,7 @@ class MeshCentralProvider(BaseRMMProvider):
                 ws.close()
             self.sleep(wait)
 
-    def _sign_in(self, ws: MeshSocket) -> Dict[str, Any]:
+    def _sign_in(self, ws: MeshSocket) -> dict[str, Any]:
         """Wait for userinfo (signed in) or a close message (refused)."""
         serverinfo = {}
         for _ in range(self.MAX_SKIPPED):
@@ -482,7 +483,7 @@ class MeshCentralProvider(BaseRMMProvider):
                                 'support (it would put a secret in the URL).')
         raise AuthenticationError('MeshCentral rejected the username or password.')
 
-    def _await(self, ws: MeshSocket, match: Callable[[Dict[str, Any]], bool]) -> Dict[str, Any]:
+    def _await(self, ws: MeshSocket, match: Callable[[dict[str, Any]], bool]) -> dict[str, Any]:
         for _ in range(self.MAX_SKIPPED):
             msg = ws.recv_json()
             if msg.get('action') == 'close':
@@ -511,13 +512,13 @@ class MeshCentralProvider(BaseRMMProvider):
         if result not in (None, 'ok'):
             raise ProviderError(f'MeshCentral could not list {what}: {str(result)[:200]}')
 
-    def _meshes(self, ws) -> Dict[str, Dict[str, Any]]:
+    def _meshes(self, ws) -> dict[str, dict[str, Any]]:
         ws.send_json({'action': 'meshes', 'responseid': RESPONSE_ID, 'tag': RESPONSE_ID})
         msg = self._await(ws, lambda m: m.get('action') == 'meshes' and isinstance(m.get('meshes'), list))
         return {m['_id']: m for m in msg['meshes'] if isinstance(m, dict) and m.get('_id')}
 
     @staticmethod
-    def _page_nodes(msg) -> List[Dict[str, Any]]:
+    def _page_nodes(msg) -> list[dict[str, Any]]:
         nodes = msg.get('nodes')
         if not isinstance(nodes, dict):
             raise MeshProtocolError('MeshCentral sent a device list in an unknown shape.')
@@ -528,7 +529,7 @@ class MeshCentralProvider(BaseRMMProvider):
                     out.append(dict(node, meshid=meshid))
         return out
 
-    def _lastconnects(self, ws) -> Dict[str, Any]:
+    def _lastconnects(self, ws) -> dict[str, Any]:
         ws.send_json({'action': 'lastconnects', 'tag': RESPONSE_ID})
         msg = self._await_optional(ws, lambda m: m.get('action') == 'lastconnects', self.LASTCONNECT_WAIT)
         if msg is None or not isinstance(msg.get('lastconnects'), dict):
@@ -553,7 +554,7 @@ class MeshCentralProvider(BaseRMMProvider):
             logger.error(f'MeshCentral connection test failed: {e}')
             return False
 
-    def list_devices(self, page_size: int = 100, updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    def list_devices(self, page_size: int = 100, updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """Every device the account can see, in every device group it can see.
         MeshCentral has no "changed since" filter, so `updated_since` is not used."""
 
@@ -589,7 +590,7 @@ class MeshCentralProvider(BaseRMMProvider):
         logger.info(f'MeshCentral: retrieved {len(devices)} devices')
         return devices
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         device_id = str(device_id or '')
         if not device_id.startswith('node/') or len(device_id) > 1024:
             raise ProviderError('Not a MeshCentral device ID.')
@@ -610,17 +611,17 @@ class MeshCentralProvider(BaseRMMProvider):
 
         return self._run(work)
 
-    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> List[Dict]:
+    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> list[dict]:
         """MeshCentral has events and notifications, not alerts (see the module docstring)."""
         return []
 
-    def normalize_alert(self, raw_data: Dict) -> Dict:
+    def normalize_alert(self, raw_data: dict) -> dict:
         raise NotImplementedError('MeshCentral has no alerts.')
 
     # -- normalisation ------------------------------------------------------------
 
     @staticmethod
-    def _ip(value) -> Optional[str]:
+    def _ip(value) -> str | None:
         text = str(value or '').strip()
         if text.startswith('::ffff:') and '.' in text:
             text = text[7:]
@@ -647,7 +648,7 @@ class MeshCentralProvider(BaseRMMProvider):
             return 'other'
         return _AGENT_OS.get(agent_id if isinstance(agent_id, int) else -1, 'other')
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         A MeshCentral node (meshuser.js 'nodes'), with `meshid`, `meshname`
         and `lastconnect` (ms) added by this client:
@@ -673,7 +674,7 @@ class MeshCentralProvider(BaseRMMProvider):
         host = raw_data.get('rname') or raw_data.get('host') or name
         ip = self._ip(raw_data.get('ip')) or self._ip(raw_data.get('host'))
         if is_online:
-            last_seen = datetime.now(timezone.utc)
+            last_seen = datetime.now(UTC)
         else:
             last_seen = self._parse_datetime(raw_data.get('lastconnect'))
         meshid = raw_data.get('meshid') or ''

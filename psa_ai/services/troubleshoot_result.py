@@ -30,7 +30,6 @@ from __future__ import annotations
 import fnmatch
 import logging
 import re
-from typing import Dict, List, Optional
 
 from .analysis_result import InvalidResult, LIKELIHOODS, _json_object, _words
 from .evidence import redact
@@ -85,7 +84,7 @@ def is_read_only(command: str) -> bool:
     return not _MUTATING_COMMAND.search(command)
 
 
-def parse_allowlist(text) -> List[str]:
+def parse_allowlist(text) -> list[str]:
     """The allowlist patterns in `text`: one per line, blank lines and lines
     starting with # ignored, whitespace collapsed, lower-cased."""
     out = []
@@ -96,7 +95,7 @@ def parse_allowlist(text) -> List[str]:
     return list(dict.fromkeys(out))[:MAX_ALLOWLIST_PATTERNS]
 
 
-def allowlist_errors(text) -> List[str]:
+def allowlist_errors(text) -> list[str]:
     """Problems with an allowlist an administrator typed; empty = fine."""
     errors = []
     lines = [' '.join(x.split()) for x in (text or '').splitlines()]
@@ -121,7 +120,7 @@ def allowlisted(command: str, patterns) -> bool:
     return any(fnmatch.fnmatchcase(command, p) for p in patterns or ())
 
 
-def installation_allowlist() -> List[str]:
+def installation_allowlist() -> list[str]:
     """The installation's command allowlist (empty = denylist only)."""
     from psa_ai.models import AIInstallationSettings
     try:
@@ -143,7 +142,7 @@ def _clean(value, max_chars, notes) -> str:
     return text
 
 
-def _refs(value, valid) -> List[str]:
+def _refs(value, valid) -> list[str]:
     if not isinstance(value, list):
         return []
     return [r for r in value if isinstance(r, str) and r in valid][:6]
@@ -166,7 +165,7 @@ def _picked(items, valid, notes, key):
 
 
 def parse(text: str, observation_ids: set, runbook_ids: set, action_ids: set,
-          allowlist: Optional[List[str]] = None) -> Dict:
+          allowlist: list[str] | None = None) -> dict:
     """`allowlist`: command patterns (parse_allowlist); None = the
     installation's setting, [] = the denylist alone."""
     data = _json_object(text)
@@ -241,7 +240,7 @@ def parse(text: str, observation_ids: set, runbook_ids: set, action_ids: set,
     return out
 
 
-def compare(named_results) -> Dict:
+def compare(named_results) -> dict:
     """Agreements and disagreements between models. `named_results` is
     [(model label, result dict)] for succeeded runs only."""
     agreements, disagreements = [], []

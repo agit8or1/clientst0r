@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import requests
 
@@ -49,9 +49,9 @@ class TaxRequest:
     document_code: str           # quote / invoice number
     document_date: Any           # datetime.date
     customer_code: str
-    ship_from: Dict[str, str]
-    ship_to: Dict[str, str]
-    lines: List[TaxLine]
+    ship_from: dict[str, str]
+    ship_to: dict[str, str]
+    lines: list[TaxLine]
     currency: str = 'USD'
     commit: bool = False
     exemption_number: str = ''
@@ -63,15 +63,15 @@ class TaxRequest:
 @dataclass
 class TaxResult:
     success: bool
-    total_tax: Optional[Decimal] = None
-    lines: List[Dict[str, Any]] = field(default_factory=list)          # {number, tax, taxable_amount, rate}
-    jurisdictions: List[Dict[str, Any]] = field(default_factory=list)  # {name, type, rate, tax}
+    total_tax: Decimal | None = None
+    lines: list[dict[str, Any]] = field(default_factory=list)          # {number, tax, taxable_amount, rate}
+    jurisdictions: list[dict[str, Any]] = field(default_factory=list)  # {name, type, rate, tax}
     transaction_code: str = ''
     committed: bool = False
     error: str = ''
 
     @classmethod
-    def failure(cls, error: str) -> 'TaxResult':
+    def failure(cls, error: str) -> TaxResult:
         return cls(success=False, total_tax=None, error=(error or 'Tax provider error')[:2000])
 
 
@@ -94,7 +94,7 @@ class BaseTaxProvider:
         self.session = guard_session(requests.Session(), configured_service_policy())
 
     @property
-    def credentials(self) -> Dict[str, Any]:
+    def credentials(self) -> dict[str, Any]:
         return self.connection.get_credentials() or {}
 
     @property
@@ -108,10 +108,10 @@ class BaseTaxProvider:
 
     # -- HTTP -----------------------------------------------------------------------
 
-    def _auth(self) -> Dict[str, Any]:
+    def _auth(self) -> dict[str, Any]:
         return {}
 
-    def _call(self, method: str, path: str, *, json: Any = None) -> Tuple[Optional[int], Any, str]:
+    def _call(self, method: str, path: str, *, json: Any = None) -> tuple[int | None, Any, str]:
         """(status, parsed body or None, error). Never raises; writes are not
         retried (a retried create could double-report a transaction)."""
         url = f'{self.base_url}{path}'
@@ -142,16 +142,16 @@ class BaseTaxProvider:
         """'' when the credentials needed are present, else what is missing."""
         return ''
 
-    def test_connection(self) -> Tuple[bool, str]:
+    def test_connection(self) -> tuple[bool, str]:
         raise NotImplementedError
 
     def calculate(self, request: TaxRequest) -> TaxResult:
         raise NotImplementedError
 
-    def void(self, transaction_code: str) -> Tuple[bool, str]:
+    def void(self, transaction_code: str) -> tuple[bool, str]:
         raise NotImplementedError
 
-    def compute_tax(self, invoice) -> Dict[str, Any]:
+    def compute_tax(self, invoice) -> dict[str, Any]:
         """Legacy (v3.17.297) entry point. Use tax.services.calculate_tax,
         which builds the request from a document. Kept so older callers get
         a clear failure rather than a zero."""

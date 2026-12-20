@@ -29,7 +29,8 @@ import re
 import secrets as _secrets
 import time
 from decimal import Decimal
-from typing import Any, Dict, Iterable, Optional, Tuple
+from typing import Any
+from collections.abc import Iterable
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
@@ -266,7 +267,7 @@ def new_nonce() -> str:
 
 
 def request_headers(private_key, key_id: str, audience: str, method: str, path_with_query: str, body: bytes,
-                    timestamp: Optional[int] = None, nonce: Optional[str] = None) -> Dict[str, str]:
+                    timestamp: int | None = None, nonce: str | None = None) -> dict[str, str]:
     """The four signature headers for one request. `key_id` is
     "{peer id}/{kid}" — what the receiver looks the key up by."""
     ts = str(int(timestamp if timestamp is not None else time.time()))
@@ -294,7 +295,7 @@ def sign_jws(private_key, kid: str, payload: dict, typ: str = DELEGATION_TYP) ->
     return f'{h}.{p}.{sign(private_key, f"{h}.{p}")}'
 
 
-def parse_jws(token: str) -> Tuple[dict, dict, str, str]:
+def parse_jws(token: str) -> tuple[dict, dict, str, str]:
     """(header, payload, signing input, signature). Structure only — the
     caller verifies."""
     if not isinstance(token, str) or len(token) > 4096:
@@ -313,8 +314,8 @@ def parse_jws(token: str) -> Tuple[dict, dict, str, str]:
 
 
 def delegation_claims(*, peer_id: str, audience: str, technician_id: str, organization_id: str, scope: str,
-                      req_sha256: Optional[str] = None, now: Optional[int] = None,
-                      ttl: int = DELEGATION_TTL_S, jti: Optional[str] = None) -> dict:
+                      req_sha256: str | None = None, now: int | None = None,
+                      ttl: int = DELEGATION_TTL_S, jti: str | None = None) -> dict:
     """The claim set Rem0te's DelegationService accepts: iss = peer id,
     aud = Rem0te's audience, sub/org must equal the body's technician_id /
     organization_id, exp − iat ≤ 300, jti single-use, and req_sha256 (submit
@@ -336,7 +337,7 @@ def delegation_claims(*, peer_id: str, audience: str, technician_id: str, organi
     return claims
 
 
-def verify_jws(token: str, keys: Dict[str, Any], typ: str = DELEGATION_TYP) -> dict:
+def verify_jws(token: str, keys: dict[str, Any], typ: str = DELEGATION_TYP) -> dict:
     """Verify a compact EdDSA JWS against {kid: public key}. Returns the
     payload. (Clientst0r mints delegations; this exists for tests and for the
     lab harness, which plays both sides.)"""
@@ -351,7 +352,7 @@ def verify_jws(token: str, keys: Dict[str, Any], typ: str = DELEGATION_TYP) -> d
 
 # --- signed events -------------------------------------------------------------
 
-def verify_event_signature(event: dict, signature: dict, keys: Dict[str, Any], alert: bool = False) -> str:
+def verify_event_signature(event: dict, signature: dict, keys: dict[str, Any], alert: bool = False) -> str:
     """Check a {event|alert_event, signature} pair against Rem0te's keys
     ({kid: public key}). Returns '' when valid, else why not (no secrets)."""
     if not isinstance(signature, dict) or set(signature) != {'alg', 'kid', 'sig'}:
@@ -371,7 +372,7 @@ def verify_event_signature(event: dict, signature: dict, keys: Dict[str, Any], a
     return ''
 
 
-def keyring(entries: Iterable[dict]) -> Dict[str, Ed25519PublicKey]:
+def keyring(entries: Iterable[dict]) -> dict[str, Ed25519PublicKey]:
     """[{kid, public_key_pem}] → {kid: key}, skipping anything unusable."""
     out = {}
     for e in entries or []:

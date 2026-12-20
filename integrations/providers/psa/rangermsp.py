@@ -8,7 +8,6 @@ Authentication: API Key authentication via query parameter or header
 Base URL Format: https://api.commitcrm.com/api/v1
 """
 import logging
-from typing import List, Dict, Optional
 from datetime import datetime
 from ..base import BaseProvider, ProviderError, AuthenticationError
 
@@ -68,7 +67,7 @@ class RangerMSPProvider(BaseProvider):
             logger.error(f"RangerMSP connection test failed: {e}")
             return False
 
-    def list_companies(self, page_size=100, updated_since=None) -> List[Dict]:
+    def list_companies(self, page_size=100, updated_since=None) -> list[dict]:
         """
         List companies (accounts) from RangerMSP.
         RangerMSP calls them "Accounts" in the API.
@@ -117,7 +116,7 @@ class RangerMSPProvider(BaseProvider):
 
         return companies
 
-    def get_company(self, company_id: str) -> Dict:
+    def get_company(self, company_id: str) -> dict:
         """
         Get single company (account) by ID.
         """
@@ -128,7 +127,7 @@ class RangerMSPProvider(BaseProvider):
             logger.error(f"Error fetching RangerMSP company {company_id}: {e}")
             raise ProviderError(f"Failed to fetch company: {e}")
 
-    def list_contacts(self, company_id: Optional[str] = None, page_size=100, updated_since=None) -> List[Dict]:
+    def list_contacts(self, company_id: str | None = None, page_size=100, updated_since=None) -> list[dict]:
         """
         List contacts from RangerMSP.
         """
@@ -176,8 +175,8 @@ class RangerMSPProvider(BaseProvider):
 
         return contacts
 
-    def list_tickets(self, company_id: Optional[str] = None, status: Optional[str] = None,
-                     updated_since: Optional[datetime] = None, page_size=100) -> List[Dict]:
+    def list_tickets(self, company_id: str | None = None, status: str | None = None,
+                     updated_since: datetime | None = None, page_size=100) -> list[dict]:
         """
         List tickets from RangerMSP.
         RangerMSP calls them "Tickets" or "Service Tickets".
@@ -237,7 +236,7 @@ class RangerMSPProvider(BaseProvider):
 
         return tickets
 
-    def get_ticket(self, ticket_id: str) -> Dict:
+    def get_ticket(self, ticket_id: str) -> dict:
         """
         Get single ticket by ID.
         """
@@ -248,7 +247,7 @@ class RangerMSPProvider(BaseProvider):
             logger.error(f"Error fetching RangerMSP ticket {ticket_id}: {e}")
             raise ProviderError(f"Failed to fetch ticket: {e}")
 
-    def list_agreements(self, company_id: Optional[str] = None) -> List[Dict]:
+    def list_agreements(self, company_id: str | None = None) -> list[dict]:
         """
         List agreements/contracts from RangerMSP.
         RangerMSP calls them "Contracts" or "Agreements".
@@ -295,7 +294,7 @@ class RangerMSPProvider(BaseProvider):
 
         return agreements
 
-    def normalize_company(self, raw_data: Dict) -> Dict:
+    def normalize_company(self, raw_data: dict) -> dict:
         """
         Normalize RangerMSP account to standard company format.
 
@@ -338,7 +337,7 @@ class RangerMSPProvider(BaseProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_contact(self, raw_data: Dict) -> Dict:
+    def normalize_contact(self, raw_data: dict) -> dict:
         """
         Normalize RangerMSP contact to standard format.
 
@@ -369,7 +368,7 @@ class RangerMSPProvider(BaseProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_ticket(self, raw_data: Dict) -> Dict:
+    def normalize_ticket(self, raw_data: dict) -> dict:
         """
         Normalize RangerMSP ticket to standard format.
 
@@ -423,7 +422,7 @@ class RangerMSPProvider(BaseProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_agreement(self, raw_data: Dict) -> Dict:
+    def normalize_agreement(self, raw_data: dict) -> dict:
         """
         Normalize RangerMSP contract/agreement to standard format.
 

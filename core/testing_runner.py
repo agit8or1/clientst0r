@@ -16,6 +16,7 @@ into later tests in the same worker for the whole frozen day; with the real 30-s
 expired. Seen in the CI coverage run: a standalone page test found another test's Rem0te peer in the switcher cache.
 """
 import importlib
+import os
 
 from django.test.runner import DiscoverRunner, ParallelTestSuite, _init_worker
 
@@ -103,6 +104,17 @@ def _install_sqlite_clone_checkpoint():
     creation.DatabaseCreation._clone_test_db = _clone_test_db
 
 
+def _ensure_static_root():
+    """A checkout that never ran collectstatic has no STATIC_ROOT; WhiteNoise
+    then warns "No directory at: .../static_collected/" for every test client
+    (117.130). Create the (git-ignored) directory, as collectstatic would;
+    nothing is served from it in tests."""
+    from django.conf import settings
+    root = getattr(settings, 'STATIC_ROOT', None)
+    if root:
+        os.makedirs(root, exist_ok=True)
+
+
 class FrozenCacheParallelTestSuite(ParallelTestSuite):
     init_worker = _init_worker_with_frozen_caches
 
@@ -112,6 +124,7 @@ class ClientstorTestRunner(DiscoverRunner):
 
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
+        _ensure_static_root()
         freeze_timed_caches()
         _install_per_test_reset()
         _install_sqlite_clone_checkpoint()

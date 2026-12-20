@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from typing import Dict, List, Optional
 
 from django.db import transaction
 from django.utils import timezone
@@ -98,7 +97,7 @@ def row(connection):
         return None
 
 
-def issues(connection) -> List[dict]:
+def issues(connection) -> list[dict]:
     r = row(connection)
     return list(r.issues or []) if r else []
 
@@ -172,7 +171,7 @@ def note(connection, area: str, message: str, *, action: str = '', code: str = '
     return _mutate(connection, fn)
 
 
-def clear(connection, area: str, code: Optional[str] = None):
+def clear(connection, area: str, code: str | None = None):
     """The area works again: drop its issue (cheap no-op when there is none).
     With `code`, only an issue of that code (e.g. CONTAINED once Rem0te
     reports the pause lifted)."""
@@ -232,14 +231,14 @@ ACTIONS = {
 }
 
 
-def evaluate(connection, health_row=None) -> Dict:
+def evaluate(connection, health_row=None) -> dict:
     """The connection's state, label and the reasons (worst first), each with
     what to do. Pure: reads the stored check and the health row only."""
     from integrations.rem0te import identity, pairing
     s = pairing.settings(connection)
     doc = pairing.last_check(connection)
     ident = identity.get(create=False)
-    reasons: List[dict] = []
+    reasons: list[dict] = []
     pending = False
     if connection.pk and not s['requested']:
         try:
@@ -285,7 +284,7 @@ def evaluate(connection, health_row=None) -> Dict:
             'last_attempt_at': getattr(r, 'last_attempt_at', None), 'last_success_at': getattr(r, 'last_success_at', None)}
 
 
-def _degradations(connection, doc) -> List[dict]:
+def _degradations(connection, doc) -> list[dict]:
     from integrations.rem0te import pairing
     out = []
     org = doc.get('organization') or {}
@@ -321,7 +320,7 @@ def _degradations(connection, doc) -> List[dict]:
     return out
 
 
-def summary(connection) -> Optional[Dict]:
+def summary(connection) -> dict | None:
     """Status for lists and badges; None for a connection that is not Rem0te."""
     from integrations.rem0te import pairing
     if not pairing.is_rem0te(connection):
