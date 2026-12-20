@@ -164,14 +164,16 @@ def _check_operation(op, app, state, tables):
     return f'{op.__class__.__name__} {getattr(op, "name", "") or getattr(op, "model_name", "")}'.strip(), None
 
 
-def diagnose():
-    """Findings for the first unapplied migration of every app that has one."""
-    executor = MigrationExecutor(connection)
-    loader = executor.loader
-    # Walk the whole graph rather than executor.migration_plan(): the plan
-    # treats a leaf that is recorded as applied as reached, so a gap before it
-    # (a later migration recorded, an earlier one not; #128/#129) would be
-    # missed.
+def pending_migrations(loader):
+    """Every unapplied migration of the graph, in dependency order.
+
+    Walks the whole graph rather than executor.migration_plan(): the plan
+    treats a leaf that is recorded as applied as reached, so a gap before it
+    (a later migration recorded, an earlier one not; #128/#129) would be
+    missed. Squashed migrations follow the loader: a squash whose replaced
+    migrations are all recorded counts as applied, and when only some are
+    recorded the squash is not used and the replaced migrations are walked.
+    """
     applied = set(loader.applied_migrations)
     order, seen_nodes = [], set()
     for leaf in loader.graph.leaf_nodes():
@@ -179,7 +181,25 @@ def diagnose():
             if node not in seen_nodes:
                 seen_nodes.add(node)
                 order.append(node)
-    plan = [(loader.graph.nodes[node], False) for node in order if node not in applied]
+    return [loader.graph.nodes[node] for node in order if node not in applied]
+
+
+def first_pending_per_app(loader):
+    """(app, name) of the first unapplied migration of each app: the one
+    diagnose() examines."""
+    seen, first = set(), []
+    for migration in pending_migrations(loader):
+        if migration.app_label not in seen:
+            seen.add(migration.app_label)
+            first.append((migration.app_label, migration.name))
+    return first
+
+
+def diagnose():
+    """Findings for the first unapplied migration of every app that has one."""
+    executor = MigrationExecutor(connection)
+    loader = executor.loader
+    plan = [(migration, False) for migration in pending_migrations(loader)]
     tables = _schema()
     seen_apps, findings = set(), []
     for migration, backwards in plan:

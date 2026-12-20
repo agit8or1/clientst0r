@@ -1759,7 +1759,12 @@ reconciling every historical review against the code):**
   an up-to-date MariaDB database only records the 70 squashed migrations (25 s, schema unchanged); `migrate --check` and
   `showmigrations` clean after each. Tests: `core/tests/test_squashed_migrations.py` (same models as the original
   history; graph for new, up-to-date and part-way databases; CreateModels/FlushDeferredSQL on a database). Not
-  verified here: the Docker and native install jobs of the "Install and upgrade" workflow)* — a fresh MariaDB database takes 24 minutes (v3.17.905) to over
+  verified here: the Docker and native install jobs of the "Install and upgrade" workflow)* *(fixed 2026-12-20, CI
+  findings: reversing a `CreateModels` step on MariaDB/MySQL now drops the foreign keys that point at a model created
+  later in the step (60 forward references and 9 cycles in the squashed files) before dropping the tables, which
+  failed with error 1451; the interrupt rehearsal's half-applied migration and the migration doctor pick the first
+  unapplied migration per app as Django's loader sees it (a fully recorded squashed range is applied), instead of the
+  first new file)* — a fresh MariaDB database takes 24 minutes (v3.17.905) to over
   30 minutes (v3.17.906) to migrate in the Docker CI job, so a first install looks hung. Measure where the time goes
   and cut it (for example consolidating old migrations for new installs while upgrades keep the full history), with
   the install and upgrade rehearsals proving both paths. The container's start window was raised to 60 minutes

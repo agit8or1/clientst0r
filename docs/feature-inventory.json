@@ -26989,7 +26989,9 @@
     "core/tests/test_squashed_migrations.py::SquashedSetTests",
     "core/tests/test_squashed_migrations.py::CreateModelsDatabaseTests",
     "core/tests/test_squashed_migrations.py::CreateModelsOperationTests",
-    "core/tests/test_squashed_migrations.py::OriginalsLoaderTests"
+    "core/tests/test_squashed_migrations.py::OriginalsLoaderTests",
+    "core/tests/test_squashed_migrations.py::CreateModelsBackwardsForeignKeyTests",
+    "core/tests/test_squashed_migrations.py::FirstPendingMigrationTests"
    ],
    "testing": "automated",
    "title": "Fast fresh install on MariaDB"

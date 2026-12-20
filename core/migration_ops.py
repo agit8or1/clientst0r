@@ -96,8 +96,52 @@ class CreateModels(Operation):
             op.database_forwards(app_label, schema_editor, from_state, to_state)
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
+        self._drop_forward_foreign_keys(app_label, schema_editor, from_state)
         for op in reversed(self.operations):
             op.database_backwards(app_label, schema_editor, from_state, to_state)
+
+    def _drop_forward_foreign_keys(self, app_label, schema_editor, from_state):
+        """Drop the foreign-key constraints that point at a model created later in this step.
+
+        The tables are dropped last-created first. A table referenced by one
+        created before it (a forward reference or a cycle, which this
+        operation allows) would still have that reference when it is dropped,
+        and MariaDB/MySQL refuse to drop a referenced table (error 1451; their
+        DROP TABLE ignores CASCADE). Separate CreateModel operations never had
+        such references: the autodetector adds them with a later AddField,
+        whose reverse removes them first. This drops exactly those
+        constraints (of the model's own foreign keys and of its many-to-many
+        tables) before any table goes. SQLite's schema editor does not
+        enforce foreign keys while it runs, and needs nothing.
+        """
+        connection = schema_editor.connection
+        if connection.vendor == 'sqlite' or not connection.features.supports_foreign_keys:
+            return
+        position = {op.name_lower: i for i, op in enumerate(self.operations)}
+
+        def later(field, i):
+            target = field.remote_field.model._meta
+            return target.app_label == app_label and position.get(target.model_name, -1) > i
+
+        def drop(model, field):
+            for name in schema_editor._constraint_names(model, [field.column], foreign_key=True):
+                schema_editor.execute(schema_editor._delete_fk_sql(model, name))
+
+        for i, op in enumerate(self.operations):
+            model = from_state.apps.get_model(app_label, op.name)
+            for field in model._meta.local_fields:
+                if field.remote_field and field.db_constraint and later(field, i):
+                    drop(model, field)
+            for field in model._meta.local_many_to_many:
+                through = field.remote_field.through
+                if not through._meta.auto_created or not later(field, i):
+                    continue
+                for through_field in through._meta.local_fields:
+                    if (through_field.remote_field and through_field.db_constraint
+                            and through_field.remote_field.model._meta.model_name
+                            == field.remote_field.model._meta.model_name
+                            and through_field.remote_field.model._meta.app_label == app_label):
+                        drop(through, through_field)
 
     def describe(self):
         return f'Create {len(self.operations)} models: ' + ', '.join(op.name for op in self.operations)
