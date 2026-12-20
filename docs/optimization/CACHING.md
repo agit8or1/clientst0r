@@ -76,6 +76,7 @@ TTL in seconds; "per process" = LocMem default or module memory. Owner = the mod
 | `threat_exposure/ti_cache.py` `cached` | prefix, data generation (DB row), name, hash of the viewer's exact customer set, parts | TI dashboard aggregates | `bump()` after every ingest (all workers through the DB row) | module setting, ≤ 3600, 0 = off | compute on miss |
 | `core/notifications.py` `_counts` | user, join time, selected customer, PSA / secure-notes switches, generation, shared generation | bell counts | access generation (local + shared) | 60 | compute on miss |
 | `integrations/status_strip.py` `all_items` | user, selected customer, local + shared generation | connections the user may see | `invalidate(request)` after a retry; generations | 20 | compute on miss |
+| `integrations/dashboard_more.py` `items` | user, selected customer, local + shared generation (`status_strip._cache_key`, prefix `services-more:`) | configured install-wide service tiles of the Connected services widget (152.80), Global View only | generations; TTL | 20 | compute on miss |
 | `core/ai_abuse_control.py` | `ai_requests_user_<id>_today`, `ai_requests_org_<id>_today`, `ai_spend_*` | counters | expiry | 86400 (refreshed on write) | n/a |
 | `core/readiness.py` `default_password_in_use` | `readiness:defpw:<user id>` + password-hash fingerprint in the value | boolean | fingerprint mismatch | 3600 | n/a |
 | `vault/policy.py` `audit_denial` | user, credential type and id, code | fold flag | expiry | 60 | n/a |

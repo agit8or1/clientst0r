@@ -1,8 +1,8 @@
 """152.17 Connected services dashboard widget (integrations/dashboard_services.py).
 
 Tiles come from the status strip's stored health (no provider call); green
-only for a current successful sync, failing red, partial / stale amber,
-turned off grey "Off", never-configured kinds absent. Scope follows the
+only for a current successful sync, failing red, partial / stale amber;
+turned-off and never-configured connections have no tile (152.80). Scope follows the
 strip (MSP staff, scoped technicians see their customers only, customer users
 nothing). The recommended layout gives the widget its cell only with a
 configured connection, and the header strip is left out while the widget is
@@ -54,31 +54,31 @@ class ServicesStateTests(Base):
             ctx, t = tiles(self.superuser)
         self.assertEqual({n: x['tone'] for n, x in t.items()}, {
             'SVC OK': 'healthy', 'SVC STALE': 'warning', 'SVC FAILING': 'critical', 'SVC PARTIAL': 'warning',
-            'SVC NEVER': 'unknown', 'SVC OFF': 'off'})
-        self.assertEqual(t['SVC OFF']['label'], 'Off')
-        self.assertEqual(t['SVC OFF']['line'], 'Turned off')
+            'SVC NEVER': 'unknown'})
         self.assertTrue(t['SVC STALE']['stale'])
         self.assertEqual(t['SVC FAILING']['failed'], 3)
         self.assertTrue(t['SVC OK']['line'].startswith('Synced '))
         self.assertEqual(t['SVC NEVER']['line'], 'No successful sync')
-        # Problems first, turned off last.
+        # Problems first, healthy last; the turned-off connection has no tile (152.80).
         self.assertEqual(ctx['tiles'][0]['name'], 'SVC FAILING')
-        self.assertEqual(ctx['tiles'][-1]['name'], 'SVC OFF')
-        self.assertEqual(ctx['counts'], {'total': 6, 'active': 5, 'problems': 3, 'critical': 1, 'warning': 2,
-                                         'never': 1, 'syncing': 0, 'off': 1, 'healthy': 1, 'all_clear': False})
+        self.assertEqual(ctx['tiles'][-1]['name'], 'SVC OK')
+        self.assertEqual(ctx['counts'], {'total': 5, 'active': 5, 'problems': 3, 'critical': 1, 'warning': 2,
+                                         'never': 1, 'syncing': 0, 'off': 0, 'configured': 0, 'healthy': 1,
+                                         'all_clear': False})
         # Never-configured kinds (no PSA connection here) are not shown.
         self.assertFalse([x for x in t.values() if x['group'] == 'PSA'])
         html = render_to_string('core/dashboard/_w_services.html', {'w': ctx})
-        self.assertIn('svc-tile--off', html)
-        self.assertIn('svc-dot--critical', html)
+        self.assertNotIn('SVC OFF', html)
+        self.assertIn('svc-tile--critical', html)
+        self.assertIn('fa-circle-xmark', html)
         self.assertIn('1 failing', html)
         self.assertNotIn('Connection refused', html.replace('Latest error: Connection refused', ''))
 
-    def test_disabled_psa_is_grey_off(self):
+    def test_disabled_psa_is_hidden(self):
         PSAConnection.objects.create(organization=self.a, provider_type='connectwise_manage', name='SVC PSA',
                                      base_url='https://psa.example.test', is_active=False)
         _ctx, t = tiles(self.superuser)
-        self.assertEqual((t['SVC PSA']['tone'], t['SVC PSA']['label']), ('off', 'Off'))
+        self.assertNotIn('SVC PSA', t)
         # The header strip still leaves turned-off connections out.
         from integrations import status_strip
         self.assertEqual(status_strip.build_strip(req(self.superuser))['strip']['items'], [])
@@ -111,8 +111,9 @@ class ServicesStateTests(Base):
     def test_size_limits_tiles_and_counts_the_rest(self):
         for n in range(10):
             make_rmm(self.a, f'SVC N{n:02d}')
-        ctx, _t = tiles(self.superuser, size={'w': 8, 'h': 4, 'rows': 2})
-        self.assertEqual([ds.columns_for(w) for w in (4, 8, 12, 24)], [1, 2, 3, 4])
+        ctx, _t = tiles(self.superuser, size={'w': 4, 'h': 1, 'rows': 1})
+        self.assertEqual([ds.columns_for(w) for w in (4, 8, 12, 24)], [2, 5, 7, 12])
+        self.assertEqual(ds.rows_for({'h': 4, 'rows': 3}), 8)
         self.assertEqual(ctx['shown'], 4)
         self.assertEqual(ctx['more'], 6)
         html = render_to_string('core/dashboard/_w_services.html', {'w': ctx})
@@ -159,7 +160,7 @@ class ServicesSummaryWordingTests(Base):
         # Problems only: nothing failing, but the empty state does not call it healthy.
         ctx, _t = tiles(self.superuser, settings={'show': 'problems'})
         _bar, html = self.bar(ctx)
-        self.assertNotIn('No connection has a problem', html)
+        self.assertNotIn('No service has a problem', html)
         self.assertIn('2 not synced yet', html)
 
     def test_mixed_counts_the_never_synced(self):
@@ -170,11 +171,11 @@ class ServicesSummaryWordingTests(Base):
         self.assertIn('1 not synced yet', bar)
         self.assertNotIn('no problems', bar)
 
-    def test_all_turned_off_is_not_no_problems(self):
+    def test_all_turned_off_is_the_empty_state(self):
         make_rmm(self.a, 'SVC ALL OFF', is_active=False)
-        bar, _html = self.bar(tiles(self.superuser)[0])
-        self.assertIn('1 off', bar)
-        self.assertNotIn('no problems', bar)
+        ctx = tiles(self.superuser)[0]
+        self.assertEqual(ctx['mode'], 'empty')
+        self.assertNotIn('no problems', render_to_string('core/dashboard/_w_services.html', {'w': ctx}))
 
     def test_every_connection_current_says_no_problems(self):
         ok = make_rmm(self.a, 'SVC ALL OK')
