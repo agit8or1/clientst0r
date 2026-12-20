@@ -519,6 +519,11 @@ def serve_media(request, path):
     if rule is None or not request.user.is_active or not rule.authorize(request.user, obj):
         raise Http404('File not found')
 
-    full = resolve_under_media_root(name)
     download_name = getattr(obj, rule.filename_attr, '') if rule.filename_attr else ''
+    if rule.model == 'files.Attachment':
+        from vault.attachments import is_vault_attachment, serve as serve_vault_attachment
+        if is_vault_attachment(obj):
+            # 151.9: decided like a reveal and audited per file before it is opened.
+            return serve_vault_attachment(request, obj, name, download_name or None)
+    full = resolve_under_media_root(name)
     return stream_file(request, full, name, download_name or None)

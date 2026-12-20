@@ -225,6 +225,7 @@ def _claim_single_use_stamp(request):
 _FIELD_ACTIONS = {
     'password': 'reveal_password', 'license_key': 'reveal_license_key',
     'secure_notes': 'reveal_secure_notes', 'totp_code': 'totp_code', 'totp_seed': 'totp_seed',
+    'attachment': 'reveal_attachment',
 }
 
 

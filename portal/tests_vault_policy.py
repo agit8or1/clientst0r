@@ -126,3 +126,120 @@ class PortalVaultPolicyTests(TestCase):
         decision = policy.decide(policy.AccessRequest(user=self.user, request=req, channel='portal',
                                                       action='reveal_password', credential=personal))
         self.assertFalse(decision.allowed)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class PortalSharingPolicyTests(TestCase):
+    """151.4: the portal org-admin sharing pages decide action='share' through
+    vault.policy.decide(); list pages decide each row with bounded queries."""
+
+    def setUp(self):
+        cache.clear()
+        policy_state.clear_snapshot_cache()
+        s = SystemSetting.get_settings()
+        s.psa_enabled = True
+        s.save()
+        self.org = Organization.objects.create(name='ShareOrg', slug='share-org-151-4')
+        self.org2 = Organization.objects.create(name='ShareOrg2', slug='share-org2-151-4')
+        for org in (self.org, self.org2):
+            ClientPSASettings.objects.create(organization=org, portal_enabled=True)
+        self.admin = User.objects.create_user('share-admin', 'sa@x.example.com', 'pw')
+        Membership.objects.create(user=self.admin, organization=self.org, role=Role.READONLY, is_active=True,
+                                  is_org_admin=True)
+        self.member = User.objects.create_user('share-member', 'sm@x.example.com', 'pw')
+        Membership.objects.create(user=self.member, organization=self.org, role=Role.READONLY, is_active=True)
+        self.managed = self._pwd(self.org, 'Managed entry', client_visible=True,
+                                 client_access_mode='org_admin_managed')
+        self.client.force_login(self.admin)
+        sess = self.client.session
+        sess['2fa_prompted'] = True
+        sess.save()
+
+    def tearDown(self):
+        policy_state.clear_snapshot_cache()
+
+    @staticmethod
+    def _pwd(org, title, **kw):
+        p = Password(organization=org, title=title, **kw)
+        p.set_password('share-secret-151-4')
+        p.save()
+        return p
+
+    def _decide(self, user, pwd, action='share'):
+        from django.test import RequestFactory
+        req = RequestFactory().get('/portal/vault/admin/')
+        req.user = user
+        req.session = self.client.session
+        return policy.decide(policy.AccessRequest(user=user, request=req, channel='portal', action=action,
+                                                  credential=pwd))
+
+    def test_share_is_for_the_customer_admin_of_managed_entries_only(self):
+        self.assertTrue(self._decide(self.admin, self.managed).allowed)
+        self.assertFalse(self._decide(self.member, self.managed).allowed)
+        self.managed.client_access_mode = 'all_org'
+        self.managed.save(update_fields=['client_access_mode'])
+        self.assertFalse(self._decide(self.admin, self.managed).allowed)
+        other = self._pwd(self.org2, 'Other customer', client_visible=True, client_access_mode='org_admin_managed')
+        self.assertFalse(self._decide(self.admin, other).allowed)
+        personal = self._pwd(self.org, 'Personal', client_visible=True, client_access_mode='org_admin_managed',
+                             is_personal=True, personal_owner=self.admin)
+        self.assertFalse(self._decide(self.admin, personal).allowed)
+
+    def test_sharing_pages_work_for_the_admin(self):
+        r = self.client.get('/portal/vault/admin/')
+        self.assertContains(r, 'Managed entry')
+        r = self.client.get(f'/portal/vault/admin/{self.managed.pk}/')
+        self.assertEqual(r.status_code, 200)
+        r = self.client.post(f'/portal/vault/admin/{self.managed.pk}/', {'allowed_user_ids': [self.member.pk]})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(list(self.managed.client_allowed_users.values_list('pk', flat=True)), [self.member.pk])
+
+    def test_lockdown_refuses_sharing_change_and_is_audited(self):
+        VaultLockdown.objects.create(scope='customer', organization=self.org)
+        r = self.client.post(f'/portal/vault/admin/{self.managed.pk}/', {'allowed_user_ids': [self.member.pk]})
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(self.managed.client_allowed_users.exists())
+        self.assertTrue(AuditLog.objects.filter(action='vault_access_denied', object_id=self.managed.pk,
+                                                extra_data__action='share').exists())
+        self.assertNotContains(self.client.get('/portal/vault/admin/'), 'Managed entry')
+
+    def test_suspension_refuses_the_page(self):
+        VaultSuspension.objects.create(user=self.admin, rule_key='manual', dedupe_key='manual:share-151-4')
+        r = self.client.get(f'/portal/vault/admin/{self.managed.pk}/')
+        self.assertEqual(r.status_code, 302)
+
+    def test_classification_blocking_portal_hides_entry_from_sharing(self):
+        self.managed.classification = 'privileged'
+        self.managed.save(update_fields=['classification'])
+        decision = self._decide(self.admin, self.managed)
+        self.assertFalse(decision.allowed)
+
+    def test_policy_outage_refuses(self):
+        with patch('vault.policy_state.lockdowns_for_request', side_effect=RuntimeError('db gone')):
+            r = self.client.post(f'/portal/vault/admin/{self.managed.pk}/', {'allowed_user_ids': [self.member.pk]})
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(self.managed.client_allowed_users.exists())
+
+    def _count_queries(self, url):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        self.client.get(url)  # warm the per-process caches; then count one request
+        with CaptureQueriesContext(connection) as ctx:
+            r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        return len(ctx.captured_queries)
+
+    def test_decided_lists_are_bounded(self):
+        """Deciding every row costs no query per row (portal list and sharing list)."""
+        for i in range(3):
+            self._pwd(self.org, f'Seed {i}', client_visible=True, client_access_mode='org_admin_managed')
+        self._pwd(self.org, 'All org seed', client_visible=True, client_access_mode='all_org')
+        small_share = self._count_queries('/portal/vault/admin/')
+        small_list = self._count_queries('/portal/vault/')
+        for i in range(12):
+            self._pwd(self.org, f'More {i}', client_visible=True, client_access_mode='org_admin_managed')
+            self._pwd(self.org, f'More all {i}', client_visible=True, client_access_mode='all_org')
+        # Two queries of slack for occasional request bookkeeping (session save,
+        # lockout clean-up); 24 more rows would add 24+.
+        self.assertLessEqual(self._count_queries('/portal/vault/admin/'), small_share + 2)
+        self.assertLessEqual(self._count_queries('/portal/vault/'), small_list + 2)

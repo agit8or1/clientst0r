@@ -51,6 +51,7 @@ ACTIONS = (
     'bulk_sync', 'share', 'unshare', 'request_approval', 'approve', 'break_glass', 'server_use',
     'hp_fetch', 'hp_write',
     'checkout',  # 151.12: hold a credential exclusively for a while (vault.approvals.check_out)
+    'reveal_attachment',  # 151.9: download a file attached to the entry (core.media_views, files.views)
 )
 
 ACTION_PERMS = {
@@ -78,17 +79,20 @@ ACTION_PERMS = {
     'hp_fetch': 'vault_view_password',
     'hp_write': 'vault_edit',
     'checkout': 'vault_view_password',
+    'reveal_attachment': 'vault_view_password',
 }
 
 # Actions that put plaintext (or a live code) in front of someone.
+# 151.9: a file attached to an entry is disclosed like its secret (approval,
+# access rules, MFA, step-up, hardware key, reason / ticket, audit per file).
 SECRET_ACTIONS = frozenset({
     'reveal_password', 'reveal_license_key', 'reveal_secure_notes', 'totp_code', 'totp_seed',
-    'server_use', 'hp_fetch',
+    'server_use', 'hp_fetch', 'reveal_attachment',
 })
 # Actions an approval-gated entry needs an approval for (today: every reveal and TOTP).
 APPROVAL_ACTIONS = SECRET_ACTIONS - {'server_use'}
 MFA_ACTIONS = SECRET_ACTIONS | {'edit_secret', 'export', 'bulk_sync', 'share', 'hp_write'}
-PORTAL_ACTIONS = frozenset({'list', 'view_metadata', 'reveal_password', 'copy'})
+PORTAL_ACTIONS = frozenset({'list', 'view_metadata', 'reveal_password', 'copy', 'share'})
 
 OUTCOME_ALLOW = 'allow'
 OUTCOME_DENY = 'deny'
@@ -328,7 +332,12 @@ def _reach(req: AccessRequest, permission=None) -> bool:
     if req.channel == 'portal':
         if action not in PORTAL_ACTIONS or credential is None:
             return False
-        return bool(credential.visible_to_portal_user(user))
+        if action == 'share':
+            # 151.4: the portal org-admin sharing page. Only an active
+            # customer administrator of the entry's own customer, and only for
+            # an entry the MSP put in "managed by the customer's admin" mode.
+            return _portal_can_share(req, credential)
+        return bool(credential.visible_to_portal_user(user, is_member=_portal_membership(req, credential)[0]))
     if action == 'approve':
         return True  # decided by _approver_allowed (needs the specific refusal code)
     org_id = _credential_org(req)
@@ -342,6 +351,38 @@ def _reach(req: AccessRequest, permission=None) -> bool:
                 and user_has_org_perm(user, target, 'vault_create')
                 and user_has_org_perm(user, target, 'vault_edit'))
     return user_has_org_perm(user, org_id, permission or ACTION_PERMS[action])
+
+
+def _portal_membership(req, credential):
+    """(is_member, is_org_admin) of the requesting portal user in the
+    credential's customer: one query per customer and request (memoized on
+    the request), so a decided list page costs no query per row."""
+    org_id = getattr(credential, 'organization_id', None)
+    request = req.request
+    memo = getattr(request, '_vault_portal_memberships', None) if request is not None else None
+    if memo is not None and org_id in memo:
+        return memo[org_id]
+    from accounts.models import Membership
+    row = (Membership.objects.filter(user=req.user, organization_id=org_id, is_active=True)
+           .values_list('is_org_admin', flat=True).first()) if org_id is not None else None
+    result = (row is not None, bool(row))
+    if request is not None:
+        if memo is None:
+            memo = {}
+            try:
+                request._vault_portal_memberships = memo
+            except AttributeError:
+                return result
+        memo[org_id] = result
+    return result
+
+
+def _portal_can_share(req, credential) -> bool:
+    if (getattr(credential, 'is_personal', False) or not getattr(credential, 'client_visible', False)
+            or getattr(credential, 'client_access_mode', '') != 'org_admin_managed'):
+        return False
+    is_member, is_admin = _portal_membership(req, credential)
+    return is_member and is_admin
 
 
 def is_host_proof(credential) -> bool:

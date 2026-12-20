@@ -78,6 +78,7 @@ CODE_VAULT_SUSPENDED = 'vault_suspended'
 CODE_MFA_REQUIRED = 'mfa_required'
 CODE_HARDWARE_KEY_REQUIRED = 'hardware_key_required'
 CODE_REASON_REQUIRED = 'reason_required'
+CODE_TICKET_REQUIRED = 'ticket_required'
 CODE_CHANNEL_NOT_ALLOWED = 'channel_not_allowed'
 # 151.5 (WP-02b): an API key whose vault access is read-only asked for a secret.
 CODE_API_SCOPE_WRITE_REQUIRED = 'api_scope_write_required'
@@ -140,6 +141,9 @@ def denial_body(denial, password=None, message_key='error'):
         body['step_up_required'] = True
         if password is not None:
             body['web_path'] = web_path_for(password)
+    if denial.code in (CODE_REASON_REQUIRED, CODE_TICKET_REQUIRED):
+        # 151.7: the web vault asks for the access reason / ticket and retries.
+        body['reason_required' if denial.code == CODE_REASON_REQUIRED else 'ticket_required'] = True
     if denial.code == CODE_HARDWARE_KEY_REQUIRED:
         # 151.11: confirm with an approved security key on the passkey step-up page.
         from django.urls import reverse
