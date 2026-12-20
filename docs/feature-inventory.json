@@ -24855,7 +24855,7 @@
    "title": "Key rotation and migration jobs"
   },
   "151.11": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "accounts/webauthn_attestation.py",
     "accounts/hardware_keys.py",
@@ -24868,13 +24868,17 @@
     "vault/policy.py",
     "vault/policy_state.py",
     "vault/classification.py",
-    "docs/vault_security/RECOVERY.md"
+    "docs/vault_security/RECOVERY.md",
+    "accounts/fido_mds.py",
+    "accounts/webauthn_attestation_formats.py",
+    "accounts/migrations/0085_fido_metadata.py",
+    "accounts/models.py"
    ],
-   "implementation_note": "substantial v3.17.902 — HardwareKeySettings mode (default disabled), ApprovedAuthenticator (AAGUID + PEM roots), HardwareKeyRequirement (user/role/customer/classification/credential), HardwareKeyExemption (two administrators, <=24 h), PasskeyCredential attestation/hardware/revocation fields; packed x5c and fido-u2f attestation verified with cryptography; security-key enrolment, step-up stamping and decide() hardware factor re-checked on use; lockout preview and all-administrators refusal; admin and user pages. FIDO MDS BLOB import not built (roots are pasted PEM). Audit 2026-12-15 (v3.17.906): view-level ceremony tests with a software authenticator (enrolment; step-up with wrong origin / RP ID / cross-origin / expired challenge / replayed assertion / counter regression / revoked key refused; ordinary passkey never satisfies a hardware rule; lost-key exemption); lost-key procedure in RECOVERY.md.",
+   "implementation_note": "substantial v3.17.902 — HardwareKeySettings mode (default disabled), ApprovedAuthenticator (AAGUID + PEM roots), HardwareKeyRequirement (user/role/customer/classification/credential), HardwareKeyExemption (two administrators, <=24 h), PasskeyCredential attestation/hardware/revocation fields; packed x5c and fido-u2f attestation verified with cryptography; security-key enrolment, step-up stamping and decide() hardware factor re-checked on use; lockout preview and all-administrators refusal; admin and user pages. FIDO MDS BLOB import not built (roots are pasted PEM). Audit 2026-12-15 (v3.17.906): view-level ceremony tests with a software authenticator (enrolment; step-up with wrong origin / RP ID / cross-origin / expired challenge / replayed assertion / counter regression / revoked key refused; ordinary passkey never satisfies a hardware rule; lost-key exemption); lost-key procedure in RECOVERY.md. v3.17.NEXT: FIDO MDS3 BLOB import from an uploaded file (JWS ES256/RS256 + x5c chain to the administrator-given root with cryptography, no network, older/repeated BLOB refused, compromised/revoked approved models disabled, approve/refresh roots from an entry); tpm, android-key and apple attestation verified (accounts/webauthn_attestation_formats.py) then chained to configured roots.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Physical YubiKey/FIDO2 USB and NFC enrolment, platform-authenticator attestation and the browser ceremony are untested (no keys in this environment); FIDO Metadata Service BLOB import not built; tpm/android-key/apple attestation formats recorded but not verified.",
-   "reviewed": "2026-12-15 v3.17.906",
+   "readiness_gap": "Physical security keys (YubiKey/FIDO2 USB and NFC), real TPM / Android / Apple attestation, a real FIDO MDS BLOB and the browser ceremony are not tested here (no keys, devices or browser); attestation and MDS are tested with objects built to the specifications and a test CA. MDS certificate revocation lists are not fetched (offline import).",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_hardware_keys.py::AttestationVerifierTests",
@@ -24885,7 +24889,13 @@
     "accounts/tests_hardware_keys.py::SecurityKeyAdminPageTests",
     "accounts/tests_hardware_keys.py::StandaloneDefaultsTests",
     "accounts/tests_webauthn_ceremony.py::SecurityKeyEnrolmentCeremonyTests",
-    "accounts/tests_webauthn_ceremony.py::HardwareStepUpCeremonyTests"
+    "accounts/tests_webauthn_ceremony.py::HardwareStepUpCeremonyTests",
+    "accounts/tests_attestation_formats.py::AppleAttestationTests",
+    "accounts/tests_attestation_formats.py::AndroidKeyAttestationTests",
+    "accounts/tests_attestation_formats.py::TpmAttestationTests",
+    "accounts/tests_attestation_formats.py::MdsVerifyTests",
+    "accounts/tests_attestation_formats.py::MdsImportTests",
+    "accounts/tests_attestation_formats.py::MdsPageTests"
    ],
    "testing": "automated",
    "title": "Optional hardware security keys"
@@ -24930,7 +24940,7 @@
    "title": "Approvals, grants, checkout and offboarding"
   },
   "151.13": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "vault/detection.py",
     "vault/notify.py",
@@ -24945,13 +24955,19 @@
     "templates/vault/security/detection.html",
     "vault/management/commands/vault_detection_prune.py",
     "customer360/security_profile.py",
-    "templates/customer360/_section_security.html"
+    "templates/customer360/_section_security.html",
+    "vault/monitors.py",
+    "vault/views_copy_event.py",
+    "vault/migrations/0037_detection_monitors.py",
+    "accounts/role_audit.py",
+    "vault/counters.py",
+    "vault/policy.py"
    ],
-   "implementation_note": "substantial v3.17.902 (WP-09): detection rules with monitor/enforce (seeded monitor), counters in the disclosure transaction, after-commit evaluation, deduplicated incidents and notifications, DoS-safe suspensions limited to disclosure actions, incident pages (ack/note/resolve/reopen/lift), detection settings page, push/e-mail/webhook/ticket notifications without secrets, one-way security_alerts mirror of high/critical incidents (resolved with them), digest of repeat occurrences at most every 15 minutes (compare-and-swap claim), Customer 360 open-incident count, system warning, bell count, prune + digest task. Snapshot caching fix for rolled-back generations.",
+   "implementation_note": "substantial v3.17.902 (WP-09): detection rules with monitor/enforce (seeded monitor), counters in the disclosure transaction, after-commit evaluation, deduplicated incidents and notifications, DoS-safe suspensions limited to disclosure actions, incident pages (ack/note/resolve/reopen/lift), detection settings page, push/e-mail/webhook/ticket notifications without secrets, one-way security_alerts mirror of high/critical incidents (resolved with them), digest of repeat occurrences at most every 15 minutes (compare-and-swap claim), Customer 360 open-incident count, system warning, bell count, prune + digest task. Snapshot caching fix for rolled-back generations. v3.17.NEXT: enforce mode for unrecognised devices (web step-up in decide()), rapid_copy / privilege_change / policy_change / key_change rules (vault 0037, monitor-only alerts) raised after commit by vault/monitors.py.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Step-up enforcement for unrecognised devices (they notify only) and the rapid-copy / privilege / policy / key-change monitors are not built; MySQL concurrency not run here.",
-   "reviewed": "2026-12-14 v3.17.902",
+   "readiness_gap": "Rapid copying is counted only from the entry page copy buttons; the unrecognised-device step-up covers the web channel only; MySQL not run.",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "vault/tests_detection.py::RuleThresholdTests",
@@ -24963,13 +24979,17 @@
     "vault/tests_detection.py::FileDatabaseTests",
     "vault/tests_detection.py::SecurityAlertsMirrorTests",
     "vault/tests_detection.py::DigestTests",
-    "vault/tests_detection.py::Customer360CountTests"
+    "vault/tests_detection.py::Customer360CountTests",
+    "vault/tests_detection_monitors.py::NewDeviceStepUpTests",
+    "vault/tests_detection_monitors.py::RapidCopyTests",
+    "vault/tests_detection_monitors.py::PrivilegeMonitorTests",
+    "vault/tests_detection_monitors.py::PolicyAndKeyMonitorTests"
    ],
    "testing": "automated",
    "title": "Suspicious access detection and incidents"
   },
   "151.14": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "vault/lockdown.py",
     "vault/models_lockdown.py",
@@ -24980,13 +25000,16 @@
     "vault/apps.py",
     "templates/vault/security/lockdown.html",
     "templates/vault/security/lockdown_detail.html",
-    "docs/vault_security/LOCKDOWN.md"
+    "docs/vault_security/LOCKDOWN.md",
+    "vault/migrations/0038_lockdown_ui_recovery.py",
+    "vault/models_security.py",
+    "templates/vault/security/setup.html"
    ],
-   "implementation_note": "substantial v3.17.902 — scoped activation (install, customer, user, credentials, classification, api, extension, mobile) with step-up, typed confirmation and vault_security_admin for the whole scope; same-transaction side effects (extension tokens, approvals, vault session generations, critical incident, durable audit); session stamps on every login path; console-only recovery with an Argon2id-hashed recovery code that restores nothing and signs affected users out; review list and VaultRotationTask workflow; e-mail to security admins; host-proof state endpoint stub.",
+   "implementation_note": "substantial v3.17.902 — scoped activation (install, customer, user, credentials, classification, api, extension, mobile) with step-up, typed confirmation and vault_security_admin for the whole scope; same-transaction side effects (extension tokens, approvals, vault session generations, critical incident, durable audit); session stamps on every login path; console-only recovery with an Argon2id-hashed recovery code that restores nothing and signs affected users out; review list and VaultRotationTask workflow; e-mail to security admins; host-proof state endpoint stub. v3.17.NEXT: optional web recovery of user/credentials lockdowns by a second administrator (off by default, setting with step-up and typed phrase), lockdown_recovery detection hook for console and web, recovery code step in the setup guide.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Optional UI recovery of narrow scopes (ARCHITECTURE §7.4) not built; /vault/hp/state/ is a stub until 151.16; WP-09 detection hook (lockdown_recovery) not wired; recovery code not yet part of the setup wizard (151.22); MySQL not run.",
-   "reviewed": "2026-12-14 v3.17.902",
+   "readiness_gap": "/vault/hp/state/ is a stub until 151.16 (tracked there); MySQL not run.",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "vault/tests_lockdown.py::ScopeMatrixTests",
@@ -24994,7 +25017,9 @@
     "vault/tests_lockdown.py::ActivationUiTests",
     "vault/tests_lockdown.py::SideEffectTests",
     "vault/tests_lockdown.py::ConsoleRecoveryTests",
-    "vault/tests_lockdown.py::MultiProcessLockdownTests"
+    "vault/tests_lockdown.py::MultiProcessLockdownTests",
+    "vault/tests_lockdown_ui_recovery.py::WebRecoveryTests",
+    "vault/tests_lockdown_ui_recovery.py::ConsoleRecoveryHookTests"
    ],
    "testing": "automated",
    "title": "Emergency vault lockdown and console recovery"
@@ -25120,13 +25145,14 @@
     "vault/crypto/keys.py",
     "vault/crypto/envelope.py",
     "vault/secret_fields.py",
-    "docs/vault_security/RECOVERY.md"
+    "docs/vault_security/RECOVERY.md",
+    "vault/migrations/0039_migration_purge_stage.py"
    ],
-   "implementation_note": "Administrator-started steps (vault_migrate + Vault -> Vault Migration with vault_security_admin, step-up and typed confirmation, every step audited and recorded as VaultMigrationRun): preflight (key store ready/recorded, verified kit covering current keys, backup file or off-host backup from the last 24 h referenced by name/size/time/SHA-256, format counts, unreadable values by ref + error class), mandatory dry run through dry-run jobs (writes nothing), the switch for v3 writes of new entries and integration secrets (refused before a passing preflight and dry run), legacy_to_v3 / fields_to_v3 jobs with batches, read-back verification, pause/resume/cancel, conflict retry; verify; rollback restoring kept legacy copies of unchanged entries and listing the rest (they stay readable), enc3 -> enc2 for integration secrets. Nothing migrates on upgrade or on its own. v3.17.906 (audit 2026-12-15 §9): backup restore test (archive authenticated, database restored into a temporary directory, root key from the recovery kit or a key-file copy in a temporary key directory, every customer key and every legacy / v3 / enc2$ / enc3$ value read back in a separate process; recorded, audited, required by the preflight); backup integrity manifest checked by restore; finalize / unfinalize (legacy reads off after a complete verification, reversible, typed confirmation + step-up, audited; rollback refused while finalized).",
+   "implementation_note": "Administrator-started steps (vault_migrate + Vault -> Vault Migration with vault_security_admin, step-up and typed confirmation, every step audited and recorded as VaultMigrationRun): preflight (key store ready/recorded, verified kit covering current keys, backup file or off-host backup from the last 24 h referenced by name/size/time/SHA-256, format counts, unreadable values by ref + error class), mandatory dry run through dry-run jobs (writes nothing), the switch for v3 writes of new entries and integration secrets (refused before a passing preflight and dry run), legacy_to_v3 / fields_to_v3 jobs with batches, read-back verification, pause/resume/cancel, conflict retry; verify; rollback restoring kept legacy copies of unchanged entries and listing the rest (they stay readable), enc3 -> enc2 for integration secrets. Nothing migrates on upgrade or on its own. v3.17.906 (audit 2026-12-15 §9): backup restore test (archive authenticated, database restored into a temporary directory, root key from the recovery kit or a key-file copy in a temporary key directory, every customer key and every legacy / v3 / enc2$ / enc3$ value read back in a separate process; recorded, audited, required by the preflight); backup integrity manifest checked by restore; finalize / unfinalize (legacy reads off after a complete verification, reversible, typed confirmation + step-up, audited; rollback refused while finalized). v3.17.NEXT: administrator-started purge of the kept legacy copies after finalize (7 days finalized, no active job, verify + restore test within 24 h, dry run within the hour with the same count, typed PURGE N, audited, batched).",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "MySQL/MariaDB dumps are not restored by the restore test (needs a scratch database server); purge of the kept legacy copies after finalize not built; not run on MySQL.",
-   "reviewed": "2026-12-15 v3.17.906",
+   "readiness_gap": "MySQL/MariaDB dumps are not restored by the vault restore test (needs a scratch database server; not built, not run here), so the preflight and the purge cannot pass on those installs.",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "vault/tests_migration_tools.py::NothingWithoutStartTests",
@@ -25141,7 +25167,8 @@
     "vault/tests_backup_recovery.py::BackupTamperTests",
     "vault/tests_backup_recovery.py::ManifestUnitTests",
     "vault/tests_backup_recovery.py::FinalizeTests",
-    "vault/tests_backup_recovery.py::RestoreCheckGuardTests"
+    "vault/tests_backup_recovery.py::RestoreCheckGuardTests",
+    "vault/tests_migration_purge.py::PurgeTests"
    ],
    "testing": "automated",
    "title": "Migration tooling"
@@ -25171,26 +25198,37 @@
    "title": "Host-proof sharing, rotation and recovery"
   },
   "151.20": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "vault/views_dashboard.py",
     "vault/security_summary.py",
     "templates/vault/security/dashboard.html",
     "vault/urls.py",
-    "core/navigation.py"
+    "core/navigation.py",
+    "vault/scoring.py",
+    "vault/password_health.py",
+    "vault/models_health.py",
+    "vault/migrations/0040_password_health_check.py",
+    "templates/customer360/_section_security.html",
+    "templates/core/settings_security.html",
+    "threat_exposure/views_reports.py",
+    "templates/threat_exposure/reports/list.html"
    ],
-   "implementation_note": "partial v3.17.905 — read-only Vault Security page with counts and states only: key store mode, recovery kit, envelope writes, encryption-format mix, classifications, approvals/grants/checkouts, incidents, detection rule modes, lockdowns, recovery code, MFA coverage, hardware keys, audit chain, rotation jobs; unknown sections shown as unknown; customer-scoped viewers limited to their customers; aggregate queries only. The 0-100 score with deductions, password health metrics, filters and drill-down are not built.",
+   "implementation_note": "partial v3.17.905 — read-only Vault Security page with counts and states only: key store mode, recovery kit, envelope writes, encryption-format mix, classifications, approvals/grants/checkouts, incidents, detection rule modes, lockdowns, recovery code, MFA coverage, hardware keys, audit chain, rotation jobs; unknown sections shown as unknown; customer-scoped viewers limited to their customers; aggregate queries only. v3.17.NEXT: 0-100 score with documented deductions (unknown deducts nothing, coverage shown), password health (weak/expired/stale/compromised from metadata; reuse by an administrator-started keyed-HMAC check through ServerUse, counts and id groups only), customer and classification filters, drill-down, links from Customer 360, Administration and the customer report list.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Score with deductions, password health (weak/reused/expired/stale), filters, drill-down and the Customer 360 / Administration / customer report links remain; light/dark and phone-width screenshots (151.23) not taken.",
-   "reviewed": "2026-12-15 v3.17.902",
+   "readiness_gap": "Filters by technician and date are not built; light/dark and phone-width screenshots (151.23) not taken.",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "vault/tests_dashboard.py::PermissionTests",
     "vault/tests_dashboard.py::CountTests",
     "vault/tests_dashboard.py::RootKeyModeTests",
     "vault/tests_dashboard.py::NoSecretsTests",
-    "vault/tests_dashboard.py::QueryBudgetTests"
+    "vault/tests_dashboard.py::QueryBudgetTests",
+    "vault/tests_dashboard_score.py::ScoreUnitTests",
+    "vault/tests_dashboard_score.py::PasswordHealthTests",
+    "vault/tests_dashboard_score.py::DashboardScoreViewTests"
    ],
    "testing": "automated",
    "title": "Vault Security dashboard"
@@ -25222,21 +25260,23 @@
    "title": "Integration credentials on root-derived keys"
   },
   "151.22": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "vault/views_setup.py",
     "templates/vault/security/setup.html",
     "vault/security_summary.py",
-    "vault/urls.py"
+    "vault/urls.py",
+    "vault/setup_profiles.py"
    ],
-   "implementation_note": "partial v3.17.905 — read-only guided setup: twelve ordered steps with state from the database, links to the existing pages and console commands, Standard/Enhanced/Maximum/custom comparison with compatibility warnings; GET only, no key operation, no saved setting. Applying a profile, custom-mode saving, the recorded recovery-verification gate (needs 151.16/151.18) and the security validation run are not built.",
+   "implementation_note": "partial v3.17.905 — read-only guided setup: twelve ordered steps with state from the database, links to the existing pages and console commands, Standard/Enhanced/Maximum/custom comparison with compatibility warnings; GET only, no key operation, no saved setting. v3.17.NEXT: applying Standard/Enhanced/Maximum/custom (exact change list, step-up, typed APPLY <PROFILE>, one transaction, audited, only differences saved), recovery gate (recovery code; verified kit in root-key mode), recovery-code step, audited validation run.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Profiles do not apply settings; host-proof and envelope-write steps wait for 151.16/151.18 and their recovery-verification gate; no validation run step.",
-   "reviewed": "2026-12-15 v3.17.902",
+   "readiness_gap": "The host-proof step waits for 151.16 (tracked there); envelope writes stay behind the 151.18 preflight.",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "vault/tests_setup.py::SetupGuideTests"
+    "vault/tests_setup.py::SetupGuideTests",
+    "vault/tests_setup_profiles.py::ProfileApplyTests"
    ],
    "testing": "automated",
    "title": "Security setup wizard"
@@ -25255,7 +25295,7 @@
    "title": "Integration, concurrency, multi-worker and browser tests"
   },
   "151.24": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "docs/VAULT_SECURITY.md",
     "docs/PASSWORD_VAULT.md",
@@ -25263,13 +25303,16 @@
     "docs/README.md",
     "core/help_views.py",
     "docs/vault_security/ROOT_KEY.md",
-    "docs/vault_security/LOCKDOWN.md"
+    "docs/vault_security/LOCKDOWN.md",
+    "SECURITY.md",
+    "docs/vault_security/RECOVERY.md",
+    "templates/core/help/content/vault.html"
    ],
-   "implementation_note": "partial v3.17.905 — administrator guide for the shipped controls (permissions, dashboard, setup guide, classifications, approvals, detection, lockdown, hardware keys, audit chain, rotation, AI boundary), lockdown / recovery-kit / key-rotation runbooks, upgrade notes and limitations; linked from the vault guide, docs index and upgrade guide; in-app Help section and search entry. Host-proof, metadata and migration docs depend on 151.16-151.19.",
+   "implementation_note": "partial v3.17.905 — administrator guide for the shipped controls (permissions, dashboard, setup guide, classifications, approvals, detection, lockdown, hardware keys, audit chain, rotation, AI boundary), lockdown / recovery-kit / key-rotation runbooks, upgrade notes and limitations; linked from the vault guide, docs index and upgrade guide; in-app Help section and search entry. Host-proof, metadata and migration docs depend on 151.16-151.19. v3.17.NEXT: documented the score, password health, profiles, validation run, device step-up and monitors, web recovery, FIDO metadata and attestation formats, purge runbook; SECURITY.md tested/not-tested statements; Help page.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Docs for 151.16-151.19, test results (151.23), README/SECURITY.md/extension API updates and the in-app Docs registration with an annotated figure remain.",
-   "reviewed": "2026-12-15 v3.17.902",
+   "readiness_gap": "Docs for 151.16-151.19, test results (151.23), extension API updates and the Clientst0r Docs registration with an annotated figure remain.",
+   "reviewed": "2026-12-20 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
