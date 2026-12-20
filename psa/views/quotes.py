@@ -88,6 +88,100 @@ def _quote_apply_contract_terms(item, post, client_org):
     return ''
 
 
+# 117.136: steps of quote_form, moved out of the view unchanged.
+
+def _quote_apply_status(request, item, status_before):
+    """A posted 'sent' is held as a draft until the send gate passes; returns
+    whether sending was requested. 'accepted' needs the customer's e-signature."""
+    requested_sent = item.status == 'sent' and status_before == 'draft'
+    if requested_sent:
+        item.status = 'draft'
+    if item.status == 'accepted' and status_before != 'accepted':
+        # Accepted only by the customer's e-signature (Quote.save refuses
+        # it too); keep the previous status and say why.
+        esign = item.esign_status() if item.pk else {'satisfied': False}
+        if not esign['satisfied']:
+            item.status = status_before if status_before != 'accepted' else 'draft'
+            messages.warning(request, 'A quote is accepted only when the customer e-signs it on the sign '
+                                      'page; the status was left unchanged.')
+    return requested_sent
+
+
+def _quote_posted_rows(request, f):
+    """The posted line rows [(description, quantity, unit price, item ref,
+    line id)], or None to leave the lines alone."""
+    from decimal import Decimal
+    line_descs = request.POST.getlist('li_description')
+    line_qtys = request.POST.getlist('li_quantity')
+    line_prices = request.POST.getlist('li_unit_price')
+    # 68.3: optional price book item and line id per row (the item picker).
+    line_items_ref = request.POST.getlist('li_item')
+    line_ids = request.POST.getlist('li_id')
+    rows = None
+    if line_descs:
+        if (len(line_qtys) != len(line_descs) or len(line_prices) != len(line_descs)
+                or (line_items_ref and len(line_items_ref) != len(line_descs))
+                or (line_ids and len(line_ids) != len(line_descs))):
+            f.malformed.append('line items')
+        else:
+            rows = []
+            n = len(line_descs)
+            refs = line_items_ref or [''] * n
+            ids = line_ids or [''] * n
+            for d, q, p, ref, lid in zip(line_descs, line_qtys, line_prices, refs, ids):
+                if not (d or '').strip():
+                    continue
+                bad = []
+                qd = _parse_line_decimal(q, Decimal('1'), bad, 'line quantity')
+                pd = _parse_line_decimal(p, Decimal('0'), bad, 'line unit price')
+                if bad:
+                    f.malformed.extend(bad)
+                    rows = None
+                    break
+                rows.append((d.strip()[:300], qd, pd, (ref or '').strip(), (lid or '').strip()))
+    return rows
+
+
+def _quote_replace_lines(request, item, rows, f, client_org):
+    from pricing import catalog as _catalog
+    old_lines = {str(li.pk): li for li in item.line_items.all()}
+    new_lines = []
+    for i, (d, qd, pd, ref, lid) in enumerate(rows):
+        li = QuoteLineItem(quote=item, sort_order=i, description=d, quantity=qd, unit_price=pd)
+        if ref:
+            pbi = _catalog.item_for_client(ref, client_org)
+            prior = old_lines.get(lid)
+            if pbi is None:
+                f.malformed.append('price book item')
+            elif prior is not None and prior.price_book_item_id == pbi.pk:
+                _catalog.copy_snapshot(prior, li)   # never re-priced
+            else:
+                res = _catalog.link_line(li, pbi, client_org)
+                if res.below_minimum or (res.minimum_price is not None and pd < res.minimum_price):
+                    messages.warning(request, f'{pbi.sku}: the price {pd} is below the item minimum '
+                                              f'{res.minimum_price}; it needs discount approval.')
+        new_lines.append(li)
+    item.line_items.all().delete()
+    for li in new_lines:
+        li.save()
+
+
+def _quote_send(request, item, gate_send):
+    # 116.7: a category whose standard needs approval holds the quote
+    # as a draft until the conflict is accepted (saving is not blocked).
+    from customer360.standards import blocking_findings, blocking_message
+    _blocking = blocking_findings('quote', item)
+    if _blocking:
+        messages.warning(request, blocking_message(_blocking))
+        messages.warning(request, f'"{item.quote_number}" was saved as a draft.')
+    elif gate_send(item, request):
+        item.status = 'sent'
+        item.sent_at = item.sent_at or timezone.now()
+        item.save(update_fields=['status', 'sent_at', 'updated_at'])
+    else:
+        messages.warning(request, f'"{item.quote_number}" was saved as a draft.')
+
+
 @login_required
 @require_form_write('quotes_edit')  # 117.42
 @require_psa_enabled
@@ -182,17 +276,7 @@ def quote_form(request, pk=None):
         item.status = f.choice('status', item.status or 'draft', dict(Quote.STATUS_CHOICES))
         # Sending is gated on tax (tax.document_hooks.gate_send, below): the
         # quote stays a draft until its tax is determined.
-        requested_sent = item.status == 'sent' and status_before == 'draft'
-        if requested_sent:
-            item.status = 'draft'
-        if item.status == 'accepted' and status_before != 'accepted':
-            # Accepted only by the customer's e-signature (Quote.save refuses
-            # it too); keep the previous status and say why.
-            esign = item.esign_status() if item.pk else {'satisfied': False}
-            if not esign['satisfied']:
-                item.status = status_before if status_before != 'accepted' else 'draft'
-                messages.warning(request, 'A quote is accepted only when the customer e-signs it on the sign '
-                                          'page; the status was left unchanged.')
+        requested_sent = _quote_apply_status(request, item, status_before)
         item.valid_until = f.date('valid_until', item.valid_until, blank=None)
         if not pk:
             # Explicit, never a silent zero: tax.document_hooks reports
@@ -214,73 +298,14 @@ def quote_form(request, pk=None):
         # or that carries a quantity or price that is not a number — the
         # lines are replaced wholesale, so a partly-readable set would lose
         # rows. Removing the last row in the editor blanks it, which clears.
-        line_descs = request.POST.getlist('li_description')
-        line_qtys = request.POST.getlist('li_quantity')
-        line_prices = request.POST.getlist('li_unit_price')
-        # 68.3: optional price book item and line id per row (the item picker).
-        line_items_ref = request.POST.getlist('li_item')
-        line_ids = request.POST.getlist('li_id')
-        rows = None
-        if line_descs:
-            if (len(line_qtys) != len(line_descs) or len(line_prices) != len(line_descs)
-                    or (line_items_ref and len(line_items_ref) != len(line_descs))
-                    or (line_ids and len(line_ids) != len(line_descs))):
-                f.malformed.append('line items')
-            else:
-                rows = []
-                n = len(line_descs)
-                refs = line_items_ref or [''] * n
-                ids = line_ids or [''] * n
-                for d, q, p, ref, lid in zip(line_descs, line_qtys, line_prices, refs, ids):
-                    if not (d or '').strip():
-                        continue
-                    bad = []
-                    qd = _parse_line_decimal(q, Decimal('1'), bad, 'line quantity')
-                    pd = _parse_line_decimal(p, Decimal('0'), bad, 'line unit price')
-                    if bad:
-                        f.malformed.extend(bad)
-                        rows = None
-                        break
-                    rows.append((d.strip()[:300], qd, pd, (ref or '').strip(), (lid or '').strip()))
+        rows = _quote_posted_rows(request, f)
         if rows is not None:
-            from pricing import catalog as _catalog
-            old_lines = {str(li.pk): li for li in item.line_items.all()}
-            new_lines = []
-            for i, (d, qd, pd, ref, lid) in enumerate(rows):
-                li = QuoteLineItem(quote=item, sort_order=i, description=d, quantity=qd, unit_price=pd)
-                if ref:
-                    pbi = _catalog.item_for_client(ref, client_org)
-                    prior = old_lines.get(lid)
-                    if pbi is None:
-                        f.malformed.append('price book item')
-                    elif prior is not None and prior.price_book_item_id == pbi.pk:
-                        _catalog.copy_snapshot(prior, li)   # never re-priced
-                    else:
-                        res = _catalog.link_line(li, pbi, client_org)
-                        if res.below_minimum or (res.minimum_price is not None and pd < res.minimum_price):
-                            messages.warning(request, f'{pbi.sku}: the price {pd} is below the item minimum '
-                                                      f'{res.minimum_price}; it needs discount approval.')
-                new_lines.append(li)
-            item.line_items.all().delete()
-            for li in new_lines:
-                li.save()
+            _quote_replace_lines(request, item, rows, f, client_org)
         item.recompute_totals()
         from tax.document_hooks import gate_send, on_document_saved
         on_document_saved(item, request)
         if requested_sent:
-            # 116.7: a category whose standard needs approval holds the quote
-            # as a draft until the conflict is accepted (saving is not blocked).
-            from customer360.standards import blocking_findings, blocking_message
-            _blocking = blocking_findings('quote', item)
-            if _blocking:
-                messages.warning(request, blocking_message(_blocking))
-                messages.warning(request, f'"{item.quote_number}" was saved as a draft.')
-            elif gate_send(item, request):
-                item.status = 'sent'
-                item.sent_at = item.sent_at or timezone.now()
-                item.save(update_fields=['status', 'sent_at', 'updated_at'])
-            else:
-                messages.warning(request, f'"{item.quote_number}" was saved as a draft.')
+            _quote_send(request, item, gate_send)
 
         f.warn(request, f'Saved "{item.quote_number}"')
         messages.success(request, f'Saved "{item.quote_number}".')
