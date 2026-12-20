@@ -1,11 +1,18 @@
 /*
  * Clientst0r high-security vault: client-side cryptography (roadmap 151.16 / 151.19).
  *
- * Plain WebCrypto only (no library, no custom primitives):
+ * Plain WebCrypto only (no library; the one construction written here is Shamir secret sharing over
+ * GF(2^8), for the optional M-of-N split of the install recovery key):
  *   - passphrase key:   PBKDF2-SHA256 (>= 600 000 iterations, 16-byte salt) -> AES-256-GCM key
  *   - user key pair:    ECDH P-256 (private key kept as PKCS#8, wrapped with AES-256-GCM)
  *   - sealing to a public key (ECIES): ephemeral ECDH P-256 -> HKDF-SHA256 -> AES-256-GCM
  *   - item encryption:  random 256-bit item key, AES-256-GCM, 96-bit random IV
+ *   - personal recovery kit: random 256-bit kit key (shown once as Base32) -> HKDF-SHA256 -> AES-256-GCM
+ *     wrap of the private key
+ *   - fingerprint pins: HMAC-SHA256 under a key only the private-key holder can derive
+ *     (ECDH of the user's own key pair -> HKDF-SHA256), so a pin the server altered fails to verify
+ *   - M-of-N recovery: the recovery private key split with Shamir (GF(2^8), AES polynomial 0x11b), each
+ *     share sealed to one custodian; shares move between custodians only re-sealed to the combiner
  * Every AES-GCM operation carries additional authenticated data that binds the value to its
  * purpose, record and owner, so ciphertext moved to another record or recipient fails to open.
  *
@@ -89,7 +96,23 @@
     recoveryFile: function (version, fingerprint) {
       return 'cs0r-hp-recfile-1|' + version + '|' + fingerprint;
     },
+    kit: function (userId, version, kitIdHex) {
+      return 'cs0r-hp-kit-1|' + userId + '|' + version + '|' + kitIdHex;
+    },
+    pin: function (ownerId, ownerVersion, subjectId, fingerprint, verified) {
+      return 'cs0r-hp-pin-1|' + ownerId + '|' + ownerVersion + '|' + subjectId + '|' + fingerprint + '|' + verified;
+    },
+    share: function (recoveryVersion, recoveryFingerprint, custodianId, custodianFingerprint, threshold, count) {
+      return 'cs0r-hp-share-1|' + recoveryVersion + '|' + recoveryFingerprint + '|' + custodianId + '|' +
+        custodianFingerprint + '|' + threshold + '|' + count;
+    },
+    release: function (requestId, recoveryFingerprint, fromUserId, toUserId, toFingerprint) {
+      return 'cs0r-hp-release-1|' + requestId + '|' + recoveryFingerprint + '|' + fromUserId + '|' + toUserId + '|' +
+        toFingerprint;
+    },
   };
+  /** My Vault (personal) items have no customer: their AAD scope is the owner, "u<user id>". */
+  function personalScope(userId) { return 'u' + userId; }
 
   // --- primitives ---------------------------------------------------------------------------
   async function gcmEncrypt(key, plaintextBytes, aadText) {
@@ -283,6 +306,258 @@
     return open(wrappedKey, privateKey, ownSpkiB64, aad.itemKey(recordUuid, itemKeyVersion, userId, ownFingerprint));
   }
 
+  // --- personal recovery kit (151.19) ----------------------------------------------------------
+  var B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  function base32(bytes) {
+    var bits = 0, value = 0, out = '';
+    for (var i = 0; i < bytes.length; i++) {
+      value = (value << 8) | bytes[i];
+      bits += 8;
+      while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
+    }
+    if (bits > 0) out += B32[(value << (5 - bits)) & 31];
+    return out;
+  }
+  function unbase32(text) {
+    var clean = String(text).toUpperCase().replace(/[\s-]/g, '');
+    var bits = 0, value = 0, out = [];
+    for (var i = 0; i < clean.length; i++) {
+      var v = B32.indexOf(clean[i]);
+      if (v < 0) throw new Error('The recovery kit code contains a character that is not in it.');
+      value = (value << 5) | v;
+      bits += 5;
+      if (bits >= 8) { out.push((value >>> (bits - 8)) & 0xff); bits -= 8; }
+    }
+    return new Uint8Array(out);
+  }
+  async function kitId(kitBytes) {
+    return hex(await subtle.digest('SHA-256', concat(enc.encode('cs0r-hp-kit-id-1|'), kitBytes))).slice(0, 32);
+  }
+  async function kitKey(kitBytes, userId, version) {
+    var ikm = await subtle.importKey('raw', kitBytes, 'HKDF', false, ['deriveKey']);
+    return subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32),
+      info: enc.encode('cs0r-hp-kit-1|' + userId + '|' + version) }, ikm, { name: 'AES-GCM', length: 256 }, false,
+    ['encrypt', 'decrypt']);
+  }
+  /**
+   * A personal recovery kit for `privateKey`: a random 256-bit code shown to the user once (Base32, 13 groups
+   * of 4) and a second wrap of the private key under it. Returns {code, record (what the server stores)}.
+   */
+  async function createRecoveryKit(privateKey, userId, version) {
+    var kitBytes = random(32);
+    try {
+      var id = await kitId(kitBytes);
+      var key = await kitKey(kitBytes, userId, version);
+      var pkcs8 = new Uint8Array(await subtle.exportKey('pkcs8', privateKey));
+      var box = await gcmEncrypt(key, pkcs8, aad.kit(userId, version, id));
+      wipe(pkcs8);
+      var code = base32(kitBytes).match(/.{1,4}/g).join('-');
+      return { code: code, record: { kit_id: id, kit_wrapped_private_key: box.ct, kit_wrap_iv: box.iv } };
+    } finally {
+      wipe(kitBytes);
+    }
+  }
+  /** Open the kit wrap of `record` (the user's key record) with the code the user typed. */
+  async function openRecoveryKit(record, userId, code) {
+    var kitBytes = unbase32(code);
+    try {
+      if (kitBytes.length !== 32) throw new Error('That is not a complete recovery kit code.');
+      var id = await kitId(kitBytes);
+      if (!record.kit_id || id !== record.kit_id) throw new Error('That recovery kit is not the one on file for this key.');
+      var key = await kitKey(kitBytes, userId, record.version);
+      var pkcs8 = await gcmDecrypt(key, record.kit_wrap_iv, record.kit_wrapped_private_key,
+        aad.kit(userId, record.version, id));
+      try {
+        return await importPrivateKey(pkcs8);
+      } finally {
+        wipe(pkcs8);
+      }
+    } finally {
+      wipe(kitBytes);
+    }
+  }
+
+  // --- fingerprint pins (151.19) ----------------------------------------------------------------
+  /**
+   * The key that authenticates this user's pins: ECDH of the user's own private and public key (a value
+   * only the holder of the private key can compute) -> HKDF-SHA256 -> HMAC-SHA256. The server stores pins
+   * with their MAC; a pin it altered or invented does not verify, so a swapped recipient key shows as
+   * changed instead of silently trusted.
+   */
+  async function pinKey(privateKey, ownSpkiB64) {
+    var own = await importPublicKey(ownSpkiB64);
+    var shared = new Uint8Array(await subtle.deriveBits({ name: 'ECDH', public: own }, privateKey, 256));
+    var ikm = await subtle.importKey('raw', shared, 'HKDF', false, ['deriveKey']);
+    wipe(shared);
+    return subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(await subtle.digest('SHA-256',
+      unb64(ownSpkiB64))), info: enc.encode('cs0r-hp-pin-1') }, ikm, { name: 'HMAC', hash: 'SHA-256', length: 256 },
+    false, ['sign', 'verify']);
+  }
+  function pinText(pin) {
+    return aad.pin(pin.owner_id, pin.owner_version, pin.subject_id, pin.fingerprint, pin.verified ? 1 : 0);
+  }
+  /** MAC of a pin {owner_id, owner_version, subject_id, fingerprint, verified}. */
+  async function pinMac(key, pin) {
+    return hex(await subtle.sign('HMAC', key, enc.encode(pinText(pin))));
+  }
+  async function pinValid(key, pin) {
+    if (!pin || typeof pin.mac !== 'string' || !/^[0-9a-f]{64}$/.test(pin.mac)) return false;
+    var mac = new Uint8Array(pin.mac.match(/../g).map(function (h) { return parseInt(h, 16); }));
+    return subtle.verify('HMAC', key, mac, enc.encode(pinText(pin)));
+  }
+  /**
+   * Compare a directory key {user_id, fingerprint} with this user's pin for that person:
+   * 'new' (no pin yet: trust on first use, unverified), 'pinned' / 'verified' (same key),
+   * 'changed' (the person's key differs from the pinned one) or 'tampered' (the stored pin does not verify).
+   */
+  async function pinStatus(key, pin, directoryEntry) {
+    if (!pin) return 'new';
+    if (!(await pinValid(key, pin)) || pin.subject_id !== directoryEntry.user_id) return 'tampered';
+    if (pin.fingerprint !== directoryEntry.fingerprint) return 'changed';
+    return pin.verified ? 'verified' : 'pinned';
+  }
+
+  // --- Shamir secret sharing over GF(2^8) (151.19) ------------------------------------------------
+  // Tables for the AES field (x^8 + x^4 + x^3 + x + 1), generator 3. Table lookups are not constant time;
+  // splitting and combining run once, in the custodian's own browser, on a key that never leaves it.
+  var GF_EXP = new Uint8Array(510);
+  var GF_LOG = new Uint8Array(256);
+  (function () {
+    var x = 1;
+    for (var i = 0; i < 255; i++) {
+      GF_EXP[i] = x;
+      GF_LOG[x] = i;
+      var x2 = (x << 1) ^ ((x & 0x80) ? 0x11b : 0);
+      x = (x2 ^ x) & 0xff;
+    }
+    for (var j = 255; j < 510; j++) GF_EXP[j] = GF_EXP[j - 255];
+  }());
+  function gfMul(a, b) {
+    return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+  }
+  function gfDiv(a, b) {
+    if (b === 0) throw new Error('Division by zero.');
+    return a === 0 ? 0 : GF_EXP[(GF_LOG[a] + 255 - GF_LOG[b]) % 255];
+  }
+  /** Split `secret` (Uint8Array) into `n` shares, any `m` of which rebuild it. Share = [x, y...]. */
+  function shamirSplit(secret, n, m) {
+    if (!(secret instanceof Uint8Array) || !secret.length) throw new Error('Nothing to split.');
+    if (!(Number.isInteger(n) && Number.isInteger(m) && m >= 2 && n >= m && n <= 255)) {
+      throw new Error('Choose at least 2 required shares and no more shares than custodians (at most 255).');
+    }
+    var shares = [];
+    for (var i = 0; i < n; i++) {
+      var share = new Uint8Array(secret.length + 1);
+      share[0] = i + 1;
+      shares.push(share);
+    }
+    var coeffs = new Uint8Array(m - 1);
+    for (var j = 0; j < secret.length; j++) {
+      webcrypto.getRandomValues(coeffs);
+      for (var s = 0; s < n; s++) {
+        var x = s + 1, acc = 0;
+        for (var k = m - 2; k >= 0; k--) acc = gfMul(acc ^ coeffs[k], x);
+        shares[s][j + 1] = acc ^ secret[j];
+      }
+    }
+    wipe(coeffs);
+    return shares;
+  }
+  /** Rebuild the secret from shares (Lagrange interpolation at 0). Fewer than m shares give unrelated bytes. */
+  function shamirCombine(shares) {
+    if (!Array.isArray(shares) || shares.length < 2) throw new Error('At least two shares are needed.');
+    var len = shares[0].length, xs = [];
+    shares.forEach(function (sh) {
+      if (!(sh instanceof Uint8Array) || sh.length !== len || len < 2) throw new Error('The shares do not belong together.');
+      if (sh[0] === 0 || xs.indexOf(sh[0]) >= 0) throw new Error('A share is repeated or damaged.');
+      xs.push(sh[0]);
+    });
+    var out = new Uint8Array(len - 1);
+    for (var j = 1; j < len; j++) {
+      var acc = 0;
+      for (var i = 0; i < shares.length; i++) {
+        var basis = 1;
+        for (var k = 0; k < shares.length; k++) {
+          if (k !== i) basis = gfMul(basis, gfDiv(xs[k], xs[k] ^ xs[i]));
+        }
+        acc ^= gfMul(shares[i][j], basis);
+      }
+      out[j - 1] = acc;
+    }
+    return out;
+  }
+
+  /** The SPKI (base64) of the public half of an ECDH private CryptoKey. */
+  async function publicKeyOfPrivate(privateKey) {
+    var jwk = await subtle.exportKey('jwk', privateKey);
+    var pub = await subtle.importKey('jwk', { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, ext: true }, CURVE,
+      true, []);
+    return b64(await subtle.exportKey('spki', pub));
+  }
+
+  /**
+   * A new install recovery key split among custodians {user_id, public_key, fingerprint}: any `threshold` of
+   * them can rebuild it, fewer learn nothing about it. Each share is sealed to one custodian's key; nothing
+   * else of the private half exists afterwards.
+   */
+  async function createSplitRecoveryKey(version, custodians, threshold) {
+    if (!Array.isArray(custodians)) throw new Error('Choose the custodians.');
+    var pair = await generateKeyPair();
+    var pkcs8 = new Uint8Array(await subtle.exportKey('pkcs8', pair.privateKey));
+    var parts = shamirSplit(pkcs8, custodians.length, threshold);
+    wipe(pkcs8);
+    try {
+      var shares = [];
+      for (var i = 0; i < custodians.length; i++) {
+        var c = custodians[i];
+        if (await fingerprintOf(c.public_key) !== c.fingerprint) throw new Error('A custodian key does not match its fingerprint.');
+        shares.push({ user_id: c.user_id, fingerprint: c.fingerprint, index: parts[i][0],
+          sealed_share: await seal(parts[i], c.public_key,
+            aad.share(version, pair.fingerprint, c.user_id, c.fingerprint, threshold, custodians.length)) });
+      }
+      return { publicKeyB64: pair.publicKeyB64, fingerprint: pair.fingerprint, threshold: threshold,
+        share_count: custodians.length, shares: shares };
+    } finally {
+      parts.forEach(wipe);
+    }
+  }
+  /** A custodian opens their own share. `recoveryKey` = {version, fingerprint, threshold, share_count}. */
+  async function openShare(share, recoveryKey, privateKey, own) {
+    var bytes = await open(share.sealed_share, privateKey, own.public_key,
+      aad.share(recoveryKey.version, recoveryKey.fingerprint, own.user_id, own.fingerprint, recoveryKey.threshold,
+        recoveryKey.share_count));
+    if (bytes[0] !== share.index) {
+      wipe(bytes);
+      throw new Error('The share is damaged.');
+    }
+    return bytes;
+  }
+  /** Re-seal an opened share to the custodian who combines (for one recovery request). */
+  async function releaseShare(shareBytes, requestId, recoveryFingerprint, fromUserId, to) {
+    if (await fingerprintOf(to.public_key) !== to.fingerprint) throw new Error('The requester key does not match its fingerprint.');
+    return seal(shareBytes, to.public_key, aad.release(requestId, recoveryFingerprint, fromUserId, to.user_id, to.fingerprint));
+  }
+  async function openRelease(sealed, requestId, recoveryFingerprint, fromUserId, privateKey, own) {
+    return open(sealed, privateKey, own.public_key,
+      aad.release(requestId, recoveryFingerprint, fromUserId, own.user_id, own.fingerprint));
+  }
+  /** Rebuild the recovery private key from opened shares; refuses unless it matches `recoveryFingerprint`. */
+  async function combineRecoveryKey(shareBytesList, recoveryFingerprint) {
+    var pkcs8 = shamirCombine(shareBytesList);
+    var key;
+    try {
+      key = await importPrivateKey(pkcs8);
+    } catch (e) {
+      throw new Error('These shares do not rebuild the recovery key (too few, or from another key).');
+    } finally {
+      wipe(pkcs8);
+    }
+    if (await fingerprintOf(await publicKeyOfPrivate(key)) !== recoveryFingerprint) {
+      throw new Error('These shares do not rebuild the recovery key (too few, or from another key).');
+    }
+    return key;
+  }
+
   /** A readable random one-time passphrase (recovery resets): 25 characters, ~125 bits. */
   function randomPassphrase() {
     var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -323,5 +598,22 @@
     wrapItemKey: wrapItemKey,
     unwrapItemKey: unwrapItemKey,
     randomPassphrase: randomPassphrase,
+    personalScope: personalScope,
+    base32: base32,
+    unbase32: unbase32,
+    createRecoveryKit: createRecoveryKit,
+    openRecoveryKit: openRecoveryKit,
+    pinKey: pinKey,
+    pinMac: pinMac,
+    pinValid: pinValid,
+    pinStatus: pinStatus,
+    shamirSplit: shamirSplit,
+    shamirCombine: shamirCombine,
+    publicKeyOfPrivate: publicKeyOfPrivate,
+    createSplitRecoveryKey: createSplitRecoveryKey,
+    openShare: openShare,
+    releaseShare: releaseShare,
+    openRelease: openRelease,
+    combineRecoveryKey: combineRecoveryKey,
   };
 }));
