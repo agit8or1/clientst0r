@@ -84,7 +84,7 @@ Ids are the review's internal ids. Severity class is as assessed for the reviewe
 | INV A-1–A-3 | API and GraphQL reach ignored client scope; knowledge-base rules over the API | Low–Medium | Fixed (117.46, 117.48) |
 | INV B-1 | Service-desk customer pickers and contracts ignored client scope | High | Partly fixed (117.48); a billing permission on the contract form awaits an owner decision |
 | INV B-3 | Alert routing rules and maintenance windows | Medium | Fixed (117.48) |
-| INV B-2, B-4–B-8 | Purchase orders, compliance packs, platform integration rights, RMM mapping list, service catalog, pricing forms | Low–Medium | Planned (117.49); B-4 and B-5 await owner decisions |
+| INV B-2, B-4–B-8 | Purchase orders, compliance packs, platform integration rights, RMM mapping list, service catalog, pricing forms | Low–Medium | Planned (117.49); B-4 and B-5: most restrictive default implemented v3.17.NEXT, awaiting owner confirmation |
 | INV C-1–C-4, C-11 | Report widgets, document versions, knowledge-base queues and templates | Low–High | Fixed (117.47) |
 | INV C-10, C-12, D-3 | Runbook dashboard, service information summary, CRM activities | Low–Medium | Fixed (117.48) |
 
@@ -238,8 +238,31 @@ Ids are the review's internal ids. Severity class is as assessed for the reviewe
 
 ## Owner decisions still open
 
-- Which permission gates the contract form (INV B-1) and compliance evidence packs (INV B-4), and the intended reach
-  of platform-level integration rights (INV B-5).
+- Which permission gates the contract form (INV B-1).
+- INV B-4 and INV B-5: **decided — confirmed by the owner 2026-12-20** (v3.17.NEXT, 117.49). The most
+  restrictive rule that keeps today's legitimate use working was implemented and the owner accepted it as the
+  rule; an access group covering every customer keeps counting as a global role for platform rights.
+  - **B-4, compliance evidence packs** (and the compliance framework pages that share the gate,
+    `compliance.views._user_can_access_pack`): `compliance_evidence` for the **whole customer** — a grant with
+    record scope "organization" (`accounts.permission_utils.has_perm_for_org`). MSP staff also need the customer
+    in their client scope; customer users also need an Owner or Admin membership at that customer; superusers
+    always. Before, any grant holding `compliance_evidence` counted, including one limited to own or assigned
+    records, although a pack summarises every user, device and document of the customer. Nobody with an
+    organisation-wide grant loses access. Tests: `compliance/tests.py::EvidencePackPermissionTests`,
+    `accounts/tests_authz_117_4_pickers.py::EvidencePackRecordScopeTests`. Possible relaxation: let a separate
+    "view" permission open a read-only pack.
+  - **B-5, platform-level integration rights** (`integrations/ownership.py`): unchanged rule, now confirmed in
+    tests and documented as the default — platform-owned connections, their credentials, unassigned data and the
+    site/customer mappings need a superuser or an MSP technician whose global role (or an access group covering
+    every customer) holds the flag for the level (`integrations_view` / `_sync` / `_configure`) for **every**
+    customer; a technician whose flag reaches fewer customers opens only those customers' own connections in
+    global view, read and sync only, never a platform one, and never creates, edits or deletes there. Narrowed in
+    this release: the customers a customer-owned UniFi / Omada / Grandstream controller's sites can be assigned to
+    (picker and save, `integrations.views.network._site_org_targets`) need `integrations_configure` for the whole
+    target customer — before, any MSP staff member could assign any sub-customer of the controller's customer and
+    the UniFi picker listed every customer. Open question for the owner: whether an access group covering every
+    customer should keep counting as a global role for platform rights (today it does; restricting it would
+    remove platform access from anyone who has it only through such a group).
 - ~~When to switch `STRICT_PROXY_HEADERS` on by default (117.70)~~ — switched on in v3.17.NEXT (2026-12-14), after the
   warnings shipped in v3.17.890; Docker Compose keeps logging-only until its proxy's address is listed.
 - Whether OPTIONAL AI document import review gets a draft step (117.65) and whether high-impact AI actions get an

@@ -573,8 +573,8 @@ def po_form(request, pk=None):
             except Exception:
                 expected = None
         elif not expected and vendor_obj:
-            from datetime import date as _d, timedelta as _td
-            expected = (_d.today() + _td(days=vendor_obj.default_lead_time_days)).isoformat()
+            from datetime import timedelta as _td
+            expected = (timezone.localdate() + _td(days=vendor_obj.default_lead_time_days)).isoformat()
         item.expected_delivery_date = expected or None
         # `po_flags` marks that the drop-ship checkbox was rendered.
         item.is_drop_ship = f.flag('is_drop_ship', item.is_drop_ship, 'po_flags')
@@ -1142,8 +1142,8 @@ def quote_to_po(request, pk):
         created_by=request.user,
     )
     if vendor and getattr(vendor, 'default_lead_time_days', 0):
-        from datetime import timedelta, date as _date
-        po.expected_delivery_date = _date.today() + timedelta(days=vendor.default_lead_time_days)
+        from datetime import timedelta
+        po.expected_delivery_date = timezone.localdate() + timedelta(days=vendor.default_lead_time_days)
     po.save()  # PO number auto-assigned via save() override
 
     # Copy line items — QuoteLineItem has description / quantity /

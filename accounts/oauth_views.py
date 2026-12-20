@@ -117,39 +117,93 @@ def _finish_link(request, intent, identity):
     return redirect('accounts:profile')
 
 
-@csrf_exempt  # SECURITY EXCEPTION: OAuth callback; CSRF protection is the state + PKCE of the session's flow
-@require_http_methods(["GET"])
+# Fields of an authorization response (form_post) that are relayed and passed
+# to MSAL; anything else in the POST is ignored.
+AUTH_RESPONSE_FIELDS = ('code', 'state', 'error', 'error_description', 'client_info', 'session_state')
+AUTH_RESPONSE_MAX = 8192
+RELAY_FIELD = 'cst_relayed'
+
+
+def _auth_response(post):
+    return {k: post.get(k, '')[:AUTH_RESPONSE_MAX] for k in AUTH_RESPONSE_FIELDS if post.get(k)}
+
+
+def _relay_page(request, params):
+    """Re-post Microsoft's cross-site form_post from this site's own page.
+
+    Microsoft posts the response from its own origin, so the browser does not
+    send the SameSite=Lax session cookie and the flow kept in the session is
+    out of reach. This page posts the same fields back to the callback from
+    this origin, where the cookie is sent; nothing is stored in between. The
+    page is not cached and sends no Referer.
+    """
+    from django.template.response import TemplateResponse
+    response = TemplateResponse(request, 'accounts/azure_form_post_relay.html', {
+        'fields': sorted(params.items()), 'relay_field': RELAY_FIELD,
+    })
+    response['Cache-Control'] = 'no-store'
+    response['Referrer-Policy'] = 'no-referrer'
+    return response
+
+
+@csrf_exempt  # SECURITY EXCEPTION: OAuth callback; CSRF protection is the state + PKCE + nonce of the session's flow
+@require_http_methods(["GET", "POST"])
 def azure_callback(request):
     """
-    Handle the OAuth callback from Microsoft.
+    Handle the OAuth callback from Microsoft (response_mode=form_post, 117.139).
 
     SECURITY NOTE: @csrf_exempt is required because OAuth callbacks don't
-    include Django CSRF tokens. The flow kept in this session supplies the
-    state (checked by MSAL), the PKCE verifier and the nonce; the ID token is
-    then verified by verify_id_token and matched on (tid, oid) only.
+    include Django CSRF tokens; only this view is exempt. The flow kept in
+    this session supplies the state (checked here and by MSAL), the PKCE
+    verifier and the nonce; the ID token is then verified by verify_id_token
+    and matched on (tid, oid) only.
+
+    Microsoft's POST is cross-site, so the SameSite=Lax session cookie is not
+    sent with it: without a flow in the session the response is relayed once
+    through this site's own page (_relay_page), and the relayed POST carries
+    the cookie. A relayed POST that still has no flow is refused. A code in
+    the query string (the pre-form_post response mode) is refused.
     """
-    error = request.GET.get('error')
+    if request.method == 'GET':
+        if request.GET.get('code') or request.GET.get('state'):
+            request.session.pop(FLOW_SESSION_KEY, None)
+            request.session.pop(LINK_SESSION_KEY, None)
+            logger.warning('Azure OAuth response in the query string refused (form_post expected)')
+            messages.error(request, 'Invalid authentication state. Please try again.')
+        elif request.GET.get('error'):
+            return _complete_callback(request, _auth_response(request.GET))
+        return redirect('two_factor:login')
+
+    params = _auth_response(request.POST)
+    if FLOW_SESSION_KEY not in request.session and request.POST.get(RELAY_FIELD) != '1' and (
+            params.get('state') or params.get('error')):
+        return _relay_page(request, params)
+    return _complete_callback(request, params)
+
+
+def _complete_callback(request, params):
+    error = params.get('error')
     flow = request.session.pop(FLOW_SESSION_KEY, None)
     intent = request.session.pop(LINK_SESSION_KEY, None)
     fail_to = 'accounts:profile' if intent and request.user.is_authenticated else 'two_factor:login'
 
     if error:
-        error_description = request.GET.get('error_description')
+        error_description = params.get('error_description')
         logger.error(f"Azure AD OAuth error: {error} - {error_description}")
         messages.error(request, f"Azure AD login failed: {error_description or error}")
         return redirect(fail_to)
 
-    if not request.GET.get('code'):
+    if not params.get('code'):
         messages.error(request, "No authorization code received from Azure AD.")
         return redirect(fail_to)
 
-    if not isinstance(flow, dict) or not request.GET.get('state') or request.GET.get('state') != flow.get('state'):
+    if not isinstance(flow, dict) or not params.get('state') or params.get('state') != flow.get('state'):
         logger.warning("Azure OAuth state mismatch or no flow in session - possible CSRF attack")
         messages.error(request, "Invalid authentication state. Please try again.")
         return redirect(fail_to)
 
     client = AzureOAuthClient()
-    token_response = client.complete_flow(flow, request.GET.dict())
+    token_response = client.complete_flow(flow, params)
     if not token_response:
         messages.error(
             request,

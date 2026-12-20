@@ -17,6 +17,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from .models import ContractSigner
 from .sanitize import clean_html, plain_text
+from django.utils import timezone
 
 SECTION_TYPES = [('text', 'Text'), ('pricing', 'Pricing table'), ('signatures', 'Signature blocks')]
 LINE_KINDS = [('one_time', 'One-time'), ('recurring', 'Recurring')]
@@ -221,7 +222,7 @@ def merge_context(contract, settings, signers=None) -> dict:
         'contract.renewal_terms': contract.renewal_terms,
         'contract.notice_period_days': str(contract.notice_period_days) if contract.notice_period_days else '',
         'contract.acceptance_deadline': fmt_date(contract.acceptance_deadline),
-        'today': fmt_date(date.today()),
+        'today': fmt_date(timezone.localdate()),
         'pricing.one_time_total': fmt_money(t['one_time']['total'], contract.currency),
         'pricing.recurring_total': fmt_money(t['recurring']['total'], contract.currency),
         'pricing.billing_frequency': contract.get_billing_frequency_display(),

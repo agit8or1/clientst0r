@@ -197,10 +197,14 @@ def _wants_json(request) -> bool:
     return request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest'
 
 
-def _html(flag):
+def _html(flag, request=None):
     from django.template import loader
+    # Rendered without a RequestContext (no database while migrating): the
+    # page's <style> gets the request's CSP nonce here (117.74).
+    nonce = getattr(request, '_csp_nonce', None)
     return loader.get_template('maintenance.html').render({
         'refresh': REFRESH_SECONDS, 'target_version': flag.get('target_version') or '',
+        'csp_nonce': str(nonce) if nonce is not None else '',
     })
 
 
@@ -210,7 +214,7 @@ def maintenance_response(request, flag):
                              'retry_after': RETRY_AFTER}, status=503)
     else:
         try:
-            body = _html(flag)
+            body = _html(flag, request)
         except Exception:   # never fail the fallback page itself
             logger.exception('could not render the maintenance page')
             body = f'<!doctype html><title>Updating</title><p>{MESSAGE}</p>'

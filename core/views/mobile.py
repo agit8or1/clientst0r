@@ -327,7 +327,9 @@ def download_mobile_app(request, app_type):
                         <meta http-equiv="Pragma" content="no-cache">
                         <meta http-equiv="Expires" content="0">
                         <link href="{static(BOOTSTRAP_CSS)}" rel="stylesheet">
-                        <style>
+                        <style nonce="{csp_nonce}">
+                            .bs-1 {{ display:flex;align-items:center;justify-content:center; }} .bs-2 {{ margin: 0; }} .bs-3 {{ width: 0%; }} .bs-4 {{ color:#58a6ff; }} .bs-5 {{ margin-bottom:6px;font-size:.85rem; }} .bs-6 {{ margin-top:15px; }} .bs-7 {{ margin-bottom: 15px; }} .bs-8 {{ margin-top: 15px;margin-bottom: 0; }} .bs-9 {{ color: #58a6ff; }} .bs-10 {{ margin-bottom: 0; }} .bs-11 {{ margin-top: 18px; }} .bs-12 {{ margin-top: 0; }} .bs-13 {{ color: #58a6ff;font-size: 1.2em; }} .bs-14 {{ margin: 0;color: #c9d1d9; }}
+
                             body {{ background: #0d1117; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
                             .container {{ max-width: 1200px; margin: 30px auto; padding: 20px; }}
                             .spinner {{ border: 5px solid #30363d; border-top: 5px solid #58a6ff; box-shadow: 0 0 10px rgba(88, 166, 255, 0.3); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 15px; }}
@@ -350,32 +352,32 @@ def download_mobile_app(request, app_type):
                     <body>
                         <div class="container">
                             <div class="card">
-                                <div class="status-header" style="display:flex;align-items:center;justify-content:center;">
+                                <div class="bs-1 status-header">
                                     <div class="spinner"></div>
-                                    <h1 style="margin: 0;">Building Android App…</h1>
+                                    <h1 class="bs-2">Building Android App…</h1>
                                 </div>
                                 <p class="lead text-center" id="status-msg"><strong>Status:</strong> <span id="status-text">{status_data['message']}</span></p>
 
                                 <div class="progress-bar-container">
-                                    <div id="progress-bar" class="progress-bar indeterminate" style="width: 0%;"></div>
+                                    <div id="progress-bar" class="bs-3 progress-bar indeterminate"></div>
                                 </div>
                                 <div class="progress-meta">
                                     <span><strong id="progress-pct">0%</strong> · <span id="task-count">0</span> tasks</span>
-                                    <span>Elapsed: <strong id="elapsed-time" style="color:#58a6ff;">0m 00s</strong></span>
+                                    <span>Elapsed: <strong id="elapsed-time" class="bs-4">0m 00s</strong></span>
                                 </div>
 
-                                <div id="current-task-row" style="margin-top:15px;display:none;">
-                                    <p class="text-muted" style="margin-bottom:6px;font-size:.85rem;">Current task:</p>
+                                <div id="current-task-row" class="bs-6" hidden>
+                                    <p class="bs-5 text-muted">Current task:</p>
                                     <div id="current-task" class="current-task">—</div>
                                 </div>
 
-                                <p class="text-center text-muted" style="margin-top:15px;"><small>Auto-updates every 1.5s • You can close this tab</small></p>
+                                <p class="bs-6 text-center text-muted"><small>Auto-updates every 1.5s • You can close this tab</small></p>
                             </div>
 
                             <div class="card">
-                                <h3 style="margin-bottom: 15px;">📝 Build Progress Log</h3>
+                                <h3 class="bs-7">📝 Build Progress Log</h3>
                                 <div id="log-container" class="log-container">{build_log if build_log else 'Waiting for build to start…'}</div>
-                                <p class="text-muted text-center" style="margin-top: 15px; margin-bottom: 0;"><small>Live tail · <a href="/core/mobile-apps/" style="color: #58a6ff;">View Mobile Apps page</a></small></p>
+                                <p class="bs-8 text-muted text-center"><small>Live tail · <a href="/core/mobile-apps/" class="bs-9">View Mobile Apps page</a></small></p>
                             </div>
                         </div>
 
@@ -420,7 +422,7 @@ def download_mobile_app(request, app_type):
                                             var ct = document.getElementById('current-task');
                                             if (ct && d.current_task) {{
                                                 ct.textContent = d.current_task;
-                                                if (ctRow) ctRow.style.display = '';
+                                                if (ctRow) ctRow.hidden = false;
                                             }}
                                             // Log tail
                                             if (d.log_tail && d.log_tail.length) {{
@@ -461,7 +463,9 @@ def download_mobile_app(request, app_type):
                         <meta http-equiv="Pragma" content="no-cache">
                         <meta http-equiv="Expires" content="0">
                         <link href="{static(BOOTSTRAP_CSS)}" rel="stylesheet">
-                        <style>
+                        <style nonce="{csp_nonce}">
+                            .bs-1 {{ display:flex;align-items:center;justify-content:center; }} .bs-2 {{ margin: 0; }} .bs-3 {{ width: 0%; }} .bs-4 {{ color:#58a6ff; }} .bs-5 {{ margin-bottom:6px;font-size:.85rem; }} .bs-6 {{ margin-top:15px; }} .bs-7 {{ margin-bottom: 15px; }} .bs-8 {{ margin-top: 15px;margin-bottom: 0; }} .bs-9 {{ color: #58a6ff; }} .bs-10 {{ margin-bottom: 0; }} .bs-11 {{ margin-top: 18px; }} .bs-12 {{ margin-top: 0; }} .bs-13 {{ color: #58a6ff;font-size: 1.2em; }} .bs-14 {{ margin: 0;color: #c9d1d9; }}
+
                             body {{ background: #0d1117; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
                             .container {{ max-width: 800px; margin: 50px auto; padding: 40px; }}
                             .card {{ background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 30px; }}
@@ -535,7 +539,9 @@ def download_mobile_app(request, app_type):
                             <meta charset="UTF-8">
                             <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
                             <link href="{static(BOOTSTRAP_CSS)}" rel="stylesheet">
-                            <style>
+                            <style nonce="{csp_nonce}">
+                            .bs-1 {{ display:flex;align-items:center;justify-content:center; }} .bs-2 {{ margin: 0; }} .bs-3 {{ width: 0%; }} .bs-4 {{ color:#58a6ff; }} .bs-5 {{ margin-bottom:6px;font-size:.85rem; }} .bs-6 {{ margin-top:15px; }} .bs-7 {{ margin-bottom: 15px; }} .bs-8 {{ margin-top: 15px;margin-bottom: 0; }} .bs-9 {{ color: #58a6ff; }} .bs-10 {{ margin-bottom: 0; }} .bs-11 {{ margin-top: 18px; }} .bs-12 {{ margin-top: 0; }} .bs-13 {{ color: #58a6ff;font-size: 1.2em; }} .bs-14 {{ margin: 0;color: #c9d1d9; }}
+
                                 body {{ background: #0d1117; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
                                 .container {{ max-width: 1100px; margin: 30px auto; padding: 20px; }}
                                 .card {{ background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 25px; margin-bottom: 20px; }}
@@ -564,15 +570,15 @@ def download_mobile_app(request, app_type):
                                 <div class="card danger">
                                     <h1>❌ Android Build Failed</h1>
                                     <div class="err-msg"><strong>Error:</strong> {safe_msg}</div>
-                                    <p class="text-muted" style="margin-bottom: 0;">The build log is below. Read the last lines for the actual cause — usually a Gradle, NDK, or expo-modules error.</p>
-                                    <div style="margin-top: 18px;">
+                                    <p class="bs-10 text-muted">The build log is below. Read the last lines for the actual cause — usually a Gradle, NDK, or expo-modules error.</p>
+                                    <div class="bs-11">
                                         <a href="?retry=1" class="btn-retry">🔁 Retry build</a>
                                         <a href="/core/mobile-apps/" class="btn-secondary">← Back to Mobile Apps</a>
                                     </div>
                                 </div>
 
                                 <div class="card">
-                                    <h3 style="margin-top: 0;">📝 Build Log (last 80 non-blank lines)</h3>
+                                    <h3 class="bs-12">📝 Build Log (last 80 non-blank lines)</h3>
                                     <div id="log-container" class="log-container">{safe_log if safe_log else '(empty)'}</div>
                                 </div>
                             </div>
@@ -625,7 +631,9 @@ def download_mobile_app(request, app_type):
                 <meta http-equiv="Expires" content="0">
                 <meta http-equiv="refresh" content="5">
                 <link href="{static(BOOTSTRAP_CSS)}" rel="stylesheet">
-                <style>
+                <style nonce="{csp_nonce}">
+                            .bs-1 {{ display:flex;align-items:center;justify-content:center; }} .bs-2 {{ margin: 0; }} .bs-3 {{ width: 0%; }} .bs-4 {{ color:#58a6ff; }} .bs-5 {{ margin-bottom:6px;font-size:.85rem; }} .bs-6 {{ margin-top:15px; }} .bs-7 {{ margin-bottom: 15px; }} .bs-8 {{ margin-top: 15px;margin-bottom: 0; }} .bs-9 {{ color: #58a6ff; }} .bs-10 {{ margin-bottom: 0; }} .bs-11 {{ margin-top: 18px; }} .bs-12 {{ margin-top: 0; }} .bs-13 {{ color: #58a6ff;font-size: 1.2em; }} .bs-14 {{ margin: 0;color: #c9d1d9; }}
+
                     body {{ background: #0d1117; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
                     .container {{ max-width: 1200px; margin: 30px auto; padding: 20px; }}
                     .spinner {{ border: 5px solid #30363d; border-top: 5px solid #58a6ff; box-shadow: 0 0 10px rgba(88, 166, 255, 0.3); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 15px; }}
@@ -690,22 +698,22 @@ def download_mobile_app(request, app_type):
                     <div class="card">
                         <div class="status-header">
                             <div class="spinner"></div>
-                            <h1 style="margin: 0;">Building Android App...</h1>
+                            <h1 class="bs-2">Building Android App...</h1>
                         </div>
                         <p class="lead text-center"><strong>Status:</strong> Build started! Initializing...</p>
                         <div class="progress-bar-container">
                             <div class="progress-bar"></div>
                         </div>
-                        <p class="text-center"><strong>Elapsed Time:</strong> <span id="elapsed-time" style="color: #58a6ff; font-size: 1.2em;">Calculating...</span></p>
+                        <p class="text-center"><strong>Elapsed Time:</strong> <span id="elapsed-time" class="bs-13">Calculating...</span></p>
                         <p class="text-center text-muted"><small>Page refreshes in <span id="refresh-countdown">5</span> seconds • You can close this tab</small></p>
                     </div>
 
                     <div class="card">
-                        <h3 style="margin-bottom: 15px;">&#x1F4DD; Build Progress Log</h3>
+                        <h3 class="bs-7">&#x1F4DD; Build Progress Log</h3>
                         <div id="log-container" class="log-container">
-                            <pre style="margin: 0; color: #c9d1d9;">Build initializing... Log will appear shortly.</pre>
+                            <pre class="bs-14">Build initializing... Log will appear shortly.</pre>
                         </div>
-                        <p class="text-muted text-center" style="margin-top: 15px; margin-bottom: 0;"><small>Real-time build output will display here</small></p>
+                        <p class="bs-8 text-muted text-center"><small>Real-time build output will display here</small></p>
                     </div>
                 </div>
             </body>
@@ -778,7 +786,9 @@ def download_mobile_app(request, app_type):
                         <meta http-equiv="Expires" content="0">
                         <meta http-equiv="refresh" content="5">
                         <link href="{static(BOOTSTRAP_CSS)}" rel="stylesheet">
-                        <style>
+                        <style nonce="{csp_nonce}">
+                            .bs-1 {{ display:flex;align-items:center;justify-content:center; }} .bs-2 {{ margin: 0; }} .bs-3 {{ width: 0%; }} .bs-4 {{ color:#58a6ff; }} .bs-5 {{ margin-bottom:6px;font-size:.85rem; }} .bs-6 {{ margin-top:15px; }} .bs-7 {{ margin-bottom: 15px; }} .bs-8 {{ margin-top: 15px;margin-bottom: 0; }} .bs-9 {{ color: #58a6ff; }} .bs-10 {{ margin-bottom: 0; }} .bs-11 {{ margin-top: 18px; }} .bs-12 {{ margin-top: 0; }} .bs-13 {{ color: #58a6ff;font-size: 1.2em; }} .bs-14 {{ margin: 0;color: #c9d1d9; }}
+
                             body {{ background: #0d1117; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
                             .container {{ max-width: 1200px; margin: 30px auto; padding: 20px; }}
                             .spinner {{ border: 5px solid #30363d; border-top: 5px solid #58a6ff; box-shadow: 0 0 10px rgba(88, 166, 255, 0.3); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 15px; }}
@@ -813,22 +823,22 @@ def download_mobile_app(request, app_type):
                             <div class="card">
                                 <div class="status-header">
                                     <div class="spinner"></div>
-                                    <h1 style="margin: 0;">Building iOS App...</h1>
+                                    <h1 class="bs-2">Building iOS App...</h1>
                                 </div>
                                 <p class="lead text-center"><strong>Status:</strong> {status_data['message']}</p>
                                 <div class="progress-bar-container">
                                     <div class="progress-bar"></div>
                                 </div>
-                                <p class="text-center"><strong>Elapsed Time:</strong> <span id="elapsed-time" style="color: #58a6ff; font-size: 1.2em;">Calculating...</span></p>
+                                <p class="text-center"><strong>Elapsed Time:</strong> <span id="elapsed-time" class="bs-13">Calculating...</span></p>
                                 <p class="text-center text-muted"><small>Page refreshes in <span id="refresh-countdown">5</span> seconds • You can close this tab</small></p>
                             </div>
 
                             <div class="card">
-                                <h3 style="margin-bottom: 15px;">&#x1F4DD; Build Progress Log</h3>
+                                <h3 class="bs-7">&#x1F4DD; Build Progress Log</h3>
                                 <div id="log-container" class="log-container">
-                                    <pre style="margin: 0; color: #c9d1d9;">{build_log if build_log else 'Waiting for build to start...'}</pre>
+                                    <pre class="bs-14">{build_log if build_log else 'Waiting for build to start...'}</pre>
                                 </div>
-                                <p class="text-muted text-center" style="margin-top: 15px; margin-bottom: 0;"><small>Showing last 60 lines of build output. <a href="/core/mobile-apps/" style="color: #58a6ff;">View Mobile Apps page</a></small></p>
+                                <p class="bs-8 text-muted text-center"><small>Showing last 60 lines of build output. <a href="/core/mobile-apps/" class="bs-9">View Mobile Apps page</a></small></p>
                             </div>
                         </div>
                     </body>
@@ -846,7 +856,9 @@ def download_mobile_app(request, app_type):
                         <meta http-equiv="Pragma" content="no-cache">
                         <meta http-equiv="Expires" content="0">
                         <link href="{static(BOOTSTRAP_CSS)}" rel="stylesheet">
-                        <style>
+                        <style nonce="{csp_nonce}">
+                            .bs-1 {{ display:flex;align-items:center;justify-content:center; }} .bs-2 {{ margin: 0; }} .bs-3 {{ width: 0%; }} .bs-4 {{ color:#58a6ff; }} .bs-5 {{ margin-bottom:6px;font-size:.85rem; }} .bs-6 {{ margin-top:15px; }} .bs-7 {{ margin-bottom: 15px; }} .bs-8 {{ margin-top: 15px;margin-bottom: 0; }} .bs-9 {{ color: #58a6ff; }} .bs-10 {{ margin-bottom: 0; }} .bs-11 {{ margin-top: 18px; }} .bs-12 {{ margin-top: 0; }} .bs-13 {{ color: #58a6ff;font-size: 1.2em; }} .bs-14 {{ margin: 0;color: #c9d1d9; }}
+
                             body {{ background: #0d1117; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
                             .container {{ max-width: 800px; margin: 50px auto; padding: 40px; }}
                             .card {{ background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 30px; }}
@@ -898,7 +910,9 @@ def download_mobile_app(request, app_type):
                         <meta http-equiv="Pragma" content="no-cache">
                         <meta http-equiv="Expires" content="0">
                         <link href="{static(BOOTSTRAP_CSS)}" rel="stylesheet">
-                        <style>
+                        <style nonce="{csp_nonce}">
+                            .bs-1 {{ display:flex;align-items:center;justify-content:center; }} .bs-2 {{ margin: 0; }} .bs-3 {{ width: 0%; }} .bs-4 {{ color:#58a6ff; }} .bs-5 {{ margin-bottom:6px;font-size:.85rem; }} .bs-6 {{ margin-top:15px; }} .bs-7 {{ margin-bottom: 15px; }} .bs-8 {{ margin-top: 15px;margin-bottom: 0; }} .bs-9 {{ color: #58a6ff; }} .bs-10 {{ margin-bottom: 0; }} .bs-11 {{ margin-top: 18px; }} .bs-12 {{ margin-top: 0; }} .bs-13 {{ color: #58a6ff;font-size: 1.2em; }} .bs-14 {{ margin: 0;color: #c9d1d9; }}
+
                             body {{ background: #0d1117; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
                             .container {{ max-width: 800px; margin: 50px auto; padding: 40px; text-align: center; }}
                             .card {{ background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 40px; }}
@@ -942,7 +956,9 @@ def download_mobile_app(request, app_type):
                 <meta http-equiv="Pragma" content="no-cache">
                 <meta http-equiv="Expires" content="0">
                 <link href="{static(BOOTSTRAP_CSS)}" rel="stylesheet">
-                <style>
+                <style nonce="{csp_nonce}">
+                            .bs-1 {{ display:flex;align-items:center;justify-content:center; }} .bs-2 {{ margin: 0; }} .bs-3 {{ width: 0%; }} .bs-4 {{ color:#58a6ff; }} .bs-5 {{ margin-bottom:6px;font-size:.85rem; }} .bs-6 {{ margin-top:15px; }} .bs-7 {{ margin-bottom: 15px; }} .bs-8 {{ margin-top: 15px;margin-bottom: 0; }} .bs-9 {{ color: #58a6ff; }} .bs-10 {{ margin-bottom: 0; }} .bs-11 {{ margin-top: 18px; }} .bs-12 {{ margin-top: 0; }} .bs-13 {{ color: #58a6ff;font-size: 1.2em; }} .bs-14 {{ margin: 0;color: #c9d1d9; }}
+
                     body {{ background: #0d1117; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
                     .container {{ max-width: 800px; margin: 50px auto; padding: 40px; text-align: center; }}
                     .card {{ background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 40px; }}
@@ -991,7 +1007,9 @@ def download_mobile_app(request, app_type):
                 <meta http-equiv="Expires" content="0">
                 <meta http-equiv="refresh" content="5">
                 <link href="__BOOTSTRAP_CSS__" rel="stylesheet">
-                <style>
+                <style nonce="__CSP_NONCE__">
+                    .bs-1 { display:flex;align-items:center;justify-content:center; } .bs-2 { margin: 0; } .bs-3 { width: 0%; } .bs-4 { color:#58a6ff; } .bs-5 { margin-bottom:6px;font-size:.85rem; } .bs-6 { margin-top:15px; } .bs-7 { margin-bottom: 15px; } .bs-8 { margin-top: 15px;margin-bottom: 0; } .bs-9 { color: #58a6ff; } .bs-10 { margin-bottom: 0; } .bs-11 { margin-top: 18px; } .bs-12 { margin-top: 0; } .bs-13 { color: #58a6ff;font-size: 1.2em; } .bs-14 { margin: 0;color: #c9d1d9; }
+
                     body { background: #0d1117; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
                     .container { max-width: 1200px; margin: 30px auto; padding: 20px; }
                     .spinner { border: 5px solid #30363d; border-top: 5px solid #58a6ff; box-shadow: 0 0 10px rgba(88, 166, 255, 0.3); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 15px; }
@@ -1053,18 +1071,18 @@ def download_mobile_app(request, app_type):
                     <div class="card">
                         <div class="status-header">
                             <div class="spinner"></div>
-                            <h1 style="margin: 0;">Building iOS App...</h1>
+                            <h1 class="bs-2">Building iOS App...</h1>
                         </div>
                         <p class="lead text-center"><strong>Status:</strong> Build started! Initializing...</p>
                         <p class="text-center text-muted"><small>Page refreshes every 5 seconds. You can close this tab and come back later.</small></p>
                     </div>
 
                     <div class="card">
-                        <h3 style="margin-bottom: 15px;">&#x1F4DD; Build Progress Log</h3>
+                        <h3 class="bs-7">&#x1F4DD; Build Progress Log</h3>
                         <div id="log-container" class="log-container">
-                            <pre style="margin: 0; color: #c9d1d9;">Build initializing... Log will appear shortly.</pre>
+                            <pre class="bs-14">Build initializing... Log will appear shortly.</pre>
                         </div>
-                        <p class="text-muted text-center" style="margin-top: 15px; margin-bottom: 0;"><small>Real-time build output will display here</small></p>
+                        <p class="bs-8 text-muted text-center"><small>Real-time build output will display here</small></p>
                     </div>
                 </div>
             </body>

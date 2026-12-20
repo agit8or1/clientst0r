@@ -7,6 +7,7 @@ from django.shortcuts import render
 from audit.guard import audited_export
 from django.contrib.auth.decorators import login_required
 from ..access import require_msp_wide_perm, scope_report_qs
+from django.utils import timezone
 
 
 @login_required
@@ -22,7 +23,7 @@ def procurement_summary(request):
     (procurement is an MSP-internal ops view, not a client report).
     """
     from psa.models import PurchaseOrder
-    from datetime import date as _date, timedelta as _td
+    from datetime import timedelta as _td
     from django.db.models import Count, Sum
     from collections import defaultdict
 
@@ -34,7 +35,7 @@ def procurement_summary(request):
 
     # Last 12 months of PO data, status not draft/cancelled (so totals
     # reflect committed spend, not work-in-progress).
-    cutoff = _date.today() - _td(days=365)
+    cutoff = timezone.localdate() - _td(days=365)
     qs = (PurchaseOrder.objects
           .filter(created_at__date__gte=cutoff)
           .exclude(status__in=['draft', 'cancelled', 'void'])
@@ -122,7 +123,7 @@ def vendor_cost_history(request):
     Optional ?vendor= filter narrows to one vendor; ?format=csv exports.
     """
     from psa.models import PurchaseOrderLineItem
-    from datetime import date as _date, timedelta as _td
+    from datetime import timedelta as _td
     from collections import defaultdict
 
     is_staff = (request.user.is_superuser
@@ -131,7 +132,7 @@ def vendor_cost_history(request):
         from django.http import Http404
         raise Http404('Procurement reports are staff-only')
 
-    cutoff = _date.today() - _td(days=730)
+    cutoff = timezone.localdate() - _td(days=730)
     qs = (PurchaseOrderLineItem.objects
           .filter(po__created_at__date__gte=cutoff)
           .exclude(po__status__in=['draft', 'cancelled', 'void'])
@@ -424,7 +425,7 @@ def hardware_margin_report(request):
     Tenant ACL: staff/superuser only — same gate as procurement_summary.
     """
     from psa.models import PurchaseOrder, Invoice
-    from datetime import date as _date, timedelta as _td
+    from datetime import timedelta as _td
     from decimal import Decimal as _D
     from collections import defaultdict
 
@@ -438,7 +439,7 @@ def hardware_margin_report(request):
         days = min(3650, max(7, int(request.GET.get('days') or 365)))
     except (TypeError, ValueError):
         days = 365
-    cutoff = _date.today() - _td(days=days)
+    cutoff = timezone.localdate() - _td(days=days)
 
     pos = (PurchaseOrder.objects
            .filter(created_at__date__gte=cutoff,

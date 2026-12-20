@@ -22,6 +22,19 @@ from django.utils.csp import CSP, LazyNonce, build_policy
 
 REPORT_GROUP = 'csp-endpoint'
 
+# Pages drawn by third-party templates with <style> blocks that carry no
+# nonce (Django admin's change list, the REST framework's browsable API):
+# style-src-elem keeps 'unsafe-inline' there, a documented exception (117.74,
+# docs/security/CSP_INLINE_STYLES.md). Every other page needs the nonce.
+INLINE_STYLE_PATHS = ('/admin/',)
+
+
+def _third_party_styles(request, response):
+    if request.path.startswith(INLINE_STYLE_PATHS):
+        return True
+    renderer = getattr(response, 'accepted_renderer', None)
+    return getattr(renderer, 'format', None) == 'api'
+
 
 def _is_html(response):
     content_type = response.get('Content-Type', '')
@@ -36,6 +49,9 @@ def build_csp_header(request, response, policy=None):
     # preview) gets the matching frame-ancestors.
     if response.get('X-Frame-Options', '').upper() == 'SAMEORIGIN':
         config['frame-ancestors'] = [CSP.SELF]
+
+    if 'style-src-elem' in config and _third_party_styles(request, response):
+        config['style-src-elem'] = [CSP.SELF, CSP.UNSAFE_INLINE]
 
     extra = {}
     report_uri = getattr(settings, 'CSP_REPORT_URI', '')

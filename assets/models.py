@@ -5,6 +5,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from core.models import Organization, Tag, BaseModel
 from core.utils import OrganizationManager
+from django.utils import timezone
 
 
 class Contact(BaseModel):
@@ -405,8 +406,7 @@ class Asset(BaseModel):
         being sold."""
         if not self.vendor_end_of_support:
             return False
-        from datetime import date
-        return date.today() > self.vendor_end_of_support
+        return timezone.localdate() > self.vendor_end_of_support
 
     def get_replacement_due_date(self):
         """Get the date when replacement reminder should be shown."""
@@ -423,16 +423,14 @@ class Asset(BaseModel):
 
         reminder_date = self.get_replacement_due_date()
         if reminder_date:
-            from datetime import date
-            return date.today() >= reminder_date
+            return timezone.localdate() >= reminder_date
         return False
 
     def days_until_end_of_life(self):
         """Get number of days until end-of-life."""
         eol_date = self.get_end_of_life_date()
         if eol_date:
-            from datetime import date
-            delta = eol_date - date.today()
+            delta = eol_date - timezone.localdate()
             return delta.days
         return None
 
@@ -440,8 +438,7 @@ class Asset(BaseModel):
         """Return asset age in years based on purchase_date, or None."""
         if not self.purchase_date:
             return None
-        from datetime import date
-        delta = date.today() - self.purchase_date
+        delta = timezone.localdate() - self.purchase_date
         return delta.days / 365.25
 
     def has_firmware_update(self):
@@ -454,8 +451,7 @@ class Asset(BaseModel):
         """Days until warranty expires, negative if already expired."""
         if not self.warranty_expiry:
             return None
-        from datetime import date
-        delta = self.warranty_expiry - date.today()
+        delta = self.warranty_expiry - timezone.localdate()
         return delta.days
 
     # Phase 17 v1/v2 (v3.17.304): fields used for baseline + drift

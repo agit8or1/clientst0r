@@ -37,12 +37,18 @@ def _user_can_access_pack(user, org):
     Owner or Admin membership at the customer whose role holds
     `compliance_evidence` (117.43: customer reach alone no longer opens a
     pack; accounts 0079 granted the permission to every role that reached
-    one, so nobody lost access on upgrade)."""
+    one, so nobody lost access on upgrade).
+
+    INV B-4 (117.49, implemented default, owner may relax): the permission has
+    to cover the WHOLE customer (record scope "organization",
+    accounts.permission_utils.has_perm_for_org). A pack and the compliance
+    pages summarise every user, device and document of the customer, so a
+    grant limited to own or assigned records does not open them."""
     if not user.is_authenticated or not user.is_active:
         return False
     if user.is_superuser:
         return True
-    from accounts.permission_utils import user_has_org_perm
+    from accounts.permission_utils import has_perm_for_org
     profile = getattr(user, 'profile', None)
     if profile and getattr(profile, 'is_staff_user', None):
         try:
@@ -59,12 +65,12 @@ def _user_can_access_pack(user, org):
             scope = staff_client_org_ids(user)
             if not (scope is None or org.pk in scope):
                 return False
-            return user_has_org_perm(user, org, COMPLIANCE_PERM)
+            return has_perm_for_org(user, org, COMPLIANCE_PERM)
     if not Membership.objects.filter(
             user=user, organization=org, is_active=True,
             role__in=['owner', 'admin']).exists():
         return False
-    return user_has_org_perm(user, org, COMPLIANCE_PERM)
+    return has_perm_for_org(user, org, COMPLIANCE_PERM)
 
 
 def _section_two_factor(org):

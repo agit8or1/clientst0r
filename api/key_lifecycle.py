@@ -46,7 +46,7 @@ def parse_expiry(choice, custom_date, current=None):
         return None
     if choice == 'custom':
         try:
-            day = datetime.strptime((custom_date or '').strip(), '%Y-%m-%d').date()
+            day = datetime.strptime((custom_date or '').strip(), '%Y-%m-%d').date()  # noqa: DTZ007 - a calendar date, no instant (117.137)
         except ValueError:
             raise ValidationError('Enter the expiry date as YYYY-MM-DD.')
         when = timezone.make_aware(datetime.combine(day, time(23, 59)))

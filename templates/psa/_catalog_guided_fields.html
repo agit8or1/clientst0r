@@ -69,6 +69,9 @@
             {% endfor %}
         </select>
     </div>
+    {% if guided_hidden_org_count %}
+    <div class="col-12 form-text">{{ guided_hidden_org_count }} customer{{ guided_hidden_org_count|pluralize }} outside your client scope {{ guided_hidden_org_count|pluralize:"is,are" }} also in these lists and stay{{ guided_hidden_org_count|pluralize:"s," }} as {{ guided_hidden_org_count|pluralize:"it is,they are" }}.</div>
+    {% endif %}
 </div>
 
 <hr>

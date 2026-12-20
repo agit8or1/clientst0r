@@ -307,7 +307,11 @@ class DattoRMMProvider(BaseRMMProvider):
         install_date = None
         if install_date_str:
             try:
-                install_date = datetime.strptime(install_date_str, '%Y-%m-%d')
+                # A calendar date: midnight in the install's zone (what the
+                # DateTimeField stored before, now without a naive value).
+                from django.utils import timezone as dj_timezone
+                install_date = dj_timezone.make_aware(
+                    datetime.strptime(install_date_str, '%Y-%m-%d'))  # noqa: DTZ007 - made aware here
             except Exception:
                 pass
 

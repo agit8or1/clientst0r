@@ -19,9 +19,9 @@
     <link rel="stylesheet" href="{% static 'css/utilities.css' %}">
     {% include "portal/_look_style.html" %}
     {% if look.login_bg_mode == 'color' %}
-    <style>.portal-auth { background: {{ look.login_bg_color }}; }</style>
+    <style nonce="{{ csp_nonce }}">.portal-auth { background: {{ look.login_bg_color }}; }</style>
     {% elif look.login_bg_mode == 'image' %}
-    <style>.portal-auth { background: var(--portal-bg) url("{{ look.login_bg_image }}") center / cover no-repeat; }</style>
+    <style nonce="{{ csp_nonce }}">.portal-auth { background: var(--portal-bg) url("{{ look.login_bg_image }}") center / cover no-repeat; }</style>
     {% endif %}
     {% block extra_media %}{% endblock %}
     <script src="{% static 'js/portal.js' %}"></script>

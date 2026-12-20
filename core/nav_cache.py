@@ -23,8 +23,11 @@ everything the answers read:
   database row, read once per request, so a change made in another worker
   is seen by the next request here.
 
-Entries also expire after TTL seconds, which bounds the one thing no save
-announces: a time-limited grant or override passing its expiry.
+Entries also expire after TTL seconds, and sooner when one of the user's
+time-limited grants (a technician access assignment, directly or through a
+technician group, or an RMM allow override) expires first: the one thing no
+save announces is a grant passing its expiry, and the entry ends with it
+(117.4). Working that out costs two small queries, only when an entry is made.
 
 Only decisions are kept (booleans). Links, labels and the current page's
 active state are still worked out on every request, so the HTML is exactly
@@ -124,20 +127,57 @@ def decisions(ctx):
         if shared is None:
             memo = None  # cannot tell whether another worker changed access
         else:
-            memo = _entry(fp + (authz_cache.local_generation(), shared))
+            user = ctx.get('user')
+            memo = _entry(fp + (authz_cache.local_generation(), shared), lambda: next_grant_expiry(user))
     pinned.append((ctx, memo))
     return memo
 
 
-def _entry(key):
+def next_grant_expiry(user):
+    """When the first of `user`'s live time-limited grants expires (an aware
+    datetime), or None. Superusers hold everything without them."""
+    if user is None or getattr(user, 'is_superuser', False) or not getattr(user, 'pk', None):
+        return None
+    from django.db.models import Min, Q
+    from django.utils import timezone
+    now = timezone.now()
+    found = []
+    try:
+        from tech_access.models import AccessAssignment
+        found.append(AccessAssignment.objects.filter(
+            Q(user_id=user.pk) | Q(group__members__id=user.pk),
+            revoked_at__isnull=True, expires_at__gt=now).aggregate(m=Min('expires_at'))['m'])
+        from rmm_permissions.models import RMMPermissionOverride
+        found.append(RMMPermissionOverride.objects.filter(
+            user_id=user.pk, effect=RMMPermissionOverride.ALLOW, status=RMMPermissionOverride.ACTIVE,
+            expires_at__gt=now).aggregate(m=Min('expires_at'))['m'])
+    except Exception:  # pragma: no cover - tables missing mid-migration
+        return None
+    found = [f for f in found if f is not None]
+    return min(found) if found else None
+
+
+def _lifetime(expiry_fn):
+    if expiry_fn is None:
+        return TTL
+    nxt = expiry_fn()
+    if nxt is None:
+        return TTL
+    from django.utils import timezone
+    return max(0.0, min(TTL, (nxt - timezone.now()).total_seconds()))
+
+
+def _entry(key, expiry_fn=None):
     now = time.monotonic()
     with _lock:
         hit = _store.get(key)
         if hit is not None and hit[0] > now:
             _store.move_to_end(key)
             return hit[1]
+    life = _lifetime(expiry_fn)  # outside the lock: it may query
+    with _lock:
         memo = {}
-        _store[key] = (now + TTL, memo)
+        _store[key] = (now + life, memo)
         _store.move_to_end(key)
         while len(_store) > MAX_ENTRIES:
             _store.popitem(last=False)

@@ -69,10 +69,10 @@ verification), once per threat.
 """
 from __future__ import annotations
 
-from datetime import date
 
 from .scoring import constants as C
 from .vocab import INTEL_WITHDRAWN
+from django.utils import timezone
 
 SEVERITY_WEIGHT = {C.SEVERITY_CRITICAL: 1.0, C.SEVERITY_HIGH: 1.0, C.SEVERITY_MEDIUM: 0.6, C.SEVERITY_LOW: 0.3}
 EXPLOITED_FACTOR = 1.5
@@ -150,7 +150,7 @@ def engine_matches(org, as_of=None):
     from .scoring import ThreatIntelMatch
     rows = (AdvisoryMatch.objects.filter(organization=org, is_current=True, advisory__is_active=True)
             .exclude(status__in=NO_SIGNAL_STATUSES).select_related('advisory', 'threat').order_by('pk'))
-    today = (as_of.date() if hasattr(as_of, 'date') else as_of) if as_of else date.today()
+    today = (as_of.date() if hasattr(as_of, 'date') else as_of) if as_of else timezone.localdate()
     from . import access
     weighted = access.intel_feature_enabled(SCORE_SWITCH)
     groups = {}

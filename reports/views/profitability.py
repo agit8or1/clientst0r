@@ -7,12 +7,13 @@ from django.shortcuts import render
 from audit.guard import audited_export
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
-from datetime import date, timedelta
+from datetime import timedelta
 from ..access import require_msp_wide_perm, viewer_client_scope
 from core.json_embed import jsonable
 from .common import (
     PROFITABILITY_LABEL, _csv_response, _financial_definitions, _fmt_money, _fmt_pct, _parse_date,
 )
+from django.utils import timezone
 
 
 def _margin_csv(r):
@@ -48,7 +49,7 @@ def _profitability_context(rows, start_date, end_date, revenue_key='revenue', **
 
 def _profitability_window(request):
     """Parse start/end query params → (start_date, end_date)."""
-    today = date.today()
+    today = timezone.localdate()
     default_start = today - timedelta(days=30)
     start_date = _parse_date(request.GET.get('start'), default_start)
     end_date = _parse_date(request.GET.get('end'), today)
@@ -217,7 +218,7 @@ def psa_effective_hourly_rate(request):
         effective_hourly_rate_by_tech,
     )
 
-    today = date.today()
+    today = timezone.localdate()
     default_start = today - timedelta(days=30)
     start_date = _parse_date(request.GET.get('start'), default_start)
     end_date = _parse_date(request.GET.get('end'), today)
@@ -304,7 +305,7 @@ def psa_revenue_leakage(request):
     """
     from ..queries import revenue_leakage
 
-    today = date.today()
+    today = timezone.localdate()
     default_start = today - timedelta(days=180)
     start_date = _parse_date(request.GET.get('start'), default_start)
     end_date = _parse_date(request.GET.get('end'), today)
@@ -390,7 +391,7 @@ def psa_sla_trends(request):
     """
     from ..queries import sla_trend_by_priority, sla_trend_by_client
 
-    today = date.today()
+    today = timezone.localdate()
     default_start = today - timedelta(days=89)  # last 90 days inclusive
     start_date = _parse_date(request.GET.get('start'), default_start)
     end_date = _parse_date(request.GET.get('end'), today)
@@ -488,7 +489,7 @@ def psa_margin_analytics(request):
     """
     from ..queries import margin_analytics_by_service_line
 
-    today = date.today()
+    today = timezone.localdate()
     default_start = today - timedelta(days=30)
     start_date = _parse_date(request.GET.get('start'), default_start)
     end_date = _parse_date(request.GET.get('end'), today)

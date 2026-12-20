@@ -565,7 +565,7 @@ def dispatch_heatmap(request):
     elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
         qs = qs.none()
 
-    today = date.today()
+    today = timezone.localdate()
     days = [today + timedelta(days=i) for i in range(-7, 8)]  # ±7 days
 
     # Aggregate: counts[user_id][date] = ticket_count

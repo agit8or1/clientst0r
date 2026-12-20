@@ -57,7 +57,7 @@ def _parse_iso(value):
         return None
     try:
         if len(value) == 10:
-            return _aware(datetime.strptime(value, '%Y-%m-%d').date())
+            return _aware(datetime.strptime(value, '%Y-%m-%d').date())  # noqa: DTZ007 - a calendar date, no instant (117.137)
         return _aware(datetime.fromisoformat(value))
     except ValueError:
         return None

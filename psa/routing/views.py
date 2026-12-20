@@ -169,7 +169,7 @@ def _int(raw, default, lo, hi):
 
 def _time(raw, default):
     try:
-        return datetime.strptime((raw or '').strip(), '%H:%M').time()
+        return datetime.strptime((raw or '').strip(), '%H:%M').time()  # noqa: DTZ007 - a time of day, no instant (117.137)
     except ValueError:
         return default
 
@@ -587,10 +587,10 @@ def on_call(request):
 
 def _dt(raw):
     try:
-        value = datetime.strptime((raw or '').strip(), '%Y-%m-%dT%H:%M')
+        # A datetime-local form value: wall-clock time in the install's zone.
+        return timezone.make_aware(datetime.strptime((raw or '').strip(), '%Y-%m-%dT%H:%M'))  # noqa: DTZ007 - made aware here
     except ValueError:
         return None
-    return timezone.make_aware(value) if timezone.is_naive(value) else value
 
 
 # ---------------------------------------------------------------------------

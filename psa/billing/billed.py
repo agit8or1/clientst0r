@@ -219,7 +219,6 @@ def draft_ticket_invoice(ticket, *, actor=None, msp_org=None, include_before_cut
     """Draft invoice for a ticket's unbilled work ("Invoice this ticket"),
     under the customer lock. Returns (invoice or None, info, contract).
     Raises DoubleBilling when a concurrent writer billed a line first."""
-    from datetime import date as _date
 
     from psa.models import Contract, Invoice, InvoiceLineItem, Ticket
 
@@ -237,7 +236,7 @@ def draft_ticket_invoice(ticket, *, actor=None, msp_org=None, include_before_cut
             client_org=ticket.organization,
             title=f'Invoice for {ticket.ticket_number} — {ticket.subject}'[:300],
             description=f'Billable time + expenses for ticket {ticket.ticket_number}',
-            invoice_date=_date.today(),
+            invoice_date=timezone.localdate(),
             source_ticket=ticket,
             source_contract=contract,
             created_by=actor,

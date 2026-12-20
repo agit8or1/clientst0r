@@ -663,12 +663,22 @@ CSP_POLICY = {
     # static/js/csp-events.js (data-action, data-confirm, ...). A test fails
     # if one is added back (core/tests/test_csp.py).
     'script-src-attr': [_CSP.NONE],
-    # 'unsafe-inline' stays for styles (117.74): 33 <style> blocks (template
-    # code, self-contained pages, SVG diagrams; page CSS otherwise lives in
-    # static/css/pages/) and 961 style="" attributes are left
-    # (scripts/security/inline_styles.py; core/tests/test_inline_styles.py
-    # stops them growing). Scripts allow no inline code at all.
+    # Styles (117.74). <style> elements need the per-request nonce
+    # (style-src-elem: every template block carries nonce="{{ csp_nonce }}",
+    # core/tests/test_inline_styles.py fails on one without); stylesheets
+    # come from this server. style="" attributes stay allowed
+    # (style-src-attr 'unsafe-inline'): no template or app script writes one,
+    # rich text turns its width/height into data-ui-* attributes, but
+    # vendored libraries and Django admin / the browsable API still do, and
+    # no enforced-policy browser sweep has covered every page yet
+    # (docs/security/CSP_INLINE_STYLES.md). style-src is the fallback for
+    # browsers without CSP Level 3 (-elem / -attr) and keeps the old rule;
+    # no nonce there, which would switch 'unsafe-inline' off for them.
+    # Django admin and the browsable API get 'unsafe-inline' in
+    # style-src-elem too (core.csp_middleware.INLINE_STYLE_PATHS).
     'style-src': [_CSP.SELF, _CSP.UNSAFE_INLINE],
+    'style-src-elem': [_CSP.SELF, _CSP.NONCE],
+    'style-src-attr': [_CSP.UNSAFE_INLINE],
     'font-src': [_CSP.SELF, 'data:'],
     # Images: this server, inline/blob previews and the dashboard map tiles
     # (OpenStreetMap, Esri imagery). Logos, avatars, asset pictures and

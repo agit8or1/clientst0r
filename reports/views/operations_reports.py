@@ -831,7 +831,6 @@ def trends_report(request):
     """
     from psa.models import Ticket, Contract
     from resourcing.models import BillableTarget
-    from datetime import date as _date
     from decimal import Decimal as _D
     from collections import defaultdict
     from django.db.models import Count
@@ -843,7 +842,7 @@ def trends_report(request):
         from django.http import Http404
         raise Http404('Trends + capacity report is staff-only')
 
-    today = _date.today().replace(day=1)
+    today = timezone.localdate().replace(day=1)
     months = []
     for i in range(11, -1, -1):  # 12 months oldest first
         m = today - _rd(months=i)

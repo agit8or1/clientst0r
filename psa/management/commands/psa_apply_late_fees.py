@@ -13,7 +13,7 @@ is never changed.
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.management.base import BaseCommand
@@ -21,6 +21,7 @@ from django.db.models import F, Q
 
 from core.models import SystemSetting
 from psa.models import Charge, Invoice
+from django.utils import timezone
 
 
 class Command(BaseCommand):
@@ -46,7 +47,7 @@ class Command(BaseCommand):
             return
 
         invs = (Invoice.objects
-                .filter(due_date__lt=date.today(), is_credit_memo=False)
+                .filter(due_date__lt=timezone.localdate(), is_credit_memo=False)
                 .filter(~Q(status__in=['paid', 'void'])
                         & Q(amount_paid__lt=F('total')))
                 .select_related('client_org', 'source_contract')
@@ -60,7 +61,7 @@ class Command(BaseCommand):
             min_days = int(terms['late_fee_min_days_overdue'] or 0)
             if pct <= 0 or min_days <= 0:
                 continue
-            if inv.due_date > date.today() - timedelta(days=min_days):
+            if inv.due_date > timezone.localdate() - timedelta(days=min_days):
                 continue
             tag = f'Late fee for {inv.invoice_number}'
             # The tag followed by its separator (or alone): a bare prefix
@@ -96,11 +97,11 @@ class Command(BaseCommand):
                                 f'{pct}% applied)',
                     amount=fee,
                     currency=inv.currency or 'USD',
-                    charge_date=date.today(),
+                    charge_date=timezone.localdate(),
                     is_credit=False,
                     recurrence='once',
                     notes=f'Auto-applied by psa_apply_late_fees on '
-                          f'{date.today()}; source invoice '
+                          f'{timezone.localdate()}; source invoice '
                           f'{inv.invoice_number}',
                 )
                 applied += 1

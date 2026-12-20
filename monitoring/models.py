@@ -190,13 +190,13 @@ class WebsiteMonitor(BaseModel):
                             # Parse expiry date
                             expiry_str = cert['notAfter']
                             # Format: 'Jan 15 12:00:00 2026 GMT'
-                            expiry_date = datetime.strptime(expiry_str, '%b %d %H:%M:%S %Y %Z')
-                            expiry_date = expiry_date.replace(tzinfo=dt_timezone.utc)
+                            expiry_date = datetime.strptime(
+                                expiry_str, '%b %d %H:%M:%S %Y %Z').replace(tzinfo=dt_timezone.utc)
 
                             # Parse issued date
                             issued_str = cert['notBefore']
-                            issued_date = datetime.strptime(issued_str, '%b %d %H:%M:%S %Y %Z')
-                            issued_date = issued_date.replace(tzinfo=dt_timezone.utc)
+                            issued_date = datetime.strptime(
+                                issued_str, '%b %d %H:%M:%S %Y %Z').replace(tzinfo=dt_timezone.utc)
 
                             # Update SSL info
                             self.ssl_enabled = True

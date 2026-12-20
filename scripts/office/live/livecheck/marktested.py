@@ -134,7 +134,7 @@ def run(results_path, release_file, list_name, *, engine=None, allow_skipped=(),
     with open(release_file, encoding='utf-8') as f:
         source = f.read()
     new, changed = mark(source, list_name, doc, accepted,
-                        today=today or datetime.date.today().isoformat())
+                        today=today or datetime.datetime.now(datetime.timezone.utc).date().isoformat())
     if not changed:
         out(f'{doc["release"]["id"]} is already marked tested; nothing to do.')
         return ''

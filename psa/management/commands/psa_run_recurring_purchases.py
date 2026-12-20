@@ -7,11 +7,11 @@ rolls next_run_at forward by one cycle. Disabled templates are skipped.
 """
 from __future__ import annotations
 
-from datetime import date
 
 from django.core.management.base import BaseCommand
 
 from psa.models import RecurringPurchaseTemplate
+from django.utils import timezone
 
 
 class Command(BaseCommand):
@@ -29,7 +29,7 @@ class Command(BaseCommand):
             return
         dry = options['dry_run']
         cap = options['max_per_template']
-        today = date.today()
+        today = timezone.localdate()
         qs = RecurringPurchaseTemplate.objects.filter(
             enabled=True, next_run_at__lte=today,
         )

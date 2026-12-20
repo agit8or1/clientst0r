@@ -26,7 +26,6 @@ date and method 'other' rather than the real ones.
 """
 from __future__ import annotations
 
-from datetime import date
 
 from django.core.management.base import BaseCommand
 from django.db.models import F, Q
@@ -35,6 +34,7 @@ from integrations.models import AccountingConnection
 from integrations.providers.accounting import get_accounting_provider
 from integrations.providers.accounting.base import log_accounting_call
 from psa.models import Payment
+from django.utils import timezone
 
 
 class Command(BaseCommand):
@@ -111,7 +111,7 @@ class Command(BaseCommand):
                     Payment.objects.create(
                         invoice=inv,
                         amount=local_outstanding,
-                        paid_on=date.today(),
+                        paid_on=timezone.localdate(),
                         method='other',
                         reference=f'auto-sync from {conn.provider_type}',
                         notes='Synced by accounting_sync_payments — provider '

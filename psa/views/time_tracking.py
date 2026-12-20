@@ -686,7 +686,7 @@ def timesheet_payroll_export(request):
     if not staff_holds_everywhere(request.user, 'resourcing_view_payroll'):
         raise PermissionDenied("You don't have the 'resourcing_view_payroll' permission.")
 
-    today = _date.today()
+    today = timezone.localdate()
     try:
         start = _date.fromisoformat(request.GET.get('start') or
                                      (today - _td(days=30)).isoformat())

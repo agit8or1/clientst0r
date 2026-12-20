@@ -171,6 +171,9 @@ def _site_org_targets(request, connection):
     admins get here). A customer's own controller maps only within that
     customer (and its sub-customers), and a non-staff admin further only to
     customers they belong to — one customer's controller never feeds another.
+    Below the superuser, a target needs integrations_configure for the whole
+    target customer (accounts.permission_utils.orgs_with_perm, 117.4): before,
+    MSP staff could assign a sub-customer outside their client scope.
     """
     from core.models import Organization
     from core.utils import descendant_org_ids
@@ -178,7 +181,13 @@ def _site_org_targets(request, connection):
     if connection.organization_id is None:
         return active
     allowed = active & set(descendant_org_ids(connection.organization_id))
-    if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    if request.user.is_superuser:
+        return allowed
+    from accounts.permission_utils import orgs_with_perm
+    reach = orgs_with_perm(request.user, 'integrations_configure')
+    if reach is not None:
+        allowed &= reach
+    if not getattr(request, 'is_staff_user', False):
         from accounts.models import Membership
         allowed &= set(Membership.objects.filter(user=request.user, is_active=True)
                        .values_list('organization_id', flat=True))

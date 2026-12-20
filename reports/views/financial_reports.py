@@ -7,6 +7,7 @@ from django.shortcuts import render, redirect
 from audit.guard import audited_export
 from django.contrib.auth.decorators import login_required
 from ..access import require_msp_wide_perm, scope_report_qs
+from django.utils import timezone
 
 
 @login_required
@@ -159,7 +160,6 @@ def ar_aging_report(request):
     org's invoices.
     """
     from psa.models import Invoice
-    from datetime import date as _date
     from decimal import Decimal as _D
     from collections import defaultdict
     from django.db.models import F, Q
@@ -171,7 +171,7 @@ def ar_aging_report(request):
 
     qs = scope_report_qs(request, qs, 'client_org')  # 117.4: client scope for MSP staff
 
-    today = _date.today()
+    today = timezone.localdate()
     # client_pk → {bucket -> total, total: total, oldest_days: int, name: str}
     by_client = defaultdict(lambda: {
         'name': '', 'b_0_30': _D('0'), 'b_31_60': _D('0'),
@@ -508,7 +508,7 @@ def billing_reconciliation_report(request):
     client_org's invoices.
     """
     from psa.models import Invoice
-    from datetime import date, timedelta
+    from datetime import timedelta
     from decimal import Decimal as _D
     from collections import defaultdict
 
@@ -516,7 +516,7 @@ def billing_reconciliation_report(request):
         days = min(3650, max(7, int(request.GET.get('days') or 90)))
     except (TypeError, ValueError):
         days = 90
-    cutoff = date.today() - timedelta(days=days)
+    cutoff = timezone.localdate() - timedelta(days=days)
 
     # Issued invoices only (reports.financials.ISSUED_STATUSES): a draft has
     # not been billed, so it is neither invoiced nor outstanding. Amounts here
@@ -601,7 +601,6 @@ def mrr_forecast_report(request):
     Tenant ACL: staff/superuser only — MRR is an MSP-internal metric.
     """
     from psa.models import Contract
-    from datetime import date
     from decimal import Decimal as _D
     from dateutil.relativedelta import relativedelta as _rd
 
@@ -638,7 +637,7 @@ def mrr_forecast_report(request):
 
     # Forecast next 12 months — assume contracts with end_date past the
     # forecast month drop out.
-    today = date.today().replace(day=1)
+    today = timezone.localdate().replace(day=1)
     forecast = []
     for i in range(12):
         target = today + _rd(months=i)

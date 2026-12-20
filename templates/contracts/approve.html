@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load static contracts_tags %}
 {% block title %}Approve {{ c.reference }}{% endblock %}
-{% block extra_css %}<link href="{% static 'css/contracts.css' %}" rel="stylesheet"><style>{{ doc_css|safe }}</style>{% endblock %}
+{% block extra_css %}<link href="{% static 'css/contracts.css' %}" rel="stylesheet"><style nonce="{{ csp_nonce }}">{{ doc_css|safe }}</style>{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'contracts:dashboard' %}">Contracts</a></li><li class="breadcrumb-item"><a href="{% url 'contracts:detail' c.pk %}">{{ c.reference }}</a></li><li class="breadcrumb-item active">Approval</li></ol></nav>
 <h2 class="h4 card card-body cd-page-head mb-3">Internal approval — version {{ v.version_number }}</h2>

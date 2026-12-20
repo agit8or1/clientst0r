@@ -523,7 +523,10 @@ class AzureOAuthClient:
         if not self.is_enabled() or not TENANT_NAME_RE.match(self.config['tenant_id']):
             return None
         try:
-            kwargs = {'redirect_uri': self.config['redirect_uri']}
+            # form_post (RFC 9700 4.3.1): the code arrives in a POST body, never
+            # in a URL (history, logs, Referer). accounts.oauth_views.azure_callback
+            # relays the cross-site POST once so the SameSite=Lax session is sent.
+            kwargs = {'redirect_uri': self.config['redirect_uri'], 'response_mode': 'form_post'}
             if prompt:
                 kwargs['prompt'] = prompt
             flow = self._app().initiate_auth_code_flow(SCOPES, **kwargs)

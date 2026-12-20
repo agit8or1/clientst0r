@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 
 from .policy import AccessRequest, audit_denial, decide
+from django.utils import timezone
 
 logger = logging.getLogger('vault')
 
@@ -135,7 +136,7 @@ def read_scope_transition_active() -> bool:
     if not value:
         return False
     try:
-        return date.today() <= date.fromisoformat(value)
+        return timezone.localdate() <= date.fromisoformat(value)
     except ValueError:
         return False  # unreadable setting: no transition (fail closed)
 

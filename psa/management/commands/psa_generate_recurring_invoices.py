@@ -38,12 +38,12 @@ billing date is the end of the period the client has paid for, and
 from __future__ import annotations
 
 import logging
-from datetime import date
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction, models
 
 from psa.models import Contract
+from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +79,7 @@ class Command(BaseCommand):
         no_catch_up = options['no_catch_up']
         if no_catch_up:
             cap = 1
-        today = date.today()
+        today = timezone.localdate()
 
         # Phase 15 v11 (v3.17.299): respect SystemSetting auto-push flag.
         try:

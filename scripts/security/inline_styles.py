@@ -26,7 +26,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-STYLE = re.compile(r'<style\b[^>]*>(.*?)</style>', re.S | re.I)
+STYLE = re.compile(r'<style\b([^>]*)>(.*?)</style>', re.S | re.I)
+NONCE = re.compile(r'\bnonce\s*=\s*["\']\{\{\s*csp_nonce\s*\}\}["\']')
 ATTR = re.compile(r'(?<![\w.-])style\s*=\s*["\']')
 JS_ATTR = re.compile(r'(?<![\w.-])style\s*=\s*\\?["\']|setAttribute\(\s*["\']style["\']|\.attr\(\s*["\']style["\']\s*,')
 
@@ -50,19 +51,23 @@ def scan_js(root: Path = ROOT):
 
 
 def scan(root: Path = ROOT):
-    """{'blocks': [(path, lines, dynamic)], 'attrs': {path: count}, 'js': {path: count}}"""
-    blocks, attrs = [], {}
+    """{'blocks': [(path, lines, dynamic)], 'unnonced': [path, ...], 'attrs': {path: count},
+    'js': {path: count}}. `unnonced`: <style> blocks without nonce="{{ csp_nonce }}", which the policy's
+    style-src-elem blocks (117.74)."""
+    blocks, attrs, unnonced = [], {}, []
     for base in template_dirs(root):
         for p in sorted(base.rglob('*.html')):
             text = p.read_text(encoding='utf-8', errors='ignore')
             rel = str(p.relative_to(root))
             for m in STYLE.finditer(text):
-                body = m.group(1)
+                body = m.group(2)
                 blocks.append((rel, len(body.strip().splitlines()), '{{' in body or '{%' in body))
+                if not NONCE.search(m.group(1)):
+                    unnonced.append(rel)
             n = len(ATTR.findall(text))
             if n:
                 attrs[rel] = n
-    return {'blocks': blocks, 'attrs': attrs, 'js': scan_js(root)}
+    return {'blocks': blocks, 'unnonced': unnonced, 'attrs': attrs, 'js': scan_js(root)}
 
 
 def main(argv=None):
@@ -72,7 +77,7 @@ def main(argv=None):
     res = scan()
     print(f"<style> blocks: {len(res['blocks'])} in {len({b[0] for b in res['blocks']})} templates; "
           f"style attributes: {sum(res['attrs'].values())} in {len(res['attrs'])} templates; "
-          f"in scripts: {sum(res['js'].values())}")
+          f"in scripts: {sum(res['js'].values())}; <style> blocks without the CSP nonce: {len(res['unnonced'])}")
     for path, lines, dynamic in res['blocks']:
         print(f"  {path} ({lines} lines{', template code' if dynamic else ''})")
     if args.attrs:

@@ -25,6 +25,7 @@ from decimal import Decimal, InvalidOperation
 from html.parser import HTMLParser
 
 from .normalize import Canonical, _link, _s, asset_type_for, split_name
+from django.utils import timezone
 
 MAPPING_GROUPS = ('itflow_ticket_status', 'itflow_ticket_priority', 'itflow_ticket_type', 'itflow_queue',
                   'itflow_contract_type', 'itflow_contract_status', 'itflow_archived')
@@ -65,7 +66,8 @@ def parse_dt(value):
         return None
     for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d'):
         try:
-            dt = datetime.datetime.strptime(v[:19], fmt)
+            # ITFlow keeps wall-clock times in the install's zone: made aware below.
+            dt = datetime.datetime.strptime(v[:19], fmt)  # noqa: DTZ007 - made aware below (117.137)
             break
         except ValueError:
             continue
@@ -203,7 +205,7 @@ def contract_status(value, end_date, overrides):
     lowered = _s(value).lower()
     if lowered in ('cancelled', 'canceled', 'terminated'):
         return 'cancelled'
-    if lowered == 'expired' or (end_date and end_date < datetime.date.today().isoformat()):
+    if lowered == 'expired' or (end_date and end_date < timezone.localdate().isoformat()):
         return 'expired'
     return 'draft'
 

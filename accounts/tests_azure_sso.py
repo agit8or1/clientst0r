@@ -266,8 +266,7 @@ class AccountMatchingTests(TestCase):
         self.assertEqual(again, user)
 
 
-@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
-class SignInFlowTests(TestCase):
+class _AzureFlowBase(TestCase):
     """The views, with MSAL's real flow generator and a patched token exchange."""
 
     def setUp(self):
@@ -297,8 +296,28 @@ class SignInFlowTests(TestCase):
             return {'id_token': _token(oid or self.oid, nonce=nonce_claim(f['nonce']), email=email),
                     'access_token': 'a.e30.s', 'id_token_claims': {}}
         self.app.acquire_token_by_auth_code_flow.side_effect = exchange
-        return self.client.get(reverse('accounts:azure_callback'), {'code': 'c', 'state': flow['state']})
+        return self._form_post({'code': 'c', 'state': flow['state']})
 
+    def _form_post(self, data, relay=True):
+        """Microsoft's cross-site form_post: the SameSite=Lax session cookie is
+        not sent, the callback relays the fields, and the relayed same-site
+        POST carries the cookie (117.139)."""
+        url = reverse('accounts:azure_callback')
+        name = django_settings.SESSION_COOKIE_NAME
+        saved = self.client.cookies.pop(name, None)
+        r = self.client.post(url, data)
+        if saved is not None:
+            self.client.cookies[name] = saved.value
+        if not relay or r.status_code != 200:
+            return r
+        fields = dict(r.context['fields'])
+        fields[r.context['relay_field']] = '1'
+        return self.client.post(url, fields)
+
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class SignInFlowTests(_AzureFlowBase):
     def test_login_uses_pkce_s256_and_a_nonce(self):
         r, flow = self._start()
         self.assertEqual(r.status_code, 302)
@@ -341,7 +360,7 @@ class SignInFlowTests(TestCase):
     def test_wrong_state_or_reused_flow_is_refused(self):
         _link(User.objects.create_user('alice', 'a@example.com', 'pw'), self.oid)
         _, flow = self._start()
-        r = self.client.get(reverse('accounts:azure_callback'), {'code': 'c', 'state': 'forged'})
+        r = self._form_post({'code': 'c', 'state': 'forged'})
         self.assertNotIn('_auth_user_id', self.client.session)
         r = self._callback(flow)  # the flow was consumed by the failed attempt
         self.assertNotIn('_auth_user_id', self.client.session)
@@ -370,6 +389,93 @@ class SignInFlowTests(TestCase):
         _, flow = self._start(reverse('accounts:azure_link_start'), {'password': 'pw-alice'})
         self._callback(flow)
         self.assertEqual(UserProfile.objects.get(user=alice).azure_ad_oid, '')
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class FormPostCallbackTests(_AzureFlowBase):
+    """117.139: response_mode=form_post. The code never travels in a URL; the
+    cross-site POST is relayed once from this site so the session is sent."""
+
+    def _linked(self):
+        alice = User.objects.create_user('alice', 'alice@example.com', 'pw')
+        _link(alice, self.oid)
+        return alice
+
+    def test_flow_requests_form_post(self):
+        r, flow = self._start()
+        q = parse_qs(urlparse(r['Location']).query)
+        self.assertEqual(q['response_mode'], ['form_post'])
+
+    def test_code_in_query_string_is_refused_and_consumes_the_flow(self):
+        self._linked()
+        _, flow = self._start()
+        r = self.client.get(reverse('accounts:azure_callback'), {'code': 'c', 'state': flow['state']})
+        self.assertRedirects(r, reverse('two_factor:login'), fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertNotIn('azure_auth_flow', self.client.session)
+        self.app.acquire_token_by_auth_code_flow.assert_not_called()
+
+    def test_cross_site_post_renders_relay_page_only(self):
+        _, flow = self._start()
+        r = self._form_post({'code': 'c', 'state': flow['state'], 'evil': 'x', 'next': '//evil.example'},
+                            relay=False)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r['Cache-Control'], 'no-store')
+        self.assertEqual(r['Referrer-Policy'], 'no-referrer')
+        self.assertEqual(dict(r.context['fields']), {'code': 'c', 'state': flow['state']})
+        body = r.content.decode()
+        self.assertIn(f'action="{reverse("accounts:azure_callback")}"', body)
+        self.assertNotIn('evil', body)
+        self.assertNotIn('style', body.lower())
+        self.assertIn('<script nonce="', body)
+        self.assertIn("'nonce-", r['Content-Security-Policy'])
+        self.app.acquire_token_by_auth_code_flow.assert_not_called()
+        # No new session (or CSRF) cookie on the cross-site response: it would
+        # replace the browser's real session before the relayed POST.
+        self.assertNotIn(django_settings.SESSION_COOKIE_NAME, r.cookies)
+        self.assertNotIn(django_settings.CSRF_COOKIE_NAME, r.cookies)
+        # The flow is still in the session for the relayed POST.
+        self.assertIn('azure_auth_flow', self.client.session)
+
+    def test_relayed_post_without_session_is_refused(self):
+        self._linked()
+        _, flow = self._start()
+        self.client.cookies.pop(django_settings.SESSION_COOKIE_NAME)
+        r = self.client.post(reverse('accounts:azure_callback'),
+                             {'code': 'c', 'state': flow['state'], 'cst_relayed': '1'})
+        self.assertRedirects(r, reverse('two_factor:login'), fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.app.acquire_token_by_auth_code_flow.assert_not_called()
+
+    def test_relayed_post_signs_in(self):
+        alice = self._linked()
+        _, flow = self._start()
+        r = self._callback(flow)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(int(self.client.session['_auth_user_id']), alice.pk)
+
+    def test_post_with_session_completes_without_relay(self):
+        alice = self._linked()
+        _, flow = self._start()
+        self._callback(flow)  # sets the token exchange
+        self.client.logout()
+        _, flow = self._start()
+        r = self.client.post(reverse('accounts:azure_callback'), {'code': 'c', 'state': flow['state']})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(int(self.client.session['_auth_user_id']), alice.pk)
+
+    def test_error_response_is_shown_and_ends_the_flow(self):
+        _, flow = self._start()
+        r = self._form_post({'error': 'access_denied', 'error_description': 'User cancelled',
+                             'state': flow['state']})
+        self.assertRedirects(r, reverse('two_factor:login'), fetch_redirect_response=False)
+        self.assertNotIn('azure_auth_flow', self.client.session)
+        msgs = [str(m) for m in get_messages(r.wsgi_request)]
+        self.assertTrue(any('User cancelled' in m for m in msgs), msgs)
+
+    def test_post_with_nothing_to_relay_is_refused(self):
+        r = self._form_post({'foo': 'bar'}, relay=False)
+        self.assertRedirects(r, reverse('two_factor:login'), fetch_redirect_response=False)
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

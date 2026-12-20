@@ -11,13 +11,14 @@ For 'chart_pie': {'labels': [str], 'data': [num]}
 For 'table', 'list': {'columns': [str], 'rows': [[any]]}
 """
 from core.error_responses import public_error
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.db import models
+from django.utils import timezone
 
 
 def _last_n_days(n=30):
-    today = date.today()
+    today = timezone.localdate()
     return today - timedelta(days=n - 1), today
 
 
@@ -265,7 +266,7 @@ def overdue_tickets_count(params):
 def unbilled_hours(params):
     """Stale (>30d) billable time not yet invoiced."""
     from reports.queries import revenue_leakage
-    leak = revenue_leakage(date.today() - timedelta(days=365), date.today(),
+    leak = revenue_leakage(timezone.localdate() - timedelta(days=365), timezone.localdate(),
                            organization=_org_ids(params))
     stale = leak['totals']['stale']
     unrated = leak['totals']['stale_hours_without_rate']
@@ -383,7 +384,7 @@ def my_assigned_tickets(params):
 def revenue_trend_30d(params):
     """30-day revenue trend. Category-aware (daily / weekly / cumulative)."""
     from reports.financials import invoice_revenue, issued_invoices
-    today = date.today()
+    today = timezone.localdate()
     days = [today - timedelta(days=i) for i in range(29, -1, -1)]
     by_day = {d: 0.0 for d in days}
     # Billed revenue (reports.financials): issued, excluding tax, net of credit notes.
@@ -424,7 +425,7 @@ def revenue_trend_30d(params):
 def tickets_opened_30d(params):
     """30-day ticket trend. Category-aware (opened / closed / net)."""
     from psa.models import Ticket
-    today = date.today()
+    today = timezone.localdate()
     days = [today - timedelta(days=i) for i in range(29, -1, -1)]
     labels = [d.strftime('%m/%d') for d in days]
     cat = (params or {}).get('category') or 'opened'
@@ -464,7 +465,7 @@ def hours_split_pie(params):
 def sla_breach_trend(params):
     """30d response-breach trend per priority (line chart, top 3 priorities only)."""
     from reports.queries import sla_trend_by_priority
-    end = date.today()
+    end = timezone.localdate()
     start = end - timedelta(days=29)
     data = sla_trend_by_priority(start, end, organization=_org_ids(params),
                                  bucket='day')
@@ -788,15 +789,15 @@ def domain_expiring_soon(params):
 
 def warranties_expiring_soon(params):
     """Assets with warranty_expiry within N days (default 90)."""
-    from datetime import date as _date, timedelta as _td
+    from datetime import timedelta as _td
     days = int((params or {}).get('days', 90))
     try:
         from assets.models import Asset
-        cutoff = _date.today() + _td(days=days)
+        cutoff = timezone.localdate() + _td(days=days)
         n = _scoped(Asset.objects.filter(
             warranty_expiry__isnull=False,
             warranty_expiry__lte=cutoff,
-            warranty_expiry__gte=_date.today(),
+            warranty_expiry__gte=timezone.localdate(),
         ), params).count()
         return {
             'value': str(n),

@@ -1,7 +1,9 @@
 # Inline styles and the Content Security Policy
 
-Roadmap 117.74. Scripts allow no inline code (`script-src 'self' 'nonce-…'`, `script-src-attr 'none'`). Styles
-still allow `'unsafe-inline'` in `style-src`, because some pages still have inline styles (listed below). What is
+Roadmap 117.74. Scripts allow no inline code (`script-src 'self' 'nonce-…'`, `script-src-attr 'none'`). Since
+v3.17.NEXT `<style>` elements need the per-request nonce (`style-src-elem 'self' 'nonce-…'`); style attributes are
+still allowed (`style-src-attr 'unsafe-inline'`, for the reasons below), and `style-src 'self' 'unsafe-inline'`
+remains as the fallback for browsers without CSP Level 3. What is
 left in the templates and in `static/js` is listed by `python3 scripts/security/inline_styles.py` (`--attrs` for
 the `style=""` attributes per file). `core/tests/test_inline_styles.py` holds ceilings, so the numbers can only go
 down.
@@ -44,31 +46,43 @@ down.
 
 Not checked in a browser: the converted pages were checked by template compilation, the unit tests and a class
 check (every `u-*` class used is defined, every `data-ui-*` attribute used is handled), not by a browser sweep.
+- v3.17.NEXT (2026-12-20): `<style>` elements need the nonce. The policy is split:
+  `style-src-elem 'self' 'nonce-…'` (no injected `<style>` element applies: the CSS-selector exfiltration risk),
+  `style-src-attr 'unsafe-inline'` (style attributes, see below) and `style-src 'self' 'unsafe-inline'` as the
+  fallback for browsers without CSP Level 3 (no nonce there, which would switch `'unsafe-inline'` off for them).
+  Every template `<style>` (the 13 below) carries `nonce="{{ csp_nonce }}"`; the maintenance page, rendered without
+  a request context, gets the request's nonce from `core.maintenance`. The build-status pages in
+  `core/views/mobile.py` carry the nonce on their 9 `<style>` blocks and their 28 style attributes became classes
+  defined in those blocks (the hidden "current task" row uses `hidden`). Django admin (`/admin/`) and the REST
+  framework's browsable API keep `'unsafe-inline'` in `style-src-elem` (their own templates have `<style>` without a
+  nonce; `core.csp_middleware.INLINE_STYLE_PATHS`), a documented exception. `core/tests/test_inline_styles.py`
+  fails on a template `<style>` without the nonce, on a style attribute or a block without the nonce in the build
+  pages, and checks the header (`StyleElementPolicyTests`).
 
-## Left: 13 `<style>` blocks (2026-12-15)
+  Not checked in a browser: the header and the markup are checked by tests; no enforced-policy browser sweep of
+  every page was run. The vendored scripts were searched for code that creates `<style>` elements (none: jQuery
+  only names the tag in a parser pattern), as in 2026-12-15.
 
-| Template | Why it is still inline |
+## Inline `<style>` blocks kept, with the nonce (13, 2026-12-20)
+
+| Template | Why it is inline |
 |---|---|
 | `templates/maintenance.html`, `templates/firewall_blocked.html`, `templates/axes/lockout.html`, `templates/core/offline.html` | shown when the app or the address is blocked, or offline from the service worker cache: must render without loading anything else |
 | `templates/portal/_look_style.html`, `templates/portal/auth/_base.html` (2) | template code: the portal's accent and sign-in background colours |
 | `templates/contracts/{approve,preview,sign/page}.html` | template code: the contract document CSS (`doc_css`) |
 | `templates/vehicles/inventory_print_qr.html`, `templates/vehicles/inventory_qr_print_all.html`, `compliance/templates/compliance/evidence_pack.html` | printable / saved documents that must keep their styles when saved or printed |
 
-## Left outside the templates
+## Style attributes: `style-src-attr 'unsafe-inline'` stays (documented exception)
 
-- `core/views.py`: the Android / iOS build status pages are HTML written in the view (9 `<style>` blocks, 28 style
-  attributes); they should become templates with a page stylesheet.
-- `locations/admin.py` (6 style attributes) and the Django admin and REST framework browsable-API templates (their
-  own `<style>` elements and attributes); `core/debug_version_view.py` (1).
+- Django admin and the REST framework browsable-API templates (their own attributes), `locations/admin.py`
+  (6 style attributes) and `core/debug_version_view.py` (1).
 - Rich text: the document sanitizer keeps `style` with an allow-list of properties (width, height, max-width,
-  aspect-ratio; issue #127), so stored documents can carry style attributes.
+  aspect-ratio; issue #127), so stored documents can carry those style attributes. Turning them into `data-ui-*`
+  attributes would lose the widths in the HTML export and in the mobile app, which render without
+  `static/js/csp-events.js`; not done.
+- Vendored libraries that build markup: none found that writes a `style` attribute (2026-12-15 search), but no
+  enforced-policy browser sweep has confirmed it for every page.
 
-## The next step for the policy
-
-The style attributes in user content and the Django admin mean `style-src-attr` needs `'unsafe-inline'` for now.
-The `<style>` elements can be closed first: give the 13 template blocks and the build-status pages
-`nonce="{{ csp_nonce }}"` (or move them), then split the policy into `style-src-elem 'self' 'nonce-…'` (no injected
-`<style>` elements: the CSS-selector exfiltration risk) and `style-src-attr 'unsafe-inline'`. The Django admin and
-browsable-API `<style>` elements would need the same before that, and an enforced-policy browser sweep should
-confirm that no vendored library inserts `<style>` elements at run time (none of the vendored scripts creates one
-or sets a `style` attribute as of 2026-12-15; DataTables and Select2 only read it).
+Removing `'unsafe-inline'` from `style-src-attr` needs that sweep and a decision on the rich-text widths. A
+style attribute can only restyle the element it is on (no selectors), and `img-src` limits `url()` to this server
+and the map tiles.

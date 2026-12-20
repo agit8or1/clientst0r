@@ -212,7 +212,7 @@ def main(argv=None):
     ap.add_argument('--reason', help='why the baseline changes (required with --record)')
     ap.add_argument('--today', help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
-    today = dt.date.fromisoformat(a.today) if a.today else dt.date.today()
+    today = dt.date.fromisoformat(a.today) if a.today else dt.datetime.now(dt.timezone.utc).date()
     try:
         if a.metrics:
             report = _load(a.metrics, 'metrics report')

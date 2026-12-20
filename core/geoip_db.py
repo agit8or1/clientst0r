@@ -25,6 +25,7 @@ from pathlib import Path
 import requests
 from django.conf import settings
 from django.core.cache import cache
+from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +105,7 @@ def download(today: date | None = None, timeout=120) -> Path:
     check it, and swap it in atomically. Returns the installed path."""
     import maxminddb
 
-    today = today or date.today()
+    today = today or timezone.localdate()
     last_month = date(today.year - (today.month == 1), (today.month - 2) % 12 + 1, 1)
     target = db_path()
     target.parent.mkdir(parents=True, exist_ok=True)
