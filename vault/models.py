@@ -604,6 +604,9 @@ class PersonalVault(EnvelopeRecordMixin, BaseModel):
     # Envelope encryption (151.6): see Password. Keys are per user.
     record_uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     crypto_version = models.PositiveSmallIntegerField(default=2, editable=False)
+    # 151.16: a My Vault item can be client-side encrypted (host-proof); its
+    # ciphertext is then in ProtectedPersonalItem and encrypted_content is blank.
+    protection = models.CharField(max_length=12, choices=Password.PROTECTION_CHOICES, default='server')
 
     ENVELOPE_COLUMNS = {'encrypted_content': 'personal_content'}
     ENVELOPE_SCOPE = ('user', 'user_id')
@@ -640,6 +643,9 @@ class PersonalVault(EnvelopeRecordMixin, BaseModel):
         Decrypt and return content using v2 encryption.
         Falls back to v1 decryption for legacy content.
         """
+        if self.protection == 'host_proof':  # 151.16: the server has no readable copy
+            from .models_hostproof import ClientSideProtectedError
+            raise ClientSideProtectedError(self.pk)
         from .crypto.envelope import open_field
         if not self.encrypted_content:
             return ''
@@ -1276,5 +1282,6 @@ from .models_detection import VaultDetectionRule, VaultDetectionSettings, VaultK
 from .models_lockdown import VaultLockdownRecoveryCode, VaultRotationTask  # noqa: E402,F401
 # Roadmap 151.16 / 151.19: high-security (client-side encrypted) entries.
 from .models_hostproof import (  # noqa: E402,F401
-    ProtectedSecret, ProtectedSecretKey, VaultRecoveryKey, VaultUserKeypair,
+    ProtectedPersonalItem, ProtectedSecret, ProtectedSecretKey, VaultKeyPin, VaultKeyRotationWrap, VaultRecoveryKey,
+    VaultRecoveryRequest, VaultRecoveryShare, VaultRecoveryShareRelease, VaultUserKeypair,
 )

@@ -203,6 +203,8 @@ def enrol(request, data):
         if current and not step_up_satisfied(request):
             raise HostProofError('Confirm your identity to replace your vault key.', status=403,
                                  code='step_up_required')
+        # An unfinished key-pair rotation (151.19) is abandoned by a new enrolment.
+        VaultUserKeypair.objects.filter(user=user, status='pending').delete()
         latest = VaultUserKeypair.objects.filter(user=user).order_by('-version').first()
         version = (latest.version + 1) if latest else 1
         if int(data.get('version') or 0) != version:
@@ -227,8 +229,17 @@ def enrol(request, data):
 
 def rewrap(request, data):
     """Change the passphrase wrap of the active key pair (same key pair), and/or
-    add or remove the recovery opt-in. A recovery reset is finished here."""
+    add or remove the recovery opt-in. A recovery reset is finished here.
+
+    ``via_kit`` (151.19): the browser opened the key with the user's personal
+    recovery kit because the passphrase was forgotten; that needs a confirmed
+    identity (the account password and second factor) and is audited."""
+    from .disclosure import step_up_satisfied
     user = request.user
+    via_kit = data.get('via_kit') is True
+    if via_kit and not step_up_satisfied(request):
+        raise HostProofError('Confirm your identity to use your recovery kit.', status=403,
+                             code='step_up_required')
     with transaction.atomic():
         keypair = VaultUserKeypair.objects.select_for_update().filter(user=user, status='active').first()
         if keypair is None:
@@ -250,8 +261,12 @@ def rewrap(request, data):
             changed.append('recovery_opt_out')
         if not changed:
             raise HostProofError('Nothing to change.')
+        if via_kit:
+            if 'passphrase' not in changed or not keypair.kit_id:
+                raise HostProofError('A recovery kit sets a new passphrase.', code='kit_requires_passphrase')
+            changed.append('via_recovery_kit')
         keypair.save()
-        _audit('vault_hp_rewrap', request, user=user,
+        _audit('vault_hp_kit_used' if via_kit else 'vault_hp_rewrap', request, user=user,
                description='High-security vault key: ' + ', '.join(changed),
                extra={'keypair_version': keypair.version, 'changed': changed})
     return keypair
@@ -269,7 +284,11 @@ def keypair_private_record(keypair):
             'kdf_salt': keypair.kdf_salt, 'wrapped_private_key': keypair.wrapped_private_key,
             'wrap_iv': keypair.wrap_iv, 'must_change_passphrase': keypair.must_change_passphrase,
             'recovery_opt_in': bool(keypair.recovery_wrapped_private_key),
-            'recovery_key_fingerprint': recovery.fingerprint if recovery else None}
+            'recovery_key_fingerprint': recovery.fingerprint if recovery else None,
+            # 151.19 personal recovery kit (still encrypted, under the code the user keeps).
+            'has_kit': bool(keypair.kit_id), 'kit_id': keypair.kit_id,
+            'kit_wrapped_private_key': keypair.kit_wrapped_private_key, 'kit_wrap_iv': keypair.kit_wrap_iv,
+            'kit_created_at': keypair.kit_created_at.isoformat() if keypair.kit_created_at else None}
 
 
 # --- entries -----------------------------------------------------------------------
@@ -668,9 +687,18 @@ def _require_recovery_admin(request):
 
 
 def create_recovery_key(request, data):
+    """A new install recovery key (public half). ``mode='split'`` (151.19): its
+    private half was split in the browser into Shamir shares sealed to
+    custodians (``shares``, ``threshold``, ``share_count``); otherwise it was
+    downloaded once as a passphrase-protected file."""
+    from . import hostproof_keys
     _require_recovery_admin(request)
     fp = validate_public_key(data.get('public_key'), data.get('fingerprint'))
-    if data.get('stored_offline') is not True:
+    split = data.get('mode') == 'split'
+    if split:
+        if data.get('custodians_informed') is not True:
+            raise HostProofError('Confirm that every custodian knows they hold a share.', code='acknowledge')
+    elif data.get('stored_offline') is not True:
         raise HostProofError('Confirm that the recovery key file is stored offline.', code='acknowledge')
     with transaction.atomic():
         latest = VaultRecoveryKey.objects.select_for_update().order_by('-version').first()
@@ -682,12 +710,19 @@ def create_recovery_key(request, data):
         retired = list(VaultRecoveryKey.objects.filter(status='active').values_list('version', flat=True))
         VaultRecoveryKey.objects.filter(status='active').update(status='retired', retired_at=now,
                                                                 retired_by=request.user)
+        shares, threshold, count = (hostproof_keys.validate_split(data, version, fp) if split
+                                    else ([], None, None))
         key = VaultRecoveryKey.objects.create(version=version, public_key=data['public_key'], fingerprint=fp,
-                                              label=(data.get('label') or '')[:120], created_by=request.user)
+                                              label=(data.get('label') or '')[:120], created_by=request.user,
+                                              threshold=threshold, share_count=count)
+        hostproof_keys.store_split(key, shares)
         _audit('vault_hp_recovery_key', request, user=request.user, action='create',
-               description=f'High-security vault recovery key v{version} created',
+               description=(f'High-security vault recovery key v{version} created'
+                            + (f', split {threshold} of {count} among custodians' if split else '')),
                extra={'recovery_key_version': version, 'retired_versions': retired,
-                      'recovery_key_fingerprint': fp})
+                      'recovery_key_fingerprint': fp, 'mode': 'split' if split else 'file',
+                      'threshold': threshold, 'share_count': count,
+                      'custodians': sorted(kp.user_id for kp, _i, _s in shares)})
     return key
 
 
@@ -706,12 +741,17 @@ def retire_recovery_key(request):
 
 def recovery_wrap_for(request, user_id):
     """The sealed private key of one user, for the recovery custodian's browser."""
+    from . import hostproof_keys
     _require_recovery_admin(request)
+    if int(user_id) == request.user.pk:
+        raise HostProofError('Recovering your own key needs a second administrator.', status=403,
+                             code='self_recovery')
     keypair = (VaultUserKeypair.objects.select_related('recovery_key', 'user')
                .filter(user_id=user_id, status='active').first())
     if keypair is None or not keypair.recovery_wrapped_private_key or keypair.recovery_key is None:
         raise HostProofError('That user has not opted in to recovery; their high-security entries cannot be '
                              'recovered.', status=404, code='no_recovery_wrap')
+    hostproof_keys.require_split_request(request, int(user_id))  # 151.19: M-of-N keys need released shares
     with transaction.atomic():
         _audit('vault_hp_recovery_read', request, user=request.user, action='read',
                description=f'Recovery wrap of user {user_id} delivered to the recovery custodian',
@@ -730,11 +770,13 @@ def recovery_reset(request, user_id, data):
     if int(user_id) == request.user.pk:
         raise HostProofError('Recovering your own key needs a second administrator.', status=403,
                              code='self_recovery')
+    from . import hostproof_keys
     iterations = validate_kdf(data)
     with transaction.atomic():
         keypair = VaultUserKeypair.objects.select_for_update().filter(user_id=user_id, status='active').first()
         if keypair is None or not keypair.recovery_wrapped_private_key:
             raise HostProofError('That user has not opted in to recovery.', status=404, code='no_recovery_wrap')
+        split_request = hostproof_keys.require_split_request(request, int(user_id))
         if int(data.get('version') or 0) != keypair.version:
             raise HostProofError('Key version mismatch; reload the page.', status=409, code='version_mismatch')
         keypair.kdf_iterations, keypair.kdf_salt = iterations, data['kdf_salt']
@@ -742,7 +784,9 @@ def recovery_reset(request, user_id, data):
         keypair.must_change_passphrase = True
         keypair.recovered_at, keypair.recovered_by = timezone.now(), request.user
         keypair.save()
+        hostproof_keys.complete_request(split_request)
         _audit('vault_hp_recovery_reset', request, user=request.user,
                description=f'High-security vault key of user {user_id} reset by the recovery custodian',
-               extra={'target_user_id': int(user_id), 'keypair_version': keypair.version})
+               extra={'target_user_id': int(user_id), 'keypair_version': keypair.version,
+                      'request_id': split_request.pk if split_request else None})
     return keypair

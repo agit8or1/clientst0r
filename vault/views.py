@@ -1560,6 +1560,8 @@ def _personal_content_or_answer(request, item):
 def personal_vault_detail(request, pk):
     """View personal vault item."""
     item = _personal_item(request, pk)
+    if item.protection == 'host_proof':  # 151.16: opened in the browser only
+        return redirect('vault:hp_personal', pk=item.pk)
     content, answer = _personal_content_or_answer(request, item)
     if answer is not None:
         return answer
@@ -1606,6 +1608,8 @@ def personal_vault_create(request):
 def personal_vault_edit(request, pk):
     """Edit personal vault item."""
     item = _personal_item(request, pk)
+    if item.protection == 'host_proof':  # 151.16: edited in the browser only
+        return redirect('vault:hp_personal', pk=item.pk)
 
     if request.method == 'POST':
         content = request.POST.get('content')

@@ -18,6 +18,23 @@ any of it (ARCHITECTURE §3, as built: plain WebCrypto, see the dated note there
   half is generated in an administrator's browser, downloaded once
   (passphrase-protected) and never sent to the server.
 
+Added for 151.16 / 151.19 (v3.17.913):
+
+* personal recovery kits: a second wrap of the private key under a random
+  256-bit code the user was shown once (``kit_*`` on ``VaultUserKeypair``);
+* ``VaultKeyPin``         — a user's pin of a colleague's key fingerprint, with a
+  MAC only the pinning user's browser can compute, so a pin the server altered
+  is detected;
+* key-pair rotation: a ``pending`` key pair and ``VaultKeyRotationWrap`` rows
+  (everything the user holds, re-wrapped to the new key in the browser) swapped
+  in one transaction by ``vault.hostproof.rotate_finish``;
+* M-of-N recovery: ``VaultRecoveryKey.threshold`` / ``share_count``,
+  ``VaultRecoveryShare`` (one Shamir share of the recovery private key sealed to
+  one custodian), ``VaultRecoveryRequest`` and ``VaultRecoveryShareRelease`` (a
+  custodian's share re-sealed to the custodian who combines, for one request);
+* ``ProtectedPersonalItem`` — the client-side ciphertext of a My Vault
+  (``PersonalVault``) item, its item key sealed to the owner only.
+
 Nothing here is a secret the server can use: no passphrase, no private key in
 clear, no item key in clear, no plaintext.
 """
@@ -51,6 +68,10 @@ class VaultRecoveryKey(models.Model):
     label = models.CharField(max_length=120, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
                                    blank=True, related_name='+')
+    # 151.19 M-of-N: set when the private half was split among custodians
+    # (VaultRecoveryShare) instead of downloaded as one file; null = one file.
+    threshold = models.PositiveSmallIntegerField(null=True, blank=True)
+    share_count = models.PositiveSmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
     retired_at = models.DateTimeField(null=True, blank=True)
     retired_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
@@ -68,7 +89,7 @@ class VaultUserKeypair(models.Model):
     """A user's high-security vault key pair (151.16). One active per user
     (enforced in vault.hostproof inside a transaction); superseded pairs stay so
     item keys wrapped to them can still be recovered."""
-    STATUS_CHOICES = [('active', 'Active'), ('superseded', 'Superseded')]
+    STATUS_CHOICES = [('active', 'Active'), ('superseded', 'Superseded'), ('pending', 'Pending rotation')]
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='vault_keypairs')
     version = models.PositiveIntegerField()
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='active', db_index=True)
@@ -84,6 +105,12 @@ class VaultUserKeypair(models.Model):
                                      related_name='user_wraps')
     recovery_wrapped_private_key = models.TextField(
         blank=True, help_text='The private key sealed to the recovery public key (opt-in), or empty.')
+    # 151.19 personal recovery kit: the private key wrapped under a random code
+    # shown to the user once (never stored); kit_id identifies the code.
+    kit_id = models.CharField(max_length=32, blank=True)
+    kit_wrapped_private_key = models.TextField(blank=True)
+    kit_wrap_iv = models.CharField(max_length=32, blank=True)
+    kit_created_at = models.DateTimeField(null=True, blank=True)
     must_change_passphrase = models.BooleanField(
         default=False, help_text='Set by a recovery reset: the next unlock must choose a new passphrase.')
     recovered_at = models.DateTimeField(null=True, blank=True)
@@ -164,3 +191,117 @@ class ProtectedSecretKey(models.Model):
 
     def __str__(self):
         return f'Item key v{self.item_key_version} of entry secret {self.secret_id} for user {self.recipient_id}'
+
+
+class VaultKeyPin(models.Model):
+    """A user's pin of another user's key fingerprint (151.19). ``mac`` is an
+    HMAC the owner's browser computes with a key derived from the owner's own
+    private key; the server cannot make a valid one, so a pin it rewrote shows
+    as tampered and a colleague's new key shows as changed."""
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='vault_key_pins')
+    subject = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    fingerprint = models.CharField(max_length=64)
+    verified = models.BooleanField(default=False, help_text='Compared out of band, not only trusted on first use.')
+    owner_keypair_version = models.PositiveIntegerField()
+    mac = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'vault_hp_key_pin'
+        constraints = [models.UniqueConstraint(fields=['owner', 'subject'], name='vault_hp_pin_owner_subject')]
+
+    def __str__(self):
+        return f'Pin of user {self.subject_id} by user {self.owner_id}'
+
+
+class VaultKeyRotationWrap(models.Model):
+    """One thing a user holds, re-wrapped in the browser to their pending key
+    pair during a key-pair rotation (151.16 / 151.19). Applied and deleted by
+    ``vault.hostproof.rotate_finish``."""
+    KIND_CHOICES = [('item', 'Entry key'), ('personal', 'My Vault item key'), ('share', 'Recovery share'),
+                    ('pin', 'Pin MAC')]
+    keypair = models.ForeignKey(VaultUserKeypair, on_delete=models.CASCADE, related_name='rotation_wraps')
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    object_id = models.PositiveIntegerField()
+    item_key_version = models.PositiveIntegerField(null=True, blank=True)
+    wrapped = models.TextField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'vault_hp_rotation_wrap'
+        constraints = [models.UniqueConstraint(fields=['keypair', 'kind', 'object_id'],
+                                               name='vault_hp_rotwrap_unique')]
+
+
+class VaultRecoveryShare(models.Model):
+    """One Shamir share of a split recovery key, sealed to one custodian's key
+    pair (151.19). The server cannot open it."""
+    recovery_key = models.ForeignKey(VaultRecoveryKey, on_delete=models.CASCADE, related_name='shares')
+    custodian = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    keypair = models.ForeignKey(VaultUserKeypair, on_delete=models.PROTECT, related_name='+')
+    index = models.PositiveSmallIntegerField()
+    sealed_share = models.TextField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'vault_hp_recovery_share'
+        ordering = ['recovery_key_id', 'index']
+        constraints = [
+            models.UniqueConstraint(fields=['recovery_key', 'custodian'], name='vault_hp_share_key_custodian'),
+            models.UniqueConstraint(fields=['recovery_key', 'index'], name='vault_hp_share_key_index'),
+        ]
+
+
+class VaultRecoveryRequest(models.Model):
+    """A request to rebuild a split recovery key for one user's reset (151.19)."""
+    STATUS_CHOICES = [('open', 'Open'), ('complete', 'Complete'), ('cancelled', 'Cancelled')]
+    recovery_key = models.ForeignKey(VaultRecoveryKey, on_delete=models.CASCADE, related_name='requests')
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    target_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    reason = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='open', db_index=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'vault_hp_recovery_request'
+        ordering = ['-created_at']
+
+
+class VaultRecoveryShareRelease(models.Model):
+    """A custodian's share, re-sealed in their browser to the requester's key
+    for one request (151.19). The sealed value is cleared once delivered."""
+    request = models.ForeignKey(VaultRecoveryRequest, on_delete=models.CASCADE, related_name='releases')
+    share = models.ForeignKey(VaultRecoveryShare, on_delete=models.CASCADE, related_name='releases')
+    released_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    sealed_for_requester = models.TextField(blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'vault_hp_recovery_release'
+        constraints = [models.UniqueConstraint(fields=['request', 'share'], name='vault_hp_release_request_share')]
+
+
+class ProtectedPersonalItem(models.Model):
+    """The client-side ciphertext of a My Vault item (151.16). Personal items
+    are never shared: the item key is sealed to the owner's key only."""
+    STATUS_CHOICES = [('pending', 'Pending verification'), ('active', 'Active')]
+    item = models.OneToOneField('vault.PersonalVault', on_delete=models.CASCADE, related_name='protected_item')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
+    format = models.CharField(max_length=20, default=FORMAT_ITEM)
+    item_key_version = models.PositiveIntegerField(default=1)
+    ciphertext = models.TextField()
+    iv = models.CharField(max_length=32)
+    keypair = models.ForeignKey(VaultUserKeypair, on_delete=models.PROTECT, related_name='+')
+    wrapped_key = models.TextField()
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    protected_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'vault_hp_personal_item'
+
+    def __str__(self):
+        return f'Protected My Vault item {self.item_id} (v{self.item_key_version}, {self.status})'

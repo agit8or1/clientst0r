@@ -7,7 +7,7 @@
 <div class="alert alert-warning" role="alert">Select a customer first: a high-security entry belongs to one customer.</div>
 {% else %}
 <div id="hp-app" data-page="new" data-state-url="{% url 'vault:hostproof_state' %}"
-     data-confirm-url="{% url 'vault:confirm_identity' %}" data-organization-id="{{ organization.pk }}"
+     data-confirm-url="{% url 'vault:confirm_identity' %}" data-pins-url="{% url 'vault:hp_pins' %}" data-organization-id="{{ organization.pk }}"
      data-create-url="{% url 'vault:hp_create' %}" data-recipients-url="{% url 'vault:hp_new_recipients' %}">
 {% csrf_token %}
 <div class="ui-page-head mb-3">

@@ -108,7 +108,7 @@ def _legacy_password_qs():
 def _legacy_personal_qs():
     from vault.crypto import CRYPTO_VERSION_ENVELOPE
     PersonalVault = _models()[1]
-    return PersonalVault._base_manager.filter(crypto_version__lt=CRYPTO_VERSION_ENVELOPE)
+    return PersonalVault._base_manager.filter(crypto_version__lt=CRYPTO_VERSION_ENVELOPE, protection='server')
 
 
 def record_scopes():

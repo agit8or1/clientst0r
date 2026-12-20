@@ -4,7 +4,10 @@
 
 {% block content %}
 <div id="hp-app" data-page="keys" data-state-url="{% url 'vault:hostproof_state' %}" data-enrol-url="{% url 'vault:hp_enrol' %}"
-     data-rewrap-url="{% url 'vault:hp_rewrap' %}" data-confirm-url="{% url 'vault:confirm_identity' %}">
+     data-rewrap-url="{% url 'vault:hp_rewrap' %}" data-confirm-url="{% url 'vault:confirm_identity' %}"
+     data-pins-url="{% url 'vault:hp_pins' %}" data-kit-url="{% url 'vault:hp_kit_set' %}" data-kit-remove-url="{% url 'vault:hp_kit_remove' %}"
+     data-rotate-url="{% url 'vault:hp_rotation_inventory' %}" data-rotate-start-url="{% url 'vault:hp_rotation_start' %}"
+     data-rotate-wraps-url="{% url 'vault:hp_rotation_wraps' %}" data-rotate-finish-url="{% url 'vault:hp_rotation_finish' %}">
 {% csrf_token %}
 <div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
@@ -23,6 +26,7 @@
     <div class="card-body small">
         <p class="mb-1">Key version {{ keypair.version }}, created {{ keypair.created_at|date:"Y-m-d H:i" }}. Entries you hold a key for: {{ protected_count }}.</p>
         <p class="mb-1">Fingerprint (compare it with colleagues before they share with you): <code>{{ keypair.fingerprint }}</code></p>
+        <p class="mb-1">Personal recovery kit: {% if keypair.kit_id %}<span class="ui-badge ui-badge--done">created {{ keypair.kit_created_at|date:"Y-m-d" }}</span>{% else %}<span class="ui-badge ui-badge--warn">none</span> — unlock below to create one.{% endif %}</p>
         <p class="mb-1">Recovery: {% if keypair.recovery_wrapped_private_key %}<span class="ui-badge ui-badge--done">opted in</span> (recovery key v{{ keypair.recovery_key.version }}){% else %}<span class="ui-badge ui-badge--warn">not opted in</span> — if you forget your passphrase, entries only you hold are lost permanently.{% endif %}</p>
         {% if keypair.must_change_passphrase %}<p class="mb-0 text-danger"><strong>Your key was reset by a recovery custodian on {{ keypair.recovered_at|date:"Y-m-d H:i" }}.</strong> Unlock with the one-time passphrase and choose a new one below.</p>{% endif %}
     </div>
@@ -30,6 +34,24 @@
 {% endif %}
 
 {% include "vault/hostproof/_common.html" %}
+
+<div id="hp-kit-use" class="card mb-3 d-none">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Forgot your passphrase? Use your recovery kit</span></div>
+    <div class="card-body">
+        <form id="hp-kit-use-form" autocomplete="off">
+            <label class="form-label small mb-1" for="hp-kit-use-code">Recovery kit code</label>
+            <input type="text" class="form-control font-monospace mb-2" id="hp-kit-use-code" data-hp-secret autocomplete="off" spellcheck="false">
+            <div class="row g-2">
+                <div class="col-sm-6"><label class="form-label small mb-1" for="hp-kit-new-pass">New vault passphrase</label>
+                    <input type="password" class="form-control" id="hp-kit-new-pass" data-hp-secret autocomplete="new-password" minlength="14" required></div>
+                <div class="col-sm-6"><label class="form-label small mb-1" for="hp-kit-new-pass2">Repeat it</label>
+                    <input type="password" class="form-control" id="hp-kit-new-pass2" data-hp-secret autocomplete="new-password" minlength="14" required></div>
+            </div>
+            <p class="small text-muted mt-2 mb-2">The code opens your key in this browser only; it is never sent. You will be asked to confirm your sign-in.</p>
+            <button type="submit" class="btn btn-sm btn-outline-primary">Set a new passphrase with the kit</button>
+        </form>
+    </div>
+</div>
 
 <div id="hp-enrol" class="card mb-3 d-none">
     <div class="card-header py-2"><span class="ui-section-title mb-0">Create your key</span></div>
@@ -91,6 +113,33 @@
             {% else %}
             <p class="small text-muted mb-0">No recovery key is set up. An administrator can create one under Vault Security.</p>
             {% endif %}
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100"><div class="card-header py-2"><span class="ui-section-title mb-0">Personal recovery kit</span></div>
+        <div class="card-body">
+            <p class="small">A code that opens your key if you forget your passphrase. It is generated in this browser, shown once, and never stored: keep it on paper somewhere safe. Anyone with the code and your sign-in can open your high-security entries.</p>
+            <button type="button" id="hp-kit-create" class="btn btn-sm btn-outline-primary">{% if keypair.kit_id %}Replace my recovery kit{% else %}Create my recovery kit{% endif %}</button>
+            {% if keypair.kit_id %}<button type="button" id="hp-kit-remove" class="btn btn-sm btn-outline-danger ms-1">Remove it</button>{% endif %}
+            <div id="hp-kit-box" class="alert alert-warning mt-3 d-none" role="alert">
+                <p class="small mb-1"><strong>Your recovery kit code</strong> (shown once):</p>
+                <p class="font-monospace mb-2" id="hp-kit-code" data-hp-secret></p>
+                <button type="button" id="hp-kit-print" class="btn btn-sm btn-outline-secondary">Print</button>
+                <button type="button" id="hp-kit-done" class="btn btn-sm btn-secondary">I stored it, hide it</button>
+            </div>
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100"><div class="card-header py-2"><span class="ui-section-title mb-0">Rotate my key pair</span></div>
+        <div class="card-body">
+            <form id="hp-rotate-form" autocomplete="off">
+                <p class="small">A new key pair replaces this one: everything you hold (entries, My Vault items, recovery shares, pins) is re-wrapped to it in this browser, then the old key stops opening anything. Colleagues who pinned your key will see that it changed and should compare the new fingerprint with you. Your recovery kit must be created again afterwards.</p>
+                <label class="form-label small mb-1" for="hp-rotate-pass">Passphrase for the new key</label>
+                <input type="password" class="form-control mb-2" id="hp-rotate-pass" data-hp-secret autocomplete="new-password" required minlength="14">
+                <label class="form-label small mb-1" for="hp-rotate-pass2">Repeat it</label>
+                <input type="password" class="form-control mb-2" id="hp-rotate-pass2" data-hp-secret autocomplete="new-password" required minlength="14">
+                <button type="submit" class="btn btn-sm btn-outline-warning">Rotate my key pair</button>
+            </form>
         </div></div>
     </div>
 </div>
