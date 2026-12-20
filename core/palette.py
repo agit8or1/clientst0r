@@ -453,7 +453,12 @@ def search(pal, query):
         qs = scope.tickets(query)
         if qs is None:
             return []
-        rows = list(qs[:PER_GROUP])
+        # The page's keys first, then those rows (core.paging, as the search
+        # page): selected whole with their joins and ranking columns, the
+        # database built every matching ticket (18 s at 1,000,000 tickets on
+        # MariaDB, 113.30).
+        from core.paging import page_by_pk
+        rows = page_by_pk(qs, PER_GROUP)
         return _with_extras(pal, rows, [_ticket_item(t) for t in rows],
                             lambda t: snippet_text(scope.ticket_snippet(t, query)), related.for_tickets)
 
