@@ -46,9 +46,8 @@ def portal_url_field():
                            help_text=PORTAL_URL_HELP)
 
 
-# Which model field holds the stored portal address, per health source.
-# Sources missing here (e-mail intake, connected applications) have none:
-# they use the provider default / instance rule only.
+# Which model field holds the stored portal address, per health source
+# (e-mail intake mailboxes and connected applications since 152.50).
 FIELD_BY_SOURCE = {
     'rmm': 'console_base_url',
     'backup': 'console_url',
@@ -64,6 +63,8 @@ FIELD_BY_SOURCE = {
     'warranty': 'management_portal_url',
     'tax': 'management_portal_url',
     'payment': 'management_portal_url',
+    'email': 'management_portal_url',
+    'connect': 'management_portal_url',
 }
 
 # Fixed, public consoles: the same address for every customer of the
@@ -180,9 +181,20 @@ def validate_portal_url(value, *, allow_http=False, secrets=()) -> str:
 def _secrets_of(conn):
     try:
         from .health import credential_values
-        return credential_values(conn)
+        values = credential_values(conn)
     except Exception:
-        return []
+        values = []
+    # 152.50: an IMAP mailbox keeps its password outside get_credentials();
+    # compared only, never shown, logged or stored.
+    getter = getattr(conn, 'get_password', None)
+    if callable(getter) and getattr(conn, 'encrypted_password', None):
+        try:
+            pw = getter()
+        except Exception:
+            pw = ''
+        if isinstance(pw, str) and len(pw) >= 4:
+            values.append(pw)
+    return values
 
 
 def _origin(url, *, allow_lan_http=False):

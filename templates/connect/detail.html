@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load passkey_tags %}
+{% load passkey_tags portal_link_tags %}
 {% comment %}One connection. Key ids and fingerprints only — never private material.{% endcomment %}
 {% block title %}{{ conn.remote_display_name|default:conn.remote_app_type }} — Connected Applications{% endblock %}
 {% block content %}
@@ -111,6 +111,7 @@ The other application's administrator sees a code for this request. It must be i
 <p class="small text-muted">Requests for this connection must come from one of these addresses and pass the installation layer (<a href="{% url 'connect:network' %}">Network</a>). Last authenticated source: <code>{{ conn.last_source_ip|default:"—" }}</code>{% if conn.last_source_at %} at {{ conn.last_source_at|date:"Y-m-d H:i" }}{% endif %}. Unexpected sources are refused and listed below, never added automatically.</p>
 {% include "connect/_network_section.html" with layer_label="for this connection" %}
 </div></div>
+{% portal_link_card 'connect' conn %}{# 152.50 #}
 <div class="card mb-3"><div class="card-header"><strong>Recent activity</strong></div>
 <table class="table table-sm small mb-0"><thead><tr><th>When</th><th>Operation</th><th>Result</th><th>By</th><th>Customer</th><th>Scopes</th></tr></thead><tbody>
 {% for a in activity %}<tr><td>{{ a.at|date:"Y-m-d H:i:s" }}</td><td>{{ a.operation }}</td><td>{{ a.result }}</td><td>{{ a.actor|truncatechars:40 }}</td><td>{{ a.tenant }}</td><td>{{ a.scopes|join:" " }}</td></tr>

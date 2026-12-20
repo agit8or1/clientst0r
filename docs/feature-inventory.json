@@ -26856,16 +26856,28 @@
    "title": "Shell dark palette tokens"
   },
   "152.50": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/migrations/0122_emailingestionconfig_management_portal_url.py",
+    "connect/models.py",
+    "connect/migrations/0009_management_portal_url.py",
+    "integrations/portal_links.py",
+    "integrations/urls.py",
+    "templates/psa/email_config_form.html",
+    "templates/connect/detail.html"
+   ],
+   "implementation_note": "management_portal_url on EmailIngestionConfig and connect.Connection; FIELD_BY_SOURCE email/connect; secrets check includes the mailbox password; UUID route for connected applications; card on both settings pages; same permission as the connection settings, audited.",
    "phase": "152",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 D4",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_portal_links_overrides.py::PortalOverrideResolutionTests",
+    "integrations/tests_portal_links_overrides.py::PortalOverrideEditorTests"
+   ],
+   "testing": "automated",
    "title": "Portal link override for e-mail intake mailboxes and connected applications"
   },
   "152.4": {

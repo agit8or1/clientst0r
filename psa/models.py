@@ -3898,6 +3898,11 @@ class PrepaidPosting(models.Model):
         raise LedgerImmutable('Prepaid ledger postings cannot be deleted; post a reversal or adjustment.')
 
 
+def _portal_url_field():
+    from integrations.portal_links import portal_url_field
+    return portal_url_field()
+
+
 class EmailIngestionConfig(models.Model):
     """
     Per-organization IMAP mailbox. The `psa_poll_email` management command
@@ -3913,6 +3918,10 @@ class EmailIngestionConfig(models.Model):
         related_name='email_ingestion_configs',
     )
     name = models.CharField(max_length=200)
+    # 152.50: the console this mailbox is managed in (the dashboard opens it);
+    # blank = the provider's console (Microsoft 365: Exchange admin center)
+    # or none (integrations.portal_links).
+    management_portal_url = _portal_url_field()
 
     # Message source (issue #142). 'imap' = classic IMAP polling (fields below);
     # 'graph' = Microsoft 365 mailbox via Graph API (reuses an M365Connection's
