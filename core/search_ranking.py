@@ -118,6 +118,53 @@ class Bm25Relevance(Func):
         return sql, (self.match, *params)
 
 
+class MatchAgainst(Func):
+    """`MATCH(col, ...) AGAINST (%s [IN BOOLEAN MODE])` on the outer row
+    (MariaDB / MySQL, 113.30). The columns must be exactly those of one
+    FULLTEXT index (core.search_fulltext.INDEXES / MYSQL_INDEXES); they are
+    compiled as column references of the queryset, so table aliases are
+    respected, and the AGAINST text is always a bound parameter. With
+    `boolean` the expression is a condition (rows with a non-zero score),
+    otherwise the natural-language relevance (higher is better)."""
+
+    def __init__(self, columns, against, boolean=False):
+        from core import search_fulltext as sf
+        if not columns or not all(sf.is_identifier(c) for c in columns):
+            raise ValueError('not a plain SQL identifier')
+        if not isinstance(against, str) or not against:
+            raise ValueError('empty AGAINST text')
+        self.against, self.boolean = against, bool(boolean)
+        from django.db.models import BooleanField
+        super().__init__(*(F(c) for c in columns),
+                         output_field=BooleanField() if boolean else FloatField())
+
+    def as_sql(self, compiler, connection, **extra_context):
+        if connection.vendor != 'mysql':
+            raise NotSupportedError('MATCH ... AGAINST needs MariaDB/MySQL FULLTEXT indexes')
+        if self.boolean:
+            # A score, not 0/1: compared so Django's "= True" holds for every match.
+            extra_context['template'] = '(MATCH (%(expressions)s) AGAINST (%%s IN BOOLEAN MODE) > 0)'
+        else:
+            extra_context['template'] = 'MATCH (%(expressions)s) AGAINST (%%s IN NATURAL LANGUAGE MODE)'
+        extra_context['arg_joiner'] = ', '
+        sql, params = super().as_sql(compiler, connection, **extra_context)
+        return sql, (*params, self.against)
+
+
+def innodb_relevance(cols, query):
+    """Lower is better, like bm25(): minus (TITLE_WEIGHT × the title's
+    natural-language score + the score over every indexed column). Rows the
+    words do not score (matched by prefix or icontains only) get 0 and so
+    come after every scored row, as unscored rows do on FTS5."""
+    from core import search_fulltext as sf
+    text = sf.innodb_natural_text(query)
+    if not text:
+        return None
+    score = (MatchAgainst(cols[:1], text) * Value(TITLE_WEIGHT)) + MatchAgainst(cols, text)
+    from django.db.models import ExpressionWrapper
+    return ExpressionWrapper(Value(0.0) - score, output_field=FloatField())
+
+
 def relevance_expression(qs, fts_key, query, field):
     """Lower is better. Inside one tier, how relevant the record is to the
     words of the query (113.30), so body-only matches are no longer simply
@@ -128,8 +175,12 @@ def relevance_expression(qs, fts_key, query, field):
       rarer and title words score better than one common body word. One
       correlated lookup by rowid per matching row, inside the same query
       (no extra round trip, so query counts do not change).
-    * Elsewhere (MariaDB, PostgreSQL, SQLite without FTS5): how many of the
-      query's words (or an alias of each) the title holds, most first.
+    * MariaDB / MySQL with the FULLTEXT indexes (core migration 0160):
+      MATCH ... AGAINST in natural language mode, the title index weighted
+      TITLE_WEIGHT times (`innodb_relevance`), in the same query.
+    * Elsewhere (SQLite without FTS5, MariaDB without the indexes or inside a
+      transaction): how many of the query's words (or an alias of each) the
+      title holds, most first.
     """
     from django.db.models.functions import Coalesce
 
@@ -138,7 +189,13 @@ def relevance_expression(qs, fts_key, query, field):
     variants = word_variants(query)
     if not variants:
         return None
-    if fts_key and sf.available(fts_key):
+    kind = sf.backend(fts_key) if fts_key else None
+    if kind == 'innodb':
+        _fts, table, cols = sf.INDEXES[fts_key]
+        if qs.model._meta.db_table != table:
+            return None
+        return innodb_relevance(cols, query)
+    if kind == 'fts5':
         expr = sf.match_expression(query)
         if not expr:
             return None
