@@ -76,13 +76,48 @@ split (the package attribute is patched, the view in `overview.py` is not); with
 | Module | Lines | Why not split here |
 |---|---|---|
 | `psa/views.py` | 13,393 | Roadmap 153.70, another workstream. |
-| `psa/models.py` | 9,480 | Models: a split needs proof of no schema change (`makemigrations --check`), unchanged `app_label`, and every migration reference to `psa.models.<callable>` still resolving. Feasible in principle (re-exports keep the callables at `psa.models.<name>`), but the module is shared with 153.70's area and with most open branches; not attempted in this pass. |
-| `core/models.py` | 4,035 | Same model-split proof needed; not attempted in this pass. |
+| `psa/models.py` | 9,504 | Models: the proof method is in place (see `core/models.py` below). Not split on `dev/fin-debt` (2026-12-20): `dev/fin-authz` and `dev/fin-dash` have uncommitted edits to it, and a split moves every line those edits touch; split once they are merged. |
 | `integrations/models.py` | 2,325 | Same; not attempted in this pass. |
-| `assets/models.py` | 2,147 | Same; not attempted in this pass. |
+| `assets/models.py` | 2,147 | A dry run splits it cleanly (5 submodules, largest 895 lines, no cycle once `AssetBaseline` sits with `Asset`). Not split on `dev/fin-debt`: `dev/fin-authz` has uncommitted edits to it; split once merged. |
 | `core/dashboard_widgets.py` | 2,710 | The widget registry is module state rebuilt with `global WIDGETS, BY_KEY, KEYS, …` in `_register` (import time and tests), read by about 25 modules and tests as `dw.<name>` and patched with `patch.object(dw, …)` (`_STRIP`, `build_kpi_monitors`, `visible_tickets`) and `patch('core.dashboard_widgets.…')`. Submodules holding their own bindings of that state would stop seeing re-registrations and patches; splitting needs a registry object first (a behaviour-level refactor, not a move). The split tool refuses it (`global` assignment). |
 | `core/navigation.py` | 2,657 | Mostly the navigation registry as data (`SECTIONS` alone is 748 lines, `PRIMARY` 161), read as `navigation.<name>` by about 40 modules and tests and patched with `patch.object(navigation, 'destinations_for', …, create=True)`. Splitting the data from the functions that read it is a candidate for a later pass; not attempted here. |
 | `vault/views.py` | 2,123 | Security-sensitive; `vault/tests_paths_web.py` spies on `vault.views.decide` for every web vault path, so a split must patch `decide` in each submodule that calls it, which restructures that test. Left for the vault workstream. |
+
+## Models modules (dev/fin-debt, 2026-12-20)
+
+The same tool and rules, with three extra proofs because Django reads models by import:
+
+- **Migration state.** `makemigrations --check --dry-run` for the app finds nothing
+  (`core/tests/test_module_decomposition.py::SplitModelMigrationStateTests`), and the state of every model of the app
+  (`ModelState.from_model`: fields, options, bases, managers, table) was dumped before and after and compared: identical
+  apart from the class path Django prints for the auto-created many-to-many through models (not part of migrations).
+- **Registration order.** The parts are listed in the old module's order and import only earlier parts, so Django
+  registers the models in the same order as before (checked on the dump, and by
+  `::SplitModelPackageTests`).
+- **Names and patches.** Every old top-level name is re-exported (`::SplitPackageSurfaceTests`); no test patches a
+  module attribute of these modules (`patch('core.models.…')` / `patch.object(<models module>, …)`: none).
+
+### core/models.py → core/models/
+
+| Submodule | Lines | Contents (old lines) |
+|---|---|---|
+| `__init__.py` | 48 | old docstring and import block; re-exports |
+| `organization.py` | 433 | Organization, BetaTesterRequest, ConsultRequest, SupportRating (20–445) |
+| `base.py` | 325 | badge colours, Tag, BaseModel, Relation, Favorite, SecureNote (446–759) |
+| `settings.py` | 653 | SystemSetting (760–1402) |
+| `scheduling.py` | 1,143 | ScheduledTask (1403–2540) |
+| `security.py` | 585 | SnykScan, firewall settings / rules / log, SecureNoteAccessLog (2541–3119) |
+| `webhooks.py` | 296 | Webhook, WebhookOutbox, WebhookDelivery (3120–3407) |
+| `package_scans.py` | 148 | SystemPackageScan, PythonPackageScan, SystemWarningNotification (3408–3550) |
+| `user_state.py` | 503 | recent clients / devices / pages, page favorites, saved views, dashboard role defaults and mappings, readiness results, off-host backups, training progress, offline devices, custom menu links (3551–4044) |
+
+- verify: 39 statements in the old module, 39 in the submodules, none missing or added.
+- Hand fix: `SystemSetting` has the class attribute `BACKGROUND_PRESET_CHOICES = BACKGROUND_PRESET_CHOICES`; the
+  symbol table treats the right-hand name as class-local, so the tool did not import it into `settings.py`; added to
+  that file's `core.backgrounds` import (ruff F821 caught it).
+- References: `docs/security/authz-object-review.json` (secure note link check) names `core/models/base.py`;
+  `docs/feature-inventory.json` evidence naming `core/models.py` (26 entries) names the submodule(s) holding the
+  model each feature uses.
 
 ## reports/views.py → reports/views/
 

@@ -201,7 +201,7 @@
   {
    "route": "/core/secret/<str:token>/",
    "view": "core.securenotes_views.secure_note_view_link",
-   "check": "looked up by the hash of the link token, link_only=True (core/models.py)",
+   "check": "looked up by the hash of the link token, link_only=True (core/models/base.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
   },

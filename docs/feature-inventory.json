@@ -692,7 +692,7 @@
     "psa/models.py",
     "psa/billing/integrity.py",
     "psa/billing/config.py",
-    "core/models.py",
+    "core/models/settings.py",
     "templates/psa/billing_integrity.html"
    ],
    "implementation_note": "ContractMeter.count_source/count_as_of (increment and record_count stamp them), snapshot on the invoice line, stale flag on drafts and the before-the-next-run list; threshold in Settings -> Billing.",
@@ -2518,7 +2518,7 @@
   "113.19": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py",
+    "core/models/user_state.py",
     "core/migrations/0140_saved_view_sharing.py",
     "core/workspace.py",
     "psa/queues.py",
@@ -2938,7 +2938,7 @@
   "113.37": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py",
+    "core/models/user_state.py",
     "core/migrations/0152_custom_menu_links.py",
     "core/menu_links.py",
     "core/menu_link_views.py",
@@ -4436,7 +4436,8 @@
    "implementation": "complete",
    "implementation_evidence": [
     "accounts/client_workspace.py",
-    "core/models.py",
+    "core/models/base.py",
+    "core/models/user_state.py",
     "core/palette.py",
     "customer360/overview.py",
     "customer360/palette_records.py",
@@ -4483,7 +4484,7 @@
     "customer360/api.py",
     "api/urls.py",
     "imports/models.py",
-    "core/models.py",
+    "core/models/webhooks.py",
     "customer360/export.py",
     "customer360/views.py",
     "customer360/record_types.py",
@@ -4673,7 +4674,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/sla.py",
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "shipped v3.17.852 — compute_due_dates applies the customer override (Organization.sla_override_for, parent inheritance) per target after the contract matrix and the priority default; blank/invalid values ignored; a failing lookup falls back. Stored due dates are not recomputed. v3.17.857 — inheritance per target: Organization.sla_override_sources resolves response and resolution separately from the nearest customer that sets each.",
    "phase": "116",
@@ -6805,7 +6806,7 @@
     "imports/retention.py",
     "imports/management/commands/purge_import_staging.py",
     "imports/models.py",
-    "core/models.py"
+    "core/models/scheduling.py"
    ],
    "implementation_note": "shipped v3.17.891 — EncryptedStagingStorage (AES-256-GCM, HKDF purpose key, 0700/0600) for ImportJob.source_file and StagedRecord.blob; hourly import_staging_cleanup deletes files of finished imports, idle ones after IMPORT_STAGING_RETENTION_DAYS (7) and unreferenced files; records kept. Files written before this release are read as plaintext until retention removes them.",
    "phase": "117",
@@ -7723,7 +7724,7 @@
   "12.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "KB groups/sharing/bulk.",
    "phase": "12",
@@ -7740,7 +7741,7 @@
   "12.11": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "Make article global from editor.",
    "phase": "12",
@@ -7930,7 +7931,7 @@
   "12.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "KB scope selector.",
    "phase": "12",
@@ -8372,7 +8373,8 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "core/models.py"
+    "core/models/settings.py",
+    "core/models/scheduling.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "15",
@@ -8583,7 +8585,7 @@
   "16.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "16",
@@ -8636,7 +8638,7 @@
   "16.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py",
+    "core/models/organization.py",
     "core/utils.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -8931,7 +8933,7 @@
   "18.1": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -8965,7 +8967,7 @@
   "18.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9000,7 +9002,7 @@
   "18.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9017,7 +9019,7 @@
   "18.5": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9034,7 +9036,7 @@
   "18.6": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "18",
@@ -9051,7 +9053,7 @@
   "18.7": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py",
+    "core/models/organization.py",
     "core/utils.py"
    ],
    "implementation_note": "Implemented in code as described.",
@@ -9421,7 +9423,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/signals.py",
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "20",
@@ -9456,7 +9458,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/signals.py",
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "Implemented in code as described.",
    "phase": "20",
@@ -9538,7 +9540,7 @@
     "psa/field_mode.py",
     "psa/models.py",
     "core/offline_views.py",
-    "core/models.py",
+    "core/models/user_state.py",
     "core/templatetags/offline_tags.py",
     "static/js/offline_guard.js",
     "templates/core/settings_offline.html",
@@ -13418,7 +13420,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/settings_views/general.py",
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "Four-mode background policy setting implemented.",
    "phase": "45",
@@ -16117,7 +16119,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/webhook_outbox.py",
-    "core/models.py",
+    "core/models/webhooks.py",
     "core/migrations/0158_webhook_outbox.py",
     "core/management/commands/webhook_outbox.py",
     "core/webhook_events.py",
@@ -19471,7 +19473,7 @@
   "67.29": {
    "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py"
+    "core/models/settings.py"
    ],
    "implementation_note": "Product name unified with migration of defaults.",
    "phase": "67",
@@ -19787,7 +19789,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "core/models.py"
+    "core/models/organization.py"
    ],
    "implementation_note": "Partner ticket share with HMAC payload.",
    "phase": "7",

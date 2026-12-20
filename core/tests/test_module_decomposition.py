@@ -10,7 +10,7 @@ import importlib
 import logging
 from pathlib import Path
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -28,6 +28,13 @@ SPLIT_PACKAGES = {
     'core.views': ['common', 'pages', 'updates', 'operations', 'mobile'],
     'accounts.views': ['common', 'switching', 'profile', 'organizations', 'members', 'users', 'sign_in'],
     'assets.views': ['asset_pages', 'contacts', 'ai_profile', 'catalog', 'network_scan', 'rma'],
+    'core.models': ['organization', 'base', 'settings', 'scheduling', 'security', 'webhooks', 'package_scans',
+                    'user_state'],
+}
+
+# Model packages: the migration state must not change (app label, tables, registration order).
+SPLIT_MODEL_PACKAGES = {
+    'core.models': 'core',
 }
 
 
@@ -76,3 +83,39 @@ class SplitPackageSurfaceTests(SimpleTestCase):
                     with self.subTest(module=sub.__name__):
                         self.assertNotEqual(log.name, sub.__name__)
                         self.assertFalse(log.name.startswith(f'{package}.'), log.name)
+
+
+class SplitModelPackageTests(SimpleTestCase):
+    """153.71: a models module split into a package keeps its app label, its tables and the order Django
+    registers its models in (the order of the old module), and makemigrations finds nothing to write."""
+
+    def test_models_keep_app_label_and_definition_order(self):
+        from django.apps import apps
+        for package, label in SPLIT_MODEL_PACKAGES.items():
+            pkg = importlib.import_module(package)
+            registered = [m for m in apps.get_app_config(label).get_models()
+                          if m.__module__.startswith(package + '.')]
+            self.assertTrue(registered, package)
+            for model in registered:
+                with self.subTest(model=model.__name__):
+                    self.assertEqual(model._meta.app_label, label)
+                    self.assertIs(getattr(pkg, model.__name__), model)
+            # Registration order = submodule order in the register, then definition order inside each.
+            parts = SPLIT_PACKAGES[package]
+            order = [(parts.index(m.__module__.rsplit('.', 1)[1]),) for m in registered]
+            self.assertEqual(order, sorted(order), package)
+
+
+class SplitModelMigrationStateTests(TestCase):
+    """makemigrations --check --dry-run for the split apps: the move changed no migration state."""
+
+    def test_no_migration_to_write(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+        out = StringIO()
+        try:
+            call_command('makemigrations', *SPLIT_MODEL_PACKAGES.values(), check=True, dry_run=True,
+                         stdout=out, stderr=out)
+        except SystemExit:
+            self.fail('makemigrations found changes:\n' + out.getvalue())
