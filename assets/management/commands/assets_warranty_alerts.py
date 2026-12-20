@@ -13,7 +13,7 @@ Usage:
     python manage.py assets_warranty_alerts [--days N] [--dry-run]
 """
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.core.mail import send_mail
 from django.core.management.base import BaseCommand
@@ -40,14 +40,14 @@ class Command(BaseCommand):
         )
 
     def handle(self, *, days=30, dry_run=False, **kwargs):
-        cutoff = date.today() + timedelta(days=days)
+        cutoff = timezone.localdate() + timedelta(days=days)
         # 7-day reminder cool-off so the same asset doesn't re-trigger daily.
         cooldown = timezone.now() - timedelta(days=7)
 
         qs = Asset.objects.filter(
             warranty_expiry__isnull=False,
             warranty_expiry__lte=cutoff,
-            warranty_expiry__gte=date.today(),
+            warranty_expiry__gte=timezone.localdate(),
         ).filter(
             Q(last_warranty_alert_sent_at__isnull=True)
             | Q(last_warranty_alert_sent_at__lte=cooldown)

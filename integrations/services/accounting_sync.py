@@ -68,7 +68,7 @@ def _parse_optional_date(value):
         return value
     if isinstance(value, str) and value:
         try:
-            return datetime.strptime(value[:10], '%Y-%m-%d').date()
+            return datetime.strptime(value[:10], '%Y-%m-%d').date()  # noqa: DTZ007 - a calendar date, no instant (117.137)
         except ValueError:
             return None
     return None
@@ -80,7 +80,7 @@ def _parse_date(value) -> date:
         return value
     if isinstance(value, str) and value:
         try:
-            return datetime.strptime(value[:10], '%Y-%m-%d').date()
+            return datetime.strptime(value[:10], '%Y-%m-%d').date()  # noqa: DTZ007 - a calendar date, no instant (117.137)
         except ValueError:
             pass
     return timezone.localdate()

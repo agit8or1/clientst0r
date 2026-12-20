@@ -19,7 +19,7 @@ approval and hand-off. Nothing contacts a provider.
 """
 import os
 import sys
-from datetime import date, timedelta
+from datetime import timedelta
 
 import django
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"  # demo DB only; Playwright sync API runs a loop
@@ -76,12 +76,12 @@ for i, name in enumerate(('NW-LT-101', 'NW-LT-102')):
 dom, _ = CustomerDomain.objects.get_or_create(
     organization=NW, name='northwind-logistics.example',
     defaults={'registrar': 'Example Registrar', 'dns_host': 'Example DNS', 'website_host': 'Example Hosting',
-              'email_host': 'Microsoft 365', 'expires_on': date.today() + timedelta(days=25), 'auto_renew': False,
+              'email_host': 'Microsoft 365', 'expires_on': timezone.localdate() + timedelta(days=25), 'auto_renew': False,
               'discovery_enabled': True, 'last_discovery_ok_at': now - timedelta(days=6),
               'last_discovery_at': now - timedelta(days=6)})
 host, _ = HostingService.objects.get_or_create(organization=NW, name='Website hosting',
                                                defaults={'service_type': 'managed_wordpress', 'plan': 'Business',
-                                                         'renewal_date': date.today() + timedelta(days=60)})
+                                                         'renewal_date': timezone.localdate() + timedelta(days=60)})
 verification.verify(host, admin, source='manual')
 from psa.models import Queue, Ticket, TicketPriority, TicketStatus, TicketType  # noqa: E402
 ticket = Ticket.objects.filter(organization=NW, subject='Website shows certificate warning').first()

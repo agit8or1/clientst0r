@@ -93,7 +93,7 @@ def load_register(path: Path | None, today: dt.date | None = None, strict: bool 
     Every entry needs all its fields; a finding entry names one file (no wildcards) and how many findings
     of that rule it covers there. strict=True (the `register` check) also refuses expired entries and expiry
     dates more than a year ahead; the scanners just stop applying an expired entry."""
-    today = today or dt.date.today()
+    today = today or dt.datetime.now(dt.timezone.utc).date()
     out = {'advisories': [], 'findings': [], 'expired': []}
     if path is None or not path.exists():
         if strict:
@@ -484,7 +484,7 @@ def validate_sarif(path: Path, schema: Path | None = None, expect_results: int |
 # --------------------------------------------------------------------------- verdict
 
 def evaluate(scanner, report: Path, scanner_exit: int, args, register: Path | None, root: Path, today=None):
-    today = today or dt.date.today()
+    today = today or dt.datetime.now(dt.timezone.utc).date()
     title = {'code-scanning': 'Code scanning alerts', 'shellcheck': 'ShellCheck', 'hadolint': 'Hadolint'}.get(
         scanner, scanner.capitalize())
     lines = [f'## {title}', '']

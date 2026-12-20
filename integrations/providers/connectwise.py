@@ -6,7 +6,7 @@ import base64
 import logging
 from typing import List, Dict, Optional
 from datetime import datetime
-from .base import BaseProvider, ProviderError, AuthenticationError
+from .base import BaseProvider, ProviderError, AuthenticationError, utc_from_formats
 
 logger = logging.getLogger('integrations')
 
@@ -314,11 +314,8 @@ class ConnectWiseManageProvider(BaseProvider):
         """Parse ConnectWise datetime string."""
         if not date_string:
             return None
-        try:
-            # CW format: 2023-01-15T10:30:00Z
-            return datetime.strptime(date_string, '%Y-%m-%dT%H:%M:%SZ')
-        except Exception:
-            return None
+        # CW format: 2023-01-15T10:30:00Z (UTC)
+        return utc_from_formats(date_string, ('%Y-%m-%dT%H:%M:%SZ',))
 
     def add_ticket_note(self, ticket_id: str, note: str, internal: bool = False) -> bool:
         """

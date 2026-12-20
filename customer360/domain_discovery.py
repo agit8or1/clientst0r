@@ -481,8 +481,8 @@ def discover_mta_sts(name, budget):
 # -- certificate -------------------------------------------------------------------
 
 def _cert_time(value):
-    dt = datetime.strptime(value, '%b %d %H:%M:%S %Y %Z')
-    return dt.replace(tzinfo=dt_timezone.utc)
+    # Certificate times are GMT ('... 2026 GMT').
+    return datetime.strptime(value, '%b %d %H:%M:%S %Y %Z').replace(tzinfo=dt_timezone.utc)
 
 
 def _name_attr(name_tuples, attr):

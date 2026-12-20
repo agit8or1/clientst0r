@@ -52,15 +52,15 @@ def audit_log_list(request):
 
     if date_from:
         try:
-            from_date = datetime.strptime(date_from, '%Y-%m-%d')
-            logs = logs.filter(timestamp__date__gte=from_date.date())
+            from_date = datetime.strptime(date_from, '%Y-%m-%d').date()  # noqa: DTZ007 - a calendar date, no instant (117.137)
+            logs = logs.filter(timestamp__date__gte=from_date)
         except ValueError:
             pass
 
     if date_to:
         try:
-            to_date = datetime.strptime(date_to, '%Y-%m-%d')
-            logs = logs.filter(timestamp__date__lte=to_date.date())
+            to_date = datetime.strptime(date_to, '%Y-%m-%d').date()  # noqa: DTZ007 - a calendar date, no instant (117.137)
+            logs = logs.filter(timestamp__date__lte=to_date)
         except ValueError:
             pass
 

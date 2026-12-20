@@ -39,7 +39,7 @@ firewall stores these names, so they must not come from client input.
 
 Generated from the Debian `iso-codes` package (iso_3166-1.json), which is
 the ISO 3166-1 list maintained for Debian and shipped under LGPL-2.1+.
-Regenerate with scripts/gen_iso3166.py. Snapshot taken {datetime.date.today().isoformat()}.
+Regenerate with scripts/gen_iso3166.py. Snapshot taken {datetime.datetime.now(datetime.timezone.utc).date().isoformat()}.
 """
 
 from __future__ import annotations

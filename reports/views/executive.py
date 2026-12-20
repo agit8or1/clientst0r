@@ -22,14 +22,14 @@ def exec_scorecard(request):
     Single-page MSP KPI summary — hero cards + trend chart + top-clients
     / top-techs tables + service-line margin pie. Print-friendly.
     """
-    from datetime import date as _date, timedelta as _td
+    from datetime import timedelta as _td
     from psa.models import Ticket
     from ..queries import (
         revenue_by_client, hours_minutes_by_client, hours_minutes_by_tech,
         sla_trend_by_priority, margin_analytics_by_service_line,
     )
 
-    today = _date.today()
+    today = timezone.localdate()
     start_30 = today - _td(days=29)
     prior_start = today - _td(days=59)
     prior_end = start_30 - _td(days=1)
@@ -248,7 +248,7 @@ def crm_sales_funnel(request):
     ?days=7|30|90|YTD; defaults to 30.
     """
     from ..queries import sales_funnel
-    today = date.today()
+    today = timezone.localdate()
     days_raw = (request.GET.get('days') or '30').strip()
     if days_raw.upper() == 'YTD':
         days_label = 'YTD'
@@ -285,7 +285,7 @@ def security_alert_mtta_report(request):
     """
     from ..queries import security_alert_mtta
 
-    today = date.today()
+    today = timezone.localdate()
     default_start = today - timedelta(days=29)
     start_date = _parse_date(request.GET.get('start'), default_start)
     end_date = _parse_date(request.GET.get('end'), today)

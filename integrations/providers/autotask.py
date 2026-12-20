@@ -5,7 +5,7 @@ Implements full integration with Autotask REST API.
 import logging
 from typing import List, Dict, Optional
 from datetime import datetime
-from .base import BaseProvider, ProviderError, AuthenticationError
+from .base import BaseProvider, ProviderError, AuthenticationError, utc_from_formats
 
 logger = logging.getLogger('integrations')
 
@@ -360,14 +360,8 @@ class AutotaskProvider(BaseProvider):
         """Parse Autotask datetime string."""
         if not date_string:
             return None
-        try:
-            # Autotask format: 2023-01-15T10:30:00.000Z
-            return datetime.strptime(date_string, '%Y-%m-%dT%H:%M:%S.%fZ')
-        except Exception:
-            try:
-                return datetime.strptime(date_string, '%Y-%m-%dT%H:%M:%SZ')
-            except Exception:
-                return None
+        # Autotask format: 2023-01-15T10:30:00.000Z (UTC)
+        return utc_from_formats(date_string, ('%Y-%m-%dT%H:%M:%S.%fZ', '%Y-%m-%dT%H:%M:%SZ'))
 
     # Autotask TicketNote picklists. `publish` decides who can read the note,
     # so the two values are named rather than inlined: 1 keeps the note inside

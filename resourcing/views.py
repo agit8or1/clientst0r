@@ -708,7 +708,7 @@ def capacity_report(request):
     from django.db.models import Sum
 
     # Default: current ISO week (Monday → Sunday)
-    today = date.today()
+    today = timezone.localdate()
     try:
         weeks = max(1, min(12, int(request.GET.get('weeks') or 1)))
     except (ValueError, TypeError):
@@ -1039,11 +1039,10 @@ class RankingFacts:
     construction, instead of once per ticket."""
 
     def __init__(self, pool=None, today=None):
-        from datetime import date
         from accounts.models import Membership
         from psa.models import Ticket, TicketStatus
         from psa.visibility import msp_technicians
-        self.today = today or date.today()
+        self.today = today or timezone.localdate()
         self.pool = list(pool if pool is not None else msp_technicians().select_related('profile'))
         ids = [u.pk for u in self.pool]
         self.skills = {pk: [] for pk in ids}
@@ -1097,7 +1096,6 @@ def rank_techs_for_ticket(ticket, facts=None):
     `facts`: a RankingFacts shared by several tickets (the dispatch board);
     the scores are the same as without it.
     """
-    from datetime import date
     from accounts.models import Membership
     from psa.models import Ticket
 
@@ -1114,7 +1112,7 @@ def rank_techs_for_ticket(ticket, facts=None):
         (ticket.subject or '') + ' ' + (ticket.description or '')
     ).lower()
 
-    today = date.today()
+    today = timezone.localdate()
     prefs = customer_tech_preferences(org_ids=[ticket.organization_id]) if ticket.organization_id else {}
     urgency = sla_urgency(ticket)
     from .models import RankingWeights

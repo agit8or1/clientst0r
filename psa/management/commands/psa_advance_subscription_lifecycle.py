@@ -27,13 +27,13 @@ invoice cron billed it forever with it.
 """
 from __future__ import annotations
 
-from datetime import date
 
 from django.core.management.base import BaseCommand
 
 from django.db import models
 
 from psa.models import Contract
+from django.utils import timezone
 
 
 class Command(BaseCommand):
@@ -47,7 +47,7 @@ class Command(BaseCommand):
         if skip_job_while_psa_off(self, 'psa_advance_subscription_lifecycle'):
             return
         dry = options['dry_run']
-        today = date.today()
+        today = timezone.localdate()
         resumed = 0
         cancelled = 0
         expired = 0

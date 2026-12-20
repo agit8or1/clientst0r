@@ -5,7 +5,7 @@ Implements full integration with HaloPSA API.
 import logging
 from typing import List, Dict, Optional
 from datetime import datetime, timedelta, timezone
-from .base import BaseProvider, ProviderError, AuthenticationError
+from .base import BaseProvider, ProviderError, AuthenticationError, utc_from_formats
 
 logger = logging.getLogger('integrations')
 
@@ -311,11 +311,10 @@ class HaloPSAProvider(BaseProvider):
         """Parse HaloPSA datetime string."""
         if not date_string:
             return None
-        try:
-            # Halo format: 2023-01-15T10:30:00
-            return datetime.strptime(date_string[:19], '%Y-%m-%dT%H:%M:%S')
-        except Exception:
+        # Halo format: 2023-01-15T10:30:00 (UTC, no zone in the value)
+        if not isinstance(date_string, str):
             return None
+        return utc_from_formats(date_string[:19], ('%Y-%m-%dT%H:%M:%S',))
 
     def add_ticket_note(self, ticket_id: str, note: str, internal: bool = False) -> bool:
         """

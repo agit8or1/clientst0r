@@ -9,7 +9,6 @@ rear has no cable, a cable has no far end), the diagram shows a dashed
 """
 from __future__ import annotations
 
-import datetime
 from collections import defaultdict
 
 from django.db.models import Q
@@ -20,6 +19,7 @@ from .models import CableTermination, DevicePort, HardwareDevice, PortMapping, P
 from .payloads import vlan_color
 from .rack_art import resolve
 from .renderer import _f, esc, finish_defs, finish_for, render_face_body, shared_defs
+from django.utils import timezone
 
 CATEGORY_RANK = {
     'firewall': 0, 'router': 0, 'wireless_controller': 1, 'switch': 1, 'console_server': 2,
@@ -191,7 +191,7 @@ NODE_W, NODE_H = 190, 54
 
 
 def _frame(title, subtitle, legend, W, H, body):
-    date = datetime.date.today().isoformat()
+    date = timezone.localdate().isoformat()
     leg = []
     lx = 20
     for sw, text in legend:

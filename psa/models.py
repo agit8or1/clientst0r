@@ -3099,10 +3099,10 @@ class Contract(models.Model):
         method now stamps what it is responsible for, the way it already does
         for meters.
         """
-        from datetime import date as _d, timedelta as _td
+        from datetime import timedelta as _td
         if self.billing_frequency == 'none':
             return None
-        on_date = on_date or _d.today()
+        on_date = on_date or timezone.localdate()
         # A contract that needs the customer's e-signature is never billed
         # without one (psa.contract_terms). Raises ESignatureRequired.
         self.require_esign('billed')
@@ -6832,7 +6832,6 @@ def get_psa_balance(client_org, *, msp_org=None):
     The MSP filter is optional — when provided, scopes to that MSP's
     invoices/charges only (matters for multi-tenant SaaS hosting).
     """
-    from datetime import date
     from decimal import Decimal
 
     inv_qs = Invoice.objects.filter(client_org=client_org).exclude(status='void')
@@ -6845,7 +6844,7 @@ def get_psa_balance(client_org, *, msp_org=None):
     invoice_credits = Decimal('0')
     aging = {'0_30': Decimal('0'), '31_60': Decimal('0'),
              '61_90': Decimal('0'), '90_plus': Decimal('0')}
-    today = date.today()
+    today = timezone.localdate()
     for inv in inv_qs:
         bal = Decimal(str(inv.balance or '0'))
         if bal < 0:
@@ -8313,7 +8312,7 @@ class RecurringPurchaseTemplate(models.Model):
         pr.total = total  # tax left at 0 for templates
         pr.save(update_fields=['subtotal', 'total', 'updated_at'])
 
-        self.last_run_at = _d.today()
+        self.last_run_at = timezone.localdate()
         self.next_run_at = self._advance(self.next_run_at, self.recurrence)
         self.save(update_fields=['last_run_at', 'next_run_at', 'updated_at'])
         return pr
@@ -9203,9 +9202,8 @@ class ProjectTemplate(models.Model):
         if it has one, otherwise today. A template cannot carry real dates
         because it is used in March and again in November.
         """
-        from datetime import date
 
-        anchor = start_date or project.start_date or date.today()
+        anchor = start_date or project.start_date or timezone.localdate()
         # Start one past the highest existing order so appended tasks sort
         # after the work already there rather than tying with it. Checked
         # against None rather than falsiness: an only task at sort_order 0 is

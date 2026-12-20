@@ -9,9 +9,9 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
 
 from .normalize import normalize_update_id
+from django.utils import timezone
 
 LIFECYCLE_STATES = (('supported', 'Supported'), ('mainstream_ended', 'Mainstream support ended'),
                     ('security_ended', 'Security updates ended'), ('end_of_life', 'End of life'),
@@ -21,7 +21,7 @@ LIFECYCLE_LABELS = dict(LIFECYCLE_STATES)
 
 def lifecycle_state(product, on=None):
     """Unknown when no lifecycle date is recorded (never "supported" by default)."""
-    on = on or date.today()
+    on = on or timezone.localdate()
     eol = getattr(product, 'end_of_life', None)
     eos = getattr(product, 'end_of_security_support', None)
     eom = getattr(product, 'end_of_mainstream_support', None)

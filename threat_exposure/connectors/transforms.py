@@ -133,7 +133,7 @@ def _date(text):
         dt = None
         for fmt in DATE_FORMATS:
             try:
-                dt = datetime.strptime(t, fmt)
+                dt = datetime.strptime(t, fmt)  # noqa: DTZ007 - zone-less values read as UTC below
                 break
             except ValueError:
                 continue

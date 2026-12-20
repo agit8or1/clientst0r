@@ -283,7 +283,7 @@ def legacy_key_policy(request):
     if mode == APIKeyPolicy.RETIRE_SCHEDULED:
         from django.utils import timezone
         try:
-            retire_on = datetime.strptime((request.POST.get('retire_on') or '').strip(), '%Y-%m-%d').date()
+            retire_on = datetime.strptime((request.POST.get('retire_on') or '').strip(), '%Y-%m-%d').date()  # noqa: DTZ007 - a calendar date, no instant (117.137)
         except ValueError:
             errors.append('Enter the retirement date as YYYY-MM-DD.')
         else:

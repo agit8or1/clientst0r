@@ -79,10 +79,14 @@ def detect(filename, data):
 
 
 def _nessus_time(text):
-    """HOST_END ("Mon Dec 14 10:00:00 2026") as ISO, '' when unreadable."""
-    from datetime import datetime
+    """HOST_END ("Mon Dec 14 10:00:00 2026") as ISO (UTC), '' when unreadable.
+
+    The value has no zone; it is read as UTC, as every zone-less import time
+    is (connectors.transforms._date), so the ISO text carries +00:00 (117.137)."""
+    from datetime import datetime, timezone as dt_timezone
     try:
-        return datetime.strptime(' '.join(str(text or '').split()), '%a %b %d %H:%M:%S %Y').isoformat()
+        return datetime.strptime(' '.join(str(text or '').split()),
+                                 '%a %b %d %H:%M:%S %Y').replace(tzinfo=dt_timezone.utc).isoformat()
     except ValueError:
         return ''
 

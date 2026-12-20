@@ -461,7 +461,7 @@ def _parse_miles(raw):
 
 def _parse_date(raw, default=None):
     try:
-        return datetime.strptime((raw or '').strip(), '%Y-%m-%d').date()
+        return datetime.strptime((raw or '').strip(), '%Y-%m-%d').date()  # noqa: DTZ007 - a calendar date, no instant (117.137)
     except ValueError:
         return default
 

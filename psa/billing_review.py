@@ -34,7 +34,7 @@ HOLD_PREFIX = 'Held at billing review'
 def parse_cycle(raw, today=None):
     """'YYYY-MM' -> (first day, first day of next month). Bad or missing
     input falls back to the current month."""
-    today = today or date.today()
+    today = today or timezone.localdate()
     try:
         y, m = (int(p) for p in (raw or '').split('-', 1))
         start = date(y, m, 1)

@@ -381,7 +381,6 @@ def _invoice_form_locked_post(request, item, render_form):
 def invoice_form(request, pk=None):
     from ..models import Invoice
     from core.models import Organization, SystemSetting
-    from datetime import date as _date
     from ..billing.presentation import LAYOUTS
     # Creating or editing an invoice needs `billing_send_invoices` (there is
     # no separate invoice-edit flag) for its customer; customer users reach
@@ -462,7 +461,7 @@ def invoice_form(request, pk=None):
 
         if item is None:
             item = Invoice(organization=item_org, client_org=client_org, title=title,
-                           invoice_date=_date.today(), created_by=request.user)
+                           invoice_date=timezone.localdate(), created_by=request.user)
         else:
             item.organization = item_org
             item.client_org = client_org
@@ -670,7 +669,6 @@ def payment_add(request, pk):
     """Record a payment. Needs `billing_record_payments` for the invoice's
     customer; customer users reach only their own customers' invoices."""
     from ..models import Invoice, Payment
-    from datetime import date as _date
     org = get_request_organization(request)
     qs = _invoices_for_customer(request, _for_customer(request, Invoice.objects.all()))
     if org is not None:
@@ -686,7 +684,7 @@ def payment_add(request, pk):
         return redirect('psa:invoice_detail', pk=invoice.pk)
     Payment.objects.create(
         invoice=invoice, amount=amount,
-        paid_on=request.POST.get('paid_on') or _date.today(),
+        paid_on=request.POST.get('paid_on') or timezone.localdate(),
         method=request.POST.get('method') or 'ach',
         reference=(request.POST.get('reference') or '')[:120],
         notes=(request.POST.get('notes') or '').strip(),
@@ -1162,7 +1160,6 @@ def client_account(request, org_id):
 def charge_add(request, org_id):
     """Quick-add a one-off charge against a client's account."""
     from ..models import Charge
-    from datetime import date as _date
     org = get_request_organization(request)
     client = get_object_or_404(_customer_orgs(request), pk=org_id)
     # Charges become invoice lines: the invoice-writing flag, which this
@@ -1186,7 +1183,7 @@ def charge_add(request, org_id):
         description=description[:300],
         amount=amount,
         currency=(request.POST.get('currency') or 'USD')[:8],
-        charge_date=request.POST.get('charge_date') or _date.today(),
+        charge_date=request.POST.get('charge_date') or timezone.localdate(),
         is_credit=request.POST.get('is_credit') == 'on',
         is_recurring=request.POST.get('is_recurring') == 'on',
         recurrence=request.POST.get('recurrence') or 'once',

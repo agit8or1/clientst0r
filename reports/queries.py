@@ -15,6 +15,7 @@ Conventions:
 from datetime import date, timedelta
 from decimal import Decimal
 from django.db.models import Count, Q, F
+from django.utils import timezone
 
 
 # ---- Hours -----------------------------------------------------------------
@@ -289,7 +290,7 @@ def cost_for_period(user, minutes, on_date):
 def _period_midpoint(start_date, end_date):
     """Midpoint date of the inclusive [start, end] window."""
     if not start_date and not end_date:
-        return date.today()
+        return timezone.localdate()
     if not start_date:
         return end_date
     if not end_date:

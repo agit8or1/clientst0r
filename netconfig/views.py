@@ -408,7 +408,7 @@ def lifecycle(request):
     """
     from datetime import date, timedelta as _td
 
-    horizon = date.today() + _td(days=365)
+    horizon = timezone.localdate() + _td(days=365)
     devices = list(_accessible_assets(request))
 
     rows = []

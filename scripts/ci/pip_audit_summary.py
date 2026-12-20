@@ -102,7 +102,7 @@ def covered(vuln, exceptions):
 def evaluate(report: Path, scanner_exit: int, exceptions_path: Path | None = None, today: dt.date | None = None,
              label: str | None = None):
     """(exit code, markdown lines). ``label`` names the audited set (e.g. a lock file) in the heading."""
-    today = today or dt.date.today()
+    today = today or dt.datetime.now(dt.timezone.utc).date()
     lines = [f'## Dependency audit (pip-audit){" — " + label if label else ""}', '']
     if scanner_exit not in (0, 1):
         lines.append(f'**Scanner failure** — pip-audit exited {scanner_exit}. No result; this is not a clean run.')

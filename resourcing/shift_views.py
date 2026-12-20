@@ -65,14 +65,14 @@ def _audit(request, action, obj, description):
 
 def _parse_date(raw, default=None):
     try:
-        return datetime.strptime((raw or '').strip(), '%Y-%m-%d').date()
+        return datetime.strptime((raw or '').strip(), '%Y-%m-%d').date()  # noqa: DTZ007 - a calendar date, no instant (117.137)
     except ValueError:
         return default
 
 
 def _parse_time(raw):
     try:
-        return datetime.strptime((raw or '').strip(), '%H:%M').time()
+        return datetime.strptime((raw or '').strip(), '%H:%M').time()  # noqa: DTZ007 - a time of day, no instant (117.137)
     except ValueError:
         return None
 

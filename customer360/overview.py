@@ -5,12 +5,12 @@ render time — assets, locations, services, technician preferences, holidays
 """
 from __future__ import annotations
 
-from datetime import date
 
 from django.db.models import Count, Q
 from django.urls import reverse
 
 from . import access
+from django.utils import timezone
 
 WORKSTATION_TYPES = ('desktop', 'laptop', 'workstation', 'thin_client')
 SERVER_TYPES = ('server',)
@@ -78,7 +78,7 @@ def business_hours(org, today=None):
     The MSP's support hours (ticket routing settings, install-wide) are
     shown when an administrator has saved them, and the customer's holidays
     (resourcing.Holiday, customer-specific and install-wide) when any exist."""
-    today = today or date.today()
+    today = today or timezone.localdate()
     out = {'customer_hours': None, 'msp_hours': None, 'holidays': []}
     try:
         from psa.routing.models import RoutingSettings

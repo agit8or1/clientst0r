@@ -90,7 +90,7 @@ def as_dt(value) -> Optional[datetime]:
     dt = parse_datetime(text.replace('Z', '+00:00')) if 'T' in text or ' ' in text else None
     if dt is None:
         try:
-            dt = datetime.strptime(text[:10], '%Y-%m-%d')
+            dt = datetime.strptime(text[:10], '%Y-%m-%d').replace(tzinfo=dt_timezone.utc)
         except ValueError:
             return None
     if dt.tzinfo is None:

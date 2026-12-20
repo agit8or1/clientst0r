@@ -62,7 +62,6 @@ def workflow_charge_approvals(request):
 @require_psa_enabled
 @require_http_methods(['POST'])
 def workflow_charge_decide(request, pk):
-    from datetime import date
     from audit.models import AuditLog
     from core.client_ip import get_client_ip
     from .billing.queue import can
@@ -93,7 +92,7 @@ def workflow_charge_decide(request, pk):
             charge = Charge.objects.create(
                 organization=org, client_org=client, description=item.description or
                 f'Auto-charge for ticket {item.ticket.ticket_number}',
-                amount=item.amount, currency=item.currency or 'USD', charge_date=date.today(),
+                amount=item.amount, currency=item.currency or 'USD', charge_date=timezone.localdate(),
                 is_credit=item.is_credit, recurrence='once', ticket=item.ticket, created_by=request.user,
                 notes=(f'Workflow rule "{item.rule.name}" for ticket {item.ticket.ticket_number}; '
                        f'approved by {request.user.get_username()}' + (f': {note}' if note else '')),

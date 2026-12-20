@@ -154,7 +154,7 @@ def _agreement_pnl_window(request):
     """(first day of the 'from' month, last day of the 'to' month): default
     the current month and the five before it; at most 36 months."""
     from dateutil.relativedelta import relativedelta
-    this_month = date.today().replace(day=1)
+    this_month = timezone.localdate().replace(day=1)
     first = _month_param(request.GET.get('from'), this_month - relativedelta(months=5))
     last = _month_param(request.GET.get('to'), this_month)
     if last < first:

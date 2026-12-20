@@ -9,13 +9,28 @@ import time
 import requests
 from urllib3.util.retry import Retry
 from typing import List, Dict, Optional
-from datetime import datetime
+from datetime import datetime, timezone as dt_timezone
 
 from core.safe_http import (
     BlockedDestinationError, UnsafeURLError, configured_service_policy, guard_session, validate_url,
 )
 
 logger = logging.getLogger('integrations')
+
+
+def utc_from_formats(text, formats):
+    """A provider timestamp in UTC (aware), or None.
+
+    The formats carry no offset: the PSA APIs that use them (Autotask and
+    ConnectWise with a literal 'Z', Halo without one) send UTC. A naive value
+    would be read in the install's time zone when saved (117.137).
+    """
+    for fmt in formats:
+        try:
+            return datetime.strptime(text, fmt).replace(tzinfo=dt_timezone.utc)
+        except (TypeError, ValueError):
+            continue
+    return None
 
 
 class ProviderError(Exception):
