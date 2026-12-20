@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Sequence, Tuple
+from collections.abc import Iterable, Sequence
 
 from .errors import ConnectError, INVALID_SCOPE
 
@@ -30,7 +30,7 @@ def valid_scope_name(name: str) -> bool:
     return isinstance(name, str) and bool(SCOPE_RE.match(name))
 
 
-def parse_scope_string(s: str) -> List[str]:
+def parse_scope_string(s: str) -> list[str]:
     if not isinstance(s, str):
         raise ConnectError(INVALID_SCOPE, 'scope must be a string')
     out = sorted(set(p for p in s.split(' ') if p))
@@ -45,7 +45,7 @@ class Scope:
     description: str
     risk: str
     available: bool = True       # implemented by this installation today
-    events: Tuple[str, ...] = ()  # event types this scope lets the holder deliver / receive
+    events: tuple[str, ...] = ()  # event types this scope lets the holder deliver / receive
 
     def __post_init__(self):
         if not valid_scope_name(self.name):
@@ -77,29 +77,29 @@ class Catalog:
     scopes: Sequence[Scope] = field(default_factory=list)
 
     def __post_init__(self):
-        self.by_name: Dict[str, Scope] = {s.name: s for s in self.scopes}
+        self.by_name: dict[str, Scope] = {s.name: s for s in self.scopes}
 
     def get(self, name):
         return self.by_name.get(name)
 
-    def as_list(self) -> List[dict]:
+    def as_list(self) -> list[dict]:
         return [s.as_dict() for s in self.scopes]
 
-    def default_set(self) -> List[str]:
+    def default_set(self) -> list[str]:
         """What a wizard pre-ticks: available read scopes only."""
         return [s.name for s in self.scopes if s.available and s.risk == READ]
 
-    def elevated(self, names: Iterable[str]) -> List[str]:
+    def elevated(self, names: Iterable[str]) -> list[str]:
         return sorted(n for n in set(names) if self.by_name.get(n) and self.by_name[n].elevated)
 
-    def grouped(self, names=None) -> Dict[str, List[Scope]]:
+    def grouped(self, names=None) -> dict[str, list[Scope]]:
         out = {r: [] for r in RISKS}
         for s in self.scopes:
             if names is None or s.name in names:
                 out[s.risk].append(s)
         return out
 
-    def check_known(self, names: Iterable[str]) -> List[str]:
+    def check_known(self, names: Iterable[str]) -> list[str]:
         names = sorted(set(names))
         unknown = [n for n in names if n not in self.by_name]
         if unknown:
@@ -107,7 +107,7 @@ class Catalog:
         return names
 
     @classmethod
-    def from_list(cls, items) -> 'Catalog':
+    def from_list(cls, items) -> Catalog:
         """Tolerant parse of a peer's catalog: entries with unknown risk or a
         bad name are skipped, unknown members ignored."""
         out = []
@@ -123,7 +123,7 @@ class Catalog:
         return cls(out[:200])
 
 
-def require_subset(requested: Iterable[str], granted: Iterable[str]) -> List[str]:
+def require_subset(requested: Iterable[str], granted: Iterable[str]) -> list[str]:
     """Requested scopes if all are granted, else invalid_scope (never a
     silent narrowing: a client asking for more than it holds is told so)."""
     req, have = set(requested), set(granted)

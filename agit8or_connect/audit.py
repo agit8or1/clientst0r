@@ -9,7 +9,7 @@ customer content: identifiers, operation names, scopes and results only.
 """
 from __future__ import annotations
 
-from typing import Iterable, Optional, Tuple
+from collections.abc import Iterable
 
 from .canonical import canonical_json, sha256_hex
 
@@ -20,7 +20,7 @@ def entry_hash(prev_hash: str, record: dict) -> str:
     return sha256_hex(canonical_json({'prev': prev_hash, 'record': record}))
 
 
-def verify_chain(entries: Iterable[Tuple[dict, str, str]], start_prev: str = GENESIS) -> Optional[int]:
+def verify_chain(entries: Iterable[tuple[dict, str, str]], start_prev: str = GENESIS) -> int | None:
     """entries: (record, stored prev_hash, stored hash) in order. None when
     intact, else the index of the first broken entry."""
     prev = start_prev

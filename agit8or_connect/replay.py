@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Dict, Protocol, Tuple
+from typing import Protocol
 
 
 class ReplayStore(Protocol):
@@ -25,7 +25,7 @@ class ReplayStore(Protocol):
 
 class MemoryReplayStore:
     def __init__(self, clock=time.time):
-        self._seen: Dict[Tuple[str, str], int] = {}
+        self._seen: dict[tuple[str, str], int] = {}
         self._lock = threading.Lock()
         self._clock = clock
 

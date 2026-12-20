@@ -27,7 +27,7 @@ import hashlib
 import hmac
 import secrets
 import time
-from typing import Iterable, List, Optional, Tuple
+from collections.abc import Iterable
 from urllib.parse import parse_qs, quote, urlsplit
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -136,7 +136,7 @@ def _app(app: dict) -> dict:
 
 def build_request(private_key: Ed25519PrivateKey, *, initiator_app: dict, responder_installation: str,
                   pairing_code: str, connection_id: str, discovery_url: str, requested_scopes: Iterable[str],
-                  proposed_tenants: Iterable[dict] = (), now=None, jti=None, lifetime=300) -> Tuple[str, dict]:
+                  proposed_tenants: Iterable[dict] = (), now=None, jti=None, lifetime=300) -> tuple[str, dict]:
     iat = _now(now)
     jwk = _keys.public_jwk(private_key)
     claims = {
@@ -152,7 +152,7 @@ def build_request(private_key: Ed25519PrivateKey, *, initiator_app: dict, respon
     return sign_compact(private_key, header, claims), claims
 
 
-def verify_request(token: str, *, responder_installation: str, replay: ReplayStore, now=None) -> Tuple[dict, dict]:
+def verify_request(token: str, *, responder_installation: str, replay: ReplayStore, now=None) -> tuple[dict, dict]:
     """(claims, initiator public JWK). The signature is made with the key in
     the header (proof of possession of the connection key it announces);
     payload connection_key must be that same key."""
@@ -195,7 +195,7 @@ def build_ack(private_key, *, responder_app: dict, initiator_installation: str, 
 
 
 def verify_ack(token: str, *, initiator_installation: str, responder_installation: str, request_jti: str,
-               now=None) -> Tuple[dict, dict]:
+               now=None) -> tuple[dict, dict]:
     header = unverified_header(token)
     key = _keys.public_key_from_jwk(header.get('jwk'))
     claims = verify_compact(token, key, typ=TYP_ACK, audience=initiator_installation,
@@ -232,7 +232,7 @@ def verify_poll(token: str, initiator_key, *, initiator_installation: str, respo
 def build_result(private_key, *, responder_installation: str, initiator_installation: str, request_id: str,
                  request_jti: str, status: str, connection_id: str, granted_scopes: Iterable[str] = (),
                  tenant_grants: Iterable[dict] = (), requested_scopes: Iterable[str] = (),
-                 endpoints: Optional[dict] = None, now=None, lifetime=RESULT_MAX_LIFETIME) -> str:
+                 endpoints: dict | None = None, now=None, lifetime=RESULT_MAX_LIFETIME) -> str:
     if status not in ('approved', 'rejected'):
         raise ValueError('status must be approved or rejected')
     iat = _now(now)
@@ -260,7 +260,7 @@ def verify_result(token: str, responder_key, *, initiator_installation: str, res
     return claims
 
 
-def tenant_list(items) -> List[dict]:
+def tenant_list(items) -> list[dict]:
     """Tolerant parse of proposed_tenants / tenant_grants lists."""
     out = []
     for it in items or []:

@@ -29,7 +29,7 @@ import secrets
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional
+from collections.abc import Callable
 from urllib.parse import urlsplit
 
 from . import PROTOCOL_ID, discovery, keys, pairing, rotation, tokens, webhooks
@@ -61,15 +61,15 @@ class Network:
     """Routes requests by origin to in-memory handlers. Also a Transport."""
 
     def __init__(self):
-        self.handlers: Dict[str, Callable] = {}
+        self.handlers: dict[str, Callable] = {}
         self.down: set = set()
-        self.log: List[tuple] = []
+        self.log: list[tuple] = []
         # Source address a handler sees (PROTOCOL-1.1.md qc-source-binding/1):
         # the `source` a sender passes, else `default_source`.
-        self.default_source: Optional[str] = None
-        self._sources: List[Optional[str]] = []
+        self.default_source: str | None = None
+        self._sources: list[str | None] = []
 
-    def current_source(self) -> Optional[str]:
+    def current_source(self) -> str | None:
         return self._sources[-1] if self._sources else None
 
     def register(self, base_url: str, handler: Callable):
@@ -95,23 +95,23 @@ class PeerConnection:
     id: str
     role: str                          # 'initiator' | 'responder'
     state: str                         # pending | awaiting_remote_approval | awaiting_local_approval | active | revoked
-    keys: Dict[str, dict] = field(default_factory=dict)   # kid -> {'private', 'state', 'activated_at', 'retire_after'}
+    keys: dict[str, dict] = field(default_factory=dict)   # kid -> {'private', 'state', 'activated_at', 'retire_after'}
     remote_installation: str = ''
     remote_app: dict = field(default_factory=dict)
     remote_connection_id: str = ''
-    remote_keys: Dict[str, object] = field(default_factory=dict)
+    remote_keys: dict[str, object] = field(default_factory=dict)
     remote_endpoints: dict = field(default_factory=dict)
-    inbound_scopes: List[str] = field(default_factory=list)    # what the peer may do on us
-    outbound_scopes: List[str] = field(default_factory=list)   # what we may do on the peer
-    peer_requested_scopes: List[str] = field(default_factory=list)
-    proposed_tenants: List[dict] = field(default_factory=list)
+    inbound_scopes: list[str] = field(default_factory=list)    # what the peer may do on us
+    outbound_scopes: list[str] = field(default_factory=list)   # what we may do on the peer
+    peer_requested_scopes: list[str] = field(default_factory=list)
+    proposed_tenants: list[dict] = field(default_factory=list)
     request_id: str = ''
     request_jti: str = ''
     request_jws: str = ''
     sas: str = ''
     result: dict = field(default_factory=dict)
     tokens_not_before: int = 0
-    received_events: List[dict] = field(default_factory=list)
+    received_events: list[dict] = field(default_factory=list)
     token_cache: dict = field(default_factory=dict)
 
     def active_key(self):
@@ -131,9 +131,9 @@ class PeerConnection:
 class ReferencePeer:
     def __init__(self, base_url: str, network: Network, *, app_type: str = 'reference-peer',
                  display_name: str = 'Reference peer', catalog: Catalog = REFERENCE_CATALOG,
-                 clock: Callable[[], float] = time.time, tenants: Optional[Dict[str, str]] = None,
-                 quick_connect: bool = False, egress: Optional[List[str]] = None,
-                 source_address: Optional[str] = None):
+                 clock: Callable[[], float] = time.time, tenants: dict[str, str] | None = None,
+                 quick_connect: bool = False, egress: list[str] | None = None,
+                 source_address: str | None = None):
         self.base = base_url.rstrip('/')
         self.network = network
         self.installation_id = str(uuid.uuid4())
@@ -145,20 +145,20 @@ class ReferencePeer:
         self.grants = MemoryTenantResolver()
         self.tenants = dict(tenants or {'cust-1': 'Customer One', 'cust-2': 'Customer Two'})
         self.pepper = secrets.token_bytes(32)
-        self.invitations: List[dict] = []
-        self.connections: Dict[str, PeerConnection] = {}
-        self.requests: Dict[str, str] = {}   # request id -> connection id
-        self.event_handlers: Dict[str, Callable] = {}
+        self.invitations: list[dict] = []
+        self.connections: dict[str, PeerConnection] = {}
+        self.requests: dict[str, str] = {}   # request id -> connection id
+        self.event_handlers: dict[str, Callable] = {}
         # Protocol 1.1 (Quick Connect). `egress` is what this installation
         # declares (signed); `source_address` is where its requests come from.
         self.quick_connect = quick_connect
         self.qc_advertise = quick_connect        # tests flip it to simulate a stripped discovery document
         self.egress = list(egress or [])
         self.source_address = source_address
-        self.qc_attempts: Dict[str, dict] = {}   # initiator: state -> attempt
-        self.qc_reviews: Dict[str, dict] = {}    # responder: review id -> verified invitation
-        self.qc_grants: Dict[str, dict] = {}     # responder: sha256(code) -> grant + temporary rule
-        self.qc_last_reached: Dict[str, int] = {}
+        self.qc_attempts: dict[str, dict] = {}   # initiator: state -> attempt
+        self.qc_reviews: dict[str, dict] = {}    # responder: review id -> verified invitation
+        self.qc_grants: dict[str, dict] = {}     # responder: sha256(code) -> grant + temporary rule
+        self.qc_last_reached: dict[str, int] = {}
         network.register(self.base, self.handle)
 
     # --- helpers --------------------------------------------------------------------
@@ -283,8 +283,8 @@ class ReferencePeer:
                                 now=self.now())
         return self._json(202, {'status': 'pending_approval', 'request_id': conn.request_id, 'ack': ack})
 
-    def approve(self, request_id: str, *, scopes: List[str], tenant_grants: List[dict],
-                requested_scopes: List[str] = (), reject: bool = False):
+    def approve(self, request_id: str, *, scopes: list[str], tenant_grants: list[dict],
+                requested_scopes: list[str] = (), reject: bool = False):
         """tenant_grants: [{'remote_tenant': initiator tenant id, 'local_tenant': ours, 'scopes': [...]}]"""
         conn = self.connections[self.requests[request_id]]
         require_subset(scopes, conn.peer_requested_scopes)
@@ -418,8 +418,8 @@ class ReferencePeer:
         return self._json(200, {'status': 'accepted', 'id': eid})
 
     # --- client side ----------------------------------------------------------------
-    def start_pairing(self, base_url: str, code: str, *, requested_scopes: List[str],
-                      proposed_tenants: List[dict] = ()) -> PeerConnection:
+    def start_pairing(self, base_url: str, code: str, *, requested_scopes: list[str],
+                      proposed_tenants: list[dict] = ()) -> PeerConnection:
         info = discovery.fetch(self.network, base_url)
         conn = PeerConnection(id=str(uuid.uuid4()), role='initiator', state='pending',
                               remote_installation=info.installation_id, remote_endpoints=info.endpoints,
@@ -477,7 +477,7 @@ class ReferencePeer:
         conn.state = 'awaiting_local_approval'
         return 'approved'
 
-    def accept(self, conn_id: str, *, scopes: List[str] = (), tenant_grants: List[dict] = ()):
+    def accept(self, conn_id: str, *, scopes: list[str] = (), tenant_grants: list[dict] = ()):
         conn = self.connections[conn_id]
         conn.inbound_scopes = require_subset(scopes, conn.peer_requested_scopes)
         for g in tenant_grants:
@@ -486,7 +486,7 @@ class ReferencePeer:
         conn.state = 'active'
         return conn
 
-    def get_token(self, conn_id: str, scopes: List[str] = (), key=None) -> dict:
+    def get_token(self, conn_id: str, scopes: list[str] = (), key=None) -> dict:
         conn = self.connections[conn_id]
         if key is None:
             _, key = conn.active_key()
@@ -506,8 +506,8 @@ class ReferencePeer:
         conn.token_cache = {'token': data['access_token'], 'key': key}
         return data
 
-    def call(self, conn_id: str, method: str, url: str, *, tenant: Optional[str] = None, body: bytes = b'',
-             token: Optional[str] = None, key=None) -> Response:
+    def call(self, conn_id: str, method: str, url: str, *, tenant: str | None = None, body: bytes = b'',
+             token: str | None = None, key=None) -> Response:
         conn = self.connections[conn_id]
         if token is None:
             token = self.get_token(conn_id)['access_token']
@@ -571,8 +571,8 @@ class ReferencePeer:
 
     # --- protocol 1.1: Quick Connect (qc-bootstrap/1) ----------------------------------
     # Initiator (A) ------------------------------------------------------------------------
-    def qc_start(self, responder_base: str, *, requested_scopes: List[str],
-                 authorize_url: Optional[str] = None) -> str:
+    def qc_start(self, responder_base: str, *, requested_scopes: list[str],
+                 authorize_url: str | None = None) -> str:
         """Start an attempt; returns the URL the administrator's browser opens
         at the responder. Raises extension_not_negotiated when the responder's
         discovery is readable and does not offer qc-bootstrap/1 (use the v1
@@ -607,7 +607,7 @@ class ReferencePeer:
                                    'scopes': list(requested_scopes), 'used': False}
         return qc.authorization_url(authorize_url, inv, state)
 
-    def qc_callback(self, url: str, *, proposed_tenants: List[dict] = ()) -> PeerConnection:
+    def qc_callback(self, url: str, *, proposed_tenants: list[dict] = ()) -> PeerConnection:
         """The browser arrives back with code + accept: verify, read the
         responder's discovery, exchange, verify the v1 ack, compute the SAS."""
         att = self.qc_attempts.get(qc.parse_query(url).get('state', ''))
@@ -731,7 +731,7 @@ class ReferencePeer:
             source_check='not_enforced', peer_reached_at=self.qc_last_reached.get(conn.id),
             nonce=data.get('nonce') if isinstance(data, dict) else None))
 
-    def qc_probe(self, conn_id: str, nonce: Optional[str] = None) -> dict:
+    def qc_probe(self, conn_id: str, nonce: str | None = None) -> dict:
         conn = self.connections[conn_id]
         url = conn.remote_endpoints.get('api_base', '').rsplit('/connect/v1', 1)[0] + qc.PROBE_PATH
         token = self.get_token(conn_id)['access_token']

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Protocol, Tuple
+from typing import Protocol
 
 from .errors import ConnectError, INSUFFICIENT_SCOPE, TENANT_NOT_GRANTED
 
@@ -29,13 +29,13 @@ class TenantGrant:
     connection_id: str
     remote_tenant_id: str
     local_tenant: object
-    scopes: Tuple[str, ...] = ()
+    scopes: tuple[str, ...] = ()
     active: bool = True
     label: str = ''
 
 
 class TenantResolver(Protocol):
-    def resolve(self, connection_id: str, remote_tenant_id: str) -> Optional[TenantGrant]: ...
+    def resolve(self, connection_id: str, remote_tenant_id: str) -> TenantGrant | None: ...
 
 
 def authorize(resolver: TenantResolver, connection_id: str, remote_tenant_id: str, scope: str,
@@ -54,7 +54,7 @@ def authorize(resolver: TenantResolver, connection_id: str, remote_tenant_id: st
 
 @dataclass
 class MemoryTenantResolver:
-    grants: Dict[Tuple[str, str], TenantGrant] = field(default_factory=dict)
+    grants: dict[tuple[str, str], TenantGrant] = field(default_factory=dict)
 
     def add(self, grant: TenantGrant):
         self.grants[(grant.connection_id, grant.remote_tenant_id)] = grant

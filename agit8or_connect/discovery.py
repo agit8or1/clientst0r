@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import List, Optional
 from urllib.parse import urlsplit
 
 from . import PROTOCOL, SUPPORTED_VERSIONS
@@ -37,8 +36,8 @@ def discovery_url(base_url: str) -> str:
     return base + WELL_KNOWN
 
 
-def build_document(*, app: dict, endpoints: dict, catalog: Catalog, events: List[str], tenant_model: dict,
-                   versions=SUPPORTED_VERSIONS, extra: Optional[dict] = None) -> dict:
+def build_document(*, app: dict, endpoints: dict, catalog: Catalog, events: list[str], tenant_model: dict,
+                   versions=SUPPORTED_VERSIONS, extra: dict | None = None) -> dict:
     doc = {'protocol': PROTOCOL, 'versions': list(versions),
            'app': {k: app.get(k, '') for k in ('type', 'version', 'display_name', 'installation_id')},
            'endpoints': dict(endpoints), 'capabilities': catalog.as_list(), 'events': list(events),
@@ -59,7 +58,7 @@ class DiscoveryInfo:
     version: str
     endpoints: dict
     catalog: Catalog
-    events: List[str] = field(default_factory=list)
+    events: list[str] = field(default_factory=list)
     tenant_model: dict = field(default_factory=dict)
     raw: dict = field(default_factory=dict)
 

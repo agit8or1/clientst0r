@@ -13,7 +13,7 @@ with the staged key". Revocation retires every key at once.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, List, Optional
+from collections.abc import Iterable
 
 STAGED, ACTIVE, RETIRING, RETIRED, FAILED = 'staged', 'active', 'retiring', 'retired', 'failed'
 STATES = (STAGED, ACTIVE, RETIRING, RETIRED, FAILED)
@@ -45,8 +45,8 @@ def transition(state: str, event: str) -> str:
 class KeyInfo:
     kid: str
     state: str
-    activated_at: Optional[int] = None
-    retire_after: Optional[int] = None
+    activated_at: int | None = None
+    retire_after: int | None = None
 
 
 def due_for_rotation(keys: Iterable[KeyInfo], now: int, interval_s: int) -> bool:
@@ -59,5 +59,5 @@ def due_for_rotation(keys: Iterable[KeyInfo], now: int, interval_s: int) -> bool
     return (active[0].activated_at or 0) + interval_s <= now
 
 
-def to_retire(keys: Iterable[KeyInfo], now: int) -> List[str]:
+def to_retire(keys: Iterable[KeyInfo], now: int) -> list[str]:
     return [k.kid for k in keys if k.state == RETIRING and k.retire_after is not None and k.retire_after <= now]

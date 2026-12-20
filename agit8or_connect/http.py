@@ -27,7 +27,7 @@ import ipaddress
 import socket
 import ssl
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Protocol
+from typing import Protocol
 from urllib.parse import urlsplit
 
 from .errors import BLOCKED_DESTINATION, ConnectError, TOO_LARGE, TRANSPORT
@@ -44,7 +44,7 @@ _ALWAYS_BLOCKED = tuple(ipaddress.ip_network(n) for n in (
 @dataclass
 class Response:
     status: int
-    headers: Dict[str, str] = field(default_factory=dict)
+    headers: dict[str, str] = field(default_factory=dict)
     body: bytes = b''
 
     def header(self, name: str) -> str:
@@ -55,8 +55,8 @@ class Response:
 
 
 class Transport(Protocol):
-    def request(self, method: str, url: str, headers: Optional[dict] = None,
-                body: Optional[bytes] = None) -> Response: ...
+    def request(self, method: str, url: str, headers: dict | None = None,
+                body: bytes | None = None) -> Response: ...
 
 
 # Private ranges reachable only with allow_private (and never anything else
@@ -88,7 +88,7 @@ def ip_allowed(ip: str, allow_private: bool) -> bool:
 
 
 class MinimalGuardedTransport:
-    def __init__(self, *, allow_private: bool = False, ca_pem: Optional[str] = None,
+    def __init__(self, *, allow_private: bool = False, ca_pem: str | None = None,
                  max_bytes: int = DEFAULT_MAX_BYTES, timeout: float = DEFAULT_TIMEOUT,
                  allow_loopback_http: bool = False, resolver=socket.getaddrinfo):
         self.allow_private = allow_private
