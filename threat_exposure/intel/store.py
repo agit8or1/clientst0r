@@ -384,17 +384,9 @@ def _affected_match_key(vendor, product):
     return match_key(vendor, product)
 
 
-def _process_batch(source, recs, now, fetch_run, result):
-    from ..models import Advisory, AdvisoryAffected, AdvisoryRevision, Threat
-    through = Advisory.threats.through
-    existing = {a.source_advisory_id: a for a in
-                Advisory.objects.filter(intel_source=source, source_advisory_id__in=list(recs))
-                .select_related('threat').prefetch_related('threats')}
+# 117.136: the steps of _process_batch, moved out of it unchanged.
 
-    # Threats of the batch's CVEs (one query).
-    all_cves = {c for r in recs.values() for c in r.cves}
-    threats = {t.canonical_key: t for t in Threat.objects.filter(canonical_key__in=all_cves)}
-
+def _skip_undescribed_signals(recs, existing, threats, result):
     # Score-only signals for CVEs nobody describes are skipped (no threat per EPSS row).
     for sid in list(recs):
         r = recs[sid]
@@ -403,8 +395,8 @@ def _process_batch(source, recs, now, fetch_run, result):
             del recs[sid]
             result.skipped += 1
 
-    touched, revised_threats, changed_links = set(), set(), set()
 
+def _assign_cves(recs, existing, threats, now, result, touched, revised_threats):
     # CVE assigned to an advisory that had none: rename its TI threat, or merge it into the CVE threat.
     for sid, r in recs.items():
         adv = existing.get(sid)
@@ -427,6 +419,9 @@ def _process_batch(source, recs, now, fetch_run, result):
         adv.threat_id = threats[key].pk
         revised_threats.add(threats[key].pk)
 
+
+def _create_missing_cve_threats(recs, threats, all_cves):
+    from ..models import Threat
     # Missing CVE threats (bulk, then one re-read for their ids).
     missing = [c for c in all_cves if c not in threats and any(c in r.cves for r in recs.values())]
     if missing:
@@ -434,17 +429,27 @@ def _process_batch(source, recs, now, fetch_run, result):
                                    ignore_conflicts=True, batch_size=500)
         threats.update({t.canonical_key: t for t in Threat.objects.filter(canonical_key__in=missing)})
 
+
+def _stored_alias_threats(no_cve_new, alias_threat):
+    """Threats of stored advisories that the batch's records name as an alias."""
+    from django.db.models import Q
+    from ..models import Advisory
+    names = {i for r in no_cve_new for i in r.ids} | {i.upper() for r in no_cve_new for i in r.ids}
+    for sid_, key_, tid in (Advisory.objects.filter(Q(source_advisory_id__in=names) | Q(key__in=names))
+                            .exclude(threat__isnull=True).values_list('source_advisory_id', 'key', 'threat_id')):
+        for n in (sid_, key_):
+            if n:
+                alias_threat.setdefault(n.upper(), tid)
+
+
+def _resolve_no_cve_threats(recs, existing):
+    """Sets r.values['_threat'] (a threat pk) on every new record without a CVE."""
+    from ..models import Threat
     # No-CVE advisories: an alias naming another stored advisory joins its threat (dedup across sources).
     no_cve_new = [r for sid, r in recs.items() if not r.cves and sid not in existing]
     alias_threat = {}
     if no_cve_new:
-        names = {i for r in no_cve_new for i in r.ids} | {i.upper() for r in no_cve_new for i in r.ids}
-        from django.db.models import Q
-        for sid_, key_, tid in (Advisory.objects.filter(Q(source_advisory_id__in=names) | Q(key__in=names))
-                                .exclude(threat__isnull=True).values_list('source_advisory_id', 'key', 'threat_id')):
-            for n in (sid_, key_):
-                if n:
-                    alias_threat.setdefault(n.upper(), tid)
+        _stored_alias_threats(no_cve_new, alias_threat)
         fresh = []
         for r in no_cve_new:
             tid = next((alias_threat[i.upper()] for i in r.ids if i.upper() in alias_threat), None)
@@ -464,12 +469,73 @@ def _process_batch(source, recs, now, fetch_run, result):
                 if isinstance(t, Threat):
                     r.values['_threat'] = keyed[t.canonical_key]
 
-    def wanted_threats(r, adv=None):
-        if r.cves:
-            return [threats[c].pk for c in r.cves]
-        if adv is not None and adv.threat_id:
-            return [adv.threat_id]
-        return [r.values['_threat']]
+
+def _wanted_threats(threats, r, adv=None):
+    if r.cves:
+        return [threats[c].pk for c in r.cves]
+    if adv is not None and adv.threat_id:
+        return [adv.threat_id]
+    return [r.values['_threat']]
+
+
+def _write_new_advisories(source, new_objs, new_recs, result, revised_threats):
+    from ..models import Advisory, AdvisoryAffected
+    through = Advisory.threats.through
+    Advisory.objects.bulk_create(new_objs, batch_size=500)
+    ids = dict(Advisory.objects.filter(intel_source=source, source_advisory_id__in=[o.source_advisory_id
+                                                                                    for o in new_objs])
+               .values_list('source_advisory_id', 'pk'))
+    rows, links = [], []
+    for r, want in new_recs:
+        pk = ids[r.sid]
+        rows += _affected_rows(pk, r.affected)
+        links += [through(advisory_id=pk, threat_id=t) for t in want]
+    AdvisoryAffected.objects.bulk_create(rows, batch_size=1000)
+    through.objects.bulk_create(links, ignore_conflicts=True, batch_size=1000)
+    result.new += len(new_objs)
+    # A new source record is a material change of its threats, except a score-only signal (EPSS).
+    revised_threats.update(t for r, want in new_recs for t in want
+                           if r.kind == 'advisory' or r.material['exploited']
+                           or r.material['status'] != 'published')
+
+
+def _rebuild_affected(replace_affected):
+    from ..models import AdvisoryAffected
+    # The rows are rebuilt from the source; the before / after is in the revision.
+    # A catalog product already set (119.3) is carried over to the rebuilt row describing the same product.
+    kept = {(a, v.lower(), p.lower(), c, u): prod for a, v, p, c, u, prod in
+            AdvisoryAffected.objects.filter(advisory_id__in=list(replace_affected), product__isnull=False)
+            .values_list('advisory_id', 'vendor_text', 'product_text', 'cpe', 'purl', 'product_id')}
+    AdvisoryAffected.objects.filter(advisory_id__in=list(replace_affected)).delete()
+    rows = []
+    for pk, aff in replace_affected.items():
+        rows += _affected_rows(pk, aff)
+    for row in rows:
+        row.product_id = kept.get((row.advisory_id, row.vendor_text.lower(), row.product_text.lower(), row.cpe,
+                                   row.purl))
+    AdvisoryAffected.objects.bulk_create(rows, batch_size=1000)
+
+
+def _process_batch(source, recs, now, fetch_run, result):
+    from ..models import Advisory, AdvisoryRevision, Threat
+    through = Advisory.threats.through
+    existing = {a.source_advisory_id: a for a in
+                Advisory.objects.filter(intel_source=source, source_advisory_id__in=list(recs))
+                .select_related('threat').prefetch_related('threats')}
+
+    # Threats of the batch's CVEs (one query).
+    all_cves = {c for r in recs.values() for c in r.cves}
+    threats = {t.canonical_key: t for t in Threat.objects.filter(canonical_key__in=all_cves)}
+
+    _skip_undescribed_signals(recs, existing, threats, result)
+
+    touched, revised_threats, changed_links = set(), set(), set()
+
+    _assign_cves(recs, existing, threats, now, result, touched, revised_threats)
+
+    _create_missing_cve_threats(recs, threats, all_cves)
+
+    _resolve_no_cve_threats(recs, existing)
 
     # Write.
     new_objs, new_recs = [], []
@@ -478,7 +544,7 @@ def _process_batch(source, recs, now, fetch_run, result):
     for sid, r in recs.items():
         vals = {k: v for k, v in r.values.items() if not k.startswith('_')}
         adv = existing.get(sid)
-        want = wanted_threats(r, adv)
+        want = _wanted_threats(threats, r, adv)
         if adv is None:
             obj = Advisory(intel_source=source, source_advisory_id=sid, source='feed', threat_id=want[0],
                            material_state=r.material, content_hash=r.hash, last_seen_at=now, **vals)
@@ -522,22 +588,7 @@ def _process_batch(source, recs, now, fetch_run, result):
             revised_threats.update(have_links)
 
     if new_objs:
-        Advisory.objects.bulk_create(new_objs, batch_size=500)
-        ids = dict(Advisory.objects.filter(intel_source=source, source_advisory_id__in=[o.source_advisory_id
-                                                                                        for o in new_objs])
-                   .values_list('source_advisory_id', 'pk'))
-        rows, links = [], []
-        for r, want in new_recs:
-            pk = ids[r.sid]
-            rows += _affected_rows(pk, r.affected)
-            links += [through(advisory_id=pk, threat_id=t) for t in want]
-        AdvisoryAffected.objects.bulk_create(rows, batch_size=1000)
-        through.objects.bulk_create(links, ignore_conflicts=True, batch_size=1000)
-        result.new += len(new_objs)
-        # A new source record is a material change of its threats, except a score-only signal (EPSS).
-        revised_threats.update(t for r, want in new_recs for t in want
-                               if r.kind == 'advisory' or r.material['exploited']
-                               or r.material['status'] != 'published')
+        _write_new_advisories(source, new_objs, new_recs, result, revised_threats)
     if upd_objs:
         fields = [f for f in ADVISORY_FIELDS] + ['material_state', 'content_hash', 'last_seen_at', 'updated_at']
         if threat_moved:
@@ -546,19 +597,7 @@ def _process_batch(source, recs, now, fetch_run, result):
     if seen_only:
         Advisory.objects.filter(pk__in=seen_only).update(last_seen_at=now)
     if replace_affected:
-        # The rows are rebuilt from the source; the before / after is in the revision.
-        # A catalog product already set (119.3) is carried over to the rebuilt row describing the same product.
-        kept = {(a, v.lower(), p.lower(), c, u): prod for a, v, p, c, u, prod in
-                AdvisoryAffected.objects.filter(advisory_id__in=list(replace_affected), product__isnull=False)
-                .values_list('advisory_id', 'vendor_text', 'product_text', 'cpe', 'purl', 'product_id')}
-        AdvisoryAffected.objects.filter(advisory_id__in=list(replace_affected)).delete()
-        rows = []
-        for pk, aff in replace_affected.items():
-            rows += _affected_rows(pk, aff)
-        for row in rows:
-            row.product_id = kept.get((row.advisory_id, row.vendor_text.lower(), row.product_text.lower(), row.cpe,
-                                       row.purl))
-        AdvisoryAffected.objects.bulk_create(rows, batch_size=1000)
+        _rebuild_affected(replace_affected)
     if link_add:
         through.objects.bulk_create([through(advisory_id=a, threat_id=t) for a, t in link_add],
                                     ignore_conflicts=True, batch_size=1000)
