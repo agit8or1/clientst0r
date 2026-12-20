@@ -1098,3 +1098,12 @@ main:has(.breadcrumb:not(.app-trail__list)) .app-trail { display: none; }
         clip: rect(0 0 0 0); white-space: nowrap;
     }
 }
+
+/* Install readiness card on the settings center: a <details> that opens by
+   itself while an item needs attention; closed it is one line. */
+.readiness-card > summary { list-style: none; cursor: pointer; }
+.readiness-card > summary::-webkit-details-marker { display: none; }
+.readiness-card > summary .readiness-card__toggle::after { content: " \25BE"; }
+.readiness-card[open] > summary .readiness-card__toggle::after { content: " \25B4"; }
+.readiness-dismiss > summary { list-style: none; display: inline; }
+.readiness-dismiss > summary::-webkit-details-marker { display: none; }

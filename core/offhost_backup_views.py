@@ -323,6 +323,16 @@ def _run_now(kind):
     return handler
 
 
+def _refresh_readiness():
+    # The settings center shows the stored readiness list: re-run this one
+    # check so it shows the statement at once, not at the next full check.
+    try:
+        from core import readiness
+        readiness.refresh_check('offhost_backup')
+    except Exception:
+        service.logger.exception('offhost backup: readiness refresh failed')
+
+
 def _external_backups(request, cfg):
     """Record (or withdraw) that backups are made outside Clientst0r, so the
     readiness warning for missing off-host backups can be set aside."""
@@ -337,6 +347,7 @@ def _external_backups(request, cfg):
                                 'external_backup_acknowledged_by', 'updated_at'])
         _audit(request, 'Statement that backups are made outside Clientst0r withdrawn',
                {'event': 'offhost_external_withdrawn'})
+        _refresh_readiness()
         messages.success(request, 'Withdrawn: readiness warns about missing off-host backups again.')
         return None
     note = ' '.join((request.POST.get('external_backup_note') or '').split())[:300]
@@ -351,6 +362,7 @@ def _external_backups(request, cfg):
                             'external_backup_acknowledged_by', 'updated_at'])
     _audit(request, 'Recorded that backups are made outside Clientst0r',
            {'event': 'offhost_external_acknowledged', 'note': note})
+    _refresh_readiness()
     messages.success(request, 'Recorded. Readiness no longer warns while off-host backups are not set up here.')
     return None
 

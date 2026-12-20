@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.5%** | 1244 complete, 27 substantial, 17 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.9%** | 1279 of 1306 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.4%** | 985 of 1306 features implemented, tested and without a known gap |
+| **Development completion** | **97.5%** | 1245 complete, 27 substantial, 17 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.9%** | 1280 of 1307 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.4%** | 986 of 1307 features implemented, tested and without a known gap |
 
-1306 current features counted; 147 future and 5 withdrawn features are excluded (1458 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1307 current features counted; 147 future and 5 withdrawn features are excluded (1459 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 429 | 94.1% | 96.0% | 64.1% |
 | Integrations | 126 | 96.2% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 175 | 95.6% | 96.0% | 66.3% |
+| Usability | 176 | 95.6% | 96.0% | 66.5% |
 
 <!-- /generated:progress -->
 
@@ -3642,6 +3642,8 @@ existing settings; it is not a second settings system. Spec:
 - **96.12 Mailbox intake status** *(shipped v3.17.890 — Batch 3)* — the mail step lists each mailbox that turns e-mail
   into tickets with its last check, the last error when it failed and a link to fix it, or a link to add the first one.
 - **96.13 Off-host backup readiness warning can be set aside when backups are made elsewhere** *(shipped v3.17.912 — owner request 2026-12-19: Settings → Maintenance → Off-host backups, "Backed up another way": a superuser records how the install is backed up (a note, and confirmation that `keys.env` is included or kept elsewhere); while off-host backups are not configured or switched off, the readiness check shows that statement, who recorded it and when, instead of a warning, and says Clientst0r does not check those backups; a configured destination that fails still warns; recorded and withdrawn in the audit log; core 0159, `core/tests/test_readiness.py` ExternalBackupStatementTests)*
+  - *(fixed v3.17.NEXT — owner report 2026-12-20: after the statement was recorded the settings center still showed the warning from the list stored by the last full readiness check; recording or withdrawing now re-runs the off-host check in that stored list.)*
+- **96.14 Dismiss readiness items; the readiness section folds away** *(shipped v3.17.NEXT — owner request 2026-12-20: on Administration a superuser can dismiss an item that needs attention with a reason (audited; listed as dismissed with who and why; Undo dismiss); critical items cannot be dismissed; a dismissal ends by itself once the check passes, so a later failure warns again; the Install readiness section opens by itself only while something needs attention and otherwise folds to one line; the setup assistant counts dismissed items the same way.)*
 
 Dependencies: Phases 59 (preflight), 64 (roles), 67 (navigation). Acceptance: fresh installs (script and
 Docker) are offered the wizard after 2FA enrolment and upgraded installs are not; every step saves through the

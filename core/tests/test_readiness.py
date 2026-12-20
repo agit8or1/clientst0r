@@ -207,3 +207,116 @@ class ExternalBackupStatementTests(TestCase):
     def test_page_offers_the_form_while_off(self):
         r = self._client(self.admin).get(self.url)
         self.assertContains(r, 'name="external_backup_note"')
+
+
+def _stored(checks):
+    ReadinessResult.objects.update_or_create(key='install', defaults={'data': {'checks': checks}})
+
+
+def _item(cid, severity='medium', ok=False, detail='Needs work.'):
+    return {'id': cid, 'ok': ok, 'severity': 'ok' if ok else severity, 'title': cid.title(),
+            'detail': detail, 'action_url': '', 'action_label': ''}
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class StoredReadinessRefreshTests(TestCase):
+    """Owner report 2026-12-20: the statement was recorded but the settings
+    center still warned, because it shows the list stored by the last full
+    check. Recording or withdrawing re-runs the off-host check in that list."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser('rf-root', 'rf@example.com', 'pw-Root-1234!')
+        _stored([_item('mail'), _item('offhost_backup', detail='No off-host backup destination is configured.')])
+        self.url = reverse('core:offhost_backup')
+
+    def _offhost(self):
+        checks, _at = readiness.latest()
+        return next(c for c in checks if c['id'] == 'offhost_backup')
+
+    def test_recording_and_withdrawing_update_the_stored_list(self):
+        c = _client(self.admin)
+        before = ReadinessResult.objects.get(key='install').checked_at
+        with mock.patch('core.offhost_backup.service.health',
+                        return_value={'state': 'not_configured', 'detail': 'No off-host backup destination is configured.'}):
+            c.post(self.url, {'action': 'external_backups', 'confirm_keys': 'on',
+                              'external_backup_note': 'Nightly VM Backups'})
+            self.assertTrue(self._offhost()['ok'])
+            self.assertIn('Nightly VM Backups', self._offhost()['detail'])
+            r = c.get(reverse('core:settings_home'))
+            self.assertNotContains(r, 'No off-host backup destination is configured.')
+            c.post(self.url, {'action': 'external_backups', 'withdraw': '1'})
+            self.assertFalse(self._offhost()['ok'])
+        # The other items and the time of the full check are kept.
+        self.assertFalse(next(x for x in readiness.latest()[0] if x['id'] == 'mail')['ok'])
+        self.assertEqual(ReadinessResult.objects.get(key='install').checked_at, before)
+
+    def test_nothing_stored_nothing_written(self):
+        ReadinessResult.objects.filter(key='install').delete()
+        self.assertIsNone(readiness.refresh_check('offhost_backup'))
+        self.assertFalse(ReadinessResult.objects.filter(key='install').exists())
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ReadinessDismissTests(TestCase):
+    """Owner request 2026-12-20: readiness items can be dismissed, and the
+    section folds away when nothing needs attention."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser('ds-root', 'ds@example.com', 'pw-Root-1234!')
+        self.staff = User.objects.create_user('ds-tech', 'dt@example.com', 'pw-Tech-1234!', is_staff=True)
+        _stored([_item('mail'), _item('scheduler', 'high'), _item('default_password', 'critical'),
+                 _item('disk', ok=True)])
+        self.url = reverse('core:readiness_dismiss')
+
+    def _summary(self):
+        return readiness.summary(readiness.annotate(readiness.latest()[0]))
+
+    def test_dismiss_with_reason_stops_counting_and_is_audited(self):
+        from audit.models import AuditLog
+        self.assertEqual(self._summary()['open'], 3)
+        r = _client(self.admin).post(self.url, {'check': 'mail', 'reason': 'Mail goes through the relay host'})
+        self.assertEqual(r.status_code, 302)
+        s = self._summary()
+        self.assertEqual((s['open'], s['dismissed']), (2, 1))
+        page = _client(self.admin).get(reverse('core:settings_home'))
+        self.assertContains(page, 'Dismissed by ds-root: Mail goes through the relay host')
+        self.assertContains(page, 'Undo dismiss')
+        self.assertTrue(AuditLog.objects.filter(object_type='readiness',
+                                                extra_data__event='readiness_dismissed').exists())
+
+    def test_reason_required_and_critical_refused(self):
+        c = _client(self.admin)
+        c.post(self.url, {'check': 'mail', 'reason': ' '})
+        c.post(self.url, {'check': 'default_password', 'reason': 'not now please'})
+        c.post(self.url, {'check': 'disk', 'reason': 'passing already'})
+        c.post(self.url, {'check': 'nonexistent', 'reason': 'no such item'})
+        self.assertEqual(readiness.dismissals(), {})
+        self.assertEqual(self._summary()['open'], 3)
+
+    def test_only_superusers(self):
+        r = _client(self.staff).post(self.url, {'check': 'mail', 'reason': 'Mail goes elsewhere'})
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(readiness.dismissals(), {})
+
+    def test_get_refused(self):
+        self.assertEqual(_client(self.admin).get(self.url).status_code, 405)
+
+    def test_undo_and_ends_when_the_check_passes(self):
+        c = _client(self.admin)
+        c.post(self.url, {'check': 'mail', 'reason': 'relay host'})
+        c.post(self.url, {'check': 'scheduler', 'reason': 'external cron'})
+        c.post(self.url, {'check': 'mail', 'restore': '1'})
+        self.assertEqual(set(readiness.dismissals()), {'scheduler'})
+        # The check passes once: the dismissal ends, so a later failure warns again.
+        readiness._drop_passed_dismissals([_item('scheduler', ok=True)])
+        self.assertEqual(readiness.dismissals(), {})
+
+    def test_section_folds_when_nothing_needs_attention(self):
+        c = _client(self.admin)
+        page = c.get(reverse('core:settings_home')).content.decode()
+        self.assertRegex(page, r'<details class="card-body py-2 readiness-card" open>')
+        _stored([_item('mail'), _item('disk', ok=True)])
+        c.post(self.url, {'check': 'mail', 'reason': 'relay host'})
+        page = c.get(reverse('core:settings_home')).content.decode()
+        self.assertIn('<details class="card-body py-2 readiness-card">', page)
+        self.assertIn('1 dismissed', page)

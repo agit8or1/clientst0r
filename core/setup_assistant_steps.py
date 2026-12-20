@@ -833,6 +833,7 @@ class ReadinessStep(SetupStep):
     def context(self, session, user=None):
         from core import readiness
         checks, checked_at = readiness.latest()
+        checks = readiness.annotate(checks)
         return {'checks': checks, 'checked_at': checked_at, 'summary': readiness.summary(checks),
                 'backup_url': _url('core:offhost_backup'), 'status_url': _url('core:system_status')}
 
@@ -846,7 +847,7 @@ class ReadinessStep(SetupStep):
     def configured(self, user=None):
         from core import readiness
         checks, _at = readiness.latest()
-        return bool(checks) and not readiness.summary(checks)['open']
+        return bool(checks) and not readiness.summary(readiness.annotate(checks))['open']
 
     def outcomes(self, user=None):
         from core import readiness

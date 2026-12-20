@@ -16,7 +16,15 @@ Readiness
     action_label, plus ``ok``) from the upgrade preflight checks and a few
     settings, and stores it under key ``install``. ``latest()`` returns the
     stored list without running anything. The checks only read; nothing here
-    changes a setting.
+    changes a setting. ``refresh_check()`` re-runs one check in the stored list
+    after the setting it reads changed, so the page does not show the old answer.
+
+Dismissed items
+    An administrator may set an item that needs attention aside with a reason
+    (``dismiss()``, key ``install_dismissed``): it stays listed, marked
+    dismissed with who, when and why, and no longer counts as needing
+    attention. Critical items cannot be dismissed. A dismissal ends by itself
+    once the check passes, so the item comes back if it fails again later.
 """
 from __future__ import annotations
 
@@ -258,6 +266,7 @@ def run_checks():
         _check_app_version(),
     ]
     ReadinessResult.objects.update_or_create(key='install', defaults={'data': {'checks': checks}})
+    _drop_passed_dismissals(checks)
     return checks
 
 
@@ -272,7 +281,98 @@ def latest():
 
 
 def summary(checks):
-    open_ = [c for c in checks if not c.get('ok')]
+    open_ = [c for c in checks if not c.get('ok') and not c.get('dismissed')]
     return {'total': len(checks), 'open': len(open_),
+            'dismissed': sum(1 for c in checks if c.get('dismissed')),
             'worst': next((s for s in ('critical', 'high', 'medium', 'low')
                            if any(c['severity'] == s for c in open_)), 'ok')}
+
+
+# ---------------------------------------------------------------------------
+# Refreshing one check and dismissing items
+# ---------------------------------------------------------------------------
+
+DISMISS_KEY = 'install_dismissed'
+NOT_DISMISSIBLE = ('critical',)
+
+
+def _single_checks():
+    return {
+        'offhost_backup': lambda: _guarded('offhost_backup', 'Off-host backups', _check_offhost_backup),
+    }
+
+
+def refresh_check(check_id):
+    """Re-run one check and replace it in the stored list (the time of the full
+    check is kept). Nothing happens before the first full run."""
+    from core.models import ReadinessResult
+    build = _single_checks().get(check_id)
+    row = ReadinessResult.objects.filter(key='install').first()
+    if build is None or row is None:
+        return None
+    fresh = build()
+    checks = [fresh if c.get('id') == check_id else c for c in row.data.get('checks', [])]
+    ReadinessResult.objects.filter(pk=row.pk).update(data={**row.data, 'checks': checks})
+    _drop_passed_dismissals(checks)
+    return fresh
+
+
+def dismissals():
+    from core.models import ReadinessResult
+    row = ReadinessResult.objects.filter(key=DISMISS_KEY).only('data').first()
+    return dict(row.data.get('items', {})) if row else {}
+
+
+def _save_dismissals(items):
+    from core.models import ReadinessResult
+    ReadinessResult.objects.update_or_create(key=DISMISS_KEY, defaults={'data': {'items': items}})
+
+
+def _drop_passed_dismissals(checks):
+    items = dismissals()
+    if not items:
+        return
+    passed = {c.get('id') for c in checks if c.get('ok')}
+    keep = {k: v for k, v in items.items() if k not in passed}
+    if keep != items:
+        _save_dismissals(keep)
+
+
+def dismiss(check_id, user, reason):
+    """Set one stored item that needs attention aside. Returns an error text
+    or ''."""
+    reason = ' '.join((reason or '').split())[:300]
+    if len(reason) < 3:
+        return 'Give a reason for dismissing this item.'
+    checks, _at = latest()
+    check = next((c for c in checks if c.get('id') == check_id), None)
+    if check is None or check.get('ok'):
+        return 'That item does not need attention.'
+    if check.get('severity') in NOT_DISMISSIBLE:
+        return 'Critical items cannot be dismissed; fix them instead.'
+    items = dismissals()
+    items[check_id] = {'by': user.get_username(), 'by_id': user.pk, 'reason': reason,
+                       'at': timezone.now().isoformat(), 'severity': check.get('severity')}
+    _save_dismissals(items)
+    return ''
+
+
+def restore(check_id):
+    items = dismissals()
+    if items.pop(check_id, None) is None:
+        return False
+    _save_dismissals(items)
+    return True
+
+
+def annotate(checks):
+    """The stored list with each dismissed item marked (``dismissed``: who,
+    when, why), for the page. A dismissal never hides a critical item."""
+    items = dismissals()
+    out = []
+    for c in checks:
+        d = items.get(c.get('id'))
+        if d and not c.get('ok') and c.get('severity') not in NOT_DISMISSIBLE:
+            c = {**c, 'dismissed': d}
+        out.append(c)
+    return out

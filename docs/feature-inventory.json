@@ -23975,17 +23975,37 @@
     "core/migrations/0159_offhost_external_backup_statement.py",
     "templates/core/offhost_backup.html"
    ],
-   "implementation_note": "Superuser records how the install is backed up outside Clientst0r; readiness shows the statement instead of the not-configured / switched-off warning; failing configured destinations still warn; audited; withdrawable.",
+   "implementation_note": "Superuser records how the install is backed up outside Clientst0r; readiness shows the statement instead of the not-configured / switched-off warning; failing configured destinations still warn; audited; withdrawable. The stored readiness list is refreshed when the statement is recorded or withdrawn (2026-12-20).",
    "phase": "96",
    "readiness": "ready",
    "readiness_gap": "",
    "reviewed": "2026-12-19 owner request",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_readiness.py::ExternalBackupStatementTests"
+    "core/tests/test_readiness.py::ExternalBackupStatementTests",
+    "core/tests/test_readiness.py::StoredReadinessRefreshTests"
    ],
    "testing": "automated",
    "title": "Set aside the off-host backup readiness warning when backups are made elsewhere"
+  },
+  "96.14": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/readiness.py",
+    "core/settings_home_views.py",
+    "templates/core/settings_home.html"
+   ],
+   "implementation_note": "Superuser dismissal of non-critical readiness items with a reason, audited, undoable, ended when the check passes; the settings center readiness section folds when nothing needs attention.",
+   "phase": "96",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 owner request",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_readiness.py::ReadinessDismissTests"
+   ],
+   "testing": "automated",
+   "title": "Dismiss readiness items; the readiness section folds away"
   },
   "96.2": {
    "implementation": "complete",

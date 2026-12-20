@@ -180,6 +180,7 @@ urlpatterns = [
     path('settings/menu-links/<int:pk>/edit/', menu_link_views.menu_link_edit, name='menu_link_edit'),
     path('settings/menu-links/<int:pk>/delete/', menu_link_views.menu_link_delete, name='menu_link_delete'),
     path('settings/readiness/run/', settings_home_views.readiness_run, name='readiness_run'),
+    path('settings/readiness/dismiss/', settings_home_views.readiness_dismiss, name='readiness_dismiss'),
 
     # Fail2ban (superuser only)
     path('settings/fail2ban/', fail2ban_views.fail2ban_status, name='fail2ban_status'),

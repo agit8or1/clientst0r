@@ -28,8 +28,8 @@ page's own check. The search filters the cards in the browser
     </div>
     {% if readiness %}
     <section class="card mb-3" data-readiness-card aria-labelledby="readinessTitle">
-        <div class="card-body py-2">
-            <div class="d-flex flex-wrap align-items-center gap-2">
+        <details class="card-body py-2 readiness-card"{% if not readiness.checked_at or readiness.summary.open %} open{% endif %}>
+            <summary class="d-flex flex-wrap align-items-center gap-2">
                 <h2 class="h6 mb-0" id="readinessTitle"><i class="fas fa-clipboard-check" aria-hidden="true"></i> {% trans "Install readiness" %}</h2>
                 {% if readiness.checked_at %}
                     {% if readiness.summary.open %}
@@ -37,6 +37,7 @@ page's own check. The search filters the cards in the browser
                     {% else %}
                     <span class="badge text-bg-success">{% trans "Ready" %}</span>
                     {% endif %}
+                    {% if readiness.summary.dismissed %}<span class="badge text-bg-secondary">{% blocktrans count n=readiness.summary.dismissed %}{{ n }} dismissed{% plural %}{{ n }} dismissed{% endblocktrans %}</span>{% endif %}
                     <span class="small text-body-secondary">{% blocktrans with when=readiness.checked_at|timesince %}checked {{ when }} ago{% endblocktrans %}</span>
                 {% else %}
                     <span class="small text-body-secondary">{% trans "Not checked yet: sign-in security, site address, e-mail, backups, scheduler, migrations and disk space." %}</span>
@@ -44,21 +45,39 @@ page's own check. The search filters the cards in the browser
                 <form method="post" action="{% url 'core:readiness_run' %}" class="ms-auto">{% csrf_token %}
                     <button type="submit" class="btn btn-sm btn-outline-primary">{% if readiness.checked_at %}{% trans "Check again" %}{% else %}{% trans "Run the check" %}{% endif %}</button>
                 </form>
-            </div>
+                <span class="small text-body-secondary readiness-card__toggle" aria-hidden="true">{% trans "Show / hide" %}</span>
+            </summary>
             {% if readiness.checks %}
             <ul class="list-unstyled small mb-0 mt-2">
                 {% for c in readiness.checks %}
                 <li class="d-flex flex-wrap gap-2 py-1 border-top" data-readiness-check="{{ c.id }}">
-                    {% if c.ok %}<i class="fas fa-circle-check text-success mt-1" aria-hidden="true"></i>{% else %}<i class="fas fa-circle-exclamation {% if c.severity == 'high' or c.severity == 'critical' %}text-danger{% else %}text-warning{% endif %} mt-1" aria-hidden="true"></i>{% endif %}
-                    <span class="visually-hidden">{% if c.ok %}{% trans "OK" %}{% else %}{% trans "Needs attention" %}{% endif %}</span>
+                    {% if c.ok %}<i class="fas fa-circle-check text-success mt-1" aria-hidden="true"></i>{% elif c.dismissed %}<i class="fas fa-circle-minus text-body-secondary mt-1" aria-hidden="true"></i>{% else %}<i class="fas fa-circle-exclamation {% if c.severity == 'high' or c.severity == 'critical' %}text-danger{% else %}text-warning{% endif %} mt-1" aria-hidden="true"></i>{% endif %}
+                    <span class="visually-hidden">{% if c.ok %}{% trans "OK" %}{% elif c.dismissed %}{% trans "Dismissed" %}{% else %}{% trans "Needs attention" %}{% endif %}</span>
                     <strong>{{ c.title }}</strong>
-                    <span class="text-body-secondary flex-grow-1">{{ c.detail }}</span>
+                    <span class="text-body-secondary flex-grow-1">{{ c.detail }}{% if c.dismissed %}<br><em>{% blocktrans with who=c.dismissed.by reason=c.dismissed.reason %}Dismissed by {{ who }}: {{ reason }}{% endblocktrans %}</em>{% endif %}</span>
                     {% if c.action_url %}<a href="{{ c.action_url }}">{{ c.action_label }}</a>{% endif %}
+                    {% if c.dismissed %}
+                    <form method="post" action="{% url 'core:readiness_dismiss' %}">{% csrf_token %}
+                        <input type="hidden" name="check" value="{{ c.id }}"><input type="hidden" name="restore" value="1">
+                        <button type="submit" class="btn btn-link btn-sm p-0">{% trans "Undo dismiss" %}</button>
+                    </form>
+                    {% elif not c.ok and c.severity != 'critical' %}
+                    <details class="readiness-dismiss">
+                        <summary class="btn btn-link btn-sm p-0">{% trans "Dismiss" %}</summary>
+                        <form method="post" action="{% url 'core:readiness_dismiss' %}" class="d-flex gap-1 mt-1">{% csrf_token %}
+                            <input type="hidden" name="check" value="{{ c.id }}">
+                            <label class="visually-hidden" for="dismissReason-{{ c.id }}">{% trans "Reason" %}</label>
+                            <input type="text" class="form-control form-control-sm" id="dismissReason-{{ c.id }}" name="reason"
+                                   required minlength="3" maxlength="300" placeholder="{% trans 'Why this does not apply' %}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Dismiss" %}</button>
+                        </form>
+                    </details>
+                    {% endif %}
                 </li>
                 {% endfor %}
             </ul>
             {% endif %}
-        </div>
+        </details>
     </section>
     {% endif %}
     <div class="settings-center__grid" id="settingsCenterGrid">

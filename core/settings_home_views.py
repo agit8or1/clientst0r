@@ -29,6 +29,7 @@ def settings_home(request):
     if request.user.is_superuser:
         from core import readiness
         checks, checked_at = readiness.latest()
+        checks = readiness.annotate(checks)
         readiness_ctx = {'readiness': {'checks': checks, 'checked_at': checked_at,
                                        'summary': readiness.summary(checks)}}
     return render(request, 'core/settings_home.html', {
@@ -53,4 +54,36 @@ def readiness_run(request):
         messages.warning(request, f'Readiness check: {open_} of {len(checks)} item(s) need attention.')
     else:
         messages.success(request, 'Readiness check: everything is ready.')
+    return redirect('core:settings_home')
+
+
+def _readiness_audit(request, description, extra):
+    from audit.models import AuditLog
+    AuditLog.log(user=request.user, action='update', object_type='readiness', object_id=None,
+                 object_repr='Install readiness', description=description, extra_data=extra)
+
+
+@login_required
+@require_POST
+def readiness_dismiss(request):
+    """Dismiss one readiness item that needs attention, with a reason, or bring
+    a dismissed item back (``restore=1``). Superusers only; audited."""
+    if not request.user.is_superuser:
+        raise PermissionDenied('Only administrators can dismiss readiness items.')
+    from core import readiness
+    check_id = (request.POST.get('check') or '')[:60]
+    if request.POST.get('restore') == '1':
+        if readiness.restore(check_id):
+            _readiness_audit(request, f'Readiness item {check_id} brought back', {'event': 'readiness_restored',
+                                                                                    'check': check_id})
+            messages.success(request, 'The item counts as needing attention again.')
+        return redirect('core:settings_home')
+    error = readiness.dismiss(check_id, request.user, request.POST.get('reason'))
+    if error:
+        messages.error(request, error)
+    else:
+        _readiness_audit(request, f'Readiness item {check_id} dismissed',
+                         {'event': 'readiness_dismissed', 'check': check_id,
+                          'reason': readiness.dismissals().get(check_id, {}).get('reason', '')})
+        messages.success(request, 'Dismissed. It comes back by itself if the check passes and later fails again.')
     return redirect('core:settings_home')
