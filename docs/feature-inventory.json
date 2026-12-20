@@ -25540,11 +25540,11 @@
     "threat_exposure/sources/runner.py",
     "threat_exposure/views_sources.py"
    ],
-   "implementation_note": "substantial — OSV (bulk zip + incremental), GHSA REST, MSRC CSAF + CVRF supersedence, generic CSAF/VEX (Red Hat, Siemens, custom), CERT-EU / CISA / FortiGuard RSS (metadata), CERT/CC notes, endoflife.date lifecycle into the catalog without overwriting administrator dates; defensive parsing (defusedxml, JSON caps). CSAF checksum verification (ROLIE hash links, .sha256 / .sha512; mismatch rejects) and vendor prioritisation by customer inventory added v3.17.905. Not done: OpenPGP signatures (no OpenPGP library; owner decision), per-record OSV licence, more built-in vendor PSIRT definitions.",
+   "implementation_note": "substantial — OSV (bulk zip + incremental), GHSA REST, MSRC CSAF + CVRF supersedence, generic CSAF/VEX (Red Hat, Siemens, custom), CERT-EU / CISA / FortiGuard RSS (metadata), CERT/CC notes, endoflife.date lifecycle into the catalog without overwriting administrator dates; defensive parsing (defusedxml, JSON caps). CSAF checksum verification (ROLIE hash links, .sha256 / .sha512; mismatch rejects) and vendor prioritisation by customer inventory added v3.17.905. Not done: OpenPGP signatures (no OpenPGP library; owner decision), per-record OSV licence, more built-in vendor PSIRT definitions. 2026-12-20: OpenPGP still not built: a new dependency is not authorized.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Fixture tests only (no feed live tested); OpenPGP signature checks need an owner decision on a new dependency.",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "readiness_gap": "Fixture tests only (no feed live tested); OpenPGP signature checks need a new dependency, not authorized (owner decision).",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_feeds_ecosystem.py::ParseHelperTests",
