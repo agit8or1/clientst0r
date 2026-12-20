@@ -121,7 +121,8 @@ class VaultKeyRotationJob(models.Model):
 class VaultLegacyCiphertext(models.Model):
     """The legacy-format column value of a record before a ``legacy_to_v3`` job
     re-encrypted it. Ciphertext only (see module docstring). Kept until the
-    migration tooling's finalize step; nothing here deletes these rows."""
+    migration tooling's finalize step; only the administrator-started purge
+    (vault.migration_tools.purge_legacy_copies, 151.18) deletes them."""
     record_uuid = models.UUIDField()
     model_label = models.CharField(max_length=40, help_text='e.g. vault.password')
     purpose = models.CharField(max_length=40)
@@ -151,6 +152,7 @@ MIGRATION_STAGES = [
     ('writes', 'Write switch'),
     ('restore_test', 'Backup restore test'),
     ('finalize', 'Finalize'),
+    ('purge', 'Purge of the kept legacy copies'),
 ]
 
 
