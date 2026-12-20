@@ -21,3 +21,6 @@ class VaultConfig(AppConfig):
         # 151.14: stamp the vault session generation on every login path.
         from django.contrib.auth.signals import user_logged_in
         user_logged_in.connect(_stamp_vault_session, dispatch_uid='vault_session_generation_stamp')
+        # 151.13: privilege, policy and key change monitors (notify only).
+        from .monitors import connect as connect_monitors
+        connect_monitors()

@@ -270,3 +270,18 @@ def summary(user, scope=None) -> Optional[dict]:
             'rotation': _section(_rotation),
         })
     return out
+
+
+def dashboard_link(user, org):
+    """The Vault Security dashboard filtered on `org` when `user` may see that
+    customer there (151.20 links from Customer 360 and the customer security
+    reports), else None. Never raises."""
+    try:
+        scope = viewer_scope(user)
+        org_id = getattr(org, 'pk', org)
+        if scope is None or org_id is None or (scope[0] != 'install' and org_id not in scope[1]):
+            return None
+        from django.urls import reverse
+        return reverse('vault:security_dashboard') + f'?customer={int(org_id)}'
+    except Exception:  # noqa: BLE001
+        return None

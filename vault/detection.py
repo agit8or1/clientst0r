@@ -114,9 +114,30 @@ RULES = {r.key: r for r in (
             severity='high'),
     RuleDef('new_device', 'Unrecognised device',
             'A user discloses a secret from a device not seen before for them (the first device a user is '
-            'seen with is recorded without an alert): notification.',
-            KIND_EVENT, ACTION_NOTIFY, ('human_disclosure',), threshold=1, window_seconds=3600,
-            severity='low'),
+            'seen with is recorded without an alert): notification. In enforce mode a browser session on an '
+            'unrecognised device must also confirm its identity (step-up) before the disclosure; the device '
+            'is recognised from then on. Bearer tokens (extension, API, mobile) are notified only.',
+            KIND_EVENT, ACTION_NOTIFY, ('human_disclosure',), enforceable=True, threshold=1,
+            window_seconds=3600, severity='low'),
+    RuleDef('rapid_copy', 'Rapid copying',
+            'Many secrets copied to the clipboard from the vault pages in a short time (reported by the '
+            "page's copy buttons, so only where the browser lets the page observe it): administrator alert.",
+            KIND_COUNT, ACTION_ALERT, ('copy_event',), threshold=10, window_seconds=120,
+            severity='medium', unit='copies'),
+    RuleDef('privilege_change', 'Vault privilege change',
+            'A role, membership or account change that gives someone vault permissions that reveal or '
+            'administer secrets (reveal, approve, access rules, extension, vault security, superuser): '
+            'notification.',
+            KIND_EVENT, ACTION_NOTIFY, (), threshold=1, window_seconds=300, severity='high'),
+    RuleDef('policy_change', 'Vault policy change',
+            'A change to classification policies, access rules, detection rules, hardware-key settings or '
+            'vault security settings: notification (switching this rule off is reported too).',
+            KIND_EVENT, ACTION_NOTIFY, (), threshold=1, window_seconds=300, severity='medium'),
+    RuleDef('key_change', 'Encryption key change',
+            'A root key added, retired or changed, a key rotation or migration job started, envelope or '
+            'integration-secret writes switched, legacy reads finalized, or the lockdown recovery code '
+            'replaced: notification.',
+            KIND_EVENT, ACTION_NOTIFY, (), threshold=1, window_seconds=300, severity='high'),
     RuleDef('emergency_access', 'Emergency access',
             'Break-glass access and other emergency access: immediate notification to security administrators.',
             KIND_EVENT, ACTION_NOTIFY, (), threshold=1, window_seconds=60, severity='critical'),
@@ -286,6 +307,40 @@ def emergency_access(*, user, kind, organization=None, password=None, reference=
         return None
 
 
+def record_copy_event(user, password, *, using=None) -> None:
+    """A secret copied from a vault page (the page's copy button reported it).
+    Counted for the actor only, alert only (rapid_copy)."""
+    user_id = int(getattr(user, 'pk', user) or 0)
+    if not user_id:
+        return
+    alias = using or DEFAULT_DB_ALIAS
+    counters.increment('copy_event', actor_id=user_id, using=alias)
+    context = {'user_id': user_id, 'metric': 'copy_event', 'at': timezone.now(),
+               'organization_id': getattr(password, 'organization_id', None)}
+    transaction.on_commit(lambda: _safe(evaluate_metric_rules, context, using=alias), using=alias, robust=True)
+
+
+def change_event(rule_key, *, summary, actor_id=None, organization_id=None, reference='', force=False,
+                 using=None):
+    """A monitored change (privilege_change, policy_change, key_change, see
+    vault.monitors): one incident and notification per reference. `force`
+    reports even when the rule is off (the change that switched it off).
+    Returns the incident or None. Never raises."""
+    alias = using or DEFAULT_DB_ALIAS
+    try:
+        config = rule_configs(alias)[rule_key]
+        if not config.enabled and not force:
+            return None
+        key = f'{rule_key}:{reference or timezone.now().timestamp()}'
+        incident, _created = _open_incident(key, config, actor_id=actor_id or None,
+                                            organization_id=organization_id, summary=summary[:1000],
+                                            using=alias)
+        return incident
+    except Exception as exc:  # noqa: BLE001 - the change itself already happened and was audited
+        logger.error('Vault detection could not record %s (%s)', rule_key, type(exc).__name__)
+        return None
+
+
 # --- step 2: evaluation (after commit) -------------------------------------------
 
 def _safe(fn, context, *, using=None):
@@ -344,7 +399,9 @@ def evaluate_disclosure(context, *, using=None):
     if config.enabled and device and _is_new_device(context['user_id'], device, now, alias):
         who = _username(context['user_id'], alias)
         summary = (f'{who} disclosed a secret from a device not seen before for this account '
-                   f'(device {device[:8]}, channel {context.get("channel")}).')
+                   f'(device {device[:8]}, channel {context.get("channel")})'
+                   + ('; enforce mode: the browser session confirmed its identity first.'
+                      if config.enforcing and context.get('channel') == 'web' else '.'))
         incident, created = _open_incident(f'new_device:{context["user_id"]}:{device}', config,
                                            actor_id=context['user_id'], summary=summary, using=alias, now=now)
         results.append(('new_device', incident, created, None))
@@ -625,5 +682,7 @@ def customer_open_incidents(user, org):
         return None
     count = Incident.objects.filter(organization=org,
                                     status__in=(Incident.STATUS_OPEN, Incident.STATUS_ACK)).count()
+    from .security_summary import dashboard_link
     return {'count': count,
-            'url': reverse('vault:security_incidents') + f'?org={org.pk}&status=open'}
+            'url': reverse('vault:security_incidents') + f'?org={org.pk}&status=open',
+            'dashboard_url': dashboard_link(user, org)}

@@ -86,6 +86,13 @@ def record(event, *, target_type='', target_id=None, target_repr='', organizatio
             organization=org, extra_data=data, success=success, **bits)
     except Exception:  # pragma: no cover - auditing never breaks the change itself
         logger.exception('role audit write failed for %s', event)
+    # 151.13: report changes that grant vault permissions (notify only, after commit).
+    try:
+        from vault.monitors import on_role_audit
+        on_role_audit(event, target_type=target_type, target_id=target_id, target_repr=target_repr,
+                      organization=organization, before=before, after=after, extra=extra)
+    except Exception:  # pragma: no cover - a monitor never breaks the change itself
+        logger.exception('vault privilege monitor failed for %s', event)
 
 
 def diff(before: dict, after: dict):

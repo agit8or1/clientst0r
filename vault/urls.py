@@ -9,6 +9,7 @@ from . import views_keys
 from . import views_migration
 from . import views_incidents
 from . import views_lockdown
+from . import views_copy_event
 from . import views_dashboard
 from . import views_setup
 from . import views_hostproof
@@ -39,6 +40,7 @@ urlpatterns = [
     path('<int:pk>/edit/', views.password_edit, name='password_edit'),
     path('<int:pk>/delete/', views.password_delete, name='password_delete'),
     path('<int:pk>/reveal/', views.password_reveal, name='password_reveal'),
+    path('<int:pk>/copied/', views_copy_event.copy_event, name='copy_event'),  # 151.13 rapid copy
     # Step-up re-authentication for entries whose access rule requires it (117.20).
     path('confirm-identity/', views.confirm_identity, name='confirm_identity'),
     # Phase 37 (v3.17.241) — Vault approval & break-glass workflow.

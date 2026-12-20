@@ -305,6 +305,39 @@ def hardware_key_exempt(user) -> bool:
     return exempt(user)
 
 
+def new_device_step_up_required(req) -> bool:
+    """151.13 enforce mode of the unrecognised-device rule: a browser session
+    disclosing from a device the user has not disclosed from before must
+    confirm its identity first. The first device an account is seen with is
+    enrolled silently (as in monitor mode); a request without a device id is
+    treated as unrecognised once the user has a known device (fail closed).
+    Bearer channels are not affected (their tokens are issued from an
+    authenticated session). Memoised per request."""
+    if getattr(req, 'channel', None) != 'web':
+        return False
+    request = getattr(req, 'request', None)
+    user = getattr(req, 'user', None)
+    user_id = getattr(user, 'pk', None)
+    if request is None or not user_id:
+        return False
+    memo = getattr(request, '_vault_new_device_memo', None)
+    if memo is not None and memo[0] == user_id:
+        return memo[1]
+    from .models_detection import MODE_ENFORCE, VaultDetectionRule, VaultKnownDevice
+    required = False
+    if VaultDetectionRule.objects.filter(key='new_device', enabled=True, mode=MODE_ENFORCE).exists():
+        from audit.vault_fields import device_id
+        device = device_id(request) or ''
+        known = VaultKnownDevice.objects.filter(user_id=user_id)
+        if not (device and known.filter(device_id=device).exists()):
+            required = known.exists()
+    try:
+        request._vault_new_device_memo = (user_id, required)
+    except Exception:  # noqa: BLE001 - an immutable request object: no memo
+        pass
+    return required
+
+
 # --- vault session stamps (151.14, WP-10) -------------------------------------------
 
 SESSION_ENDED = LockdownInfo(id=0, scope='session_ended', organization_id=None, target_user_id=None,

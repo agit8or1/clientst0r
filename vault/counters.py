@@ -59,6 +59,9 @@ METRICS: Dict[str, Metric] = {m.key: m for m in (
            'Server-side use of a secret (breach check, integration sync, scheduled scan).'),
     Metric('extension_autofill', False, False, 'Extension autofill metadata lookups.'),
     Metric('bulk_export_attempt', False, True, 'A bulk export attempt by the actor.'),
+    Metric('copy_event', False, True,
+           "A secret copied from a vault page, reported by the actor's own browser (alert only: a client "
+           'report never suspends).'),
 )}
 
 
