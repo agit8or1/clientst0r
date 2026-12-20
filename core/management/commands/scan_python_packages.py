@@ -1,10 +1,17 @@
 """
 Management command to scan installed Python packages for known vulnerabilities
 using pip-audit. Mirrors scan_system_packages.py for consistency.
+
+pip-audit (2.10 since 117.116) writes {"dependencies": [...], "fixes": [...]}; a package it
+could not audit (not on PyPI, for example a local build) has a "skip_reason" and no
+"version" or "vulns". Such packages are counted as skipped, never as audited clean.
 """
 import json
+import os
 import shutil
 import subprocess
+import sys
+from pathlib import Path
 from collections import Counter
 
 from django.core.management.base import BaseCommand
@@ -64,12 +71,15 @@ class Command(BaseCommand):
             'total_vulnerabilities': 0,
             'severity_counts': {s: 0 for s in SEVERITY_ORDER},
             'packages': [],
+            'skipped_packages': 0,
             'succeeded': True,
             'error': '',
         }
 
-        # Resolve pip-audit binary (prefer the venv's interpreter)
-        pip_audit = shutil.which('pip-audit')
+        # Resolve the pip-audit binary: the one installed next to the running
+        # interpreter (the application's venv) first, so the scan audits this
+        # environment and not whichever pip-audit comes first on PATH.
+        pip_audit = _pip_audit_binary()
         if not pip_audit:
             scan_data['succeeded'] = False
             scan_data['error'] = 'pip-audit not found on PATH'
@@ -87,7 +97,7 @@ class Command(BaseCommand):
                 timeout=timeout,
                 # pip-audit needs to introspect the active env; running it
                 # via sys.executable -m gives the most consistent result.
-                env={**__import__('os').environ},
+                env={**os.environ},
             )
         except subprocess.TimeoutExpired:
             scan_data['succeeded'] = False
@@ -119,13 +129,21 @@ class Command(BaseCommand):
             scan_data['error'] = 'unexpected pip-audit output format'
             return scan_data
 
-        severity_counter = Counter()
+        severity_counter: Counter[str] = Counter()
         packages = []
         vuln_count = 0
         vulnerable_packages = 0
+        skipped = 0
 
         for dep in deps:
+            if not isinstance(dep, dict):
+                continue
             name = dep.get('name', '')
+            if dep.get('skip_reason'):
+                skipped += 1
+                packages.append({'name': name, 'version': dep.get('version', ''), 'vulns': [],
+                                 'skipped': str(dep['skip_reason'])[:300]})
+                continue
             version = dep.get('version', '')
             vulns_raw = dep.get('vulns') or []
 
@@ -155,7 +173,8 @@ class Command(BaseCommand):
                 'vulns': normalized_vulns,
             })
 
-        scan_data['total_packages'] = len(packages)
+        scan_data['total_packages'] = len(packages) - skipped
+        scan_data['skipped_packages'] = skipped
         scan_data['vulnerable_packages'] = vulnerable_packages
         scan_data['total_vulnerabilities'] = vuln_count
         scan_data['severity_counts'] = {s: severity_counter.get(s, 0) for s in SEVERITY_ORDER}
@@ -172,6 +191,8 @@ class Command(BaseCommand):
         self.stdout.write(f"Total packages:        {scan_data['total_packages']}")
         self.stdout.write(f"Vulnerable packages:   {scan_data['vulnerable_packages']}")
         self.stdout.write(f"Total vulnerabilities: {scan_data['total_vulnerabilities']}")
+        if scan_data.get('skipped_packages'):
+            self.stdout.write(f"Not audited (not on PyPI): {scan_data['skipped_packages']}")
         sev = scan_data['severity_counts']
         self.stdout.write(
             f"  Critical: {sev['critical']}  High: {sev['high']}  "
@@ -217,3 +238,10 @@ class Command(BaseCommand):
         )
         if not self.json_output:
             self.stdout.write(self.style.SUCCESS('Scan results saved to database'))
+
+
+def _pip_audit_binary():
+    beside = Path(sys.executable).parent / 'pip-audit'
+    if beside.is_file() and os.access(beside, os.X_OK):
+        return str(beside)
+    return shutil.which('pip-audit')

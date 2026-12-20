@@ -11,7 +11,7 @@ argon2-cffi==23.1.*
 django-axes==6.1.*
 django-ratelimit==4.1.*
 cryptography>=50.0.0,<51.0.0  # 50.0.0+ fixes CVE-2026-69247 (Bleichenbacher oracle in PKCS#7 EnvelopedData decryption); 48.0.1+ was for a vulnerable bundled OpenSSL; 46.0.7+ for the SECT-curve subgroup attack
-pip-audit==2.7.*
+pip-audit==2.10.*  # in-app dependency scanner (core/management/commands/scan_python_packages.py); 2.10.1 current 2026-12-20, same JSON output shape as 2.7 (117.116)
 
 # 2FA
 django-two-factor-auth[phonenumbers]==1.16.*
