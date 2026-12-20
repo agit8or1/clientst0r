@@ -25933,7 +25933,7 @@
    "title": "Generic import builder"
   },
   "119.21": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "templates/threat_exposure/connectors_rest/credentials.html",
     "templates/threat_exposure/connectors_rest/form.html",
@@ -25945,13 +25945,16 @@
     "threat_exposure/connectors/webhook.py",
     "threat_exposure/migrations/0015_connectors_rest.py",
     "threat_exposure/urls_connectors_rest.py",
-    "threat_exposure/views_connectors_rest.py"
+    "threat_exposure/views_connectors_rest.py",
+    "threat_exposure/connectors/rss_pull.py",
+    "threat_exposure/connectors/alerts_source.py",
+    "threat_exposure/migrations/0024_ti_finish.py"
    ],
-   "implementation_note": "substantial — REST pull connectors (endpoint, write-only encrypted credential in headers, static parameters with credential names refused, page / offset / cursor / next-link pagination, fixed JSON path syntax, max pages / records, every hop on the allowed host through threat_exposure.http and the 119.4 safe client, POST connection test rate-limited and audited); scheduled synchronization (ti_connectors runner, backoff, run requests, rate-limit hold, claim); signed webhook receivers (hashed URL token, encrypted secret shown once, HMAC-SHA256 over timestamp and body with constant-time compare, required timestamp, replay window via api_access.webhook_guard, size cap, events.ingest_limits rate limit after authentication, ImportRun audit trail and refusal counters, no payload logged); delivery to the technology inventory with explicit customer rules and same-customer asset matching. v3.17.905: records map through the 119.20 engine (mapping.map_record: fixed JSON paths plus the fixed transforms) and deliver through the 119.22 adapter SDK: inventory through the real 119.5 writer, advisory / news / threat targets into the advisory store, news store and non-CVE threat records under the connector's own intelligence source (MSP-wide connectors only). Existing SIEM and security vendor webhooks as connector sources and RSS / Atom as a connector kind are not built.",
+   "implementation_note": "substantial — REST pull connectors (endpoint, write-only encrypted credential in headers, static parameters with credential names refused, page / offset / cursor / next-link pagination, fixed JSON path syntax, max pages / records, every hop on the allowed host through threat_exposure.http and the 119.4 safe client, POST connection test rate-limited and audited); scheduled synchronization (ti_connectors runner, backoff, run requests, rate-limit hold, claim); signed webhook receivers (hashed URL token, encrypted secret shown once, HMAC-SHA256 over timestamp and body with constant-time compare, required timestamp, replay window via api_access.webhook_guard, size cap, events.ingest_limits rate limit after authentication, ImportRun audit trail and refusal counters, no payload logged); delivery to the technology inventory with explicit customer rules and same-customer asset matching. v3.17.905: records map through the 119.20 engine (mapping.map_record: fixed JSON paths plus the fixed transforms) and deliver through the 119.22 adapter SDK: inventory through the real 119.5 writer, advisory / news / threat targets into the advisory store, news store and non-CVE threat records under the connector's own intelligence source (MSP-wide connectors only). Existing SIEM and security vendor webhooks as connector sources and RSS / Atom as a connector kind are not built. 2026-12-20: RSS / Atom pull connector kind (install-wide; news / advisory / threat) and the \"Existing security alert receivers\" kind (stored SIEM webhook and security vendor alerts into the inventory, nothing fetched, customer-limited, incremental).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Existing SIEM and security vendor webhooks as sources and RSS / Atom as a connector kind not built; not verified by hand; nothing live tested.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "Not verified by hand; nothing live tested.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_page_budgets.py::ThreatConnectorsRestBudgetTests",
@@ -25964,7 +25967,10 @@
     "threat_exposure/tests/test_ti_connectors_rest.py::WebhookTests",
     "threat_exposure/tests/test_ti_connectors_rest.py::WriterAdapterTests",
     "threat_exposure/tests/test_ti_ingest.py::ConnectorTargetTests",
-    "threat_exposure/tests/test_ti_ingest.py::MapRecordTests"
+    "threat_exposure/tests/test_ti_ingest.py::MapRecordTests",
+    "threat_exposure/tests/test_ti_connector_kinds.py::RssConnectorTests",
+    "threat_exposure/tests/test_ti_connector_kinds.py::AlertsConnectorTests",
+    "threat_exposure/tests/test_ti_connector_kinds.py::ConnectorKindPageTests"
    ],
    "testing": "automated",
    "title": "Generic read-only REST and webhook connectors"
@@ -25997,7 +26003,7 @@
    "title": "Versioned ingestion API and adapter SDK"
   },
   "119.23": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "threat_exposure/connectors/scanners.py",
     "threat_exposure/connectors/sdk.py",
@@ -26005,18 +26011,20 @@
     "threat_exposure/views_connectors.py",
     "threat_exposure/models/connectors.py",
     "threat_exposure/migrations/0019_ti_ingest_api.py",
-    "templates/threat_exposure/connectors/findings.html"
+    "templates/threat_exposure/connectors/findings.html",
+    "threat_exposure/ti_impact.py"
    ],
-   "implementation_note": "partial v3.17.905 — file import: Nessus v2 and Greenbone XML readers, CSV templates (Nessus / Tenable, Qualys, Rapid7), ScannerFinding per customer and source with no-longer-reported lifecycle, scanner OS into the inventory via the 119.5 writer, findings page. Not built: findings as 119.10 correlation evidence; native scanner APIs (blocked 2026-12-15: need vendor credentials).",
+   "implementation_note": "partial v3.17.905 — file import: Nessus v2 and Greenbone XML readers, CSV templates (Nessus / Tenable, Qualys, Rapid7), ScannerFinding per customer and source with no-longer-reported lifecycle, scanner OS into the inventory via the 119.5 writer, findings page. Not built: findings as 119.10 correlation evidence; native scanner APIs (blocked 2026-12-15: need vendor credentials). 2026-12-20: open findings naming a CVE are 119.10 correlation evidence (evidence line, unknown statuses raised to potentially affected, scanner-basis matches; never confirmed alone; reassessment queued on import).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Findings do not feed correlation yet; native APIs blocked on vendor credentials; formats tested with synthetic files only (no real export); not verified by hand.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "Native scanner APIs blocked on vendor credentials; formats tested with synthetic files only (no real export); not verified by hand.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ingest.py::ScannerParserTests",
     "threat_exposure/tests/test_ti_ingest.py::ScannerImportTests",
-    "threat_exposure/tests/test_ti_ingest.py::ImportTargetPageTests"
+    "threat_exposure/tests/test_ti_ingest.py::ImportTargetPageTests",
+    "threat_exposure/tests/test_ti_connector_kinds.py::ScannerEvidenceTests"
    ],
    "testing": "automated",
    "title": "Vulnerability scanner imports"

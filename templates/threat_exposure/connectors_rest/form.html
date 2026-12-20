@@ -3,7 +3,7 @@
 {% block title %}{% if connector %}{{ connector.name }}{% else %}Add a connector{% endif %} · REST and webhook connectors{% endblock %}
 {% block content %}
 {% page_header title=page_title icon="fas fa-plug" %}
-{% ph_subtitle %}{% if connector %}{{ connector.get_kind_display }} · {{ connector.organization.name|default:"MSP-wide" }} · target {{ connector.get_target_display }}{% else %}Created disabled. REST connectors are pulled by the scheduled task; webhook connectors receive signed deliveries; ingestion API sources receive records pushed with an API key.{% endif %}{% end_ph_subtitle %}
+{% ph_subtitle %}{% if connector %}{{ connector.get_kind_display }} · {{ connector.organization.name|default:"MSP-wide" }} · target {{ connector.get_target_display }}{% else %}Created disabled. REST and RSS / Atom connectors are pulled by the scheduled task; webhook connectors receive signed deliveries; ingestion API sources receive records pushed with an API key.{% endif %}{% end_ph_subtitle %}
   <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_connectors_rest' %}">All connectors</a>
 {% endpage_header %}
 <div class="row g-3 mb-3">
@@ -15,10 +15,14 @@
       <dt class="col-sm-5">Last successful sync</dt><dd class="col-sm-7">{{ connector.last_success_at|date:"Y-m-d H:i"|default:"never" }}</dd>
       <dt class="col-sm-5">Consecutive failures</dt><dd class="col-sm-7">{{ connector.consecutive_failures }}</dd>
       <dt class="col-sm-5">Last error</dt><dd class="col-sm-7 text-break">{{ connector.last_error|default:"—" }}</dd>
-      {% if connector.kind == 'rest' %}
+      {% if connector.kind == 'rest' or connector.kind == 'rss' %}
       <dt class="col-sm-5">Allowed host</dt><dd class="col-sm-7"><code>{{ connector.allowed_host|default:"—" }}</code></dd>
       <dt class="col-sm-5">Next scheduled run</dt><dd class="col-sm-7">{% if not connector.schedule_minutes %}only on request{% else %}{{ next_due|date:"Y-m-d H:i"|default:"at the next scheduler pass" }}{% endif %}</dd>
       <dt class="col-sm-5">Credential</dt><dd class="col-sm-7">{% if has_credential %}Stored (encrypted, never shown){% else %}None{% endif %}</dd>
+      {% elif connector.kind == 'alerts' %}
+      <dt class="col-sm-5">Reads</dt><dd class="col-sm-7">Stored alerts of SIEM receivers {{ connector.options.siem_endpoints|join:", "|default:"—" }} and security vendor connections {{ connector.options.vendor_connections|join:", "|default:"—" }} (nothing is fetched)</dd>
+      <dt class="col-sm-5">Last alert read</dt><dd class="col-sm-7">{{ connector.checkpoint.after_alert_id|default:"none yet" }}</dd>
+      <dt class="col-sm-5">Next scheduled run</dt><dd class="col-sm-7">{% if not connector.schedule_minutes %}only on request{% else %}{{ next_due|date:"Y-m-d H:i"|default:"at the next scheduler pass" }}{% endif %}</dd>
       {% elif connector.kind == 'api' %}
       <dt class="col-sm-5">Ingestion API</dt><dd class="col-sm-7"><code class="text-break">POST {{ api_path }}</code> with an API key limited to "Threat intelligence ingestion" (write) and an Idempotency-Key header. Documented in <code>docs/threat_intel/INGESTION_API.md</code>; <code>GET</code> on the API root returns the schema.</dd>
       {% else %}
@@ -33,14 +37,18 @@
         <input type="hidden" name="enabled" value="{% if connector.enabled %}0{% else %}1{% endif %}">
         <button class="btn btn-sm btn-outline-{% if connector.enabled %}secondary{% else %}primary{% endif %}" type="submit">{% if connector.enabled %}Disable{% else %}Enable{% endif %}</button>
       </form>
-      {% if connector.kind == 'rest' %}
+      {% if connector.kind == 'rest' or connector.kind == 'rss' %}
       <form method="post" action="{% url 'threat_exposure:ti_connector_rest_test' connector.pk %}">{% csrf_token %}
         <button class="btn btn-sm btn-outline-secondary" type="submit" title="One small request; nothing is stored">Test connection</button>
       </form>
       {% if may_sync and connector.enabled %}<form method="post" action="{% url 'threat_exposure:ti_connector_rest_run' connector.pk %}">{% csrf_token %}
         <button class="btn btn-sm btn-outline-secondary" type="submit">Run at the next scheduler pass</button>
       </form>{% endif %}
-      {% else %}
+      {% elif connector.kind == 'alerts' %}
+      {% if may_sync and connector.enabled %}<form method="post" action="{% url 'threat_exposure:ti_connector_rest_run' connector.pk %}">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Run at the next scheduler pass</button>
+      </form>{% endif %}
+      {% elif connector.kind == 'webhook' %}
       <form method="post" action="{% url 'threat_exposure:ti_connector_rest_rotate' connector.pk %}">{% csrf_token %}
         <button class="btn btn-sm btn-outline-danger" type="submit" title="The old URL and secret stop working">Rotate token and secret</button>
       </form>

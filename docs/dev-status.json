@@ -295,13 +295,13 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 94.2,
+        "development_pct": 94.3,
         "features": 429,
         "implementation": {
-          "complete": 382,
+          "complete": 383,
           "early": 0,
           "not_started": 12,
-          "partial": 16,
+          "partial": 15,
           "substantial": 19
         },
         "implemented_untested": 3,
@@ -314,13 +314,13 @@
         "testing_pct": 96.0
       },
       {
-        "development_pct": 96.6,
+        "development_pct": 97.0,
         "features": 126,
         "implementation": {
-          "complete": 116,
+          "complete": 117,
           "early": 0,
           "not_started": 1,
-          "partial": 4,
+          "partial": 3,
           "substantial": 5
         },
         "implemented_untested": 1,
@@ -383,10 +383,10 @@
       "development_pct": 97.5,
       "features": 1306,
       "implementation": {
-        "complete": 1246,
+        "complete": 1247,
         "early": 0,
         "not_started": 18,
-        "partial": 17,
+        "partial": 16,
         "substantial": 25
       },
       "implemented_untested": 7,

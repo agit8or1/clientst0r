@@ -1,6 +1,6 @@
 """119.21 pages: generic REST pull and webhook connectors.
 
-/threat-exposure/intel/connectors/rest/            list (REST and webhook connectors)
+/threat-exposure/intel/connectors/rest/            list (REST, RSS / Atom, webhook and API connectors)
 /threat-exposure/intel/connectors/rest/new/        add (created disabled)
 /threat-exposure/intel/connectors/rest/<pk>/       settings, state, runs and row errors
   .../toggle/   enable / disable (POST)            .../test/    connection test (POST, REST)
@@ -37,13 +37,14 @@ from core import safe_http
 
 from . import access, audit
 from . import http as ti_http
-from .connectors import rest, schedule, webhook
+from .connectors import alerts_source, rest, rss_pull, schedule, webhook
 from .models import ConnectorDefinition, ImportRowError, ImportRun, IntelHostAllowance, MappingTemplate
 
 PERM = 'threat_manage_integrations'
 SYNC_PERM = access.INTEL_RUN_SYNC_PERM
 SWITCH = webhook.SWITCH
-KINDS = ('rest', 'webhook', 'api')   # api: 119.22 ingestion API sources
+KINDS = ('rest', 'rss', 'webhook', 'api', 'alerts')   # rss: RSS / Atom pull; api: 119.22; alerts: stored SIEM / vendor alerts
+PULL_KINDS = schedule.PULL_KINDS
 AUDIT_OP = 'threat_intel_connector_change'
 TEST_RATE = '10/h'
 RUNS_PER_PAGE = 25
@@ -108,10 +109,20 @@ class ConnectorForm(forms.ModelForm):
                                            label='Require a signed timestamp (replay protection)')
     max_body_kb = forms.IntegerField(required=False, min_value=1, max_value=webhook.MAX_BODY_KB, initial=1024,
                                      label='Largest delivery (KB)')
+    siem_endpoints = forms.CharField(required=False, max_length=600, label='Stored alerts: SIEM receiver ids',
+                                     help_text='Comma-separated ids of SIEM receivers whose stored alerts this '
+                                               'connector reads (Security → SIEM).')
+    vendor_connections = forms.CharField(required=False, max_length=600,
+                                         label='Stored alerts: security vendor connection ids',
+                                         help_text='Comma-separated ids of security vendor connections.')
+    max_items = forms.IntegerField(required=False, min_value=1, max_value=2000, initial=500,
+                                   label='RSS / Atom: most items per pull')
 
     REST_OPTS = ('records_path', 'pagination', 'page_size', 'cursor_path', 'next_link_path', 'max_pages',
                  'max_records', 'api_key_header')
     HOOK_OPTS = ('records_path', 'require_timestamp', 'max_body_kb')
+    RSS_OPTS = ('max_items',)
+    ALERT_OPTS = ('siem_endpoints', 'vendor_connections', 'max_records')
 
     class Meta:
         model = ConnectorDefinition
@@ -132,16 +143,17 @@ class ConnectorForm(forms.ModelForm):
         self.fields['organization'].empty_label = 'MSP-wide (customer rules decide)' if self.install else None
         self.fields['mapping_template'].queryset = MappingTemplate.objects.filter(kind__in=KINDS)
         self.fields['schedule_minutes'].help_text = 'REST: minutes between pulls (15 or more); empty = only on request.'
-        self.fields['base_url'].help_text = ('REST: the endpoint (https). A private address needs an allowed host on '
-                                            'the intelligence sources page.')
+        self.fields['base_url'].help_text = ('REST: the endpoint; RSS / Atom: the feed (https). A private address '
+                                            'needs an allowed host on the intelligence sources page.')
         inst = self.instance
         if inst.pk:
             self.fields['kind'].disabled = True
             self.fields['key'].disabled = True
             opts = inst.options or {}
-            for name in set(self.REST_OPTS) | set(self.HOOK_OPTS):
+            for name in set(self.REST_OPTS) | set(self.HOOK_OPTS) | set(self.RSS_OPTS) | set(self.ALERT_OPTS):
                 if name in opts:
-                    self.initial[name] = opts[name]
+                    value = opts[name]
+                    self.initial[name] = ', '.join(str(v) for v in value) if isinstance(value, list) else value
             self.initial['params_json'] = json.dumps(opts.get('params') or {}) if opts.get('params') else ''
             self.initial['mapping_json'] = json.dumps(inst.mapping, indent=1) if inst.mapping else ''
             self.initial['customer_mapping_json'] = json.dumps(inst.customer_mapping) if inst.customer_mapping else ''
@@ -187,10 +199,27 @@ class ConnectorForm(forms.ModelForm):
         if not self.install and not data.get('organization'):
             self.add_error('organization', 'Choose a customer: MSP-wide connectors need the permission for every '
                                            'customer.')
-        if kind == 'rest':
+        if kind == 'alerts':
+            if data.get('target') not in alerts_source.TARGETS:
+                self.add_error('target', 'Stored security alerts are customer data: they are delivered to the '
+                                         'technology inventory only.')
+            data['base_url'] = ''
+            org = data.get('organization')
+            try:
+                self.options_value = alerts_source.clean_options({k: data.get(k) for k in self.ALERT_OPTS},
+                                                                 org.pk if org else None)
+            except ValueError as exc:
+                raise ValidationError(str(exc)) from None
+            return data
+        if kind in PULL_KINDS:
             url = data.get('base_url') or ''
+            if kind == 'rss' and data.get('target') not in rss_pull.TARGETS:
+                self.add_error('target', 'An RSS / Atom feed delivers news, advisories or threat records '
+                                         '(install-wide), never customer inventory or scanner findings.')
+            if kind == 'rss' and data.get('organization'):
+                self.add_error('organization', 'An RSS / Atom feed is install-wide: leave the customer empty.')
             if not url:
-                self.add_error('base_url', 'A REST connector needs an endpoint.')
+                self.add_error('base_url', 'A REST or RSS / Atom connector needs an endpoint.')
             else:
                 host = rest.host_of(url)
                 allowed_private = IntelHostAllowance.objects.filter(host=host).exists()
@@ -200,6 +229,12 @@ class ConnectorForm(forms.ModelForm):
                     ti_http.validate(url)
                 except safe_http.UnsafeURLError as exc:
                     self.add_error('base_url', f'This address is not allowed: {exc}')
+            if kind == 'rss':
+                try:
+                    self.options_value = rss_pull.clean_options({k: data.get(k) for k in self.RSS_OPTS})
+                except ValueError as exc:
+                    raise ValidationError(str(exc)) from None
+                return data
             opts = {k: data.get(k) for k in self.REST_OPTS}
             opts['params'] = data.get('params_json') or {}
         elif kind == 'api':
@@ -230,7 +265,7 @@ def _save(form, request, connector):
     obj.options = form.options_value
     obj.mapping = form.cleaned_data.get('mapping_json') or {}
     obj.customer_mapping = form.cleaned_data.get('customer_mapping_json') or {}
-    obj.allowed_host = rest.host_of(obj.base_url) if obj.kind == 'rest' else ''
+    obj.allowed_host = rest.host_of(obj.base_url) if obj.kind in PULL_KINDS else ''
     change = ''
     if form.cleaned_data.get('clear_credential'):
         obj.credential, change = '', 'removed'
@@ -323,13 +358,21 @@ def _ready(connector):
     """Why `connector` cannot be enabled ('' when it can)."""
     if connector.kind == 'api':     # records arrive in the canonical schema (connectors.sdk): no mapping
         return 'scanner findings are imported from files' if connector.target == 'scanner' else ''
-    if not (connector.mapping or connector.mapping_template_id):
+    if not schedule.effective_mapping(connector):
         return 'it has no field mapping'
     try:
-        rest.clean_options(connector.options, connector.kind)
+        if connector.kind == 'alerts':
+            alerts_source.clean_options(connector.options, connector.organization_id)
+            return '' if connector.target in alerts_source.TARGETS else 'stored alerts go to the inventory only'
+        if connector.kind == 'rss':
+            rss_pull.clean_options(connector.options)
+        else:
+            rest.clean_options(connector.options, connector.kind)
     except ValueError as exc:
         return f'its settings are invalid ({exc})'
-    if connector.kind == 'rest':
+    if connector.kind == 'rss' and (connector.target not in rss_pull.TARGETS or connector.organization_id):
+        return 'an RSS / Atom feed delivers install-wide news, advisories or threat records only'
+    if connector.kind in PULL_KINDS:
         if not connector.base_url or rest.host_of(connector.base_url) != connector.allowed_host:
             return 'its endpoint is missing or not on its allowed host'
     elif not (connector.webhook_secret and connector.webhook_token_hash):
@@ -367,15 +410,16 @@ def connector_test(request, pk):
     from django_ratelimit.core import is_ratelimited
     from .sources.connector import TestResult
     connector = _get(request, pk)
-    if connector.kind != 'rest':
-        messages.error(request, 'A webhook receiver has no outbound connection to test; send a signed test '
+    if connector.kind not in ('rest', 'rss'):
+        messages.error(request, 'Only REST and RSS / Atom connectors make an outbound connection; send a signed test '
                                 'delivery from the sender and check the runs below.')
         return redirect('threat_exposure:ti_connector_rest', connector.pk)
     if is_ratelimited(request, group='threat_intel_connector_test', key='user', rate=TEST_RATE, increment=True):
         messages.error(request, 'Too many connection tests; try again later.')
         return redirect('threat_exposure:ti_connector_rest', connector.pk)
     try:
-        result = rest.RestConnector(connector).test_connection(connector)
+        puller = rss_pull.RssPullConnector if connector.kind == 'rss' else rest.RestConnector
+        result = puller(connector).test_connection(connector)
     except ValueError as exc:
         result = TestResult(False, f'The connector settings are invalid: {exc}')
     audit.record(request.user, 'update', connector,
@@ -395,8 +439,8 @@ def connector_run(request, pk):
     connector = _get(request, pk)
     if not _may(request.user, connector, SYNC_PERM):
         raise Http404('No such connector.')
-    if connector.kind != 'rest' or not connector.enabled:
-        messages.error(request, 'Only an enabled REST connector can be run.')
+    if connector.kind not in PULL_KINDS or not connector.enabled:
+        messages.error(request, 'Only an enabled REST, RSS / Atom or stored-alerts connector can be run.')
         return redirect('threat_exposure:ti_connector_rest', connector.pk)
     schedule.request_run(connector, request.user)
     audit.record(request.user, 'update', connector, f'Generic connector {connector.name}: run requested',

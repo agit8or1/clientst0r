@@ -163,7 +163,8 @@ def map_records(connector, records):
     field mapping (fixed JSON paths and the fixed transform list). A record
     that fails mapping is None in the list (so record numbers stay stable)."""
     from .mapping import map_record
-    mapping = connector.mapping or (connector.mapping_template.mapping if connector.mapping_template_id else {})
+    from .schedule import effective_mapping
+    mapping = effective_mapping(connector)
     if not mapping:
         raise DeliveryError('The connector has no field mapping.')
     out, failed = [], []
@@ -647,6 +648,12 @@ def write_scanner_findings(connector, org_id, findings, *, now=None, run=None, f
         if gone:
             ScannerFinding.objects.filter(pk__in=gone).update(state='resolved', resolved_at=now)
         counts['resolved'] = len(gone)
+    if create or update or counts.get('resolved'):
+        # 119.23: open findings are correlation evidence (ti_impact): re-assess the customer after the commit.
+        from django.db import transaction as _tx
+
+        from .. import ti_reassess
+        _tx.on_commit(lambda: ti_reassess.request_customer(org_id, 'scanner findings imported'))
     # The scanner's operating system per host feeds the inventory (one fact per host).
     items, hosts = [], set()
     for f in wanted.values():
