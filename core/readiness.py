@@ -277,7 +277,29 @@ def latest():
     row = ReadinessResult.objects.filter(key='install').first()
     if not row:
         return [], None
+    if _refresh_stale_offhost(row):
+        row = ReadinessResult.objects.filter(key='install').first()
     return row.data.get('checks', []), row.checked_at
+
+
+def _refresh_stale_offhost(row):
+    """Re-run the off-host backup check once when its settings changed after
+    the stored list was made (a statement recorded before v3.17.913, a
+    destination saved, a backup run). True when the stored list changed."""
+    from django.utils.dateparse import parse_datetime
+    from core.models import OffhostBackupConfig
+    changed = OffhostBackupConfig.objects.filter(pk=1).values_list('updated_at', flat=True).first()
+    if changed is None:
+        return False
+    seen = parse_datetime((row.data.get('refreshed') or {}).get('offhost_backup') or '')
+    if changed <= max(row.checked_at, seen or row.checked_at):
+        return False
+    try:
+        refresh_check('offhost_backup')
+    except Exception:
+        logger.exception('readiness: off-host backup refresh failed')
+        return False
+    return True
 
 
 def summary(checks):
@@ -312,7 +334,8 @@ def refresh_check(check_id):
         return None
     fresh = build()
     checks = [fresh if c.get('id') == check_id else c for c in row.data.get('checks', [])]
-    ReadinessResult.objects.filter(pk=row.pk).update(data={**row.data, 'checks': checks})
+    refreshed = {**(row.data.get('refreshed') or {}), check_id: timezone.now().isoformat()}
+    ReadinessResult.objects.filter(pk=row.pk).update(data={**row.data, 'checks': checks, 'refreshed': refreshed})
     _drop_passed_dismissals(checks)
     return fresh
 
