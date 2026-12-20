@@ -5,11 +5,17 @@ recording the migration.
 
     python partial_migration.py NEW_CODE_DIR APP_DIR app/migrations/0077_x.py [...]
 
-NEW_CODE_DIR is a checkout of the target revision (used only for
-`sqlmigrate`), APP_DIR the install still running the old code. The first
-candidate whose first statement creates a table or adds a column is used;
-its label is printed on the last line. Disposable rehearsal data only.
+NEW_CODE_DIR is a checkout of the target revision (for `sqlmigrate` and its
+migration graph), APP_DIR the install still running the old code. Only the
+first unapplied migration of each app is a candidate, as the target
+revision's MigrationLoader sees it against APP_DIR's database (the migration
+the doctor examines): a squashed migration whose replaced migrations are all
+recorded counts as applied, and when only some are recorded the squash is not
+used and the first unrecorded replaced migration is the candidate. Of those,
+the first new one whose first statement creates a table or adds a column is
+used; its label is printed on the last line. Disposable rehearsal data only.
 """
+import json
 import os
 import re
 import subprocess
@@ -18,16 +24,44 @@ import sys
 new_code, app_dir, candidates = sys.argv[1], sys.argv[2], sys.argv[3:]
 py = sys.executable
 
-# Only the first new migration of each app: the doctor examines exactly that one.
-first_per_app = {}
-for path in sorted(candidates):
-    app = path.split('/')[0]
-    first_per_app.setdefault(app, path)
+# The first unapplied migration of each app, from the target revision's graph
+# and the rehearsal database's django_migrations. A SQLite database lives in
+# the install's directory, not in the checkout, so point the target code at it.
+PENDING = (
+    "import json, os, sys\n"
+    "os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')\n"
+    "from django.conf import settings\n"
+    "db = settings.DATABASES['default']\n"
+    "if db['ENGINE'].endswith('sqlite3'):\n"
+    "    name = os.path.join(sys.argv[1], 'db.sqlite3')\n"
+    "    if not os.path.isfile(name):\n"
+    "        sys.exit(f'no SQLite database at {name}')\n"
+    "    db['NAME'] = name\n"
+    "import django\n"
+    "django.setup()\n"
+    "from django.db import connection\n"
+    "from django.db.migrations.loader import MigrationLoader\n"
+    "from core.upgrade.doctor import first_pending_per_app\n"
+    "loader = MigrationLoader(connection)\n"
+    "out = []\n"
+    "for app, name in first_pending_per_app(loader):\n"
+    "    module = sys.modules[type(loader.graph.nodes[(app, name)]).__module__]\n"
+    "    out.append([app, name, os.path.relpath(module.__file__)])\n"
+    "print(json.dumps(out))\n"
+)
+r = subprocess.run([py, '-c', PENDING, os.path.abspath(app_dir)], cwd=new_code,
+                   capture_output=True, text=True)
+if r.returncode != 0:
+    sys.exit(f'could not list the unapplied migrations: {(r.stderr or r.stdout)[-800:]}')
+first_pending = json.loads(r.stdout.strip().splitlines()[-1])
+
+# Only those the target revision adds: the old install cannot have applied them.
+new_files = {os.path.normpath(path) for path in candidates}
+picked = [(app, name) for app, name, path in first_pending if os.path.normpath(path) in new_files]
 
 GOOD = re.compile(r'^(CREATE TABLE (?![`"]new__)|ALTER TABLE \S+ ADD (COLUMN )?)', re.I)
 
-for path in sorted(first_per_app.values()):
-    app, name = path.split('/')[0], os.path.basename(path)[:-3]
+for app, name in picked:
     r = subprocess.run([py, 'manage.py', 'sqlmigrate', app, name], cwd=new_code,
                        capture_output=True, text=True)
     if r.returncode != 0:

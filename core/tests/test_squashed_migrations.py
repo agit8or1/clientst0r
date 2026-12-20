@@ -221,6 +221,10 @@ class CreateModelsOperationTests(SimpleTestCase):
 class CreateModelsDatabaseTests(TransactionTestCase):
     """The tables, indexes and foreign keys are created (and dropped) as by single CreateModel steps."""
 
+    # Restore migration-seeded rows (content types, permissions) after the
+    # flush, so suites that run later still find them.
+    serialized_rollback = True
+
     def test_creates_and_drops_the_tables(self):
         before = _auth_state()
         before.apps
@@ -296,3 +300,79 @@ class PreflightSquashedMessageTests(SimpleTestCase):
         check = self._check(['core/migrations/0001_initial_squashed_0103_x.py'])
         self.assertIn('adds no migrations', check.detail)
         self.assertIn('1 squashed migration(s)', check.detail)
+
+
+class CreateModelsBackwardsForeignKeyTests(SimpleTestCase):
+    """MariaDB/MySQL refuse to drop a table another table still references
+    (error 1451; their DROP TABLE ignores CASCADE). Reversing a CreateModels
+    step drops the tables last-created first, so the constraints that point at
+    a model created later in the step (forward references and cycles, which
+    the squashed migrations have) are dropped before any table."""
+
+    def _run(self, vendor):
+        before = _auth_state()
+        before.apps
+        after = before.clone()
+        op = CreateModels(_toy_ops())
+        op.state_forwards('core', after)
+        executed = []
+        editor = mock.Mock()
+        editor.connection.vendor = vendor
+        editor.connection.features.supports_foreign_keys = True
+        editor._constraint_names.side_effect = (
+            lambda model, columns, foreign_key: [f'fk:{model._meta.db_table}.{columns[0]}'])
+        editor._delete_fk_sql.side_effect = lambda model, name: f'DROP {name}'
+        editor.execute.side_effect = executed.append
+        with mock.patch.object(migrations.CreateModel, 'database_backwards',
+                               side_effect=lambda app, ed, f, t: executed.append('drop tables')):
+            op.database_backwards('core', editor, after, before)
+        return executed
+
+    def test_forward_references_are_dropped_before_the_tables(self):
+        executed = self._run('mysql')
+        self.assertEqual(sorted(executed[:2]), ['DROP fk:core_sqbook.shelf_id', 'DROP fk:core_sqbook_tags.sqtag_id'])
+        self.assertEqual(executed[2:], ['drop tables'] * 3)
+        # References to models created earlier (or outside the step) are left to the table drops.
+        self.assertNotIn('DROP fk:core_sqshelf.favourite_id', executed)
+        self.assertNotIn('DROP fk:core_sqbook.owner_id', executed)
+        self.assertNotIn('DROP fk:core_sqbook_tags.sqbook_id', executed)
+
+    def test_sqlite_needs_nothing(self):
+        self.assertEqual(self._run('sqlite'), ['drop tables'] * 3)
+
+
+class FirstPendingMigrationTests(SimpleTestCase):
+    """The upgrade rehearsal's half-applied migration and the migration doctor
+    examine the first unapplied migration of each app as the loader sees it:
+    a squashed migration whose replaced migrations are all recorded is applied,
+    and part way through its range the replaced migrations are used."""
+
+    KEY = ('accounts', '0001_initial_squashed_0073_retire_classic_dashboard')
+
+    def _first(self, applied):
+        from core.upgrade.doctor import first_pending_per_app
+        return dict(first_pending_per_app(_loader(applied=applied)))
+
+    def test_up_to_date_database_has_none(self):
+        _raw, _squashes, originals = _Data.get()
+        self.assertEqual(self._first(set(originals)), {})
+
+    def test_fully_recorded_squash_is_not_pending(self):
+        _raw, squashes, originals = _Data.get()
+        replaced = {tuple(r) for r in squashes[self.KEY].replaces}
+        later = [n for n in originals if n[0] == 'accounts' and n not in replaced]
+        self.assertTrue(later)
+        first = self._first(set(originals) - set(later))
+        self.assertEqual(first['accounts'], '0074_security_identity_squashed_0084_dashboard_layout_v2')
+
+    def test_part_way_through_a_squashed_range_the_next_original_is_pending(self):
+        _raw, squashes, originals = _Data.get()
+        replaces = [tuple(r) for r in squashes[self.KEY].replaces]
+        middle = replaces[len(replaces) // 2 - 1]
+        applied = set(originals) - {r for r in replaces[len(replaces) // 2:]}
+        applied -= {n for n in originals if n[0] == 'accounts' and n not in replaces}
+        self.assertIn(middle, applied)
+        self.assertEqual(self._first(applied)['accounts'], replaces[len(replaces) // 2][1])
+
+    def test_new_database_starts_with_the_squash(self):
+        self.assertEqual(self._first(set())['accounts'], self.KEY[1])
