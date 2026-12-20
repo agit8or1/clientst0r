@@ -405,7 +405,7 @@
     --card-shadow: rgba(60, 56, 54, 0.1);
 }
 
-/* generated:theme-tokens:start (scripts/ux/build_token_css.py from the palettes above and design-tokens.json v1.1.0; do not edit) */
+/* generated:theme-tokens:start (scripts/ux/build_token_css.py from the palettes above and design-tokens.json v1.2.0; do not edit) */
 /* Semantic design tokens for each colour theme. Nothing here changes how a theme looks:
    it sets --cs-color-* (static/css/tokens.css) from the theme's own palette. Tokens not
    listed keep the spec value of the theme's mode, from data-cs-theme on <html>. */
@@ -431,16 +431,6 @@
     --cs-color-status-warning-text: var(--warning-ink);
     --cs-color-status-danger-text: var(--danger-ink);
     --cs-color-status-info-text: var(--info-ink);
-    --cs-color-nav-bg: var(--appnav-bg);
-    --cs-color-nav-bg-raised: var(--appnav-bg-raised);
-    --cs-color-nav-hover: #1a2d47; /* adjusted from spec, for contrast */
-    --cs-color-nav-active-bg: #103038; /* adjusted from spec, for contrast */
-    --cs-color-nav-border: var(--appnav-border);
-    --cs-color-nav-text: var(--appnav-text);
-    --cs-color-nav-text-muted: var(--appnav-muted);
-    --cs-color-nav-text-strong: var(--appnav-strong);
-    --cs-color-nav-active-indicator: var(--appnav-accent);
-    --cs-color-nav-focus: var(--appnav-focus);
 }
 :root[data-theme="default"] { /* light */
     --cs-color-bg-page: var(--background);
@@ -489,16 +479,6 @@
     --cs-color-border-default: var(--border-color);
     --cs-color-action-primary-bg: var(--primary-color);
     --cs-color-action-primary-bg-hover: var(--primary-hover);
-    --cs-color-nav-bg: var(--appnav-bg);
-    --cs-color-nav-bg-raised: var(--appnav-bg-raised);
-    --cs-color-nav-hover: #1a2d47; /* adjusted from spec, for contrast */
-    --cs-color-nav-active-bg: #103038; /* adjusted from spec, for contrast */
-    --cs-color-nav-border: var(--appnav-border);
-    --cs-color-nav-text: var(--appnav-text);
-    --cs-color-nav-text-muted: var(--appnav-muted);
-    --cs-color-nav-text-strong: var(--appnav-strong);
-    --cs-color-nav-active-indicator: var(--appnav-accent);
-    --cs-color-nav-focus: var(--appnav-focus);
     --cs-color-risk-critical-fill: #dd2d2d; /* adjusted from spec, for contrast */
 }
 :root[data-theme="purple"] { /* light */
@@ -663,16 +643,6 @@
     --cs-color-status-info-text: #46c2f8; /* adjusted from spec, for contrast */
     --cs-color-status-pending-text: #bfaafb; /* adjusted from spec, for contrast */
     --cs-color-status-neutral-text: #acb7c8; /* adjusted from spec, for contrast */
-    --cs-color-nav-bg: var(--appnav-bg);
-    --cs-color-nav-bg-raised: var(--appnav-bg-raised);
-    --cs-color-nav-hover: #1a2d47; /* adjusted from spec, for contrast */
-    --cs-color-nav-active-bg: #103038; /* adjusted from spec, for contrast */
-    --cs-color-nav-border: var(--appnav-border);
-    --cs-color-nav-text: var(--appnav-text);
-    --cs-color-nav-text-muted: var(--appnav-muted);
-    --cs-color-nav-text-strong: var(--appnav-strong);
-    --cs-color-nav-active-indicator: var(--appnav-accent);
-    --cs-color-nav-focus: var(--appnav-focus);
     --cs-color-chart-axis: #acb7c8; /* adjusted from spec, for contrast */
     --cs-color-risk-elevated-text: #fca157; /* adjusted from spec, for contrast */
     --cs-color-risk-high-text: #fa9d9d; /* adjusted from spec, for contrast */
@@ -729,16 +699,6 @@
     --cs-color-status-danger-text: #f98585; /* adjusted from spec, for contrast */
     --cs-color-status-pending-text: #b097fa; /* adjusted from spec, for contrast */
     --cs-color-status-neutral-text: #99a8bc; /* adjusted from spec, for contrast */
-    --cs-color-nav-bg: var(--appnav-bg);
-    --cs-color-nav-bg-raised: var(--appnav-bg-raised);
-    --cs-color-nav-hover: #1a2d47; /* adjusted from spec, for contrast */
-    --cs-color-nav-active-bg: #103038; /* adjusted from spec, for contrast */
-    --cs-color-nav-border: var(--appnav-border);
-    --cs-color-nav-text: var(--appnav-text);
-    --cs-color-nav-text-muted: var(--appnav-muted);
-    --cs-color-nav-text-strong: var(--appnav-strong);
-    --cs-color-nav-active-indicator: var(--appnav-accent);
-    --cs-color-nav-focus: var(--appnav-focus);
     --cs-color-chart-axis: #99a8bc; /* adjusted from spec, for contrast */
     --cs-color-risk-high-text: #f98585; /* adjusted from spec, for contrast */
     --cs-color-risk-critical-fill: #e45656; /* adjusted from spec, for contrast */

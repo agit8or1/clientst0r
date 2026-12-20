@@ -275,6 +275,86 @@ class DashboardMapViewSaveTests(_MapData):
         self.assertEqual(self.login(self.su).get(reverse('locations:dashboard_map_view')).status_code, 405)
 
 
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class OlderMapEndpointScopeTests(_MapData):
+    """152.30: locations:location_map_data and locations:global_location_map_data
+    read the dashboard map's scope (dashboard_map.location_geojson): assets_view
+    per customer, active customers only, the map switches, closed sites and
+    unreached owners left out. Before, they checked reach only."""
+
+    def get(self, name, user, org=None):
+        return self.login(user, org).get(reverse(f'locations:{name}'))
+
+    def names(self, r):
+        return {f['properties']['name'] for f in r.json()['features']}
+
+    def test_global_leaves_out_inactive_customers(self):
+        r = self.get('global_location_map_data', self.su, self.a)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('Bravo HQ qzx', self.names(r))
+        self.assertNotIn('Gone HQ qzx', self.names(r))
+
+    def test_without_assets_view_refused(self):
+        # sales_rep holds no assets_view anywhere (accounts.role_seeds).
+        for name in ('global_location_map_data', 'location_map_data'):
+            r = self.get(name, self.sales, self.a)
+            self.assertIn(r.status_code, (302, 403), name)
+            self.assertNotIn(b'Alpha HQ qzx', r.content, name)
+            self.assertNotIn(b'Bravo HQ qzx', r.content, name)
+
+    def test_switches_refuse(self):
+        from core.models import SystemSetting
+        s = SystemSetting.get_settings()
+        s.global_locations_map_enabled = False
+        s.save()
+        self.assertEqual(self.get('global_location_map_data', self.su, self.a).status_code, 403)
+        self.assertEqual(self.get('location_map_data', self.su, self.a).status_code, 200)
+        s.locations_map_enabled = False
+        s.save()
+        self.assertEqual(self.get('location_map_data', self.su, self.a).status_code, 403)
+
+    def test_closed_site_left_out_and_shared_owner_masked(self):
+        Location.objects.create(organization=self.a, name='Alpha Old qzx', status='closed',
+                                latitude=40.2, longitude=-74.2)
+        dc = Location.objects.create(organization=self.b, name='Bravo DC qzx', is_shared=True,
+                                     latitude=39, longitude=-77)
+        dc.associated_organizations.add(self.a)
+        r = self.get('global_location_map_data', self.scoped, self.a)
+        self.assertNotIn('Alpha Old qzx', self.names(r))
+        site = next(f['properties'] for f in r.json()['features'] if f['properties']['name'] == 'Bravo DC qzx')
+        self.assertIsNone(site['organization_id'])
+        self.assertNotIn('Bravo Qzx Co', r.content.decode())
+        r = self.get('location_map_data', self.scoped, self.a)
+        self.assertEqual(self.names(r), {'Alpha HQ qzx', 'Bravo DC qzx'})
+
+    def test_same_sites_as_the_dashboard_map(self):
+        for user in (self.su, self.l2, self.scoped):
+            g = self.names(self.get('global_location_map_data', user, self.a))
+            d = {s['name'] for s in self.data(user).json()['sites']}
+            if user is not self.scoped:   # the scoped technician has no Global View
+                self.assertEqual(g, d, user.username)
+            o = self.names(self.get('location_map_data', user, self.a))
+            self.assertEqual(o, {s['name'] for s in self.data(user, self.a).json()['sites']}, user.username)
+
+    def test_post_not_allowed(self):
+        c = self.login(self.su, self.a)
+        for name in ('global_location_map_data', 'location_map_data'):
+            self.assertEqual(c.post(reverse(f'locations:{name}')).status_code, 405, name)
+
+    def test_queries_do_not_grow_with_sites(self):
+        c = self.login(self.su, self.a)
+        url = reverse('locations:global_location_map_data')
+        c.get(url)
+        with CaptureQueriesContext(connection) as few:
+            c.get(url)
+        for i in range(30):
+            Location.objects.create(organization=self.b, name=f'Bulk {i} qzx', latitude=30 + i / 10, longitude=-70)
+        with CaptureQueriesContext(connection) as many:
+            r = c.get(url)
+        self.assertGreaterEqual(len(r.json()['features']), 30)
+        self.assertEqual(len(few), len(many))
+
+
 class SiteStatusTests(TestCase):
     """locations.site_status.compute from real site-linked records."""
 
@@ -515,6 +595,76 @@ class SiteStatusTests(TestCase):
         st = ss.compute([self.loc.pk], ss.Access(wan=ss.ALL, rmm=None, backups={self.org.pk}), now=now)[self.loc.pk]
         self.assertIn('1 critical backup alert', st['reason'])
         self.assertIn('2 backup alerts', st['problems'])
+
+
+    def test_rmm_alert_counts_equal_with_and_without_bound_device_ids(self):
+        # 152.78: past BIND_LIMIT devices the RMM alerts are read through the
+        # viewer's RMM scope instead of binding every device id.
+        from unittest import mock
+
+        from django.db.models import Q
+
+        from integrations.models import RMMAlert
+        _a1, d1 = self.device(online=True, asset_name='ra1')
+        _a2, d2 = self.device(online=False, asset_name='ra2')
+        for i, (dev, sev) in enumerate(((d1, 'critical'), (d1, 'warning'), (d2, 'critical'), (d2, 'info'))):
+            RMMAlert.objects.create(organization=self.org, connection=dev.connection, device=dev,
+                                    external_id=f'ra{i}', alert_type='x', message='m', severity=sev,
+                                    status='active', triggered_at=timezone.now())
+        RMMAlert.objects.create(organization=self.org, connection=d1.connection, device=d1, external_id='ra-old',
+                                alert_type='x', message='m', severity='critical', status='resolved',
+                                triggered_at=timezone.now())
+        now = timezone.now()
+        for rmm in (Q(), Q(organization_id=self.org.pk), Q(organization_id=self.other.pk)):
+            access = ss.Access(wan=ss.ALL, rmm=rmm)
+            bound = ss.compute([self.loc.pk], access, now=now)
+            with mock.patch.object(ss, 'BIND_LIMIT', 0):
+                unbound = ss.compute([self.loc.pk], access, now=now)
+            self.assertEqual(unbound, bound)
+        st = ss.compute([self.loc.pk], ss.Access(wan=ss.ALL, rmm=Q()), now=now)[self.loc.pk]
+        self.assertEqual(st['status'], 'critical')
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class DashboardMapEtagTests(_MapData):
+    """152.74 / 152.78: the refresh answers 304 when this viewer's map is
+    unchanged; the ETag comes from the answer's head and the site signatures
+    (the body is encoded only for a 200)."""
+
+    def get(self, c, etag=None):
+        extra = {'HTTP_IF_NONE_MATCH': etag} if etag else {}
+        return c.get(reverse('locations:dashboard_map_data'), **extra)
+
+    def test_unchanged_map_answers_304_without_a_body(self):
+        c = self.login(self.su)
+        first = self.get(c)
+        self.assertEqual(first.status_code, 200)
+        self.assertTrue(first['ETag'].startswith('"dm-'))
+        again = self.get(c, first['ETag'])
+        self.assertEqual(again.status_code, 304)
+        self.assertEqual(again.content, b'')
+        self.assertEqual(again['ETag'], first['ETag'])
+
+    def test_a_status_change_gives_a_new_answer(self):
+        c = self.login(self.su)
+        first = self.get(c)
+        WAN.objects.create(location=self.loc_a, organization=self.a, name='Fiber', wan_type='fiber',
+                           isp_name='i', monitoring_enabled=True, status='down', last_checked_at=timezone.now())
+        second = self.get(c, first['ETag'])
+        self.assertEqual(second.status_code, 200)
+        self.assertNotEqual(second['ETag'], first['ETag'])
+        self.assertIn('generated_at', second.json())
+
+    def test_another_viewer_never_gets_304_for_a_different_map(self):
+        su_etag = self.get(self.login(self.su))['ETag']
+        r = self.get(self.login(self.scoped), su_etag)
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn('Bravo HQ qzx', r.content.decode())
+
+    def test_body_is_valid_json_with_every_field(self):
+        d = self.get(self.login(self.su)).json()
+        for key in ('sites', 'truncated', 'generated_at', 'sources'):
+            self.assertIn(key, d)
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

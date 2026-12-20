@@ -6,12 +6,13 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.utils import timezone
 from django.conf import settings
 
+from . import dashboard_map
 from .models import Location, LocationFloorPlan
 from .forms import LocationForm, SendNavigationLinkForm
 from .services import (
@@ -64,14 +65,12 @@ def _require_location_perm(request, organization, *flags):
             raise PermissionDenied(f'Your role does not allow this here ({flag}).')
 
 
-def _location_assets(request, location, org, in_global_view):
-    """(assets, truncated) for the location page (116.32), each asset with
-    `.site_reason`. Reuses customer360.sites.site_assets so the location page
-    and the Customer 360 site sheet agree on which assets are at a site."""
-    from accounts.permission_utils import orgs_with_perm
+def _site_org_ids(request, location, org, in_global_view, allowed):
+    """Customers whose records at `location` the page may list: the selected
+    customer, or in Global View the owner and associated customers within
+    reach; only those in `allowed` (orgs_with_perm of the list's permission,
+    None = every customer)."""
     from core.tenancy import accessible_org_ids
-    from customer360.sites import ASSET_LIMIT, site_assets
-
     if in_global_view:
         org_ids = [location.organization_id]
         org_ids += [i for i in location.associated_organizations.values_list('id', flat=True)
@@ -81,9 +80,38 @@ def _location_assets(request, location, org, in_global_view):
             org_ids = [i for i in org_ids if i in reach]
     else:
         org_ids = [org.pk] if org else []
-    allowed = orgs_with_perm(request.user, 'assets_view')
     if allowed is not None:
         org_ids = [i for i in org_ids if i in allowed]
+    return [i for i in org_ids if i]
+
+
+# Website monitors listed on a site's page at most.
+SITE_MONITOR_LIMIT = 50
+
+
+def _location_monitors(request, location, org, in_global_view):
+    """152.31: (website monitors linked to the site, truncated), only of the
+    customers whose role grants monitoring_view (the /monitoring/ rule)."""
+    from accounts.permission_utils import orgs_with_perm
+    from monitoring.models import WebsiteMonitor
+    org_ids = _site_org_ids(request, location, org, in_global_view,
+                            orgs_with_perm(request.user, 'monitoring_view'))
+    if not org_ids:
+        return [], False
+    rows = list(WebsiteMonitor.objects.filter(site=location, organization_id__in=org_ids)
+                .select_related('organization').order_by('name')[:SITE_MONITOR_LIMIT + 1])
+    return rows[:SITE_MONITOR_LIMIT], len(rows) > SITE_MONITOR_LIMIT
+
+
+def _location_assets(request, location, org, in_global_view):
+    """(assets, truncated) for the location page (116.32), each asset with
+    `.site_reason`. Reuses customer360.sites.site_assets so the location page
+    and the Customer 360 site sheet agree on which assets are at a site."""
+    from accounts.permission_utils import orgs_with_perm
+    from customer360.sites import ASSET_LIMIT, site_assets
+
+    org_ids = _site_org_ids(request, location, org, in_global_view,
+                            orgs_with_perm(request.user, 'assets_view'))
     if not org_ids:
         return [], False
     from core.models import Organization
@@ -185,6 +213,7 @@ def location_detail(request, location_id):
     # within reach. Only customers whose role grants assets_view (the
     # /assets/ rule) are read.
     assets, assets_truncated = _location_assets(request, location, org, in_global_view)
+    monitors, monitors_truncated = _location_monitors(request, location, org, in_global_view)
 
     # Get property appraiser info for this location
     property_appraiser = location.get_property_appraiser_info()
@@ -195,6 +224,8 @@ def location_detail(request, location_id):
         'wan_connections': wan_connections,
         'assets': assets,
         'assets_truncated': assets_truncated,
+        'website_monitors': monitors,
+        'website_monitors_truncated': monitors_truncated,
         'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
         'property_appraiser': property_appraiser,
         'current_organization': org,
@@ -1024,101 +1055,20 @@ def floor_plan_import(request):
 
 
 @login_required
+@require_GET
 def location_map_data(request):
-    """Return JSON data for location map (organization-specific)."""
-    organization = request.current_organization
-
-    if not organization:
-        return JsonResponse({'error': 'No organization selected'}, status=400)
-
-    # Get all locations for this organization with coordinates
-    locations = Location.objects.filter(
-        organization=organization,
-        latitude__isnull=False,
-        longitude__isnull=False
-    ).values('id', 'name', 'street_address', 'city', 'state', 'postal_code',
-             'latitude', 'longitude', 'location_type', 'status', 'is_primary')
-
-    # Build GeoJSON feature collection
-    features = []
-    for loc in locations:
-        features.append({
-            'type': 'Feature',
-            'geometry': {
-                'type': 'Point',
-                'coordinates': [float(loc['longitude']), float(loc['latitude'])]
-            },
-            'properties': {
-                'id': loc['id'],
-                'name': loc['name'],
-                'address': f"{loc['street_address']}, {loc['city']}, {loc['state']} {loc['postal_code']}",
-                'location_type': loc['location_type'],
-                'status': loc['status'],
-                'is_primary': loc['is_primary'],
-                'url': f"/locations/{loc['id']}/"
-            }
-        })
-
-    return JsonResponse({
-        'type': 'FeatureCollection',
-        'features': features
-    })
+    """GeoJSON of the selected customer's sites (152.30: the dashboard map's
+    scope, locations.dashboard_map.location_geojson)."""
+    return dashboard_map.location_geojson(request, 'org')
 
 
 @login_required
+@require_GET
 def global_location_map_data(request):
-    """Return JSON data for global location map (all organizations, superusers and staff only)."""
-    # Check if user is staff (MSP tech) or superuser
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-
-    if not (request.user.is_superuser or is_staff):
-        return JsonResponse({'error': 'Permission denied'}, status=403)
-
-    # Check if global locations map is enabled
-    from core.models import SystemSetting
-    settings = SystemSetting.get_settings()
-    if not settings.global_locations_map_enabled:
-        return JsonResponse({'error': 'Global locations map is disabled'}, status=403)
-
-
-    # Locations with coordinates across the clients this user may reach
-    # (before v3.17.681 every client's, also for a technician whose client
-    # scope is narrowed).
-    locations = _in_reach(request, Location.objects.filter(
-        latitude__isnull=False,
-        longitude__isnull=False
-    )).select_related('organization').values(
-        'id', 'name', 'street_address', 'city', 'state', 'postal_code',
-        'latitude', 'longitude', 'location_type', 'status', 'is_primary',
-        'organization__id', 'organization__name'
-    )
-
-    # Build GeoJSON feature collection
-    features = []
-    for loc in locations:
-        features.append({
-            'type': 'Feature',
-            'geometry': {
-                'type': 'Point',
-                'coordinates': [float(loc['longitude']), float(loc['latitude'])]
-            },
-            'properties': {
-                'id': loc['id'],
-                'name': loc['name'],
-                'address': f"{loc['street_address']}, {loc['city']}, {loc['state']} {loc['postal_code']}",
-                'location_type': loc['location_type'],
-                'status': loc['status'],
-                'is_primary': loc['is_primary'],
-                'organization_id': loc['organization__id'],
-                'organization_name': loc['organization__name'],
-                'url': f"/locations/{loc['id']}/"
-            }
-        })
-
-    return JsonResponse({
-        'type': 'FeatureCollection',
-        'features': features
-    })
+    """GeoJSON of the sites of every customer in reach, MSP staff and
+    superusers only, with the global map switched on (152.30: the dashboard
+    map's scope, locations.dashboard_map.location_geojson)."""
+    return dashboard_map.location_geojson(request, 'global')
 
 
 @login_required

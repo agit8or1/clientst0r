@@ -188,6 +188,7 @@
             fact('Open tickets', s.open_tickets) +
             fact('Critical alerts', s.critical_alerts) +
             fact('Endpoints', s.endpoints) +
+            (s.monitors ? fact('Website monitors', s.monitors) : '') +
             fact('Offline devices', s.offline) +
             fact('Next onsite visit', when(s.next_visit)) +
             fact('Last update', when(s.last_update) || 'No current monitoring data') +

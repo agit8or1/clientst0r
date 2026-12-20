@@ -26993,16 +26993,21 @@
    "title": "KPI cards"
   },
   "152.41": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_ops.py"
+   ],
+   "implementation_note": "lib_g_contracts and lib_g_business (scope global, refresh 300): renewals across customers in reach under contracts_view; MRR in Decimal from stored amounts (reports.queries.monthly_amount) under reports_view_financial, active and ending contracts, quotes sent, documents awaiting signature; refused with a customer selected.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 v3.17.907 (D3)",
+   "readiness_gap": "Not checked in a browser.",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_outages.py::GlobalContractsWidgetsTests",
+    "core/tests/test_page_budgets.py::DashboardWidgetBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Global View contracts and business overview widgets"
   },
   "152.9": {
@@ -27037,29 +27042,50 @@
    }
   },
   "152.60": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; the sidebar and top bar use the existing nav and action-primary tokens.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/ux/design-tokens.json",
+    "scripts/ux/build_token_css.py",
+    "static/css/tokens.css",
+    "static/css/themes.css",
+    "static/css/navigation.css",
+    "docs/ux/REM0TE_HANDOFF.md"
+   ],
+   "implementation_note": "Tokens 1.2.0: dark nav palette and nav.selected-* for both themes, 4 contrast pairs, generator keeps spec nav values in dark themes, sidebar selected state reads the tokens; check_design_tokens.py passes (316 pairs).",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 D5",
+   "readiness_gap": "Dark sidebar and top bar not checked in a browser.",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_design_tokens.py::ShellDarkPaletteTests"
+   ],
+   "testing": "automated",
    "title": "Shell dark palette tokens"
   },
   "152.50": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/migrations/0122_emailingestionconfig_management_portal_url.py",
+    "connect/models.py",
+    "connect/migrations/0009_management_portal_url.py",
+    "integrations/portal_links.py",
+    "integrations/urls.py",
+    "templates/psa/email_config_form.html",
+    "templates/connect/detail.html"
+   ],
+   "implementation_note": "management_portal_url on EmailIngestionConfig and connect.Connection; FIELD_BY_SOURCE email/connect; secrets check includes the mailbox password; UUID route for connected applications; card on both settings pages; same permission as the connection settings, audited.",
    "phase": "152",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 D4",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_portal_links_overrides.py::PortalOverrideResolutionTests",
+    "integrations/tests_portal_links_overrides.py::PortalOverrideEditorTests"
+   ],
+   "testing": "automated",
    "title": "Portal link override for e-mail intake mailboxes and connected applications"
   },
   "152.4": {
@@ -27106,16 +27132,24 @@
    "title": "Widget refresh"
   },
   "152.40": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_outages.py",
+    "core/dashboard_ops.py",
+    "core/dashboard_attention.py",
+    "templates/core/dashboard/_w_attention.html"
+   ],
+   "implementation_note": "Site outages without an open ticket, critical RMM alerts not tied to an open ticket or outage, website monitors declared down; permission-scoped per source, Team/All only, 5 rows above the tickets, total shown, New ticket link with tickets_create; fixed query count.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 v3.17.907 (D3)",
+   "readiness_gap": "Not checked in a browser; the widget layout with outage rows is not compared with the owner's mockup (152.16).",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_outages.py::OutagesWithoutTicketTests",
+    "core/tests/test_page_budgets.py::DashboardWidgetBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Needs Attention: outages without a ticket"
   },
   "152.8": {
@@ -27198,16 +27232,28 @@
    }
   },
   "152.31": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "monitoring/models.py",
+    "monitoring/migrations/0017_websitemonitor_site.py",
+    "monitoring/forms.py",
+    "locations/site_status.py",
+    "locations/dashboard_map.py",
+    "locations/views.py",
+    "templates/locations/location_detail.html",
+    "static/js/dashboard_map.js"
+   ],
+   "implementation_note": "WebsiteMonitor.site (optional, SET_NULL); form limited to the customer's own and associated sites; site_status._monitors source (down critical, failed check / warning warning, stale or never checked stale, never healthy) under monitoring_view; monitor count in the map popup; location page lists the site's monitors (50 max) for the viewer's customers.",
    "phase": "152",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 D2",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "locations/tests_site_monitors.py::SiteMonitorStatusTests",
+    "locations/tests_site_monitors.py::SiteMonitorPagesTests"
+   ],
+   "testing": "automated",
    "title": "Site-linked website and service monitors"
   },
   "152.16": {
@@ -27389,16 +27435,21 @@
    "title": "Dashboard wording found in the documentation pass"
   },
   "152.30": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code. The older dashboard dialog that used locations:global_location_map_data was removed in the dev/dash-int merge; the location pages still call both endpoints.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "locations/dashboard_map.py",
+    "locations/views.py"
+   ],
+   "implementation_note": "locations:location_map_data (view org) and locations:global_location_map_data (view global) are GET-only and delegate to locations.dashboard_map.location_geojson, built on map_scope and _locations like the dashboard map: inactive customers and closed sites excluded, assets_view per customer, owner masking, MAX_SITES cap.",
    "phase": "152",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 integration (dev/dash-int)",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "locations/tests_dashboard_map.py::OlderMapEndpointScopeTests"
+   ],
+   "testing": "automated",
    "title": "Align the older location map endpoints with the scoped map"
   },
   "152.14": {
@@ -28394,21 +28445,24 @@
   "152.78": {
    "implementation": "substantial",
    "implementation_evidence": [
+    "core/dashboard_ops.py",
     "locations/dashboard_map.py",
     "locations/site_status.py",
-    "core/dashboard_ops.py",
+    "psa/attention.py",
     "psa/my_work.py"
    ],
-   "implementation_note": "Map data (drawn sites by subquery when truncated, backup alerts unbound past 1,000 assets, one signature encoder), client health Global View (latest snapshot as one text, only the viewer's variant parsed) and Today's schedule (deadline-only annotation) reduced, answers byte-identical on the 10,000-client dataset; Needs attention not reduced; 304 map refresh still recomputes statuses.",
+   "implementation_note": "Map data (drawn sites by subquery when truncated, backup alerts unbound past 1,000 assets, one signature encoder), client health Global View (latest snapshot as one text, only the viewer's variant parsed) and Today's schedule (deadline-only annotation) reduced, answers byte-identical on the 10,000-client dataset; Needs attention not reduced; 304 map refresh still recomputes statuses. 2026-12-20: Needs attention rows ranked over the most urgent reasons only (one query; row query 135 -> 51 ms SQL); map ETag from head + site signatures (304 encodes no body); RMM alerts past 1,000 devices through the RMM scope subquery; 304 time within noise.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Needs attention unchanged (0.4-0.8 s at 10,000 customers); map data and client health still near or above 1 s; 304 map refresh recomputes every status.",
-   "reviewed": "2026-12-18 opt-dashboard",
+   "readiness_gap": "Needs attention count query unchanged (~140 ms SQL at 10,000 customers, 153.14); map data and client health still near or above 1 s; a 304 map refresh still computes every status.",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
    "test_evidence": [
-    "locations/tests_dashboard_map.py::DashboardMapTruncatedTests",
+    "core/tests/test_dashboard_outages.py::AttentionRankedByReasonTests",
+    "core/tests/test_dashboard_perf.py::HealthHeadlineFiguresTests",
     "core/tests/test_dashboard_perf.py::VariantFromTextTests",
-    "core/tests/test_dashboard_perf.py::HealthHeadlineFiguresTests"
+    "locations/tests_dashboard_map.py::DashboardMapEtagTests",
+    "locations/tests_dashboard_map.py::DashboardMapTruncatedTests"
    ],
    "testing": "automated",
    "title": "Dashboard server time at 10,000 clients"

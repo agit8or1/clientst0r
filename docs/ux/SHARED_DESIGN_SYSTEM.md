@@ -1,8 +1,8 @@
-# Shared MSP design system — v1.1.0
+# Shared MSP design system — v1.2.0
 
 | | |
 |---|---|
-| Spec version | **1.1.0** (2026-12-12; 1.0.0 2026-11-25) |
+| Spec version | **1.2.0** (2026-12-20; 1.1.0 2026-12-12; 1.0.0 2026-11-25) |
 | Tokens | [`docs/ux/design-tokens.json`](design-tokens.json) — the source of truth; this page explains it |
 | Validator | `scripts/ux/check_design_tokens.py` (standard library only) · test `core/tests/test_design_tokens.py` |
 | Reference implementation | Clientst0r. Implementation state: **planned** — no `--cs-*` CSS variable exists yet (validator: 0 of 306 implemented). The increments in §14 do the migration. |
@@ -205,6 +205,12 @@ and contrast.
 `text-muted #94A3B8`, `text-strong #F8FAFC`, `active-bg #133A44`, `active-text #5EEAD4`, `active-indicator #2DD4BF`
 (3px bar), `focus #7DD3FC`. Active state = indicator bar + `active-text` + `aria-current="page"`, never colour alone.
 The navy sidebar is a deliberate constant: it identifies the shell in both themes and leaves the accent free.
+
+Dark theme (1.2.0, 152.60): the owner's dark shell palette replaces the navy in `theme.dark.color.nav`: `bg #0D131D`
+(sidebar), `bg-raised` and `hover #171D28` (panel), `border #303B4A`, `active-text` and `active-indicator #1683F8`
+(primary; 4.53:1 on the panel, 5.00:1 on the sidebar), `active-bg #0F1B2E`. `selected-bg` / `selected-text` (new in
+both themes) fill the selected page: light = the action primary with white, dark = `#1683F8` with `#0D131D` text
+(white on `#1683F8` is 3.7:1). The light theme keeps the navy sidebar.
 
 ### 4.5 Charts
 

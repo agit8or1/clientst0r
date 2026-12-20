@@ -13,11 +13,12 @@ class WebsiteMonitorForm(forms.ModelForm):
         fields = [
             'name', 'url', 'check_interval_minutes', 'is_enabled',
             'notify_on_down', 'notify_on_ssl_expiry', 'notify_on_domain_expiry',
-            'ssl_warning_days', 'domain_warning_days',
+            'ssl_warning_days', 'domain_warning_days', 'site',
         ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
             'url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://example.com'}),
+            'site': forms.Select(attrs={'class': 'form-select'}),
             'check_interval_minutes': forms.NumberInput(attrs={'class': 'form-control'}),
             'is_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'notify_on_down': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -26,10 +27,27 @@ class WebsiteMonitorForm(forms.ModelForm):
             'ssl_warning_days': forms.NumberInput(attrs={'class': 'form-control'}),
             'domain_warning_days': forms.NumberInput(attrs={'class': 'form-control'}),
         }
+        labels = {'site': 'Site'}
 
     def __init__(self, *args, **kwargs):
-        kwargs.pop('organization', None)
+        organization = kwargs.pop('organization', None)
         super().__init__(*args, **kwargs)
+        # 152.31: only this client's own and shared sites (as the subnet form).
+        _limit_site_field(self, organization)
+
+
+def _limit_site_field(form, organization):
+    from django.db.models import Q
+    from locations.models import Location
+    owner = organization or (form.instance.organization if form.instance.pk else None)
+    if owner:
+        form.fields['site'].queryset = (Location.objects.filter(
+            Q(organization=owner) | Q(associated_organizations=owner))
+            .distinct().order_by('name'))
+    else:
+        form.fields['site'].queryset = Location.objects.none()
+    form.fields['site'].required = False
+    form.fields['site'].empty_label = '-- No site --'
 
 
 class ExpirationForm(forms.ModelForm):

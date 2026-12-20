@@ -61,6 +61,11 @@ class InstallationIdentity(models.Model):
         return f'{self.display_name or "Clientst0r"} ({self.installation_id})'
 
 
+def _portal_url_field():
+    from integrations.portal_links import portal_url_field
+    return portal_url_field()
+
+
 class Connection(models.Model):
     PENDING_PAIRING = 'pending_pairing'
     AWAITING_REMOTE = 'awaiting_remote_approval'
@@ -104,6 +109,10 @@ class Connection(models.Model):
     remote_app_version = models.CharField(max_length=64, blank=True)
     remote_protocol_version = models.CharField(max_length=8, default='1')
     base_url = models.URLField(max_length=500, help_text='The other app\'s discovery address.')
+    # 152.50: where an administrator manages the other application, when it is
+    # not the discovery address's origin (the dashboard opens it; local only,
+    # never sent to the peer). Validated by integrations.portal_links.
+    management_portal_url = _portal_url_field()
     remote_endpoints = models.JSONField(default=dict, blank=True)
     remote_catalog = models.JSONField(default=list, blank=True)
     remote_connection_id = models.CharField(max_length=128, blank=True,

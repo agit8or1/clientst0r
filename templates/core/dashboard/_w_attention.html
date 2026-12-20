@@ -18,6 +18,25 @@
     {% if w.errors %}
     <p class="dw-warn" role="status"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Could not check {{ w.errors|join:", " }} just now, so tickets waiting on those may be missing. The rest is shown.</p>
     {% endif %}
+    {% if w.outages %}
+    {# 152.40: outages without an open ticket (core/dashboard_outages.py), above the ticket rows. #}
+    <ul class="dw-list dw-att-outages" aria-label="Outages without an open ticket ({{ w.outage_total }})">
+        {% for o in w.outages %}
+        <li class="dw-item">
+            <a class="dw-row"{% if o.url %} href="{{ o.url }}"{% endif %} title="{{ o.title }}{% if o.note %} ({{ o.note }}){% endif %}">
+                <span class="dw-ico dw-tone-danger" title="Outage without a ticket"><i class="fas {{ o.icon }}" aria-hidden="true"></i></span>
+                <span class="dw-main">
+                    <span class="dw-title"><span class="visually-hidden">Outage without a ticket: </span>{{ o.title }}</span>
+                    <span class="dw-sub">{{ o.sub }}</span>
+                </span>
+                <span class="dw-right dw-due-danger">{{ o.right }}</span>
+                {% if o.url %}<i class="fas fa-chevron-right dw-chev" aria-hidden="true"></i>{% endif %}
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% if w.outage_total > w.outages|length %}<p class="dw-muted dw-att-more">{{ w.outage_total }} outages without an open ticket; the most recent are shown.</p>{% endif %}
+    {% endif %}
     {% if w.rows %}
     <ul class="dw-list" data-att-list aria-label="Tickets needing attention, most urgent first">
         {% for t in w.rows %}
@@ -36,7 +55,7 @@
         </li>
         {% endfor %}
     </ul>
-    {% elif not w.errors %}
+    {% elif not w.errors and not w.outages %}
     <div class="dw-empty"><i class="fas fa-circle-check dw-ok" aria-hidden="true"></i> {{ w.empty }}{% if w.only_mine_note %}<br><span class="dw-muted">Shown here: tickets assigned to you, and approvals, held replies or reminders you can act on.</span>{% endif %}</div>
     {% endif %}
 </div>

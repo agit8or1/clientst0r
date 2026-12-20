@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load portal_link_tags %}
 {% block title %}{% if item %}Edit{% else %}New{% endif %} Email Mailbox — Service Desk{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">
@@ -204,6 +205,7 @@
         <a href="{% url 'psa:email_config_list' %}" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
+{% portal_link_card 'email' item %}{# 152.50 #}
 
 <script nonce="{{ csp_nonce }}">
 (function () {

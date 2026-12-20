@@ -1653,3 +1653,90 @@ class ThreatConnectorsRestBudgetTests(PageBudgetBase):
                     self.assertLessEqual(n, THREAT_TI_CONNECTORS_REST_BUDGETS[name][column], f'{name} ran {n} queries')
         self.rows(9)
         self.assertEqual(self.counts(user, conn), few)
+
+
+# 152.30 / 152.40 / 152.41 / 152.78 (2026-12-20): the dashboard widgets and endpoints changed in the
+# finishing pass, as fetched by the page (core:dashboard_widget, locations map endpoints), superuser in
+# Global View and with a customer selected. Ceilings are the measured counts plus a little headroom;
+# DashboardWidgetBudgetTests also checks that they do not grow with outages, contracts or sites.
+WIDGET_BUDGETS = {
+    # (path builder, Global View ceiling, one-customer ceiling)
+    'attention': (32, 32),
+    'lib_g_contracts': (16, None),
+    'lib_g_business': (20, None),
+    'map_data': (24, 26),
+    'location_map_data': (None, 16),
+    'global_location_map_data': (16, 16),
+}
+
+
+class DashboardWidgetBudgetTests(PageBudgetBase):
+
+    def login_view(self, org=None):
+        self.client.force_login(self.superuser)
+        s = self.client.session
+        s['2fa_prompted'] = True
+        if org is None:
+            s.pop('current_organization_id', None)
+            s['global_view_mode'] = True
+        else:
+            s['global_view_mode'] = False
+            s['current_organization_id'] = org.pk
+        s.save()
+
+    def wpath(self, key):
+        if key == 'map_data':
+            return reverse('locations:dashboard_map_data')
+        if key in ('location_map_data', 'global_location_map_data'):
+            return reverse(f'locations:{key}')
+        return reverse('core:dashboard_widget', args=[key]) + '?w=10&h=8'
+
+    def data(self, n):
+        from integrations.models import RMMAlert, RMMConnection, RMMDevice
+        from locations.models import Location
+        from monitoring.models import WebsiteMonitor
+        from psa.models import Contract
+        from psa.routing.models import AlertIncident
+        today = timezone.localdate()
+        org = self.orgs[1]
+        conn, _ = RMMConnection.objects.get_or_create(
+            organization=org, name='Budget RMM', defaults={'provider_type': 'ninjaone', 'base_url': 'https://r.test'})
+        base = Location.objects.count()
+        for i in range(n):
+            k = base + i
+            AlertIncident.objects.create(organization=org, site_key=f'b{k}', site_name=f'Budget site {k}')
+            dev = RMMDevice.objects.create(organization=org, connection=conn, external_id=f'bd{k}',
+                                           device_name=f'bd{k}', device_type='server')
+            RMMAlert.objects.create(organization=org, connection=conn, device=dev, external_id=f'ba{k}',
+                                    alert_type='offline', message='down', severity='critical', status='active',
+                                    triggered_at=timezone.now())
+            loc = Location.objects.create(organization=org, name=f'Budget site {k}', latitude=40, longitude=-70)
+            WebsiteMonitor.objects.create(organization=org, site=loc, name=f'Budget mon {k}', url='https://b.test',
+                                          status='down', alert_state='down', last_checked_at=timezone.now())
+            Contract.objects.create(organization=org, client_org=org, name=f'Budget contract {k}', status='active',
+                                    start_date=today - timedelta(days=30), end_date=today + timedelta(days=10),
+                                    recurring_amount=Decimal('50.00'), billing_frequency='monthly')
+
+    def counts(self, org):
+        out = {}
+        col = 1 if org is None else 2
+        for key, spec in WIDGET_BUDGETS.items():
+            if spec[col - 1] is None:
+                continue
+            response, n = self.warm_count(self.wpath(key))
+            self.assertEqual(response.status_code, 200, key)
+            out[key] = n
+        return out
+
+    def test_within_budget_and_independent_of_rows(self):
+        for org in (None, self.orgs[1]):
+            col = 0 if org is None else 1
+            self.data(2)
+            self.login_view(org)
+            few = self.counts(org)
+            for key, n in few.items():
+                with self.subTest(view=org and org.name, widget=key):
+                    self.assertLessEqual(n, WIDGET_BUDGETS[key][col], f'{key} ran {n} queries')
+            self.data(12)
+            many = self.counts(org)
+            self.assertEqual(few, many, org and org.name)

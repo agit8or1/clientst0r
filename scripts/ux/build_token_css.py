@@ -92,7 +92,9 @@ LEGACY_SOURCES = {
     'status.warning.text': ('warning-ink',),
     'status.danger.text': ('danger-ink',),
     'status.info.text': ('info-ink',),
-    # The sidebar is the same in every theme (navigation.css :root --appnav-*).
+    # The sidebar of every light-mode theme is navigation.css :root --appnav-*;
+    # dark-mode themes keep the spec's dark shell palette (1.2.0, 152.60:
+    # navigation.css sets --appnav-* from these tokens in dark mode).
     'nav.bg': ('appnav-bg',),
     'nav.bg-raised': ('appnav-bg-raised',),
     'nav.border': ('appnav-border',),
@@ -154,6 +156,8 @@ def resolve_theme(name, palette, nav, doc, cdt):
     values = {}
     for path, value in spec.items():
         values[path] = (value, 'spec')
+        if mode == 'dark' and path.startswith('nav.'):
+            continue   # 152.60: the dark shell palette is the spec's, in every dark theme
         for var in LEGACY_SOURCES.get(path, ()):
             src = nav if var.startswith('appnav-') else palette
             if var in src:

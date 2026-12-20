@@ -16,6 +16,8 @@ urlpatterns = [
     path('status-strip/', status_strip_views.strip_json, name='status_strip'),
     path('status-strip/preferences/', status_strip_views.strip_prefs, name='status_strip_prefs'),
     path('portal/<slug:source>/<int:pk>/', status_strip_views.portal_link_edit, name='portal_link_edit'),
+    # 152.50: connected applications (connect.Connection) have UUID keys.
+    path('portal/<slug:source>/<uuid:pk>/', status_strip_views.portal_link_edit, name='portal_link_edit'),
     path('create/', views.integration_create, name='integration_create'),
     path('psa/new/', views.psa_new, name='psa_new'),
     path('psa/<slug:provider>/new/', views.psa_provider_new, name='psa_provider_new'),

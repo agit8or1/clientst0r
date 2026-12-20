@@ -43,6 +43,11 @@
                     <dt class="col-sm-4">URL</dt>
                     <dd class="col-sm-8"><a href="{{ monitor.url }}" target="_blank" rel="noopener">{{ monitor.url }}</a></dd>
 
+                    {% if monitor.site_id %}
+                    <dt class="col-sm-4">Site</dt>
+                    <dd class="col-sm-8"><a href="{% url 'locations:location_detail' monitor.site_id %}">{{ monitor.site.name }}</a></dd>
+                    {% endif %}
+
                     <dt class="col-sm-4">Status</dt>
                     <dd class="col-sm-8">
                         {% if monitor.status == 'active' %}

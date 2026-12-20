@@ -375,11 +375,39 @@ def counts(prepared):
     return prepared.qs.aggregate(total=Count('pk'), **agg)
 
 
-def rows(prepared, limit=PANEL_ROWS, now=None):
+def _ranked(prepared, limit, counts=None):
+    """The first `limit` tickets in ORDERING. With `counts` (counts(): the
+    tickets having each reason), one query over the tickets of the most
+    urgent reasons only (152.78) instead of ranking every ticket that needs
+    attention: walking the reasons in rank order, stop at the first reason
+    that alone has `limit` tickets; every ticket outside those reasons has a
+    later primary reason (att_rank), so the first `limit` rows are inside
+    them. Reasons nobody has are left out of the predicate. Same rows, same
+    order, one query whatever the data."""
+    related = ('organization', 'site', 'priority', 'status', 'assigned_to')
+    qs = prepared.qs
+    if counts is not None:
+        keys = []
+        for key in sorted(ORDER, key=lambda k: RANK[k]):
+            n = counts.get(key) or 0
+            if n:
+                keys.append(key)
+            if n >= limit:
+                break
+        else:
+            keys = None   # no reason alone fills the rows: rank them all
+        if keys:
+            cond = Q()
+            for key in keys:
+                cond |= prepared.reasons[key]
+            qs = qs.filter(cond)
+    return list(qs.select_related(*related).order_by(*ORDERING)[:limit])
+
+
+def rows(prepared, limit=PANEL_ROWS, now=None, counts=None):
     """The first `limit` tickets with their reasons (two queries)."""
     now = now or timezone.now()
-    tickets = list(prepared.qs.select_related('organization', 'site', 'priority', 'status', 'assigned_to')
-                   .order_by(*ORDERING)[:limit])
+    tickets = _ranked(prepared, limit, counts)
     if not tickets:
         return []
     flags = {}
