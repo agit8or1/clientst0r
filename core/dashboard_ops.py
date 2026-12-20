@@ -210,7 +210,11 @@ def build_attention(request, org, size=None, settings=None):
     limit = fit_rows(size, ATTENTION_ROWS, ATTENTION_MAX, default_h=8)
     # Read a few more than shown so grouped duplicates do not leave the
     # widget short (two queries whatever the limit).
-    rows = group_rows(att.rows(prepared, limit=min(limit * 3, 45), now=now))[:limit]
+    # 152.40: outages nobody has an open ticket for, above the ticket rows
+    # (Team and All only; bounded, see core.dashboard_outages).
+    from core import dashboard_outages as do
+    outages = do.build(request, org, scope, now, limit=min(limit, do.ROW_LIMIT))
+    rows = group_rows(att.rows(prepared, limit=min(limit * 3, 45), now=now, counts=c))[:max(limit - len(outages['rows']), 0)]
     offered = da.scopes_for(request)
     dash = _url('core:dashboard')
     scopes = [{'key': k, 'label': ('Everyone here' if (k == 'all' and org is not None) else att.SCOPES[k]),
@@ -233,8 +237,10 @@ def build_attention(request, org, size=None, settings=None):
         'more_url': da.list_url(org, scope),
         'empty': empty,
         'only_mine_note': len(offered) == 1,
-        'errors': [da.ERROR_LABELS.get(k, k) for k in prepared.viewer.errors],
+        'errors': [da.ERROR_LABELS.get(k, k) for k in prepared.viewer.errors] + outages['errors'],
         'global': org is None,
+        'outages': outages['rows'],
+        'outage_total': outages['total'],
     }
 
 
@@ -1116,13 +1122,178 @@ def build_recent_customers(request, org, size=None, settings=None):
     return {'rows': rows, 'total': len(rows), 'more_url': '', 'empty': 'No recently opened customers.'}
 
 
+# -- Global View contracts and business overview (152.41) -----------------------------
+#
+# The contract renewals and billing widgets of a customer's dashboard read the
+# selected customer only. These two read every customer the viewer reaches
+# (core.dashboard_global.reach), each figure narrowed by the permission of the
+# page it links to; a figure the viewer may not see is left out, never zero.
+#
+#   contracts ending / renewing   psa.Contract, active, end date in the
+#                                 renewal window (accounts.client_workspace
+#                                 .RENEWAL_WINDOW_DAYS) or passed; customers
+#                                 holding contracts_view
+#   monthly recurring revenue     the MRR forecast report's own figure
+#                                 (reports.views.financial_reports
+#                                 .mrr_forecast_report: reports_view_financial
+#                                 across every customer, report_scope_ids,
+#                                 reports.queries.monthly_amount, Decimal)
+#   quotes awaiting the customer  psa.Quote sent, customers holding quotes_view
+#   documents awaiting signature  contracts.ContractDocument open for signing,
+#                                 contracts.permissions.scope
+
+def _g_ids(request, perm):
+    return _dg().org_ids_for(request, perm)
+
+
+def _g_filter(qs, ids, field='organization'):
+    qs = qs.filter(**{f'{field}__is_active': True})
+    return qs if ids is None else qs.filter(**{f'{field}_id__in': sorted(ids)})
+
+
+def gate_g_contracts(request):
+    dw = _dw()
+    return (_dg().gate_global(request) and dw.psa_on(request)
+            and dw.path_ok(request, _url('psa:contract_list') or '/psa/contracts/')
+            and _g_ids(request, 'contracts_view') != set())
+
+
+def _g_contracts(request):
+    from psa.models import Contract
+    return _g_filter(Contract.objects.all(), _g_ids(request, 'contracts_view'))
+
+
+def _contract_window(today):
+    from accounts.client_workspace import RENEWAL_WINDOW_DAYS
+    return RENEWAL_WINDOW_DAYS, today + timedelta(days=RENEWAL_WINDOW_DAYS)
+
+
+@scoped_build
+def build_g_contracts(request, org, size=None, settings=None):
+    if org is not None:
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied('Global View only.')
+    limit = fit_rows(size, LIB_ROWS, LIB_MAX, default_h=5)
+    today = timezone.localdate()
+    days, until = _contract_window(today)
+    qs = _g_contracts(request).filter(status='active')
+    c = qs.aggregate(
+        renewing=Count('id', filter=Q(auto_renew=True, end_date__gte=today, end_date__lte=until)),
+        ending=Count('id', filter=Q(auto_renew=False, end_date__gte=today, end_date__lte=until)),
+        lapsed=Count('id', filter=Q(end_date__lt=today)))
+    rows = []
+    for k in (qs.filter(end_date__isnull=False, end_date__lte=until)
+              .select_related('client_org').order_by('end_date', 'pk')[:limit]):
+        past = k.end_date < today
+        delta = (k.end_date - today).days
+        right = 'ended' if past else ('today' if delta == 0 else f'in {delta}d')
+        tone = 'danger' if past else ('info' if k.auto_renew else 'warning')
+        rows.append(_item(k.name, sub=' · '.join(x for x in (
+            k.client_org.name if k.client_org_id else '', 'auto-renews' if k.auto_renew else 'ends') if x),
+            right=right, right_tone='danger' if past else ('' if k.auto_renew else 'warning'),
+            url=_url('psa:contract_detail', k.pk), icon='fa-file-contract', tone=tone))
+    chips = [{'label': 'Ending', 'count': c['ending'], 'tone': 'warning'},
+             {'label': 'Auto-renewing', 'count': c['renewing'], 'tone': 'info'},
+             {'label': 'Past end date', 'count': c['lapsed'], 'tone': 'danger'}]
+    return {'rows': rows, 'total': c['ending'] + c['renewing'] + c['lapsed'],
+            'chips': [x for x in chips if x['count']], 'more_url': _url('psa:contract_list'),
+            'empty': f'No active contract ends in the next {days} days.'}
+
+
+def _g_mrr(request):
+    """(Decimal MRR, contract count) as the MRR forecast report computes it,
+    or None when the viewer may not open that report. Two queries (contracts,
+    their bundle items)."""
+    from decimal import Decimal
+    from reports.access import scope_report_qs
+    from reports.queries import monthly_amount
+    if not _g_mrr_ok(request):
+        return None
+    from psa.models import Contract
+    qs = scope_report_qs(request, Contract.objects.filter(status='active').exclude(billing_frequency='none'),
+                         'client_org').prefetch_related('bundle_items')
+    total, n = Decimal('0.00'), 0
+    for k in qs.iterator(chunk_size=2000):
+        m = monthly_amount(k)
+        if m is not None:
+            total += m
+            n += 1
+    return total.quantize(Decimal('0.01')), n
+
+
+def _g_quotes_ok(request):
+    return (_g_ids(request, 'quotes_view') != set()
+            and _dw().path_ok(request, _url('psa:quote_list') or '/psa/quotes/'))
+
+
+def _g_docs_ok(request):
+    if not _dw().path_ok(request, _url('contracts:dashboard') or '/contracts/'):
+        return False
+    from contracts import permissions as cperms
+    return bool(cperms.has_any(request.user, cperms.VIEW))
+
+
+def _g_mrr_ok(request):
+    from reports.access import has_msp_wide_perm
+    return has_msp_wide_perm(request.user, 'reports_view_financial', legacy='staff')
+
+
+def gate_g_business(request):
+    """Global View, PSA on, and at least one of the figures open to the viewer."""
+    if not (_dg().gate_global(request) and _dw().psa_on(request)):
+        return False
+    return _g_mrr_ok(request) or gate_g_contracts(request) or _g_quotes_ok(request) or _g_docs_ok(request)
+
+
+@scoped_build
+def build_g_business(request, org, size=None, settings=None):
+    if org is not None:
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied('Global View only.')
+    rows = []
+    mrr = _g_mrr(request)
+    if mrr is not None:
+        rows.append(_item('Monthly recurring revenue', sub=f'{mrr[1]} recurring contracts',
+                          right=f'{mrr[0]:,.2f}', url=_url('reports:mrr_forecast_report'),
+                          icon='fa-arrow-trend-up', tone='success'))
+    if gate_g_contracts(request):
+        today = timezone.localdate()
+        days, until = _contract_window(today)
+        c = _g_contracts(request).filter(status='active').aggregate(
+            active=Count('id'), ending=Count('id', filter=Q(end_date__gte=today, end_date__lte=until)))
+        rows.append(_item('Active contracts', right=str(c['active']), url=_url('psa:contract_list'),
+                          icon='fa-file-contract', tone='info'))
+        rows.append(_item(f'Contracts ending in {days} days', right=str(c['ending']),
+                          right_tone='warning' if c['ending'] else '', url=_url('psa:contract_list'),
+                          icon='fa-hourglass-half', tone='warning' if c['ending'] else 'neutral'))
+    if _g_quotes_ok(request):
+        from psa.models import Quote
+        n = _g_filter(Quote.objects.filter(status='sent'), _g_ids(request, 'quotes_view')).count()
+        rows.append(_item('Quotes awaiting the customer', right=str(n),
+                          url=_url('psa:quote_list', query='status=sent'), icon='fa-paper-plane',
+                          tone='info' if n else 'neutral'))
+    if _g_docs_ok(request):
+        from contracts import permissions as cperms
+        from contracts.models import ContractDocument as D
+        docs = cperms.scope(D.objects.filter(status__in=D.OPEN_FOR_SIGNING), request.user)
+        reach = _dg().reach(request)
+        if reach is not None:
+            docs = docs.filter(organization_id__in=sorted(reach))
+        n = docs.count()
+        rows.append(_item('Documents awaiting signature', right=str(n),
+                          url=_url('contracts:dashboard', query='status=open'), icon='fa-file-signature',
+                          tone='info' if n else 'neutral'))
+    return {'rows': rows, 'total': 0, 'chips': [], 'more_url': '',
+            'empty': 'No business figures are available to your role.'}
+
+
 # -- Registry entries ---------------------------------------------------------------------
 
 def _lib(key, label, icon, gate, build, template=LIST_TPL, *, w=6, h=5, min_w=4, min_h=3, refresh=120,
-         description=''):
+         description='', scope='both'):
     return {'key': key, 'label': label, 'icon': icon, 'gate': gate, 'build': build, 'template': template,
             'min_w': min_w, 'min_h': min_h, 'default_w': w, 'default_h': h, 'refresh_seconds': refresh,
-            'settings_schema': {}, 'size_aware': True, 'scope': 'both', 'description': description,
+            'settings_schema': {}, 'size_aware': True, 'scope': scope, 'description': description,
             'assets': ('css/dashboard_widgets.css',)}
 
 
@@ -1166,6 +1337,13 @@ LIBRARY = [
          description='Approvals waiting for you.'),
     _lib('lib_recent_customers', 'Recent customers', 'fa-clock-rotate-left', gate_recent_customers,
          build_recent_customers, description='Customers you opened recently.'),
+    # 152.41: Global View versions of the contract renewals and billing widgets.
+    _lib('lib_g_contracts', 'Contract renewals', 'fa-file-contract', gate_g_contracts, build_g_contracts,
+         scope='global', refresh=300,
+         description='Active contracts ending or auto-renewing soon, across your customers.'),
+    _lib('lib_g_business', 'Business overview', 'fa-chart-line', gate_g_business, build_g_business,
+         scope='global', refresh=300,
+         description='Recurring revenue, contracts, quotes and documents awaiting signature, across your customers.'),
 ]
 
 LIBRARY_KEYS = tuple(x['key'] for x in LIBRARY)

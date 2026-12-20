@@ -92,7 +92,9 @@ def build(request, org):
         base = base.filter(organization_id=org.pk)
     prepared = att.prepare(request, base, scope, now)
     c = att.counts(prepared)
-    rows = att.rows(prepared, limit=DASH_ROWS, now=now)
+    rows = att.rows(prepared, limit=DASH_ROWS, now=now, counts=c)
+    from core import dashboard_outages as do
+    outages = do.build(request, org, scope, now)
     dash = reverse('core:dashboard')
     scopes = [{'key': k, 'label': ('Everyone here' if (k == 'all' and org is not None) else att.SCOPES[k]),
                'url': f'{dash}?ascope={k}', 'current': k == scope}
@@ -118,8 +120,10 @@ def build(request, org):
         'more_url': list_url(org, scope),
         'empty': empty,
         'only_mine_note': len(scopes) == 1,
-        'errors': [ERROR_LABELS.get(k, k) for k in prepared.viewer.errors],
+        'errors': [ERROR_LABELS.get(k, k) for k in prepared.viewer.errors] + outages['errors'],
         'global': org is None,
+        'outages': outages['rows'],
+        'outage_total': outages['total'],
         'integrations_failing': _integrations_failing(request, org),
     }
 

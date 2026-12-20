@@ -26790,16 +26790,21 @@
    "title": "KPI cards"
   },
   "152.41": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_ops.py"
+   ],
+   "implementation_note": "lib_g_contracts and lib_g_business (scope global, refresh 300): renewals across customers in reach under contracts_view; MRR in Decimal from stored amounts (reports.queries.monthly_amount) under reports_view_financial, active and ending contracts, quotes sent, documents awaiting signature; refused with a customer selected.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 v3.17.907 (D3)",
+   "readiness_gap": "Not checked in a browser.",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_outages.py::GlobalContractsWidgetsTests",
+    "core/tests/test_page_budgets.py::DashboardWidgetBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Global View contracts and business overview widgets"
   },
   "152.9": {
@@ -26924,16 +26929,24 @@
    "title": "Widget refresh"
   },
   "152.40": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_outages.py",
+    "core/dashboard_ops.py",
+    "core/dashboard_attention.py",
+    "templates/core/dashboard/_w_attention.html"
+   ],
+   "implementation_note": "Site outages without an open ticket, critical RMM alerts not tied to an open ticket or outage, website monitors declared down; permission-scoped per source, Team/All only, 5 rows above the tickets, total shown, New ticket link with tickets_create; fixed query count.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 v3.17.907 (D3)",
+   "readiness_gap": "Not checked in a browser; the widget layout with outage rows is not compared with the owner's mockup (152.16).",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dashboard_outages.py::OutagesWithoutTicketTests",
+    "core/tests/test_page_budgets.py::DashboardWidgetBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Needs Attention: outages without a ticket"
   },
   "152.8": {
@@ -28170,21 +28183,24 @@
   "152.78": {
    "implementation": "substantial",
    "implementation_evidence": [
+    "core/dashboard_ops.py",
     "locations/dashboard_map.py",
     "locations/site_status.py",
-    "core/dashboard_ops.py",
+    "psa/attention.py",
     "psa/my_work.py"
    ],
-   "implementation_note": "Map data (drawn sites by subquery when truncated, backup alerts unbound past 1,000 assets, one signature encoder), client health Global View (latest snapshot as one text, only the viewer's variant parsed) and Today's schedule (deadline-only annotation) reduced, answers byte-identical on the 10,000-client dataset; Needs attention not reduced; 304 map refresh still recomputes statuses.",
+   "implementation_note": "Map data (drawn sites by subquery when truncated, backup alerts unbound past 1,000 assets, one signature encoder), client health Global View (latest snapshot as one text, only the viewer's variant parsed) and Today's schedule (deadline-only annotation) reduced, answers byte-identical on the 10,000-client dataset; Needs attention not reduced; 304 map refresh still recomputes statuses. 2026-12-20: Needs attention rows ranked over the most urgent reasons only (one query; row query 135 -> 51 ms SQL); map ETag from head + site signatures (304 encodes no body); RMM alerts past 1,000 devices through the RMM scope subquery; 304 time within noise.",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Needs attention unchanged (0.4-0.8 s at 10,000 customers); map data and client health still near or above 1 s; 304 map refresh recomputes every status.",
-   "reviewed": "2026-12-18 opt-dashboard",
+   "readiness_gap": "Needs attention count query unchanged (~140 ms SQL at 10,000 customers, 153.14); map data and client health still near or above 1 s; a 304 map refresh still computes every status.",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
    "test_evidence": [
-    "locations/tests_dashboard_map.py::DashboardMapTruncatedTests",
+    "core/tests/test_dashboard_outages.py::AttentionRankedByReasonTests",
+    "core/tests/test_dashboard_perf.py::HealthHeadlineFiguresTests",
     "core/tests/test_dashboard_perf.py::VariantFromTextTests",
-    "core/tests/test_dashboard_perf.py::HealthHeadlineFiguresTests"
+    "locations/tests_dashboard_map.py::DashboardMapEtagTests",
+    "locations/tests_dashboard_map.py::DashboardMapTruncatedTests"
    ],
    "testing": "automated",
    "title": "Dashboard server time at 10,000 clients"

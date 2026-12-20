@@ -2679,7 +2679,10 @@ def _register(widgets):
     KEYS = tuple(BY_KEY)
     CUSTOMIZABLE_KEYS = tuple(w.key for w in WIDGETS if w.hideable)
     UNDISABLEABLE = frozenset(w.key for w in WIDGETS if not w.hideable)
-    MSP_ONLY = MSP_ONLY | frozenset(w.key for w in widgets if w.key in ('attention', 'health', 'services'))
+    # Global View widgets (152.41: library widgets with scope 'global') are
+    # MSP-only like the built-in ones.
+    MSP_ONLY = MSP_ONLY | frozenset(w.key for w in widgets
+                                    if w.key in ('attention', 'health', 'services') or w.scope == 'global')
 
 
 _STRIP = _load('integrations.status_strip')
