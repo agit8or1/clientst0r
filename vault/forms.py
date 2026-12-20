@@ -48,6 +48,23 @@ class PasswordForm(forms.ModelForm):
         widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
     )
 
+    # License key (151.6): written through set_license_key() and never echoed
+    # back into the form. Before, the edit page rendered the stored key in
+    # clear (an unaudited reveal) and a v3 record's ciphertext; reading it is
+    # the audited Reveal on the entry page (get_license_key()).
+    license_key = forms.CharField(
+        label='License key',
+        widget=forms.Textarea(attrs={'class': 'form-control font-monospace', 'rows': 3, 'autocomplete': 'off'}),
+        required=False,
+        max_length=20000,
+        help_text='Encrypted like the password and only shown through Reveal.',
+    )
+    clear_license_key = forms.BooleanField(
+        label='Remove the stored license key',
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+    )
+
     # Breach scanning frequency
     hibp_scan_frequency = forms.ChoiceField(
         label='Breach Scan Frequency',
@@ -62,7 +79,7 @@ class PasswordForm(forms.ModelForm):
         fields = [
             'title', 'password_type', 'username', 'url', 'otp_issuer', 'notes', 'expires_at', 'tags',
             'email_server', 'email_port', 'domain', 'database_type', 'database_host', 'database_port',
-            'database_name', 'ssh_host', 'ssh_port', 'license_key',
+            'database_name', 'ssh_host', 'ssh_port',
             # Client portal access (RBAC — see vault.models for semantics)
             'client_visible', 'client_access_mode', 'client_allowed_users',
             # Security classification (151.7): raise here, lower on the classification page.
@@ -94,8 +111,6 @@ class PasswordForm(forms.ModelForm):
             # SSH fields
             'ssh_host': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'hostname or IP'}),
             'ssh_port': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '22'}),
-            # License key
-            'license_key': forms.Textarea(attrs={'class': 'form-control font-monospace', 'rows': 3}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -148,6 +163,11 @@ class PasswordForm(forms.ModelForm):
             if self.instance.otp_secret:
                 # Don't show the actual secret for security
                 self.fields['plaintext_otp_secret'].widget.attrs['placeholder'] = '(Secret configured)'
+            if self.instance.license_key:
+                self.fields['license_key'].widget.attrs['placeholder'] = (
+                    'License key stored encrypted — leave blank to keep it, or type to replace it')
+                self.fields['license_key'].help_text = (
+                    'Leave blank to keep the current license key. Typing here replaces it.')
             if self.instance.encrypted_notes:
                 self.fields['plaintext_secure_notes'].widget.attrs['placeholder'] = (
                     'Secure notes stored encrypted — leave blank to keep them, or type to replace them')
@@ -288,6 +308,12 @@ class PasswordForm(forms.ModelForm):
             password_obj.set_secure_notes('')
         elif self.cleaned_data.get('plaintext_secure_notes'):
             password_obj.set_secure_notes(self.cleaned_data['plaintext_secure_notes'])
+
+        # License key: sealed with the organization set above (envelope-v3 aware).
+        if self.cleaned_data.get('clear_license_key'):
+            password_obj.set_license_key('')
+        elif self.cleaned_data.get('license_key'):
+            password_obj.set_license_key(self.cleaned_data['license_key'])
 
         # Handle TOTP secret (for ANY password type, not just 'otp')
         generate_new = self.cleaned_data.get('generate_new_secret')
