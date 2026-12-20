@@ -25476,7 +25476,7 @@
    "title": "Unified technology inventory from internal records and existing integrations"
   },
   "119.6": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/feeds/registry.py",
     "threat_exposure/feeds/kev.py",
@@ -25494,13 +25494,15 @@
     "threat_exposure/models/intel.py",
     "threat_exposure/migrations/0019_tea_gaps_fields.py",
     "threat_exposure/views_ti.py",
-    "templates/threat_exposure/ti/threat.html"
+    "templates/threat_exposure/ti/threat.html",
+    "threat_exposure/feeds/cvelist_baseline.py",
+    "threat_exposure/management/commands/threat_intel_cvelist_baseline.py"
    ],
-   "implementation_note": "substantial — KEV, NVD API 2.0 (backfill + 120-day incremental windows, apiKey header, documented pacing), EPSS (daily file, known threats only), Vulnrichment (CISA ADP) and CVE List (delta log queue) fetchers registered with the 119.4 SDK and ingesting through intel.store.ingest; ti_feeds_vuln runner (run now, due, continuation); custom mirror sources, run now, trust/priority/category settings and the NVD notice on the source pages. No CVE List baseline import. SSVC automatable / technical impact and CWE ids stored as signals and merged onto Threat (v3.17.905), shown with the NVD notice on the threat page.",
+   "implementation_note": "substantial — KEV, NVD API 2.0 (backfill + 120-day incremental windows, apiKey header, documented pacing), EPSS (daily file, known threats only), Vulnrichment (CISA ADP) and CVE List (delta log queue) fetchers registered with the 119.4 SDK and ingesting through intel.store.ingest; ti_feeds_vuln runner (run now, due, continuation); custom mirror sources, run now, trust/priority/category settings and the NVD notice on the source pages. No CVE List baseline import. SSVC automatable / technical impact and CWE ids stored as signals and merged onto Threat (v3.17.905), shown with the NVD notice on the threat page. 2026-12-20: CVE List baseline archive import (administrator-supplied file, read in place, nested cves.zip via a private temp file, path / name / encryption / size / ratio / record caps, one backfill fetch run, audited, checkpoint untouched, dry run).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Fixture tested only (no live verification of any feed); no CVE List baseline archive import; not verified by hand in a browser.",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "readiness_gap": "Fixture tested only (no live verification of any feed; the baseline import tested with synthetic archives, not the real CVE List release); not verified by hand in a browser.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_core_feeds.py::KevFeedTests",
@@ -25510,7 +25512,9 @@
     "threat_exposure/tests/test_ti_core_feeds.py::VulnrichmentFeedTests",
     "threat_exposure/tests/test_ti_core_feeds.py::FeedJobTests",
     "threat_exposure/tests/test_ti_core_feeds.py::FeedPageTests",
-    "threat_exposure/tests/test_tea_gaps.py::SsvcCweTests"
+    "threat_exposure/tests/test_tea_gaps.py::SsvcCweTests",
+    "threat_exposure/tests/test_ti_cvelist_baseline.py::CveListBaselineTests",
+    "threat_exposure/tests/test_ti_cvelist_baseline.py::CveListBaselineCommandTests"
    ],
    "testing": "automated",
    "title": "Intelligence source registry and core vulnerability feeds"
