@@ -1,0 +1,3 @@
+# Type checking for .github/workflows/security.yml, job type-check (roadmap 117.138). CI only: never part of the
+# application's runtime requirements. Lock: scripts/ci/typecheck-requirements.txt (see its header).
+mypy==2.5.0

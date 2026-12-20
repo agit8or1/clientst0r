@@ -194,7 +194,7 @@ VIEW_CLASSES = {
 
 # Guard helpers called inside a view body, by resolved ``module:qualname``.
 # Each one refuses the request unless its condition holds.
-GUARD_CALLS = {}
+GUARD_CALLS: dict[str, str] = {}
 
 # DRF authentication classes -> label.
 DRF_AUTHENTICATION = {

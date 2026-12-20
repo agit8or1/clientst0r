@@ -106,7 +106,7 @@ def read_reasons(path: Path | None, today: dt.date) -> dict:
     entries = doc.get('accepted') if isinstance(doc, dict) else None
     if not isinstance(entries, list):
         raise Bad(f'reasons file {path}: needs an "accepted" list')
-    out = {}
+    out: dict[str, tuple] = {}
     for i, e in enumerate(entries):
         where = f'reasons file {path}, entry {i + 1}'
         if not isinstance(e, dict):

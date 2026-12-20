@@ -100,6 +100,13 @@ Hadolint: exec-form `HEALTHCHECK` (`/bin/sh -c`, the same command), numeric `USE
 users created above them), and `# hadolint ignore=DL3008` with the reason (Debian drops superseded package
 versions from its mirrors, so pinned apt versions would break the build).
 
+## Type checking (117.138)
+
+mypy (CI only, `scripts/ci/typecheck-requirements.txt`) checks the `files` list of `scripts/ci/mypy.ini` in
+`security.yml` (job type-check); any error fails the job. Baseline 2026-12-20: 10 modules, 0 errors. A module
+joins the list once it checks clean; removing one needs a reason here and an update of
+`scripts/ci/test_typecheck_config.py` (`BASELINE_MODULES`).
+
 ## Code metrics, duplication and the quality ratchet (153.1, 153.2, 153.5)
 
 **How it is measured.** `scripts/quality/code_metrics.py` (standard library only) reads every git-tracked file and
