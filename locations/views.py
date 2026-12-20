@@ -65,19 +65,25 @@ def _require_location_perm(request, organization, *flags):
             raise PermissionDenied(f'Your role does not allow this here ({flag}).')
 
 
+def _global_site_org_ids(request, location):
+    """The site's owner and associated customers within the user's reach (Global View)."""
+    from core.tenancy import accessible_org_ids
+    org_ids = [location.organization_id]
+    org_ids += [i for i in location.associated_organizations.values_list('id', flat=True)
+                if i != location.organization_id]
+    reach = accessible_org_ids(request)
+    if reach is not None:
+        org_ids = [i for i in org_ids if i in reach]
+    return org_ids
+
+
 def _site_org_ids(request, location, org, in_global_view, allowed):
     """Customers whose records at `location` the page may list: the selected
     customer, or in Global View the owner and associated customers within
     reach; only those in `allowed` (orgs_with_perm of the list's permission,
     None = every customer)."""
-    from core.tenancy import accessible_org_ids
     if in_global_view:
-        org_ids = [location.organization_id]
-        org_ids += [i for i in location.associated_organizations.values_list('id', flat=True)
-                    if i != location.organization_id]
-        reach = accessible_org_ids(request)
-        if reach is not None:
-            org_ids = [i for i in org_ids if i in reach]
+        org_ids = _global_site_org_ids(request, location)
     else:
         org_ids = [org.pk] if org else []
     if allowed is not None:

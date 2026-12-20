@@ -97,6 +97,18 @@ def entry(id_, name, provider, state, *, status, last_success_at=None, last_atte
 # Readers: (ctx) -> [entry]. ctx = {'now', 'settings', 'user'}
 # ---------------------------------------------------------------------------
 
+def _office_state(inst, at, now):
+    if inst.health_status == 'down':
+        return 'failing', 'Latest health check failed'
+    if inst.health_status == 'degraded':
+        return 'partial', 'Latest health check: degraded'
+    if inst.health_status == 'ok' and at is not None:
+        if now - at > STALE_OFFICE:
+            return 'stale', 'Stale: no health check for ' + _age(at, now)
+        return 'ok', 'Latest health check passed'
+    return 'configured', 'Configured, not checked yet'
+
+
 def _office(ctx):
     from office.models import EditorInstance
     now = ctx['now']
@@ -105,22 +117,40 @@ def _office(ctx):
         version = f' {inst.detected_version}' if inst.detected_version else ''
         provider = (inst.get_provider_display() or 'Office editor') + version
         at = inst.last_check_at
-        if inst.health_status == 'down':
-            state, status = 'failing', 'Latest health check failed'
-        elif inst.health_status == 'degraded':
-            state, status = 'partial', 'Latest health check: degraded'
-        elif inst.health_status == 'ok' and at is not None:
-            if now - at > STALE_OFFICE:
-                state, status = 'stale', 'Stale: no health check for ' + _age(at, now)
-            else:
-                state, status = 'ok', 'Latest health check passed'
-        else:
-            state, status = 'configured', 'Configured, not checked yet'
+        state, status = _office_state(inst, at, now)
         out.append(entry(inst.pk, inst.name, provider, state, status=status,
                          last_success_at=at if inst.health_status == 'ok' else None, last_attempt_at=at,
                          error=inst.health_detail if state in ('failing', 'partial') else '',
                          href=_url('office:settings')))
     return out
+
+
+def _ai_provider_names():
+    """The install-wide model (when configured) and the usable enabled model profiles."""
+    names = []
+    try:
+        from docs.services.llm_providers import is_llm_configured
+        ok, name = is_llm_configured()
+        if ok:
+            names.append(name)
+    except Exception:
+        logger.debug('AI provider status unavailable', exc_info=True)
+    from psa_ai.models import AIModelProfile
+    profiles = [p for p in AIModelProfile.objects.filter(enabled=True).only(
+        'pk', 'name', 'provider', 'sealed_api_key', 'base_url')[:MAX_ROWS]
+        if p.has_api_key or (p.provider == 'ollama' and p.base_url)]
+    if profiles:
+        names.append(f'{len(profiles)} model profile{"s" if len(profiles) != 1 else ""}')
+    return names
+
+
+def _ai_last_use(last):
+    """(state, status, last success) from the latest finished analysis run."""
+    if last is None:
+        return 'configured', 'Configured, no recorded use yet', None
+    if last.status == 'succeeded':
+        return 'ok', 'Last recorded use succeeded', last.finished_at
+    return 'failing', 'Latest recorded use failed', None
 
 
 def _ai_provider(ctx):
@@ -130,30 +160,13 @@ def _ai_provider(ctx):
     s = ctx['settings']
     if not getattr(s, 'psa_ai_enabled', False):
         return []
-    names = []
-    try:
-        from docs.services.llm_providers import is_llm_configured
-        ok, name = is_llm_configured()
-        if ok:
-            names.append(name)
-    except Exception:
-        logger.debug('AI provider status unavailable', exc_info=True)
-    from psa_ai.models import AIModelProfile, AnalysisRun
-    profiles = [p for p in AIModelProfile.objects.filter(enabled=True).only(
-        'pk', 'name', 'provider', 'sealed_api_key', 'base_url')[:MAX_ROWS]
-        if p.has_api_key or (p.provider == 'ollama' and p.base_url)]
-    if profiles:
-        names.append(f'{len(profiles)} model profile{"s" if len(profiles) != 1 else ""}')
+    names = _ai_provider_names()
     if not names:
         return []
+    from psa_ai.models import AnalysisRun
     last = (AnalysisRun.objects.filter(status__in=('succeeded', 'failed'), finished_at__isnull=False)
             .order_by('-finished_at').only('status', 'finished_at', 'error').first())
-    if last is None:
-        state, status, success = 'configured', 'Configured, no recorded use yet', None
-    elif last.status == 'succeeded':
-        state, status, success = 'ok', 'Last recorded use succeeded', last.finished_at
-    else:
-        state, status, success = 'failing', 'Latest recorded use failed', None
+    state, status, success = _ai_last_use(last)
     return [entry(0, 'AI provider', ', '.join(names), state, status=status, last_success_at=success,
                   last_attempt_at=last.finished_at if last else None,
                   error=last.error if last is not None and state == 'failing' else '',
@@ -225,6 +238,21 @@ def _oidc(ctx):
     return out
 
 
+def _monitors_state(agg, total, latest, now, stale_after):
+    """(state, status, text added to the detail) of the enabled website monitors."""
+    if agg['down']:
+        return 'failing', f'{agg["down"]} of {total} down', f', {agg["down"]} down'
+    if latest is None:
+        return 'never', 'Never checked', ''
+    if now - latest > stale_after:
+        return 'stale', 'Stale: no check for ' + _age(latest, now), ''
+    if agg['warning']:
+        return 'partial', f'{agg["warning"]} of {total} with a warning', f', {agg["warning"]} warning'
+    if agg['never']:
+        return 'partial', f'{agg["never"]} of {total} not checked yet', ''
+    return 'ok', f'All {total} up at the last check', ''
+
+
 def _monitors(ctx):
     from django.db.models import Count, Max, Q
     from monitoring.models import WebsiteMonitor
@@ -241,23 +269,22 @@ def _monitors(ctx):
     latest = agg['latest']
     stale_after = timedelta(minutes=max(60, 3 * int(agg['interval'] or 60)))
     detail = f'{total} monitor{"s" if total != 1 else ""}'
-    if agg['down']:
-        detail += f', {agg["down"]} down'
-        state, status = 'failing', f'{agg["down"]} of {total} down'
-    elif latest is None:
-        state, status = 'never', 'Never checked'
-    elif now - latest > stale_after:
-        state, status = 'stale', 'Stale: no check for ' + _age(latest, now)
-    elif agg['warning']:
-        detail += f', {agg["warning"]} warning'
-        state, status = 'partial', f'{agg["warning"]} of {total} with a warning'
-    elif agg['never']:
-        state, status = 'partial', f'{agg["never"]} of {total} not checked yet'
-    else:
-        state, status = 'ok', f'All {total} up at the last check'
+    state, status, more = _monitors_state(agg, total, latest, now, stale_after)
+    detail += more
     return [entry(0, 'Website monitors', 'Monitoring', state, status=status,
                   last_success_at=latest if state == 'ok' else None, last_attempt_at=latest, detail=detail,
                   href=_url('monitoring:website_monitor_list'))]
+
+
+def _webhooks_state(last, failed_24h):
+    if last is None:
+        return 'configured', 'Configured, nothing delivered yet'
+    if last.status == 'failed':
+        return 'failing', 'Latest delivery failed'
+    if last.status == 'success':
+        return ('partial', 'Latest delivery succeeded; some failed in 24 h') if failed_24h else \
+            ('ok', 'Latest delivery succeeded')
+    return 'configured', 'Latest delivery pending'
 
 
 def _webhooks(ctx):
@@ -275,20 +302,37 @@ def _webhooks(ctx):
     detail = f'{total} endpoint{"s" if total != 1 else ""}'
     if failed_24h:
         detail += f', {failed_24h} failed in 24 h'
-    if last is None:
-        state, status = 'configured', 'Configured, nothing delivered yet'
-    elif last.status == 'failed':
-        state, status = 'failing', 'Latest delivery failed'
-    elif last.status == 'success':
-        state, status = ('partial', 'Latest delivery succeeded; some failed in 24 h') if failed_24h else \
-            ('ok', 'Latest delivery succeeded')
-    else:
-        state, status = 'configured', 'Latest delivery pending'
+    state, status = _webhooks_state(last, failed_24h)
     return [entry(0, 'Outbound webhooks', 'Webhooks', state, status=status,
                   last_success_at=last.delivered_at if last is not None and last.status == 'success' else None,
                   last_attempt_at=last.delivered_at if last is not None else None,
                   error=last.error_message if last is not None and last.status == 'failed' else '',
                   detail=detail, href=_url('core:webhook_list'))]
+
+
+def _intel_feed_counts(states, H):
+    """(failing, rate limited, stale, never fetched) feed counts."""
+    bad = sum(1 for st in states if st in (H.FAILING, H.NO_FETCHER))
+    limited = sum(1 for st in states if st == H.RATE_LIMITED)
+    stale = sum(1 for st in states if st == H.STALE)
+    never = sum(1 for st in states if st == H.NEVER)
+    return bad, limited, stale, never
+
+
+def _intel_feeds_state(states, n, H):
+    """(state, status) from the feeds' health states; the worst condition wins."""
+    bad, limited, stale, never = _intel_feed_counts(states, H)
+    if bad:
+        return 'failing', f'{bad} of {n} feeds failing'
+    if stale:
+        return 'stale', f'{stale} of {n} feeds stale'
+    if limited:
+        return 'partial', f'{limited} of {n} feeds rate limited'
+    if never == n:
+        return 'never', 'Never fetched'
+    if never:
+        return 'partial', f'{never} of {n} feeds not fetched yet'
+    return 'ok', f'All {n} feeds current'
 
 
 def _intel_feeds(ctx):
@@ -300,24 +344,9 @@ def _intel_feeds(ctx):
         return []
     states = [H.source_health(s, now, has_fetcher=registry.fetcher_for(s) is not None).state for s in rows]
     n = len(rows)
-    bad = sum(1 for st in states if st in (H.FAILING, H.NO_FETCHER))
-    limited = sum(1 for st in states if st == H.RATE_LIMITED)
-    stale = sum(1 for st in states if st == H.STALE)
-    never = sum(1 for st in states if st == H.NEVER)
     latest = max((s.last_success_at for s in rows if s.last_success_at), default=None)
     attempt = max((s.last_attempt_at for s in rows if s.last_attempt_at), default=None)
-    if bad:
-        state, status = 'failing', f'{bad} of {n} feeds failing'
-    elif stale:
-        state, status = 'stale', f'{stale} of {n} feeds stale'
-    elif limited:
-        state, status = 'partial', f'{limited} of {n} feeds rate limited'
-    elif never == n:
-        state, status = 'never', 'Never fetched'
-    elif never:
-        state, status = 'partial', f'{never} of {n} feeds not fetched yet'
-    else:
-        state, status = 'ok', f'All {n} feeds current'
+    state, status = _intel_feeds_state(states, n, H)
     return [entry(0, 'Threat intel feeds', 'Threat intelligence', state, status=status,
                   last_success_at=latest if state == 'ok' else None, last_attempt_at=attempt,
                   detail=f'{n} enabled feed{"s" if n != 1 else ""}', href=_url('threat_exposure:ti_health'))]

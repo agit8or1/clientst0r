@@ -518,7 +518,11 @@ def serve_media(request, path):
 
     if rule is None or not request.user.is_active or not rule.authorize(request.user, obj):
         raise Http404('File not found')
+    return _serve_authorized(request, name, rule, obj)
 
+
+def _serve_authorized(request, name, rule, obj):
+    """Stream a file whose owner rule has authorized the signed-in user."""
     download_name = getattr(obj, rule.filename_attr, '') if rule.filename_attr else ''
     if rule.model == 'files.Attachment':
         from vault.attachments import is_vault_attachment, serve as serve_vault_attachment

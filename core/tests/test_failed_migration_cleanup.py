@@ -193,28 +193,41 @@ class ProjectMultiStepMigrationTests(SimpleTestCase):
     def _call_name(node):
         return ast.unparse(node.func).rsplit('.', 1)[-1] if isinstance(node, ast.Call) else ''
 
+    @staticmethod
+    def _assigned_names(stmt):
+        return {getattr(t, 'id', None) for t in stmt.targets} if isinstance(stmt, ast.Assign) else set()
+
+    def _ops_and_atomic(self, cls):
+        """(operations list elements, atomic flag) of a Migration class body."""
+        ops, atomic = [], True
+        for stmt in cls.body:
+            names = self._assigned_names(stmt)
+            if 'operations' in names and isinstance(stmt.value, ast.List):
+                ops = stmt.value.elts
+            if 'atomic' in names:
+                atomic = not (isinstance(stmt.value, ast.Constant) and stmt.value.value is False)
+        return ops, atomic
+
+    def _irreversible(self, rel, data):
+        problems = []
+        for o in data:
+            kw = {k.arg for k in o.keywords}
+            if self._call_name(o) == 'RunPython' and len(o.args) < 2 and 'reverse_code' not in kw:
+                problems.append(f'{rel}: RunPython without reverse_code')
+            if self._call_name(o) == 'RunSQL' and len(o.args) < 2 and 'reverse_sql' not in kw:
+                problems.append(f'{rel}: RunSQL without reverse_sql')
+        return problems
+
     def test_mixed_migrations_are_atomic_and_reversible(self):
         mixed, problems = 0, []
         for rel, cls in self._migrations():
-            ops, atomic = [], True
-            for stmt in cls.body:
-                if isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.List):
-                    names = {getattr(t, 'id', None) for t in stmt.targets}
-                    if 'operations' in names:
-                        ops = stmt.value.elts
-                if isinstance(stmt, ast.Assign) and any(getattr(t, 'id', None) == 'atomic' for t in stmt.targets):
-                    atomic = not (isinstance(stmt.value, ast.Constant) and stmt.value.value is False)
+            ops, atomic = self._ops_and_atomic(cls)
             data = [o for o in ops if self._call_name(o) in ('RunPython', 'RunSQL')]
             if not data or len(data) == len(ops):
                 continue
             mixed += 1
             if not atomic:
                 problems.append(f'{rel}: atomic = False')
-            for o in data:
-                kw = {k.arg for k in o.keywords}
-                if self._call_name(o) == 'RunPython' and len(o.args) < 2 and 'reverse_code' not in kw:
-                    problems.append(f'{rel}: RunPython without reverse_code')
-                if self._call_name(o) == 'RunSQL' and len(o.args) < 2 and 'reverse_sql' not in kw:
-                    problems.append(f'{rel}: RunSQL without reverse_sql')
+            problems.extend(self._irreversible(rel, data))
         self.assertGreaterEqual(mixed, 50)   # 60 at v3.17.912: the scan finds them
         self.assertEqual(problems, [])

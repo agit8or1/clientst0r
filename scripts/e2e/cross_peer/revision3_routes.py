@@ -57,10 +57,8 @@ class Revision3Routes:
 
     def _s14(self, conn):
         from integrations.models import RMMDevice
-        from integrations.rem0te import pairing, routes_r3
-        from psa_ai.models import RMMRequest
+        from integrations.rem0te import pairing
         from psa_ai.services import rmm_actions
-        wait_for = H['wait_for']
         ext = self.oa
         tech_r = self.rem0te_user(ext, self.tech_a)
         self.node('caps', {'userId': tech_r, 'customerId': self.fx['businesses'][ext],
@@ -76,7 +74,15 @@ class Revision3Routes:
         t = self.ticket_for(self.org_a, self.assets[ext], self.tech_a, f'Revision 3 routes {self.sfx}')
         dev = devs.get()
         target = rmm_actions.find_target(t, dev.pk)
+        self._s14_handoff(t, dev, listed)
+        self._s14_diagnostic(t, dev, target, listed)
+        self._s14_fix_referral(t, dev)
+        self._s14_summary(t, dev, ext)
+        self._s14_launch(t, dev, listed)
+        self._s14_isolation(conn)
 
+    def _s14_handoff(self, t, dev, listed):
+        from psa_ai.services import rmm_actions
         # Handoff (P7).
         if 'rmm_handoff' in listed:
             ctx = rmm_actions.handoff_context(t)
@@ -89,6 +95,10 @@ class Revision3Routes:
             check(not self.no_secrets(json.dumps(req.payload)), 'the handoff carries no secrets (password redacted)',
                   self.no_secrets(json.dumps(req.payload)))
 
+    def _s14_diagnostic(self, t, dev, target, listed):
+        from integrations.rem0te import routes_r3
+        from psa_ai.services import rmm_actions
+        wait_for = H['wait_for']
         # Read-only diagnostic (P2/P3): whatever Rem0te decides arrives as a verified event.
         diags = rmm_actions.diagnostics_for(target)
         if 'diagnostics_readonly' in listed and diags:
@@ -103,6 +113,9 @@ class Revision3Routes:
                   f'the diagnostic {diags[0]["key"]} ends through a signed, verified Rem0te event ({req.status})',
                   (req.status, req.remote_status, req.error))
 
+    def _s14_fix_referral(self, t, dev):
+        from psa_ai.models import RMMRequest
+        from psa_ai.services import rmm_actions
         # Fix referral without a catalog action (P4/P5).
         req, _ = rmm_actions.refer_fix(self.tech_a, t, dev.pk, f'e2e-f-{uuid.uuid4().hex[:12]}',
                                        title='Reinstall the printer driver',
@@ -114,6 +127,8 @@ class Revision3Routes:
         check(RMMRequest.objects.filter(pk=req.pk, open_proposal_lock__isnull=True).exists(),
               'a referral holds no proposal lock')
 
+    def _s14_summary(self, t, dev, ext):
+        from psa_ai.services import rmm_actions
         # Computer summary (P10).
         out = rmm_actions.computer_summary(self.tech_a, t, dev.pk)
         s = out['summary']
@@ -121,6 +136,8 @@ class Revision3Routes:
               and (s.get('connectivity') or {}).get('observed_at'),
               'the computer summary is FRONTDESK-01\'s, with its own observation times', s)
 
+    def _s14_launch(self, t, dev, listed):
+        from psa_ai.services import rmm_actions
         # Remote launch (P6): control only, on Rem0te's host, short-lived.
         if 'remote_control' in listed:
             url = rmm_actions.launch(self.tech_a, t, dev.pk, 'control')
@@ -132,6 +149,8 @@ class Revision3Routes:
         except rmm_actions.ActionRefused:
             check(True, 'a view-only launch is refused before anything is sent')
 
+    def _s14_isolation(self, conn):
+        from integrations.rem0te import routes_r3
         # Isolation: the other customer's computer is not readable through this pairing.
         other = self.fx['endpoints'][self.ob]['id']
         try:

@@ -262,27 +262,39 @@ def _dispatch_agenda(board, rows, rng):
     return agenda
 
 
+def _ticket_suggestions(t, skill_rankings, can_assign):
+    return [{'id': r['user'].pk, 'name': r['user'].username, 'score': r['score'],
+             'reasons': list(r.get('reasons', []))[:3]}
+            for r in skill_rankings.get(t.pk, [])] if can_assign else []
+
+
+def _ticket_due(t):
+    due = t.resolution_due_at or t.first_response_due_at
+    return due.isoformat() if due else ''
+
+
+def _dispatch_ticket_json(t, skill_rankings, nearest_by_ticket, can_assign):
+    return {
+        'number': t.ticket_number, 'subject': t.subject, 'customer': t.organization.name,
+        'org': t.organization_id,
+        'priority': t.priority.code if t.priority_id else '', 'status': t.status.name if t.status_id else '',
+        'priority_id': t.priority_id or 0, 'status_id': t.status_id or 0,
+        'assignee': t.assigned_to_id or 0, 'site': t.site_id or 0,
+        'site_name': t.site.name if t.site_id else '',
+        'due': _ticket_due(t), 'url': reverse('psa:ticket_detail', args=[t.ticket_number]),
+        'description': (t.description or '')[:400],
+        'suggest': _ticket_suggestions(t, skill_rankings, can_assign),
+        'nearest': nearest_by_ticket.get(t.pk, ''),
+    }
+
+
 def _dispatch_tickets_json(queue_tickets, board, skill_rankings, nearest_by_ticket, can_assign):
     """Data for the scheduling dialog and the quick-view drawer."""
     tickets_json = {}
     for t in queue_tickets + [a.ticket for a in board['appointments']]:
         if t.ticket_number in tickets_json:
             continue
-        due = t.resolution_due_at or t.first_response_due_at
-        tickets_json[t.ticket_number] = {
-            'number': t.ticket_number, 'subject': t.subject, 'customer': t.organization.name,
-            'org': t.organization_id,
-            'priority': t.priority.code if t.priority_id else '', 'status': t.status.name if t.status_id else '',
-            'priority_id': t.priority_id or 0, 'status_id': t.status_id or 0,
-            'assignee': t.assigned_to_id or 0, 'site': t.site_id or 0,
-            'site_name': t.site.name if t.site_id else '',
-            'due': due.isoformat() if due else '', 'url': reverse('psa:ticket_detail', args=[t.ticket_number]),
-            'description': (t.description or '')[:400],
-            'suggest': [{'id': r['user'].pk, 'name': r['user'].username, 'score': r['score'],
-                         'reasons': list(r.get('reasons', []))[:3]}
-                        for r in skill_rankings.get(t.pk, [])] if can_assign else [],
-            'nearest': nearest_by_ticket.get(t.pk, ''),
-        }
+        tickets_json[t.ticket_number] = _dispatch_ticket_json(t, skill_rankings, nearest_by_ticket, can_assign)
     return tickets_json
 
 

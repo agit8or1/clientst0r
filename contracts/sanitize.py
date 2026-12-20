@@ -41,20 +41,36 @@ _ATTRIBUTES = {
 }
 
 
+def _class_ok(value):
+    return all(c in ALLOWED_CLASSES for c in value.split())
+
+
+def _href_ok(value):
+    # Only absolute http(s) and mailto links: a relative link in a signed
+    # contract would point into whichever site shows it.
+    return value.lower().startswith(('http://', 'https://', 'mailto:'))
+
+
+def _span_ok(value):
+    return value.isdigit() and 0 < int(value) <= 20
+
+
+def _row_ok(value):
+    return _TABLE_ROW.match(value)
+
+
+# Attribute name -> check its value must pass; other allowed attributes are kept as they are.
+_ATTR_CHECKS = {'class': _class_ok, 'href': _href_ok, 'colspan': _span_ok, 'rowspan': _span_ok,
+                'data-row': _row_ok}
+
+
 def _attr_filter(tag, name, value):
     """Return the value to keep, or None to drop the attribute."""
     value = value or ''
-    if name == 'class':
-        return value if all(c in ALLOWED_CLASSES for c in value.split()) else None
-    if name == 'href':
-        # Only absolute http(s) and mailto links: a relative link in a signed
-        # contract would point into whichever site shows it.
-        return value if value.lower().startswith(('http://', 'https://', 'mailto:')) else None
-    if name in ('colspan', 'rowspan'):
-        return value if value.isdigit() and 0 < int(value) <= 20 else None
-    if name == 'data-row':
-        return value if _TABLE_ROW.match(value) else None
-    return value
+    check = _ATTR_CHECKS.get(name)
+    if check is None:
+        return value
+    return value if check(value) else None
 
 
 _cleaner = nh3.Cleaner(

@@ -242,26 +242,50 @@ def apply_view(req, view) -> bool:
     return True
 
 
-def apply_signed_diagnostic_event(connection, signed: dict) -> tuple[int, str]:
-    """Verify and apply one signed diagnostic event {event, signature} (P3)."""
-    from psa_ai.models import RMMRequest, RMMRequestEvent
-    from psa_ai.services import rmm_actions
-    errs = schema.errors('signed-diagnostic-event', signed)
+def _verified_event(connection, signed, what):
+    """(event, None) for a signed `what` event (fix, diagnostic) that is valid, verifies with Rem0te's signing
+    key and is for this peer and organization; (None, (status, text)) otherwise."""
+    errs = schema.errors(f'signed-{what}-event', signed)
     if errs:
-        return 400, 'invalid: ' + '; '.join(errs[:3])
+        return None, (400, 'invalid: ' + '; '.join(errs[:3]))
     event, signature = signed['event'], signed['signature']
     problem = protocol.verify_event_signature(event, signature, pairing.keyring(connection))
     if problem:
-        logger.warning('Rem0te diagnostic event refused for connection %s: %s', connection.pk, problem)
+        logger.warning('Rem0te %s event refused for connection %s: %s', what, connection.pk, problem)
         from . import health
-        health.note(connection, 'inbound_auth', f'A diagnostic event did not verify with Rem0te\'s signing key '
+        health.note(connection, 'inbound_auth', f'A {what} event did not verify with Rem0te\'s signing key '
                                                 f'({problem}).', code='EVENT_SIGNATURE')
-        return 401, problem
+        return None, (401, problem)
     from . import identity
     ident = identity.get(create=False)
     if event['peer_id'] != getattr(ident, 'peer_id', None) or event['organization_id'] != pairing.organization_id(
             connection):
-        return 404, 'not for this peer or organization'
+        return None, (404, 'not for this peer or organization')
+    return event, None
+
+
+def _record_event(req, event, details) -> tuple[int, str]:
+    """Record the event once (a repeated event id is a duplicate) and apply it; `details()` gives its message."""
+    from psa_ai.models import RMMRequestEvent
+    from psa_ai.services import rmm_actions
+    try:
+        with transaction.atomic():
+            row = RMMRequestEvent.objects.create(request=req, event_id=event['event_id'], sequence=event['sequence'],
+                                                 event_type=event['type'])
+    except IntegrityError:
+        return 200, 'duplicate'
+    applied = rmm_actions.apply_event(req, event['type'], event['sequence'], details())
+    if applied:
+        RMMRequestEvent.objects.filter(pk=row.pk).update(applied=True)
+    return 200, 'applied' if applied else 'recorded'
+
+
+def apply_signed_diagnostic_event(connection, signed: dict) -> tuple[int, str]:
+    """Verify and apply one signed diagnostic event {event, signature} (P3)."""
+    from psa_ai.models import RMMRequest
+    event, refused = _verified_event(connection, signed, 'diagnostic')
+    if refused:
+        return refused
     snap = event.get('diagnostic') or {}
     req = RMMRequest.objects.filter(connection=connection, kind=RMMRequest.KIND_DIAGNOSTIC,
                                     remote_id=event['request_id']).first()
@@ -269,45 +293,49 @@ def apply_signed_diagnostic_event(connection, signed: dict) -> tuple[int, str]:
             or snap.get('idempotency_key') != (req.payload.get('rem0te_body') or {}).get('idempotency_key') \
             or snap.get('rem0te_endpoint_id') != req.device_external_id:
         return 404, 'request unknown'
+    return _record_event(req, event, lambda: {'message': snap.get('error') or '', 'result': _result_text(snap)})
+
+
+def _not_due(req, force, open_statuses) -> bool:
+    """True when an open request's events are not read now: closed, never sent, polled recently, or the
+    connection is contained."""
+    if req.status not in open_statuses or not req.remote_id:
+        return True
+    if not force and req.updated_at and timezone.now() - req.updated_at < DIAG_POLL_EVERY:
+        return True
+    if client.containment_refusal(req.connection):
+        return True
+    return False
+
+
+def _read_events(req, path, scope, what, apply_signed) -> str:
+    """GET the request's signed events after the last applied sequence and apply each one."""
     try:
-        with transaction.atomic():
-            row = RMMRequestEvent.objects.create(request=req, event_id=event['event_id'], sequence=event['sequence'],
-                                                 event_type=event['type'])
-    except IntegrityError:
-        return 200, 'duplicate'
-    applied = rmm_actions.apply_event(req, event['type'], event['sequence'],
-                                      {'message': snap.get('error') or '', 'result': _result_text(snap)})
-    if applied:
-        RMMRequestEvent.objects.filter(pk=row.pk).update(applied=True)
-    return 200, 'applied' if applied else 'recorded'
+        r = client.request(req.connection, 'GET', path,
+                           query={'after': req.last_event_sequence},
+                           delegation=(scope, pairing.technician_id(req.actor), None))
+    except (client.NotSent, protocol.ProtocolError) as e:
+        _update(req, error=str(getattr(e, 'message', e))[:500])
+        return req.status
+    if not r.ok or not isinstance(r.data, dict) or not isinstance(r.data.get('events'), list):
+        _update(req, error=f'Could not read the {what} from Rem0te ({r.code}: {r.message})'[:500])
+        return req.status
+    for signed in r.data['events'][:100]:
+        if isinstance(signed, dict):
+            apply_signed(req.connection, signed)
+    _update(req, error='')
+    req.refresh_from_db()
+    return req.status
 
 
 def refresh_diagnostic(req, force=False) -> str:
     """Re-send an unsent diagnostic, or read its signed events."""
     if req.status == 'created' and not req.remote_id:
         return send_diagnostic(req)
-    if req.status not in ('pending', 'received', 'running') or not req.remote_id:
+    if _not_due(req, force, ('pending', 'received', 'running')):
         return req.status
-    if not force and req.updated_at and timezone.now() - req.updated_at < DIAG_POLL_EVERY:
-        return req.status
-    if client.containment_refusal(req.connection):
-        return req.status
-    try:
-        r = client.request(req.connection, 'GET', f'/diagnostics/requests/{req.remote_id}/events',
-                           query={'after': req.last_event_sequence},
-                           delegation=('diagnostics:read', pairing.technician_id(req.actor), None))
-    except (client.NotSent, protocol.ProtocolError) as e:
-        _update(req, error=str(getattr(e, 'message', e))[:500])
-        return req.status
-    if not r.ok or not isinstance(r.data, dict) or not isinstance(r.data.get('events'), list):
-        _update(req, error=f'Could not read the diagnostic from Rem0te ({r.code}: {r.message})'[:500])
-        return req.status
-    for signed in r.data['events'][:100]:
-        if isinstance(signed, dict):
-            apply_signed_diagnostic_event(req.connection, signed)
-    _update(req, error='')
-    req.refresh_from_db()
-    return req.status
+    return _read_events(req, f'/diagnostics/requests/{req.remote_id}/events', 'diagnostics:read', 'diagnostic',
+                        apply_signed_diagnostic_event)
 
 
 def poll_open(connection=None, limit=100) -> int:
@@ -448,40 +476,17 @@ def send_fix(req) -> str:
 
 def apply_signed_fix_event(connection, signed: dict) -> Tuple[int, str]:
     """Verify and apply one signed fix event {event, signature} (P5)."""
-    from psa_ai.models import RMMRequest, RMMRequestEvent
-    from psa_ai.services import rmm_actions
-    errs = schema.errors('signed-fix-event', signed)
-    if errs:
-        return 400, 'invalid: ' + '; '.join(errs[:3])
-    event, signature = signed['event'], signed['signature']
-    problem = protocol.verify_event_signature(event, signature, pairing.keyring(connection))
-    if problem:
-        logger.warning('Rem0te fix event refused for connection %s: %s', connection.pk, problem)
-        from . import health
-        health.note(connection, 'inbound_auth', f'A fix event did not verify with Rem0te\'s signing key '
-                                                f'({problem}).', code='EVENT_SIGNATURE')
-        return 401, problem
-    from . import identity
-    ident = identity.get(create=False)
-    if event['peer_id'] != getattr(ident, 'peer_id', None) or event['organization_id'] != pairing.organization_id(
-            connection):
-        return 404, 'not for this peer or organization'
+    from psa_ai.models import RMMRequest
+    event, refused = _verified_event(connection, signed, 'fix')
+    if refused:
+        return refused
     snap = event.get('fix') or {}
     req = RMMRequest.objects.filter(connection=connection, kind=RMMRequest.KIND_FIX,
                                     remote_id=event['request_id']).first()
     if req is None or not is_referral(req) or snap.get('request_id') != event['request_id'] \
             or not _fix_matches(req, snap):
         return 404, 'request unknown'
-    try:
-        with transaction.atomic():
-            row = RMMRequestEvent.objects.create(request=req, event_id=event['event_id'], sequence=event['sequence'],
-                                                 event_type=event['type'])
-    except IntegrityError:
-        return 200, 'duplicate'
-    applied = rmm_actions.apply_event(req, event['type'], event['sequence'], {'message': _fix_note(snap)})
-    if applied:
-        RMMRequestEvent.objects.filter(pk=row.pk).update(applied=True)
-    return 200, 'applied' if applied else 'recorded'
+    return _record_event(req, event, lambda: {'message': _fix_note(snap)})
 
 
 def refresh_fix(req, force=False) -> str:
@@ -489,32 +494,13 @@ def refresh_fix(req, force=False) -> str:
     from .actions import actor_refusal
     if req.status == 'created' and not req.remote_id:
         return send_fix(req)
-    if req.status not in FIX_OPEN or not req.remote_id:
-        return req.status
-    if not force and req.updated_at and timezone.now() - req.updated_at < DIAG_POLL_EVERY:
-        return req.status
-    if client.containment_refusal(req.connection):
+    if _not_due(req, force, FIX_OPEN):
         return req.status
     why = actor_refusal(req)
     if why:
         _update(req, error=f'Status no longer read from Rem0te: {why}'[:500])
         return req.status
-    try:
-        r = client.request(req.connection, 'GET', f'/fixes/{req.remote_id}/events',
-                           query={'after': req.last_event_sequence},
-                           delegation=('actions:read', pairing.technician_id(req.actor), None))
-    except (client.NotSent, protocol.ProtocolError) as e:
-        _update(req, error=str(getattr(e, 'message', e))[:500])
-        return req.status
-    if not r.ok or not isinstance(r.data, dict) or not isinstance(r.data.get('events'), list):
-        _update(req, error=f'Could not read the fix from Rem0te ({r.code}: {r.message})'[:500])
-        return req.status
-    for signed in r.data['events'][:100]:
-        if isinstance(signed, dict):
-            apply_signed_fix_event(req.connection, signed)
-    _update(req, error='')
-    req.refresh_from_db()
-    return req.status
+    return _read_events(req, f'/fixes/{req.remote_id}/events', 'actions:read', 'fix', apply_signed_fix_event)
 
 
 # --- computer summary (P10) -----------------------------------------------------

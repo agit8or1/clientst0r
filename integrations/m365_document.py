@@ -62,6 +62,19 @@ def _build_mailbox_usage(data):
     # after the UPN-join de-anonymization in m365.sync(), show
     # a hint about the tenant admin setting that disables the
     # MS Graph privacy hashing entirely.
+    anon_banner = _anon_banner(mb_rows)
+    rows_html = ''
+    for r in mb_rows[:500]:
+        rows_html += _mailbox_row(r)
+    return f'''{anon_banner}<div class="card mb-3">
+  <div class="card-header"><i class="fas fa-envelope me-2"></i>Mailbox Usage ({len(mb_rows)})</div>
+  <div class="card-body p-0"><table class="table table-sm table-striped mb-0">
+    <thead><tr><th>Name</th><th>UPN</th><th>Type</th><th>Storage Used</th><th>Items</th><th>Last Active</th></tr></thead>
+    <tbody>{rows_html or "<tr><td colspan='6' class='text-muted'>No mailbox data.</td></tr>"}</tbody>
+  </table></div></div>'''
+
+
+def _anon_banner(mb_rows):
     anon_remaining = sum(1 for r in mb_rows if r.get('_anonymized'))
     anon_banner = ''
     if anon_remaining:
@@ -78,29 +91,27 @@ def _build_mailbox_usage(data):
             f'group names, and sites in all reports"</em> → Save. Re-run the M365 sync after.'
             f'</div>'
         )
-    def _fmt_bytes(b):
-        try:
-            b = int(b)
-            if b >= 1_073_741_824:
-                return f'{b/1_073_741_824:.1f} GB'
-            return f'{b/1_048_576:.1f} MB'
-        except Exception:
-            return '\u2014'
-    rows_html = ''
-    for r in mb_rows[:500]:
-        name = html_lib.escape(r.get('displayName') or '\u2014')
-        upn = html_lib.escape(r.get('userPrincipalName') or '\u2014')
-        rtype = html_lib.escape(r.get('recipientType') or '\u2014')
-        storage = _fmt_bytes(r.get('storageUsedInBytes') or 0)
-        items = r.get('itemCount') or 0
-        last_active = html_lib.escape(r.get('lastActivityDate') or '\u2014')
-        rows_html += f'<tr><td>{name}</td><td>{upn}</td><td>{rtype}</td><td>{storage}</td><td>{items}</td><td>{last_active}</td></tr>'
-    return f'''{anon_banner}<div class="card mb-3">
-  <div class="card-header"><i class="fas fa-envelope me-2"></i>Mailbox Usage ({len(mb_rows)})</div>
-  <div class="card-body p-0"><table class="table table-sm table-striped mb-0">
-    <thead><tr><th>Name</th><th>UPN</th><th>Type</th><th>Storage Used</th><th>Items</th><th>Last Active</th></tr></thead>
-    <tbody>{rows_html or "<tr><td colspan='6' class='text-muted'>No mailbox data.</td></tr>"}</tbody>
-  </table></div></div>'''
+    return anon_banner
+
+
+def _fmt_bytes(b):
+    try:
+        b = int(b)
+        if b >= 1_073_741_824:
+            return f'{b/1_073_741_824:.1f} GB'
+        return f'{b/1_048_576:.1f} MB'
+    except Exception:
+        return '\u2014'
+
+
+def _mailbox_row(r):
+    name = html_lib.escape(r.get('displayName') or '\u2014')
+    upn = html_lib.escape(r.get('userPrincipalName') or '\u2014')
+    rtype = html_lib.escape(r.get('recipientType') or '\u2014')
+    storage = _fmt_bytes(r.get('storageUsedInBytes') or 0)
+    items = r.get('itemCount') or 0
+    last_active = html_lib.escape(r.get('lastActivityDate') or '\u2014')
+    return f'<tr><td>{name}</td><td>{upn}</td><td>{rtype}</td><td>{storage}</td><td>{items}</td><td>{last_active}</td></tr>'
 
 
 def _build_shared_mailboxes(data):
@@ -239,6 +250,32 @@ def _build_secure_score(data):
 </div>'''
 
 
+def _usage_bar(pct):
+    return f'<div class="progress u-h-6px u-minw-60px"><div class="progress-bar {"bg-danger" if pct>85 else "bg-warning" if pct>60 else "bg-success"}" data-ui-width="{min(pct,100):.1f}%"></div></div>'
+
+
+def _sp_gb(used_bytes, alloc_bytes):
+    # Handle MB vs bytes — report API returns bytes
+    if used_bytes > 1_000_000:
+        used_gb = round(used_bytes / 1_073_741_824, 2)
+        alloc_gb = round(alloc_bytes / 1_073_741_824, 2) if alloc_bytes else 0
+    else:
+        used_gb = round(used_bytes / 1024, 2)
+        alloc_gb = round(alloc_bytes / 1024, 2) if alloc_bytes else 0
+    return used_gb, alloc_gb
+
+
+def _sp_row(s):
+    sname = html_lib.escape(s.get('siteUrl') or s.get('siteName') or s.get('displayName') or '\u2014')
+    owner = html_lib.escape(s.get('ownerDisplayName') or s.get('ownerPrincipalName') or '\u2014')
+    used_bytes = s.get('storageUsedInBytes') or s.get('storageUsedInMB', 0)
+    alloc_bytes = s.get('storageAllocatedInBytes') or s.get('storageAllocatedInMB', 0)
+    used_gb, alloc_gb = _sp_gb(used_bytes, alloc_bytes)
+    pct = round(used_gb / alloc_gb * 100, 1) if alloc_gb else 0
+    bar = _usage_bar(pct)
+    return f'<tr><td class="small">{sname}</td><td class="small">{owner}</td><td class="small">{used_gb:.2f} GB</td><td class="small">{alloc_gb:.2f} GB</td><td>{bar} {pct:.1f}%</td></tr>'
+
+
 def _build_sp_usage(data):
     sp_usage = data.get('sharepoint_usage', [])
     if not sp_usage:
@@ -249,26 +286,31 @@ def _build_sp_usage(data):
         return '<div class="alert alert-info mb-3"><i class="fas fa-info-circle me-2"></i><strong>SharePoint Storage</strong> — no sites returned by the Graph API. Ensure admin consent has been granted for <code>Sites.Read.All</code> and that your tenant has SharePoint Online enabled.</div>'
     sp_rows = ''
     for s in sp_usage[:100]:
-        sname = html_lib.escape(s.get('siteUrl') or s.get('siteName') or s.get('displayName') or '\u2014')
-        owner = html_lib.escape(s.get('ownerDisplayName') or s.get('ownerPrincipalName') or '\u2014')
-        used_bytes = s.get('storageUsedInBytes') or s.get('storageUsedInMB', 0)
-        alloc_bytes = s.get('storageAllocatedInBytes') or s.get('storageAllocatedInMB', 0)
-        # Handle MB vs bytes — report API returns bytes
-        if used_bytes > 1_000_000:
-            used_gb = round(used_bytes / 1_073_741_824, 2)
-            alloc_gb = round(alloc_bytes / 1_073_741_824, 2) if alloc_bytes else 0
-        else:
-            used_gb = round(used_bytes / 1024, 2)
-            alloc_gb = round(alloc_bytes / 1024, 2) if alloc_bytes else 0
-        pct = round(used_gb / alloc_gb * 100, 1) if alloc_gb else 0
-        bar = f'<div class="progress u-h-6px u-minw-60px"><div class="progress-bar {"bg-danger" if pct>85 else "bg-warning" if pct>60 else "bg-success"}" data-ui-width="{min(pct,100):.1f}%"></div></div>'
-        sp_rows += f'<tr><td class="small">{sname}</td><td class="small">{owner}</td><td class="small">{used_gb:.2f} GB</td><td class="small">{alloc_gb:.2f} GB</td><td>{bar} {pct:.1f}%</td></tr>'
+        sp_rows += _sp_row(s)
     return f'''<div class="card mb-3">
   <div class="card-header"><i class="fas fa-chart-pie me-2"></i>SharePoint Storage Usage ({len(sp_usage)} sites)</div>
   <div class="card-body p-0"><table class="table table-sm table-striped mb-0">
     <thead><tr><th>Site</th><th>Owner</th><th>Used</th><th>Quota</th><th>Usage</th></tr></thead>
     <tbody>{sp_rows}</tbody>
   </table></div></div>'''
+
+
+def _to_gb(b):
+    return round(b / 1_073_741_824, 2) if b > 1_000_000 else round(b / 1024, 2)
+
+
+def _od_row(u):
+    uname = html_lib.escape(u.get('displayName') or u.get('userPrincipalName') or '—')
+    upn = html_lib.escape(u.get('userPrincipalName') or '—')
+    used_bytes = u.get('storageUsedInBytes') or 0
+    alloc_bytes = u.get('storageAllocatedInBytes') or 0
+    file_count = u.get('fileCount') or 0
+    last_act = html_lib.escape(u.get('lastActivityDate') or '—')
+    used_gb = _to_gb(used_bytes)
+    alloc_gb = _to_gb(alloc_bytes)
+    pct = round(used_gb / alloc_gb * 100, 1) if alloc_gb else 0
+    bar = _usage_bar(pct)
+    return f'<tr><td class="small">{uname}</td><td class="small text-muted">{upn}</td><td class="small">{used_gb:.2f} GB</td><td class="small">{alloc_gb:.2f} GB</td><td>{bar} {pct:.1f}%</td><td class="small">{file_count:,}</td><td class="small">{last_act}</td></tr>'
 
 
 def _build_onedrive_usage(data):
@@ -279,17 +321,7 @@ def _build_onedrive_usage(data):
         return f'<div class="alert alert-warning mb-3"><i class="fas fa-key me-2"></i><strong>OneDrive Storage</strong> — missing permission: <code>{onedrive_usage[0].get("required")}</code>. Add <code>Reports.Read.All</code> to your Azure AD app registration.</div>'
     od_rows = ''
     for u in onedrive_usage[:200]:
-        uname = html_lib.escape(u.get('displayName') or u.get('userPrincipalName') or '—')
-        upn = html_lib.escape(u.get('userPrincipalName') or '—')
-        used_bytes = u.get('storageUsedInBytes') or 0
-        alloc_bytes = u.get('storageAllocatedInBytes') or 0
-        file_count = u.get('fileCount') or 0
-        last_act = html_lib.escape(u.get('lastActivityDate') or '—')
-        used_gb = round(used_bytes / 1_073_741_824, 2) if used_bytes > 1_000_000 else round(used_bytes / 1024, 2)
-        alloc_gb = round(alloc_bytes / 1_073_741_824, 2) if alloc_bytes > 1_000_000 else round(alloc_bytes / 1024, 2)
-        pct = round(used_gb / alloc_gb * 100, 1) if alloc_gb else 0
-        bar = f'<div class="progress u-h-6px u-minw-60px"><div class="progress-bar {"bg-danger" if pct>85 else "bg-warning" if pct>60 else "bg-success"}" data-ui-width="{min(pct,100):.1f}%"></div></div>'
-        od_rows += f'<tr><td class="small">{uname}</td><td class="small text-muted">{upn}</td><td class="small">{used_gb:.2f} GB</td><td class="small">{alloc_gb:.2f} GB</td><td>{bar} {pct:.1f}%</td><td class="small">{file_count:,}</td><td class="small">{last_act}</td></tr>'
+        od_rows += _od_row(u)
     if not od_rows:
         return '<div class="card mb-3"><div class="card-header"><i class="fas fa-cloud me-2"></i>OneDrive Storage</div><div class="card-body"><p class="text-muted mb-0">No OneDrive activity found in the last 30 days.</p></div></div>'
     return f'''<div class="card mb-3">
@@ -298,6 +330,31 @@ def _build_onedrive_usage(data):
     <thead><tr><th>Name</th><th>User</th><th>Used</th><th>Quota</th><th>Usage</th><th>Files</th><th>Last Activity</th></tr></thead>
     <tbody>{od_rows}</tbody>
   </table></div></div>'''
+
+
+def _alert_assignee(a):
+    # Username: assignedTo or first entry in userStates
+    assigned = a.get('assignedTo') or ''
+    if not assigned:
+        user_states = a.get('userStates') or []
+        if user_states and isinstance(user_states, list):
+            assigned = (user_states[0].get('userPrincipalName') or
+                        user_states[0].get('accountName') or '')
+    return assigned
+
+
+def _defender_row(a, sev_badge):
+    title = html_lib.escape(a.get('title') or '\u2014')
+    sev = (a.get('severity') or 'informational').lower()
+    status = html_lib.escape(a.get('status') or '—')
+    source = html_lib.escape(a.get('serviceSource') or a.get('category') or '—')
+    # Format timestamp: Graph API returns UTC ISO 8601; render as local time via JS
+    raw_ts = a.get('createdDateTime') or ''
+    created = f'<span class="local-time" data-utc="{html_lib.escape(raw_ts)}">{raw_ts[:16].replace("T", " ")} UTC</span>' if raw_ts else '—'
+    assigned = _alert_assignee(a)
+    user_cell = html_lib.escape(assigned) if assigned else '<span class="text-muted">—</span>'
+    badge = sev_badge.get(sev, 'bg-secondary')
+    return f'<tr><td>{title}</td><td><span class="badge {badge}">{sev}</span></td><td>{status}</td><td>{source}</td><td>{user_cell}</td><td>{created}</td></tr>'
 
 
 def _build_defender(data):
@@ -315,23 +372,7 @@ def _build_defender(data):
     sev_badge = {'high': 'bg-danger', 'medium': 'bg-warning text-dark', 'low': 'bg-info text-dark', 'informational': 'bg-secondary'}
     da_rows = ''
     for a in defender_alerts[:50]:
-        title = html_lib.escape(a.get('title') or '\u2014')
-        sev = (a.get('severity') or 'informational').lower()
-        status = html_lib.escape(a.get('status') or '—')
-        source = html_lib.escape(a.get('serviceSource') or a.get('category') or '—')
-        # Format timestamp: Graph API returns UTC ISO 8601; render as local time via JS
-        raw_ts = a.get('createdDateTime') or ''
-        created = f'<span class="local-time" data-utc="{html_lib.escape(raw_ts)}">{raw_ts[:16].replace("T", " ")} UTC</span>' if raw_ts else '—'
-        # Username: assignedTo or first entry in userStates
-        assigned = a.get('assignedTo') or ''
-        if not assigned:
-            user_states = a.get('userStates') or []
-            if user_states and isinstance(user_states, list):
-                assigned = (user_states[0].get('userPrincipalName') or
-                            user_states[0].get('accountName') or '')
-        user_cell = html_lib.escape(assigned) if assigned else '<span class="text-muted">—</span>'
-        badge = sev_badge.get(sev, 'bg-secondary')
-        da_rows += f'<tr><td>{title}</td><td><span class="badge {badge}">{sev}</span></td><td>{status}</td><td>{source}</td><td>{user_cell}</td><td>{created}</td></tr>'
+        da_rows += _defender_row(a, sev_badge)
     return f'''<div class="card mb-3">
   <div class="card-header"><i class="fas fa-shield-virus me-2"></i>Microsoft Defender Alerts ({len(defender_alerts)})</div>
   <div class="card-body p-0"><table class="table table-sm table-striped mb-0">

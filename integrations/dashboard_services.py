@@ -141,34 +141,49 @@ def _short_age(when, now):
 _VERB_WORD = {'sync': 'Synced', 'check': 'Checked', 'use': 'Used', 'deliver': 'Delivered'}
 
 
-def _tile(i, now, health_url):
-    state = i['state']
-    failed = 0
+def _failed_count(i):
     try:
-        failed = int((i.get('stats') or {}).get('failed') or 0)
+        return int((i.get('stats') or {}).get('failed') or 0)
     except (TypeError, ValueError):
-        failed = 0
+        return 0
+
+
+def _tile_link(i, health_url):
+    """(href, external): the provider's portal when it has one, else its detail page or the health page."""
     if i.get('portal_url'):
-        href, external = i['portal_url'], True
-    else:
-        href, external = i.get('detail_url') or health_url, False
-    verb = i.get('verb') or status_strip._verb(i['source'])
+        return i['portal_url'], True
+    return i.get('detail_url') or health_url, False
+
+
+def _tile_line(i, state, verb, now):
+    """The tile's one-line summary; the first matching condition wins."""
     if state == 'syncing':
-        line = 'Retry running'
-    elif state == 'failing' and (i.get('last_failure_at') or i['last_attempt_at']):
-        line = 'Failed ' + _short_age(i.get('last_failure_at') or i['last_attempt_at'], now)
-    elif i['last_success_at']:
-        line = _VERB_WORD.get(verb, 'Synced') + ' ' + _short_age(i['last_success_at'], now)
-    elif state == 'configured':
-        line = 'Not tracked here'
-    elif i.get('extra'):
-        line = i['status']
-    else:
-        line = 'No successful sync' if verb == 'sync' else status_strip.status_text(i['source'], 'never')
-    label = SHORT.get(state, state)
-    detail = ' · '.join(x for x in (
+        return 'Retry running'
+    if state == 'failing' and (i.get('last_failure_at') or i['last_attempt_at']):
+        return 'Failed ' + _short_age(i.get('last_failure_at') or i['last_attempt_at'], now)
+    if i['last_success_at']:
+        return _VERB_WORD.get(verb, 'Synced') + ' ' + _short_age(i['last_success_at'], now)
+    if state == 'configured':
+        return 'Not tracked here'
+    if i.get('extra'):
+        return i['status']
+    return 'No successful sync' if verb == 'sync' else status_strip.status_text(i['source'], 'never')
+
+
+def _tile_detail(i, line, failed):
+    return ' · '.join(x for x in (
         i['name'], i['provider'] if i['provider'] != i['name'] else '', i['status'], line if line != i['status']
         else '', i.get('detail') or '', f'{failed} failed' if failed else '') if x)
+
+
+def _tile(i, now, health_url):
+    state = i['state']
+    failed = _failed_count(i)
+    href, external = _tile_link(i, health_url)
+    verb = i.get('verb') or status_strip._verb(i['source'])
+    line = _tile_line(i, state, verb, now)
+    label = SHORT.get(state, state)
+    detail = _tile_detail(i, line, failed)
     return {
         'key': i['key'],
         'name': i['name'],

@@ -136,6 +136,13 @@ def status_text(pg):
         return ''
 
 
+def _answer_step_up(pg):
+    """Submit the sign-in password in the step-up form when it is shown and still empty."""
+    if visible(pg, '#hp-stepup') and pg.locator('#hp-stepup-password').input_value() == '':
+        pg.fill('#hp-stepup-password', SIGNIN)
+        pg.locator('#hp-stepup button[type=submit]').first.click()
+
+
 def drive(pg, done, timeout=90, answer_step_up=True):
     """Wait until done(pg) is true, answering the step-up form when it appears.
     Returns (ok, last status). Stops early on an error status."""
@@ -143,9 +150,8 @@ def drive(pg, done, timeout=90, answer_step_up=True):
     last = ''
     while time.time() < end:
         try:
-            if answer_step_up and visible(pg, '#hp-stepup') and pg.locator('#hp-stepup-password').input_value() == '':
-                pg.fill('#hp-stepup-password', SIGNIN)
-                pg.locator('#hp-stepup button[type=submit]').first.click()
+            if answer_step_up:
+                _answer_step_up(pg)
             if done(pg):
                 return True, status_text(pg)
             last = status_text(pg)

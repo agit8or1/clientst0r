@@ -87,6 +87,9 @@ def b64url_decode(value, field='value') -> bytes:
 # --- CBOR -----------------------------------------------------------------
 
 class _Reader:
+    # (code, detail) of the error raised when a read runs past the end; subclasses for other formats override it.
+    _truncated = ('bad_cbor', 'truncated')
+
     def __init__(self, data):
         self.data = data
         self.pos = 0
@@ -94,7 +97,7 @@ class _Reader:
 
     def take(self, n):
         if n < 0 or self.pos + n > len(self.data):
-            raise WebAuthnError('bad_cbor', 'truncated')
+            raise WebAuthnError(*self._truncated)
         out = self.data[self.pos:self.pos + n]
         self.pos += n
         return out

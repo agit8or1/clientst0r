@@ -189,25 +189,8 @@ class Command(BaseCommand):
         cols = list(metadata.METADATA_FIELDS) + [metadata.bidx_column(f) for f in metadata.INDEXED_FIELDS]
         for row in self._rows(Password, *[Password._meta.get_field(c).column for c in cols]):
             pk, values = row[0], dict(zip(cols, row[1:]))
-            changes = {}
             try:
-                for field in metadata.METADATA_FIELDS:
-                    value = values[field]
-                    if not value or not sf.is_sealed_v2(value):
-                        continue
-                    aad = metadata.aad_for(field)
-                    with v1.using_master_keys(target, decrypt_keys):
-                        plaintext = sf.unseal(value, aad)
-                        new_value = sf.seal(plaintext, aad)
-                    with v1.using_master_keys(target, [target]):
-                        if sf.unseal(new_value, aad) != plaintext:
-                            raise ValueError('verification mismatch')
-                        bidx = metadata.bidx_column(field)
-                        if field in metadata.INDEXED_FIELDS and values.get(bidx):
-                            org_id = Password._base_manager.filter(pk=pk).values_list('organization_id', flat=True)[0]
-                            changes[Password._meta.get_field(bidx).column] = metadata.blind_index(
-                                org_id, field, plaintext)
-                    changes[Password._meta.get_field(field).column] = new_value
+                changes = self._metadata_row_changes(pk, values, target, decrypt_keys)
             except Exception as e:
                 self.failures.append((label, pk, type(e).__name__))
                 continue
@@ -218,6 +201,37 @@ class Command(BaseCommand):
                 self._update(Password, column, pk, value)
             done += 1
         self.counts[label] = (done, skipped)
+
+    def _metadata_row_changes(self, pk, values, target, decrypt_keys):
+        """{column: new value} of one Password row's sealed metadata (and blind indexes); raises on failure."""
+        from vault import metadata
+        changes = {}
+        for field in metadata.METADATA_FIELDS:
+            value = values[field]
+            if not value or not sf.is_sealed_v2(value):
+                continue
+            changes.update(self._reseal_metadata_field(pk, field, value, values, target, decrypt_keys))
+        return changes
+
+    @staticmethod
+    def _reseal_metadata_field(pk, field, value, values, target, decrypt_keys):
+        from vault import metadata
+        from vault.models import Password
+        changes = {}
+        aad = metadata.aad_for(field)
+        with v1.using_master_keys(target, decrypt_keys):
+            plaintext = sf.unseal(value, aad)
+            new_value = sf.seal(plaintext, aad)
+        with v1.using_master_keys(target, [target]):
+            if sf.unseal(new_value, aad) != plaintext:
+                raise ValueError('verification mismatch')
+            bidx = metadata.bidx_column(field)
+            if field in metadata.INDEXED_FIELDS and values.get(bidx):
+                org_id = Password._base_manager.filter(pk=pk).values_list('organization_id', flat=True)[0]
+                changes[Password._meta.get_field(bidx).column] = metadata.blind_index(
+                    org_id, field, plaintext)
+        changes[Password._meta.get_field(field).column] = new_value
+        return changes
 
     def _rotate_hex_envelope_columns(self, target, decrypt_keys):
         """django-otp TOTP seeds (compact enc2h$ envelope, fixed-width column)."""

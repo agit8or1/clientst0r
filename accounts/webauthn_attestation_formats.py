@@ -191,6 +191,13 @@ def verify_android_key(att_stmt, auth, client_hash, credential_key, alg) -> list
     if not _same_key(leaf.public_key(), credential_key):
         raise WebAuthnError('bad_attestation', 'android-key certificate key is not the credential key')
     webauthn.verify_signature(stmt_alg, leaf.public_key(), sig, auth.raw + client_hash)
+    der, fields = _key_description(leaf)
+    _check_key_description(der, fields, client_hash)
+    return chain
+
+
+def _key_description(leaf) -> tuple:
+    """(DER, top-level fields) of the leaf's Android key description extension."""
     try:
         ext = leaf.extensions.get_extension_for_oid(OID_ANDROID_KEY_DESCRIPTION)
     except x509.ExtensionNotFound:
@@ -202,6 +209,10 @@ def verify_android_key(att_stmt, auth, client_hash, credential_key, alg) -> list
     fields = _children(der, vs, ve)
     if len(fields) < 8:
         raise WebAuthnError('bad_attestation', 'key description fields')
+    return der, fields
+
+
+def _check_key_description(der, fields, client_hash):
     att_level = fields[1]
     challenge = fields[4]
     software, tee = fields[6], fields[7]
@@ -209,6 +220,10 @@ def verify_android_key(att_stmt, auth, client_hash, credential_key, alg) -> list
         raise WebAuthnError('bad_attestation', 'android-key: not attested by a TEE or StrongBox')
     if challenge[:3] != (0, False, 4) or der[challenge[3]:challenge[4]] != client_hash:
         raise WebAuthnError('bad_attestation', 'android-key attestation challenge mismatch')
+    _check_auth_lists(der, software, tee)
+
+
+def _check_auth_lists(der, software, tee):
     sw = _auth_list(der, software[3], software[4])
     hw = _auth_list(der, tee[3], tee[4])
     if TAG_ALL_APPLICATIONS in sw or TAG_ALL_APPLICATIONS in hw:
@@ -217,21 +232,16 @@ def verify_android_key(att_stmt, auth, client_hash, credential_key, alg) -> list
         raise WebAuthnError('bad_attestation', 'android-key: key not generated in the TEE')
     if TAG_PURPOSE not in hw or KM_PURPOSE_SIGN not in _purposes(der, hw[TAG_PURPOSE]):
         raise WebAuthnError('bad_attestation', 'android-key: key not for signing')
-    return chain
 
 
 # --- tpm -----------------------------------------------------------------------------------
 
-class _Reader:
+class _Reader(webauthn._Reader):
+    """Big-endian TPM structure reader; take() comes from the CBOR reader with a TPM-specific error."""
+    _truncated = ('bad_attestation', 'tpm structure truncated')
+
     def __init__(self, data: bytes):
         self.data, self.pos = bytes(data), 0
-
-    def take(self, n):
-        if n < 0 or self.pos + n > len(self.data):
-            raise WebAuthnError('bad_attestation', 'tpm structure truncated')
-        out = self.data[self.pos:self.pos + n]
-        self.pos += n
-        return out
 
     def u16(self):
         return struct.unpack('>H', self.take(2))[0]
@@ -293,6 +303,11 @@ def parse_cert_info(raw: bytes) -> dict:
 
 
 def _check_aik_cert(leaf, aaguid: bytes):
+    _check_aik_profile(leaf)
+    _check_aik_aaguid(leaf, aaguid)
+
+
+def _check_aik_profile(leaf):
     if leaf.version != x509.Version.v3:
         raise WebAuthnError('bad_attestation', 'aik version')
     if len(leaf.subject) != 0:
@@ -315,6 +330,9 @@ def _check_aik_cert(leaf, aaguid: bytes):
         raise WebAuthnError('bad_attestation', 'aik basic constraints')
     if bc.ca:
         raise WebAuthnError('bad_attestation', 'aik is a CA')
+
+
+def _check_aik_aaguid(leaf, aaguid: bytes):
     from .webauthn_attestation import FIDO_GEN_CE_AAGUID
     try:
         ext = leaf.extensions.get_extension_for_oid(FIDO_GEN_CE_AAGUID)
@@ -325,6 +343,16 @@ def _check_aik_cert(leaf, aaguid: bytes):
     value = ext.value.value
     if len(value) != 18 or value[0] != 0x04 or value[1] != 16 or value[2:] != bytes(aaguid):
         raise WebAuthnError('aaguid_mismatch', 'attestation certificate names another authenticator')
+
+
+def _check_cert_info(info, expected_extra_data, name_alg, pub_area):
+    if info['magic'] != TPM_GENERATED_VALUE or info['type'] != TPM_ST_ATTEST_CERTIFY:
+        raise WebAuthnError('bad_attestation', 'tpm certInfo magic or type')
+    if info['extra_data'] != expected_extra_data:
+        raise WebAuthnError('bad_attestation', 'tpm extraData mismatch')
+    name_hash = TPM_NAME_HASHES.get(name_alg)
+    if name_hash is None or info['name'] != struct.pack('>H', name_alg) + name_hash(pub_area).digest():
+        raise WebAuthnError('bad_attestation', 'tpm attested name mismatch')
 
 
 def verify_tpm(att_stmt, auth, client_hash, credential_key) -> list:
@@ -340,14 +368,8 @@ def verify_tpm(att_stmt, auth, client_hash, credential_key) -> list:
     _type, name_alg, pub_key = parse_pub_area(pub_area)
     if not _same_key(pub_key, credential_key):
         raise WebAuthnError('bad_attestation', 'tpm pubArea is not the credential key')
-    info = parse_cert_info(cert_info_raw)
-    if info['magic'] != TPM_GENERATED_VALUE or info['type'] != TPM_ST_ATTEST_CERTIFY:
-        raise WebAuthnError('bad_attestation', 'tpm certInfo magic or type')
-    if info['extra_data'] != ALG_HASH[stmt_alg](auth.raw + client_hash).digest():
-        raise WebAuthnError('bad_attestation', 'tpm extraData mismatch')
-    name_hash = TPM_NAME_HASHES.get(name_alg)
-    if name_hash is None or info['name'] != struct.pack('>H', name_alg) + name_hash(pub_area).digest():
-        raise WebAuthnError('bad_attestation', 'tpm attested name mismatch')
+    _check_cert_info(parse_cert_info(cert_info_raw), ALG_HASH[stmt_alg](auth.raw + client_hash).digest(),
+                     name_alg, pub_area)
     chain = _load_chain(att_stmt)
     webauthn.verify_signature(stmt_alg, chain[0].public_key(), att_stmt.get('sig'), cert_info_raw)
     _check_aik_cert(chain[0], auth.aaguid)

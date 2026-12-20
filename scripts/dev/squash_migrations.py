@@ -107,17 +107,27 @@ for n in order:
     gid[n] = (n[0], stage[n]) if n[0] in proj else ('~' + n[0], n[1])
 
 
-def acyclic(gid):
+def _quotient_edges(gid):
     edges = collections.defaultdict(set)
     for n in order:
         for p in parents[n]:
             if gid[p] != gid[n]:
                 edges[gid[p]].add(gid[n])
+    return edges
+
+
+def _in_degrees(edges):
     indeg = collections.Counter()
-    nodes = set(gid.values())
     for a in edges:
         for b in edges[a]:
             indeg[b] += 1
+    return indeg
+
+
+def acyclic(gid):
+    edges = _quotient_edges(gid)
+    indeg = _in_degrees(edges)
+    nodes = set(gid.values())
     q = [x for x in nodes if indeg[x] == 0]
     cnt = 0
     while q:
@@ -280,19 +290,43 @@ for n in order:
 del _state
 
 
-def regenerate(app, gkey, k, items):
+def _created_models(items):
     created_pos = {}
     for pos, (_, _, op) in enumerate(items):
         if type(op).__name__ == 'CreateModel':
             created_pos[op.name_lower] = pos
-    N = set(created_pos)
+    return set(created_pos)
+
+
+def _not_absorbable(app, items, N):
+    """Why the stretch cannot be regenerated (an operation outside ABSORB on or referring to a new model), or None."""
     for _, _, op in items:
         mdl = op_model(op)
         if mdl in N and type(op).__name__ not in ABSORB:
-            return None, f'{type(op).__name__} on {mdl}'
+            return f'{type(op).__name__} on {mdl}'
         if type(op).__name__ not in ABSORB and mdl is None:
             if any(op.references_model(nm, app) for nm in N):
-                return None, f'{type(op).__name__} references a new model'
+                return f'{type(op).__name__} references a new model'
+    return None
+
+
+def _create_from_state(ms):
+    # Every field in its state at the end of this stretch: the CreateModel steps of a stretch
+    # become one CreateModels step, so models may refer to each other in any order.
+    fields = [(fname, f.clone()) for fname, f in ms.fields.items()]
+    options = dict(ms.options)
+    for key in ('indexes', 'constraints'):
+        if key in options and not options[key]:
+            del options[key]
+    return dj_ops.CreateModel(name=ms.name, fields=fields, options=options, bases=ms.bases,
+                              managers=list(ms.managers))
+
+
+def regenerate(app, gkey, k, items):
+    N = _created_models(items)
+    reason = _not_absorbable(app, items, N)
+    if reason is not None:
+        return None, reason
     snap = SNAP.get((gkey, k), {})
     out, dirty_src, flushes = [], set(), 0
 
@@ -304,16 +338,7 @@ def regenerate(app, gkey, k, items):
         kind = type(op).__name__
         mdl = op_model(op)
         if kind == 'CreateModel':
-            ms = snap[mdl]
-            # Every field in its state at the end of this stretch: the CreateModel steps of a stretch
-            # become one CreateModels step, so models may refer to each other in any order.
-            fields = [(fname, f.clone()) for fname, f in ms.fields.items()]
-            options = dict(ms.options)
-            for key in ('indexes', 'constraints'):
-                if key in options and not options[key]:
-                    del options[key]
-            emit(dj_ops.CreateModel(name=ms.name, fields=fields, options=options, bases=ms.bases,
-                                    managers=list(ms.managers)), 'generated')
+            emit(_create_from_state(snap[mdl]), 'generated')
         elif mdl in N:
             pass   # absorbed into the CreateModel (final state of this stretch)
         else:
@@ -372,6 +397,119 @@ def harmless_alter(old, new):
     return True
 
 
+def _relation_blocks(app, f, csi, seg_of_model):
+    """A relation to (or through) a model of this app created in a later stretch than the CreateModel."""
+    blocked = False
+    targets = [f.remote_field.model, getattr(f.remote_field, 'through', None)]
+    for t in targets:
+        if not t or t == 'self':
+            continue
+        ta, tm = _get_app_label_and_model_name(t, app)
+        if ta == app and tm.lower() in seg_of_model and seg_of_model[tm.lower()] > csi:
+            blocked = True
+    return blocked
+
+
+def _hoist_add_field(app, op, cm, csi, raw_ok, seg_of_model):
+    f = op.field
+    # Without a DB default a raw INSERT of a data step would miss the column: nullable only then.
+    ok = f.null or f.many_to_many or raw_ok
+    if f.is_relation and _relation_blocks(app, f, csi, seg_of_model):
+        ok = False
+    if ok and op.name not in dict(cm.fields):
+        return dj_ops.CreateModel(cm.name, list(cm.fields) + [(op.name, op.field)],
+                                  options=cm.options, bases=cm.bases, managers=cm.managers)
+    return None
+
+
+def _hoist_alter_field(op, cm):
+    if not (op.preserve_default and op.name in dict(cm.fields)):
+        return None
+    old = dict(cm.fields)[op.name]
+    if not harmless_alter(old, op.field):
+        return None
+    return dj_ops.CreateModel(
+        cm.name, [(n, op.field if n == op.name else f) for n, f in cm.fields],
+        options=cm.options, bases=cm.bases, managers=cm.managers)
+
+
+def _hoist_add_index(op, cm):
+    idx = op.index
+    names = {fn.lstrip('-') for fn in idx.fields}
+    if idx.fields and not idx.expressions and names <= set(dict(cm.fields)):
+        opts = dict(cm.options)
+        opts['indexes'] = list(opts.get('indexes', [])) + [idx]
+        return dj_ops.CreateModel(cm.name, list(cm.fields), options=opts, bases=cm.bases,
+                                  managers=cm.managers)
+    return None
+
+
+def _hoisted_create(app, op, kind, cm, csi, raw_ok, seg_of_model):
+    """The CreateModel `cm` with `op` folded in, or None when `op` cannot move into it."""
+    if kind == 'AddField' and op.preserve_default:
+        return _hoist_add_field(app, op, cm, csi, raw_ok, seg_of_model)
+    if kind == 'AlterField':
+        return _hoist_alter_field(op, cm)
+    if kind == 'AddIndex':
+        return _hoist_add_index(op, cm)
+    return None
+
+
+class _Hoister:
+    def __init__(self, app):
+        self.app = app
+        self.where = {}        # model -> (list, CreateModel op, segment index)
+        self.open_ = set()
+        self.raw_seen = 0
+        self.raw_at = {}
+        self.seg_of_model = {}
+        self.moved = 0
+
+    def barrier(self, op):
+        kind = type(op).__name__
+        if kind != 'RunPython':
+            self.open_.clear()
+        elif raw_insert(op):
+            self.raw_seen += 1
+
+    def created(self, mdl, op, out, si):
+        self.where[mdl] = (out, op, si)
+        self.seg_of_model[mdl] = si
+        self.open_.add(mdl)
+        self.raw_at[mdl] = self.raw_seen
+        out.append(op)
+
+    def try_move(self, op, kind, mdl):
+        """Fold `op` into its model's CreateModel; False (and the model closed) when it cannot move."""
+        target_list, cm, csi = self.where[mdl]
+        new_cm = _hoisted_create(self.app, op, kind, cm, csi, self.raw_at[mdl] == self.raw_seen,
+                                 self.seg_of_model)
+        if new_cm is None:
+            self.open_.discard(mdl)
+            return False
+        pos = next(i for i, x in enumerate(target_list) if x is cm)
+        target_list[pos] = new_cm
+        self.where[mdl] = (target_list, new_cm, csi)
+        self.moved += 1
+        return True
+
+    def segment(self, body, si):
+        out = []
+        for op in body:
+            kind = type(op).__name__
+            mdl = op_model(op)
+            if kind == 'CreateModel':
+                self.created(mdl, op, out, si)
+                continue
+            if mdl in self.open_ and self.where[mdl][2] < si:
+                if self.try_move(op, kind, mdl):
+                    continue
+            elif mdl in self.open_:
+                self.open_.discard(mdl)
+            out.append(op)
+        return out
+
+
 def hoist(app, segs_out):
     """Move AddField / AddIndex of a model created earlier in this squash, across data steps, into its CreateModel.
 
@@ -379,84 +517,20 @@ def hoist(app, segs_out):
     nullable or has a fixed (or dict/list) default that the later AddField would have written into every
     existing row, and nothing between changes that model in another way (the first other change stops it).
     """
-    where = {}        # model -> (list, CreateModel op, segment index)
-    open_ = set()
-    raw_seen = 0
-    raw_at = {}
-    seg_of_model = {}
-    moved = 0
+    h = _Hoister(app)
     for si, seg in enumerate(segs_out):
         if seg[0] == 'barrier':
-            kind = type(seg[1]).__name__
-            if kind != 'RunPython':
-                open_.clear()
-            elif raw_insert(seg[1]):
-                raw_seen += 1
+            h.barrier(seg[1])
             continue
-        body = seg[1]
-        out = []
-        for op in body:
-            kind = type(op).__name__
-            mdl = op_model(op)
-            if kind == 'CreateModel':
-                where[mdl] = (out, op, si)
-                seg_of_model[mdl] = si
-                open_.add(mdl)
-                raw_at[mdl] = raw_seen
-                out.append(op)
-                continue
-            if mdl in open_ and where[mdl][2] < si:
-                target_list, cm, csi = where[mdl]
-                new_cm = None
-                if kind == 'AddField' and op.preserve_default:
-                    f = op.field
-                    # Without a DB default a raw INSERT of a data step would miss the column: nullable only then.
-                    ok = f.null or f.many_to_many or raw_at[mdl] == raw_seen
-                    if f.is_relation:
-                        targets = [f.remote_field.model, getattr(f.remote_field, 'through', None)]
-                        for t in targets:
-                            if not t or t == 'self':
-                                continue
-                            ta, tm = _get_app_label_and_model_name(t, app)
-                            if ta == app and tm.lower() in seg_of_model and seg_of_model[tm.lower()] > csi:
-                                ok = False
-                    if ok and op.name not in dict(cm.fields):
-                        new_cm = dj_ops.CreateModel(cm.name, list(cm.fields) + [(op.name, op.field)],
-                                                    options=cm.options, bases=cm.bases, managers=cm.managers)
-                elif kind == 'AlterField' and op.preserve_default and op.name in dict(cm.fields):
-                    old = dict(cm.fields)[op.name]
-                    if harmless_alter(old, op.field):
-                        new_cm = dj_ops.CreateModel(
-                            cm.name, [(n, op.field if n == op.name else f) for n, f in cm.fields],
-                            options=cm.options, bases=cm.bases, managers=cm.managers)
-                elif kind == 'AddIndex':
-                    idx = op.index
-                    names = {fn.lstrip('-') for fn in idx.fields}
-                    if idx.fields and not idx.expressions and names <= set(dict(cm.fields)):
-                        opts = dict(cm.options)
-                        opts['indexes'] = list(opts.get('indexes', [])) + [idx]
-                        new_cm = dj_ops.CreateModel(cm.name, list(cm.fields), options=opts, bases=cm.bases,
-                                                    managers=cm.managers)
-                if new_cm is not None:
-                    pos = next(i for i, x in enumerate(target_list) if x is cm)
-                    target_list[pos] = new_cm
-                    where[mdl] = (target_list, new_cm, csi)
-                    moved += 1
-                    continue
-                open_.discard(mdl)
-            elif mdl in open_:
-                open_.discard(mdl)
-            out.append(op)
-        seg[1] = out
-    return moved
+        seg[1] = h.segment(seg[1], si)
+    return h.moved
 
 
 HOISTED = [0]
 
 
-def write(app, members):
-    mset = set(members)
-    gkey = (app, members[0])
+def _check_members(members):
+    """(depends on the swappable user model, operation count); SystemExit on what squashing cannot keep."""
     swappable = False
     n_in = 0
     for n in members:
@@ -472,6 +546,11 @@ def write(app, members):
             raise SystemExit(f'run_before in {n}')
         if not m.atomic:
             raise SystemExit(f'atomic=False in {n}')
+    return swappable, n_in
+
+
+def _segments_out(app, gkey):
+    """([kind, body] per segment, fallback notes, flushes added): stretches regenerated and optimized."""
     notes, flushes = [], 0
     segs_out = []
     for k, (kind, items) in enumerate(SEGS[gkey]):
@@ -485,9 +564,24 @@ def write(app, members):
         else:
             flushes += info
         segs_out.append(['ops', MigrationOptimizer().optimize(seg_ops, app)])
-    hoisted = hoist(app, segs_out)
-    HOISTED[0] += hoisted
-    ops, pending_dirty = [], False
+    return segs_out, notes, flushes
+
+
+def _merge_creates(seg_ops):
+    """Several CreateModel steps become one CreateModels at the first one's place; trailing flushes dropped."""
+    creates = [op for op in seg_ops if type(op).__name__ == 'CreateModel']
+    if len(creates) > 1:
+        first = seg_ops.index(creates[0])
+        rest = [op for op in seg_ops if type(op).__name__ != 'CreateModel']
+        seg_ops = rest[:first] + [CreateModels(creates)] + rest[first:]
+    while seg_ops and type(seg_ops[-1]).__name__ == 'FlushDeferredSQL':
+        seg_ops.pop()
+    return seg_ops
+
+
+def _assemble(segs_out):
+    """(operations, flushes added): a FlushDeferredSQL before each data step that follows schema changes."""
+    ops, pending_dirty, flushes = [], False, 0
     for kind, body in segs_out:
         if kind == 'barrier':
             if pending_dirty:
@@ -496,31 +590,22 @@ def write(app, members):
             ops.append(body)
             pending_dirty = False
             continue
-        seg_ops = body
-        creates = [op for op in seg_ops if type(op).__name__ == 'CreateModel']
-        if len(creates) > 1:
-            first = seg_ops.index(creates[0])
-            rest = [op for op in seg_ops if type(op).__name__ != 'CreateModel']
-            seg_ops = rest[:first] + [CreateModels(creates)] + rest[first:]
-        while seg_ops and type(seg_ops[-1]).__name__ == 'FlushDeferredSQL':
-            seg_ops.pop()
+        seg_ops = _merge_creates(body)
         ops.extend(seg_ops)
         pending_dirty = pending_dirty or bool(seg_ops)
+    return ops, flushes
+
+
+def _outside_deps(members, mset):
     real = set()
     for n in members:
         for p in parents[n]:
             if p not in mset:
                 real.add(p)
-    deps = reduce_deps(real)
-    first, last = members[0][1], members[-1][1]
-    name = f'{first}_squashed_{last}' if len(members) > 1 else f'{first}_squashed'
-    attrs = {
-        'dependencies': ([('__setting__', 'AUTH_USER_MODEL')] if swappable else []) + list(deps),
-        'operations': ops,
-        'replaces': list(members),
-        'initial': any(MIG[n].initial for n in members),
-    }
-    mig = type('Migration', (migrations.Migration,), attrs)(name, app)
+    return real
+
+
+def _render(mig, members):
     src = MigrationWriter(mig, include_header=False).as_string()
     if MODREF.search(src) or '_historical(' in src:
         src = MODREF.sub(lambda mo: f"_historical('{mo.group(1)}', '{mo.group(2)}').{mo.group(3)}", src)
@@ -535,7 +620,29 @@ def write(app, members):
               '# records this one as applied. Models created here are written in their state at the end of\n'
               '# each stretch between data steps; data steps are the original operations, imported from the\n'
               '# original files, which stay and are never edited. Regenerate rather than hand-edit.\n')
-    src = header + src
+    return header + src
+
+
+def write(app, members):
+    mset = set(members)
+    gkey = (app, members[0])
+    swappable, n_in = _check_members(members)
+    segs_out, notes, flushes = _segments_out(app, gkey)
+    hoisted = hoist(app, segs_out)
+    HOISTED[0] += hoisted
+    ops, more_flushes = _assemble(segs_out)
+    flushes += more_flushes
+    deps = reduce_deps(_outside_deps(members, mset))
+    first, last = members[0][1], members[-1][1]
+    name = f'{first}_squashed_{last}' if len(members) > 1 else f'{first}_squashed'
+    attrs = {
+        'dependencies': ([('__setting__', 'AUTH_USER_MODEL')] if swappable else []) + list(deps),
+        'operations': ops,
+        'replaces': list(members),
+        'initial': any(MIG[n].initial for n in members),
+    }
+    mig = type('Migration', (migrations.Migration,), attrs)(name, app)
+    src = _render(mig, members)
     path = os.path.join(os.path.dirname(sys.modules[MIG[members[0]].__module__].__file__), name + '.py')
     with open(path, 'w') as f:
         f.write(src)

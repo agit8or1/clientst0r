@@ -52,6 +52,38 @@ def _zone_less_strptime(node):
     return is_dt and isinstance(fmt, ast.Constant) and isinstance(fmt.value, str) and '%z' not in fmt.value
 
 
+def _parents(tree):
+    parents = {}
+    for parent in ast.walk(tree):
+        for child in ast.iter_child_nodes(parent):
+            parents[child] = parent
+    return parents
+
+
+def _finding_code(node, parents):
+    """DTZ011 for date.today(), DTZ007 for a zone-less strptime() not made aware, else None."""
+    if _is_date_today(node):
+        return 'DTZ011'
+    if not _zone_less_strptime(node):
+        return None
+    # datetime.strptime(...).replace(tzinfo=...) is aware.
+    p = parents.get(node)
+    if isinstance(p, ast.Attribute) and p.attr == 'replace':
+        call = parents.get(p)
+        if isinstance(call, ast.Call) and any(k.arg == 'tzinfo' for k in call.keywords):
+            return None
+    return 'DTZ007'
+
+
+def _noqa(node, parents, lines, code):
+    """Whether the statement holding `node` carries `noqa: <code>` on one of its lines."""
+    stmt = node
+    while stmt in parents and not isinstance(stmt, ast.stmt):
+        stmt = parents[stmt]
+    span = lines[node.lineno - 1:max(node.end_lineno, getattr(stmt, 'end_lineno', node.end_lineno))]
+    return any(f'noqa: {code}' in line for line in span)
+
+
 def findings(path):
     with open(path, encoding='utf-8') as fh:
         source = fh.read()
@@ -62,31 +94,13 @@ def findings(path):
     except SyntaxError:
         return []
     lines = source.splitlines()
-    parents = {}
-    for parent in ast.walk(tree):
-        for child in ast.iter_child_nodes(parent):
-            parents[child] = parent
+    parents = _parents(tree)
     out = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
-        if _is_date_today(node):
-            code = 'DTZ011'
-        elif _zone_less_strptime(node):
-            code = 'DTZ007'
-            # datetime.strptime(...).replace(tzinfo=...) is aware.
-            p = parents.get(node)
-            if isinstance(p, ast.Attribute) and p.attr == 'replace':
-                call = parents.get(p)
-                if isinstance(call, ast.Call) and any(k.arg == 'tzinfo' for k in call.keywords):
-                    continue
-        else:
-            continue
-        stmt = node
-        while stmt in parents and not isinstance(stmt, ast.stmt):
-            stmt = parents[stmt]
-        span = lines[node.lineno - 1:max(node.end_lineno, getattr(stmt, 'end_lineno', node.end_lineno))]
-        if any(f'noqa: {code}' in line for line in span):
+        code = _finding_code(node, parents)
+        if code is None or _noqa(node, parents, lines, code):
             continue
         out.append(f'{os.path.relpath(path, settings.BASE_DIR)}:{node.lineno} {code}')
     return out
