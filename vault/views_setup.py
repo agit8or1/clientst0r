@@ -315,6 +315,27 @@ def build_steps(data, profile, user):
     return steps
 
 
+def _notify_email_setting():
+    """The stored e-mail notification setting (the field default before the row exists); None when unreadable."""
+    try:
+        from .models_security import VaultSecuritySettings
+        row = VaultSecuritySettings.objects.filter(pk=1).values('notify_email').first()
+        return bool(row['notify_email']) if row else VaultSecuritySettings._meta.get_field(
+            'notify_email').default
+    except Exception:  # noqa: BLE001 - shown as unknown
+        return None
+
+
+def _profile_plan(profile, custom):
+    """(plan, '') or (None, why no profile can be applied)."""
+    try:
+        return setup_profiles.plan(profile, custom), ''
+    except setup_profiles.ProfileError as exc:
+        return None, str(exc)
+    except Exception:  # noqa: BLE001 - unknown plan: nothing can be applied
+        return None, 'The current settings could not be read, so no profile can be applied.'
+
+
 @login_required
 @never_cache
 @require_GET
@@ -327,23 +348,11 @@ def security_setup(request):
     if profile not in PROFILES:
         profile = 'custom'
     data = summary(user, ('install', None))
-    try:
-        from .models_security import VaultSecuritySettings
-        row = VaultSecuritySettings.objects.filter(pk=1).values('notify_email').first()
-        data['notify_email'] = bool(row['notify_email']) if row else VaultSecuritySettings._meta.get_field(
-            'notify_email').default
-    except Exception:  # noqa: BLE001 - shown as unknown
-        data['notify_email'] = None
+    data['notify_email'] = _notify_email_setting()
     steps = build_steps(data, profile, user)
     can_admin = can_admin_vault_security(user, None)
     custom = _custom_values(request.GET) if profile == 'custom' else None
-    try:
-        the_plan = setup_profiles.plan(profile, custom)
-        plan_error = ''
-    except setup_profiles.ProfileError as exc:
-        the_plan, plan_error = None, str(exc)
-    except Exception:  # noqa: BLE001 - unknown plan: nothing can be applied
-        the_plan, plan_error = None, 'The current settings could not be read, so no profile can be applied.'
+    the_plan, plan_error = _profile_plan(profile, custom)
     from . import detection
     from accounts import hardware_keys
     from .lockdown import recovery_code_configured

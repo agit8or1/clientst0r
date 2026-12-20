@@ -96,72 +96,85 @@ def on_role_audit(event, *, target_type='', target_id=None, target_repr='', orga
     actor_id, actor_name = _actor()
     org_id = getattr(organization, 'pk', organization)
     if event == 'role.updated':
-        granted = [p for p in VAULT_PRIVILEGE_PERMS if after.get(p) is True and before.get(p) is not True]
-        if not granted:
-            return
-        members = extra.get('affected_memberships')
+        _on_role_updated(before, after, extra, actor_id, actor_name, org_id, target_id, target_repr)
+    elif event in ('membership.created', 'membership.updated', 'membership.roles_changed'):
+        _on_membership_event(event, after, extra, actor_id, actor_name, target_id)
+    elif event == 'account.status_changed' and after.get('is_superuser') is True:
+        _on_superuser(actor_id, actor_name, target_id, target_repr)
+    elif event == 'profile.access_changed' and after.get('global_role_template_id'):
+        _on_global_role(after, actor_id, actor_name, target_id, target_repr)
 
-        def report_role():
-            from . import detection
-            detection.change_event(
-                'privilege_change', actor_id=actor_id, organization_id=org_id,
-                reference=f'role:{target_id}:{",".join(granted)}:{_minute()}',
-                summary=f'Role "{target_repr}" now grants {", ".join(granted)}'
-                        f'{f" ({members} membership(s))" if members is not None else ""}{_by(actor_name)}.')
-        _queue(report_role)
+
+def _on_role_updated(before, after, extra, actor_id, actor_name, org_id, target_id, target_repr):
+    granted = [p for p in VAULT_PRIVILEGE_PERMS if after.get(p) is True and before.get(p) is not True]
+    if not granted:
         return
-    if event in ('membership.created', 'membership.updated', 'membership.roles_changed'):
-        if event == 'membership.updated' and not any(k in after for k in MEMBERSHIP_REACH_FIELDS):
-            return
-        if event == 'membership.updated' and after.get('is_active') is False:
-            return
-        if event == 'membership.roles_changed' and extra.get('change') != 'add':
-            return
+    members = extra.get('affected_memberships')
 
-        def report_membership():
-            from accounts.models import Membership
+    def report_role():
+        from . import detection
+        detection.change_event(
+            'privilege_change', actor_id=actor_id, organization_id=org_id,
+            reference=f'role:{target_id}:{",".join(granted)}:{_minute()}',
+            summary=f'Role "{target_repr}" now grants {", ".join(granted)}'
+                    f'{f" ({members} membership(s))" if members is not None else ""}{_by(actor_name)}.')
+    _queue(report_role)
 
-            from . import detection
-            m = Membership.objects.filter(pk=target_id, is_active=True).first()
-            if m is None:
-                return
-            user, perms = _user_vault_perms(m.user_id, m.organization_id)
-            if not perms:
-                return
-            detection.change_event(
-                'privilege_change', actor_id=actor_id, organization_id=m.organization_id,
-                reference=f'membership:{m.pk}:{event}:{_minute()}',
-                summary=f'{user.username} holds {", ".join(perms)} at customer #{m.organization_id} after '
-                        f'{event.replace(".", " ").replace("_", " ")}{_by(actor_name)}.')
-        _queue(report_membership)
+
+def _on_membership_event(event, after, extra, actor_id, actor_name, target_id):
+    if event == 'membership.updated' and not any(k in after for k in MEMBERSHIP_REACH_FIELDS):
         return
-    if event == 'account.status_changed' and after.get('is_superuser') is True:
-        def report_superuser():
-            from . import detection
-            detection.change_event(
-                'privilege_change', actor_id=actor_id, reference=f'superuser:{target_id}:{_minute()}',
-                summary=f'{target_repr} became a superuser (every vault permission){_by(actor_name)}.')
-        _queue(report_superuser)
+    if event == 'membership.updated' and after.get('is_active') is False:
         return
-    if event == 'profile.access_changed' and after.get('global_role_template_id'):
-        role_id = after.get('global_role_template_id')
+    if event == 'membership.roles_changed' and extra.get('change') != 'add':
+        return
 
-        def report_global():
-            from accounts.models import RoleTemplate
+    def report_membership():
+        from accounts.models import Membership
 
-            from . import detection
-            rt = RoleTemplate.objects.filter(pk=role_id).first()
-            if rt is None:
-                return
-            values = rt.permission_values()
-            perms = [p for p in VAULT_PRIVILEGE_PERMS if values.get(p)]
-            if not perms:
-                return
-            detection.change_event(
-                'privilege_change', actor_id=actor_id, reference=f'global_role:{target_id}:{role_id}:{_minute()}',
-                summary=f'{target_repr} was given the global role "{rt.name}" ({", ".join(perms)})'
-                        f'{_by(actor_name)}.')
-        _queue(report_global)
+        from . import detection
+        m = Membership.objects.filter(pk=target_id, is_active=True).first()
+        if m is None:
+            return
+        user, perms = _user_vault_perms(m.user_id, m.organization_id)
+        if not perms:
+            return
+        detection.change_event(
+            'privilege_change', actor_id=actor_id, organization_id=m.organization_id,
+            reference=f'membership:{m.pk}:{event}:{_minute()}',
+            summary=f'{user.username} holds {", ".join(perms)} at customer #{m.organization_id} after '
+                    f'{event.replace(".", " ").replace("_", " ")}{_by(actor_name)}.')
+    _queue(report_membership)
+
+
+def _on_superuser(actor_id, actor_name, target_id, target_repr):
+    def report_superuser():
+        from . import detection
+        detection.change_event(
+            'privilege_change', actor_id=actor_id, reference=f'superuser:{target_id}:{_minute()}',
+            summary=f'{target_repr} became a superuser (every vault permission){_by(actor_name)}.')
+    _queue(report_superuser)
+
+
+def _on_global_role(after, actor_id, actor_name, target_id, target_repr):
+    role_id = after.get('global_role_template_id')
+
+    def report_global():
+        from accounts.models import RoleTemplate
+
+        from . import detection
+        rt = RoleTemplate.objects.filter(pk=role_id).first()
+        if rt is None:
+            return
+        values = rt.permission_values()
+        perms = [p for p in VAULT_PRIVILEGE_PERMS if values.get(p)]
+        if not perms:
+            return
+        detection.change_event(
+            'privilege_change', actor_id=actor_id, reference=f'global_role:{target_id}:{role_id}:{_minute()}',
+            summary=f'{target_repr} was given the global role "{rt.name}" ({", ".join(perms)})'
+                    f'{_by(actor_name)}.')
+    _queue(report_global)
 
 
 def _minute():
@@ -252,6 +265,17 @@ def _policy_saved(sender, instance, created, raw=False, **kw):
     label = _POLICY.get(sender)
     before = getattr(instance, '_vault_monitor_before', None)
     after = _field_values(instance)
+    changed, what = _policy_changes(sender, created, before, after)
+    if not changed:
+        return
+    force = False
+    if _monitor_switched_off(sender, instance, before):
+        force = True  # switching the monitor off is reported even though it is now off
+    _report_policy(label, instance, what, changed, force)
+
+
+def _policy_changes(sender, created, before, after):
+    """(sorted changed field names, 'created' | 'changed') of one policy row save."""
     if created or before is None:
         if sender.__name__ in SINGLETON_SETTINGS:
             # get_solo() creates the row on first read: only values that differ
@@ -260,17 +284,14 @@ def _policy_saved(sender, instance, created, raw=False, **kw):
             changed = sorted(k for k in after if k in defaults and defaults[k] != after[k])
         else:
             changed = sorted(after)
-        what = 'created'
-    else:
-        changed = sorted(k for k in after if before.get(k) != after.get(k))
-        what = 'changed'
-    if not changed:
-        return
-    force = False
-    if sender.__name__ == 'VaultDetectionRule' and getattr(instance, 'key', '') == 'policy_change' \
-            and before is not None and before.get('enabled') and not instance.enabled:
-        force = True  # switching the monitor off is reported even though it is now off
-    _report_policy(label, instance, what, changed, force)
+        return changed, 'created'
+    return sorted(k for k in after if before.get(k) != after.get(k)), 'changed'
+
+
+def _monitor_switched_off(sender, instance, before):
+    """The policy-change detection rule itself was just switched off."""
+    return (sender.__name__ == 'VaultDetectionRule' and getattr(instance, 'key', '') == 'policy_change'
+            and before is not None and before.get('enabled') and not instance.enabled)
 
 
 def _policy_deleted(sender, instance, **kw):
@@ -294,33 +315,46 @@ def _report_policy(label, instance, what, changed, force):
     _queue(report)
 
 
+def _rotation_job_detail(instance, created):
+    """Report text for a rotation job save, or None when it is no reportable change."""
+    if not created or getattr(instance, 'dry_run', False):
+        return None
+    return f'{instance.kind} job #{instance.pk} started'
+
+
+def _key_fields_detail(sender, instance, created, label, fields):
+    """Report text for a key-state row save, or None when it is no reportable change."""
+    before = getattr(instance, '_vault_monitor_before', None)
+    after = _field_values(instance, fields)
+    if created or before is None:
+        if sender.__name__ == 'VaultCryptoState' and not any(after.values()):
+            return None  # the row being created with everything off is no change
+        return f'{label} {getattr(instance, "kid", "")} added'.replace('  ', ' ')
+    return _key_change_detail(sender, instance, label, fields, before, after)
+
+
+def _key_change_detail(sender, instance, label, fields, before, after):
+    changed = [k for k in fields if before.get(k) != after.get(k)]
+    if not changed:
+        return None
+    if sender.__name__ == 'VaultLockdownRecoveryCode':
+        return 'lockdown recovery code replaced'
+    return (f'{label} {getattr(instance, "kid", "")}: '.replace('  ', ' ')
+            + ', '.join(f'{k} {"on" if after[k] is True else "off" if after[k] is False else after[k]}'
+                        for k in changed))
+
+
 def _key_saved(sender, instance, created, raw=False, **kw):
     if raw:
         return
     label, fields = _KEYS[sender]
     actor_id, actor_name = _actor()
     if fields is None:  # rotation jobs: creation of a real (not dry-run) job
-        if not created or getattr(instance, 'dry_run', False):
-            return
-        detail = f'{instance.kind} job #{instance.pk} started'
+        detail = _rotation_job_detail(instance, created)
     else:
-        before = getattr(instance, '_vault_monitor_before', None)
-        after = _field_values(instance, fields)
-        if created or before is None:
-            if sender.__name__ == 'VaultCryptoState' and not any(after.values()):
-                return  # the row being created with everything off is no change
-            changed = [k for k in fields if after.get(k)]
-            detail = f'{label} {getattr(instance, "kid", "")} added'.replace('  ', ' ')
-        else:
-            changed = [k for k in fields if before.get(k) != after.get(k)]
-            if not changed:
-                return
-            if sender.__name__ == 'VaultLockdownRecoveryCode':
-                detail = 'lockdown recovery code replaced'
-            else:
-                detail = (f'{label} {getattr(instance, "kid", "")}: '.replace('  ', ' ')
-                          + ', '.join(f'{k} {"on" if after[k] is True else "off" if after[k] is False else after[k]}'
-                                      for k in changed))
+        detail = _key_fields_detail(sender, instance, created, label, fields)
+    if detail is None:
+        return
     pk = instance.pk
 
     def report():

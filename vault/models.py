@@ -803,22 +803,31 @@ def password_visible_to_portal_user(self, user, *, is_member=None):
     if is_member is None:
         # `is_member` lets a caller that already knows the membership (vault.policy
         # memoizes it per request) skip this query on list pages (151.4).
-        try:
-            from accounts.models import Membership
-            is_member = Membership.objects.filter(
-                user=user, organization_id=self.organization_id, is_active=True,
-            ).exists()
-        except Exception:
-            is_member = False
+        is_member = _portal_membership_active(self, user)
     if not is_member:
         return False
     if mode == 'all_org':
         return True
-    prefetched = getattr(self, '_prefetched_objects_cache', {}).get('client_allowed_users')
+    return _in_client_allowed_users(self, user)
+
+
+def _portal_membership_active(password, user):
+    """Whether `user` has an active membership in the entry's customer (False when it cannot be read)."""
+    try:
+        from accounts.models import Membership
+        return Membership.objects.filter(
+            user=user, organization_id=password.organization_id, is_active=True,
+        ).exists()
+    except Exception:
+        return False
+
+
+def _in_client_allowed_users(password, user):
+    prefetched = getattr(password, '_prefetched_objects_cache', {}).get('client_allowed_users')
     if prefetched is not None:
         # A prefetch (possibly narrowed to `user`): absence means not granted.
         return any(u.pk == user.pk for u in prefetched)
-    return self.client_allowed_users.filter(pk=user.pk).exists()
+    return password.client_allowed_users.filter(pk=user.pk).exists()
 
 
 Password.add_to_class('visible_to_portal_user', password_visible_to_portal_user)

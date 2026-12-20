@@ -141,11 +141,15 @@ def reuse_check(request):
     except ServerUseAuditError as exc:
         messages.error(request, str(exc))
         return redirect(back)
+    messages.success(request, _reuse_check_message(check))
+    return redirect(back)
+
+
+def _reuse_check_message(check):
     reused = sum(int(r.get('reused', 0)) for r in (check.results or {}).values())
     checked = sum(int(r.get('checked', 0)) for r in (check.results or {}).values())
     refused = sum((check.refused or {}).values())
-    messages.success(request, f'Reuse check done: {checked} entries compared, {reused} share a password with another '
-                              f'entry of the same customer'
-                              + (f', {refused} not read (lockdown, classification or high-security)' if refused else '')
-                              + (f', {check.unreadable} unreadable' if check.unreadable else '') + '.')
-    return redirect(back)
+    return (f'Reuse check done: {checked} entries compared, {reused} share a password with another '
+            f'entry of the same customer'
+            + (f', {refused} not read (lockdown, classification or high-security)' if refused else '')
+            + (f', {check.unreadable} unreadable' if check.unreadable else '') + '.')

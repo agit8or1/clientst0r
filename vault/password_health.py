@@ -171,6 +171,27 @@ def reuse_groups(scope_orgs):
     return groups
 
 
+def _reuse_results(checked, buckets):
+    """Per customer: entries checked, entries sharing a password, and the groups (entry ids only)."""
+    results = {}
+    for org, n in checked.items():
+        results[str(org)] = {'checked': n, 'reused': 0, 'groups': []}
+    for (org, _digest), ids in buckets.items():
+        if len(ids) > 1:
+            r = results[str(org)]
+            r['reused'] += len(ids)
+            if len(r['groups']) < MAX_GROUPS_PER_CUSTOMER:
+                r['groups'].append(sorted(ids))
+    return results
+
+
+def _refused_counts(use):
+    refused = {code: len(ids) for code, ids in use.refused.items()}
+    for code, ids in use.refused_later.items():
+        refused[code] = refused.get(code, 0) + len(ids)
+    return refused
+
+
 def run_reuse_check(*, user, scope_orgs, request=None):
     """Compare the passwords of every server-readable entry in scope, per
     customer. Returns the VaultPasswordHealthCheck. Raises
@@ -206,19 +227,9 @@ def run_reuse_check(*, user, scope_orgs, request=None):
             buckets.setdefault((org, digest), []).append(entry.pk)
     finally:
         key = None
-    results = {}
-    for org, n in checked.items():
-        results[str(org)] = {'checked': n, 'reused': 0, 'groups': []}
-    for (org, _digest), ids in buckets.items():
-        if len(ids) > 1:
-            r = results[str(org)]
-            r['reused'] += len(ids)
-            if len(r['groups']) < MAX_GROUPS_PER_CUSTOMER:
-                r['groups'].append(sorted(ids))
+    results = _reuse_results(checked, buckets)
     buckets.clear()
-    refused = {code: len(ids) for code, ids in use.refused.items()}
-    for code, ids in use.refused_later.items():
-        refused[code] = refused.get(code, 0) + len(ids)
+    refused = _refused_counts(use)
     covered = sorted({e.organization_id for e in candidates} | set(checked))
     return VaultPasswordHealthCheck.objects.create(
         by=user if getattr(user, 'pk', None) else None, install_wide=scope_orgs is None,

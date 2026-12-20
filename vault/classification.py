@@ -268,26 +268,43 @@ def row_snapshot(request=None, *, using=None) -> _RowSnapshot:
     # cache cannot be used (inside a transaction), so a decided list page
     # costs no query per row. Keyed by generation: a change committed during
     # the request (re-read fresh inside a disclosure) loads the rows again.
-    memo = getattr(request, '_vault_row_snapshot', None) if request is not None else None
-    if memo is not None and memo[0] == alias and memo[1].generation == generation:
-        return memo[1]
+    memo = _request_memo(request, alias, generation)
+    if memo is not None:
+        return memo
     snap = _load_rows(generation, alias)
-    if request is not None:
-        try:
-            request._vault_row_snapshot = (alias, snap)
-        except AttributeError:
-            pass
+    _remember_on_request(request, alias, snap)
     from django.db import connections
     if connections[alias].in_atomic_block:
         # Rows read inside a transaction may be uncommitted (and the bump that
         # goes with them may roll back, after which a later committed change
         # reuses the same generation number): never cache them.
         return snap
+    _cache_snapshot(alias, generation, snap)
+    return snap
+
+
+def _request_memo(request, alias, generation):
+    """The snapshot this request already loaded for `alias` and `generation`, or None."""
+    memo = getattr(request, '_vault_row_snapshot', None) if request is not None else None
+    if memo is not None and memo[0] == alias and memo[1].generation == generation:
+        return memo[1]
+    return None
+
+
+def _remember_on_request(request, alias, snap):
+    if request is not None:
+        try:
+            request._vault_row_snapshot = (alias, snap)
+        except AttributeError:
+            pass
+
+
+def _cache_snapshot(alias, generation, snap):
+    """Process-wide cache; never replaces a snapshot of a newer generation."""
     with _snapshot_lock:
         current = _snapshots.get(alias)
         if current is None or current.generation <= generation:
             _snapshots[alias] = snap
-    return snap
 
 
 def clear_row_cache():

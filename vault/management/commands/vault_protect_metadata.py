@@ -16,6 +16,10 @@ from vault import metadata
 from vault import secret_fields as sf
 
 
+def _read_back_differs(back, clear):
+    return any((getattr(back, f) or '') != (clear[f] or '') for f in metadata.METADATA_FIELDS)
+
+
 class Command(BaseCommand):
     help = 'Encrypt / decrypt stored vault metadata to match the metadata policy (dry run by default).'
 
@@ -27,7 +31,6 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opts):
         from vault.models import Password
-        from vault import raw_columns
         metadata.clear_cache()
         target = frozenset() if opts['decrypt_all'] else metadata.encrypted_fields()
         qs = Password._base_manager.filter(protection='server').order_by('pk')
@@ -37,47 +40,76 @@ class Command(BaseCommand):
         per_field = {f: {'encrypt': 0, 'decrypt': 0} for f in metadata.METADATA_FIELDS}
         for pk in qs.values_list('pk', flat=True).iterator():
             counts['entries'] += 1
-            raw = raw_columns.rows(Password._base_manager.filter(pk=pk), list(metadata.METADATA_FIELDS), limit=1)
-            if not raw:
+            self._convert_one(pk, target, opts, counts, per_field)
+        self._report(counts, per_field, opts)
+        if opts['apply']:
+            self._audit(counts, per_field, opts)
+        if counts['failed']:
+            raise CommandError(f"{counts['failed']} entries could not be converted (nothing was changed for them)")
+
+    @staticmethod
+    def _plan(stored, target):
+        """{field: 'encrypt' | 'decrypt'} for the stored columns that do not match `target`."""
+        plan = {}
+        for field, value in stored.items():
+            if not value:
                 continue
-            _pk, *values = raw[0]
-            stored = dict(zip(metadata.METADATA_FIELDS, values))
-            plan = {}
-            for field, value in stored.items():
-                if not value:
-                    continue
-                is_sealed = sf.is_sealed(value)
-                if field in target and not is_sealed:
-                    plan[field] = 'encrypt'
-                elif field not in target and is_sealed:
-                    plan[field] = 'decrypt'
-            entry = Password._base_manager.get(pk=pk)
-            index_changed = any(
-                getattr(entry, metadata.bidx_column(f)) != (
-                    metadata.blind_index(entry.organization_id, f, getattr(entry, f)) if f in target else '')
-                for f in metadata.INDEXED_FIELDS if getattr(entry, f) or getattr(entry, metadata.bidx_column(f)))
-            if not plan and not index_changed:
-                continue
-            for field, action in plan.items():
-                per_field[field][action] += 1
-            counts['changed'] += 1
-            if not opts['apply']:
-                continue
-            try:
-                self._rewrite(entry, target)
-            except Exception as exc:  # noqa: BLE001 - recorded by class only, never the value
-                counts['failed'] += 1
-                self.stderr.write(f'entry {pk}: {type(exc).__name__}')
+            is_sealed = sf.is_sealed(value)
+            if field in target and not is_sealed:
+                plan[field] = 'encrypt'
+            elif field not in target and is_sealed:
+                plan[field] = 'decrypt'
+        return plan
+
+    @staticmethod
+    def _index_changed(entry, target):
+        return any(
+            getattr(entry, metadata.bidx_column(f)) != (
+                metadata.blind_index(entry.organization_id, f, getattr(entry, f)) if f in target else '')
+            for f in metadata.INDEXED_FIELDS if getattr(entry, f) or getattr(entry, metadata.bidx_column(f)))
+
+    def _convert_one(self, pk, target, opts, counts, per_field):
+        """Count (and with --apply rewrite) one entry."""
+        from vault.models import Password
+        from vault import raw_columns
+        raw = raw_columns.rows(Password._base_manager.filter(pk=pk), list(metadata.METADATA_FIELDS), limit=1)
+        if not raw:
+            return
+        _pk, *values = raw[0]
+        plan = self._plan(dict(zip(metadata.METADATA_FIELDS, values)), target)
+        entry = Password._base_manager.get(pk=pk)
+        index_changed = self._index_changed(entry, target)
+        if not plan and not index_changed:
+            return
+        for field, action in plan.items():
+            per_field[field][action] += 1
+        counts['changed'] += 1
+        if not opts['apply']:
+            return
+        try:
+            self._rewrite(entry, target)
+        except Exception as exc:  # noqa: BLE001 - recorded by class only, never the value
+            counts['failed'] += 1
+            self.stderr.write(f'entry {pk}: {type(exc).__name__}')
+
+    def _report(self, counts, per_field, opts):
         mode = 'applied' if opts['apply'] else 'dry run'
         self.stdout.write(f"{mode}: {counts['entries']} entries checked, {counts['changed']} to change, "
                           f"{counts['failed']} failed")
         for field, c in per_field.items():
             if c['encrypt'] or c['decrypt']:
                 self.stdout.write(f"  {field:14} encrypt {c['encrypt']}, decrypt {c['decrypt']}")
-        if opts['apply']:
-            self._audit(counts, per_field, opts)
-        if counts['failed']:
-            raise CommandError(f"{counts['failed']} entries could not be converted (nothing was changed for them)")
+
+    @staticmethod
+    def _target_columns(entry, clear, target):
+        """Metadata columns and blind indexes of `clear` as stored under `target`."""
+        columns = {}
+        for f, value in clear.items():
+            columns[f] = sf.seal(value, metadata.aad_for(f)) if (value and f in target) else value
+        for f in metadata.INDEXED_FIELDS:
+            columns[metadata.bidx_column(f)] = (metadata.blind_index(entry.organization_id, f, clear[f])
+                                                if (clear[f] and f in target) else '')
+        return columns
 
     def _rewrite(self, entry, target):
         """Rewrite the metadata columns and indexes of one entry under `target`
@@ -86,19 +118,14 @@ class Command(BaseCommand):
         clear = {f: getattr(entry, f) for f in metadata.METADATA_FIELDS}
         if any(v and sf.is_sealed(v) for v in clear.values()):
             raise ValueError('unreadable value')  # from_db_value could not open it
-        columns = {}
-        for f, value in clear.items():
-            columns[f] = sf.seal(value, metadata.aad_for(f)) if (value and f in target) else value
-        for f in metadata.INDEXED_FIELDS:
-            columns[metadata.bidx_column(f)] = (metadata.blind_index(entry.organization_id, f, clear[f])
-                                                if (clear[f] and f in target) else '')
+        columns = self._target_columns(entry, clear, target)
         from django.db.models import TextField, Value
         with transaction.atomic():
             # As stored: Value(TextField) bypasses MetadataTextField's own sealing.
             Password._base_manager.filter(pk=entry.pk).update(
                 **{name: Value(v or '', output_field=TextField()) for name, v in columns.items()})
             back = Password._base_manager.get(pk=entry.pk)
-            if any((getattr(back, f) or '') != (clear[f] or '') for f in metadata.METADATA_FIELDS):
+            if _read_back_differs(back, clear):
                 raise ValueError('read-back mismatch')
 
     def _audit(self, counts, per_field, opts):

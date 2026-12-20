@@ -14,6 +14,16 @@ CLEAR_FIELDS = ('notes', 'username', 'url', 'database_host', 'database_name', 's
 PROTECTABLE = ('notes', 'username', 'url')
 
 
+def _protected_meta_counts(secrets):
+    """Per protectable field, how many active high-security entries keep it in ciphertext."""
+    protected_meta = {f: 0 for f in PROTECTABLE}
+    for meta in secrets.values_list('protected_metadata', flat=True):
+        for f in meta or ():
+            if f in protected_meta:
+                protected_meta[f] += 1
+    return protected_meta
+
+
 def build_report(organization_id=None) -> dict:
     from .models import Password
     from .models_hostproof import ProtectedSecret
@@ -38,11 +48,7 @@ def build_report(organization_id=None) -> dict:
     )
     counts = qs.aggregate(**agg)
     secrets = ProtectedSecret.objects.filter(password__in=qs.filter(protection='host_proof'), status='active')
-    protected_meta = {f: 0 for f in PROTECTABLE}
-    for meta in secrets.values_list('protected_metadata', flat=True):
-        for f in meta or ():
-            if f in protected_meta:
-                protected_meta[f] += 1
+    protected_meta = _protected_meta_counts(secrets)
     return {
         'total': counts['total'],
         'host_proof': counts['host_proof'],

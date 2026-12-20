@@ -133,6 +133,48 @@ def pins_for(user):
             for p in VaultKeyPin.objects.filter(owner=user).order_by('subject_id')]
 
 
+def _hex64(value):
+    return isinstance(value, str) and bool(HEX64.match(value))
+
+
+def _parse_pin(pin, keypair, user, User):
+    """(subject_id, owner_version, fingerprint, mac, verified) of one pin, or HostProofError."""
+    if not isinstance(pin, dict):
+        raise hp.HostProofError('Malformed pin.')
+    try:
+        subject_id = int(pin.get('subject_id'))
+        owner_version = int(pin.get('owner_version'))
+    except (TypeError, ValueError):
+        raise hp.HostProofError('Malformed pin.') from None
+    fp, mac = pin.get('fingerprint'), pin.get('mac')
+    if not _hex64(fp) or not _hex64(mac):
+        raise hp.HostProofError('Malformed pin.')
+    if owner_version != keypair.version:
+        raise hp.HostProofError('Key version mismatch; reload the page.', status=409, code='version_mismatch')
+    if subject_id == user.pk or not User.objects.filter(pk=subject_id).exists():
+        raise hp.HostProofError('Malformed pin.')
+    return subject_id, owner_version, fp, mac, pin.get('verified') is True
+
+
+def _upsert_pin(user, subject_id, owner_version, fp, mac, verified):
+    """Create or update one pin; the change to audit, or None."""
+    row = VaultKeyPin.objects.select_for_update().filter(owner=user, subject_id=subject_id).first()
+    if row is None:
+        VaultKeyPin.objects.create(owner=user, subject_id=subject_id, fingerprint=fp,
+                                   verified=verified, owner_keypair_version=owner_version, mac=mac)
+        return {'subject_id': subject_id, 'change': 'pinned', 'verified': verified}
+    change = None
+    if row.fingerprint != fp:
+        change = 'key_change_accepted'
+    elif verified and not row.verified:
+        change = 'verified'
+    row.fingerprint, row.verified, row.mac, row.owner_keypair_version = fp, verified, mac, owner_version
+    row.save()
+    if change:
+        return {'subject_id': subject_id, 'change': change, 'verified': verified}
+    return None
+
+
 def save_pins(request, data):
     """Upsert pins made in the browser. A pin moving to another fingerprint (the
     user accepted a colleague's new key) or becoming verified is audited."""
@@ -146,36 +188,9 @@ def save_pins(request, data):
             raise hp.HostProofError('You have no high-security vault key yet.', status=404, code='not_enrolled')
         changes = []
         for pin in pins:
-            if not isinstance(pin, dict):
-                raise hp.HostProofError('Malformed pin.')
-            try:
-                subject_id = int(pin.get('subject_id'))
-                owner_version = int(pin.get('owner_version'))
-            except (TypeError, ValueError):
-                raise hp.HostProofError('Malformed pin.') from None
-            fp, mac = pin.get('fingerprint'), pin.get('mac')
-            if not isinstance(fp, str) or not HEX64.match(fp) or not isinstance(mac, str) or not HEX64.match(mac):
-                raise hp.HostProofError('Malformed pin.')
-            if owner_version != keypair.version:
-                raise hp.HostProofError('Key version mismatch; reload the page.', status=409, code='version_mismatch')
-            if subject_id == request.user.pk or not User.objects.filter(pk=subject_id).exists():
-                raise hp.HostProofError('Malformed pin.')
-            verified = pin.get('verified') is True
-            row = VaultKeyPin.objects.select_for_update().filter(owner=request.user, subject_id=subject_id).first()
-            if row is None:
-                VaultKeyPin.objects.create(owner=request.user, subject_id=subject_id, fingerprint=fp,
-                                           verified=verified, owner_keypair_version=owner_version, mac=mac)
-                changes.append({'subject_id': subject_id, 'change': 'pinned', 'verified': verified})
-                continue
-            change = None
-            if row.fingerprint != fp:
-                change = 'key_change_accepted'
-            elif verified and not row.verified:
-                change = 'verified'
-            row.fingerprint, row.verified, row.mac, row.owner_keypair_version = fp, verified, mac, owner_version
-            row.save()
+            change = _upsert_pin(request.user, *_parse_pin(pin, keypair, request.user, User))
             if change:
-                changes.append({'subject_id': subject_id, 'change': change, 'verified': verified})
+                changes.append(change)
         if changes:
             hp._audit('vault_hp_pins', request, user=request.user,
                       description='High-security vault: key pins updated '
@@ -272,6 +287,43 @@ def _pending_for(user, data):
     return pending
 
 
+def _wrap_item(user, active, object_id, w):
+    src = ProtectedSecretKey.objects.filter(pk=object_id, recipient=user, keypair=active,
+                                            revoked_at__isnull=True).exclude(wrapped_key='').first()
+    if src is None:
+        raise hp.HostProofError('That entry key is no longer yours to re-wrap.', status=409,
+                                code='stale_item')
+    version = src.item_key_version
+    return hp.validate_sealed(w.get('wrapped')), version
+
+
+def _wrap_personal(user, active, object_id, w):
+    src = ProtectedPersonalItem.objects.filter(pk=object_id, item__user=user, keypair=active).first()
+    if src is None:
+        raise hp.HostProofError('That My Vault item is no longer yours to re-wrap.', status=409,
+                                code='stale_item')
+    version = src.item_key_version
+    return hp.validate_sealed(w.get('wrapped')), version
+
+
+def _wrap_share(user, active, object_id, w):
+    if not VaultRecoveryShare.objects.filter(pk=object_id, custodian=user, keypair=active).exists():
+        raise hp.HostProofError('That recovery share is not yours.', status=409, code='stale_item')
+    return hp.validate_sealed(w.get('wrapped'), field='sealed_share', max_ct=400), None
+
+
+def _wrap_pin(user, active, object_id, w):
+    value = w.get('wrapped')
+    if not isinstance(value, str) or not HEX64.match(value) or \
+            not VaultKeyPin.objects.filter(owner=user, subject_id=object_id).exists():
+        raise hp.HostProofError('Malformed pin.')
+    return value, None
+
+
+# (value, item_key_version) of one re-wrapped value, by kind; each raises HostProofError when stale.
+_WRAP_KINDS = {'item': _wrap_item, 'personal': _wrap_personal, 'share': _wrap_share, 'pin': _wrap_pin}
+
+
 def rotate_wraps(request, data):
     """Stage a batch of re-wrapped values for the pending key pair."""
     _require_unlocked_state(request)
@@ -291,38 +343,37 @@ def rotate_wraps(request, data):
                 object_id = int(w.get('object_id'))
             except (TypeError, ValueError):
                 raise hp.HostProofError('Malformed re-wrapped value.') from None
-            version = None
-            if kind == 'item':
-                src = ProtectedSecretKey.objects.filter(pk=object_id, recipient=user, keypair=active,
-                                                        revoked_at__isnull=True).exclude(wrapped_key='').first()
-                if src is None:
-                    raise hp.HostProofError('That entry key is no longer yours to re-wrap.', status=409,
-                                            code='stale_item')
-                version = src.item_key_version
-                value = hp.validate_sealed(w.get('wrapped'))
-            elif kind == 'personal':
-                src = ProtectedPersonalItem.objects.filter(pk=object_id, item__user=user, keypair=active).first()
-                if src is None:
-                    raise hp.HostProofError('That My Vault item is no longer yours to re-wrap.', status=409,
-                                            code='stale_item')
-                version = src.item_key_version
-                value = hp.validate_sealed(w.get('wrapped'))
-            elif kind == 'share':
-                if not VaultRecoveryShare.objects.filter(pk=object_id, custodian=user, keypair=active).exists():
-                    raise hp.HostProofError('That recovery share is not yours.', status=409, code='stale_item')
-                value = hp.validate_sealed(w.get('wrapped'), field='sealed_share', max_ct=400)
-            elif kind == 'pin':
-                value = w.get('wrapped')
-                if not isinstance(value, str) or not HEX64.match(value) or \
-                        not VaultKeyPin.objects.filter(owner=user, subject_id=object_id).exists():
-                    raise hp.HostProofError('Malformed pin.')
-            else:
+            handler = _WRAP_KINDS.get(kind) if isinstance(kind, str) else None
+            if handler is None:
                 raise hp.HostProofError('Malformed re-wrapped value.')
+            value, version = handler(user, active, object_id, w)
             VaultKeyRotationWrap.objects.update_or_create(
                 keypair=pending, kind=kind, object_id=object_id,
                 defaults={'wrapped': value, 'item_key_version': version})
             stored += 1
     return stored
+
+
+def _missing_keyed(kind, rows, staged):
+    """Pks of ``rows`` without a staged wrap of their current item key version."""
+    out = []
+    for r in rows:
+        w = staged.get((kind, r.pk))
+        if w is None or w.item_key_version != r.item_key_version:
+            out.append(r.pk)
+    return out
+
+
+def _move_to_pending(pending, staged, personal, shares, pins):
+    for p in personal:
+        p.keypair, p.wrapped_key = pending, staged[('personal', p.pk)].wrapped
+        p.save(update_fields=['keypair', 'wrapped_key', 'updated_at'])
+    for s in shares:
+        s.keypair, s.sealed_share = pending, staged[('share', s.pk)].wrapped
+        s.save(update_fields=['keypair', 'sealed_share'])
+    for pin in pins:
+        pin.mac, pin.owner_keypair_version = staged[('pin', pin.subject_id)].wrapped, pending.version
+        pin.save(update_fields=['mac', 'owner_keypair_version', 'updated_at'])
 
 
 def rotate_finish(request, data):
@@ -337,17 +388,10 @@ def rotate_finish(request, data):
         staged = {(w.kind, w.object_id): w for w in VaultKeyRotationWrap.objects.filter(keypair=pending)}
         items, personal = _held_items(user, active), _held_personal(user, active)
         shares, pins = _held_shares(user, active), list(VaultKeyPin.objects.filter(owner=user))
-        missing = {'items': [], 'personal': [], 'shares': [], 'pins': []}
-        for k in items:
-            w = staged.get(('item', k.pk))
-            if w is None or w.item_key_version != k.item_key_version:
-                missing['items'].append(k.pk)
-        for p in personal:
-            w = staged.get(('personal', p.pk))
-            if w is None or w.item_key_version != p.item_key_version:
-                missing['personal'].append(p.pk)
-        missing['shares'] = [s.pk for s in shares if ('share', s.pk) not in staged]
-        missing['pins'] = [p.subject_id for p in pins if ('pin', p.subject_id) not in staged]
+        missing = {'items': _missing_keyed('item', items, staged),
+                   'personal': _missing_keyed('personal', personal, staged),
+                   'shares': [s.pk for s in shares if ('share', s.pk) not in staged],
+                   'pins': [p.subject_id for p in pins if ('pin', p.subject_id) not in staged]}
         if any(missing.values()):
             raise RotationIncomplete(missing)
         now = timezone.now()
@@ -358,15 +402,7 @@ def rotate_finish(request, data):
             for k in items])
         # The old key pair no longer opens anything current.
         ProtectedSecretKey.objects.filter(pk__in=[k.pk for k in items]).update(wrapped_key='')
-        for p in personal:
-            p.keypair, p.wrapped_key = pending, staged[('personal', p.pk)].wrapped
-            p.save(update_fields=['keypair', 'wrapped_key', 'updated_at'])
-        for s in shares:
-            s.keypair, s.sealed_share = pending, staged[('share', s.pk)].wrapped
-            s.save(update_fields=['keypair', 'sealed_share'])
-        for pin in pins:
-            pin.mac, pin.owner_keypair_version = staged[('pin', pin.subject_id)].wrapped, pending.version
-            pin.save(update_fields=['mac', 'owner_keypair_version', 'updated_at'])
+        _move_to_pending(pending, staged, personal, shares, pins)
         active.status, active.superseded_at = 'superseded', now
         active.save(update_fields=['status', 'superseded_at', 'updated_at'])
         pending.status = 'active'
@@ -404,7 +440,6 @@ def validate_split(data, version, recovery_fingerprint):
     """[(keypair, index, sealed_share)], threshold, count — every custodian an
     install-wide vault security administrator with an active key pair whose
     fingerprint the browser used."""
-    from .policy_state import can_admin_vault_security
     try:
         threshold, count = int(data.get('threshold')), int(data.get('share_count'))
     except (TypeError, ValueError):
@@ -417,28 +452,33 @@ def validate_split(data, version, recovery_fingerprint):
                                 'no more than the number of custodians.')
     out, users, indexes = [], set(), set()
     for share in shares:
-        if not isinstance(share, dict):
-            raise hp.HostProofError('Malformed share.')
-        try:
-            uid, index = int(share.get('user_id')), int(share.get('index'))
-        except (TypeError, ValueError):
-            raise hp.HostProofError('Malformed share.') from None
-        if uid in users or index in indexes or not (1 <= index <= count):
-            raise hp.HostProofError('A custodian or share number is repeated.')
-        users.add(uid)
-        indexes.add(index)
-        keypair = VaultUserKeypair.objects.select_related('user').filter(user_id=uid, status='active').first()
-        if keypair is None:
-            raise hp.HostProofError('A custodian has no high-security vault key.', code='recipient_not_enrolled')
-        if share.get('fingerprint') != keypair.fingerprint:
-            raise hp.HostProofError("A custodian's key changed; reload and verify the fingerprint.", status=409,
-                                    code='recipient_key_changed')
-        if not keypair.user.is_active or not can_admin_vault_security(keypair.user, None):
-            raise hp.HostProofError('Custodians must be install-wide vault security administrators.', status=403,
-                                    code='recipient_not_allowed')
-        out.append((keypair, index, hp.validate_sealed(share.get('sealed_share'), field='sealed_share',
-                                                       max_ct=400)))
+        out.append(_validated_share(share, count, users, indexes))
     return out, threshold, count
+
+
+def _validated_share(share, count, users, indexes):
+    """(keypair, index, sealed_share) of one custodian share; records its user and index in the sets."""
+    from .policy_state import can_admin_vault_security
+    if not isinstance(share, dict):
+        raise hp.HostProofError('Malformed share.')
+    try:
+        uid, index = int(share.get('user_id')), int(share.get('index'))
+    except (TypeError, ValueError):
+        raise hp.HostProofError('Malformed share.') from None
+    if uid in users or index in indexes or not (1 <= index <= count):
+        raise hp.HostProofError('A custodian or share number is repeated.')
+    users.add(uid)
+    indexes.add(index)
+    keypair = VaultUserKeypair.objects.select_related('user').filter(user_id=uid, status='active').first()
+    if keypair is None:
+        raise hp.HostProofError('A custodian has no high-security vault key.', code='recipient_not_enrolled')
+    if share.get('fingerprint') != keypair.fingerprint:
+        raise hp.HostProofError("A custodian's key changed; reload and verify the fingerprint.", status=409,
+                                code='recipient_key_changed')
+    if not keypair.user.is_active or not can_admin_vault_security(keypair.user, None):
+        raise hp.HostProofError('Custodians must be install-wide vault security administrators.', status=403,
+                                code='recipient_not_allowed')
+    return keypair, index, hp.validate_sealed(share.get('sealed_share'), field='sealed_share', max_ct=400)
 
 
 def store_split(key, shares):
