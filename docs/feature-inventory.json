@@ -26077,11 +26077,11 @@
   "119.26": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation_note": "blocked 2026-12-20 — no Agit8or Connect capability for Rem0te security findings, OPNMGR or m0nitor data is agreed; proposal (threat_inventory_v1; security_findings_v1 conditions) recorded in INTEGRATION_COORDINATION.md section 17. Rem0te inventory and alerts already read through the existing pairing (119.5). Nothing built for the new capabilities.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started. Rem0te security findings, OPNMGR and m0nitor need an agreed Agit8or Connect capability (contract coordination); never required.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Blocked: needs an agreed Agit8or Connect capability (contract coordination with the peers); never required.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -26282,7 +26282,7 @@
    "title": "Cross-peer matrix: revision-2 baseline, revision-3 latest, Rem0te main"
   },
   "51.113": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "integrations/rem0te/routes_r3.py",
     "integrations/rem0te/pairing.py",
@@ -26290,18 +26290,26 @@
     "psa_ai/integration_api.py",
     "integrations/rem0te/reconcile.py",
     "integrations/rem0te/identity.py",
-    "rmm_permissions/catalog.py"
+    "rmm_permissions/catalog.py",
+    "integrations/rem0te/testing.py",
+    "psa_ai/rmm_views.py",
+    "templates/psa/_ticket_rmm_panel.html",
+    "templates/psa/rmm_computer_summary.html",
+    "integrations/rem0te/actions.py",
+    "scripts/e2e/cross_peer/revision3_routes.py",
+    "scripts/e2e/cross_peer/run.py"
    ],
-   "implementation_note": "Handoffs (P7), read-only diagnostics with signed events (P2/P3) and remote control launch (P6) to revision-3 Rem0te when listed in its capabilities, behind the install setting (Rem0te setup, off by default, audit-logged; off = earlier behaviour; 2026-12-15: stays off until the cross-peer test passes); fix referrals (/fixes, P4/P5) and the computer summary (P10) not built; no cross-peer scenario against a real Rem0te yet.",
+   "implementation_note": "Handoffs (P7), read-only diagnostics with signed events (P2/P3) and remote control launch (P6) to revision-3 Rem0te when listed in its capabilities, behind the install setting (Rem0te setup, off by default, audit-logged; off = earlier behaviour; 2026-12-15: stays off until the cross-peer test passes);  2026-12-20: fix referrals without a catalog action (/fixes, P4) with signed events (P5) and the computer summary (P10, on request, never stored) built behind the same setting; cross-peer scenario s14 covers all revision-3 routes (not run yet).",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Fix referrals (P4/P5) and computer summary (P10) not built; the built routes are tested only against the in-process Rem0te, not in the cross-peer suite, so the setting stays off until that test passes.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "readiness_gap": "Tested only against the in-process Rem0te; cross-peer scenario s14 not run against a real Rem0te yet, so the setting stays off until it passes.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rem0te_51.py::Revision3RouteTests",
     "psa_ai/tests_rem0te_51.py::Revision3RoutesOffTests",
-    "psa_ai/tests_rem0te_rev3.py::CapabilityNegotiationTests"
+    "psa_ai/tests_rem0te_rev3.py::CapabilityNegotiationTests",
+    "psa_ai/tests_rem0te_51.py::Revision3FixReferralAndSummaryTests"
    ],
    "testing": "automated",
    "title": "Use Rem0te's revision-3 routes from the ticket panel"

@@ -154,6 +154,22 @@ def fix(request, ticket_number):
     return _back(ticket)
 
 
+@login_required
+@require_psa_enabled
+@require_POST
+def computer_summary(request, ticket_number):
+    """Rem0te revision 3 (P10, 51.113): the computer's health, read on request."""
+    from django.shortcuts import render
+    ticket = _ticket(request, ticket_number)
+    try:
+        ctx = rmm_actions.computer_summary(request.user, ticket, request.POST.get('device'), request=request)
+    except ActionRefused as e:
+        return _refused(request, ticket, e)
+    response = render(request, 'psa/rmm_computer_summary.html', dict(ctx, ticket=ticket))
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
 # --- Phase 4: affected devices, notes, verify-then-close ----------------------
 
 def _staff_ticket(request, ticket_number, perm='tickets_view'):
@@ -291,4 +307,5 @@ urlpatterns = [
     path('<str:ticket_number>/diagnostic/', diagnostic, name='diagnostic'),
     path('<str:ticket_number>/launch/', launch, name='launch'),
     path('<str:ticket_number>/fix/', fix, name='fix'),
+    path('<str:ticket_number>/computer-summary/', computer_summary, name='computer_summary'),
 ]

@@ -218,11 +218,13 @@ def settings_db():
 
 sys.path.insert(0, str(HERE))
 import remediation_chain  # noqa: E402  s12/s13: the remediation chain, approved only inside Rem0te
+import revision3_routes  # noqa: E402  s14: the revision-3 ticket-panel routes (51.113)
 
 remediation_chain.bind(check=check, section=section, wait_for=wait_for, http_json=http_json, Proc=Proc, here=HERE)
+revision3_routes.bind(check=check, section=section, wait_for=wait_for)
 
 
-class Harness(remediation_chain.RemediationChain):
+class Harness(remediation_chain.RemediationChain, revision3_routes.Revision3Routes):
     PEER_AUD = 'clientst0r:e2e'
     REM0TE_AUD = 'rem0te:e2e'
     REM0TE_KID = 'rem0te-e2e-1'
@@ -477,7 +479,8 @@ class Harness(remediation_chain.RemediationChain):
                      ('s4', self.s4_alert_ticket), ('s5', self.s5_restart_retry), ('s6', self.s6_same_pc_name),
                      ('s7', self.s7_revoked), ('s8', self.s8_unavailable), ('s9', self.s9_l1),
                      ('s10', self.s10_failure_reasons), ('s11', self.s11_revision2),
-                     ('s12', self.s12_remediation_chain), ('s13', self.s13_direct_mode)]
+                     ('s12', self.s12_remediation_chain), ('s13', self.s13_direct_mode),
+                     ('s14', self.s14_revision3_routes)]
         for key, fn in scenarios:
             if only and key not in only and key not in ('s1', 's2'):
                 continue

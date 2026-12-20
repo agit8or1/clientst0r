@@ -133,6 +133,11 @@ def _rem0te_events(request):
             # Revision 3 (P3): a read-only diagnostic's signed event (51.113).
             from integrations.rem0te import routes_r3
             status, outcome = routes_r3.apply_signed_diagnostic_event(conn, data)
+        elif (str((inner or {}).get('type') or '').startswith('fix.') and 'request_id' in (inner or {})
+              and _rev3_routes_on()):
+            # Revision 3 (P5): a fix referral's signed event (51.113).
+            from integrations.rem0te import routes_r3
+            status, outcome = routes_r3.apply_signed_fix_event(conn, data)
         else:
             status, outcome = jobs.apply_signed_event(conn, data, via='push')
     except Exception:

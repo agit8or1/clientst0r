@@ -1,7 +1,19 @@
 """
 Contract ticket-rmm-v1 revision 3 routes from the ticket panel (roadmap
 51.113): handoffs (P7), read-only diagnostics (P2) with their signed events
-(P3), and remote launch links (P6).
+(P3), remote launch links (P6), fix referrals (P4) with their signed events
+(P5) and the computer summary (P10).
+
+Fix referrals: a fix that names one of Rem0te's catalog actions keeps going
+through the action proposal route (signed_actions, approval on Rem0te's
+signer). A fix without a catalog action is sent to POST /fixes with
+`action: null`, which Rem0te records as a staff note for a technician
+(`kind: referral`): free text never becomes a command. Clientst0r refuses an
+answer that is anything but a referral for what it sent.
+
+The computer summary is read on request only (never while a page renders),
+with the technician's `computers:read` delegation, validated against the
+contract and shown with each group's own observation time; it is not stored.
 
 Each is offered only when the pairing negotiated revision 3 and Rem0te lists
 the capability (`rmm_handoff`, `diagnostics_readonly`, `remote_control`) in
@@ -68,6 +80,12 @@ class Refused(Exception):
     def __init__(self, message, status=502):
         super().__init__(message)
         self.message, self.status = message, status
+
+
+FIX_SUMMARY_CHARS = 2000
+FIX_REASON_CHARS = 500
+FIX_STATUS_EVENT = {s: f'fix.{s}' for s in ('received', 'approved', 'rejected', 'running', 'succeeded', 'failed')}
+FIX_OPEN = ('created', 'pending', 'received', 'approved', 'running')
 
 
 def offers(connection, capability) -> bool:
@@ -164,6 +182,8 @@ def send(req) -> str:
         return send_handoff(req)
     if req.kind == 'diagnostic':
         return send_diagnostic(req)
+    if is_referral(req):
+        return send_fix(req)
     _update(req, status='failed', error='Rem0te takes this kind of request through action proposals only.')
     return 'failed'
 
@@ -293,9 +313,12 @@ def refresh_diagnostic(req, force=False) -> str:
 
 def poll_open(connection=None, limit=100) -> int:
     from psa_ai.models import RMMRequest
-    qs = RMMRequest.objects.filter(connection__provider_type='rem0te',
-                                   kind__in=[RMMRequest.KIND_DIAGNOSTIC, RMMRequest.KIND_HANDOFF],
-                                   status__in=['created', 'pending', 'received', 'running'])
+    from django.db.models import Q
+    qs = RMMRequest.objects.filter(
+        Q(kind__in=[RMMRequest.KIND_DIAGNOSTIC, RMMRequest.KIND_HANDOFF],
+          status__in=['created', 'pending', 'received', 'running'])
+        | Q(kind=RMMRequest.KIND_FIX, payload__has_key='rem0te_body', status__in=FIX_OPEN),
+        connection__provider_type='rem0te')
     if connection is not None:
         qs = qs.filter(connection=connection)
     n = 0
@@ -304,6 +327,8 @@ def poll_open(connection=None, limit=100) -> int:
             if req.kind == RMMRequest.KIND_HANDOFF:
                 if req.status == 'created':
                     send_handoff(req)
+            elif req.kind == RMMRequest.KIND_FIX:
+                refresh_fix(req)
             else:
                 refresh_diagnostic(req)
             n += 1
@@ -346,3 +371,172 @@ def launch(connection, user, ticket, endpoint_id) -> Tuple[str, dict]:
     if expires is None or expires <= now or expires > now + LAUNCH_MAX_LIFETIME:
         raise Refused('Refused the session from Rem0te: the launch address has no valid short expiry.')
     return url, {'launch': body['request_id'], 'host': host_of(url)}
+
+
+# --- fix referrals (P4 / P5) ---------------------------------------------------
+
+def fix_referral_body(*, connection, user, ticket, endpoint_id, key, request_id, title, description, risk,
+                      origin) -> dict:
+    """P4 without a catalog action: Rem0te records it as a staff note. Every
+    default is explicit (the delegation's req_sha256 covers the body)."""
+    summary = title if not description or description == title else f'{title}\n\n{description}'
+    reason = f'Ticket {ticket.ticket_number}: {title}'[:FIX_REASON_CHARS]
+    body = dict(_base(connection, user, ticket, endpoint_id, key, request_id),
+                fix={'summary': summary[:FIX_SUMMARY_CHARS], 'risk': 'high' if risk == 'high' else 'low',
+                     'action': None, 'params': {}},
+                reason=reason if len(reason) >= 3 else 'Fix referral', origin=origin)
+    schema.validate('fix-request', body)
+    return body
+
+
+def is_referral(req) -> bool:
+    from psa_ai.models import RMMRequest
+    return req.kind == RMMRequest.KIND_FIX and bool((req.payload or {}).get('rem0te_body'))
+
+
+def _fix_note(snap) -> str:
+    err = snap.get('error') if isinstance(snap.get('error'), dict) else None
+    if err:
+        return f"{client.safe_text(err.get('code'), 40)}: {client.safe_text(err.get('message'), 200)}"
+    ver = snap.get('verification') if isinstance(snap.get('verification'), dict) else None
+    if ver:
+        return f"Rem0te reports {client.safe_text(ver.get('outcome') or 'no outcome', 30)}; verify on the computer."
+    if snap.get('kind') == 'referral' and snap.get('status') == 'received':
+        return 'Recorded in Rem0te as a staff note for a technician.'
+    return ''
+
+
+def _fix_matches(req, view) -> bool:
+    body = (req.payload or {}).get('rem0te_body') or {}
+    return (not schema.errors('fix-view', view) and view.get('request_id') == body.get('request_id')
+            and view.get('idempotency_key') == body.get('idempotency_key')
+            and view.get('rem0te_endpoint_id') == req.device_external_id and view.get('kind') == 'referral'
+            and view.get('action') is None)
+
+
+def apply_fix_view(req, view) -> bool:
+    from psa_ai.models import RMMRequest
+    from psa_ai.services import rmm_actions
+    if not _fix_matches(req, view):
+        _update(req, status='failed', error='Rem0te answered with a fix that does not match what was sent '
+                                            '(a referral without an action).')
+        return False
+    body = req.payload['rem0te_body']
+    RMMRequest.objects.filter(pk=req.pk, status='created').update(status='pending', remote_id=body['request_id'],
+                                                                   remote_status=view['status'][:40])
+    req.refresh_from_db()
+    etype = FIX_STATUS_EVENT.get(view['status'])
+    seq = int(view.get('last_event_sequence') or 0)
+    if etype and seq:
+        rmm_actions.apply_event(req, etype, seq, {'message': _fix_note(view)})
+    return True
+
+
+def send_fix(req) -> str:
+    from .actions import actor_refusal
+    why = actor_refusal(req)
+    if why:
+        _update(req, status='unavailable', remote_status='ACTOR_NOT_PERMITTED',
+                error=f'Not sent to Rem0te: {why}'[:500])
+        return 'unavailable'
+    r = _post(req, '/fixes', 'actions:propose')
+    if r is None:
+        return req.status
+    if not r.ok:
+        return _failed(req, r)
+    return 'pending' if apply_fix_view(req, r.data if isinstance(r.data, dict) else {}) else 'failed'
+
+
+def apply_signed_fix_event(connection, signed: dict) -> Tuple[int, str]:
+    """Verify and apply one signed fix event {event, signature} (P5)."""
+    from psa_ai.models import RMMRequest, RMMRequestEvent
+    from psa_ai.services import rmm_actions
+    errs = schema.errors('signed-fix-event', signed)
+    if errs:
+        return 400, 'invalid: ' + '; '.join(errs[:3])
+    event, signature = signed['event'], signed['signature']
+    problem = protocol.verify_event_signature(event, signature, pairing.keyring(connection))
+    if problem:
+        logger.warning('Rem0te fix event refused for connection %s: %s', connection.pk, problem)
+        from . import health
+        health.note(connection, 'inbound_auth', f'A fix event did not verify with Rem0te\'s signing key '
+                                                f'({problem}).', code='EVENT_SIGNATURE')
+        return 401, problem
+    from . import identity
+    ident = identity.get(create=False)
+    if event['peer_id'] != getattr(ident, 'peer_id', None) or event['organization_id'] != pairing.organization_id(
+            connection):
+        return 404, 'not for this peer or organization'
+    snap = event.get('fix') or {}
+    req = RMMRequest.objects.filter(connection=connection, kind=RMMRequest.KIND_FIX,
+                                    remote_id=event['request_id']).first()
+    if req is None or not is_referral(req) or snap.get('request_id') != event['request_id'] \
+            or not _fix_matches(req, snap):
+        return 404, 'request unknown'
+    try:
+        with transaction.atomic():
+            row = RMMRequestEvent.objects.create(request=req, event_id=event['event_id'], sequence=event['sequence'],
+                                                 event_type=event['type'])
+    except IntegrityError:
+        return 200, 'duplicate'
+    applied = rmm_actions.apply_event(req, event['type'], event['sequence'], {'message': _fix_note(snap)})
+    if applied:
+        RMMRequestEvent.objects.filter(pk=row.pk).update(applied=True)
+    return 200, 'applied' if applied else 'recorded'
+
+
+def refresh_fix(req, force=False) -> str:
+    """Re-send an unsent referral, or read its signed events."""
+    from .actions import actor_refusal
+    if req.status == 'created' and not req.remote_id:
+        return send_fix(req)
+    if req.status not in FIX_OPEN or not req.remote_id:
+        return req.status
+    if not force and req.updated_at and timezone.now() - req.updated_at < DIAG_POLL_EVERY:
+        return req.status
+    if client.containment_refusal(req.connection):
+        return req.status
+    why = actor_refusal(req)
+    if why:
+        _update(req, error=f'Status no longer read from Rem0te: {why}'[:500])
+        return req.status
+    try:
+        r = client.request(req.connection, 'GET', f'/fixes/{req.remote_id}/events',
+                           query={'after': req.last_event_sequence},
+                           delegation=('actions:read', pairing.technician_id(req.actor), None))
+    except (client.NotSent, protocol.ProtocolError) as e:
+        _update(req, error=str(getattr(e, 'message', e))[:500])
+        return req.status
+    if not r.ok or not isinstance(r.data, dict) or not isinstance(r.data.get('events'), list):
+        _update(req, error=f'Could not read the fix from Rem0te ({r.code}: {r.message})'[:500])
+        return req.status
+    for signed in r.data['events'][:100]:
+        if isinstance(signed, dict):
+            apply_signed_fix_event(req.connection, signed)
+    _update(req, error='')
+    req.refresh_from_db()
+    return req.status
+
+
+# --- computer summary (P10) -----------------------------------------------------
+
+def computer_summary(connection, user, endpoint_id) -> dict:
+    """The computer's health from Rem0te, validated against the contract.
+    Raises Refused. Read on request only; never stored."""
+    stopped = client.containment_refusal(connection)
+    if stopped:
+        raise Refused(stopped[1], 503)
+    org = pairing.organization_id(connection)
+    try:
+        r = client.request(connection, 'GET', f'/computers/{endpoint_id}/summary', query={'organization_id': org},
+                           delegation=('computers:read', pairing.technician_id(user), None))
+    except (client.NotSent, protocol.ProtocolError) as e:
+        raise Refused(f'Not asked of Rem0te: {getattr(e, "message", e)}', 503)
+    if not r.ok:
+        raise Refused(_refusal(r) if r.code else r.message, 404 if r.status == 404 else 502)
+    data = r.data if isinstance(r.data, dict) else {}
+    if schema.errors('computer-summary', data) or data.get('rem0te_endpoint_id') != endpoint_id \
+            or data.get('organization_id') != org:
+        raise Refused('Rem0te answered with a summary for another computer or organization, or one that does '
+                      'not match the contract.')
+    return data

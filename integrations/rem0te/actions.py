@@ -263,7 +263,8 @@ def poll_open(limit=100, connection=None) -> int:
     from psa_ai.models import RMMRequest
     n = 0
     qs = (RMMRequest.objects.filter(connection__provider_type='rem0te', kind=RMMRequest.KIND_FIX)
-          .exclude(status__in=['succeeded', 'failed', 'rejected', 'expired', 'unavailable', 'completed', 'sent']))
+          .exclude(status__in=['succeeded', 'failed', 'rejected', 'expired', 'unavailable', 'completed', 'sent'])
+          .exclude(payload__has_key='rem0te_body'))   # revision-3 fix referrals: routes_r3.poll_open (51.113)
     if connection is not None:
         qs = qs.filter(connection=connection)
     qs = qs.select_related('connection', 'actor').order_by('updated_at')[:limit]

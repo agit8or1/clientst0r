@@ -301,8 +301,8 @@
           "complete": 385,
           "early": 0,
           "not_started": 12,
-          "partial": 13,
-          "substantial": 19
+          "partial": 12,
+          "substantial": 20
         },
         "implemented_untested": 3,
         "key": "security",
@@ -386,8 +386,8 @@
         "complete": 1249,
         "early": 0,
         "not_started": 18,
-        "partial": 14,
-        "substantial": 25
+        "partial": 13,
+        "substantial": 26
       },
       "implemented_untested": 7,
       "readiness_pct": 75.4,

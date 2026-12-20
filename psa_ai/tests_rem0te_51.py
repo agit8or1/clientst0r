@@ -304,3 +304,129 @@ class Revision3RoutesOffTests(_Rev3Base):
 def protocol_key_other():
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     return Ed25519PrivateKey.generate()
+
+
+class Revision3FixReferralAndSummaryTests(_Rev3Base):
+    """51.113: fix referrals without a catalog action (P4) with their signed
+    events (P5), and the computer summary (P10), behind the same setting."""
+
+    def setUp(self):
+        super().setUp()
+        from integrations.models import RMMDevice
+        from integrations.rem0te import identity
+        RMMDevice.objects.filter(pk=self.device.pk).update(os_type='windows')
+        self.device.refresh_from_db()
+        identity.set_revision3_routes(True)
+
+    def refer(self, key='key-51-113-fix', action_key=''):
+        return rmm_actions.refer_fix(self.tech, self.ticket, self.device.pk, key, title='Reinstall the driver',
+                                     description='Nothing prints; call pat@alpha.test.', action_key=action_key)
+
+    def test_referral_goes_to_fixes_as_a_staff_note(self):
+        import json
+        req, replay = self.refer()
+        req.refresh_from_db()
+        self.assertFalse(replay)
+        self.assertEqual((req.status, req.remote_id), ('received', str(req.id)))
+        sent = [c for c in self.fake.calls if c[1] == '/fixes']
+        self.assertEqual(len(sent), 1)
+        body = json.loads(sent[0][2])
+        self.assertEqual(body, req.payload['rem0te_body'])
+        self.assertIsNone(body['fix']['action'])          # free text never becomes a command
+        self.assertNotIn('pat@alpha.test', json.dumps(body))
+        self.assertEqual([c for c in self.fake.calls if c[1] == '/action-proposals'], [])
+        # A replay is the original; Rem0te is not asked twice.
+        again, replay = self.refer()
+        self.assertTrue(replay)
+        self.assertEqual(again.pk, req.pk)
+        self.assertEqual(len([c for c in self.fake.calls if c[1] == '/fixes']), 1)
+
+    def test_catalog_action_still_uses_action_proposals(self):
+        req, _ = self.refer(key='key-51-113-cat', action_key=ACTION)
+        req.refresh_from_db()
+        self.assertIn('rem0te_proposal', req.payload)
+        self.assertNotIn('rem0te_body', req.payload)
+        self.assertEqual([c for c in self.fake.calls if c[1] == '/fixes'], [])
+
+    def test_signed_events_move_the_referral_and_forgeries_do_not(self):
+        from integrations.rem0te import reconcile, routes_r3, testing as rt
+        req, _ = self.refer()
+        view = next(iter(self.fake.fixes.values()))
+        forged = self.fake.fix_event(view, 2, 'rejected', key=protocol_key_other())
+        self.assertEqual(routes_r3.apply_signed_fix_event(self.conn_a, forged)[0], 401)
+        self.fake.fix_events.clear()
+        self.fake.fix_event(view, 2, 'approved')
+        self.fake.fix_event(view, 3, 'running')
+        RMMRequest.objects.filter(pk=req.pk).update(updated_at=req.updated_at.replace(year=2020))
+        reconcile.reconcile(self.conn_a)
+        req.refresh_from_db()
+        self.assertEqual((req.status, req.last_event_sequence), ('running', 3))
+        done = self.fake.fix_event(view, 4, 'succeeded', verification={
+            'outcome': 'succeeded', 'observed': {'spooler': 'Running'}, 'reported_at': rt._iso_now()})
+        r = rt.signed_post(self.rc, '/api/integration/v1/events', done)
+        self.assertEqual((r.status_code, r.json().get('status')), (200, 'applied'), r.content)
+        req.refresh_from_db()
+        self.assertEqual(req.status, 'succeeded')
+        self.assertIn('verify', req.status_note)
+        r = rt.signed_post(self.rc, '/api/integration/v1/events', done)
+        self.assertEqual(r.json().get('status'), 'duplicate')
+
+    def test_an_answer_that_is_not_a_referral_is_refused(self):
+        real = self.fake._route_r3
+
+        def as_proposal(method, route, body, q, claims):
+            resp = real(method, route, body, q, claims)
+            if route == '/fixes' and method == 'POST':
+                import json
+                data = json.loads(resp._content)
+                data.update(kind='proposal', action={'id': 'windows.service.start', 'version': 1})
+                resp._content = json.dumps(data).encode()
+            return resp
+        with patch.object(self.fake, '_route_r3', side_effect=as_proposal):
+            req, _ = self.refer()
+        req.refresh_from_db()
+        self.assertEqual(req.status, 'failed')
+        self.assertIn('does not match', req.error)
+
+    def test_proposal_poller_leaves_referrals_alone(self):
+        from integrations.rem0te import actions
+        req, _ = self.refer()
+        RMMRequest.objects.filter(pk=req.pk).update(status='created', remote_id='')
+        actions.poll_open(connection=self.conn_a)
+        req.refresh_from_db()
+        self.assertEqual(req.status, 'created')   # not "No Rem0te proposal stored"
+
+    def test_off_refuses_a_referral_without_an_action(self):
+        from integrations.rem0te import identity
+        identity.set_revision3_routes(False)
+        with self.assertRaises(rmm_actions.ActionRefused):
+            self.refer(key='key-51-113-off')
+        self.assertEqual([c for c in self.fake.calls if c[1] == '/fixes'], [])
+
+    def test_computer_summary_is_read_on_request(self):
+        from integrations.rem0te import pairing
+        self.fake.computer_summary(pairing.organization_id(self.conn_a), self.device.external_id)
+        page = self.c.get(f'/psa/t/{self.ticket.ticket_number}/')
+        self.assertEqual([c for c in self.fake.calls if c[1].startswith('/computers/')], [])  # not on render
+        r = self.c.post(f'/psa/rmm/{self.ticket.ticket_number}/computer-summary/', {'device': self.device.pk})
+        self.assertEqual(r.status_code, 200, getattr(r, 'content', b'')[:300])
+        self.assertContains(r, '3 (1 critical')
+        self.assertEqual(r['Cache-Control'], 'no-store')
+        calls = [c for c in self.fake.calls if c[1].startswith('/computers/')]
+        self.assertEqual(len(calls), 1)
+        from audit.models import AuditLog
+        self.assertTrue(AuditLog.objects.filter(object_type='psa_ai.ComputerSummary').exists())
+        self.assertIsNotNone(page)
+
+    def test_summary_for_another_organization_is_refused(self):
+        self.fake.computer_summary('org-someone-else', self.device.external_id)
+        with self.assertRaises(rmm_actions.ActionRefused):
+            rmm_actions.computer_summary(self.tech, self.ticket, self.device.pk)
+
+    def test_summary_off_sends_nothing(self):
+        from integrations.rem0te import identity, pairing
+        identity.set_revision3_routes(False)
+        self.fake.computer_summary(pairing.organization_id(self.conn_a), self.device.external_id)
+        with self.assertRaises(rmm_actions.ActionRefused):
+            rmm_actions.computer_summary(self.tech, self.ticket, self.device.pk)
+        self.assertEqual([c for c in self.fake.calls if c[1].startswith('/computers/')], [])
