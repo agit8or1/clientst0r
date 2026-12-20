@@ -49,7 +49,7 @@ def dashboard_detail(request, pk):
     `reports.widget_sources` registry so the template just emits HTML
     based on the prepared `widget.rendered` payload.
     """
-    from ..widget_sources import get_widget_data, viewer_for
+    from ..widget_sources import get_widget_data_shared, viewer_for
     orgs = get_user_organizations(request.user)
 
     dashboard = get_object_or_404(
@@ -74,9 +74,10 @@ def dashboard_detail(request, pk):
     # clients they aggregate — a dashboard can be shared (or global) and is
     # not itself a statement about what its viewer may see.
     viewer = viewer_for(request.user, getattr(request, 'is_staff_user', False))
+    shared = {}
     for w in widgets:
         params = dict(w.query_params or {})
-        w.rendered = get_widget_data(w.data_source, params, viewer)
+        w.rendered = get_widget_data_shared(shared, w.data_source, params, viewer)
         # Pre-serialize chart payload so the template can drop it into a
         # <script type="application/json"> tag without re-encoding.
         if w.widget_type in ('chart_line', 'chart_bar', 'chart_pie'):

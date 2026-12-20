@@ -65,6 +65,10 @@ def dashboard_view(request):
         open_qs = customer_visible_tickets(Ticket.objects.filter(
             organization_id__in=org_ids, status__is_terminal=False,
         ), request.user)
+        # Four counts, not one conditional aggregate: measured at 1,000,000
+        # tickets (153.13, OPT-012) the aggregate took 923 ms against 696 ms,
+        # because each count is answered by its own index and the aggregate
+        # reads every open ticket's row.
         open_tickets = open_qs.count()
         critical_tickets = open_qs.filter(priority__code='P1').count()
         my_open_tickets = open_qs.filter(assigned_to=request.user).count()

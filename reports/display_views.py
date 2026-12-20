@@ -83,10 +83,10 @@ def _wrong_network(request):
 # ---- TV side ---------------------------------------------------------------
 
 def _widget_payloads(display):
-    from .widget_sources import default_category, get_categories, get_widget_data
+    from .widget_sources import default_category, get_categories, get_widget_data_shared
     board = display.wallboard
     viewer = D.display_viewer(display)
-    out = []
+    out, shared = [], {}
     for w in board.widgets.order_by('order', 'created_at'):
         if w.data_source not in D.DISPLAY_SAFE_SOURCES:
             data = dict(D.NOT_AVAILABLE)
@@ -94,7 +94,7 @@ def _widget_payloads(display):
             params = dict(w.query_params or {})
             if get_categories(w.data_source):
                 params['category'] = params.get('category') or default_category(w.data_source)
-            data = get_widget_data(w.data_source, params, viewer)
+            data = get_widget_data_shared(shared, w.data_source, params, viewer)
         out.append({
             'id': w.pk, 'title': w.title, 'type': w.widget_type,
             'width': (w.position or {}).get('width'),

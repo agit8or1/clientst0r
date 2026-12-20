@@ -16,12 +16,18 @@ def accessible_org_ids(user: User):
     if not user or not user.is_authenticated:
         return []
     try:
-        return list(
-            # 151.5 (S-06): a deactivated customer is out of reach on mobile,
-            # as on the web and the REST API.
-            user.memberships.filter(is_active=True, organization__is_active=True)
-            .values_list('organization_id', flat=True)
-        )
+        # 151.5 (S-06): a deactivated customer is out of reach on mobile,
+        # as on the web and the REST API. Read once per request (the
+        # authorization memo, dropped on any membership or organization
+        # change): the dashboard asked three times (153.13, OPT-012).
+        from accounts import authz_cache
+
+        def read():
+            return list(
+                user.memberships.filter(is_active=True, organization__is_active=True)
+                .values_list('organization_id', flat=True)
+            )
+        return list(authz_cache.memo(('member_org_ids', user.pk), read))
     except Exception:
         return []
 

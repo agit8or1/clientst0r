@@ -14,12 +14,24 @@ class CurrentOrganizationMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        self._resolve(request)
+        from accounts import authz_cache
+        # Resolving the organization reads the user's client scope and
+        # memberships; it runs in a context of its own (no organization
+        # selected yet), and only the entries that do not depend on the
+        # selected organization (authz_cache.CONTEXT_FREE_KEYS) are carried
+        # into the request's context, so they are not read twice (OPT-011).
+        pre = authz_cache.bind_request(request)
+        try:
+            self._resolve(request)
+            ctx = authz_cache.current_context()
+            resolved = dict(ctx.memo) if ctx is not None else {}
+        finally:
+            authz_cache.unbind(pre)
         # Per-request authorization context (accounts.authz_cache): the
         # selected organization for user_has_perm, the actor for the role
         # audit trail, and the memo that dies with the request.
-        from accounts import authz_cache
         token = authz_cache.bind_request(request)
+        authz_cache.carry_over(resolved)
         try:
             return self.get_response(request)
         finally:

@@ -352,14 +352,14 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 99.0,
+        "development_pct": 99.2,
         "features": 181,
         "implementation": {
-          "complete": 175,
+          "complete": 176,
           "early": 0,
           "not_started": 0,
           "partial": 1,
-          "substantial": 5
+          "substantial": 4
         },
         "implemented_untested": 1,
         "key": "usability",
@@ -383,11 +383,11 @@
       "development_pct": 99.1,
       "features": 1312,
       "implementation": {
-        "complete": 1281,
+        "complete": 1282,
         "early": 0,
         "not_started": 4,
         "partial": 6,
-        "substantial": 21
+        "substantial": 20
       },
       "implemented_untested": 7,
       "readiness_pct": 75.9,

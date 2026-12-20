@@ -39,6 +39,19 @@
         var btn = e.submitter || form.querySelector('button[name=assignee]');
         send(form, btn.value);
     });
+    // Dispatch board: the technician options live once in a <template>
+    // and are copied into a picker the first time it is focused or pressed.
+    function fill(e) {
+        var sel = e.target.closest && e.target.closest('select[data-assign-options]');
+        if (!sel || sel.dataset.assignFilled) { return; }
+        var tpl = document.getElementById(sel.dataset.assignOptions);
+        if (!tpl || !tpl.content) { return; }
+        sel.appendChild(tpl.content.cloneNode(true));
+        sel.dataset.assignFilled = '1';
+    }
+    ['focusin', 'pointerdown', 'mousedown', 'keydown', 'touchstart'].forEach(function (ev) {
+        document.addEventListener(ev, fill, true);
+    });
     document.addEventListener('change', function (e) {
         var sel = e.target.closest('[data-assign-pick]');
         if (!sel || !sel.value) { return; }

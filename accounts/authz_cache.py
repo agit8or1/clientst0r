@@ -89,6 +89,25 @@ def memo(key, compute):
     return value
 
 
+# Memo entries that depend only on rows of the user (or of one organization),
+# never on the organization selected for the request: computed while
+# core.middleware.CurrentOrganizationMiddleware resolves that organization,
+# they are carried into the request's context instead of being read again
+# (153.13, OPT-011: a scoped technician read the client scope twice).
+CONTEXT_FREE_KEYS = frozenset({'client_scope', 'memberships', 'descendants', 'system_settings'})
+
+
+def carry_over(memo):
+    """Seed the current context with the context-free entries of `memo`
+    (the organization-resolution step's memo). Anything else is dropped."""
+    ctx = _ctx.get()
+    if ctx is None or not memo:
+        return
+    for key, value in memo.items():
+        if isinstance(key, tuple) and key and key[0] in CONTEXT_FREE_KEYS:
+            ctx.memo.setdefault(key, value)
+
+
 def forget(key):
     """Drop one memoized value of the current request (after a queryset
     update that sends no signal)."""

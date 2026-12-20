@@ -18,8 +18,14 @@ They are external-content indexes kept current by triggers, so every write
 path (forms, API, imports, queryset.update, raw SQL) updates them.
 `ensure_indexes()` runs after every `migrate` (core.apps): Django rebuilds a
 table to alter it on SQLite and that drops its triggers, so the triggers are
-re-created and the index rebuilt whenever one is missing. Elsewhere (MariaDB,
-an SQLite build without FTS5) the same word matching runs as indexed
+re-created and the index rebuilt whenever one is missing.
+
+On MariaDB / MySQL (113.30) InnoDB FULLTEXT indexes on the same columns
+(core migration 0160) answer the words in boolean mode, `+(word* alias*)` per
+word; a word InnoDB does not index (shorter than innodb_ft_min_token_size, a
+stopword, a hostname with dots) is matched with icontains, so every word
+still has to appear. Inside a transaction (see `backend`) and where an index
+is missing or on an SQLite build without FTS5 the same word matching runs as
 `icontains` conditions, one per word.
 
 The index only ever *narrows* a queryset that the caller has already scoped
@@ -69,6 +75,21 @@ for _fts, _table, _cols in INDEXES.values():
         raise ImproperlyConfigured(f'search_fulltext: not a plain SQL identifier in {_fts!r}')
 
 _available: dict[str, bool] = {}
+
+# 113.30: MariaDB / MySQL. InnoDB FULLTEXT indexes on the same columns, made
+# by core migration 0160 (MySQL vendors only): per source one index over all
+# of the columns above (matching, relevance) and one over the first column
+# alone (title, subject, name), because MATCH() must name exactly the columns
+# of one FULLTEXT index and the title's score is weighted on its own.
+#   name -> (index over all columns, index over the first column)
+MYSQL_INDEXES = {
+    'documents': ('search_ft_documents', 'search_ft_documents_title'),
+    'tickets': ('search_ft_tickets', 'search_ft_tickets_subject'),
+    'assets': ('search_ft_assets', 'search_ft_assets_name'),
+}
+for _names in MYSQL_INDEXES.values():
+    if not all(is_identifier(n) for n in _names):
+        raise ImproperlyConfigured(f'search_fulltext: not a plain SQL identifier in {_names!r}')
 
 
 def _trigger_names(fts):
@@ -145,26 +166,128 @@ def rebuild(using='default'):
     return done
 
 
-def available(key, using='default'):
-    """Whether the FTS5 index `key` exists (checked once per process)."""
-    if key in _available:
-        return _available[key]
+def _index_exists(key, conn):
+    """Whether the full-text index of `key` exists on this database."""
+    try:
+        with conn.cursor() as cur:
+            if conn.vendor == 'sqlite':
+                cur.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=%s", [INDEXES[key][0]])
+                return cur.fetchone() is not None
+            if conn.vendor == 'mysql':
+                cur.execute(
+                    'SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics '
+                    "WHERE table_schema = DATABASE() AND table_name = %s AND index_type = 'FULLTEXT' "
+                    'AND index_name IN (%s, %s)', [INDEXES[key][1], *MYSQL_INDEXES[key]])
+                return cur.fetchone()[0] == 2
+    except Exception:
+        return False
+    return False
+
+
+def backend(key, using='default'):
+    """'fts5' (SQLite FTS5 index), 'innodb' (MariaDB/MySQL FULLTEXT) or None
+    (word-by-word icontains) for the index `key`.
+
+    Existence is checked once per process. InnoDB applies full-text changes
+    at commit, so inside a transaction MATCH does not see rows that
+    transaction wrote: within an atomic block (never the case for a search
+    request; always the case in a TestCase) InnoDB falls back to icontains,
+    which sees them."""
     conn = connections[using]
-    ok = False
+    if key not in _available:
+        _available[key] = _index_exists(key, conn)
+    if not _available[key]:
+        return None
     if conn.vendor == 'sqlite':
-        fts = INDEXES[key][0]
-        try:
-            with conn.cursor() as cur:
-                cur.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=%s", [fts])
-                ok = cur.fetchone() is not None
-        except Exception:
-            ok = False
-    _available[key] = ok
-    return ok
+        return 'fts5'
+    if conn.vendor == 'mysql' and not conn.in_atomic_block:
+        return 'innodb'
+    return None
+
+
+def available(key, using='default'):
+    """Whether a full-text index serves `key` here (see `backend`)."""
+    return backend(key, using) is not None
 
 
 def reset_cache():
     _available.clear()
+    _innodb_limits.clear()
+
+
+# ---------------------------------------------------------------------------
+# InnoDB (MariaDB / MySQL)
+# ---------------------------------------------------------------------------
+
+_innodb_limits: dict[str, object] = {}
+# A word InnoDB indexes as one token: letters and digits only (it splits on
+# '.', '-', '@', '_' ...). Anything else is matched with icontains.
+_INNODB_TOKEN = re.compile(r'[^\W_]+\Z', re.UNICODE)
+
+
+def innodb_limits(using='default'):
+    """(min token size, max token size, stopwords) of the server, read once
+    per process. A word InnoDB does not index (too short, too long, a
+    stopword) can never match `+word` in boolean mode, so such a word is
+    matched with icontains instead."""
+    if 'v' in _innodb_limits:
+        return _innodb_limits['v']
+    lo, hi, stop = 3, 84, frozenset()
+    try:
+        with connections[using].cursor() as cur:
+            cur.execute('SELECT @@innodb_ft_min_token_size, @@innodb_ft_max_token_size, '
+                        '@@innodb_ft_enable_stopword, @@innodb_ft_server_stopword_table')
+            lo, hi, enabled, table = cur.fetchone()
+            if enabled:
+                if table:
+                    db, _sep, name = str(table).partition('/')
+                    if not (is_identifier(db.lower()) and is_identifier(name.lower())):
+                        raise ValueError('stopword table name')
+                    qn = connections[using].ops.quote_name
+                    cur.execute(f'SELECT value FROM {qn(db)}.{qn(name)}')
+                else:
+                    cur.execute('SELECT value FROM information_schema.INNODB_FT_DEFAULT_STOPWORD')
+                stop = frozenset(str(r[0]).casefold() for r in cur.fetchall())
+    except Exception:
+        # Unknown limits: treat every word as matchable with icontains only.
+        lo, hi, stop = 10 ** 6, 0, frozenset()
+    _innodb_limits['v'] = (int(lo), int(hi), stop)
+    return _innodb_limits['v']
+
+
+def _innodb_word(v, limits):
+    lo, hi, stop = limits
+    return bool(_INNODB_TOKEN.match(v)) and lo <= len(v) <= hi and v.casefold() not in stop
+
+
+def innodb_boolean_terms(query, using='default'):
+    """(boolean-mode AGAINST text, word groups left for icontains).
+
+    Each word of the query becomes `+(word* alias* ...)`: the word or one of
+    its aliases, prefix-matched (a short alias as a whole word), as on FTS5.
+    A group with any variant InnoDB cannot index stays out of the text and
+    is returned for icontains, so every word still has to appear."""
+    limits = innodb_limits(using)
+    terms, rest = [], []
+    for variants in word_variants(query):
+        if variants and all(_innodb_word(v, limits) for v in variants):
+            alts = [v + ('*' if (i == 0 or len(v) >= SHORT_ALIAS) else '') for i, v in enumerate(variants)]
+            terms.append('+(' + ' '.join(alts) + ')')
+        else:
+            rest.append(variants)
+    return (' '.join(terms) or None), rest
+
+
+def innodb_natural_text(query):
+    """Natural-language AGAINST text for relevance: the query's words and
+    their aliases (single tokens only)."""
+    out = []
+    for variants in word_variants(query):
+        for v in variants:
+            for tok in _FTS_TOKEN.findall(v):
+                if tok not in out:
+                    out.append(tok)
+    return ' '.join(out) or None
 
 
 # ---------------------------------------------------------------------------
@@ -208,13 +331,19 @@ def words_q(key, query, fields):
     variants = word_variants(query)
     if not variants:
         return None
-    if available(key):
+    kind = backend(key)
+    if kind == 'fts5':
         expr = match_expression(query)
         if not expr:
             return None
         fts = INDEXES[key][0]
         return Q(pk__in=RawSQL(f'SELECT rowid FROM {fts} WHERE {fts} MATCH %s', [expr]))
     cond = Q()
+    if kind == 'innodb':
+        text, variants = innodb_boolean_terms(query)
+        if text:
+            from core.search_ranking import MatchAgainst
+            cond &= Q(MatchAgainst(INDEXES[key][2], text, boolean=True))
     for alts in variants:
         one = Q()
         for i, v in enumerate(alts):
