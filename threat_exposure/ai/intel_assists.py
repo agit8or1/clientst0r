@@ -201,14 +201,9 @@ def _threat_brief(t, book):
             'severity': t.severity, 'known_exploited': bool(t.kev_listed)}
 
 
-def _related_facts(threat, book, data):
-    """Other threats sharing a catalog product, a vendor + product name or a
-    CWE with `threat` (public advisory facts only; bounded)."""
+def _related_product_cond(mine):
+    """Q matching threats that share a catalog product or a vendor + product name."""
     from django.db.models import Q
-
-    from ..models import AdvisoryAffected, Threat
-    mine = list(AdvisoryAffected.objects.filter(advisory__threat=threat, advisory__organization__isnull=True)
-                .values_list('product_id', 'vendor_text', 'product_text')[:50])
     cond = Q()
     pids = {p for p, _v, _n in mine if p}
     if pids:
@@ -217,9 +212,26 @@ def _related_facts(threat, book, data):
         if name:
             cond |= Q(advisories__affected_products__product_text__iexact=name,
                       advisories__affected_products__vendor_text__iexact=vendor or '')
+    return cond
+
+
+def _related_cwe_cond(threat):
+    """Q matching threats that share one of the first five CWE ids."""
+    from django.db.models import Q
+    cond = Q()
     cwes = [c for c in (getattr(threat, 'cwe_ids', None) or []) if isinstance(c, str)][:5]
     for cwe in cwes:
         cond |= Q(cwe_ids__icontains=cwe)
+    return cond
+
+
+def _related_facts(threat, book, data):
+    """Other threats sharing a catalog product, a vendor + product name or a
+    CWE with `threat` (public advisory facts only; bounded)."""
+    from ..models import AdvisoryAffected, Threat
+    mine = list(AdvisoryAffected.objects.filter(advisory__threat=threat, advisory__organization__isnull=True)
+                .values_list('product_id', 'vendor_text', 'product_text')[:50])
+    cond = _related_product_cond(mine) | _related_cwe_cond(threat)
     others = []
     if cond:
         others = list(Threat.objects.filter(cond, merged_into__isnull=True, advisories__organization__isnull=True)
@@ -228,10 +240,9 @@ def _related_facts(threat, book, data):
     return data
 
 
-def _mapping_facts(threat, book, data):
-    """Unidentified affected product names with similar catalog products,
-    and the threat categories to choose from."""
-    from ..models import AdvisoryAffected, Product, Threat
+def _unidentified_names(threat):
+    """Distinct cleaned (vendor, product) pairs of unresolved affected products, bounded."""
+    from ..models import AdvisoryAffected
     names = []
     rows = (AdvisoryAffected.objects.filter(advisory__threat=threat, advisory__organization__isnull=True)
             .exclude(resolution='exact').values_list('vendor_text', 'product_text')[:200])
@@ -241,17 +252,28 @@ def _mapping_facts(threat, book, data):
             names.append(pair)
         if len(names) >= MAPPING_NAMES:
             break
-    out = []
-    for vendor, name in names:
-        words = [w for w in name.replace('-', ' ').split() if len(w) >= 3][:3]
-        qs = Product.objects.all()
-        for w in words:
-            qs = qs.filter(name__icontains=w)
-        cands = list(qs.select_related('manufacturer').order_by('name')[:MAPPING_CANDIDATES]) if words else []
-        out.append({'vendor': vendor, 'product': name,
-                    'catalog_candidates': [{'ref': book.add('product', p.pk, p.name), 'name': core.clean(p.name, 160),
-                                            'manufacturer': core.clean(getattr(p.manufacturer, 'name', ''), 120)}
-                                           for p in cands]})
+    return names
+
+
+def _mapping_entry(vendor, name, book, Product):
+    """One unidentified product with similar catalog candidates."""
+    words = [w for w in name.replace('-', ' ').split() if len(w) >= 3][:3]
+    qs = Product.objects.all()
+    for w in words:
+        qs = qs.filter(name__icontains=w)
+    cands = list(qs.select_related('manufacturer').order_by('name')[:MAPPING_CANDIDATES]) if words else []
+    return {'vendor': vendor, 'product': name,
+            'catalog_candidates': [{'ref': book.add('product', p.pk, p.name), 'name': core.clean(p.name, 160),
+                                    'manufacturer': core.clean(getattr(p.manufacturer, 'name', ''), 120)}
+                                   for p in cands]}
+
+
+def _mapping_facts(threat, book, data):
+    """Unidentified affected product names with similar catalog products,
+    and the threat categories to choose from."""
+    from ..models import Product, Threat
+    names = _unidentified_names(threat)
+    out = [_mapping_entry(vendor, name, book, Product) for vendor, name in names]
     data['unidentified_products'] = out
     data['categories'] = [k for k, _l in Threat._meta.get_field('kind').choices]
     return data

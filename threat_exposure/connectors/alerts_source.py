@@ -52,6 +52,16 @@ DEFAULT_MAPPING = {'version': 1, 'fields': {
 KIND_FOR_CATEGORY = {'firewall': 'firmware', 'edr': 'protection', 'av': 'protection'}
 
 
+def _one_id(v, label):
+    try:
+        n = int(str(v).strip())
+    except ValueError:
+        raise ValueError(f'{label}: "{str(v)[:20]}" is not an id.') from None
+    if n < 1:
+        raise ValueError(f'{label}: "{n}" is not an id.')
+    return n
+
+
 def _ids(value, label):
     if value in (None, ''):
         return []
@@ -61,15 +71,25 @@ def _ids(value, label):
         raise ValueError(f'{label}: a list of at most {MAX_IDS} ids.')
     out = []
     for v in value:
-        try:
-            n = int(str(v).strip())
-        except ValueError:
-            raise ValueError(f'{label}: "{str(v)[:20]}" is not an id.') from None
-        if n < 1:
-            raise ValueError(f'{label}: "{n}" is not an id.')
+        n = _one_id(v, label)
         if n not in out:
             out.append(n)
     return out
+
+
+def _check_exist(out, organization_id):
+    from security_alerts.models import SecurityVendorConnection, SIEMWebhookEndpoint
+    for ids, model, label in ((out['siem_endpoints'], SIEMWebhookEndpoint, 'SIEM receiver'),
+                              (out['vendor_connections'], SecurityVendorConnection, 'security vendor connection')):
+        qs = model.objects.filter(pk__in=ids)
+        found = dict(qs.values_list('pk', 'client_org_id'))
+        missing = [i for i in ids if i not in found]
+        if missing:
+            raise ValueError(f'No {label} with id {missing[0]}.')
+        if organization_id is not None:
+            other = [i for i in ids if found[i] not in (None, organization_id)]
+            if other:
+                raise ValueError(f'The {label} {other[0]} belongs to another customer.')
 
 
 def clean_options(options, organization_id=None, check_exists=True):
@@ -91,18 +111,7 @@ def clean_options(options, organization_id=None, check_exists=True):
     if not lo <= out['max_records'] <= hi:
         raise ValueError(f'max_records must be between {lo} and {hi}.')
     if check_exists:
-        from security_alerts.models import SecurityVendorConnection, SIEMWebhookEndpoint
-        for ids, model, label in ((out['siem_endpoints'], SIEMWebhookEndpoint, 'SIEM receiver'),
-                                  (out['vendor_connections'], SecurityVendorConnection, 'security vendor connection')):
-            qs = model.objects.filter(pk__in=ids)
-            found = dict(qs.values_list('pk', 'client_org_id'))
-            missing = [i for i in ids if i not in found]
-            if missing:
-                raise ValueError(f'No {label} with id {missing[0]}.')
-            if organization_id is not None:
-                other = [i for i in ids if found[i] not in (None, organization_id)]
-                if other:
-                    raise ValueError(f'The {label} {other[0]} belongs to another customer.')
+        _check_exist(out, organization_id)
     return out
 
 
@@ -121,19 +130,27 @@ def _customer(alert):
     return alert.client_org_id or getattr(src, 'client_org_id', None)
 
 
+def _siem_identity(alert, raw):
+    vendor = str(raw.get('vendor') or raw.get('vendor_name') or '')[:200]
+    product = str(raw.get('product') or raw.get('product_name') or '')[:300]
+    version = str(raw.get('product_version') or raw.get('version') or '')[:120]
+    return vendor, product, version, 'software', 'siem', alert.siem_endpoint.name if alert.siem_endpoint else ''
+
+
+def _vendor_identity(alert):
+    conn = alert.connection
+    label = conn.get_provider_display() if conn else ''
+    vendor, product, version = label.split(' ', 1)[0] if label else '', label, ''
+    kind = KIND_FOR_CATEGORY.get(getattr(conn, 'category', '') or '', 'software')
+    return vendor, product, version, kind, 'vendor', conn.name if conn else ''
+
+
 def to_record(alert):
     raw = _raw(alert.raw_payload)
     if alert.siem_endpoint_id:
-        vendor = str(raw.get('vendor') or raw.get('vendor_name') or '')[:200]
-        product = str(raw.get('product') or raw.get('product_name') or '')[:300]
-        version = str(raw.get('product_version') or raw.get('version') or '')[:120]
-        kind, source, name = 'software', 'siem', alert.siem_endpoint.name if alert.siem_endpoint else ''
+        vendor, product, version, kind, source, name = _siem_identity(alert, raw)
     else:
-        conn = alert.connection
-        label = conn.get_provider_display() if conn else ''
-        vendor, product, version = label.split(' ', 1)[0] if label else '', label, ''
-        kind = KIND_FOR_CATEGORY.get(getattr(conn, 'category', '') or '', 'software')
-        source, name = 'vendor', conn.name if conn else ''
+        vendor, product, version, kind, source, name = _vendor_identity(alert)
     host = (alert.asset_hint or '').strip()[:200]
     return {'alert_id': alert.pk, 'record_id': host or f'alert-{alert.pk}', 'hostname': host,
             'vendor': vendor, 'product': product, 'version': version, 'kind': kind, 'title': alert.title[:300],

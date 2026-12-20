@@ -179,6 +179,22 @@ def refresh_connection(conn, now=None, provider=None):
     return sorted(ok), failed
 
 
+def _refresh_one(conn, now, provider_factory):
+    """'done', 'failed' or 'skipped' for one connection; it never raises."""
+    try:
+        provider = provider_factory(conn) if provider_factory else _provider_for(conn)
+        if provider is None:
+            return 'skipped'
+        ok, bad = refresh_connection(conn, now=now, provider=provider)
+    except Exception as exc:   # noqa: BLE001 - one connection never stops the others
+        log.warning('Microsoft 365 security refresh of connection %s failed: %s', conn.pk, _reason(exc))
+        return 'failed'
+    if bad:
+        log.info('Microsoft 365 security refresh of connection %s: kept the stored %s (%s)', conn.pk,
+                 ', '.join(sorted(bad)), ', '.join(sorted(set(bad.values()))))
+    return 'done' if ok else 'failed'
+
+
 def refresh_due(write=print, now=None, provider_factory=None):
     """The opt-in step of the ti_inventory task (see the module docstring)."""
     from .. import access
@@ -193,20 +209,10 @@ def refresh_due(write=print, now=None, provider_factory=None):
         if not due(conn, now):
             skipped += 1
             continue
-        try:
-            provider = provider_factory(conn) if provider_factory else _provider_for(conn)
-            if provider is None:
-                skipped += 1
-                continue
-            ok, bad = refresh_connection(conn, now=now, provider=provider)
-        except Exception as exc:   # noqa: BLE001 - one connection never stops the others
-            log.warning('Microsoft 365 security refresh of connection %s failed: %s', conn.pk, _reason(exc))
-            failed += 1
-            continue
-        if bad:
-            log.info('Microsoft 365 security refresh of connection %s: kept the stored %s (%s)', conn.pk,
-                     ', '.join(sorted(bad)), ', '.join(sorted(set(bad.values()))))
-        if ok:
+        outcome = _refresh_one(conn, now, provider_factory)
+        if outcome == 'skipped':
+            skipped += 1
+        elif outcome == 'done':
             done += 1
         else:
             failed += 1

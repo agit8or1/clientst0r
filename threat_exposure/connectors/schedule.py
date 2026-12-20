@@ -130,17 +130,20 @@ def _claim(connector, now):
     return True
 
 
+def _final_status(run, error, success):
+    if not success:
+        return 'failed'
+    if run.rows_failed or run.rows_skipped or error:
+        return 'partial'
+    return 'succeeded'
+
+
 def finish_run(run, connector, *, error='', success=True):
     from ..models import ConnectorDefinition
     now = timezone.now()
     run.finished_at = now
     run.error = (error or '')[:2000]
-    if not success:
-        run.status = 'failed'
-    elif run.rows_failed or run.rows_skipped or error:
-        run.status = 'partial'
-    else:
-        run.status = 'succeeded'
+    run.status = _final_status(run, error, success)
     run.save()
     updates = {'last_error': run.error if not success or error else ''}
     if success:
@@ -153,52 +156,49 @@ def finish_run(run, connector, *, error='', success=True):
         setattr(connector, k, v)
 
 
-def run_connector(connector, trigger='scheduler', user=None, dry_run=False, now=None):
-    """One REST or RSS / Atom pull and delivery. None when another worker
-    holds the run."""
-    from core import safe_http
-
-    from .. import http as ti_http
-    from ..models import ImportRun
-    from .rest import RestConnector
-    from .rss_pull import TARGETS as RSS_TARGETS
-    from .rss_pull import RssPullConnector
-
-    now = now or timezone.now()
-    if connector.kind not in PULL_KINDS:
-        raise ConnectorError('Only REST and RSS / Atom connectors are pulled; webhooks receive deliveries.')
-    if not _claim(connector, now):
-        return None
+def _clear_run_flags(connector):
     cp = {k: v for k, v in (connector.checkpoint or {}).items()
           if k not in ('run_requested', 'run_requested_by', 'rate_limited_until')}
     connector.checkpoint = cp
     connector.save(update_fields=['checkpoint', 'updated_at'])
-    if connector.kind == 'alerts':
-        return _run_alerts(connector, trigger, user, dry_run, now)
-    run = ImportRun.objects.create(connector=connector, organization=connector.organization, kind=connector.kind,
-                                   dry_run=dry_run, status='running', started_at=now, user=user,
-                                   file_name=f'{trigger} pull', checkpoint={'trigger': trigger})
-    secrets = ti_http.secrets_of(connector)
-    try:
-        if connector.target not in SUPPORTED_TARGETS:
-            raise ConnectorError(f'The "{connector.get_target_display()}" target is not delivered by REST '
-                                 f'connectors (scanner findings come from scanner export files).')
-        if connector.kind == 'rss' and connector.target not in RSS_TARGETS:
-            raise ConnectorError('An RSS / Atom feed delivers install-wide news, advisories or threat records, '
-                                 'never customer inventory.')
-        rc = RssPullConnector(connector) if connector.kind == 'rss' else RestConnector(connector)
-        result = rc.fetch(connector, cp)
-    except safe_http.RateLimitedError as exc:
-        wait = int(exc.retry_after or 60)
-        cp['rate_limited_until'] = (now + timedelta(seconds=min(max(wait, 1), 86400))).isoformat()
-        connector.checkpoint = cp
-        connector.save(update_fields=['checkpoint', 'updated_at'])
-        finish_run(run, connector, error=ti_http.redact(f'Rate limited: {exc}', secrets), success=False)
-        return run
-    except (safe_http.UnsafeURLError, safe_http.FetchError, ti_http.NetworkRefused, ConnectorError,
-            ValueError) as exc:
-        finish_run(run, connector, error=ti_http.redact(f'{type(exc).__name__}: {exc}', secrets), success=False)
-        return run
+    return cp
+
+
+def _pull_connector(connector):
+    """The REST or RSS pull client for `connector`; ConnectorError when its target is not deliverable."""
+    from .rest import RestConnector
+    from .rss_pull import TARGETS as RSS_TARGETS
+    from .rss_pull import RssPullConnector
+    if connector.target not in SUPPORTED_TARGETS:
+        raise ConnectorError(f'The "{connector.get_target_display()}" target is not delivered by REST '
+                             f'connectors (scanner findings come from scanner export files).')
+    if connector.kind == 'rss' and connector.target not in RSS_TARGETS:
+        raise ConnectorError('An RSS / Atom feed delivers install-wide news, advisories or threat records, '
+                             'never customer inventory.')
+    return RssPullConnector(connector) if connector.kind == 'rss' else RestConnector(connector)
+
+
+def _note_rate_limit(connector, cp, exc, now):
+    wait = int(exc.retry_after or 60)
+    cp['rate_limited_until'] = (now + timedelta(seconds=min(max(wait, 1), 86400))).isoformat()
+    connector.checkpoint = cp
+    connector.save(update_fields=['checkpoint', 'updated_at'])
+
+
+def _pull_note(rc, result):
+    note = ''
+    if rc.truncated:
+        cap = rc.options.get('max_records', rc.options.get('max_items'))
+        note = (f'Stopped after {rc.pages} page(s) / {cap} records: written as an '
+                f'incremental update (nothing retired). Raise the limits for a complete snapshot.')
+    if result.errors:
+        note = (note + ' ' + '; '.join(result.errors[:3])).strip()
+    return note
+
+
+def _complete_pull(run, connector, rc, result, cp, ctx, secrets):
+    from .. import http as ti_http
+    trigger, now, dry_run = ctx
     run.rows_failed += result.failed
     if connector.kind == 'rss':
         # Conditional GET validators (ETag / Last-Modified) for the next pull.
@@ -217,52 +217,66 @@ def run_connector(connector, trigger='scheduler', user=None, dry_run=False, now=
         return run
     run.checkpoint = {'trigger': trigger, 'pages': rc.pages, 'truncated': rc.truncated,
                       'http_status': result.http_status, 'written': summary.get('written', {})}
-    note = ''
-    if rc.truncated:
-        cap = rc.options.get('max_records', rc.options.get('max_items'))
-        note = (f'Stopped after {rc.pages} page(s) / {cap} records: written as an '
-                f'incremental update (nothing retired). Raise the limits for a complete snapshot.')
-    if result.errors:
-        note = (note + ' ' + '; '.join(result.errors[:3])).strip()
-    finish_run(run, connector, error=note, success=True)
+    finish_run(run, connector, error=_pull_note(rc, result), success=True)
     return run
 
 
-def _run_alerts(connector, trigger, user, dry_run, now):
-    """An "alerts" connector: stored SIEM / security vendor alerts after the
-    checkpoint -> mapping -> inventory (connectors.alerts_source). Local
-    reads only; the checkpoint moves only after a delivery that was not a
-    dry run."""
+def run_connector(connector, trigger='scheduler', user=None, dry_run=False, now=None):
+    """One REST or RSS / Atom pull and delivery. None when another worker
+    holds the run."""
+    from core import safe_http
+
     from .. import http as ti_http
     from ..models import ImportRun
-    from . import alerts_source, sdk
-    cp = dict(connector.checkpoint or {})
-    run = ImportRun.objects.create(connector=connector, organization=connector.organization, kind='alerts',
-                                   dry_run=dry_run, status='running', started_at=now, user=user,
-                                   file_name=f'{trigger} read of stored alerts', checkpoint={'trigger': trigger})
-    try:
-        if connector.target not in alerts_source.TARGETS:
-            raise ConnectorError('Stored security alerts are customer data: they are delivered to the technology '
-                                 'inventory only.')
-        records, customers, last, truncated = alerts_source.pull(connector, cp)
-        values, failed = sdk.map_records(connector, records)
-        for v, org in zip(values, customers):
-            if v is not None:
-                v['organization'] = org
-        allowed = ({connector.organization_id} if connector.organization_id
-                   else set(_existing_orgs({c for c in customers if c})))
 
-        def resolve(value):
-            return value if isinstance(value, int) and value in allowed else None
-        result = sdk.deliver(connector, 'inventory', values, run, full_sync=False, now=now, dry_run=dry_run,
-                             resolve_customer=resolve)
-    except (ConnectorError, ValueError, sdk.DeliveryError) as exc:
-        finish_run(run, connector, error=ti_http.redact(f'{type(exc).__name__}: {exc}'), success=False)
+    now = now or timezone.now()
+    if connector.kind not in PULL_KINDS:
+        raise ConnectorError('Only REST and RSS / Atom connectors are pulled; webhooks receive deliveries.')
+    if not _claim(connector, now):
+        return None
+    cp = _clear_run_flags(connector)
+    if connector.kind == 'alerts':
+        return _run_alerts(connector, trigger, user, dry_run, now)
+    run = ImportRun.objects.create(connector=connector, organization=connector.organization, kind=connector.kind,
+                                   dry_run=dry_run, status='running', started_at=now, user=user,
+                                   file_name=f'{trigger} pull', checkpoint={'trigger': trigger})
+    secrets = ti_http.secrets_of(connector)
+    try:
+        rc = _pull_connector(connector)
+        result = rc.fetch(connector, cp)
+    except safe_http.RateLimitedError as exc:
+        _note_rate_limit(connector, cp, exc, now)
+        finish_run(run, connector, error=ti_http.redact(f'Rate limited: {exc}', secrets), success=False)
         return run
-    except Exception as exc:
-        log.exception('threat intel connector %s delivery failed', connector.key)
-        finish_run(run, connector, error=ti_http.redact(f'{type(exc).__name__}: {exc}'), success=False)
+    except (safe_http.UnsafeURLError, safe_http.FetchError, ti_http.NetworkRefused, ConnectorError,
+            ValueError) as exc:
+        finish_run(run, connector, error=ti_http.redact(f'{type(exc).__name__}: {exc}', secrets), success=False)
         return run
+    return _complete_pull(run, connector, rc, result, cp, (trigger, now, dry_run), secrets)
+
+
+def _alerts_delivery(connector, cp, run, now, dry_run):
+    """Pull, map and deliver the stored alerts; (records, failed mappings, last id, truncated, result)."""
+    from . import alerts_source, sdk
+    if connector.target not in alerts_source.TARGETS:
+        raise ConnectorError('Stored security alerts are customer data: they are delivered to the technology '
+                             'inventory only.')
+    records, customers, last, truncated = alerts_source.pull(connector, cp)
+    values, failed = sdk.map_records(connector, records)
+    for v, org in zip(values, customers):
+        if v is not None:
+            v['organization'] = org
+    allowed = ({connector.organization_id} if connector.organization_id
+               else set(_existing_orgs({c for c in customers if c})))
+
+    def resolve(value):
+        return value if isinstance(value, int) and value in allowed else None
+    result = sdk.deliver(connector, 'inventory', values, run, full_sync=False, now=now, dry_run=dry_run,
+                         resolve_customer=resolve)
+    return records, failed, last, truncated, result
+
+
+def _store_alert_rows(run, records, failed, result):
     from ..models import ImportRowError
     run.rows_total = len(records)
     run.rows_failed = result.failed + len(failed)
@@ -275,6 +289,30 @@ def _run_alerts(connector, trigger, user, dry_run, now):
         _row_error(row_errors, run, n, fld, message, value)
     if row_errors:
         ImportRowError.objects.bulk_create(sorted(row_errors, key=lambda e: e.row_number))
+
+
+def _run_alerts(connector, trigger, user, dry_run, now):
+    """An "alerts" connector: stored SIEM / security vendor alerts after the
+    checkpoint -> mapping -> inventory (connectors.alerts_source). Local
+    reads only; the checkpoint moves only after a delivery that was not a
+    dry run."""
+    from .. import http as ti_http
+    from ..models import ImportRun
+    from . import sdk
+    cp = dict(connector.checkpoint or {})
+    run = ImportRun.objects.create(connector=connector, organization=connector.organization, kind='alerts',
+                                   dry_run=dry_run, status='running', started_at=now, user=user,
+                                   file_name=f'{trigger} read of stored alerts', checkpoint={'trigger': trigger})
+    try:
+        records, failed, last, truncated, result = _alerts_delivery(connector, cp, run, now, dry_run)
+    except (ConnectorError, ValueError, sdk.DeliveryError) as exc:
+        finish_run(run, connector, error=ti_http.redact(f'{type(exc).__name__}: {exc}'), success=False)
+        return run
+    except Exception as exc:
+        log.exception('threat intel connector %s delivery failed', connector.key)
+        finish_run(run, connector, error=ti_http.redact(f'{type(exc).__name__}: {exc}'), success=False)
+        return run
+    _store_alert_rows(run, records, failed, result)
     if result.error:
         finish_run(run, connector, error=ti_http.redact(result.error), success=False)
         return run

@@ -114,68 +114,94 @@ def _open_zip(path):
         raise BaselineError(f'Not a readable zip archive: {type(exc).__name__}') from None
 
 
-def iter_records(path, result, *, max_records=None, max_members=None, max_total=None, archive_max_bytes=None):
-    """Yield one FeedRecord per readable CVE JSON 5 record of the archive at
-    `path`; failures and skips are counted on `result`. BaselineError when
-    the archive as a whole is refused (raised before the first record, or
-    while opening a nested archive)."""
+def _parse_member(archive, info, name, total, max_total, result):
+    """(record or None, running decompressed total) of one archive member; failures are counted on `result`."""
     from .cvelist import normalize_record
-    max_members = MAX_MEMBERS if max_members is None else max_members
-    max_total = MAX_DECOMPRESSED if max_total is None else max_total
-    archive_max_bytes = ARCHIVE_MAX_BYTES if archive_max_bytes is None else archive_max_bytes
+    try:
+        body = _read_member(archive, info)
+        total += len(body)
+        if total > max_total:
+            raise BaselineError('The archive expands beyond the allowed size.')
+        doc = json.loads(body.decode('utf-8'))
+        record = normalize_record(doc)
+    except BaselineError:
+        raise
+    except (ValueError, UnicodeDecodeError, RecursionError, TypeError, AttributeError,
+            KeyError, zipfile.BadZipFile) as exc:
+        result.error(f'{name}: {type(exc).__name__}: {str(exc)[:150]}')
+        return None, total
+    if record.source_record_id != name:
+        result.error(f'{name}: the file name and the record id differ')
+        return None, total
+    return record, total
+
+
+def _member_records(archive, members, result, max_records, max_total):
+    """Yield the records of `members`; the generator's return value is True when max_records stopped it."""
+    total = 0
+    for info in members:
+        result.members_seen += 1
+        match = MEMBER_RE.search(info.filename)
+        if not match:
+            result.skipped += 1
+            continue
+        if max_records is not None and result.records_read >= max_records:
+            result.truncated = True
+            return True
+        record, total = _parse_member(archive, info, match.group(3), total, max_total, result)
+        if record is None:
+            continue
+        result.records_read += 1
+        yield record
+    return False
+
+
+def _checked_members(archive, outer, max_members, max_total):
+    members = [i for i in archive.infolist() if not i.is_dir()]
+    if archive is not outer:
+        _check_infos(members, max_members=max_members, max_total=max_total)
+    return members
+
+
+def _check_size(path, archive_max_bytes):
     try:
         size = os.path.getsize(path)
     except OSError:
         raise BaselineError('The archive file cannot be read.') from None
     if size > archive_max_bytes:
         raise BaselineError('The archive file is larger than allowed.')
+
+
+def _archives_to_read(outer, infos, tmp):
+    """The archive holding the CVE members: `outer`, or the single nested cves.zip opened from it."""
+    nested = [i for i in infos if NESTED_RE.search(i.filename)]
+    if nested and not any(MEMBER_RE.search(i.filename) for i in infos):
+        if len(nested) > 1:
+            raise BaselineError('The archive holds more than one nested cves.zip.')
+        return [_open_zip(_extract_nested(outer, nested[0], tmp))]
+    return [outer]
+
+
+def iter_records(path, result, *, max_records=None, max_members=None, max_total=None, archive_max_bytes=None):
+    """Yield one FeedRecord per readable CVE JSON 5 record of the archive at
+    `path`; failures and skips are counted on `result`. BaselineError when
+    the archive as a whole is refused (raised before the first record, or
+    while opening a nested archive)."""
+    max_members = MAX_MEMBERS if max_members is None else max_members
+    max_total = MAX_DECOMPRESSED if max_total is None else max_total
+    archive_max_bytes = ARCHIVE_MAX_BYTES if archive_max_bytes is None else archive_max_bytes
+    _check_size(path, archive_max_bytes)
     with tempfile.TemporaryDirectory(prefix='cvelist-baseline-') as tmp:
         os.chmod(tmp, 0o700)
         outer = _open_zip(path)
         with outer:
             infos = [i for i in outer.infolist() if not i.is_dir()]
             _check_infos(infos, max_members=max_members, max_total=max_total)
-            nested = [i for i in infos if NESTED_RE.search(i.filename)]
-            archives = [outer]
-            if nested and not any(MEMBER_RE.search(i.filename) for i in infos):
-                if len(nested) > 1:
-                    raise BaselineError('The archive holds more than one nested cves.zip.')
-                inner = _open_zip(_extract_nested(outer, nested[0], tmp))
-                archives = [inner]
-            for archive in archives:
+            for archive in _archives_to_read(outer, infos, tmp):
                 with archive:
-                    members = [i for i in archive.infolist() if not i.is_dir()]
-                    if archive is not outer:
-                        _check_infos(members, max_members=max_members, max_total=max_total)
-                    total = 0
-                    for info in members:
-                        result.members_seen += 1
-                        match = MEMBER_RE.search(info.filename)
-                        if not match:
-                            result.skipped += 1
-                            continue
-                        if max_records is not None and result.records_read >= max_records:
-                            result.truncated = True
-                            return
-                        name = match.group(3)
-                        try:
-                            body = _read_member(archive, info)
-                            total += len(body)
-                            if total > max_total:
-                                raise BaselineError('The archive expands beyond the allowed size.')
-                            doc = json.loads(body.decode('utf-8'))
-                            record = normalize_record(doc)
-                        except BaselineError:
-                            raise
-                        except (ValueError, UnicodeDecodeError, RecursionError, TypeError, AttributeError,
-                                KeyError, zipfile.BadZipFile) as exc:
-                            result.error(f'{name}: {type(exc).__name__}: {str(exc)[:150]}')
-                            continue
-                        if record.source_record_id != name:
-                            result.error(f'{name}: the file name and the record id differ')
-                            continue
-                        result.records_read += 1
-                        yield record
+                    members = _checked_members(archive, outer, max_members, max_total)
+                    if (yield from _member_records(archive, members, result, max_records, max_total)):
+                        return
 
 
 def import_archive(source, path, *, user=None, max_records=None, dry_run=False):

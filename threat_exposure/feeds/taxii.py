@@ -144,6 +144,10 @@ def _refs(obj):
     return [u for u in dict.fromkeys(urls) if u][:50]
 
 
+def _is_relation(r):
+    return isinstance(r, list) and len(r) == 3 and all(isinstance(x, str) for x in r)
+
+
 class StixContext:
     """Bounded memory of STIX objects and relationships across the pages
     of one collection (see the module docstring). `facts` collects
@@ -153,8 +157,7 @@ class StixContext:
     def __init__(self, data=None):
         data = _dict(data)
         self.refs = {k: v for k, v in _dict(data.get('refs')).items() if isinstance(k, str) and isinstance(v, dict)}
-        self.pending = [r for r in _list(data.get('pending'), PENDING_MAX)
-                        if isinstance(r, list) and len(r) == 3 and all(isinstance(x, str) for x in r)]
+        self.pending = [r for r in _list(data.get('pending'), PENDING_MAX) if _is_relation(r)]
         self.seen = [i for i in _list(data.get('seen'), SEEN_MAX) if isinstance(i, str)]
         self._seen_set = set(self.seen)
         self.records = {}
@@ -219,6 +222,39 @@ def _indicator_note(payload, description, kids):
                               + (f': {", ".join(types)}' if types else '') + ').').strip()[:4000]
 
 
+def _late_target_facts(ctx, src, ref):
+    """Apply a late `targets` relationship; True when it is kept pending."""
+    industries, regions = _target_facts(ref)
+    rec = ctx.records.get(src)
+    if rec is not None:
+        if rec.payload.get('threat_kind'):
+            _add_facts(rec.payload, industries, regions)
+        return False
+    if src not in ctx._seen_set:
+        return True
+    if industries or regions:
+        f = ctx.facts.setdefault(src, {'industries': [], 'regions': []})
+        f['industries'] = list(dict.fromkeys(f['industries'] + industries))[:20]
+        f['regions'] = list(dict.fromkeys(f['regions'] + regions))[:20]
+    return False
+
+
+def _late_indicates(ctx, src, dst):
+    """Apply a late `indicates` relationship; True when it is kept pending."""
+    rec = ctx.records.get(dst)
+    ref = ctx.refs.get(src)
+    if rec is None and dst in ctx._seen_set:
+        return False        # a threat of an earlier run: not counted (see the module docstring)
+    if rec is None or ref is None:
+        return True
+    if rec.payload.get('threat_kind') and ref.get('t') == 'indicator':
+        kids = rec.payload.setdefault('_indicators', [])
+        kids.append(ref.get('pattern_type') or '')
+        _indicator_note(rec.payload, rec.payload.get('_description', rec.payload.get('description', '')),
+                        kids)
+    return False
+
+
 def _resolve_late(ctx, rels):
     """Relationships whose threat object is not on the current page: applied
     to a record of this run, turned into facts for a threat of an earlier
@@ -227,34 +263,10 @@ def _resolve_late(ctx, rels):
     for src, rtype, dst in rels:
         if rtype == 'targets':
             ref = ctx.refs.get(dst)
-            if ref is None:
+            if ref is None or _late_target_facts(ctx, src, ref):
                 keep.append([src, rtype, dst])
-                continue
-            industries, regions = _target_facts(ref)
-            rec = ctx.records.get(src)
-            if rec is not None:
-                if rec.payload.get('threat_kind'):
-                    _add_facts(rec.payload, industries, regions)
-            elif src in ctx._seen_set:
-                if industries or regions:
-                    f = ctx.facts.setdefault(src, {'industries': [], 'regions': []})
-                    f['industries'] = list(dict.fromkeys(f['industries'] + industries))[:20]
-                    f['regions'] = list(dict.fromkeys(f['regions'] + regions))[:20]
-            else:
-                keep.append([src, rtype, dst])
-        elif rtype == 'indicates':
-            rec = ctx.records.get(dst)
-            ref = ctx.refs.get(src)
-            if rec is None and dst in ctx._seen_set:
-                continue        # a threat of an earlier run: not counted (see the module docstring)
-            if rec is None or ref is None:
-                keep.append([src, rtype, dst])
-                continue
-            if rec.payload.get('threat_kind') and ref.get('t') == 'indicator':
-                kids = rec.payload.setdefault('_indicators', [])
-                kids.append(ref.get('pattern_type') or '')
-                _indicator_note(rec.payload, rec.payload.get('_description', rec.payload.get('description', '')),
-                                kids)
+        elif rtype == 'indicates' and _late_indicates(ctx, src, dst):
+            keep.append([src, rtype, dst])
     ctx.pending = keep[-PENDING_MAX:]
 
 
