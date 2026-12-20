@@ -539,10 +539,12 @@ class Workspace:
         out = {'kpis': []}
         if v['tickets']:
             open_qs = self.open_tickets_qs()
+            # Both counts in one pass over the customer's open tickets (153.13, OPT-008).
+            counts = open_qs.aggregate(open=Count('pk'), unassigned=Count('pk', filter=Q(assigned_to__isnull=True)))
             out['tickets'] = {
-                'open_count': open_qs.count(),
+                'open_count': counts['open'],
                 'rows': list(open_qs.order_by('-updated_at')[:PANEL_LIMIT]),
-                'unassigned': open_qs.filter(assigned_to__isnull=True).count(),
+                'unassigned': counts['unassigned'],
             }
             out['kpis'].append(('Open tickets', out['tickets']['open_count'], 'tickets', ''))
             out['sla'] = self._sla()
@@ -578,9 +580,11 @@ class Workspace:
             out['kpis'].append(('Active contracts', out['contracts']['active_count'], 'contracts', ''))
         if v['billing']:
             open_qs = self.invoices_qs().filter(status__in=OPEN_INVOICE_STATUSES)
+            # The count rides on the balances' per-currency query (153.13, OPT-008).
+            amounts, open_count = _balances(open_qs, with_count=True)
             out['invoices'] = {
-                'open_count': open_qs.count(),
-                'amounts': _balances(open_qs),
+                'open_count': open_count,
+                'amounts': amounts,
                 'rows': list(open_qs.order_by('due_date', 'pk')[:PANEL_LIMIT]),
                 'today': today,
             }
@@ -675,12 +679,16 @@ class Workspace:
         return out
 
 
-def _balances(invoice_qs):
-    """[(currency, balance)] of the invoices in `invoice_qs`."""
-    rows = invoice_qs.values('currency').annotate(total=Sum('total'), paid=Sum('amount_paid')).order_by('currency')
-    out = []
+def _balances(invoice_qs, with_count=False):
+    """[(currency, balance)] of the invoices in `invoice_qs`; with
+    `with_count`, ([(currency, balance)], number of invoices) from the same
+    query."""
+    rows = invoice_qs.values('currency').annotate(
+        total=Sum('total'), paid=Sum('amount_paid'), n=Count('pk')).order_by('currency')
+    out, n = [], 0
     for r in rows:
+        n += r['n']
         bal = (r['total'] or 0) - (r['paid'] or 0)
         if bal:
             out.append((r['currency'], bal))
-    return out
+    return (out, n) if with_count else out

@@ -1159,3 +1159,20 @@ def get_widget_data(data_source: str, params: dict, viewer: dict = None) -> dict
         import logging
         return {'error': public_error(exc, f'Widget {data_source} failed',
                                       log=logging.getLogger('reports.widgets'))}
+
+
+def get_widget_data_shared(memo: dict, data_source: str, params: dict, viewer: dict = None) -> dict:
+    """`get_widget_data`, read once per identical (source, parameters) while
+    one page renders (153.13: a wallboard with the same source on several
+    tiles ran the same queries for each). `memo` is a dict the caller keeps
+    for that one render, with one viewer; every widget gets its own copy of
+    the result, so nothing a template or caller changes is shared."""
+    import copy
+    import json
+    try:
+        key = (data_source, json.dumps(params or {}, sort_keys=True, default=str))
+    except (TypeError, ValueError):
+        return get_widget_data(data_source, params, viewer)
+    if key not in memo:
+        memo[key] = get_widget_data(data_source, params, viewer)
+    return copy.deepcopy(memo[key])

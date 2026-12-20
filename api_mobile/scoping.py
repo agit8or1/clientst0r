@@ -16,12 +16,13 @@ def accessible_org_ids(user: User):
     if not user or not user.is_authenticated:
         return []
     try:
-        return list(
-            # 151.5 (S-06): a deactivated customer is out of reach on mobile,
-            # as on the web and the REST API.
-            user.memberships.filter(is_active=True, organization__is_active=True)
-            .values_list('organization_id', flat=True)
-        )
+        # 151.5 (S-06): a deactivated customer is out of reach on mobile,
+        # as on the web and the REST API. The same rows as the request's
+        # memoized active memberships (accounts.permission_utils.
+        # _membership_rows: active membership, active customer), read once
+        # per request instead of once per call (153.13, OPT-012).
+        from accounts.permission_utils import _membership_rows
+        return [m.organization_id for m in _membership_rows(user)]
     except Exception:
         return []
 

@@ -59,7 +59,7 @@ title and in the quick-view drawer.{% endcomment %}
     {% endif %}
     {% if t.sla_forecast and prefs.density != 'compact' %}<div class="dc-meta dc-forecast-why">{{ t.sla_forecast.explanation }}</div>{% endif %}
     {% with near=nearest_by_ticket|get_item:t.pk %}{% if near %}<div class="dispatch-nearest dc-meta" title="Nearest technician by last shared position (straight-line estimate)"><i class="fas fa-route me-1" aria-hidden="true"></i>{{ near }}</div>{% endif %}{% endwith %}
-    {% if t.can_assign %}<div class="dispatch-assign">{% include "psa/_assign_picker.html" with compact=True picker_suffix="-db" %}</div>{% endif %}
+    {% if t.can_assign %}<div class="dispatch-assign">{% include "psa/_assign_picker.html" with compact=True picker_suffix="-db" shared_options="dispatch-assignees" %}</div>{% endif %}
 </div>
 {% endwith %}
 {% endif %}

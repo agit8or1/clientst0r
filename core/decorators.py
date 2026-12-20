@@ -1,6 +1,7 @@
 """
 Permission decorators for role-based access control
 """
+import copy
 from functools import wraps
 from django.shortcuts import redirect
 from core.safe_redirect import redirect_to_current_path
@@ -53,14 +54,29 @@ def get_user_membership(request, org_id=None):
     found = _request_membership(request.user, org_id)
     if found is not None:
         return found
+
+    def read():
+        try:
+            return Membership.objects.select_related('organization').get(
+                user=request.user,
+                organization_id=org_id,
+                is_active=True
+            )
+        except Membership.DoesNotExist:
+            return None
+    # Inside a request the answer is kept with the request's authorization
+    # memo (dropped on any membership, role or organization change), so the
+    # buttons of one page asking for a membership the user does not hold
+    # read it once, not once per button (153.13, OPT-011). A copy again.
+    from accounts import authz_cache
+    if authz_cache.current_context() is None:
+        return read()
     try:
-        return Membership.objects.select_related('organization').get(
-            user=request.user,
-            organization_id=org_id,
-            is_active=True
-        )
-    except Membership.DoesNotExist:
-        return None
+        key = ('membership_lookup', request.user.pk, int(org_id))
+    except (TypeError, ValueError):
+        return read()
+    row = authz_cache.memo(key, read)
+    return copy.copy(row) if row is not None else None
 
 
 # Membership.can_write(): any of these create permissions.

@@ -246,7 +246,7 @@ def wallboard_view(request, pk):
     refresh applies to the whole rendered page); they're informational
     until the JS-side per-widget refresher ships in a future sub-phase.
     """
-    from ..widget_sources import get_widget_data, viewer_for
+    from ..widget_sources import get_widget_data_shared, viewer_for
 
     board = get_object_or_404(Wallboard, pk=pk)
     if not _user_can_see_wallboards(request.user, board.organization):
@@ -257,6 +257,7 @@ def wallboard_view(request, pk):
     viewer = viewer_for(request.user, getattr(request, 'is_staff_user', False))
     rendered_widgets = []
     has_chart = False
+    shared = {}
     for w in board.widgets.order_by('order', 'created_at'):
         params = dict(w.query_params or {})
         cats = get_categories(w.data_source)
@@ -264,7 +265,7 @@ def wallboard_view(request, pk):
         if cats:
             active_cat = params.get('category') or default_category(w.data_source)
             params['category'] = active_cat
-        data = get_widget_data(w.data_source, params, viewer)
+        data = get_widget_data_shared(shared, w.data_source, params, viewer)
         if w.widget_type in ('chart_line', 'chart_bar', 'chart_pie'):
             has_chart = True
         rendered_widgets.append({
@@ -312,11 +313,12 @@ def wallboard_rotate(request, pk):
         rotate_target_pk = None
         rotate_seconds = 0
 
-    from ..widget_sources import get_widget_data, viewer_for
+    from ..widget_sources import get_widget_data_shared, viewer_for
     from ..widget_sources import get_categories, default_category
     viewer = viewer_for(request.user, getattr(request, 'is_staff_user', False))
     rendered_widgets = []
     has_chart = False
+    shared = {}
     for w in board.widgets.order_by('order', 'created_at'):
         params = dict(w.query_params or {})
         cats = get_categories(w.data_source)
@@ -324,7 +326,7 @@ def wallboard_rotate(request, pk):
         if cats:
             active_cat = params.get('category') or default_category(w.data_source)
             params['category'] = active_cat
-        data = get_widget_data(w.data_source, params, viewer)
+        data = get_widget_data_shared(shared, w.data_source, params, viewer)
         if w.widget_type in ('chart_line', 'chart_bar', 'chart_pie'):
             has_chart = True
         rendered_widgets.append({

@@ -155,6 +155,7 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
     </div>
     <p class="dq-hint">{% if can_assign %}Drag a ticket onto a technician and day to schedule it, or press Enter on it. Drop an appointment here to return it to the queue.{% else %}You can view the schedule; scheduling needs the assign permission.{% endif %}</p>
     <div class="dq-list" data-active-tab="{{ prefs.queue }}">
+        {% if technicians %}<template id="dispatch-assignees">{% for u in technicians %}<option value="{{ u.pk }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</template>{% endif %}
         {% for t in queue_tickets %}{% include "psa/_dispatch_card.html" with a=None t=t %}{% endfor %}
         <p class="dq-empty" hidden>No tickets here.</p>
         {% for tab in queue_tabs %}{% if tab.count > tab.shown %}<p class="dq-more" data-more-tab="{{ tab.key }}"{% if tab.key != prefs.queue %} hidden{% endif %}>Showing the first {{ tab.shown }} of {{ tab.count }} in this sort order. Use the board search or filters to narrow the list; the queue search only looks through the tickets shown.</p>{% endif %}{% endfor %}
