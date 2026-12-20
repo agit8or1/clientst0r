@@ -30,8 +30,9 @@ synthetic users, customers and credentials:
   metadata report counts without values; legacy plaintext TOTP seeds are
   encrypted by the administrator-run command.
 
-Not covered here: a real browser (no automated browser run of these pages has
-been done; 151.23), MySQL.
+Not covered here: the real browser (scripts/ux/hostproof_browser_run.py drives
+headless Chromium through these pages against a local demo instance; 151.23)
+and MySQL (CI only).
 """
 from __future__ import annotations
 

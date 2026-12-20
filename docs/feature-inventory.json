@@ -25056,46 +25056,76 @@
     "vault/templatetags/vault_hostproof.py",
     "vault/approvals.py",
     "vault/templatetags/vault_approvals.py",
-    "templates/vault/access/_credential_card.html"
+    "templates/vault/access/_credential_card.html",
+    "vault/hostproof_personal.py",
+    "vault/hostproof_keys.py",
+    "templates/vault/hostproof/personal.html",
+    "vault/migrations/0037_hp_kits_pins_rotation_shares_personal.py",
+    "scripts/ux/hostproof_browser_run.py"
    ],
-   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there. v3.17.907: approval-gated high-security entries open after an approved hp_fetch request (web only, decided by others, single-use claim in the disclose() transaction after the audit row; break-glass refused).",
+   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there. v3.17.907: approval-gated high-security entries open after an approved hp_fetch request (web only, decided by others, single-use claim in the disclose() transaction after the audit row; break-glass refused). v3.17.NEXT: My Vault items in high-security mode (owner-only, AAD scope u<user id>, create encrypted or protect an existing note with fetch-back verification; vault 0037) and user key-pair rotation (151.19); real-browser run of the pages (20/20).",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "No automated or manual real-browser run of the pages yet, including the approval-gated open (only the crypto module under Node and the server side under Django tests); My Vault items, extension/mobile clients and user key-pair rotation not built; MySQL not run.",
-   "reviewed": "2026-12-15 v3.17.907",
+   "readiness_gap": "Extension and mobile high-security clients are not built (those channels are refused for high-security entries); MySQL / MariaDB not run locally (CI only).",
+   "reviewed": "2026-12-20 dev/fin-hostproof",
    "scope": "current",
    "test_evidence": [
     "vault/tests_hostproof.py::EnrolTests",
+    "vault/tests_hostproof.py::NodeCryptoTests",
+    "vault/tests_hostproof.py::PagesTests",
     "vault/tests_hostproof.py::ProtectTests",
     "vault/tests_hostproof.py::ServerPathsRefusedTests",
-    "vault/tests_hostproof.py::PagesTests",
-    "vault/tests_hostproof.py::NodeCryptoTests",
+    "vault/tests_hostproof_approval.py::AuditBeforeDisclosureTests",
+    "vault/tests_hostproof_approval.py::ConcurrentHostProofClaimTests",
+    "vault/tests_hostproof_approval.py::CrossCustomerTests",
     "vault/tests_hostproof_approval.py::HappyPathTests",
     "vault/tests_hostproof_approval.py::RefusalTests",
-    "vault/tests_hostproof_approval.py::AuditBeforeDisclosureTests",
-    "vault/tests_hostproof_approval.py::CrossCustomerTests",
-    "vault/tests_hostproof_approval.py::ConcurrentHostProofClaimTests"
+    "vault/tests_hostproof_concurrency.py::MultiWorkerHostProofTests",
+    "vault/tests_hostproof_keys.py::PersonalItemTests",
+    "vault/tests_hostproof_keys.py::RotationTests"
    ],
    "testing": "automated",
-   "title": "Host-proof vault core"
+   "title": "Host-proof vault core",
+   "verification": {
+    "by": "Claude Code (scripts/ux/hostproof_browser_run.py)",
+    "date": "2026-12-20",
+    "note": "Real-browser run 2026-12-20: headless Chromium 145.0.7632.6 (Playwright) against a local runserver of the dev/fin-hostproof worktree (127.0.0.1:8137, scripts/demo/demo_settings.py, throwaway SQLite database, synthetic users and entries; never production): 20/20 steps passed - enrol two users, protect and share an entry (audited reveal, browser encryption, fetch-back verification, server copy removed), the recipient opens it, pin recorded on share, key-change warning after the server copy of the recipient key was swapped, approval-gated open refused, requested on the entry page, approved by an administrator, opened once, second open refused, My Vault note created and opened, recovery kit created and used to set a new passphrase, key-pair rotation finished with the entry and note still opening and the other recipient unaffected. Not run in the browser: the M-of-N recovery flow, extension and mobile."
+   }
   },
   "151.17": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "vault/hostproof.py",
     "vault/metadata_report.py",
     "vault/management/commands/vault_crypto_report.py",
-    "vault/management/commands/vault_fix_plaintext_totp.py"
+    "vault/management/commands/vault_fix_plaintext_totp.py",
+    "vault/metadata.py",
+    "vault/models_metadata.py",
+    "vault/views_metadata.py",
+    "templates/vault/security/metadata.html",
+    "vault/management/commands/vault_protect_metadata.py",
+    "vault/migrations/0038_metadata_protection.py",
+    "core/management/commands/rotate_encryption_key.py",
+    "api_mobile/views_vault.py",
+    "core/search_views.py",
+    "api/views.py"
    ],
-   "implementation_note": "High-security entries move chosen metadata (notes, username, URL) into the client ciphertext, stored blank in clear and so never searchable; counts-only metadata report; administrator-run encryption of legacy plaintext TOTP seeds.",
+   "implementation_note": "High-security entries move chosen metadata (notes, username, URL) into the client ciphertext, stored blank in clear and so never searchable; counts-only metadata report; administrator-run encryption of legacy plaintext TOTP seeds. v3.17.NEXT: Standard entries - administrator policy (Vault Security -> Metadata protection, step-up, audited) to encrypt notes (then not searchable) and username / connection details with per-customer HMAC-SHA256 blind indexes (exact match only, no ciphertext substring search) in vault list, global search, REST and mobile search; mobile notes search removed; vault_protect_metadata converts existing rows (dry run default, audited, read back); rotate_encryption_key re-seals and re-indexes; 0038 reverse refused while encrypted values remain; no credential history exists to encrypt.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Standard entries: notes not encrypted by default, no blind indexes for usernames / connection details, mobile notes search not removed, credential history not encrypted.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "Notes are not encrypted by default (the administrator turns it on, so an upgrade changes nothing); sensitive custom-field keys are not covered; MySQL / MariaDB not run locally (CI only).",
+   "reviewed": "2026-12-20 dev/fin-hostproof",
    "scope": "current",
    "test_evidence": [
     "vault/tests_hostproof.py::MetadataReportTests",
-    "vault/tests_hostproof.py::ProtectTests"
+    "vault/tests_hostproof.py::ProtectTests",
+    "vault/tests_metadata.py::CommandTests",
+    "vault/tests_metadata.py::CredentialHistoryTests",
+    "vault/tests_metadata.py::KeyRotationTests",
+    "vault/tests_metadata.py::PolicyPageTests",
+    "vault/tests_metadata.py::PolicyStorageTests",
+    "vault/tests_metadata.py::SearchSurfaceTests",
+    "vault/tests_metadata.py::SearchTests"
    ],
    "testing": "automated",
    "title": "Sensitive metadata encryption and safe search"
@@ -25147,28 +25177,42 @@
    "title": "Migration tooling"
   },
   "151.19": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "vault/hostproof.py",
     "vault/views_hostproof.py",
     "static/vault/hp/hpcrypto.js",
     "static/vault/hp/hpui.js",
     "templates/vault/hostproof/recovery.html",
-    "vault/models_hostproof.py"
+    "vault/models_hostproof.py",
+    "vault/hostproof_keys.py",
+    "vault/migrations/0037_hp_kits_pins_rotation_shares_personal.py",
+    "templates/vault/hostproof/keys.html",
+    "vault/tests_js/hpcrypto.test.js"
    ],
-   "implementation_note": "Sharing by ECIES-wrapping the item key in the browser to recipients who may see the entry (fingerprint checked); removal stops delivery at once, keeps the record, flags re-key and rotate-at-source; re-key replaces every wrap; optional install recovery key (private half downloaded once, never on the server), per-user opt-in, resets by a second administrator with a forced passphrase change, audited.",
+   "implementation_note": "Sharing by ECIES-wrapping the item key in the browser to recipients who may see the entry (fingerprint checked); removal stops delivery at once, keeps the record, flags re-key and rotate-at-source; re-key replaces every wrap; optional install recovery key (private half downloaded once, never on the server), per-user opt-in, resets by a second administrator with a forced passphrase change, audited. v3.17.NEXT: fingerprint pins with owner-key MACs and key-change warnings that block wrapping; personal recovery kits; organisational M-of-N recovery (Shamir in the browser, sealed shares, request / release / single delivery / threshold); user key-pair rotation re-wrapping every held item, My Vault item, share and pin.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Fingerprint pins and key-change warnings, personal recovery kits, organisational M-of-N splitting and user key-pair rotation are not built; no real-browser run.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "The M-of-N recovery flow has not been run in a real browser (Node and Django tests only); MySQL / MariaDB not run locally (CI only).",
+   "reviewed": "2026-12-20 dev/fin-hostproof",
    "scope": "current",
    "test_evidence": [
-    "vault/tests_hostproof.py::SharingTests",
+    "vault/tests_hostproof.py::NodeCryptoTests",
     "vault/tests_hostproof.py::RecoveryTests",
-    "vault/tests_hostproof.py::NodeCryptoTests"
+    "vault/tests_hostproof.py::SharingTests",
+    "vault/tests_hostproof_concurrency.py::MultiWorkerHostProofTests",
+    "vault/tests_hostproof_keys.py::KitTests",
+    "vault/tests_hostproof_keys.py::PinTests",
+    "vault/tests_hostproof_keys.py::RotationTests",
+    "vault/tests_hostproof_keys.py::SplitRecoveryTests"
    ],
    "testing": "automated",
-   "title": "Host-proof sharing, rotation and recovery"
+   "title": "Host-proof sharing, rotation and recovery",
+   "verification": {
+    "by": "Claude Code (scripts/ux/hostproof_browser_run.py)",
+    "date": "2026-12-20",
+    "note": "Real-browser run 2026-12-20: headless Chromium 145.0.7632.6 (Playwright) against a local runserver of the dev/fin-hostproof worktree (127.0.0.1:8137, scripts/demo/demo_settings.py, throwaway SQLite database, synthetic users and entries; never production): 20/20 steps passed - enrol two users, protect and share an entry (audited reveal, browser encryption, fetch-back verification, server copy removed), the recipient opens it, pin recorded on share, key-change warning after the server copy of the recipient key was swapped, approval-gated open refused, requested on the entry page, approved by an administrator, opened once, second open refused, My Vault note created and opened, recovery kit created and used to set a new passphrase, key-pair rotation finished with the entry and note still opening and the other recipient unaffected. Not run in the browser: the M-of-N recovery flow, extension and mobile."
+   }
   },
   "151.20": {
    "implementation": "partial",
@@ -25242,17 +25286,31 @@
    "title": "Security setup wizard"
   },
   "151.23": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — vault hardening programme; design in docs/vault_security/ (2026-12-13).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "scripts/ux/hostproof_browser_run.py",
+    "vault/tests_hostproof_concurrency.py",
+    "vault/tests_hostproof_approval.py",
+    "vault/tests_lockdown.py"
+   ],
+   "implementation_note": "Real-browser run of the high-security pages (headless Chromium, local demo instance, 20/20 on 2026-12-20); multi-worker tests of the high-security vault (two processes x four threads on a file SQLite copy with production options: single-use open claimed once, recovery shares delivered once, metadata policy across workers); alongside the 20-thread approval claim and multi-process lockdown tests.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "MySQL / MariaDB concurrency runs only in CI; physical security keys stay a manual check; the M-of-N recovery flow is not in the browser run.",
+   "reviewed": "2026-12-20 dev/fin-hostproof",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Integration, concurrency, multi-worker and browser tests"
+   "test_evidence": [
+    "vault/tests_hostproof_approval.py::ConcurrentHostProofClaimTests",
+    "vault/tests_hostproof_concurrency.py::MultiWorkerHostProofTests",
+    "vault/tests_lockdown.py::MultiProcessLockdownTests"
+   ],
+   "testing": "automated",
+   "title": "Integration, concurrency, multi-worker and browser tests",
+   "verification": {
+    "by": "Claude Code (scripts/ux/hostproof_browser_run.py)",
+    "date": "2026-12-20",
+    "note": "Real-browser run 2026-12-20: headless Chromium 145.0.7632.6 (Playwright) against a local runserver of the dev/fin-hostproof worktree (127.0.0.1:8137, scripts/demo/demo_settings.py, throwaway SQLite database, synthetic users and entries; never production): 20/20 steps passed - enrol two users, protect and share an entry (audited reveal, browser encryption, fetch-back verification, server copy removed), the recipient opens it, pin recorded on share, key-change warning after the server copy of the recipient key was swapped, approval-gated open refused, requested on the entry page, approved by an administrator, opened once, second open refused, My Vault note created and opened, recovery kit created and used to set a new passphrase, key-pair rotation finished with the entry and note still opening and the other recipient unaffected. Not run in the browser: the M-of-N recovery flow, extension and mobile."
+   }
   },
   "151.24": {
    "implementation": "partial",
