@@ -132,7 +132,7 @@ def service_catalog_form(request, pk=None):
         # schema + portal/routing settings. Older posts (no marker) keep
         # the legacy fields_json path below.
         from .. import catalog_editor
-        guided, guided_error = catalog_editor.parse_guided_post(request.POST, item)
+        guided, guided_error = catalog_editor.parse_guided_post(request.POST, item, _catalog_reach(request))
         if guided_error:
             messages.error(request, guided_error)
             return redirect_to_current_path(request)
@@ -216,7 +216,7 @@ def service_catalog_form(request, pk=None):
         'priorities': priorities,
         'types': types,
         'fields_json_pretty': _json.dumps(item.fields_json if item else [], indent=2),
-        **catalog_editor.editor_context(item),
+        **catalog_editor.editor_context(item, _catalog_reach(request)),
     })
 
 
@@ -240,8 +240,7 @@ def service_catalog_approvers(request, pk):
     item = _catalog_item_or_404(request, pk)
     reach = _catalog_reach(request)
     # 117.4: approvers only at customers in the technician's reach.
-    orgs = [o for o in catalog_editor.organization_choices() if item.is_available_to(o)
-            and (reach is None or o.pk in reach)]
+    orgs = [o for o in catalog_editor.organization_choices(reach) if item.is_available_to(o)]
     org_by_id = {o.pk: o for o in orgs}
 
     def _int(v):
@@ -370,7 +369,7 @@ def catalog_propose_change(request, pk):
         except ValueError:
             after['sort_order'] = item.sort_order
         from .. import catalog_editor
-        guided, guided_error = catalog_editor.parse_guided_post(request.POST, item)
+        guided, guided_error = catalog_editor.parse_guided_post(request.POST, item, _catalog_reach(request))
         if guided_error:
             messages.error(request, guided_error)
             return redirect_to_current_path(request)
@@ -423,8 +422,18 @@ def catalog_propose_change(request, pk):
         'queues': Queue.objects.filter(is_active=True).order_by('name'),
         'priorities': TicketPriority.objects.all().order_by('sort_order', 'code'),
         'types': TicketType.objects.filter(is_active=True).order_by('name'),
-        **catalog_editor.editor_context(item),
+        **catalog_editor.editor_context(item, _catalog_reach(request)),
     })
+
+
+def _catalog_changes_in_reach(request, qs):
+    """Proposals for MSP-wide items, and for the customer copies the catalog
+    list shows this user (_catalog_item_or_404's rule, 117.4)."""
+    reach = _catalog_reach(request)
+    if reach is None:
+        return qs
+    from django.db.models import Q
+    return qs.filter(Q(catalog_item__organization__isnull=True) | Q(catalog_item__organization_id__in=reach))
 
 
 @login_required
@@ -439,9 +448,9 @@ def catalog_change_list(request):
             and not user_has_perm(request.user, 'catalog_approve_change'):
         raise PermissionDenied("You need catalog_propose_change or catalog_approve_change.")
     status = (request.GET.get('status') or 'pending').strip()
-    qs = ServiceCatalogChange.objects.select_related(
+    qs = _catalog_changes_in_reach(request, ServiceCatalogChange.objects.select_related(
         'catalog_item', 'proposed_by', 'decided_by',
-    )
+    ))
     valid = {s for s, _ in ServiceCatalogChange.STATUS_CHOICES}
     if status in valid:
         qs = qs.filter(status=status)
@@ -468,7 +477,8 @@ def catalog_change_decide(request, pk):
     if not user_has_perm(request.user, 'catalog_approve_change'):
         raise PermissionDenied("You don't have the 'catalog_approve_change' permission.")
     change = get_object_or_404(
-        ServiceCatalogChange.objects.select_related('catalog_item', 'proposed_by'),
+        _catalog_changes_in_reach(request, ServiceCatalogChange.objects.select_related(
+            'catalog_item', 'proposed_by')),
         pk=pk,
     )
     if request.method == 'POST':

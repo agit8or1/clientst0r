@@ -151,15 +151,13 @@ def unifi_detail(request, pk):
 
     # Assignable customers for the site → customer mapping (every mode: a
     # self-hosted controller can serve several customers too).
+    # 117.4: exactly the customers the save accepts (_site_org_targets: the
+    # controller's customer and its sub-customers, where the user holds
+    # integrations_configure); it listed every customer to MSP staff.
     from core.models import Organization
-    from accounts.models import Membership
-    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        available_orgs = list(Organization.objects.filter(is_active=True).order_by('name').values('id', 'name'))
-    else:
-        member_ids = Membership.objects.filter(
-            user=request.user, is_active=True, organization__is_active=True
-        ).values_list('organization_id', flat=True)
-        available_orgs = list(Organization.objects.filter(id__in=member_ids).order_by('name').values('id', 'name'))
+    from .network import _site_org_targets
+    available_orgs = list(Organization.objects.filter(id__in=_site_org_targets(request, connection))
+                          .order_by('name').values('id', 'name'))
 
     site_org_map = connection.site_org_map or {}
     sites_needing_mapping = [r.as_dict() for r in resolutions if not r.importable]

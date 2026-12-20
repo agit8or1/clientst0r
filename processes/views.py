@@ -333,20 +333,17 @@ def process_create(request):
     needs_org_pick = False
     org_choices = None
     if not org:
-        is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-        if request.user.is_superuser or is_staff:
-            org_choices = Organization.objects.filter(is_active=True).order_by('name')
-        else:
-            from accounts.models import Membership
-            org_ids = Membership.objects.filter(
-                user=request.user, is_active=True
-            ).values_list('organization_id', flat=True)
-            org_choices = Organization.objects.filter(
-                pk__in=org_ids, is_active=True
-            ).order_by('name')
+        # 117.4: the customers the create check below (_require docs_create,
+        # accounts.permission_utils.has_perm_for_org) accepts. It listed every
+        # customer to MSP staff, and members' customers whatever their role.
+        from accounts.permission_utils import orgs_with_perm
+        org_choices = Organization.objects.filter(is_active=True).order_by('name')
+        allowed = orgs_with_perm(request.user, 'docs_create')
+        if allowed is not None:
+            org_choices = org_choices.filter(pk__in=allowed)
         if not org_choices.exists():
             messages.error(request,
-                'You must be a member of at least one organization to create a process.')
+                'Your role does not let you create documentation at any customer, so you cannot create a process.')
             return redirect('accounts:organization_list')
         if request.method == 'POST':
             picked = (request.POST.get('selected_org_id') or '').strip()

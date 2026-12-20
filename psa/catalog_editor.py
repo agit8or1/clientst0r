@@ -43,9 +43,20 @@ def process_choices(item=None):
     return qs.distinct().order_by('title')
 
 
-def organization_choices():
+def organization_choices(reach=None):
+    """Active customers for the include / exclude pickers: those in `reach`
+    (a set of ids; None = every customer, 117.4)."""
     from core.models import Organization
-    return Organization.objects.filter(is_active=True).order_by('name')
+    qs = Organization.objects.filter(is_active=True).order_by('name')
+    return qs if reach is None else qs.filter(pk__in=reach)
+
+
+def _kept_outside_reach(item, rel, reach):
+    """Customers already in an item's include / exclude list that the editor
+    cannot see: kept as they are on save (117.4)."""
+    if reach is None or item is None or not item.pk:
+        return set()
+    return set(getattr(item, rel).exclude(pk__in=reach).values_list('pk', flat=True))
 
 
 def snapshot(item):
@@ -69,7 +80,7 @@ def _int_or_none(raw):
     return v if v >= 0 else None
 
 
-def parse_guided_post(post, item=None):
+def parse_guided_post(post, item=None, reach=None):
     """Parse the guided-request section of a catalog form.
 
     Returns (values, error). `values` has every GUIDED_SCALAR_FIELDS key
@@ -108,7 +119,7 @@ def parse_guided_post(post, item=None):
     if post.get('process_template') and process_id is None:
         return {}, 'Pick a valid workflow.'
 
-    org_ids = set(organization_choices().values_list('pk', flat=True))
+    org_ids = set(organization_choices(reach).values_list('pk', flat=True))
 
     def _ids(name):
         out = set()
@@ -118,8 +129,12 @@ def parse_guided_post(post, item=None):
                 out.add(pk)
         return sorted(out)
 
-    include_ids = _ids('include_organizations')
-    exclude_ids = _ids('exclude_organizations')
+    # A technician edits only the customers in their reach; the others
+    # already listed stay (117.4).
+    include_ids = sorted(set(_ids('include_organizations'))
+                         | _kept_outside_reach(item, 'include_organizations', reach))
+    exclude_ids = sorted(set(_ids('exclude_organizations'))
+                         | _kept_outside_reach(item, 'exclude_organizations', reach))
 
     form_schema, fields_json = schema, legacy_fields_from_schema(schema)
     if item is not None:
@@ -164,7 +179,7 @@ def apply_m2m(item, values):
             getattr(item, rel).set(values[key])
 
 
-def editor_context(item):
+def editor_context(item, reach=None):
     """Template context for the guided-request section of the editor."""
     from core.models import SystemSetting
     from psa.models import ServiceCatalogItem
@@ -177,7 +192,9 @@ def editor_context(item):
         'guided_schema_json': json.dumps(schema, indent=2),
         'guided_type_choices': [(t, TYPE_LABELS[t]) for t in FIELD_TYPES],
         'guided_processes': process_choices(item),
-        'guided_organizations': organization_choices(),
+        'guided_organizations': organization_choices(reach),
+        'guided_hidden_org_count': len(_kept_outside_reach(item, 'include_organizations', reach)
+                                       | _kept_outside_reach(item, 'exclude_organizations', reach)),
         'guided_include_ids': set(item.include_organizations.values_list('pk', flat=True)) if item and item.pk else set(),
         'guided_exclude_ids': set(item.exclude_organizations.values_list('pk', flat=True)) if item and item.pk else set(),
         'guided_approval_choices': ServiceCatalogItem.APPROVAL_POLICY_CHOICES,
