@@ -443,6 +443,16 @@ class EncryptedJSONField(EncryptedTextField):
 class SealedTextField(_AADMixin, models.TextField):
     """Column holding an envelope that the model encrypts explicitly."""
 
+    def unseal(self, value):
+        model = getattr(self, 'model', None)
+        if model is not None:
+            from .ai_boundary import INTEGRATION_CREDENTIAL_APPS, assert_integration_decrypt_allowed
+            if model._meta.app_label in INTEGRATION_CREDENTIAL_APPS:
+                # 151.15: integration / service credentials are never opened
+                # inside an AI / diagnostic boundary (least privilege).
+                assert_integration_decrypt_allowed(self.aad)
+        return super().unseal(value)
+
     def seal_json(self, data) -> str:
         if not data:
             return ''
