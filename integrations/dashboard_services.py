@@ -1,24 +1,35 @@
-"""152.17 Connected services dashboard widget.
+"""152.17 Connected services dashboard widget (compact since 152.80).
 
-One compact tile per configured connection the viewer may see (RMM, PSA,
-MDM, backup, security alert sources, accounting, distributors, network
-controllers, Microsoft 365, lookups, e-mail intake mailboxes, connected
-applications): provider icon and name, a status dot, the last successful sync
-(relative, absolute in the tooltip), the failed-record count of the last
-attempt and a stale marker.
+One small tile per configured service the viewer may see: an icon, the short
+name and a status mark (a shape as well as a colour); the provider, the full
+status, the last success and attempt, failed records and the latest
+(sanitised) error are in the tile's tooltip and accessible name, and in the
+widget's detail line on hover or keyboard focus. Dense grid: as many tiles
+across as the cell holds.
 
-Data: integrations.status_strip.all_items, i.e. the stored integration
-health that health_overview.collect reads (IntegrationSyncHealth rows, the
-connections' own last-sync fields, STATUS_LABELS and each source's stale
-threshold). There is no second health algorithm here, and nothing calls a
-provider: not on render, not on the widget refresh.
+What gets a tile (152.80):
+* integration connections (RMM, among them Rem0te and MeshCentral, PSA, MDM,
+  backup, security alert sources, accounting, distributors, network
+  controllers, Microsoft 365, lookups, e-mail intake mailboxes, connected
+  applications) from integrations.status_strip.all_items, i.e. the stored
+  health health_overview.collect reads; a connection that is turned off, or
+  was never configured (status_strip.is_configured), gets none;
+* the configured install-wide services of integrations.dashboard_more (Office
+  editor, OPTIONAL AI provider, SMTP, SMS, LDAP / Entra ID / OpenID Connect
+  sign-in, website monitors, outbound webhooks, threat intelligence feeds and
+  connectors, off-host backups, the external audit copy, Snyk), in Global
+  View, per kind only for those who may open its settings.
 
-Colours: green only for a current successful sync; red when the latest
-attempt failed; amber for partial or stale; blue while a retry runs; grey for
-never synced; grey "Off" for a connection that is turned off. A type with
-nothing configured is not shown at all. Scope: the strip's rules (MSP staff;
-inside a customer the integration permission for that customer, and per
-source the connections health_overview lets the viewer see).
+There is no second health algorithm here, and nothing calls a provider: not
+on render, not on the widget refresh.
+
+Colours and marks: green check only for a current success; red cross when the
+latest attempt failed; amber triangle for partial or stale; blue arrows while
+a retry runs; grey question mark for never synced; grey dash for "configured"
+(a service whose health this application does not track: never green).
+Scope: the strip's rules (MSP staff; inside a customer the integration
+permission for that customer, and per source the connections health_overview
+lets the viewer see).
 
 Widget contract (core.dashboard_widgets.contract_widgets): gate_services,
 build_services(request, org, size, settings), default_services (the
@@ -31,11 +42,11 @@ from __future__ import annotations
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
-from . import status_strip
+from . import dashboard_more, status_strip
 
 SETTINGS_SCHEMA = (('show', ('all', 'problems')),)
 DEFAULT_ROWS = 3
-MAX_TILES = 60
+MAX_TILES = 96
 
 # Short labels for the tile (the full sentence is in the tooltip).
 SHORT = {
@@ -45,7 +56,17 @@ SHORT = {
     'partial': 'Partial',
     'syncing': 'Retrying',
     'never': 'Never synced',
-    'off': 'Off',
+    'configured': 'Configured',
+}
+# The status mark of each state: a shape as well as a colour (WCAG 1.4.1).
+MARKS = {
+    'ok': 'fa-circle-check',
+    'failing': 'fa-circle-xmark',
+    'stale': 'fa-triangle-exclamation',
+    'partial': 'fa-triangle-exclamation',
+    'syncing': 'fa-rotate',
+    'never': 'fa-circle-question',
+    'configured': 'fa-circle-minus',
 }
 # The dot / text colour of each state (status_strip.TONES), as the widget's
 # CSS names them.
@@ -55,7 +76,6 @@ TONE_CLASS = {
     'critical': 'critical',
     'syncing': 'syncing',
     'unknown': 'unknown',
-    'off': 'off',
 }
 
 
@@ -67,7 +87,11 @@ def _url(name, *args):
 
 
 def _items(request):
-    return status_strip.all_items(request)
+    """Configured connections that are switched on, then the configured
+    install-wide services (dashboard_more)."""
+    conns = [i for i in status_strip.all_items(request)
+             if i['state'] != 'off' and i.get('configured', True)]
+    return conns + dashboard_more.items(request)
 
 
 def _can_configure(request):
@@ -114,6 +138,9 @@ def _short_age(when, now):
     return f'{mins} min ago'
 
 
+_VERB_WORD = {'sync': 'Synced', 'check': 'Checked', 'use': 'Used', 'deliver': 'Delivered'}
+
+
 def _tile(i, now, health_url):
     state = i['state']
     failed = 0
@@ -125,21 +152,23 @@ def _tile(i, now, health_url):
         href, external = i['portal_url'], True
     else:
         href, external = i.get('detail_url') or health_url, False
-    if state == 'off':
-        line = 'Turned off'
-    elif state == 'syncing':
+    verb = i.get('verb') or status_strip._verb(i['source'])
+    if state == 'syncing':
         line = 'Retry running'
     elif state == 'failing' and (i.get('last_failure_at') or i['last_attempt_at']):
         line = 'Failed ' + _short_age(i.get('last_failure_at') or i['last_attempt_at'], now)
     elif i['last_success_at']:
-        line = 'Synced ' + _short_age(i['last_success_at'], now)
-        if status_strip._verb(i['source']) == 'check':
-            line = 'Checked ' + _short_age(i['last_success_at'], now)
-        elif status_strip._verb(i['source']) == 'use':
-            line = 'Used ' + _short_age(i['last_success_at'], now)
+        line = _VERB_WORD.get(verb, 'Synced') + ' ' + _short_age(i['last_success_at'], now)
+    elif state == 'configured':
+        line = 'Not tracked here'
+    elif i.get('extra'):
+        line = i['status']
     else:
-        line = 'No successful sync' if status_strip._verb(i['source']) == 'sync' else status_strip.status_text(
-            i['source'], 'never')
+        line = 'No successful sync' if verb == 'sync' else status_strip.status_text(i['source'], 'never')
+    label = SHORT.get(state, state)
+    detail = ' · '.join(x for x in (
+        i['name'], i['provider'] if i['provider'] != i['name'] else '', i['status'], line if line != i['status']
+        else '', i.get('detail') or '', f'{failed} failed' if failed else '') if x)
     return {
         'key': i['key'],
         'name': i['name'],
@@ -150,9 +179,12 @@ def _tile(i, now, health_url):
         'icon': i['icon'],
         'state': state,
         'tone': TONE_CLASS.get(i['tone'], 'unknown'),
-        'label': SHORT.get(state, state),
+        'mark': MARKS.get(state, 'fa-circle-question'),
+        'label': label,
         'status': i['status'],
         'line': line,
+        'detail': detail,
+        'extra_detail': i.get('detail') or '',
         'stale': state == 'stale',
         'failed': failed,
         'error': i.get('error') or '',
@@ -166,13 +198,22 @@ def _tile(i, now, health_url):
 
 
 def columns_for(w):
-    """Tile columns a cell `w` grid columns wide shows (8 -> 2, 12 -> 3,
-    16 and wider -> 4; static/css/dashboard_services.css)."""
+    """Compact tiles across a cell `w` grid columns wide (about one per 1.6
+    grid columns: 8 -> 5, 12 -> 7, 24 -> 12; static/css/dashboard_services.css
+    lays them out with auto-fill, so this only bounds what is sent)."""
     try:
         w = int(w)
     except (TypeError, ValueError):
         w = 8
-    return max(1, min(4, w // 4))
+    return max(1, min(12, (w * 5) // 8))
+
+
+def rows_for(size):
+    """Tile rows sent for a cell: two compact rows per grid row of height
+    (at least the list rows the host asked for)."""
+    h = size.get('h') if isinstance(size.get('h'), int) and size.get('h') > 0 else 4
+    rows = size.get('rows') if isinstance(size.get('rows'), int) and size.get('rows') > 0 else DEFAULT_ROWS
+    return max(rows, 2 * h)
 
 
 def build_services(request, org, size=None, settings=None):
@@ -193,9 +234,8 @@ def build_services(request, org, size=None, settings=None):
     problems_only = settings.get('show') == 'problems'
     pool = [i for i in items if i['problem'] or i['state'] == 'syncing'] if problems_only else items
     size = size if isinstance(size, dict) else {}
-    rows = size.get('rows') if isinstance(size.get('rows'), int) and size.get('rows') > 0 else DEFAULT_ROWS
     cols = columns_for(size.get('w', 8))
-    limit = max(1, min(MAX_TILES, cols * rows))
+    limit = max(1, min(MAX_TILES, cols * rows_for(size)))
     tiles = [_tile(i, now, health_url) for i in pool[:limit]]
     return {
         'mode': 'tiles',

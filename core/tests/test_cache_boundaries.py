@@ -81,6 +81,8 @@ SHARED_SITES = {
     'integrations/health_overview.py::request_retry.run': (G, 'releases the retry lock'),
     'integrations/providers/autotask.py::AutotaskProvider._status_labels': (G, 'picklist labels per '
                                                                               'connection (vendor metadata)'),
+    'integrations/dashboard_more.py::items': (UC, 'install-wide service tiles one user may see in one view '
+                                                  '(152.80; key as status_strip._cache_key)'),
     'integrations/status_strip.py::all_items': (UC, 'connections one user may see in one customer view'),
     'integrations/status_strip.py::invalidate': (UC, 'invalidation of one user and view'),
     'locations/services/geocoding.py::GeocodingService.geocode_address': (G, 'public geocoder answer per address'),

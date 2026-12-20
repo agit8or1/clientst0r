@@ -5,6 +5,8 @@
  * (static/js/dashboard.js) fetches and refreshes the fragment. This module only
  *   - drops the tiles that do not fit the cell (whole tiles, never clipped) and counts them in "+N more",
  *   - posts "Retry sync" (integrations:health_retry, CSRF, JSON; the server checks the permission again),
+ *   - shows the hovered or focused tile's details in the one-line detail area (152.80; text only, from the
+ *     server-escaped data-svc-detail attribute, never as HTML),
  *   - hides the header integration strip while the widget is on the page (same data, shown once).
  * Handlers are bound once per body element (mount may run again on a new body).
  */
@@ -93,12 +95,31 @@
         });
     }
 
+    function onShow(e) {
+        var link = e.target.closest && e.target.closest('[data-svc-detail]');
+        var out = e.currentTarget.querySelector('[data-svc-detail-out]');
+        if (!out) return;
+        out.textContent = link ? (link.getAttribute('data-svc-detail') || '') : '';
+    }
+
+    function onHide(e) {
+        var out = e.currentTarget.querySelector('[data-svc-detail-out]');
+        if (!out) return;
+        var still = e.relatedTarget && e.currentTarget.contains(e.relatedTarget) &&
+            e.relatedTarget.closest && e.relatedTarget.closest('[data-svc-detail]');
+        if (!still) out.textContent = '';
+    }
+
     var mod = {
         mount: function (el) {
             if (!el) return;
             if (!bound.has(el)) {
                 bound.add(el);
                 el.addEventListener('click', onClick);
+                el.addEventListener('mouseover', onShow);
+                el.addEventListener('focusin', onShow);
+                el.addEventListener('mouseout', onHide);
+                el.addEventListener('focusout', onHide);
             }
             var slot = stripSlot();
             if (slot && !slot.hidden) { slot.hidden = true; hiddenSlots += 1; }
@@ -108,6 +129,10 @@
         destroy: function (el) {
             if (el && bound.has(el)) {
                 el.removeEventListener('click', onClick);
+                el.removeEventListener('mouseover', onShow);
+                el.removeEventListener('focusin', onShow);
+                el.removeEventListener('mouseout', onHide);
+                el.removeEventListener('focusout', onHide);
                 bound.delete(el);
             }
             var slot = stripSlot();

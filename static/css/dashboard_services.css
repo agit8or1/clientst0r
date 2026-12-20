@@ -1,9 +1,10 @@
-/* 152.17 Connected services widget (templates/core/dashboard/_w_services.html). Semantic tokens only
- * (static/css/tokens.css), so the light and dark themes both follow the design system. Status is never
- * colour alone: every tile carries a text label next to its dot (and the full status in its tooltip).
- * Tiles flow into as many columns as the cell holds (two or three at a third of the 24-column grid). */
+/* 152.17 / 152.80 Connected services widget (templates/core/dashboard/_w_services.html), compact tiles.
+ * Semantic tokens only (static/css/tokens.css), so the light and dark themes both follow the design system.
+ * Status is never colour alone: every tile carries a status mark whose shape differs per state (check, cross,
+ * triangle, arrows, question mark, dash) and the full status in its accessible name and tooltip.
+ * Tiles flow into as many columns as the cell holds (auto-fill), one line each. */
 
-.dw-svc { gap: var(--cs-space-2, 8px); container: svc / inline-size; }
+.dw-svc { gap: var(--cs-space-1, 4px); container: svc / inline-size; }
 /* One summary line: the counts shorten, "+N more · View all" stays whole. */
 .dw-svc > .dw-bar { flex-wrap: nowrap; }
 .dw-svc > .dw-bar .dw-scope { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -12,120 +13,99 @@
     margin: 0;
     padding: 0;
     display: grid;
-    /* Two columns at a third of the grid, three or four in a wider cell, one in a very narrow one. */
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--cs-space-2, 8px);
+    grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+    grid-auto-rows: min-content;
+    gap: var(--cs-space-1, 4px);
     align-content: start;
     min-height: 0;
     overflow: hidden;
+    flex: 1 1 auto;
 }
+@container svc (max-width: 260px) { .svc-tiles { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); } }
 .svc-tile {
     position: relative;
     display: flex;
     min-width: 0;
     border: 1px solid var(--cs-color-border-subtle, #e5e7eb);
     border-left: 3px solid var(--svc-tone, var(--cs-color-status-neutral-graphic, #5b6576));
-    border-radius: var(--cs-radius-md, 8px);
+    border-radius: var(--cs-radius-sm, 6px);
     background: var(--cs-color-bg-surface, #fff);
 }
-@container svc (min-width: 600px) { .svc-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@container svc (min-width: 900px) { .svc-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@container svc (max-width: 260px) { .svc-tiles { grid-template-columns: minmax(0, 1fr); } }
-.svc-tile { container: svctile / inline-size; }
-@container svctile (max-width: 190px) { .svc-icon { display: none; } }
 .svc-tile[hidden], .svc-tile.dash-fit-hidden { display: none; }
 .svc-tile--healthy { --svc-tone: var(--cs-color-status-success-graphic, #15803d); }
 .svc-tile--warning { --svc-tone: var(--cs-color-status-warning-graphic, #b45309); }
 .svc-tile--critical { --svc-tone: var(--cs-color-status-danger-graphic, #dc2626); }
 .svc-tile--syncing { --svc-tone: var(--cs-color-status-info-graphic, #0284c7); }
 .svc-tile--unknown { --svc-tone: var(--cs-color-status-neutral-graphic, #5b6576); }
-.svc-tile--off { --svc-tone: var(--cs-color-border-default, #d1d5db); }
-.svc-tile--off .svc-link .svc-name, .svc-tile--off .svc-icon { color: var(--cs-color-text-muted, #6b7280); }
 
 .svc-link {
     flex: 1 1 auto;
     min-width: 0;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 6px 4px var(--cs-space-2, 8px);
+    gap: 5px;
+    padding: 2px 5px;
+    min-height: 24px;
     color: var(--cs-color-text-primary, #111827);
     text-decoration: none;
-    border-radius: var(--cs-radius-md, 8px);
+    border-radius: var(--cs-radius-sm, 6px);
+    font-size: var(--cs-font-size-sm, 13px);
+    line-height: 1.2;
 }
 .svc-link:hover, .svc-link:focus-visible { background: var(--cs-color-bg-hover, #f3f4f6); color: var(--cs-color-text-primary, #111827); }
 .svc-link:focus-visible { outline: var(--cs-border-width-focus, 2px) solid var(--cs-color-focus-ring, #2563eb); outline-offset: 1px; }
-.svc-icon { color: var(--cs-color-text-secondary, #4b5563); width: 1.125rem; text-align: center; }
-.svc-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.svc-icon { flex: 0 0 auto; width: 1rem; text-align: center; color: var(--cs-color-text-secondary, #4b5563); font-size: 0.85em; }
 .svc-link .svc-name {
+    flex: 1 1 auto;
+    min-width: 0;
     color: var(--cs-color-text-primary, #111827);
-    font-size: var(--cs-font-size-md, 14px);
-    font-weight: var(--cs-font-weight-semibold, 600);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.svc-sub {
-    font-size: var(--cs-font-size-sm, 13px);
-    color: var(--cs-color-text-secondary, #4b5563);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.svc-state {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: var(--cs-font-size-sm, 13px);
     font-weight: var(--cs-font-weight-medium, 500);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
-.svc-label { font-weight: var(--cs-font-weight-semibold, 600); }
-.svc-ext { font-size: 0.7em; opacity: 0; transition: opacity 0.12s ease-in-out; }
-.svc-link:hover .svc-ext, .svc-link:focus-visible .svc-ext { opacity: 1; }
-
-.svc-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
-.svc-dot--healthy { background: var(--cs-color-status-success-graphic, #15803d); }
-.svc-dot--warning { background: var(--cs-color-status-warning-graphic, #b45309); }
-.svc-dot--critical { background: var(--cs-color-status-danger-graphic, #dc2626); }
-.svc-dot--syncing { background: var(--cs-color-status-info-graphic, #0284c7); }
-.svc-dot--unknown { background: var(--cs-color-status-neutral-graphic, #5b6576); }
-/* Turned off: an empty ring, so it never reads as a status colour. */
-.svc-dot--off { background: transparent; border: 1.5px solid var(--cs-color-status-neutral-graphic, #5b6576); }
+.svc-mark { flex: 0 0 auto; font-size: 0.9em; }
 
 .svc-txt--healthy { color: var(--cs-color-status-success-text, #166534); }
 .svc-txt--warning { color: var(--cs-color-status-warning-text, #92400e); }
 .svc-txt--critical { color: var(--cs-color-status-danger-text, #991b1b); }
 .svc-txt--syncing { color: var(--cs-color-status-info-text, #075985); }
-.svc-txt--unknown, .svc-txt--off { color: var(--cs-color-text-secondary, #4b5563); }
+.svc-txt--unknown { color: var(--cs-color-text-secondary, #4b5563); }
 
 .svc-retry {
     flex: 0 0 auto;
     align-self: stretch;
-    width: 26px;
+    width: 22px;
     padding: 0;
     border: 0;
     border-left: 1px solid var(--cs-color-border-subtle, #e5e7eb);
     background: transparent;
     color: var(--cs-color-text-secondary, #4b5563);
-    border-radius: 0 var(--cs-radius-md, 8px) var(--cs-radius-md, 8px) 0;
+    font-size: 0.75rem;
+    border-radius: 0 var(--cs-radius-sm, 6px) var(--cs-radius-sm, 6px) 0;
 }
 .svc-retry:hover, .svc-retry:focus-visible { background: var(--cs-color-bg-hover, #f3f4f6); color: var(--cs-color-text-primary, #111827); }
 .svc-retry:focus-visible { outline: var(--cs-border-width-focus, 2px) solid var(--cs-color-focus-ring, #2563eb); outline-offset: -2px; }
 .svc-retry[disabled] { opacity: 0.6; cursor: progress; }
 
+/* The hovered / focused tile's details, one line (static/js/dashboard_services.js). */
+.svc-detail {
+    margin: 0;
+    font-size: var(--cs-font-size-sm, 13px);
+    color: var(--cs-color-text-secondary, #4b5563);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 0 0 auto;
+    min-height: 1.25em;   /* reserved, so showing a detail never moves the tiles */
+}
 .svc-msg { margin: 0; font-size: var(--cs-font-size-sm, 13px); color: var(--cs-color-text-secondary, #4b5563); }
 .svc-msg:empty { display: none; }
 .svc-empty { font-size: var(--cs-font-size-md, 14px); }
 
-@media (max-width: 575.98px) {
-    .svc-tiles { grid-template-columns: minmax(0, 1fr); }
-}
+/* Touch: bigger targets on small screens. */
 @media (max-width: 767.98px) {
-    .svc-retry { width: 40px; }
+    .svc-tiles { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
     .svc-link { min-height: 44px; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .svc-ext { transition: none; }
+    .svc-retry { width: 40px; }
 }

@@ -2660,8 +2660,9 @@ def contract_widgets(ops=None, lmap=None, svc=None):
             settings_schema=_schema(svc, 'services', getattr(svc, 'SETTINGS_SCHEMA', ())),
             assets=('js/dashboard_services.js', 'css/dashboard_widgets.css', 'css/dashboard_services.css'),
             default_gate=getattr(svc, 'default_services', None),
-            description='Status of each configured integration: last successful sync, failures, '
-                        'stale and turned-off connections.'))
+            description='Compact status of each configured integration and install-wide service '
+                        '(mail, sign-in, monitors, webhooks, threat intelligence ...): last success, failures, '
+                        'stale.'))
     return out
 
 

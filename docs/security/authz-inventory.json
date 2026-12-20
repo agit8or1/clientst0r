@@ -3709,6 +3709,7 @@
   {"module": "assets/views/asset_pages.py", "calls_provider_via": ["docs.services.llm_providers"], "scoping_helpers": ["accessible_org_ids", "filter_by_org_perm", "for_organization", "get_org_object_or_404", "get_request_organization", "org_flag_required"], "user_facing_output": false},
   {"module": "core/services/api_key_validator.py", "calls_provider_via": ["anthropic", "docs.services.llm_providers"], "scoping_helpers": [], "user_facing_output": false},
   {"module": "core/settings_views/ai.py", "calls_provider_via": ["docs.services.llm_providers"], "scoping_helpers": [], "user_facing_output": false},
+  {"module": "integrations/dashboard_more.py", "calls_provider_via": ["docs.services.llm_providers"], "scoping_helpers": [], "user_facing_output": false},
   {"module": "locations/services/ai_floor_plan_generator.py", "calls_provider_via": ["docs.services.llm_providers"], "scoping_helpers": [], "user_facing_output": false},
   {"module": "locations/services/property_url_importer.py", "calls_provider_via": ["anthropic", "docs.services.llm_providers"], "scoping_helpers": [], "user_facing_output": false},
   {"module": "locations/views.py", "calls_provider_via": ["docs.services.llm_providers"], "scoping_helpers": ["accessible_org_ids", "ai_features_enabled", "current_organization", "get_request_organization", "has_perm_for_org", "orgs_with_perm"], "user_facing_output": true},

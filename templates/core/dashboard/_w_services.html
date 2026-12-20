@@ -1,30 +1,28 @@
-{# Connected services (Phase 152.17, integrations/dashboard_services.build_services). One tile per configured connection the viewer may see, from stored integration health (the status strip's data); nothing here calls a provider. Green only for a current successful sync, red failing, amber partial or stale, blue retry running, grey never synced, grey "Off" turned off. static/js/dashboard_services.js drops tiles that do not fit the cell (and counts them in "+N more") and posts Retry. #}
+{# Connected services (Phase 152.17, compact since 152.80; integrations/dashboard_services.build_services). One small tile per configured service the viewer may see (icon, short name, status mark), from stored state; nothing here calls a provider. Green check only for a current success, red cross failing, amber triangle partial or stale, blue arrows retry running, grey question mark never synced, grey dash configured but not tracked. Details: the tooltip, the accessible name and the detail line (hover / focus). static/js/dashboard_services.js drops tiles that do not fit the cell (and counts them in "+N more"), fills the detail line and posts Retry. #}
 <div class="dw dw-svc" data-dw-services data-total="{{ w.total }}">
     {% if w.mode == 'tiles' %}
     <div class="dw-bar">
-        <span class="dw-scope">{{ w.counts.total }} connection{{ w.counts.total|pluralize }}{% if w.counts.critical %} · <span class="svc-txt--critical">{{ w.counts.critical }} failing</span>{% endif %}{% if w.counts.warning %} · <span class="svc-txt--warning">{{ w.counts.warning }} warning{{ w.counts.warning|pluralize }}</span>{% endif %}{% if w.counts.never %} · {% if w.counts.never == w.counts.active %}not synced yet{% else %}{{ w.counts.never }} not synced yet{% endif %}{% endif %}{% if w.counts.syncing %} · {{ w.counts.syncing }} retrying{% endif %}{% if w.counts.off %} · {{ w.counts.off }} off{% endif %}{% if w.counts.all_clear %} · no problems{% endif %}</span>
+        <span class="dw-scope">{{ w.counts.total }} service{{ w.counts.total|pluralize }}{% if w.counts.critical %} · <span class="svc-txt--critical">{{ w.counts.critical }} failing</span>{% endif %}{% if w.counts.warning %} · <span class="svc-txt--warning">{{ w.counts.warning }} warning{{ w.counts.warning|pluralize }}</span>{% endif %}{% if w.counts.never %} · {% if w.counts.never == w.counts.active %}not synced yet{% else %}{{ w.counts.never }} not synced yet{% endif %}{% endif %}{% if w.counts.syncing %} · {{ w.counts.syncing }} retrying{% endif %}{% if w.counts.configured %} · {{ w.counts.configured }} not tracked{% endif %}{% if w.counts.all_clear %} · no problems{% endif %}</span>
         {% if w.health_url %}<a class="dw-all" href="{{ w.health_url }}"><span class="svc-more" data-svc-more data-more="{{ w.more }}"{% if not w.more %} hidden{% endif %}>+<span data-svc-more-n>{{ w.more }}</span> more · </span>View all <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
     </div>
     {% if w.tiles %}
     <ul class="svc-tiles" data-svc-tiles aria-label="Connected services, problems first">
         {% for t in w.tiles %}
         <li class="svc-tile svc-tile--{{ t.tone }}" data-svc-tile data-state="{{ t.state }}">
-            <a class="svc-link" href="{{ t.href }}"{% if t.external %} target="_blank" rel="noopener noreferrer"{% endif %}
-               title="{{ t.provider }} · {{ t.name }}{% if w.global_view %} ({{ t.owner }}){% endif %}&#10;{{ t.status }}&#10;Last success: {% if t.last_success_at %}{{ t.last_success_at|date:'Y-m-d H:i' }}{% else %}never{% endif %}{% if t.last_attempt_at %}&#10;Last attempt: {{ t.last_attempt_at|date:'Y-m-d H:i' }}{% endif %}{% if t.failed %}&#10;{{ t.failed }} record{{ t.failed|pluralize }} failed in the last attempt{% endif %}{% if t.error %}&#10;Latest error: {{ t.error }}{% endif %}{% if t.external %}&#10;Opens the management portal in a new tab{% endif %}"
-               aria-label="{{ t.provider }} {{ t.name }}: {{ t.status }}.{% if t.external %} Open the management portal (new tab).{% else %} Open the integration.{% endif %}">
-                <span class="svc-icon" aria-hidden="true"><i class="fas {{ t.icon }}"></i></span>
-                <span class="svc-text">
-                    <span class="svc-name">{{ t.name }}</span>
-                    <span class="svc-sub"><span class="svc-txt--{{ t.tone }} svc-label">{% if t.stale %}<i class="fas fa-clock-rotate-left" aria-hidden="true"></i> {% endif %}{{ t.label }}</span> · {{ t.line }}{% if t.failed %} · <span class="svc-txt--critical">{{ t.failed }} failed</span>{% endif %}</span>
-                </span>
-                <span class="svc-state"><span class="svc-dot svc-dot--{{ t.tone }}" aria-hidden="true"></span>{% if t.external %}<i class="fas fa-arrow-up-right-from-square svc-ext" aria-hidden="true"></i>{% endif %}</span>
+            <a class="svc-link" href="{{ t.href }}"{% if t.external %} target="_blank" rel="noopener noreferrer"{% endif %} data-svc-detail="{{ t.detail }}"
+               title="{{ t.provider }} · {{ t.name }}{% if w.global_view %} ({{ t.owner }}){% endif %}&#10;{{ t.status }}{% if t.extra_detail %}&#10;{{ t.extra_detail }}{% endif %}&#10;Last success: {% if t.last_success_at %}{{ t.last_success_at|date:'Y-m-d H:i' }}{% elif t.state == 'configured' %}not tracked{% else %}never{% endif %}{% if t.last_attempt_at %}&#10;Last attempt: {{ t.last_attempt_at|date:'Y-m-d H:i' }}{% endif %}{% if t.failed %}&#10;{{ t.failed }} record{{ t.failed|pluralize }} failed in the last attempt{% endif %}{% if t.error %}&#10;Latest error: {{ t.error }}{% endif %}{% if t.external %}&#10;Opens the management portal in a new tab{% endif %}"
+               aria-label="{{ t.name }} ({{ t.provider }}): {{ t.label }}. {{ t.status }}. {{ t.line }}.{% if t.failed %} {{ t.failed }} failed.{% endif %}{% if t.external %} Open the management portal (new tab).{% else %} Open.{% endif %}">
+                <i class="fas {{ t.icon }} svc-icon" aria-hidden="true"></i>
+                <span class="svc-name">{{ t.name }}</span>
+                <i class="fas {{ t.mark }} svc-mark svc-txt--{{ t.tone }}" aria-hidden="true"></i>
             </a>
             {% if t.retry_url %}<button type="button" class="svc-retry" data-svc-retry="{{ t.retry_url }}" aria-label="Retry sync of {{ t.name }}" title="Retry sync"><i class="fas fa-rotate" aria-hidden="true"></i></button>{% endif %}
         </li>
         {% endfor %}
     </ul>
+    <p class="svc-detail" data-svc-detail-out aria-hidden="true"></p>
     {% else %}
-    {% if w.counts.all_clear %}<div class="dw-empty"><i class="fas fa-circle-check svc-txt--healthy" aria-hidden="true"></i> No connection has a problem.</div>{% else %}<div class="dw-empty"><i class="fas fa-circle-info" aria-hidden="true"></i> No connection is failing or out of date{% if w.counts.never %}; {{ w.counts.never }} not synced yet{% endif %}.</div>{% endif %}
+    {% if w.counts.all_clear %}<div class="dw-empty"><i class="fas fa-circle-check svc-txt--healthy" aria-hidden="true"></i> No service has a problem.</div>{% else %}<div class="dw-empty"><i class="fas fa-circle-info" aria-hidden="true"></i> No service is failing or out of date{% if w.counts.never %}; {{ w.counts.never }} not synced yet{% endif %}.</div>{% endif %}
     {% endif %}
     <p class="svc-msg" role="status" aria-live="polite" data-svc-msg></p>
     {% elif w.configure_url %}

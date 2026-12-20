@@ -28482,6 +28482,101 @@
    "testing": "automated",
    "title": "Rendered pages stop listing every customer a user may switch to"
   },
+  "152.80": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/dashboard_services.py",
+    "integrations/status_strip.py"
+   ],
+   "implementation_note": "dashboard_services._items drops state off and status_strip.is_configured False (missing required endpoint; or no stored credentials and never synced/used). Strip and integration pages unchanged.",
+   "phase": "152",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-services",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_dashboard_more.py::ConfiguredOnlyTests",
+    "integrations/tests_dashboard_services.py::ServicesStateTests"
+   ],
+   "testing": "automated",
+   "title": "Connected services shows configured services only"
+  },
+  "152.81": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/dashboard_more.py",
+    "integrations/dashboard_services.py"
+   ],
+   "implementation_note": "SMTP, SMS, LDAP, Entra ID, OPTIONAL AI provider (psa_ai_enabled + key/profile; latest AnalysisRun), Snyk (latest SnykScan); untracked ones state configured (grey). No secret is decrypted.",
+   "phase": "152",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-services",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_dashboard_more.py::SettingsKindTests"
+   ],
+   "testing": "automated",
+   "title": "Connected services: install-wide settings services"
+  },
+  "152.82": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/dashboard_more.py",
+    "integrations/dashboard_services.py"
+   ],
+   "implementation_note": "Office EditorInstance health, OIDC providers (last OIDCIdentity login), WebsiteMonitor aggregate, Webhook/WebhookDelivery, IntelSource source_health, ConnectorDefinition, offhost_backup.service.health, AuditShipTarget. OPNMGR/m0nitor/St0r store no configuration here (no tile).",
+   "phase": "152",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-services",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_dashboard_more.py::RecordKindTests"
+   ],
+   "testing": "automated",
+   "title": "Connected services: monitors, webhooks, editors, sign-in providers, threat intelligence, backups"
+  },
+  "152.83": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/dashboard_more.py",
+    "integrations/dashboard_services.py"
+   ],
+   "implementation_note": "Global View only, status_strip.gate_strip, per-kind settings permission; cached CACHE_SECONDS per user/view; fixed query count per kind.",
+   "phase": "152",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-services",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_dashboard_more.py::ScopeTests",
+    "integrations/tests_dashboard_more.py::QueryBudgetTests"
+   ],
+   "testing": "automated",
+   "title": "Connected services: install-wide tiles scoped"
+  },
+  "152.84": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/core/dashboard/_w_services.html",
+    "static/css/dashboard_services.css",
+    "static/js/dashboard_services.js",
+    "integrations/dashboard_services.py"
+   ],
+   "implementation_note": "One-line tiles: icon, name, shape+colour status mark; details in title, aria-label and hover/focus detail line; auto-fill grid; summary counts untracked services.",
+   "phase": "152",
+   "readiness": "not_ready",
+   "readiness_gap": "Not yet checked in a browser (light and dark themes, cell fit at the recommended size); the owner has not reviewed the compact layout.",
+   "reviewed": "2026-12-20 dev/fin-services",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_dashboard_more.py::CompactRenderTests",
+    "integrations/tests_dashboard_services.py::ServicesStateTests"
+   ],
+   "testing": "automated",
+   "title": "Compact Connected services tiles"
+  },
   "153.1": {
    "implementation": "complete",
    "implementation_evidence": [

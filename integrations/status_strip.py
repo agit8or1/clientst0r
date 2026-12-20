@@ -25,8 +25,9 @@ drawn at all. A past successful sync is worded as "Last sync succeeded …",
 never as "connected".
 
 ``all_items(request)`` is the same list with turned-off connections kept
-(state 'off'), for the Connected services widget (152.17,
-integrations.dashboard_services); the dashboard leaves the strip out while
+(state 'off') and a ``configured`` flag per connection; the Connected services
+widget (152.17, integrations.dashboard_services) drops both the turned-off and
+the never-configured ones (152.80); the dashboard leaves the strip out while
 that widget is on the grid.
 """
 from __future__ import annotations
@@ -54,8 +55,9 @@ TONES = {
     'never': 'unknown',
     'ok': 'healthy',
     'off': 'off',
+    'configured': 'unknown',
 }
-SEVERITY = {'failing': 0, 'stale': 1, 'partial': 2, 'syncing': 3, 'never': 4, 'ok': 5, 'off': 6}
+SEVERITY = {'failing': 0, 'stale': 1, 'partial': 2, 'syncing': 3, 'never': 4, 'configured': 5, 'ok': 6, 'off': 7}
 PROBLEM_STATES = ('failing', 'stale', 'partial')
 
 LOOKUP_SOURCES = ('warranty', 'tax', 'payment')
@@ -281,6 +283,28 @@ def _portal_edit_url(request, row, allowed):
     return _url('integrations:portal_link_edit', row.source, row.pk)
 
 
+# Sources whose connection needs an endpoint of its own (no provider default).
+_ENDPOINT_FIELDS = {'rmm': 'base_url', 'psa': 'base_url', 'omada': 'host'}
+
+
+def is_configured(row) -> bool:
+    """152.80: was the connection ever set up? False for a row without the
+    endpoint its type requires, or without stored credentials that has never
+    been synced or used (credentials sealed from an empty set are stored as
+    ''). Only the Connected services widget hides these; the integration
+    pages list every row."""
+    conn = row.conn
+    if conn is None:
+        return True
+    field = _ENDPOINT_FIELDS.get(row.source)
+    if field and not (getattr(conn, field, '') or '').strip():
+        return False
+    if hasattr(conn, 'encrypted_credentials') and not getattr(conn, 'encrypted_credentials', None) \
+            and row.last_success_at is None and row.last_attempt_at is None:
+        return False
+    return True
+
+
 def _item(request, row, now):
     since = timesince(row.last_success_at, now).split(',')[0] if row.last_success_at else ''
     portal = portal_links.resolve(row.source, row.conn)
@@ -314,6 +338,7 @@ def _item(request, row, now):
         'can_retry': row.can_retry,
         'retry_url': _url('integrations:health_retry', row.source, row.pk) if row.can_retry else '',
         'retry_note': row.retry_note,
+        'configured': is_configured(row),
     }
 
 
@@ -324,10 +349,15 @@ def summary_counts(items) -> dict:
     every connection that is not turned off has one: a never-synced (grey)
     or retrying connection is not reported as healthy. ``never`` counts the
     connections without a successful sync or use yet, ``active`` the ones
-    not turned off."""
+    not turned off, ``configured`` the services shown as configured whose
+    health is not tracked (left out of ``all_clear``, which then speaks only
+    for the tracked ones; the widget names them as "not tracked")."""
     items = list(items)
     active = [i for i in items if i['state'] != 'off']
     ok = sum(1 for i in active if i['state'] == 'ok')
+    # 152.80: a configured service whose health is not tracked here (SMTP,
+    # SMS, LDAP, ...) is counted on its own: never healthy, never a problem.
+    configured = sum(1 for i in active if i['state'] == 'configured')
     return {
         'total': len(items),
         'active': len(active),
@@ -337,8 +367,9 @@ def summary_counts(items) -> dict:
         'never': sum(1 for i in active if i['state'] == 'never'),
         'syncing': sum(1 for i in active if i['state'] == 'syncing'),
         'off': len(items) - len(active),
+        'configured': configured,
         'healthy': ok,
-        'all_clear': bool(active) and ok == len(active),
+        'all_clear': ok > 0 and ok == len(active) - configured,
     }
 
 
@@ -352,13 +383,13 @@ def _cache_key(request):
     # The shared generation carries an access change made in another worker
     # process (read once per request; None when unreadable) (153.80).
     shared = authz_cache.shared_generation(request)
-    return f'integration-strip:v2:{request.user.pk}:{getattr(org, "pk", "g")}:{gen}:{shared}'
+    return f'integration-strip:v3:{request.user.pk}:{getattr(org, "pk", "g")}:{gen}:{shared}'
 
 
 def all_items(request, now=None):
-    """Every connection the user may see, turned-off ones included (the
-    Connected services widget, 152.17, shows them as "Off"), from stored
-    health. Kept for CACHE_SECONDS per user and view; the running-retry flag
+    """Every connection the user may see, turned-off ones included (with
+    state 'off'; the strip and the Connected services widget leave them out),
+    from stored health. Kept for CACHE_SECONDS per user and view; the running-retry flag
     is read fresh on every call."""
     now = now or timezone.now()
     key = _cache_key(request)
