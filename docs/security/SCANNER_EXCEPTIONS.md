@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 165 code findings and 2 dependency advisories in the register, 22 in-code suppressions, 253 reviewed gitleaks findings.
+Totals: 165 code findings and 2 dependency advisories in the register, 22 in-code suppressions, 255 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -255,4 +255,5 @@ Each entry is one reviewed finding in one commit; none is a credential. Owner ma
 | 1 | 153.60 (2026-12-18): the API help example (placeholder key cst_live_xxxxx) moved from core/help_views.py into its help template; same placeholder as the reviewed entries above. Reviewed 2026-12-18. |
 | 1 | 153.50 (2026-12-18): fake provider key literal in an LLM provider test, replaced by a runtime-built value in 66265a6c7; the earlier commit stays in history. Not a real key. Reviewed 2026-12-18. |
 | 2 | Squashed migrations (51.158, reviewed 2026-12-20): the `replaces` list names earlier migrations such as 'apikey_...'; the rule reads a migration name as a key. No credential. |
-| 2 | Vault finish tests (151.x, reviewed 2026-12-20): synthetic values written by the test itself ('fin-151-synthetic-secret', 'synthetic-integration-key-151'). No live system accepts them. |
+| 2 | Vault finish tests (151.x, reviewed 2026-12-20): a synthetic secret and a synthetic integration key written by the test itself. No live system accepts them. |
+| 2 | This file and the exceptions page in commit 7081b5766 (reviewed 2026-12-20): the comment above quoted the two synthetic test values; reworded since. No credential. |

@@ -287,6 +287,10 @@ b6ae8871bf39aec1a67340c0e584c04226e08b54:docs/tests_llm_providers.py:generic-api
 0a63f9a2a2010cfdd92c884dbdb7016e0821b004:api/migrations/0001_initial_squashed_0009_legacy_key_review.py:generic-api-key:14
 0a63f9a2a2010cfdd92c884dbdb7016e0821b004:tech_access/migrations/0001_initial_squashed_0012_protected_change_audit_prune.py:generic-api-key:22
 
-# Vault finish tests (151.x, reviewed 2026-12-20): synthetic values written by the test itself ('fin-151-synthetic-secret', 'synthetic-integration-key-151'). No live system accepts them.
+# Vault finish tests (151.x, reviewed 2026-12-20): a synthetic secret and a synthetic integration key written by the test itself. No live system accepts them.
 aa966caa9d304de3f8376fc76b13799217df8592:vault/tests_fin_151.py:generic-api-key:31
 aa966caa9d304de3f8376fc76b13799217df8592:vault/tests_fin_151.py:generic-api-key:466
+
+# This file and the exceptions page in commit 7081b5766 (reviewed 2026-12-20): the comment above quoted the two synthetic test values; reworded since. No credential.
+7081b576632d08489e49e60d575102c1a65b7d63:docs/security/SCANNER_EXCEPTIONS.md:generic-api-key:258
+7081b576632d08489e49e60d575102c1a65b7d63:.gitleaksignore:generic-api-key:290
