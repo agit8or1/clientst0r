@@ -239,9 +239,9 @@ Ids are the review's internal ids. Severity class is as assessed for the reviewe
 ## Owner decisions still open
 
 - Which permission gates the contract form (INV B-1).
-- INV B-4 and INV B-5: **implemented default, owner may relax** (v3.17.NEXT, 2026-12-20, 117.49). The most
-  restrictive rule that keeps today's legitimate use working was implemented; the owner is asked to confirm it or
-  name a wider rule.
+- INV B-4 and INV B-5: **decided — confirmed by the owner 2026-12-20** (v3.17.NEXT, 117.49). The most
+  restrictive rule that keeps today's legitimate use working was implemented and the owner accepted it as the
+  rule; an access group covering every customer keeps counting as a global role for platform rights.
   - **B-4, compliance evidence packs** (and the compliance framework pages that share the gate,
     `compliance.views._user_can_access_pack`): `compliance_evidence` for the **whole customer** — a grant with
     record scope "organization" (`accounts.permission_utils.has_perm_for_org`). MSP staff also need the customer
