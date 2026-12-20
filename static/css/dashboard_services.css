@@ -12,20 +12,23 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
-    grid-auto-rows: min-content;
+    /* Tiles take the width of their name (up to 16rem) and wrap, so short
+       lists do not cut names that would fit (owner check 2026-12-20). */
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--cs-space-1, 4px);
-    align-content: start;
+    align-content: flex-start;
     min-height: 0;
     overflow: hidden;
     flex: 1 1 auto;
 }
-@container svc (max-width: 260px) { .svc-tiles { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); } }
+@container svc (max-width: 260px) { .svc-tile { min-width: 6rem; } }
 .svc-tile {
     position: relative;
     display: flex;
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: 7.25rem;
+    max-width: 16rem;
     border: 1px solid var(--cs-color-border-subtle, #e5e7eb);
     border-left: 3px solid var(--svc-tone, var(--cs-color-status-neutral-graphic, #5b6576));
     border-radius: var(--cs-radius-sm, 6px);
@@ -105,7 +108,7 @@
 
 /* Touch: bigger targets on small screens. */
 @media (max-width: 767.98px) {
-    .svc-tiles { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+    .svc-tile { min-width: 8.5rem; max-width: none; }
     .svc-link { min-height: 44px; }
     .svc-retry { width: 40px; }
 }
