@@ -200,23 +200,27 @@ class Command(BaseCommand):
         )
 
         if scan_data['total_vulnerabilities'] > 0:
-            self.stdout.write('')
-            self.stdout.write(self.style.WARNING('Vulnerable packages:'))
-            self.stdout.write('-' * 70)
-            shown = 0
-            for pkg in scan_data['packages']:
-                if not pkg['vulns']:
-                    continue
-                fix = ', '.join(sorted({fv for v in pkg['vulns'] for fv in v['fix_versions']})) or 'no fix available'
-                vuln_ids = ', '.join(v['id'] for v in pkg['vulns'])
-                self.stdout.write(f"  • {pkg['name']} {pkg['version']} → fix: {fix}  ({vuln_ids})")
-                shown += 1
-                if shown >= 20:
-                    self.stdout.write(f"  ... and {scan_data['vulnerable_packages'] - shown} more")
-                    break
+            self._print_vulnerable(scan_data)
 
         self.stdout.write('')
         self.stdout.write(self.style.SUCCESS('✓ Scan complete'))
+
+    def _print_vulnerable(self, scan_data):
+        """The first 20 vulnerable packages with their fix versions and advisory ids."""
+        self.stdout.write('')
+        self.stdout.write(self.style.WARNING('Vulnerable packages:'))
+        self.stdout.write('-' * 70)
+        shown = 0
+        for pkg in scan_data['packages']:
+            if not pkg['vulns']:
+                continue
+            fix = ', '.join(sorted({fv for v in pkg['vulns'] for fv in v['fix_versions']})) or 'no fix available'
+            vuln_ids = ', '.join(v['id'] for v in pkg['vulns'])
+            self.stdout.write(f"  • {pkg['name']} {pkg['version']} → fix: {fix}  ({vuln_ids})")
+            shown += 1
+            if shown >= 20:
+                self.stdout.write(f"  ... and {scan_data['vulnerable_packages'] - shown} more")
+                break
 
     def save_scan_results(self, scan_data):
         """Persist the scan to the PythonPackageScan model."""

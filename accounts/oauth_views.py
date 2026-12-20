@@ -181,42 +181,28 @@ def azure_callback(request):
     return _complete_callback(request, params)
 
 
-def _complete_callback(request, params):
+def _callback_rejection(params, flow):
+    """The error text when the callback carries an error, no code or a state that does not match the flow."""
     error = params.get('error')
-    flow = request.session.pop(FLOW_SESSION_KEY, None)
-    intent = request.session.pop(LINK_SESSION_KEY, None)
-    fail_to = 'accounts:profile' if intent and request.user.is_authenticated else 'two_factor:login'
-
     if error:
         error_description = params.get('error_description')
         logger.error(f"Azure AD OAuth error: {error} - {error_description}")
-        messages.error(request, f"Azure AD login failed: {error_description or error}")
-        return redirect(fail_to)
+        return f"Azure AD login failed: {error_description or error}"
 
     if not params.get('code'):
-        messages.error(request, "No authorization code received from Azure AD.")
-        return redirect(fail_to)
+        return "No authorization code received from Azure AD."
 
     if not isinstance(flow, dict) or not params.get('state') or params.get('state') != flow.get('state'):
         logger.warning("Azure OAuth state mismatch or no flow in session - possible CSRF attack")
-        messages.error(request, "Invalid authentication state. Please try again.")
-        return redirect(fail_to)
+        return "Invalid authentication state. Please try again."
+    return None
 
-    client = AzureOAuthClient()
-    token_response = client.complete_flow(flow, params)
-    if not token_response:
-        messages.error(
-            request,
-            "Failed to obtain a token from Azure AD. "
-            "This may happen if you clicked the login button multiple times, or if there's a configuration issue. "
-            "Please try again. If the problem persists, contact your administrator."
-        )
-        return redirect(fail_to)
 
+def _verified_identity(request, flow, token_response):
+    """(config, identity, None), or (config, None, error text) when the configuration or ID token is unusable."""
     config = load_azure_config()
     if not config:
-        messages.error(request, MESSAGES['not_configured'])
-        return redirect(fail_to)
+        return config, None, MESSAGES['not_configured']
     try:
         identity = verify_id_token(token_response.get('id_token'), config, flow.get('nonce'))
     except AzureIdentityError as e:
@@ -224,20 +210,18 @@ def _complete_callback(request, params):
                      description='Microsoft ID token rejected', ip_address=get_client_ip(request),
                      extra_data={'event': 'azure_sso_token_rejected', 'code': e.code, 'detail': e.detail[:300]})
         logger.warning(f"Azure AD ID token rejected ({e.code}): {e.detail}")
-        messages.error(request, MESSAGES.get(e.code, MESSAGES['invalid_token']))
-        return redirect(fail_to)
+        return config, None, MESSAGES.get(e.code, MESSAGES['invalid_token'])
+    return config, identity, None
 
-    if intent:
-        return _finish_link(request, intent, identity)
 
-    user, err = resolve_sso_user(identity, config, request)
-    if user is None:
-        text = MESSAGES.get(err, "Authentication failed. Please contact your administrator.")
-        if err == 'no_account' and identity.email:
-            text = f'{text} You signed in as {identity.email}.'
-        messages.error(request, text)
-        return redirect('two_factor:login')
+def _resolve_failure_text(err, identity):
+    text = MESSAGES.get(err, "Authentication failed. Please contact your administrator.")
+    if err == 'no_account' and identity.email:
+        text = f'{text} You signed in as {identity.email}.'
+    return text
 
+
+def _sign_in(request, user, identity, token_response):
     login(request, user, backend='accounts.azure_auth.AzureADBackend')
     AuditLog.objects.create(
         action='login', user=user, username=user.username,
@@ -262,6 +246,43 @@ def _complete_callback(request, params):
     if next_url and next_url != '/core/dashboard/':
         logger.warning(f"Blocked potentially malicious redirect to: {next_url}")
     return redirect('/core/dashboard/')
+
+
+def _complete_callback(request, params):
+    flow = request.session.pop(FLOW_SESSION_KEY, None)
+    intent = request.session.pop(LINK_SESSION_KEY, None)
+    fail_to = 'accounts:profile' if intent and request.user.is_authenticated else 'two_factor:login'
+
+    rejection = _callback_rejection(params, flow)
+    if rejection:
+        messages.error(request, rejection)
+        return redirect(fail_to)
+
+    client = AzureOAuthClient()
+    token_response = client.complete_flow(flow, params)
+    if not token_response:
+        messages.error(
+            request,
+            "Failed to obtain a token from Azure AD. "
+            "This may happen if you clicked the login button multiple times, or if there's a configuration issue. "
+            "Please try again. If the problem persists, contact your administrator."
+        )
+        return redirect(fail_to)
+
+    config, identity, failure = _verified_identity(request, flow, token_response)
+    if failure:
+        messages.error(request, failure)
+        return redirect(fail_to)
+
+    if intent:
+        return _finish_link(request, intent, identity)
+
+    user, err = resolve_sso_user(identity, config, request)
+    if user is None:
+        messages.error(request, _resolve_failure_text(err, identity))
+        return redirect('two_factor:login')
+
+    return _sign_in(request, user, identity, token_response)
 
 
 @login_required

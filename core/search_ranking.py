@@ -203,6 +203,11 @@ def relevance_expression(qs, fts_key, query, field):
         if qs.model._meta.db_table != table:
             return None
         return Coalesce(Bm25Relevance(fts_key, expr, len(cols)), Value(NO_SCORE), output_field=FloatField())
+    return _title_hits(variants, field)
+
+
+def _title_hits(variants, field):
+    """Minus the number of the query's words (or an alias of each) `field` holds, first eight words."""
     hits = None
     for alts in variants[:8]:
         cond = Q()

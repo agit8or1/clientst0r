@@ -1168,6 +1168,21 @@ def _contract_window(today):
     return RENEWAL_WINDOW_DAYS, today + timedelta(days=RENEWAL_WINDOW_DAYS)
 
 
+def _contract_sub(k):
+    return ' · '.join(x for x in (
+        k.client_org.name if k.client_org_id else '', 'auto-renews' if k.auto_renew else 'ends') if x)
+
+
+def _contract_row(k, today):
+    past = k.end_date < today
+    delta = (k.end_date - today).days
+    right = 'ended' if past else ('today' if delta == 0 else f'in {delta}d')
+    tone = 'danger' if past else ('info' if k.auto_renew else 'warning')
+    return _item(k.name, sub=_contract_sub(k),
+                 right=right, right_tone='danger' if past else ('' if k.auto_renew else 'warning'),
+                 url=_url('psa:contract_detail', k.pk), icon='fa-file-contract', tone=tone)
+
+
 @scoped_build
 def build_g_contracts(request, org, size=None, settings=None):
     if org is not None:
@@ -1181,17 +1196,8 @@ def build_g_contracts(request, org, size=None, settings=None):
         renewing=Count('id', filter=Q(auto_renew=True, end_date__gte=today, end_date__lte=until)),
         ending=Count('id', filter=Q(auto_renew=False, end_date__gte=today, end_date__lte=until)),
         lapsed=Count('id', filter=Q(end_date__lt=today)))
-    rows = []
-    for k in (qs.filter(end_date__isnull=False, end_date__lte=until)
-              .select_related('client_org').order_by('end_date', 'pk')[:limit]):
-        past = k.end_date < today
-        delta = (k.end_date - today).days
-        right = 'ended' if past else ('today' if delta == 0 else f'in {delta}d')
-        tone = 'danger' if past else ('info' if k.auto_renew else 'warning')
-        rows.append(_item(k.name, sub=' · '.join(x for x in (
-            k.client_org.name if k.client_org_id else '', 'auto-renews' if k.auto_renew else 'ends') if x),
-            right=right, right_tone='danger' if past else ('' if k.auto_renew else 'warning'),
-            url=_url('psa:contract_detail', k.pk), icon='fa-file-contract', tone=tone))
+    rows = [_contract_row(k, today) for k in (qs.filter(end_date__isnull=False, end_date__lte=until)
+                                               .select_related('client_org').order_by('end_date', 'pk')[:limit])]
     chips = [{'label': 'Ending', 'count': c['ending'], 'tone': 'warning'},
              {'label': 'Auto-renewing', 'count': c['renewing'], 'tone': 'info'},
              {'label': 'Past end date', 'count': c['lapsed'], 'tone': 'danger'}]
@@ -1245,6 +1251,31 @@ def gate_g_business(request):
     return _g_mrr_ok(request) or gate_g_contracts(request) or _g_quotes_ok(request) or _g_docs_ok(request)
 
 
+def _g_business_contract_rows(request):
+    today = timezone.localdate()
+    days, until = _contract_window(today)
+    c = _g_contracts(request).filter(status='active').aggregate(
+        active=Count('id'), ending=Count('id', filter=Q(end_date__gte=today, end_date__lte=until)))
+    return [_item('Active contracts', right=str(c['active']), url=_url('psa:contract_list'),
+                  icon='fa-file-contract', tone='info'),
+            _item(f'Contracts ending in {days} days', right=str(c['ending']),
+                  right_tone='warning' if c['ending'] else '', url=_url('psa:contract_list'),
+                  icon='fa-hourglass-half', tone='warning' if c['ending'] else 'neutral')]
+
+
+def _g_docs_row(request):
+    from contracts import permissions as cperms
+    from contracts.models import ContractDocument as D
+    docs = cperms.scope(D.objects.filter(status__in=D.OPEN_FOR_SIGNING), request.user)
+    reach = _dg().reach(request)
+    if reach is not None:
+        docs = docs.filter(organization_id__in=sorted(reach))
+    n = docs.count()
+    return _item('Documents awaiting signature', right=str(n),
+                 url=_url('contracts:dashboard', query='status=open'), icon='fa-file-signature',
+                 tone='info' if n else 'neutral')
+
+
 @scoped_build
 def build_g_business(request, org, size=None, settings=None):
     if org is not None:
@@ -1257,15 +1288,7 @@ def build_g_business(request, org, size=None, settings=None):
                           right=f'{mrr[0]:,.2f}', url=_url('reports:mrr_forecast_report'),
                           icon='fa-arrow-trend-up', tone='success'))
     if gate_g_contracts(request):
-        today = timezone.localdate()
-        days, until = _contract_window(today)
-        c = _g_contracts(request).filter(status='active').aggregate(
-            active=Count('id'), ending=Count('id', filter=Q(end_date__gte=today, end_date__lte=until)))
-        rows.append(_item('Active contracts', right=str(c['active']), url=_url('psa:contract_list'),
-                          icon='fa-file-contract', tone='info'))
-        rows.append(_item(f'Contracts ending in {days} days', right=str(c['ending']),
-                          right_tone='warning' if c['ending'] else '', url=_url('psa:contract_list'),
-                          icon='fa-hourglass-half', tone='warning' if c['ending'] else 'neutral'))
+        rows.extend(_g_business_contract_rows(request))
     if _g_quotes_ok(request):
         from psa.models import Quote
         n = _g_filter(Quote.objects.filter(status='sent'), _g_ids(request, 'quotes_view')).count()
@@ -1273,16 +1296,7 @@ def build_g_business(request, org, size=None, settings=None):
                           url=_url('psa:quote_list', query='status=sent'), icon='fa-paper-plane',
                           tone='info' if n else 'neutral'))
     if _g_docs_ok(request):
-        from contracts import permissions as cperms
-        from contracts.models import ContractDocument as D
-        docs = cperms.scope(D.objects.filter(status__in=D.OPEN_FOR_SIGNING), request.user)
-        reach = _dg().reach(request)
-        if reach is not None:
-            docs = docs.filter(organization_id__in=sorted(reach))
-        n = docs.count()
-        rows.append(_item('Documents awaiting signature', right=str(n),
-                          url=_url('contracts:dashboard', query='status=open'), icon='fa-file-signature',
-                          tone='info' if n else 'neutral'))
+        rows.append(_g_docs_row(request))
     return {'rows': rows, 'total': 0, 'chips': [], 'more_url': '',
             'empty': 'No business figures are available to your role.'}
 

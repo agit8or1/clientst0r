@@ -97,15 +97,17 @@ def _verify_jws_signature(alg, key, signature: bytes, data: bytes):
         raise MetadataError('The BLOB signature is not valid.')
 
 
-def verify_blob(raw, roots, *, at=None) -> tuple:
-    """(payload dict, root fingerprint) or MetadataError."""
-    from .webauthn import WebAuthnError
-    from .webauthn_attestation import MAX_CHAIN, verify_chain
-    h64, p64, s64 = _split(raw)
+def _json_part(part, what):
     try:
-        header = json.loads(_b64url(h64))
+        return json.loads(_b64url(part))
     except ValueError:
-        raise MetadataError('The BLOB header is not JSON.')
+        raise MetadataError(f'The BLOB {what} is not JSON.')
+
+
+def _header_chain(h64) -> tuple:
+    """(alg, certificate chain) from the BLOB header, or MetadataError."""
+    from .webauthn_attestation import MAX_CHAIN
+    header = _json_part(h64, 'header')
     if not isinstance(header, dict):
         raise MetadataError('The BLOB header is not a JSON object.')
     alg = header.get('alg')
@@ -116,6 +118,15 @@ def verify_blob(raw, roots, *, at=None) -> tuple:
         chain = [x509.load_der_x509_certificate(base64.b64decode(c, validate=True)) for c in x5c]
     except (ValueError, TypeError):
         raise MetadataError('A certificate in the BLOB header cannot be read.')
+    return alg, chain
+
+
+def verify_blob(raw, roots, *, at=None) -> tuple:
+    """(payload dict, root fingerprint) or MetadataError."""
+    from .webauthn import WebAuthnError
+    from .webauthn_attestation import verify_chain
+    h64, p64, s64 = _split(raw)
+    alg, chain = _header_chain(h64)
     if not roots:
         raise MetadataError('Give the FIDO metadata root certificate (PEM).')
     try:
@@ -123,10 +134,7 @@ def verify_blob(raw, roots, *, at=None) -> tuple:
     except WebAuthnError as exc:
         raise MetadataError(f'The BLOB certificate chain does not lead to the given root ({exc.detail}).')
     _verify_jws_signature(alg, chain[0].public_key(), _b64url(s64), f'{h64}.{p64}'.encode('ascii'))
-    try:
-        payload = json.loads(_b64url(p64))
-    except ValueError:
-        raise MetadataError('The BLOB payload is not JSON.')
+    payload = _json_part(p64, 'payload')
     if not isinstance(payload, dict) or not isinstance(payload.get('no'), int) \
             or not isinstance(payload.get('entries'), list):
         raise MetadataError('The BLOB payload has no serial number or entries.')
@@ -148,29 +156,93 @@ def _der_to_pem(b64) -> str:
     return cert.public_bytes(serialization.Encoding.PEM).decode('ascii')
 
 
+def _latest_report(e) -> dict:
+    reports = [r for r in (e.get('statusReports') or []) if isinstance(r, dict) and r.get('status')]
+    reports.sort(key=lambda r: str(r.get('effectiveDate') or ''))
+    return reports[-1] if reports else {}
+
+
+def _root_pems(ms) -> list:
+    return [p for p in (_der_to_pem(c) for c in (ms.get('attestationRootCertificates') or [])
+                        if isinstance(c, str)) if p]
+
+
+def _entry_row(e, normalise_aaguid):
+    """The FidoMetadataEntry fields of one BLOB entry, or None when it is skipped."""
+    if not isinstance(e, dict):
+        return None
+    aaguid = normalise_aaguid(e.get('aaguid'))
+    if not aaguid:
+        return None  # U2F (attestationCertificateKeyIdentifiers) and UAF entries have no AAGUID
+    ms = e.get('metadataStatement') if isinstance(e.get('metadataStatement'), dict) else {}
+    latest = _latest_report(e)
+    roots = _root_pems(ms)
+    status = str(latest.get('status') or '')[:40]
+    return {'aaguid': aaguid, 'description': str(ms.get('description') or '')[:200],
+            'roots_pem': ''.join(roots), 'status': status,
+            'status_date': _date(latest.get('effectiveDate')),
+            'compromised': status in COMPROMISED_STATUSES}
+
+
 def _entry_rows(payload):
     from .webauthn_attestation import normalise_aaguid
     rows, skipped = [], 0
     for e in payload['entries']:
-        if not isinstance(e, dict):
+        row = _entry_row(e, normalise_aaguid)
+        if row is None:
             skipped += 1
             continue
-        aaguid = normalise_aaguid(e.get('aaguid'))
-        if not aaguid:
-            skipped += 1  # U2F (attestationCertificateKeyIdentifiers) and UAF entries have no AAGUID
-            continue
-        ms = e.get('metadataStatement') if isinstance(e.get('metadataStatement'), dict) else {}
-        reports = [r for r in (e.get('statusReports') or []) if isinstance(r, dict) and r.get('status')]
-        reports.sort(key=lambda r: str(r.get('effectiveDate') or ''))
-        latest = reports[-1] if reports else {}
-        roots = [p for p in (_der_to_pem(c) for c in (ms.get('attestationRootCertificates') or [])
-                             if isinstance(c, str)) if p]
-        status = str(latest.get('status') or '')[:40]
-        rows.append({'aaguid': aaguid, 'description': str(ms.get('description') or '')[:200],
-                     'roots_pem': ''.join(roots), 'status': status,
-                     'status_date': _date(latest.get('effectiveDate')),
-                     'compromised': status in COMPROMISED_STATUSES})
+        rows.append(row)
     return rows, skipped
+
+
+def _check_newer(last, sha, payload):
+    """MetadataError when the BLOB is already imported or not newer than the last import."""
+    if last is not None and last.sha256 == sha:
+        raise MetadataError(f'This BLOB (no. {last.no}) is already imported.')
+    if last is not None and payload['no'] <= last.no:
+        raise MetadataError(f'This BLOB (no. {payload["no"]}) is not newer than the imported one (no. {last.no}); '
+                            'an older BLOB could hide a revocation.')
+
+
+def _next_update_warnings(payload, at) -> tuple:
+    """(next update date, warnings list) of the BLOB."""
+    warnings = []
+    next_update = _date(payload.get('nextUpdate'))
+    today = (at or datetime.datetime.now(datetime.timezone.utc)).date()
+    if next_update is None:
+        warnings.append('The BLOB names no next update date.')
+    elif next_update < today:
+        warnings.append(f'The BLOB was due to be replaced on {next_update}: download a current one.')
+    return next_update, warnings
+
+
+def _store_entries(blob, rows) -> list:
+    from .models import FidoMetadataEntry
+    FidoMetadataEntry.objects.exclude(blob=blob).delete()
+    seen = set()
+    objs = []
+    for r in rows:
+        if r['aaguid'] in seen:
+            continue
+        seen.add(r['aaguid'])
+        objs.append(FidoMetadataEntry(blob=blob, **r))
+    FidoMetadataEntry.objects.bulk_create(objs, batch_size=500)
+    return objs
+
+
+def _disable_compromised(blob, rows) -> list:
+    """Disable approved authenticators whose model the BLOB reports compromised; (name, aaguid, status) list."""
+    from .models import ApprovedAuthenticator
+    disabled = []
+    compromised = {r['aaguid']: r['status'] for r in rows if r['compromised']}
+    for entry in ApprovedAuthenticator.objects.filter(aaguid__in=list(compromised), enabled=True):
+        entry.enabled = False
+        entry.notes = (entry.notes + f'\nDisabled by the FIDO metadata import of BLOB no. {blob.no}: '
+                                     f'status {compromised[entry.aaguid]}.').strip()[:2000]
+        entry.save(update_fields=['enabled', 'notes', 'updated_at'])
+        disabled.append((entry.name, entry.aaguid, compromised[entry.aaguid]))
+    return disabled
 
 
 def import_blob(raw, root_pem, *, by, request=None, at=None):
@@ -178,7 +250,7 @@ def import_blob(raw, root_pem, *, by, request=None, at=None):
     MetadataError (nothing changed). The caller checked install-wide
     vault_security_admin and a confirmed identity."""
     from . import hardware_keys
-    from .models import ApprovedAuthenticator, FidoMetadataBlob, FidoMetadataEntry
+    from .models import FidoMetadataBlob
     from .webauthn_attestation import TrustRootError, parse_trust_roots
     try:
         roots = parse_trust_roots(root_pem)
@@ -188,41 +260,16 @@ def import_blob(raw, root_pem, *, by, request=None, at=None):
     sha = hashlib.sha256(bytes(data).strip()).hexdigest()
     payload, fp = verify_blob(raw, roots, at=at)
     last = FidoMetadataBlob.objects.order_by('-no', '-id').first()
-    if last is not None and last.sha256 == sha:
-        raise MetadataError(f'This BLOB (no. {last.no}) is already imported.')
-    if last is not None and payload['no'] <= last.no:
-        raise MetadataError(f'This BLOB (no. {payload["no"]}) is not newer than the imported one (no. {last.no}); '
-                            'an older BLOB could hide a revocation.')
-    warnings = []
-    next_update = _date(payload.get('nextUpdate'))
-    today = (at or datetime.datetime.now(datetime.timezone.utc)).date()
-    if next_update is None:
-        warnings.append('The BLOB names no next update date.')
-    elif next_update < today:
-        warnings.append(f'The BLOB was due to be replaced on {next_update}: download a current one.')
+    _check_newer(last, sha, payload)
+    next_update, warnings = _next_update_warnings(payload, at)
     rows, skipped = _entry_rows(payload)
-    disabled = []
     with transaction.atomic():
         blob = FidoMetadataBlob.objects.create(
             no=payload['no'], next_update=next_update, legal_header=str(payload.get('legalHeader') or '')[:300],
             sha256=sha, root_fingerprint=fp, root_pem=(root_pem or '').strip(), entry_count=len(rows),
             warnings=warnings, imported_by=by if getattr(by, 'pk', None) else None)
-        FidoMetadataEntry.objects.exclude(blob=blob).delete()
-        seen = set()
-        objs = []
-        for r in rows:
-            if r['aaguid'] in seen:
-                continue
-            seen.add(r['aaguid'])
-            objs.append(FidoMetadataEntry(blob=blob, **r))
-        FidoMetadataEntry.objects.bulk_create(objs, batch_size=500)
-        compromised = {r['aaguid']: r['status'] for r in rows if r['compromised']}
-        for entry in ApprovedAuthenticator.objects.filter(aaguid__in=list(compromised), enabled=True):
-            entry.enabled = False
-            entry.notes = (entry.notes + f'\nDisabled by the FIDO metadata import of BLOB no. {blob.no}: '
-                                         f'status {compromised[entry.aaguid]}.').strip()[:2000]
-            entry.save(update_fields=['enabled', 'notes', 'updated_at'])
-            disabled.append((entry.name, entry.aaguid, compromised[entry.aaguid]))
+        objs = _store_entries(blob, rows)
+        disabled = _disable_compromised(blob, rows)
         report = {'no': blob.no, 'entries': len(objs), 'skipped_without_aaguid': skipped,
                   'warnings': warnings, 'disabled': [list(d) for d in disabled], 'root_fingerprint': fp}
         hardware_keys._audit(request, by, 'update', f'FIDO metadata BLOB no. {blob.no} imported '
