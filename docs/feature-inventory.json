@@ -25395,7 +25395,7 @@
    "title": "Normalized technology catalog and version comparison"
   },
   "119.4": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/safe_http.py",
     "threat_exposure/http.py",
@@ -25413,13 +25413,15 @@
     "threat_exposure/urls_sources.py",
     "templates/threat_exposure/sources/list.html",
     "templates/threat_exposure/sources/detail.html",
-    "templates/threat_exposure/sources/capabilities.html"
+    "templates/threat_exposure/sources/capabilities.html",
+    "integrations/sdk/base.py",
+    "security_alerts/adapters/defender.py"
    ],
-   "implementation_note": "substantial — guarded streamed download (SSRF per hop, caps, decompression bomb, token bucket, retries) and the intelligence HTTP wrapper; connector SDK, fetcher/sink registry and fetch-run lifecycle; capability registry as data with honest statuses and manual live-test records; per-adapter switches; built-in source definitions (disabled, no SANS ISC); source and capability pages. Customer and asset mapping and per-connection sync are 119.5; IntegrationProvider capability attribute not added.",
+   "implementation_note": "substantial — guarded streamed download (SSRF per hop, caps, decompression bomb, token bucket, retries) and the intelligence HTTP wrapper; connector SDK, fetcher/sink registry and fetch-run lifecycle; capability registry as data with honest statuses and manual live-test records; per-adapter switches; built-in source definitions (disabled, no SANS ISC); source and capability pages. Customer and asset mapping and per-connection sync are 119.5; IntegrationProvider capability attribute not added. 2026-12-20: IntegrationProvider carries capabilities / capability_key / capability_tests / capability_note, read by sources/capabilities.sdk_declarations() (static declarations win; unknown capabilities, statuses and live_tested claims dropped); scanner and generic imports declared implemented with tests.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Customer / asset mapping interface (119.5) and fetchers (119.6-119.8) pending; not verified by hand in a browser; nothing live tested.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Nothing live tested; not verified by hand in a browser.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_sources.py::SSRFTests",
@@ -25430,7 +25432,9 @@
     "threat_exposure/tests/test_ti_sources.py::CapabilityTests",
     "threat_exposure/tests/test_ti_sources.py::BuiltinSourceTests",
     "threat_exposure/tests/test_ti_sources.py::SourcePageTests",
-    "core/tests/test_page_budgets.py::ThreatIntelSourcesBudgetTests"
+    "core/tests/test_page_budgets.py::ThreatIntelSourcesBudgetTests",
+    "threat_exposure/tests/test_ti_finish.py::ProviderCapabilityTests",
+    "threat_exposure/tests/test_ti_finish.py::ProviderCapabilitySyncTests"
    ],
    "testing": "automated",
    "title": "Capability registry, connector interface and safe outbound client"
@@ -26030,19 +26034,24 @@
    "title": "Vulnerability scanner imports"
   },
   "119.24": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
-    "threat_exposure/inventory/collectors.py"
+    "threat_exposure/inventory/collectors.py",
+    "threat_exposure/inventory/m365_refresh.py",
+    "threat_exposure/workflows/gaps.py",
+    "threat_exposure/coverage/m365.py",
+    "threat_exposure/models/config.py"
    ],
-   "implementation_note": "partial — endpoint_protection writer (security products per endpoint from the 118.8 protection states, disconnected sources held stale) and backup_systems writer (backup product of confirmed protected systems; no versions reported) through the 119.5 inventory writer. Native EDR / identity / Defender / Intune / Google Workspace / backup APIs and the scheduled Microsoft 365 security refresh are not built.",
+   "implementation_note": "partial — endpoint_protection writer (security products per endpoint from the 118.8 protection states, disconnected sources held stale) and backup_systems writer (backup product of confirmed protected systems; no versions reported) through the 119.5 inventory writer. Native EDR / identity / Defender / Intune / Google Workspace / backup APIs and the scheduled Microsoft 365 security refresh are not built. 2026-12-20: opt-in scheduled Microsoft 365 security refresh (intel_m365_refresh_enabled, ti_inventory task, existing app registration, security keys only, failures keep stored data) and the m365_devices inventory writer.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Blocked 2026-12-15: native EDR, identity, device management and backup APIs need verified documentation and credentials (Phase 84); scheduled M365 security refresh not built; fixture tested only.",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "readiness_gap": "Blocked: native EDR, identity, device management and backup APIs need verified documentation and credentials (Phase 84); the Microsoft 365 refresh is tested with a fake Graph only, not against a live tenant.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_tea_gaps.py::InventoryEnrichmentTests",
-    "threat_exposure/tests/test_ti_inventory.py::RunnerTests"
+    "threat_exposure/tests/test_ti_inventory.py::RunnerTests",
+    "threat_exposure/tests/test_ti_finish.py::M365SecurityRefreshTests"
    ],
    "testing": "automated",
    "title": "Endpoint, identity, device management and backup enrichment"
@@ -26052,11 +26061,11 @@
    "implementation_evidence": [
     "threat_exposure/inventory/collectors.py"
    ],
-   "implementation_note": "partial — RMM-reported network appliances (network device class or a firewall vendor) give firmware observations (NinjaOne + Fortinet and Datto RMM + SonicWall fixtures); configuration backup, UniFi / Omada controllers and documented firewall assets were already written by 119.5. Firewall management APIs are not built.",
+   "implementation_note": "partial — RMM-reported network appliances (network device class or a firewall vendor) give firmware observations (NinjaOne + Fortinet and Datto RMM + SonicWall fixtures); configuration backup, UniFi / Omada controllers and documented firewall assets were already written by 119.5. Firewall management APIs are not built. 2026-12-20: unchanged; firewall management APIs still blocked on credentials.",
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Blocked 2026-12-15: firewall management APIs (FortiManager, Panorama, SonicWall NSM, Meraki, OPNsense, pfSense and others) need verified documentation and device credentials; fixture tested only.",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_tea_gaps.py::InventoryEnrichmentTests",
@@ -26079,23 +26088,25 @@
    "title": "Optional Agit8or peers: Rem0te, OPNMGR and m0nitor"
   },
   "119.27": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/ai/intel_assists.py",
     "threat_exposure/views_ti_ops.py",
     "threat_exposure/urls_ti_ops.py",
     "templates/threat_exposure/ti_ops/ai.html",
     "threat_exposure/models/wizard.py",
-    "threat_exposure/migrations/0019_ti_ops.py"
+    "threat_exposure/migrations/0019_ti_ops.py",
+    "templates/threat_exposure/ti_ops/org_ai.html"
    ],
-   "implementation_note": "partial — five OPTIONAL AI draft assists per threat and customer: summary and explanations and a remediation and verification checklist (public advisory text only, intel_public_ai_enabled), customer impact summary, missing information and customer notification draft (one customer's matches, intel_ai_enabled); gated by psa_ai_enabled and AI assistance, existing AI policy layer, citations checked, POST only, audited, drafts only. Product mapping and category suggestions, executive summaries, weekly briefings and related advisories remain.",
+   "implementation_note": "partial — five OPTIONAL AI draft assists per threat and customer: summary and explanations and a remediation and verification checklist (public advisory text only, intel_public_ai_enabled), customer impact summary, missing information and customer notification draft (one customer's matches, intel_ai_enabled); gated by psa_ai_enabled and AI assistance, existing AI policy layer, citations checked, POST only, audited, drafts only. Product mapping and category suggestions, executive summaries, weekly briefings and related advisories remain. 2026-12-20: related advisories and product mapping / category suggestions (public text), customer-wide executive summaries and weekly briefings (one customer, intel_ai_enabled); drafts only, audited, fake-provider tested.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Product mapping and category suggestions, executive summaries, weekly briefings and related advisories not built; not verified against a live AI provider or by hand in a browser.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "Not verified against a live AI provider or by hand in a browser.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
-    "threat_exposure/tests/test_ti_ops.py::AIAssistTests"
+    "threat_exposure/tests/test_ti_ops.py::AIAssistTests",
+    "threat_exposure/tests/test_ti_finish.py::MoreAIAssistTests"
    ],
    "testing": "automated",
    "title": "OPTIONAL AI threat intelligence assists"

@@ -421,7 +421,9 @@ class RunnerTests(RunnerBase):
         self.assertEqual(set(collectors.BY_KEY), {'assets', 'external_services', 'business_apps', 'cloud_services',
                                                   'rmm', 'mdm', 'network_controllers', 'netconfig',
                                                   # 119.24: protection already stored by existing integrations.
-                                                  'endpoint_protection', 'backup_systems'})
+                                                  'endpoint_protection', 'backup_systems',
+                                                  # 119.24: Entra ID devices from Microsoft 365.
+                                                  'm365_devices'})
 
 
 class ManualTests(RunnerBase):

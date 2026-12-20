@@ -26,6 +26,24 @@ class IntegrationProvider(ABC):
     #: Optional icon name (Font Awesome).
     icon = 'fa-plug'
 
+    #: 119.4 capability declaration: {capability: status} with the
+    #: vocabulary of threat_exposure.models.sources.CAPABILITIES and
+    #: CAPABILITY_STATUSES (e.g. {'security_alerts': 'partial'}). Honest
+    #: statuses only: "live tested" is never declared in code (it is a
+    #: recorded manual verification on the capability page). Empty = the
+    #: provider is declared in threat_exposure.sources.capabilities.PROVIDERS,
+    #: or declares nothing.
+    capabilities = {}
+
+    #: The provider's key in the capability registry (default: ``slug``).
+    capability_key = None
+
+    #: Fixture test classes covering the declared capabilities ("path::Class").
+    capability_tests = ()
+
+    #: Optional note shown with the declaration.
+    capability_note = ''
+
     @abstractmethod
     def test_connection(self, connection) -> dict:
         """Return {'ok': bool, 'message': str}."""

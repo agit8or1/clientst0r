@@ -4,6 +4,9 @@
     /threat-exposure/intel/health/                          intelligence health (stored rows only)
     /threat-exposure/<org>/intel/threats/<pk>/ai/            AI drafts for one threat at one customer
     /threat-exposure/<org>/intel/threats/<pk>/ai/<kind>/     POST: generate one draft
+    /threat-exposure/<org>/intel/ai/                         customer-wide AI drafts (executive summary,
+                                                             weekly briefing)
+    /threat-exposure/<org>/intel/ai/<kind>/                  POST: generate one customer-wide draft
 
 Health: the module, "Threat intelligence" (404 while off) and
 threat_view_intel at one customer or more (403); customer rows limited to
@@ -84,3 +87,36 @@ def ai_generate(request, org_id, pk, kind):
     except PermissionDenied as exc:
         messages.error(request, str(exc))
     return redirect('threat_exposure:ti_ai', org_id=org.pk, pk=threat.pk)
+
+
+@access.require_org_perm(VIEW)
+def org_ai(request, org_id):
+    """Customer-wide intelligence drafts (OPTIONAL AI): executive summary and
+    weekly briefing over this customer's matches only."""
+    _require_ai()
+    org, user = request.threat_org, request.user
+    kinds = [{'key': k, 'label': dict(AIDraft.KINDS)[k], 'customer': True, 'on': intel_assists.switch_on(k),
+              'allowed': intel_assists.available(user, org, k)} for k in intel_assists.ORG_KINDS]
+    return render(request, 'threat_exposure/ti_ops/org_ai.html', {
+        'org': org, 'kinds': kinds,
+        'matches': AdvisoryMatch.objects.filter(organization=org, is_current=True).count(),
+        'drafts': list(AIDraft.objects.filter(organization=org, kind__in=intel_assists.ORG_KINDS)
+                       .exclude(status='discarded').select_related('created_by')[:20]),
+    })
+
+
+@require_POST
+@access.require_org_perm(core.GENERATE_PERM)
+def org_ai_generate(request, org_id, kind):
+    _require_ai()
+    org = request.threat_org
+    if kind not in intel_assists.ORG_KINDS:
+        raise Http404('Unknown assist.')
+    try:
+        draft = intel_assists.run(request.user, org, None, kind, request=request)
+        if draft.status == 'ok':
+            return redirect('threat_exposure:ai_draft', org_id=org.pk, pk=draft.pk)
+        messages.error(request, 'The AI answer was rejected and not shown.')
+    except (core.Refused, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+    return redirect('threat_exposure:ti_org_ai', org_id=org.pk)
