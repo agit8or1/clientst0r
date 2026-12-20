@@ -100,6 +100,8 @@ urlpatterns = [
     path('lockdown/recovery-code/', views_lockdown.recovery_code, name='lockdown_recovery_code'),
     path('lockdown/<int:pk>/', views_lockdown.lockdown_detail, name='lockdown_detail'),
     path('lockdown/<int:pk>/review/', views_lockdown.lockdown_review_rebuild, name='lockdown_review_rebuild'),
+    path('lockdown/<int:pk>/recover/', views_lockdown.lockdown_recover_ui, name='lockdown_recover_ui'),
+    path('lockdown/web-recovery/', views_lockdown.lockdown_ui_recovery_setting, name='lockdown_ui_recovery_setting'),
     path('lockdown/tasks/<int:pk>/', views_lockdown.rotation_task_update, name='rotation_task_update'),
     # High-security (client-side encrypted) entries, 151.16 / 151.17 / 151.19. The unlock
     # state keeps its 151.14 name and lockdown answer.

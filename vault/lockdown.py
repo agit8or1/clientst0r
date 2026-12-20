@@ -27,8 +27,12 @@ Recovery (recover())
   Only the server console (manage.py vault_lockdown recover) plus the lockdown
   recovery code. The code is stored only as an Argon2id hash
   (VaultLockdownRecoveryCode), shown once when generated, never logged,
-  audited, cached or put in a URL. There is no web recovery and no other way
-  to lift a lockdown. Recovery sets recovered_at (the row is kept), bumps the
+  audited, cached or put in a URL. The one other way (recover_in_ui, off by
+  default, VaultSecuritySettings.ui_recovery_narrow): a one-user or
+  selected-credentials lockdown lifted on the web by a vault security
+  administrator other than its activator (and never the locked user), with
+  identity confirmation and typed confirmation (ARCHITECTURE §7.4); install,
+  customer, classification and channel scopes stay console-only. Recovery sets recovered_at (the row is kept), bumps the
   policy and session generations again, signs the affected users out of every
   web session (accounts.session_epoch), refreshes the review list and rotation
   tasks, audits and notifies. Revoked extension tokens, cancelled or expired
@@ -458,9 +462,7 @@ def recover(lockdown_id, code, *, operator_label='', via='console'):
     recovery code is required and checked against its Argon2id hash. Returns
     the lockdown. Raises LockdownError on any refusal (audited)."""
     from audit.guard import audit_or_report
-    from audit.vault_fields import require_security_audit
 
-    from .generation import bump_policy_generation
     from .keystore import KeystoreError, refuse_outside_console
     if via != 'console':
         raise LockdownError('A lockdown can only be recovered on the server console.')
@@ -481,12 +483,25 @@ def recover(lockdown_id, code, *, operator_label='', via='console'):
                                     'operator': operator_label[:100]},
                         success=False)
         raise LockdownError('The recovery code is not correct.')
+    return _apply_recovery(lockdown, method='console', operator_label=operator_label, via=via)
+
+
+def _apply_recovery(lockdown, *, method, operator_label='', via='console', actor=None, request=None,
+                    reason=''):
+    """Lift `lockdown` (console or web recovery, already authorised). One
+    transaction: recovered fields, policy and session generations, sign-out
+    of the affected users, incident note and the durable audit row (no
+    audit, no recovery)."""
+    from audit.vault_fields import require_security_audit
+
+    from .generation import bump_policy_generation
     now = timezone.now()
+    where = 'on the server console' if method == 'console' else 'on the web by a second administrator'
     with transaction.atomic():
         updated = VaultLockdown.objects.filter(pk=lockdown.pk, recovered_at__isnull=True).update(
-            recovered_at=now, recovery_method='console')
+            recovered_at=now, recovery_method=method, recovered_by=actor if getattr(actor, 'pk', None) else None)
         if not updated:
-            raise LockdownError(f'Lockdown {lockdown_id} was already recovered.')
+            raise LockdownError(f'Lockdown {lockdown.pk} was already recovered.')
         lockdown.refresh_from_db()
         bump_policy_generation()  # update() sends no post_save
         user_ids = affected_user_ids(lockdown)
@@ -496,24 +511,99 @@ def recover(lockdown_id, code, *, operator_label='', via='console'):
         if lockdown.incident_id:
             from .models_security import VaultIncidentNote
             VaultIncidentNote.objects.create(
-                incident_id=lockdown.incident_id, author=None,
-                body=f'Lockdown {lockdown.pk} recovered on the server console. Revoked tokens, approvals and '
-                     f'sessions were not restored; {signed_out} user(s) must sign in again.')
+                incident_id=lockdown.incident_id, author=actor if getattr(actor, 'pk', None) else None,
+                body=f'Lockdown {lockdown.pk} recovered {where}. Revoked tokens, approvals and '
+                     f'sessions were not restored; {signed_out} user(s) must sign in again.'
+                     + (f' Reason: {reason[:500]}' if reason else ''))
         require_security_audit(
-            'vault_lockdown_recovered', user=None, object_type='vault_lockdown', object_id=lockdown.pk,
+            'vault_lockdown_recovered', user=actor if getattr(actor, 'pk', None) else None, request=request,
+            object_type='vault_lockdown', object_id=lockdown.pk,
             object_repr=f'lockdown {lockdown.pk}',
             organization=lockdown.organization if lockdown.scope == 'customer' else None, action='update',
-            description=f'Emergency vault lockdown recovered on the server console ({_scope_text(lockdown)})',
-            extra={'lockdown_id': lockdown.pk, 'scope': lockdown.scope, 'via': via,
+            description=f'Emergency vault lockdown recovered {where} ({_scope_text(lockdown)})',
+            extra={'lockdown_id': lockdown.pk, 'scope': lockdown.scope, 'via': via, 'method': method,
                    'operator': operator_label[:100], 'users_signed_out': signed_out,
-                   'session_counters_bumped': counters})
+                   'session_counters_bumped': counters, 'reason': (reason or '')[:500],
+                   'activated_by_id': lockdown.activated_by_id})
     build_rotation_tasks(lockdown)
+    label = operator_label or getattr(actor, 'username', '')
     transaction.on_commit(lambda: notify(lockdown, 'recovered'))
-    transaction.on_commit(lambda: report_emergency_access(lockdown, 'lockdown_recovery', operator_label))
+    transaction.on_commit(lambda: report_emergency_access(lockdown, 'lockdown_recovery', label, actor=actor))
     return lockdown
 
 
-def report_emergency_access(lockdown, kind, operator_label=''):
+# --- web recovery of narrow scopes (151.14, ARCHITECTURE §7.4) ------------------------
+
+UI_RECOVERY_SCOPES = frozenset({'user', 'credentials'})
+
+
+def ui_recovery_enabled() -> bool:
+    from .models_security import VaultSecuritySettings
+    return bool(VaultSecuritySettings.get_solo().ui_recovery_narrow)
+
+
+def ui_recovery_refusal(lockdown, actor) -> str:
+    """'' when `actor` may lift `lockdown` on the web, else why not."""
+    if not ui_recovery_enabled():
+        return 'Web recovery is off: lockdowns are recovered on the server console with the recovery code.'
+    if lockdown.recovered_at is not None:
+        return f'Lockdown {lockdown.pk} was already recovered.'
+    if lockdown.scope not in UI_RECOVERY_SCOPES:
+        return ('Whole-install, customer, classification and channel lockdowns can only be recovered on the '
+                'server console with the recovery code.')
+    if not getattr(actor, 'pk', None) or not getattr(actor, 'is_active', False):
+        return 'Sign in first.'
+    if lockdown.activated_by_id is None or lockdown.activated_by_id == actor.pk:
+        return ('A lockdown is lifted on the web only by a vault security administrator other than the one who '
+                'activated it (console activations: console recovery only).')
+    if lockdown.scope == 'user' and lockdown.target_user_id == actor.pk:
+        return 'You cannot lift a lockdown of your own account.'
+    from .policy_state import can_admin_vault_security
+    if lockdown.scope == 'user':
+        if not can_admin_vault_security(actor, None):
+            return 'Lifting a user lockdown needs the vault security administrator permission install-wide.'
+    else:
+        from .models import Password
+        orgs = set(Password.objects.filter(
+            pk__in=VaultLockdownTarget.objects.filter(lockdown=lockdown).values('password_id'))
+            .values_list('organization_id', flat=True))
+        if not can_admin_vault_security(actor, None) and not (
+                orgs and all(can_admin_vault_security(actor, o) for o in orgs)):
+            return ('Lifting this lockdown needs the vault security administrator permission at every customer '
+                    'its credentials belong to.')
+    return ''
+
+
+def recovery_confirmation_phrase(lockdown) -> str:
+    return f'RECOVER {lockdown.pk}'
+
+
+def recover_in_ui(lockdown_id, *, actor, request=None, reason=''):
+    """Lift a user or selected-credentials lockdown from the web. The view
+    checks the identity confirmation and typed phrase first; this re-checks
+    every rule (setting on, narrow scope, a second administrator, the
+    permission for the whole scope) and audits refusals."""
+    from audit.guard import audit_or_report
+    lockdown = VaultLockdown.objects.filter(pk=lockdown_id).first()
+    if lockdown is None:
+        raise LockdownError(f'No lockdown {lockdown_id}.')
+    reason = (reason or '').strip()
+    refusal = ui_recovery_refusal(lockdown, actor)
+    if not refusal and len(reason) < 10:
+        refusal = 'Give a reason of at least 10 characters.'
+    if refusal:
+        audit_or_report('vault_lockdown_recovery_refused', user=actor if getattr(actor, 'pk', None) else None,
+                        request=request, action='update', object_type='vault_lockdown', object_id=lockdown.pk,
+                        object_repr=f'lockdown {lockdown.pk}',
+                        description=f'Vault lockdown web recovery refused: {refusal[:200]}',
+                        extra_data={'event_class': 'vault', 'lockdown_id': lockdown.pk, 'via': 'ui'},
+                        success=False)
+        raise LockdownError(refusal)
+    return _apply_recovery(lockdown, method='ui', via='ui', actor=actor, request=request, reason=reason,
+                           operator_label=getattr(actor, 'username', ''))
+
+
+def report_emergency_access(lockdown, kind, operator_label='', actor=None):
     """Record a lockdown recovery as emergency access for suspicious-access
     detection (151.13): always an incident and an immediate notification.
     Called after the recovery commits; the recovery is already audited
@@ -521,7 +611,7 @@ def report_emergency_access(lockdown, kind, operator_label=''):
     the incident carries no user. Never raises."""
     try:
         from .detection import emergency_access
-        return emergency_access(user=None, kind=kind,
+        return emergency_access(user=actor, kind=kind,
                                 organization=getattr(lockdown, 'organization_id', None),
                                 reference=f'lockdown:{lockdown.pk}:{kind}')
     except Exception:  # pragma: no cover - detection never blocks a recovery

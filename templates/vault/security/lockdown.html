@@ -39,7 +39,7 @@
 <div class="card mb-3">
     <div class="card-header py-2"><span class="ui-section-title mb-0">How recovery works</span></div>
     <div class="card-body small">
-        <p class="mb-2">A lockdown is lifted <strong>only on the server console</strong>, with the lockdown recovery code. There is no button for it here and no other way to lift it:</p>
+        <p class="mb-2">A lockdown is lifted on the <strong>server console</strong>, with the lockdown recovery code{% if ui_recovery %}; a one-user or selected-credentials lockdown may also be lifted on its page by a vault security administrator other than the one who activated it{% else %}. There is no button for it here{% endif %}:</p>
         <pre class="mb-2"><code>python manage.py vault_lockdown status
 python manage.py vault_lockdown recover --id &lt;N&gt; --confirm-recovery</code></pre>
         <p class="mb-2">The command asks for the recovery code without echoing it. Recovery never restores revoked extension tokens, cancelled or expired approvals, or ended sessions: the affected users sign in again and re-pair their browser extensions.</p>
@@ -69,6 +69,20 @@ python manage.py vault_lockdown recover --id &lt;N&gt; --confirm-recovery</code>
         {% include "vault/security/_stepup.html" with prefix="rc-" %}
         <div class="ui-actions mt-3"><button type="submit" class="btn btn-outline-secondary btn-sm">{% if code_configured %}Replace{% else %}Generate{% endif %} recovery code</button></div>
         {% endif %}
+    </form>
+</div>
+{% endif %}
+
+{% if install_admin %}
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Web recovery of narrow lockdowns</span></div>
+    <form method="post" action="{% url 'vault:lockdown_ui_recovery_setting' %}" class="card-body">
+        {% csrf_token %}
+        <p class="small mb-2">{% if ui_recovery %}<span class="ui-badge ui-badge--warn">Allowed</span> A one-user or selected-credentials lockdown can be lifted on its page by a vault security administrator other than its activator (never the locked user), with identity confirmation and typed confirmation.{% else %}<span class="ui-badge ui-badge--neutral">Off</span> Every lockdown is lifted on the server console only. Allowing web recovery lets a second vault security administrator lift one-user and selected-credentials lockdowns on the web; whole-install, customer, classification and channel lockdowns stay console-only.{% endif %}</p>
+        <label class="form-label small mb-1" for="wr-confirm_text">Type <code>{{ ui_recovery_confirm }}</code></label>
+        <input type="text" class="form-control form-control-sm mb-2" id="wr-confirm_text" name="confirm_text" autocomplete="off">
+        {% include "vault/security/_stepup.html" with prefix="wr-" %}
+        <div class="ui-actions mt-3"><button type="submit" class="btn btn-outline-secondary btn-sm">{% if ui_recovery %}Switch to console only{% else %}Allow web recovery{% endif %}</button></div>
     </form>
 </div>
 {% endif %}
