@@ -18,6 +18,7 @@ repo="${CLIENTST0R_SIGNING_REPO:-agit8or1/clientst0r}"
 
 command -v cosign >/dev/null 2>&1 || { echo "cosign is not installed" >&2; exit 2; }
 
+# shellcheck disable=SC2016  # $ and ( are regex characters to escape, not an expansion
 repo_re="$(printf '%s' "$repo" | sed 's/[.[\*^$()+?{|]/\\&/g')"
 identity="^https://github\.com/${repo_re}/\.github/workflows/docker-image\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$"
 

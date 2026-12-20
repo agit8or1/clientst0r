@@ -15,6 +15,7 @@
         <table class="table table-sm">
             <tr><th>Scan Date</th><td>{{ scan.scan_date }}</td></tr>
             <tr><th>Total Packages</th><td>{{ scan.total_packages }}</td></tr>
+            {% if scan.scan_data.skipped_packages %}<tr><th>Not audited</th><td>{{ scan.scan_data.skipped_packages }} (not on PyPI, so pip-audit could not check them)</td></tr>{% endif %}
             <tr><th>Vulnerable Packages</th><td>{{ scan.vulnerable_packages }}</td></tr>
             <tr><th>Total Vulnerabilities</th><td>{{ scan.total_vulnerabilities }}</td></tr>
             <tr><th>By Severity</th>

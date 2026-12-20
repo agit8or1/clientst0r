@@ -11,7 +11,7 @@ argon2-cffi==23.1.*
 django-axes==6.1.*
 django-ratelimit==4.1.*
 cryptography>=50.0.0,<51.0.0  # 50.0.0+ fixes CVE-2026-69247 (Bleichenbacher oracle in PKCS#7 EnvelopedData decryption); 48.0.1+ was for a vulnerable bundled OpenSSL; 46.0.7+ for the SECT-curve subgroup attack
-pip-audit==2.7.*
+pip-audit==2.10.*  # in-app dependency scanner (core/management/commands/scan_python_packages.py); 2.10.1 current 2026-12-20, same JSON output shape as 2.7 (117.116)
 
 # 2FA
 django-two-factor-auth[phonenumbers]==1.16.*
@@ -40,8 +40,7 @@ openpyxl>=3.1,<4.0  # .xlsx reading for spreadsheet imports (inventory, assets, 
 PyMuPDF>=1.24,<2  # PDF text extraction for document import + AI review (issue #140)
 markdown>=3.8.1,<4.0  # Updated to 3.8.1+ to fix uncaught-exception DoS
 markdown-it-py>=3.0,<5  # CommonMark renderer for the in-app Clientst0r Docs (core/guides.py)
-bleach>=6.4.0,<7  # 6.4.0+ fixes formaction URI-scheme sanitization bypass + Unicode>U+00A0 URI-scheme bypass (was 6.1.*)
-tinycss2>=1.2,<2  # required by bleach.css_sanitizer for #127 progress-bar widths
+nh3>=0.3.8,<0.4  # HTML sanitizer (Rust ammonia; MIT, no Python dependencies) for documents, contracts and inbound email; replaced bleach, inactive upstream, in 117.113 (0.3.8 current, no known advisories 2026-12-20)
 pytz==2024.1
 psutil==5.9.*
 packaging==24.1  # Version comparison for auto-updates

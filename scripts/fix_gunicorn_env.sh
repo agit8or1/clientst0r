@@ -48,6 +48,7 @@ fi
 
 # Write the modified content back using sudo tee (which IS in sudoers)
 echo "✅ Writing updated service configuration..."
+# shellcheck disable=SC2024  # the redirect only reads this user's own temp file; tee does the root write
 sudo tee "$SERVICE_FILE" < "$TEMP_FILE" > /dev/null
 
 # Clean up temp file

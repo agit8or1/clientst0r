@@ -90,7 +90,7 @@ code execution on the host as the most serious class of bug.
   competitor-export imports (openpyxl, CSV — `imports/`), images (Pillow),
   backup restore archives (`vault`/`core` restore).
 - **Rendered user content**: Markdown/HTML documents and KB articles sanitised
-  with bleach (`docs/models.py`), inbound ticket email HTML
+  with nh3 (`docs/models.py`), inbound ticket email HTML
   (`psa/email_parsing.py`), any `|safe` / `mark_safe` in templates.
 - **Data pulled from third parties** (treat as attacker-controlled): PSA/RMM
   sync responses (`integrations/`), IMAP mail polled into tickets

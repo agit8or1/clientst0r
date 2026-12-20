@@ -17,7 +17,7 @@ several tools expose the outcome of each tool's step as an output, so every chec
     UNAVAILABLE     no result reached the report (the job is missing from `needs`)
 
 Tool versions come from the pins in the repository at this commit (scripts/ci/fetch_tool.sh,
-scripts/ci/scanner-requirements.txt, the action version comments in security.yml), i.e. what the run
+scripts/ci/scanner-requirements.txt, scripts/ci/typecheck-requirements.txt, the action version comments in security.yml), i.e. what the run
 installed. The report is an artifact of the run, never published.
 
 `--unittest-log FILE` instead prints `tests={"run": N, "failures": N, "errors": N, "skipped": N}` from a
@@ -74,6 +74,8 @@ CHECKS = (
      'shell-docker-lint', 'hadolint', None, 'hadolint_debt', None),
     ('code-quality', 'Code quality ratchet: duplication, complexity, size, import cycles', 'code_metrics.py',
      ('python', ''), 'code-quality', 'ratchet', None, 'ratchet_debt', None),
+    ('mypy', 'Type check of the listed recently changed modules', 'mypy', ('pip', 'mypy'), 'type-check', 'mypy',
+     None, None, None),
     ('code-scanning', 'Code scanning: open alerts and analysis coverage on main', 'GitHub code scanning API',
      ('literal', 'REST API'), 'code-scanning', None, FULL, None, None),
 )
@@ -94,10 +96,11 @@ def tool_versions(root: Path = ROOT) -> dict:
             m = re.search(r'/releases/download/v?([0-9][^/]*)/', body)
             if m:
                 out[('fetch', tool)] = m.group(1)
-    lock = root / 'scripts' / 'ci' / 'scanner-requirements.txt'
-    if lock.exists():
-        for name, ver in re.findall(r'^([A-Za-z0-9_.-]+)==(\S+) \\$', lock.read_text(), re.M):
-            out[('pip', name.lower())] = ver
+    for lock_name in ('scanner-requirements.txt', 'typecheck-requirements.txt'):
+        lock = root / 'scripts' / 'ci' / lock_name
+        if lock.exists():
+            for name, ver in re.findall(r'^([A-Za-z0-9_.-]+)==(\S+) \\$', lock.read_text(), re.M):
+                out.setdefault(('pip', name.lower()), ver)
     wf = root / '.github' / 'workflows' / 'security.yml'
     if wf.exists():
         text = wf.read_text()

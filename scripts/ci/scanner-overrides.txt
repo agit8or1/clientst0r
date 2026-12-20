@@ -5,6 +5,9 @@
 # (`uv pip compile --override`, scripts/ci/lock_scanner_requirements.sh). Only these two packages are overridden;
 # everything else resolves from semgrep's own metadata. Each line names the advisories it closes.
 #
+# Last checked 2026-12-20 (117.115, `pip download --no-deps` of the metadata): semgrep 1.190.0, the newest release,
+# still declares mcp==1.29.0 and wcmatch~=8.3, so both lines stay.
+#
 # Remove a line once semgrep itself allows a fixed version, then re-run the lock script. The scanner audit in
 # .github/workflows/security.yml (job dependency-audit) fails if an overridden version gains a new advisory.
 #

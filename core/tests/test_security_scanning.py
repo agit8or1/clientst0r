@@ -123,12 +123,28 @@ class RepositoryScanPolicyTests(SimpleTestCase):
         users = re.findall(r'^USER\s+(\S+)', text, re.M)
         self.assertTrue(users, 'the analysis image needs a USER instruction')
         self.assertNotIn(users[-1].split(':')[0], ('root', '0'))
+        # 117.158: USER by uid (Hadolint DL3066); 10001 is the reviewer account useradd creates.
+        self.assertEqual(users[-1], '10001')
+        self.assertIn('useradd -m -u 10001 -s /bin/bash reviewer', text)
         self.assertIn('COPY --chown=reviewer:reviewer . /src', text)
         # Everything that writes into /src (the .env, the database, collectstatic, tests) comes after USER.
-        self.assertLess(text.index('USER reviewer'), text.index('with open("/src/.env", "w")'))
+        self.assertLess(text.index('USER 10001'), text.index('with open("/src/.env", "w")'))
         reg = scan_gate.load_register(ROOT / '.github' / 'security-exceptions.toml')
         self.assertFalse([e for e in reg['findings'] if e['path'] == '.oss-scanner/Dockerfile'
                           and e['rule'] == 'DS-0002'], 'the root-user exception is no longer needed')
+
+    def test_production_image_lint_fixes(self):
+        """117.158: USER by uid (the clientst0r account, uid 1000), exec-form HEALTHCHECK running the same
+        command, and unpinned apt versions accepted only inline with a reason."""
+        text = (ROOT / 'Dockerfile').read_text()
+        self.assertIn('useradd -m -u 1000 clientst0r', text)
+        self.assertEqual(re.findall(r'^USER\s+(\S+)', text, re.M)[-1], '1000')
+        self.assertIn('CMD ["/bin/sh", "-c", "curl -fsS http://localhost:8000/health/ || exit 1"]', text)
+        for name in ('Dockerfile', '.oss-scanner/Dockerfile'):
+            body = (ROOT / name).read_text()
+            for m in re.finditer(r'^# hadolint ignore=(\S+)\n', body, re.M):
+                self.assertEqual(m.group(1), 'DL3008', name)
+                self.assertIn('not pinned on purpose', body[max(0, m.start() - 400):m.start()], name)
 
     def test_pinned_tool_downloads_are_verified(self):
         text = (ROOT / 'scripts' / 'ci' / 'fetch_tool.sh').read_text()

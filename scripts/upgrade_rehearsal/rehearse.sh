@@ -351,8 +351,8 @@ partial_migration() {   # leave one new migration half applied (sets PARTIAL)
     GIT -C "$WORK/head-src" checkout -q "$HEAD_SHA"
     cp "$APP/.env" "$WORK/head-src/.env"
     # sqlmigrate runs in the new checkout; the statement runs against $APP's database.
-    out=$("$(venv_python)" "$HERE/partial_migration.py" "$WORK/head-src" "$APP" \
-          $(GIT -C "$APP" diff --name-only --diff-filter=A HEAD "$HEAD_SHA" -- '*/migrations/0*.py')) \
+    mapfile -t new_migrations < <(GIT -C "$APP" diff --name-only --diff-filter=A HEAD "$HEAD_SHA" -- '*/migrations/0*.py')
+    out=$("$(venv_python)" "$HERE/partial_migration.py" "$WORK/head-src" "$APP" "${new_migrations[@]}") \
         || die "could not set up a half-applied migration: $out"
     rm -rf "$WORK/head-src"
     PARTIAL=$(printf '%s\n' "$out" | tail -1)

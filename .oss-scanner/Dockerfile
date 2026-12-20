@@ -20,6 +20,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 # Toolchain for mysqlclient + python-ldap, plus git (the updater code
 # shells out to it) and openssh-client (netconfig's SSH collector).
+# apt versions are not pinned on purpose (117.158): this throwaway analysis image takes the current Debian
+# packages, and Debian drops superseded versions from its mirrors at every security update, so pinned
+# versions would break the build instead of making it reproducible.
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential pkg-config git curl ca-certificates \
         libmariadb-dev libmariadb-dev-compat \
@@ -60,7 +64,8 @@ RUN useradd -m -u 10001 -s /bin/bash reviewer \
 # scanner contract: the checkout lives inside the image, at /src
 COPY --chown=reviewer:reviewer . /src
 WORKDIR /src
-USER reviewer
+# reviewer (useradd -u 10001 above), by uid so the host can resolve it (117.158).
+USER 10001
 
 # Throwaway, per-image configuration. config/settings.py loads /src/.env
 # with override=True. Production-like security settings (DEBUG off, 2FA

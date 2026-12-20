@@ -14,8 +14,7 @@ if [ ! -f "manage.py" ]; then
 fi
 
 echo "Step 1: Pulling latest code from GitHub..."
-git pull origin main
-if [ $? -ne 0 ]; then
+if ! git pull origin main; then
     echo "ERROR: Git pull failed. Check network or permissions."
     exit 1
 fi

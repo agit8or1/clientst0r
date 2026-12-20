@@ -28,6 +28,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 # Toolchain for mysqlclient and any wheel that compiles natively.
+# apt versions are not pinned on purpose (117.158): the base image is pinned by digest, and Debian drops
+# superseded package versions from its mirrors at every security update, so pinned versions would break
+# the build instead of making it reproducible.
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         libmariadb-dev \
@@ -67,6 +71,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # (mysqldump / mysql: the pre-upgrade backup and its restore test), curl (used
 # by HEALTHCHECK) and ping (scheduled WAN connection checks; Docker's default
 # ping_group_range lets the non-root user send ICMP echo).
+# apt versions are not pinned on purpose (117.158): the base image is pinned by digest, and Debian drops
+# superseded package versions from its mirrors at every security update, so pinned versions would break
+# the build instead of making it reproducible.
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends \
         libmariadb3 \
@@ -106,7 +114,8 @@ WORKDIR /app
 # .git, mobile/, local_apps/, etc. out of the context.
 COPY --chown=clientst0r:clientst0r . /app/
 
-USER clientst0r
+# clientst0r (useradd -u 1000 above), by uid so the host can resolve it (117.158).
+USER 1000
 
 # collectstatic is intentionally NOT run during build. It needs
 # SECRET_KEY / ALLOWED_HOSTS / DB settings which only exist at run
@@ -116,7 +125,7 @@ EXPOSE 8000
 
 # Healthcheck hits the dedicated /health/ endpoint added in v3.17.490.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30m --retries=3 \
-    CMD curl -fsS http://localhost:8000/health/ || exit 1
+    CMD ["/bin/sh", "-c", "curl -fsS http://localhost:8000/health/ || exit 1"]
 
 # Entrypoint waits for DB + runs migrations + collectstatic, then
 # execs CMD.

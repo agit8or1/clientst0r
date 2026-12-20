@@ -46,8 +46,7 @@ IMPORT_NAMES = {
     'pymupdf': ('fitz', 'pymupdf'),
     'markdown': ('markdown',),
     'markdown-it-py': ('markdown_it',),
-    'bleach': ('bleach',),
-    'tinycss2': ('tinycss2',),
+    'nh3': ('nh3',),
     'pytz': ('pytz',),
     'psutil': ('psutil',),
     'packaging': ('packaging',),
@@ -77,7 +76,6 @@ NOT_IMPORTED = {
     'gunicorn': 'command-line server: Dockerfile CMD and deploy/clientst0r-gunicorn.service',
     'pip-audit': 'command-line scanner run by core/management/commands/scan_python_packages.py (shutil.which)',
     'whitenoise': "MIDDLEWARE string 'whitenoise.middleware.WhiteNoiseMiddleware' (config/settings.py)",
-    'tinycss2': 'needed by bleach.css_sanitizer, which docs/models.py uses',
     'django-cors-headers': "INSTALLED_APPS 'corsheaders' and CorsMiddleware strings (config/settings.py)",
     'pyasn1': ('security floor (CVE-2026-119194..119197) for python-ldap / pyasn1-modules; kept in the core set '
                'because the update flow installs requirements-lock.txt without --upgrade, so only a core floor '

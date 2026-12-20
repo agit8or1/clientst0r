@@ -1,0 +1,608 @@
+{
+ "about": "Characterization corpus for the HTML sanitizers (roadmap 117.113). Each case holds the input, the output of each sanitizer with nh3 (contracts = contracts.sanitize.clean_html, psa = psa.email_parsing.sanitize_html, docs_html / docs_md = docs.models.Document.render_content with content_type html / markdown) and, where it differed, the output of the earlier bleach 6.4.0 rules, recorded 2026-12-20 before the switch. The differences are explained in docs/security/DEPENDENCY_AUDIT.md (117.113).",
+ "cases": [
+  {
+   "input": "<p>Hello <strong>world</strong> <em>x</em> <u>u</u> <s>s</s></p>",
+   "contracts": "<p>Hello <strong>world</strong> <em>x</em> <u>u</u> <s>s</s></p>",
+   "psa": "<p>Hello <strong>world</strong> <em>x</em> <u>u</u> s</p>",
+   "docs_html": "<p>Hello <strong>world</strong> <em>x</em> <u>u</u> <s>s</s></p>",
+   "docs_md": "<p>Hello <strong>world</strong> <em>x</em> <u>u</u> <s>s</s></p>"
+  },
+  {
+   "input": "<h1>T</h1><h2>a</h2><h3>b</h3><h4>c</h4><h5>d</h5><h6>e</h6>",
+   "contracts": "<h1>T</h1><h2>a</h2><h3>b</h3><h4>c</h4>de",
+   "bleach_6_4_0": {
+    "contracts": "<h1>T</h1><h2>a</h2><h3>b</h3><h4>c</h4>\nd\ne"
+   },
+   "psa": "<h1>T</h1><h2>a</h2><h3>b</h3><h4>c</h4><h5>d</h5><h6>e</h6>",
+   "docs_html": "<h1>T</h1><h2>a</h2><h3>b</h3><h4>c</h4><h5>d</h5><h6>e</h6>",
+   "docs_md": "<h1>T</h1>\n<h2>a</h2>\n<h3>b</h3>\n<h4>c</h4>\n<h5>d</h5>\n<h6>e</h6>"
+  },
+  {
+   "input": "<ul><li>a</li><li>b</li></ul><ol start=\"3\" type=\"a\"><li>c</li></ol>",
+   "contracts": "<ul><li>a</li><li>b</li></ul><ol><li>c</li></ol>",
+   "psa": "<ul><li>a</li><li>b</li></ul><ol><li>c</li></ol>",
+   "docs_html": "<ul><li>a</li><li>b</li></ul><ol start=\"3\" type=\"a\"><li>c</li></ol>",
+   "docs_md": "<ul><li>a</li><li>b</li></ul>\n<ol start=\"3\" type=\"a\"><li>c</li></ol>"
+  },
+  {
+   "input": "<blockquote>q</blockquote><pre>pre</pre><code>c</code><hr><br>",
+   "contracts": "<blockquote>q</blockquote><pre>pre</pre><code>c</code><hr><br>",
+   "psa": "<blockquote>q</blockquote><pre>pre</pre><code>c</code><hr><br>",
+   "docs_html": "<blockquote>q</blockquote><pre>pre</pre><code>c</code><hr><br>",
+   "docs_md": "<blockquote>q</blockquote>\n<pre>pre</pre>\n<p><code>c</code><br></p>\n<hr>"
+  },
+  {
+   "input": "<table><thead><tr><th colspan=\"2\" scope=\"col\">h</th></tr></thead><tbody><tr><td rowspan=\"2\">c</td></tr></tbody></table>",
+   "contracts": "<table><thead><tr><th colspan=\"2\">h</th></tr></thead><tbody><tr><td rowspan=\"2\">c</td></tr></tbody></table>",
+   "psa": "<table><thead><tr><th colspan=\"2\">h</th></tr></thead><tbody><tr><td rowspan=\"2\">c</td></tr></tbody></table>",
+   "docs_html": "<table><thead><tr><th colspan=\"2\" scope=\"col\">h</th></tr></thead><tbody><tr><td rowspan=\"2\">c</td></tr></tbody></table>",
+   "docs_md": "<table><thead><tr><th colspan=\"2\" scope=\"col\">h</th></tr></thead><tbody><tr><td rowspan=\"2\">c</td></tr></tbody></table>"
+  },
+  {
+   "input": "<table><tr><td>cell</td></tr></table>",
+   "contracts": "<table><tbody><tr><td>cell</td></tr></tbody></table>",
+   "psa": "<table><tbody><tr><td>cell</td></tr></tbody></table>",
+   "docs_html": "<table><tbody><tr><td>cell</td></tr></tbody></table>",
+   "docs_md": "<table><tbody><tr><td>cell</td></tr></tbody></table>"
+  },
+  {
+   "input": "<ol><li data-list=\"bullet\">a</li><li data-list=\"ordered\">b</li><li data-list=\"javascript:x\">c</li></ol>",
+   "contracts": "<ol><li>a</li><li>b</li><li>c</li></ol>",
+   "psa": "<ol><li>a</li><li>b</li><li>c</li></ol>",
+   "docs_html": "<ol><li data-list=\"bullet\">a</li><li data-list=\"ordered\">b</li><li>c</li></ol>",
+   "docs_md": "<ol><li data-list=\"bullet\">a</li><li data-list=\"ordered\">b</li><li>c</li></ol>"
+  },
+  {
+   "input": "<div class=\"ql-code-block-container\" spellcheck=\"false\"><div class=\"ql-code-block\" data-language=\"python\">x = 1</div></div>",
+   "contracts": "<div><div>x = 1</div></div>",
+   "psa": "<div><div>x = 1</div></div>",
+   "docs_html": "<div class=\"ql-code-block-container\"><div class=\"ql-code-block\" data-language=\"python\">x = 1</div></div>",
+   "docs_md": "<div class=\"ql-code-block-container\"><div class=\"ql-code-block\" data-language=\"python\">x = 1</div></div>"
+  },
+  {
+   "input": "<pre data-language=\"python\">x</pre><table><tr><td data-row=\"row-ab12\">c</td></tr></table>",
+   "contracts": "<pre>x</pre><table><tbody><tr><td data-row=\"row-ab12\">c</td></tr></tbody></table>",
+   "psa": "<pre>x</pre><table><tbody><tr><td>c</td></tr></tbody></table>",
+   "docs_html": "<pre data-language=\"python\">x</pre><table><tbody><tr><td data-row=\"row-ab12\">c</td></tr></tbody></table>",
+   "docs_md": "<pre data-language=\"python\">x</pre>\n<table><tbody><tr><td data-row=\"row-ab12\">c</td></tr></tbody></table>"
+  },
+  {
+   "input": "<p class=\"ql-align-center\">c</p><p class=\"ql-align-right ql-indent-2\">r</p><p class=\"evil ql-align-center\">m</p>",
+   "contracts": "<p class=\"ql-align-center\">c</p><p class=\"ql-align-right ql-indent-2\">r</p><p>m</p>",
+   "psa": "<p>c</p><p>r</p><p>m</p>",
+   "docs_html": "<p class=\"ql-align-center\">c</p><p class=\"ql-align-right ql-indent-2\">r</p><p class=\"evil ql-align-center\">m</p>",
+   "docs_md": "<p class=\"ql-align-center\">c</p>\n<p class=\"ql-align-right ql-indent-2\">r</p>\n<p class=\"evil ql-align-center\">m</p>"
+  },
+  {
+   "input": "<p>We&nbsp;serve&nbsp;{{client.name}} daily.</p>",
+   "contracts": "<p>We serve {{client.name}} daily.</p>",
+   "psa": "<p>We&nbsp;serve&nbsp;{{client.name}}&nbsp;daily.</p>",
+   "bleach_6_4_0": {
+    "psa": "<p>We&nbsp;serve&nbsp;{{<a href=\"http://client.name\" rel=\"noopener noreferrer\" target=\"_blank\">client.name</a>}} daily.</p>",
+    "docs_html": "<p>We&nbsp;serve&nbsp;{{client.name}} daily.</p>",
+    "docs_md": "<p>We&nbsp;serve&nbsp;{{client.name}} daily.</p>"
+   },
+   "docs_html": "<p>We&nbsp;serve&nbsp;{{client.name}}&nbsp;daily.</p>",
+   "docs_md": "<p>We&nbsp;serve&nbsp;{{client.name}}&nbsp;daily.</p>"
+  },
+  {
+   "input": "<div class=\"page-break\"></div><p>after</p>",
+   "contracts": "<hr class=\"page-break\"><p>after</p>",
+   "psa": "<div></div><p>after</p>",
+   "docs_html": "<div class=\"page-break\"></div><p>after</p>",
+   "docs_md": "<div class=\"page-break\"></div>\n<p>after</p>"
+  },
+  {
+   "input": "<hr class=\"page-break\"><p>x</p>",
+   "contracts": "<hr class=\"page-break\"><p>x</p>",
+   "psa": "<hr><p>x</p>",
+   "docs_html": "<hr class=\"page-break\"><p>x</p>",
+   "docs_md": "<hr class=\"page-break\">\n<p>x</p>"
+  },
+  {
+   "input": "<a href=\"https://x.com\">x</a>",
+   "contracts": "<a href=\"https://x.com\" target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a href=\"https://x.com\" rel=\"noopener noreferrer\" target=\"_blank\">x</a>",
+    "psa": "<a href=\"https://x.com\" rel=\"noopener noreferrer\" target=\"_blank\">x</a>"
+   },
+   "psa": "<a href=\"https://x.com\" target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "docs_html": "<a href=\"https://x.com\">x</a>",
+   "docs_md": "<p><a href=\"https://x.com\">x</a></p>"
+  },
+  {
+   "input": "<a href=\"https://x.com\" onclick=\"bad()\">x</a>",
+   "contracts": "<a href=\"https://x.com\" target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a href=\"https://x.com\" rel=\"noopener noreferrer\" target=\"_blank\">x</a>",
+    "psa": "<a href=\"https://x.com\" rel=\"noopener noreferrer\" target=\"_blank\">x</a>"
+   },
+   "psa": "<a href=\"https://x.com\" target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "docs_html": "<a href=\"https://x.com\">x</a>",
+   "docs_md": "<p><a href=\"https://x.com\">x</a></p>"
+  },
+  {
+   "input": "<a href=\"http://x.com/a?b=1&amp;c=2\" title=\"t\">q</a>",
+   "contracts": "<a href=\"http://x.com/a?b=1&amp;c=2\" title=\"t\" target=\"_blank\" rel=\"noopener noreferrer\">q</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a href=\"http://x.com/a?b=1&amp;c=2\" title=\"t\" rel=\"noopener noreferrer\" target=\"_blank\">q</a>",
+    "psa": "<a href=\"http://x.com/a?b=1&amp;c=2\" title=\"t\" rel=\"noopener noreferrer\" target=\"_blank\">q</a>"
+   },
+   "psa": "<a href=\"http://x.com/a?b=1&amp;c=2\" title=\"t\" target=\"_blank\" rel=\"noopener noreferrer\">q</a>",
+   "docs_html": "<a href=\"http://x.com/a?b=1&amp;c=2\" title=\"t\">q</a>",
+   "docs_md": "<p><a href=\"http://x.com/a?b=1&amp;c=2\" title=\"t\">q</a></p>"
+  },
+  {
+   "input": "<a href=\"mailto:a@b.c\">m</a>",
+   "contracts": "<a href=\"mailto:a@b.c\" target=\"_blank\" rel=\"noopener noreferrer\">m</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a href=\"mailto:a@b.c\" rel=\"noopener noreferrer\" target=\"_blank\">m</a>",
+    "psa": "<a href=\"mailto:a@b.c\" rel=\"noopener noreferrer\" target=\"_blank\">m</a>"
+   },
+   "psa": "<a href=\"mailto:a@b.c\" target=\"_blank\" rel=\"noopener noreferrer\">m</a>",
+   "docs_html": "<a href=\"mailto:a@b.c\">m</a>",
+   "docs_md": "<p><a href=\"mailto:a@b.c\">m</a></p>"
+  },
+  {
+   "input": "<a href=\"tel:+15551234\">t</a>",
+   "contracts": "<a target=\"_blank\" rel=\"noopener noreferrer\">t</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a rel=\"noopener noreferrer\" target=\"_blank\">t</a>",
+    "psa": "<a href=\"tel:+15551234\" rel=\"noopener noreferrer\" target=\"_blank\">t</a>"
+   },
+   "psa": "<a href=\"tel:+15551234\" target=\"_blank\" rel=\"noopener noreferrer\">t</a>",
+   "docs_html": "<a>t</a>",
+   "docs_md": "<p><a>t</a></p>"
+  },
+  {
+   "input": "<a href=\"/relative/path\">rel</a>",
+   "contracts": "<a rel=\"noopener noreferrer\" target=\"_blank\">rel</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a>rel</a>",
+    "psa": "<a href=\"/relative/path\" rel=\"noopener noreferrer\" target=\"_blank\">rel</a>"
+   },
+   "psa": "<a href=\"/relative/path\" target=\"_blank\" rel=\"noopener noreferrer\">rel</a>",
+   "docs_html": "<a>rel</a>",
+   "docs_md": "<p><a>rel</a></p>"
+  },
+  {
+   "input": "<a href=\"#anchor\">anchor</a>",
+   "contracts": "<a rel=\"noopener noreferrer\" target=\"_blank\">anchor</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a>anchor</a>",
+    "psa": "<a href=\"#anchor\" rel=\"noopener noreferrer\" target=\"_blank\">anchor</a>"
+   },
+   "psa": "<a href=\"#anchor\" target=\"_blank\" rel=\"noopener noreferrer\">anchor</a>",
+   "docs_html": "<a href=\"#anchor\">anchor</a>",
+   "docs_md": "<p><a href=\"#anchor\">anchor</a></p>"
+  },
+  {
+   "input": "<a href=\"javascript:alert(3)\">x</a>",
+   "contracts": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>",
+    "psa": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>"
+   },
+   "psa": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "docs_html": "<a>x</a>",
+   "docs_md": "<p><a>x</a></p>"
+  },
+  {
+   "input": "<a href=\"JaVaScRiPt:alert(3)\">x</a>",
+   "contracts": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>",
+    "psa": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>"
+   },
+   "psa": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "docs_html": "<a>x</a>",
+   "docs_md": "<p><a>x</a></p>"
+  },
+  {
+   "input": "<a href=\"jav&#x09;ascript:alert(1)\">x</a>",
+   "contracts": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>",
+    "psa": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>"
+   },
+   "psa": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "docs_html": "<a>x</a>",
+   "docs_md": "<p><a>x</a></p>"
+  },
+  {
+   "input": "<a href=\" javascript:alert(1)\">x</a>",
+   "contracts": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>",
+    "psa": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>"
+   },
+   "psa": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "docs_html": "<a>x</a>",
+   "docs_md": "<p><a>x</a></p>"
+  },
+  {
+   "input": "<a href=\"data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==\">x</a>",
+   "contracts": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>",
+    "psa": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>"
+   },
+   "psa": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "docs_html": "<a>x</a>",
+   "docs_md": "<p><a>x</a></p>"
+  },
+  {
+   "input": "<a href=\"vbscript:msgbox(1)\">x</a>",
+   "contracts": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>",
+    "psa": "<a rel=\"noopener noreferrer\" target=\"_blank\">x</a>"
+   },
+   "psa": "<a target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "docs_html": "<a>x</a>",
+   "docs_md": "<p><a>x</a></p>"
+  },
+  {
+   "input": "<a href=\"https://x.com\" target=\"_self\" rel=\"opener\">x</a>",
+   "contracts": "<a href=\"https://x.com\" target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a href=\"https://x.com\" rel=\"noopener noreferrer\" target=\"_blank\">x</a>",
+    "psa": "<a href=\"https://x.com\" rel=\"noopener noreferrer\" target=\"_blank\">x</a>"
+   },
+   "psa": "<a href=\"https://x.com\" target=\"_blank\" rel=\"noopener noreferrer\">x</a>",
+   "docs_html": "<a href=\"https://x.com\" target=\"_self\" rel=\"opener\">x</a>",
+   "docs_md": "<p><a href=\"https://x.com\" target=\"_self\" rel=\"opener\">x</a></p>"
+  },
+  {
+   "input": "<a href=\"HTTPS://X.COM\">upper</a>",
+   "contracts": "<a href=\"HTTPS://X.COM\" target=\"_blank\" rel=\"noopener noreferrer\">upper</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a href=\"HTTPS://X.COM\" rel=\"noopener noreferrer\" target=\"_blank\">upper</a>",
+    "psa": "<a href=\"HTTPS://X.COM\" rel=\"noopener noreferrer\" target=\"_blank\">upper</a>"
+   },
+   "psa": "<a href=\"HTTPS://X.COM\" target=\"_blank\" rel=\"noopener noreferrer\">upper</a>",
+   "docs_html": "<a>upper</a>",
+   "docs_md": "<p><a>upper</a></p>"
+  },
+  {
+   "input": "<a formaction=\"javascript:alert(1)\" href=\"https://x.com\">f</a>",
+   "contracts": "<a href=\"https://x.com\" target=\"_blank\" rel=\"noopener noreferrer\">f</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a href=\"https://x.com\" rel=\"noopener noreferrer\" target=\"_blank\">f</a>",
+    "psa": "<a href=\"https://x.com\" rel=\"noopener noreferrer\" target=\"_blank\">f</a>"
+   },
+   "psa": "<a href=\"https://x.com\" target=\"_blank\" rel=\"noopener noreferrer\">f</a>",
+   "docs_html": "<a href=\"https://x.com\">f</a>",
+   "docs_md": "<p><a href=\"https://x.com\">f</a></p>"
+  },
+  {
+   "input": "Visit https://example.com/path?a=1&b=2 today.",
+   "contracts": "Visit https://example.com/path?a=1&amp;b=2 today.",
+   "psa": "Visit <a href=\"https://example.com/path?a=1&amp;b=2\" target=\"_blank\" rel=\"noopener noreferrer\">https://example.com/path?a=1&amp;b=2</a> today.",
+   "bleach_6_4_0": {
+    "psa": "Visit <a href=\"https://example.com/path?a=1&amp;b=2\" rel=\"noopener noreferrer\" target=\"_blank\">https://example.com/path?a=1&amp;b=2</a> today."
+   },
+   "docs_html": "Visit https://example.com/path?a=1&amp;b=2 today.",
+   "docs_md": "<p>Visit https://example.com/path?a=1&amp;b=2 today.</p>"
+  },
+  {
+   "input": "Visit www.example.com now or example.org.",
+   "contracts": "Visit www.example.com now or example.org.",
+   "psa": "Visit <a href=\"http://www.example.com\" target=\"_blank\" rel=\"noopener noreferrer\">www.example.com</a> now or example.org.",
+   "bleach_6_4_0": {
+    "psa": "Visit <a href=\"http://www.example.com\" rel=\"noopener noreferrer\" target=\"_blank\">www.example.com</a> now or <a href=\"http://example.org\" rel=\"noopener noreferrer\" target=\"_blank\">example.org</a>."
+   },
+   "docs_html": "Visit www.example.com now or example.org.",
+   "docs_md": "<p>Visit www.example.com now or example.org.</p>"
+  },
+  {
+   "input": "Mail me at someone@example.com",
+   "contracts": "Mail me at someone@example.com",
+   "psa": "Mail me at someone@example.com",
+   "docs_html": "Mail me at someone@example.com",
+   "docs_md": "<p>Mail me at someone@example.com</p>"
+  },
+  {
+   "input": "<p>see http://foo.test/x, and https://bar.test/y.</p>",
+   "contracts": "<p>see http://foo.test/x, and https://bar.test/y.</p>",
+   "psa": "<p>see <a href=\"http://foo.test/x\" target=\"_blank\" rel=\"noopener noreferrer\">http://foo.test/x</a>, and <a href=\"https://bar.test/y\" target=\"_blank\" rel=\"noopener noreferrer\">https://bar.test/y</a>.</p>",
+   "bleach_6_4_0": {
+    "psa": "<p>see http://foo.test/x, and https://bar.test/y.</p>"
+   },
+   "docs_html": "<p>see http://foo.test/x, and https://bar.test/y.</p>",
+   "docs_md": "<p>see http://foo.test/x, and https://bar.test/y.</p>"
+  },
+  {
+   "input": "<script>alert(1)</script>ok",
+   "contracts": "ok",
+   "psa": "ok",
+   "bleach_6_4_0": {
+    "psa": "alert(1)ok",
+    "docs_html": "&lt;script&gt;alert(1)&lt;/script&gt;ok",
+    "docs_md": "&lt;script&gt;alert(1)&lt;/script&gt;\n<p>ok</p>"
+   },
+   "docs_html": "ok",
+   "docs_md": "\n<p>ok</p>"
+  },
+  {
+   "input": "<p onclick=\"alert(1)\">Hi<script>alert(2)</script></p>",
+   "contracts": "<p>Hi</p>",
+   "psa": "<p>Hi</p>",
+   "bleach_6_4_0": {
+    "psa": "<p>Hialert(2)</p>",
+    "docs_html": "<p>Hi&lt;script&gt;alert(2)&lt;/script&gt;</p>",
+    "docs_md": "<p>Hi&lt;script&gt;alert(2)&lt;/script&gt;</p>"
+   },
+   "docs_html": "<p>Hi</p>",
+   "docs_md": "<p>Hi</p>"
+  },
+  {
+   "input": "<img src=\"https://evil.test/x.png\" onerror=\"alert(1)\" alt=\"a\" width=\"10\" height=\"20\" loading=\"lazy\">",
+   "contracts": "",
+   "psa": "",
+   "docs_html": "<img src=\"https://evil.test/x.png\" alt=\"a\" width=\"10\" height=\"20\" loading=\"lazy\">",
+   "docs_md": "<p><img src=\"https://evil.test/x.png\" alt=\"a\" width=\"10\" height=\"20\" loading=\"lazy\"></p>"
+  },
+  {
+   "input": "<img src=\"javascript:alert(1)\">",
+   "contracts": "",
+   "psa": "",
+   "docs_html": "<img>",
+   "docs_md": "<p><img></p>"
+  },
+  {
+   "input": "<img src=\"data:image/png;base64,iVBORw0KGgo=\">",
+   "contracts": "",
+   "psa": "",
+   "docs_html": "<img>",
+   "docs_md": "<p><img></p>"
+  },
+  {
+   "input": "<img src=\"/media/x.png\">",
+   "contracts": "",
+   "psa": "",
+   "docs_html": "<img src=\"/media/x.png\">",
+   "docs_md": "<p><img src=\"/media/x.png\"></p>"
+  },
+  {
+   "input": "<iframe src=\"https://evil.test\"></iframe><object data=\"x.swf\"></object><embed src=\"y.swf\">",
+   "contracts": "",
+   "psa": "",
+   "docs_html": "",
+   "bleach_6_4_0": {
+    "docs_html": "&lt;iframe src=\"https://evil.test\"&gt;&lt;/iframe&gt;&lt;object data=\"x.swf\"&gt;&lt;/object&gt;&lt;embed src=\"y.swf\"&gt;",
+    "docs_md": "&lt;iframe src=\"https://evil.test\"&gt;&lt;/iframe&gt;\n&lt;object data=\"x.swf\"&gt;&lt;/object&gt;\n<p>&lt;embed src=\"y.swf\"&gt;</p>"
+   },
+   "docs_md": "\n\n<p></p>"
+  },
+  {
+   "input": "<svg onload=\"x()\"><circle/></svg><math><mi>x</mi></math>",
+   "contracts": "",
+   "psa": "",
+   "bleach_6_4_0": {
+    "psa": "x",
+    "docs_html": "&lt;svg onload=\"x()\"&gt;&lt;circle/&gt;&lt;/svg&gt;&lt;math&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/math&gt;",
+    "docs_md": "<p>&lt;svg onload=\"x()\"&gt;&lt;circle/&gt;&lt;/svg&gt;&lt;math&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/math&gt;</p>"
+   },
+   "docs_html": "",
+   "docs_md": "<p></p>"
+  },
+  {
+   "input": "<style>p{color:red}</style><p>styled</p>",
+   "contracts": "<p>styled</p>",
+   "psa": "<p>styled</p>",
+   "bleach_6_4_0": {
+    "psa": "p{color:red}<p>styled</p>",
+    "docs_html": "&lt;style&gt;p{color:red}&lt;/style&gt;<p>styled</p>",
+    "docs_md": "&lt;style&gt;p{color:red}&lt;/style&gt;\n<p>styled</p>"
+   },
+   "docs_html": "<p>styled</p>",
+   "docs_md": "\n<p>styled</p>"
+  },
+  {
+   "input": "<p style=\"background:url(https://evil.test/y)\">s</p>",
+   "contracts": "<p>s</p>",
+   "psa": "<p>s</p>",
+   "docs_html": "<p style=\"\">s</p>",
+   "docs_md": "<p style=\"\">s</p>"
+  },
+  {
+   "input": "<div class=\"progress\"><div class=\"progress-bar\" role=\"progressbar\" style=\"width: 50%; color: red; position:fixed\" aria-valuenow=\"50\">50%</div></div>",
+   "contracts": "<div><div>50%</div></div>",
+   "psa": "<div><div>50%</div></div>",
+   "docs_html": "<div class=\"progress\"><div class=\"progress-bar\" role=\"progressbar\" style=\"width:50%\" aria-valuenow=\"50\">50%</div></div>",
+   "bleach_6_4_0": {
+    "docs_html": "<div class=\"progress\"><div class=\"progress-bar\" role=\"progressbar\" style=\"width: 50%;\" aria-valuenow=\"50\">50%</div></div>",
+    "docs_md": "<div class=\"progress\"><div class=\"progress-bar\" role=\"progressbar\" style=\"width: 50%;\" aria-valuenow=\"50\">50%</div></div>"
+   },
+   "docs_md": "<div class=\"progress\"><div class=\"progress-bar\" role=\"progressbar\" style=\"width:50%\" aria-valuenow=\"50\">50%</div></div>"
+  },
+  {
+   "input": "<div style=\"height:10px;max-width:100px;aspect-ratio:1/1\">x</div>",
+   "contracts": "<div>x</div>",
+   "psa": "<div>x</div>",
+   "docs_html": "<div style=\"height:10px;max-width:100px;aspect-ratio:1 / 1\">x</div>",
+   "bleach_6_4_0": {
+    "docs_html": "<div style=\"height:10px;max-width:100px;aspect-ratio:1/1;\">x</div>",
+    "docs_md": "<div style=\"height:10px;max-width:100px;aspect-ratio:1/1;\">x</div>"
+   },
+   "docs_md": "<div style=\"height:10px;max-width:100px;aspect-ratio:1 / 1\">x</div>"
+  },
+  {
+   "input": "<span role=\"button\">r</span><span role=\"alert\">a</span>",
+   "contracts": "<span>r</span><span>a</span>",
+   "psa": "<span>r</span><span>a</span>",
+   "docs_html": "<span>r</span><span role=\"alert\">a</span>",
+   "docs_md": "<p><span>r</span><span role=\"alert\">a</span></p>"
+  },
+  {
+   "input": "<a href=\"#\" data-action=\"eval\" data-arg=\"alert(1)\" data-bs-toggle=\"modal\">go</a>",
+   "contracts": "<a rel=\"noopener noreferrer\" target=\"_blank\">go</a>",
+   "bleach_6_4_0": {
+    "contracts": "<a>go</a>",
+    "psa": "<a href=\"#\" rel=\"noopener noreferrer\" target=\"_blank\">go</a>"
+   },
+   "psa": "<a href=\"#\" target=\"_blank\" rel=\"noopener noreferrer\">go</a>",
+   "docs_html": "<a href=\"#\">go</a>",
+   "docs_md": "<p><a href=\"#\">go</a></p>"
+  },
+  {
+   "input": "<div data-on-change=\"fetch\" id=\"myid\" class=\"card\">y</div>",
+   "contracts": "<div>y</div>",
+   "psa": "<div>y</div>",
+   "docs_html": "<div class=\"card\" id=\"myid\">y</div>",
+   "bleach_6_4_0": {
+    "docs_html": "<div id=\"myid\" class=\"card\">y</div>",
+    "docs_md": "<div id=\"myid\" class=\"card\">y</div>"
+   },
+   "docs_md": "<div class=\"card\" id=\"myid\">y</div>"
+  },
+  {
+   "input": "<form action=\"/x\"><input name=\"a\"><button>b</button><select><option>o</option></select><textarea>t</textarea></form>",
+   "contracts": "bot",
+   "psa": "bot",
+   "docs_html": "bot",
+   "bleach_6_4_0": {
+    "docs_html": "&lt;form action=\"/x\"&gt;&lt;input name=\"a\"&gt;&lt;button&gt;b&lt;/button&gt;&lt;select&gt;&lt;option&gt;o&lt;/option&gt;&lt;/select&gt;&lt;textarea&gt;t&lt;/textarea&gt;&lt;/form&gt;",
+    "docs_md": "&lt;form action=\"/x\"&gt;&lt;input name=\"a\"&gt;&lt;button&gt;b&lt;/button&gt;&lt;select&gt;&lt;option&gt;o&lt;/option&gt;&lt;/select&gt;&lt;textarea&gt;t&lt;/textarea&gt;&lt;/form&gt;"
+   },
+   "docs_md": "bot"
+  },
+  {
+   "input": "<!-- comment --><p>after comment</p>",
+   "contracts": "<p>after comment</p>",
+   "psa": "<p>after comment</p>",
+   "docs_html": "<p>after comment</p>",
+   "docs_md": "\n<p>after comment</p>"
+  },
+  {
+   "input": "<p>a &lt; b &amp; c</p>",
+   "contracts": "<p>a &lt; b &amp; c</p>",
+   "psa": "<p>a &lt; b &amp; c</p>",
+   "docs_html": "<p>a &lt; b &amp; c</p>",
+   "docs_md": "<p>a &lt; b &amp; c</p>"
+  },
+  {
+   "input": "<p>unclosed <b>bold",
+   "contracts": "<p>unclosed <b>bold</b></p>",
+   "psa": "<p>unclosed <b>bold</b></p>",
+   "docs_html": "<p>unclosed <b>bold</b></p>",
+   "docs_md": "<p>unclosed <b>bold</b></p>"
+  },
+  {
+   "input": "<b><i>mis</b>nested</i>",
+   "contracts": "<b><i>mis</i></b><i>nested</i>",
+   "psa": "<b><i>mis</i></b><i>nested</i>",
+   "docs_html": "<b><i>mis</i></b><i>nested</i>",
+   "docs_md": "<p><b><i>mis</i></b><i>nested</i></p>"
+  },
+  {
+   "input": "<details><summary>s</summary>d</details><figure><figcaption>c</figcaption></figure>",
+   "contracts": "sdc",
+   "bleach_6_4_0": {
+    "contracts": "sd\n\nc",
+    "psa": "sd\n\nc"
+   },
+   "psa": "sdc",
+   "docs_html": "<details><summary>s</summary>d</details><figure><figcaption>c</figcaption></figure>",
+   "docs_md": "<details><summary>s</summary>d</details>\n<figure><figcaption>c</figcaption></figure>"
+  },
+  {
+   "input": "<abbr title=\"x\">a</abbr><acronym title=\"y\">b</acronym><kbd>k</kbd><mark>m</mark><time>t</time>",
+   "contracts": "abkmt",
+   "psa": "abkmt",
+   "docs_html": "<abbr>a</abbr><acronym>b</acronym><kbd>k</kbd><mark>m</mark><time>t</time>",
+   "docs_md": "<p><abbr>a</abbr><acronym>b</acronym><kbd>k</kbd><mark>m</mark><time>t</time></p>"
+  },
+  {
+   "input": "<dl><dt>t</dt><dd>d</dd></dl><section><article><header>h</header></article></section>",
+   "contracts": "tdh",
+   "bleach_6_4_0": {
+    "contracts": "t\nd\n\n\nh",
+    "psa": "\nt\nd\n\n\nh"
+   },
+   "psa": "tdh",
+   "docs_html": "<dl><dt>t</dt><dd>d</dd></dl><section><article><header>h</header></article></section>",
+   "docs_md": "<dl><dt>t</dt><dd>d</dd></dl>\n<section><article><header>h</header></article></section>"
+  },
+  {
+   "input": "<span lang=\"en\">l</span>",
+   "contracts": "<span>l</span>",
+   "psa": "<span lang=\"en\">l</span>",
+   "docs_html": "<span>l</span>",
+   "docs_md": "<p><span>l</span></p>"
+  },
+  {
+   "input": "<template><p>t</p></template><noscript>n</noscript>",
+   "contracts": "",
+   "psa": "",
+   "bleach_6_4_0": {
+    "psa": "<p>t</p>n",
+    "docs_html": "&lt;template&gt;<p>t</p>&lt;/template&gt;&lt;noscript&gt;n&lt;/noscript&gt;",
+    "docs_md": "<p>&lt;template&gt;</p><p>t</p>&lt;/template&gt;&lt;noscript&gt;n&lt;/noscript&gt;<p></p>"
+   },
+   "docs_html": "n",
+   "docs_md": "<p>n</p>"
+  },
+  {
+   "input": "<p>Use the <input> tag</p>",
+   "contracts": "<p>Use the  tag</p>",
+   "psa": "<p>Use the  tag</p>",
+   "docs_html": "<p>Use the  tag</p>",
+   "bleach_6_4_0": {
+    "docs_html": "<p>Use the &lt;input&gt; tag</p>",
+    "docs_md": "<p>Use the &lt;input&gt; tag</p>"
+   },
+   "docs_md": "<p>Use the  tag</p>"
+  },
+  {
+   "input": "<td colspan=\"99\">x</td>",
+   "contracts": "x",
+   "psa": "x",
+   "docs_html": "x",
+   "docs_md": "x"
+  },
+  {
+   "input": "<table><tr><td colspan=\"3\" data-row=\"row-zz\">x</td></tr></table>",
+   "contracts": "<table><tbody><tr><td colspan=\"3\" data-row=\"row-zz\">x</td></tr></tbody></table>",
+   "psa": "<table><tbody><tr><td colspan=\"3\">x</td></tr></tbody></table>",
+   "docs_html": "<table><tbody><tr><td colspan=\"3\" data-row=\"row-zz\">x</td></tr></tbody></table>",
+   "docs_md": "<table><tbody><tr><td colspan=\"3\" data-row=\"row-zz\">x</td></tr></tbody></table>"
+  },
+  {
+   "input": "<<script>script>alert(1)<</script>/script>",
+   "contracts": "&lt;/script&gt;",
+   "bleach_6_4_0": {
+    "contracts": "",
+    "psa": "&lt;script&gt;alert(1)&lt;/script&gt;",
+    "docs_html": "&lt;&lt;script&gt;script&gt;alert(1)&lt;&lt;/script&gt;/script&gt;",
+    "docs_md": "<p>&lt;&lt;script&gt;script&gt;alert(1)&lt;&lt;/script&gt;/script&gt;</p>"
+   },
+   "psa": "&lt;/script&gt;",
+   "docs_html": "&lt;/script&gt;",
+   "docs_md": "<p>&lt;/script&gt;</p>"
+  },
+  {
+   "input": "<p title=\"a>b\">gt in attr</p>",
+   "contracts": "<p>gt in attr</p>",
+   "psa": "<p>gt in attr</p>",
+   "docs_html": "<p>gt in attr</p>",
+   "docs_md": "<p>gt in attr</p>"
+  },
+  {
+   "input": "‮RTL override",
+   "contracts": "‮RTL override",
+   "psa": "‮RTL override",
+   "docs_html": "‮RTL override",
+   "docs_md": "<p>‮RTL override</p>"
+  },
+  {
+   "input": "",
+   "contracts": "",
+   "psa": "",
+   "docs_html": "",
+   "docs_md": ""
+  }
+ ]
+}

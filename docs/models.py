@@ -7,11 +7,7 @@ from core.models import Organization, Tag, BaseModel
 from core.utils import OrganizationManager, OrganizationQuerySet
 import re
 import markdown
-import bleach
-try:
-    from bleach.css_sanitizer import CSSSanitizer
-except Exception:  # bleach < 6 — older API; CSS just gets stripped
-    CSSSanitizer = None
+import nh3
 
 
 class DocumentCategory(BaseModel):
@@ -114,6 +110,65 @@ def _quill_data_attr_ok(tag, name, value):
     if name == 'data-row':
         return tag in ('td', 'th', 'tr') and bool(_QUILL_ROW_RE.match(value))
     return False
+
+
+# Document HTML sanitizer (117.113: nh3; the allow-lists are those of the
+# earlier bleach rules). Bootstrap 5 styling components and Font Awesome
+# icons are allowed; interactive / form elements (button, form, input,
+# select, textarea) are not.
+_DOCUMENT_TAGS = frozenset({
+    # bleach's default tags, which the earlier rules extended
+    'a', 'abbr', 'acronym', 'b', 'blockquote', 'code', 'em', 'i', 'li', 'ol', 'strong', 'ul',
+    'p', 'br', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div', 'span', 'img',
+    'u', 's', 'small', 'mark', 'del', 'ins', 'sub', 'sup',
+    'kbd', 'samp', 'var', 'address', 'cite', 'q',
+    'section', 'article', 'header', 'footer', 'nav', 'aside', 'main',
+    'figure', 'figcaption', 'details', 'summary', 'time', 'dl', 'dt', 'dd',
+})
+_DOCUMENT_ATTRIBUTES = {
+    # href is checked by _document_attr_filter wherever it appears.
+    '*': {'class', 'id', 'style', 'role', 'href'},
+    'img': {'src', 'alt', 'width', 'height', 'loading'},
+    'a': {'title', 'target', 'rel'},
+    'td': {'colspan', 'rowspan'},
+    'th': {'colspan', 'rowspan', 'scope'},
+    'ol': {'start', 'type'},
+}
+_SAFE_HREF_PREFIXES = ('http://', 'https://', 'mailto:', '#')
+_DOCUMENT_ROLES = frozenset({'progressbar', 'status', 'alert', 'note', 'tab', 'tabpanel', 'tablist'})
+
+
+def _document_attr_filter(tag, name, value):
+    """Value check for the attributes _DOCUMENT_ATTRIBUTES lets through:
+    the value to keep, or None to drop the attribute."""
+    value = value or ''
+    if name == 'href':
+        return value if value.startswith(_SAFE_HREF_PREFIXES) else None
+    # role only for the progress / table / status patterns AI docs emit.
+    if name == 'role':
+        return value if value in _DOCUMENT_ROLES else None
+    # data-* only for the few Quill 2 attributes the editor writes. Other
+    # data-* attributes are wired to page behaviour (static/js/csp-events.js,
+    # Bootstrap), so document HTML must not be able to set them.
+    if name.startswith('data-'):
+        return value if _quill_data_attr_ok(tag, name, value) else None
+    return value
+
+
+_DOCUMENT_CLEANER = nh3.Cleaner(
+    tags=set(_DOCUMENT_TAGS),
+    attributes=_DOCUMENT_ATTRIBUTES,
+    generic_attribute_prefixes={'aria-', 'data-'},
+    attribute_filter=_document_attr_filter,
+    url_schemes={'http', 'https', 'mailto'},
+    # Issue #127: AI-generated docs need width: N% on Bootstrap progress
+    # bars. style is allowed, but only these properties survive in it.
+    filter_style_properties={'width', 'height', 'max-width', 'aspect-ratio'},
+    # Authors may set rel / target on their own links.
+    link_rel=None,
+    strip_comments=True,
+)
 
 
 class Document(BaseModel):
@@ -290,72 +345,7 @@ class Document(BaseModel):
             # Already HTML from WYSIWYG editor or AI-generated
             html = self.body
 
-        # Sanitize HTML for security
-        # Allow Bootstrap 5 styling components and Font Awesome icons
-        # Removed interactive/form elements: button, form, input, select, textarea
-        allowed_tags = list(bleach.sanitizer.ALLOWED_TAGS) + [
-            'p', 'br', 'pre', 'code', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-            'strong', 'em', 'ul', 'ol', 'li', 'blockquote', 'hr', 'table',
-            'thead', 'tbody', 'tr', 'th', 'td', 'div', 'span', 'img', 'a',
-            'i', 'b', 'u', 's', 'small', 'mark', 'del', 'ins', 'sub', 'sup',
-            'kbd', 'samp', 'var', 'abbr', 'address', 'cite', 'q',
-            'section', 'article', 'header', 'footer', 'nav', 'aside', 'main',
-            'figure', 'figcaption', 'details', 'summary', 'time', 'dl', 'dt', 'dd'
-        ]
-
-        SAFE_HREF_PROTOCOLS = ('http://', 'https://', 'mailto:', '#')
-
-        def allowed_attrs_fn(tag, name, value):
-            if name == 'href':
-                return any(value.startswith(p) for p in SAFE_HREF_PROTOCOLS)
-            if name == 'style':
-                # Issue #127: AI-generated docs need width: N% on Bootstrap
-                # progress bars. Allow the attribute through; CSSSanitizer
-                # below filters property names, so anything that isn't on
-                # the property allowlist (width / height / max-width /
-                # aspect-ratio) is dropped silently. No CSS injection
-                # vector survives.
-                return True
-            # Allow role + aria-* on tags that drive accessibility for the
-            # progress / table / status patterns AI docs emit.
-            if name == 'role':
-                return value in (
-                    'progressbar', 'status', 'alert', 'note',
-                    'tab', 'tabpanel', 'tablist',
-                )
-            if name.startswith('aria-'):
-                return True
-            # data-* only for the few Quill 2 attributes the editor writes.
-            # Other data-* attributes are wired to page behaviour
-            # (static/js/csp-events.js, Bootstrap), so document HTML must
-            # not be able to set them.
-            if name.startswith('data-'):
-                return _quill_data_attr_ok(tag, name, value)
-            allowed = {
-                '*': ['class', 'id'],
-                'img': ['src', 'alt', 'width', 'height', 'loading'],
-                'a': ['href', 'title', 'target', 'rel'],
-                'td': ['colspan', 'rowspan'],
-                'th': ['colspan', 'rowspan', 'scope'],
-                'ol': ['start', 'type'],
-                'code': ['class'],
-                'pre': ['class'],
-            }
-            global_allowed = allowed.get('*', [])
-            tag_allowed = allowed.get(tag, [])
-            return name in global_allowed or name in tag_allowed
-
-        # Issue #127: bleach 6+ runs styles through CSSSanitizer separately
-        # from the attribute filter. Without an explicit sanitizer the value
-        # of `style` is emptied even when the attribute is allowed. Restrict
-        # the property allowlist so only the bar-width pattern AI docs need
-        # actually survives.
-        clean_kwargs = dict(tags=allowed_tags, attributes=allowed_attrs_fn, strip=False)
-        if CSSSanitizer is not None:
-            clean_kwargs['css_sanitizer'] = CSSSanitizer(
-                allowed_css_properties=['width', 'height', 'max-width', 'aspect-ratio'],
-            )
-        return bleach.clean(html, **clean_kwargs)
+        return _DOCUMENT_CLEANER.clean(html)
 
     def render_for_client(self):
         """What a customer may see: the rendered body without internal-only

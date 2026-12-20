@@ -10,7 +10,7 @@ SCRIPT="$ROOT/scripts/roadmap_dashboard.py"
 [ -f "$SCRIPT" ] || exit 0
 ZERO=0000000000000000000000000000000000000000
 status=0
-while read -r local_ref local_sha remote_ref remote_sha; do
+while read -r _ local_sha remote_ref remote_sha; do
     case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
     [ "$local_sha" = "$ZERO" ] && continue   # branch deletion
     if [ "$remote_sha" != "$ZERO" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then

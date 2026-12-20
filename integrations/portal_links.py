@@ -134,10 +134,10 @@ def is_lan_host(host) -> bool:
     if not host:
         return False
     try:
-        ip = ipaddress.ip_address(host)
+        ip: ipaddress.IPv4Address | ipaddress.IPv6Address = ipaddress.ip_address(host)
     except ValueError:
         return '.' not in host or host.endswith(_LOCAL_SUFFIXES)
-    if getattr(ip, 'ipv4_mapped', None) is not None:
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
     # An explicit list: ipaddress.is_private also counts documentation and
     # other reserved ranges (e.g. 203.0.113.0/24), which are not a LAN.

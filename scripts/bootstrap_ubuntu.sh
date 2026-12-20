@@ -21,8 +21,12 @@ if [ ! -f ".env" ]; then
     exit 1
 fi
 
-# Load environment variables
-export $(cat .env | grep -v '^#' | xargs)
+# Load environment variables: each KEY=value of .env (xargs removes the
+# quotes) becomes one assignment, never split at spaces or glob-expanded.
+mapfile -t ENV_ASSIGNMENTS < <(grep -v '^#' .env | xargs -r -n1)
+if [ "${#ENV_ASSIGNMENTS[@]}" -gt 0 ]; then
+    export "${ENV_ASSIGNMENTS[@]}"
+fi
 
 # Detect if this is an upgrade or fresh install
 INSTALL_TYPE="fresh"
@@ -86,7 +90,7 @@ else
 
     # Backup database
     echo "  - Backing up database to $BACKUP_DIR/database.sql"
-    mysqldump -u ${DB_USER} -p${DB_PASSWORD} ${DB_NAME} > "$BACKUP_DIR/database.sql"
+    mysqldump -u "${DB_USER}" "-p${DB_PASSWORD}" "${DB_NAME}" > "$BACKUP_DIR/database.sql"
 
     # Backup .env
     echo "  - Backing up .env file"
@@ -98,6 +102,7 @@ fi
 
 STEP_NUM=$( [ "$INSTALL_TYPE" = "fresh" ] && echo "4" || echo "2" )
 echo "Step ${STEP_NUM}: Installing Python packages..."
+# shellcheck source=/dev/null  # created by this script
 source venv/bin/activate
 pip install --upgrade pip
 
@@ -111,13 +116,13 @@ fi
 if [ "$INSTALL_TYPE" = "fresh" ]; then
     STEP_NUM=5
     echo "Step ${STEP_NUM}: Creating upload directory..."
-    sudo mkdir -p ${UPLOAD_ROOT}
-    sudo chown -R $(whoami):$(whoami) ${UPLOAD_ROOT}
+    sudo mkdir -p "${UPLOAD_ROOT}"
+    sudo chown -R "$(whoami):$(whoami)" "${UPLOAD_ROOT}"
 
     STEP_NUM=6
     echo "Step ${STEP_NUM}: Creating log directory..."
     sudo mkdir -p /var/log/itdocs
-    sudo chown -R $(whoami):$(whoami) /var/log/itdocs
+    sudo chown -R "$(whoami):$(whoami)" /var/log/itdocs
 fi
 
 STEP_NUM=$( [ "$INSTALL_TYPE" = "fresh" ] && echo "7" || echo "3" )

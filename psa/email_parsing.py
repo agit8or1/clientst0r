@@ -8,7 +8,7 @@ poller calls them after `_extract_bodies()` returns raw text and HTML.
 
 Design choices:
 
-- ``sanitize_html`` runs bleach with a tight allowlist suitable for
+- ``sanitize_html`` runs nh3 (117.113) with a tight allowlist suitable for
   rendering inside a sandboxed iframe in Phase 10.4's conversation panel.
   Scripts, styles, iframes, and remote images are stripped. Links survive
   but are tagged ``rel="noopener noreferrer"`` and ``target="_blank"``.
@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import re
 
-import bleach
+import nh3
 
 
 # Tags allowed through the HTML sanitizer. Conservative — covers what an
@@ -47,6 +47,60 @@ _ALLOWED_ATTRS = {
 }
 
 
+_CLEANER = nh3.Cleaner(
+    tags=set(_ALLOWED_TAGS),
+    # '*' is given so nh3's default global attributes (lang, title) do not apply.
+    attributes={'*': set(), **{tag: set(names) for tag, names in _ALLOWED_ATTRS.items()}},
+    url_schemes={'http', 'https', 'mailto', 'tel'},
+    # Removed with their content, not just the tags.
+    clean_content_tags={'script', 'style', 'iframe', 'object', 'embed', 'noscript', 'template', 'svg', 'math'},
+    strip_comments=True,
+    link_rel='noopener noreferrer',
+    set_tag_attribute_values={'a': {'target': '_blank'}},
+)
+
+# A tag in nh3's output: it always quotes attribute values with " and escapes
+# a " inside them, while a > inside a value stays as it is.
+_TAG_RE = re.compile(r'<(?:[^">]|"[^"]*")*>')
+_OPEN_A_RE = re.compile(r'<a[\s>]', re.I)
+_CLOSE_A_RE = re.compile(r'</a\s*>', re.I)
+# A bare web address in text: an http(s) URL or a www. host.
+_BARE_URL_RE = re.compile(r'(?i)\b(?:https?://|www\.)[^\s<>"\']+')
+_TRAILING_PUNCT = '.,;:!?)]}\''
+
+
+def _link_for(match):
+    url = match.group(0)
+    trail = ''
+    while url and url[-1] in _TRAILING_PUNCT:
+        trail = url[-1] + trail
+        url = url[:-1]
+    if not url:
+        return match.group(0)
+    href = url if url.lower().startswith(('http://', 'https://')) else 'http://' + url
+    # The text is already HTML-escaped (nh3 output), so it is valid as an attribute value too.
+    return f'<a href="{href}">{url}</a>{trail}'
+
+
+def _linkify(html: str) -> str:
+    """Turn bare web addresses in the text of sanitized HTML into links; text
+    already inside a link is left alone."""
+    parts, pos, inside_link = [], 0, 0
+    for tag in _TAG_RE.finditer(html):
+        text = html[pos:tag.start()]
+        parts.append(text if inside_link else _BARE_URL_RE.sub(_link_for, text))
+        token = tag.group(0)
+        if _OPEN_A_RE.match(token):
+            inside_link += 1
+        elif _CLOSE_A_RE.match(token):
+            inside_link = max(0, inside_link - 1)
+        parts.append(token)
+        pos = tag.end()
+    tail = html[pos:]
+    parts.append(tail if inside_link else _BARE_URL_RE.sub(_link_for, tail))
+    return ''.join(parts)
+
+
 def sanitize_html(html: str) -> str:
     """
     Return a sanitized HTML string safe to render in a sandboxed iframe.
@@ -54,26 +108,14 @@ def sanitize_html(html: str) -> str:
     Removes <script>, <style>, <iframe>, <object>, <embed>, inline event
     handlers, ``style`` attributes, and embedded images (tracking pixels).
     Links are rewritten with ``rel="noopener noreferrer"`` and
-    ``target="_blank"``.
+    ``target="_blank"``; bare web addresses in the text become such links.
     """
     if not html:
         return ''
-
-    cleaned = bleach.clean(
-        html,
-        tags=_ALLOWED_TAGS,
-        attributes=_ALLOWED_ATTRS,
-        protocols=['http', 'https', 'mailto', 'tel'],
-        strip=True,
-        strip_comments=True,
-    )
-    return bleach.linkify(
-        cleaned,
-        callbacks=[
-            lambda attrs, new=False: {**attrs, (None, 'rel'): 'noopener noreferrer',
-                                       (None, 'target'): '_blank'},
-        ],
-    )
+    cleaned = _CLEANER.clean(html)
+    # The links added by _linkify go through the same sanitizer again, so the
+    # result is nh3 output whatever the linkifier produced.
+    return _CLEANER.clean(_linkify(cleaned))
 
 
 # RFC 3676 §4.3 sentinel — the literal four bytes ``\n-- \n``. We also

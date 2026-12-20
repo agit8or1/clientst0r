@@ -13,7 +13,7 @@ from docs.models import Document
 
 
 def md_to_bootstrap_html(md_text):
-    """Convert Markdown to Bootstrap 5-styled HTML (no inline styles — bleach strips them)."""
+    """Convert Markdown to Bootstrap 5-styled HTML (no inline styles — the document sanitizer strips them)."""
 
     # Convert markdown → raw HTML
     html = markdown.markdown(
@@ -28,7 +28,7 @@ def md_to_bootstrap_html(md_text):
         inner = m.group(1)  # content between <pre>...</pre>
         lang_match = re.search(r'class="language-(\w+)"', inner)
         lang = lang_match.group(1).upper() if lang_match else 'CODE'
-        # Strip class from inner <code> tag so bleach doesn't carry a stale class
+        # Strip class from inner <code> tag so the sanitizer doesn't carry a stale class
         inner_clean = re.sub(r'\s*class="[^"]*"', '', inner)
         return (
             '<div class="position-relative mt-2 mb-3">'

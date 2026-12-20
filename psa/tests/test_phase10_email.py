@@ -368,7 +368,7 @@ class HtmlSanitizeTests(TestCase):
 
     def test_strips_remote_images(self):
         from psa.email_parsing import sanitize_html
-        # img is not in the allowlist; bleach drops it entirely (strip=True).
+        # img is not in the allowlist; the sanitizer drops it entirely.
         result = sanitize_html('<p>hi</p><img src="https://tracker.example/p.gif">')
         self.assertNotIn('<img', result)
         self.assertIn('<p>hi</p>', result)

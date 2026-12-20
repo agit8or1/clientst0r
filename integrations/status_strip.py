@@ -33,6 +33,7 @@ that widget is on the grid.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from django.core.cache import cache
 from django.urls import NoReverseMatch, reverse
@@ -425,12 +426,12 @@ def invalidate(request):
 # Preferences
 # ---------------------------------------------------------------------------
 
-DEFAULT_PREFS = {'visible': True, 'icons_only': False, 'problems_only': False,
+DEFAULT_PREFS: dict[str, Any] = {'visible': True, 'icons_only': False, 'problems_only': False,
                  'pinned': [], 'order': [], 'hidden': []}
 
 
 def _clean_keys(value):
-    out = []
+    out: list[str] = []
     if not isinstance(value, (list, tuple)):
         return out
     for k in value:

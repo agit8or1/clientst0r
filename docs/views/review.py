@@ -187,7 +187,7 @@ def _diff_lines(old_text, new_text, old_label, new_label):
 
 
 def _rendered(title, body, content_type):
-    """Sanitized HTML for a snapshot, via the same bleach rules as the live
+    """Sanitized HTML for a snapshot, via the same sanitizer rules as the live
     document."""
     return Document(title=title, body=body or '', content_type=content_type).render_content()
 

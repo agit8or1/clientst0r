@@ -339,9 +339,16 @@ class LintBaselineTests(_Files):
         root = Path(__file__).resolve().parents[2]
         for tool in G.BASELINE_TOOLS:
             entries = G.load_baseline(root / G.DEFAULT_BASELINE, tool)
-            self.assertTrue(entries, tool)
+            self.assertIsInstance(entries, dict, tool)
             missing = sorted({p for _, p in entries if not (root / p).is_file()})
             self.assertEqual(missing, [], f'{tool}: remove baseline entries for files that are gone')
+
+    def test_repository_baseline_is_paid_off(self):
+        # 117.157 / 117.158 (2026-12-20): every ShellCheck and Hadolint finding was fixed or accepted inline with
+        # a reason, so the baseline is empty; debt may never be added back (fix the finding instead).
+        root = Path(__file__).resolve().parents[2]
+        for tool in G.BASELINE_TOOLS:
+            self.assertEqual(G.load_baseline(root / G.DEFAULT_BASELINE, tool), {}, tool)
 
 
 if __name__ == '__main__':

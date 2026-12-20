@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-import bleach
+import nh3
 
 ALLOWED_TAGS = [
     'p', 'br', 'h1', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup',
@@ -26,54 +26,55 @@ ALLOWED_CLASSES = {
     *(f'ql-indent-{n}' for n in range(1, 9)),
 }
 ALLOWED_PROTOCOLS = ['http', 'https', 'mailto']
+# Dangerous containers go with their content (a stripped tag otherwise keeps its text).
+REMOVED_WITH_CONTENT = {'script', 'style', 'iframe', 'object', 'embed', 'template', 'noscript', 'svg', 'math'}
 _TABLE_ROW = re.compile(r'^row-[a-z0-9]{1,12}$')
 PAGE_BREAK = '<hr class="page-break">'
 _PAGE_BREAK_RE = re.compile(r'<hr\s+class="page-break"\s*/?>', re.I)
 
+# Every attribute a contract may carry; _attr_filter then checks the value.
+_ATTRIBUTES = {
+    '*': {'class'},
+    'a': {'href', 'title'},
+    'td': {'colspan', 'rowspan', 'data-row'},
+    'th': {'colspan', 'rowspan'},
+}
 
-def _attr_ok(tag, name, value):
+
+def _attr_filter(tag, name, value):
+    """Return the value to keep, or None to drop the attribute."""
+    value = value or ''
     if name == 'class':
-        return all(c in ALLOWED_CLASSES for c in (value or '').split())
-    if tag == 'a' and name in ('href', 'title'):
-        return True
-    if tag in ('td', 'th') and name in ('colspan', 'rowspan'):
-        return (value or '').isdigit() and 0 < int(value) <= 20
-    if tag == 'td' and name == 'data-row':
-        return bool(_TABLE_ROW.match(value or ''))
-    return False
+        return value if all(c in ALLOWED_CLASSES for c in value.split()) else None
+    if name == 'href':
+        # Only absolute http(s) and mailto links: a relative link in a signed
+        # contract would point into whichever site shows it.
+        return value if value.lower().startswith(('http://', 'https://', 'mailto:')) else None
+    if name in ('colspan', 'rowspan'):
+        return value if value.isdigit() and 0 < int(value) <= 20 else None
+    if name == 'data-row':
+        return value if _TABLE_ROW.match(value) else None
+    return value
 
 
-def _link_attrs(attrs, new=False):
-    href = attrs.get((None, 'href'), '')
-    if href and not href.lower().startswith(('http://', 'https://', 'mailto:')):
-        attrs.pop((None, 'href'), None)
-        return attrs
-    attrs[(None, 'rel')] = 'noopener noreferrer'
-    attrs[(None, 'target')] = '_blank'
-    return attrs
-
-
-_cleaner = bleach.sanitizer.Cleaner(tags=ALLOWED_TAGS, attributes=_attr_ok, protocols=ALLOWED_PROTOCOLS,
-                                    strip=True, strip_comments=True)
-
-
-_linker = bleach.Linker(callbacks=[_link_attrs], url_re=re.compile(r'(?!x)x'), parse_email=False)
+_cleaner = nh3.Cleaner(
+    tags=set(ALLOWED_TAGS), attributes=_ATTRIBUTES, attribute_filter=_attr_filter,
+    url_schemes=set(ALLOWED_PROTOCOLS), clean_content_tags=REMOVED_WITH_CONTENT, strip_comments=True,
+    # Links open in a new tab without the opener or a referrer.
+    link_rel='noopener noreferrer', set_tag_attribute_values={'a': {'target': '_blank'}},
+)
 
 
 def clean_html(html: str) -> str:
     if not html:
         return ''
-    # Content of dangerous containers goes entirely (bleach strip=True keeps text).
-    html = re.sub(r'(?is)<(script|style|iframe|object|embed|template|noscript|svg|math)\b.*?</\1\s*>', '', html)
     html = re.sub(r'(?i)<div\s+class="page-break"\s*>\s*</div>', PAGE_BREAK, html)
     # Non-breaking spaces (rich-text editors emit one for every space) would
     # stop text wrapping on the signing page and in the PDF.
     html = html.replace('&nbsp;', ' ').replace('\u00a0', ' ').replace('&#160;', ' ')
-    cleaned = _cleaner.clean(html)
-    # Existing links get rel/target attributes; bare text is never turned into
-    # a link (a merge field such as {{client.name}} looks like a host name).
-    cleaned = _linker.linkify(cleaned)
-    return cleaned.strip()
+    # Bare text is never turned into a link (a merge field such as
+    # {{client.name}} looks like a host name).
+    return _cleaner.clean(html).strip()
 
 
 def split_page_breaks(html: str) -> list[str]:

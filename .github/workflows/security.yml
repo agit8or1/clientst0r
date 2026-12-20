@@ -38,10 +38,9 @@ name: security
 #   on main.
 # * SBOM (CycloneDX) of the fully resolved dependency set: generation must succeed.
 # * ShellCheck (every tracked *.sh: installers, deploy and maintenance scripts that
-#   run as root) and Hadolint (Dockerfiles), every run: no new findings. The
-#   findings that existed when the check came in are listed per file and rule in
-#   scripts/ci/lint-baseline.json as debt (burn-down planned, roadmap 117.157/
-#   117.158); one more of a rule in a file blocks (roadmap 117.156).
+#   run as root) and Hadolint (Dockerfiles), every run: no findings. The debt
+#   recorded in scripts/ci/lint-baseline.json when the check came in (117.156) was
+#   paid off in 117.157/117.158, so the baseline is empty and any finding blocks.
 # * Code quality ratchet (scripts/quality/quality_ratchet.py, every run): exact and structural
 #   duplication, cyclomatic complexity, functions over 150 lines, modules over 2,000 lines
 #   and import cycles may not grow beyond scripts/quality/quality-baseline.json without an
@@ -94,7 +93,7 @@ jobs:
         run: |
           set +e
           python -m unittest scripts/ci/test_pip_audit_summary.py scripts/ci/test_scan_gate.py \
-            scripts/ci/test_audit_report.py scripts/ci/test_coverage_ratchet.py \
+            scripts/ci/test_audit_report.py scripts/ci/test_coverage_ratchet.py scripts/ci/test_typecheck_config.py \
             scripts/quality/test_code_metrics.py scripts/quality/test_quality_ratchet.py \
             scripts/bench/test_bench_profiles.py 2>&1 | tee unittest.log
           code=${PIPESTATUS[0]}
@@ -169,7 +168,7 @@ jobs:
           status=0
           for lock in requirements-lock.txt requirements-graphql-lock.txt requirements-optional-lock.txt \
                       requirements-build-lock.txt scripts/ci/scanner-requirements.txt \
-                      scripts/ci/coverage-requirements.txt; do
+                      scripts/ci/coverage-requirements.txt scripts/ci/typecheck-requirements.txt; do
             report="pip-audit-lock-$(basename "$lock" .txt).json"
             set +e
             /tmp/scanner/bin/pip-audit -r "$lock" --require-hashes --disable-pip \
@@ -608,6 +607,29 @@ jobs:
           path: code-metrics.json
           if-no-files-found: warn
 
+  type-check:
+    name: Type check (mypy) of the listed recently changed modules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      mypy: ${{ steps.mypy.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # mypy from its own hash lock in its own venv (CI only, never in the application's requirements). The modules
+      # checked are the `files` list in scripts/ci/mypy.ini, a ratchet that only grows (roadmap 117.138).
+      - name: Install mypy (hash-locked)
+        run: |
+          python -m venv /tmp/typecheck
+          /tmp/typecheck/bin/pip install --quiet --require-hashes --no-deps -r scripts/ci/typecheck-requirements.txt
+      - name: mypy (blocking on any error in a listed module)
+        id: mypy
+        run: /tmp/typecheck/bin/mypy --config-file scripts/ci/mypy.ini
+
   code-scanning:
     name: Code scanning alerts and analysis coverage
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -643,7 +665,7 @@ jobs:
   audit-report:
     name: Audit report (every check's state)
     needs: [register, dependency-audit, semgrep, python-sast, trivy-fs, secrets, sbom, workflow-lint,
-            shell-docker-lint, code-quality, code-scanning]
+            shell-docker-lint, code-quality, type-check, code-scanning]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
