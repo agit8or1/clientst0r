@@ -491,8 +491,12 @@ def apply_hardware(asset, device):
 
 def create_asset_from_device(device):
     from assets.models import Asset
-    type_map = {'workstation': 'computer', 'laptop': 'computer', 'server': 'server',
-                'virtual': 'server', 'cloud': 'server', 'network': 'network', 'mobile': 'mobile'}
+    # Asset.ASSET_TYPES values only: 'computer' and 'network' are not asset
+    # types (a workstation stored as 'computer' never counted as a standard
+    # workstation for read-only diagnostics). A network device has no single
+    # matching type (router, switch, firewall ...): 'other' until classified.
+    type_map = {'workstation': 'workstation', 'desktop': 'desktop', 'laptop': 'laptop', 'server': 'server',
+                'virtual': 'server', 'cloud': 'server', 'network': 'other', 'mobile': 'mobile'}
     raw = device.raw_data or {}
     asset = Asset.objects.create(
         organization_id=device.organization_id,

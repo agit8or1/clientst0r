@@ -575,6 +575,11 @@ class Harness(remediation_chain.RemediationChain, revision3_routes.Revision3Rout
             check(how == 'device sync', f'{ext}: its FRONTDESK-01 arrived through Clientst0r\'s Rem0te device sync', how)
             asset = dev.linked_asset or Asset.objects.create(organization=conn.organization, name='Front desk PC',
                                                              hostname='FRONTDESK-01', asset_type='desktop')
+            # Rem0te sends no device class, so an asset the sync made is "other"; FRONTDESK-01 is a front-desk
+            # PC, classified the way a technician would (read-only diagnostics cover standard workstations).
+            if asset.asset_type != 'desktop':
+                Asset.objects.filter(pk=asset.pk).update(asset_type='desktop')
+                asset.asset_type = 'desktop'
             RMMDevice.objects.filter(pk=dev.pk).update(linked_asset=asset, link_status=RMMDevice.LINK_CONFIRMED,
                                                        organization=conn.organization)
             self.assets[ext] = asset

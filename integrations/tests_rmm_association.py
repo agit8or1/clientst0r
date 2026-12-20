@@ -916,3 +916,23 @@ class Rem0teAdapterTests(_Base):
                          (RMMConnection.CUSTOMER_SCOPE_SINGLE, False, self.a))
         self.assertEqual(conn.get_credentials(), {'api_key': 'rk_' + '0' * 48})
 
+
+
+class AssetFromDeviceTypeTests(_Base):
+    """Assets made from an RMM device get a real asset type: 'computer' and
+    'network' are not Asset.ASSET_TYPES values (cross-peer s14 found a synced
+    workstation refused read-only diagnostics)."""
+
+    def test_types_are_asset_types(self):
+        from tech_access.catalog import STANDARD_WORKSTATION_TYPES
+        valid = {k for k, _label in Asset.ASSET_TYPES}
+        conn = self.connection('ninjaone')
+        for n, (device_type, want) in enumerate([('workstation', 'workstation'), ('laptop', 'laptop'),
+                                                ('desktop', 'desktop'), ('server', 'server'),
+                                                ('network', 'other'), ('unknown', 'other')]):
+            dev = RMMDevice.objects.create(connection=conn, organization=self.a, external_id=f'd{n}',
+                                           device_name=f'DEV-{n}', device_type=device_type)
+            asset = ra.create_asset_from_device(dev)
+            self.assertEqual(asset.asset_type, want, device_type)
+            self.assertIn(asset.asset_type, valid)
+        self.assertIn('workstation', STANDARD_WORKSTATION_TYPES)
