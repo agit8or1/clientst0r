@@ -193,6 +193,60 @@ class ConnectorForm(forms.ModelForm):
             raise ValidationError('A credential cannot contain line breaks.')
         return value
 
+    def _clean_alerts(self, data):
+        if data.get('target') not in alerts_source.TARGETS:
+            self.add_error('target', 'Stored security alerts are customer data: they are delivered to the '
+                                     'technology inventory only.')
+        data['base_url'] = ''
+        org = data.get('organization')
+        try:
+            self.options_value = alerts_source.clean_options({k: data.get(k) for k in self.ALERT_OPTS},
+                                                             org.pk if org else None)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from None
+        return data
+
+    def _check_endpoint(self, data, kind):
+        url = data.get('base_url') or ''
+        if kind == 'rss' and data.get('target') not in rss_pull.TARGETS:
+            self.add_error('target', 'An RSS / Atom feed delivers news, advisories or threat records '
+                                     '(install-wide), never customer inventory or scanner findings.')
+        if kind == 'rss' and data.get('organization'):
+            self.add_error('organization', 'An RSS / Atom feed is install-wide: leave the customer empty.')
+        if not url:
+            self.add_error('base_url', 'A REST or RSS / Atom connector needs an endpoint.')
+            return
+        host = rest.host_of(url)
+        allowed_private = IntelHostAllowance.objects.filter(host=host).exists()
+        if not url.lower().startswith('https://') and not allowed_private:
+            self.add_error('base_url', 'Use https (plain http only for an allowed private host).')
+        try:
+            ti_http.validate(url)
+        except safe_http.UnsafeURLError as exc:
+            self.add_error('base_url', f'This address is not allowed: {exc}')
+
+    def _clean_rss(self, data):
+        try:
+            self.options_value = rss_pull.clean_options({k: data.get(k) for k in self.RSS_OPTS})
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from None
+        return data
+
+    def _clean_api(self, data):
+        if data.get('target') == 'scanner':
+            self.add_error('target', 'Scanner findings are imported from scanner export files.')
+        data['base_url'] = ''
+        self.options_value = {}
+        return data
+
+    def _pull_or_hook_opts(self, data, kind):
+        if kind in PULL_KINDS:
+            opts = {k: data.get(k) for k in self.REST_OPTS}
+            opts['params'] = data.get('params_json') or {}
+            return opts
+        data['base_url'] = ''
+        return {k: data.get(k) for k in self.HOOK_OPTS}
+
     def clean(self):
         data = super().clean()
         kind = data.get('kind') or self.instance.kind
@@ -200,52 +254,14 @@ class ConnectorForm(forms.ModelForm):
             self.add_error('organization', 'Choose a customer: MSP-wide connectors need the permission for every '
                                            'customer.')
         if kind == 'alerts':
-            if data.get('target') not in alerts_source.TARGETS:
-                self.add_error('target', 'Stored security alerts are customer data: they are delivered to the '
-                                         'technology inventory only.')
-            data['base_url'] = ''
-            org = data.get('organization')
-            try:
-                self.options_value = alerts_source.clean_options({k: data.get(k) for k in self.ALERT_OPTS},
-                                                                 org.pk if org else None)
-            except ValueError as exc:
-                raise ValidationError(str(exc)) from None
-            return data
+            return self._clean_alerts(data)
         if kind in PULL_KINDS:
-            url = data.get('base_url') or ''
-            if kind == 'rss' and data.get('target') not in rss_pull.TARGETS:
-                self.add_error('target', 'An RSS / Atom feed delivers news, advisories or threat records '
-                                         '(install-wide), never customer inventory or scanner findings.')
-            if kind == 'rss' and data.get('organization'):
-                self.add_error('organization', 'An RSS / Atom feed is install-wide: leave the customer empty.')
-            if not url:
-                self.add_error('base_url', 'A REST or RSS / Atom connector needs an endpoint.')
-            else:
-                host = rest.host_of(url)
-                allowed_private = IntelHostAllowance.objects.filter(host=host).exists()
-                if not url.lower().startswith('https://') and not allowed_private:
-                    self.add_error('base_url', 'Use https (plain http only for an allowed private host).')
-                try:
-                    ti_http.validate(url)
-                except safe_http.UnsafeURLError as exc:
-                    self.add_error('base_url', f'This address is not allowed: {exc}')
-            if kind == 'rss':
-                try:
-                    self.options_value = rss_pull.clean_options({k: data.get(k) for k in self.RSS_OPTS})
-                except ValueError as exc:
-                    raise ValidationError(str(exc)) from None
-                return data
-            opts = {k: data.get(k) for k in self.REST_OPTS}
-            opts['params'] = data.get('params_json') or {}
-        elif kind == 'api':
-            if data.get('target') == 'scanner':
-                self.add_error('target', 'Scanner findings are imported from scanner export files.')
-            data['base_url'] = ''
-            self.options_value = {}
-            return data
-        else:
-            opts = {k: data.get(k) for k in self.HOOK_OPTS}
-            data['base_url'] = ''
+            self._check_endpoint(data, kind)
+        if kind == 'rss':
+            return self._clean_rss(data)
+        if kind == 'api':
+            return self._clean_api(data)
+        opts = self._pull_or_hook_opts(data, kind)
         try:
             self.options_value = rest.clean_options(opts, kind)
         except ValueError as exc:

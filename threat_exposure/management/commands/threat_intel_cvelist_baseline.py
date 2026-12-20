@@ -16,13 +16,8 @@ class Command(BaseCommand):
         parser.add_argument('--max-records', type=int, default=None, help='Stop after this many records.')
         parser.add_argument('--dry-run', action='store_true', help='Read and count only; store nothing.')
 
-    def handle(self, *args, **options):
-        from threat_exposure import audit
-        from threat_exposure.feeds import cvelist_baseline, registry
-        from threat_exposure.models import IntelSource
-        from threat_exposure.sources import registry as sources_registry
-
-        registry.register()
+    @staticmethod
+    def _source(options, IntelSource, sources_registry):
         source = IntelSource.objects.filter(key=options['source']).first()
         if source is None:
             raise CommandError(f'No intelligence source with key {options["source"]!r}.')
@@ -31,14 +26,10 @@ class Command(BaseCommand):
             raise CommandError('The source is not served by the CVE List fetcher.')
         if not source.enabled and not options['dry_run']:
             raise CommandError('The source is disabled: enable it first (or use --dry-run).')
-        max_records = options['max_records']
-        if max_records is not None and max_records < 1:
-            raise CommandError('--max-records must be at least 1.')
-        try:
-            result, stored = cvelist_baseline.import_archive(source, options['archive'], max_records=max_records,
-                                                             dry_run=options['dry_run'])
-        except cvelist_baseline.BaselineError as exc:
-            raise CommandError(f'Archive refused: {exc}') from None
+        return source
+
+    @staticmethod
+    def _summary(result, stored, source, audit):
         msg = (f'{result.records_read} record(s) read, {result.failed} unreadable, {result.skipped} other member(s)'
                + (', stopped at --max-records' if result.truncated else ''))
         if stored is not None:
@@ -49,6 +40,25 @@ class Command(BaseCommand):
                          event='ti_cvelist_baseline_import',
                          extra={'records_read': result.records_read, 'new': stored.new, 'updated': stored.updated,
                                 'failed': result.failed + stored.failed})
+        return msg
+
+    def handle(self, *args, **options):
+        from threat_exposure import audit
+        from threat_exposure.feeds import cvelist_baseline, registry
+        from threat_exposure.models import IntelSource
+        from threat_exposure.sources import registry as sources_registry
+
+        registry.register()
+        source = self._source(options, IntelSource, sources_registry)
+        max_records = options['max_records']
+        if max_records is not None and max_records < 1:
+            raise CommandError('--max-records must be at least 1.')
+        try:
+            result, stored = cvelist_baseline.import_archive(source, options['archive'], max_records=max_records,
+                                                             dry_run=options['dry_run'])
+        except cvelist_baseline.BaselineError as exc:
+            raise CommandError(f'Archive refused: {exc}') from None
+        msg = self._summary(result, stored, source, audit)
         for err in result.errors[:10]:
             self.stderr.write(err)
         self.stdout.write(('Dry run: ' if stored is None else '') + msg + '.')

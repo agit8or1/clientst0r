@@ -234,18 +234,38 @@ def apply_records(source, records, now=None) -> int:
     return updated
 
 
-def apply_threat_facts(source, records) -> int:
-    """`threat_facts` records (119.8, STIX relationships that arrive after
-    their threat was stored): add industries and regions to the TI threat of
-    the source's advisory with that STIX id. Union only; CVE threats and
-    other sources' advisories are never touched. Returns threats updated."""
-    from ..models import Advisory
+def _collect_facts(records):
     facts = {}
     for rec in records:
         if getattr(rec, 'kind', '') == 'threat_facts':
             f = facts.setdefault(str(rec.source_record_id)[:200], {'industries': [], 'regions': []})
             for k in ('industries', 'regions'):
                 f[k] = _union(f[k], [str(v)[:60] for v in (rec.payload or {}).get(k) or () if v], 20)
+    return facts
+
+
+def _apply_facts_to(threat, fact):
+    """Union `fact` into a TI threat; True when it changed and was saved."""
+    if threat is None or not threat.canonical_key.startswith('TI-') or threat.merged_into_id:
+        return False
+    changed = []
+    for fname in ('industries', 'regions'):
+        merged = _union(getattr(threat, fname), fact[fname])
+        if merged != list(getattr(threat, fname) or []):
+            setattr(threat, fname, merged)
+            changed.append(fname)
+    if changed:
+        threat.save(update_fields=changed + ['updated_at'])
+    return bool(changed)
+
+
+def apply_threat_facts(source, records) -> int:
+    """`threat_facts` records (119.8, STIX relationships that arrive after
+    their threat was stored): add industries and regions to the TI threat of
+    the source's advisory with that STIX id. Union only; CVE threats and
+    other sources' advisories are never touched. Returns threats updated."""
+    from ..models import Advisory
+    facts = _collect_facts(records)
     if not facts:
         return 0
     updated = 0
@@ -253,17 +273,7 @@ def apply_threat_facts(source, records) -> int:
         advs = (Advisory.objects.filter(intel_source=source, source_advisory_id__in=list(facts))
                 .select_related('threat'))
         for adv in advs:
-            threat = adv.threat
-            if threat is None or not threat.canonical_key.startswith('TI-') or threat.merged_into_id:
-                continue
-            changed = []
-            for fname in ('industries', 'regions'):
-                merged = _union(getattr(threat, fname), facts[adv.source_advisory_id][fname])
-                if merged != list(getattr(threat, fname) or []):
-                    setattr(threat, fname, merged)
-                    changed.append(fname)
-            if changed:
-                threat.save(update_fields=changed + ['updated_at'])
+            if _apply_facts_to(adv.threat, facts[adv.source_advisory_id]):
                 updated += 1
     return updated
 

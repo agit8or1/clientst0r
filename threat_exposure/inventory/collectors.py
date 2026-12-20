@@ -487,6 +487,30 @@ class M365DevicesWriter(Writer):
                  len((c.cached_data or {}).get('devices') or [])))
         return {k: tuple(sorted(map(str, v))) for k, v in out.items()}
 
+    def _note(self, c, failed, stale, synced):
+        return ('connection disabled' if not c.is_active else 'last synchronization failed' if failed else
+                'never synchronized' if synced is None else
+                f'no successful synchronization for more than {self.fresh_days} days' if stale else '')
+
+    def _device_item(self, org, c, ct, synced, d):
+        name = str(d.get('displayName') or '').strip()[:200]
+        os_name = str(d.get('operatingSystem') or '').strip()[:200]
+        if not name or not os_name:
+            return None
+        rec = f'm365-device:{c.pk}:{name.casefold()}'[:200]
+        return Item(
+            organization_id=org.pk, source_record_id=rec, kind='os', fingerprint='os', product=os_name,
+            version=str(d.get('operatingSystemVersion') or '').strip()[:120], subject_label=name,
+            source='integration', observed_at=synced, last_sync_at=synced,
+            fresh_until=_fresh_until(synced, synced, self.fresh_days), confidence=60,
+            evidence_reference=_path('integrations:m365_detail', c.pk), source_content_type_id=ct,
+            source_object_id=c.pk, source_label=f'Microsoft 365 · {c.name}')
+
+    def _device_items(self, org, c, ct, synced):
+        devices = [d for d in ((c.cached_data or {}).get('devices') or []) if isinstance(d, dict)]
+        items = [self._device_item(org, c, ct, synced, d) for d in devices[:self.MAX_DEVICES]]
+        return [i for i in items if i is not None]
+
     def collect(self, org, ctx):
         from integrations.models import M365Connection
 
@@ -498,28 +522,13 @@ class M365DevicesWriter(Writer):
             synced = security_synced_at(c)
             failed = (not c.is_active) or (c.last_sync_status or '').lower() in FAILED_STATUSES
             stale = failed or synced is None or synced < now - timedelta(days=self.fresh_days)
-            note = ('connection disabled' if not c.is_active else 'last synchronization failed' if failed else
-                    'never synchronized' if synced is None else
-                    f'no successful synchronization for more than {self.fresh_days} days' if stale else '')
+            note = self._note(c, failed, stale, synced)
             out.health.append({'name': f'Microsoft 365 · {c.name}', 'at': _iso(synced), 'connected': not failed,
                                'stale': stale, 'note': note})
             if failed or synced is None:
                 out.hold.add((ct, c.pk))
                 continue
-            devices = [d for d in ((c.cached_data or {}).get('devices') or []) if isinstance(d, dict)]
-            for d in devices[:self.MAX_DEVICES]:
-                name = str(d.get('displayName') or '').strip()[:200]
-                os_name = str(d.get('operatingSystem') or '').strip()[:200]
-                if not name or not os_name:
-                    continue
-                rec = f'm365-device:{c.pk}:{name.casefold()}'[:200]
-                out.items.append(Item(
-                    organization_id=org.pk, source_record_id=rec, kind='os', fingerprint='os', product=os_name,
-                    version=str(d.get('operatingSystemVersion') or '').strip()[:120], subject_label=name,
-                    source='integration', observed_at=synced, last_sync_at=synced,
-                    fresh_until=_fresh_until(synced, synced, self.fresh_days), confidence=60,
-                    evidence_reference=_path('integrations:m365_detail', c.pk), source_content_type_id=ct,
-                    source_object_id=c.pk, source_label=f'Microsoft 365 · {c.name}'))
+            out.items.extend(self._device_items(org, c, ct, synced))
         return out
 
 

@@ -211,6 +211,49 @@ def adapter_declarations():
     return out
 
 
+_CATEGORY_FAMILY = {'security_edr': 'security', 'security_av': 'security', 'security_firewall': 'security',
+                    'rmm': 'rmm', 'network': 'network', 'backup': 'backup'}
+
+
+def _load_sdk_providers():
+    """The registered SDK providers, or None when they cannot be loaded."""
+    try:
+        import security_alerts.adapters  # noqa: F401 - registers the vendor adapters
+        from integrations.sdk import all_providers
+        return all_providers()
+    except Exception:   # noqa: BLE001 - a broken optional provider never hides the registry
+        log.exception('integration SDK providers could not be loaded for the capability registry')
+        return None
+
+
+def _declared_caps(slug, prov, caps_ok, status_ok):
+    """The declared capabilities of an SDK provider inside the vocabulary (a "live tested" claim dropped)."""
+    declared = getattr(prov, 'capabilities', None) or {}
+    if not isinstance(declared, dict) or not declared:
+        return {}
+    caps = {c: st for c, st in declared.items() if c in caps_ok and st in status_ok}
+    if len(caps) != len(declared):
+        log.warning('provider %s declares unknown capabilities or statuses; they are ignored', slug)
+    return caps
+
+
+def _sdk_declaration(slug, prov, caps_ok, status_ok, static):
+    """The ProviderDeclaration of one SDK provider, or None when it declares nothing usable."""
+    if not (getattr(prov, 'capabilities', None) or {}) or not isinstance(prov.capabilities, dict):
+        return None
+    key = str(getattr(prov, 'capability_key', None) or slug)[:60]
+    if key in static:
+        return None
+    caps = _declared_caps(slug, prov, caps_ok, status_ok)
+    if not caps:
+        return None
+    family = _CATEGORY_FAMILY.get(getattr(prov, 'category', ''), 'other')
+    return ProviderDeclaration(key, str(getattr(prov, 'label', '') or slug)[:160], family, caps,
+                               code=type(prov).__module__.replace('.', '/') + '.py',
+                               tests=tuple(getattr(prov, 'capability_tests', ()) or ()),
+                               note=str(getattr(prov, 'capability_note', '') or '')[:500])
+
+
 def sdk_declarations(providers=None):
     """One declaration per `integrations.sdk` provider that carries a
     `capabilities` attribute (119.4). A key already declared in PROVIDERS
@@ -218,35 +261,17 @@ def sdk_declarations(providers=None):
     or status outside the vocabulary, or a "live tested" claim, is dropped."""
     from ..models.sources import CAPABILITIES, CAPABILITY_STATUSES
     if providers is None:
-        try:
-            import security_alerts.adapters  # noqa: F401 - registers the vendor adapters
-            from integrations.sdk import all_providers
-            providers = all_providers()
-        except Exception:   # noqa: BLE001 - a broken optional provider never hides the registry
-            log.exception('integration SDK providers could not be loaded for the capability registry')
+        providers = _load_sdk_providers()
+        if providers is None:
             return []
     caps_ok = {c for c, _l in CAPABILITIES}
     status_ok = {s for s, _l in CAPABILITY_STATUSES} - {'live_tested'}
     static = {d.key for d in PROVIDERS}
     out = []
     for slug, prov in sorted(providers.items()):
-        declared = getattr(prov, 'capabilities', None) or {}
-        if not isinstance(declared, dict) or not declared:
-            continue
-        key = str(getattr(prov, 'capability_key', None) or slug)[:60]
-        if key in static:
-            continue
-        caps = {c: st for c, st in declared.items() if c in caps_ok and st in status_ok}
-        if len(caps) != len(declared):
-            log.warning('provider %s declares unknown capabilities or statuses; they are ignored', slug)
-        if not caps:
-            continue
-        family = {'security_edr': 'security', 'security_av': 'security', 'security_firewall': 'security',
-                  'rmm': 'rmm', 'network': 'network', 'backup': 'backup'}.get(getattr(prov, 'category', ''), 'other')
-        out.append(ProviderDeclaration(key, str(getattr(prov, 'label', '') or slug)[:160], family, caps,
-                                       code=type(prov).__module__.replace('.', '/') + '.py',
-                                       tests=tuple(getattr(prov, 'capability_tests', ()) or ()),
-                                       note=str(getattr(prov, 'capability_note', '') or '')[:500]))
+        decl = _sdk_declaration(slug, prov, caps_ok, status_ok, static)
+        if decl is not None:
+            out.append(decl)
     return out
 
 
