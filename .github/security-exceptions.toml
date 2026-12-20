@@ -916,10 +916,10 @@ expires = 2027-06-10
 tool = "bandit"
 rule = "B608"
 path = "core/search_fulltext.py"
-count = 5
-reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the search words are always a bound parameter (MATCH %s)."
+count = 6
+reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the MariaDB / MySQL FULLTEXT table and column names come from MYSQL_INDEXES, and the InnoDB stopword table name read from the server is checked as an identifier and passed through quote_name (113.30, reviewed 2026-12-20). The search words are always a bound parameter."
 owner = "security maintainers"
-expires = 2027-06-11
+expires = 2027-06-20
 
 [[finding]]
 tool = "bandit"
@@ -934,10 +934,10 @@ expires = 2027-06-11
 tool = "ruff"
 rule = "S608"
 path = "core/search_fulltext.py"
-count = 6
-reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the search words are always a bound parameter (MATCH %s)."
+count = 7
+reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the MariaDB / MySQL FULLTEXT table and column names come from MYSQL_INDEXES, and the InnoDB stopword table name read from the server is checked as an identifier and passed through quote_name (113.30, reviewed 2026-12-20). The search words are always a bound parameter."
 owner = "security maintainers"
-expires = 2027-06-11
+expires = 2027-06-20
 
 [[finding]]
 tool = "ruff"
@@ -1210,10 +1210,10 @@ expires = 2027-06-11
 tool = "semgrep"
 rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
 path = "core/search_fulltext.py"
-count = 3
-reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the search words are always a bound parameter (MATCH %s)."
+count = 4
+reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the MariaDB / MySQL FULLTEXT table and column names come from MYSQL_INDEXES, and the InnoDB stopword table name read from the server is checked as an identifier and passed through quote_name (113.30, reviewed 2026-12-20). The search words are always a bound parameter."
 owner = "security maintainers"
-expires = 2027-06-11
+expires = 2027-06-20
 
 [[finding]]
 tool = "semgrep"
@@ -1538,3 +1538,12 @@ count = 1
 reason = "SHA-256 over the sorted customer ids that scope a cached threat-intelligence result: a cache key, not a credential."
 owner = "security maintainers"
 expires = 2027-06-17
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "core/migrations/0160_search_fulltext_mysql.py"
+count = 1
+reason = "DDL with identifiers only: table, index and column names come from the migration's FULLTEXT constant and pass through the backend's quote_name; no value is interpolated (113.30, reviewed 2026-12-20)."
+owner = "security maintainers"
+expires = 2027-06-20
