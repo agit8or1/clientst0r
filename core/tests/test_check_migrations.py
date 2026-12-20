@@ -192,6 +192,28 @@ class FieldAfterCreateTests(_Repo):
         self.assertEqual(self.run_check('--all')[0], 0)
 
 
+class SquashedMigrationTests(_Repo):
+    """51.158: a squashed migration (replaces = [...]) is never applied where the replaced ones ran."""
+
+    def test_squashed_migration_is_exempt_from_both_rules(self):
+        self.write('shop/migrations/0001_initial.py', migration(create('A')))
+        self.commit(tag='v1.0.0')
+        ops = [create(f'M{i}') for i in range(41)] + [add('m0', 'late')]
+        text = migration(*ops).replace(
+            '    dependencies = []\n', "    replaces = [('shop', '0001_initial')]\n    dependencies = []\n")
+        self.write('shop/migrations/0001_squashed_0001_initial.py', text)
+        rc, out = self.run_check('--base', 'v1.0.0')
+        self.assertEqual(rc, 0, out)
+
+    def test_empty_replaces_is_not_a_squash(self):
+        self.write('shop/migrations/0001_initial.py', migration(create('A')))
+        self.commit(tag='v1.0.0')
+        text = migration(*[create(f'M{i}') for i in range(41)]).replace(
+            '    dependencies = []\n', '    replaces = []\n    dependencies = []\n')
+        self.write('shop/migrations/0002_big.py', text)
+        self.assertEqual(self.run_check('--base', 'v1.0.0')[0], 1)
+
+
 class RealTreeTests(SimpleTestCase):
     def test_baseline_only_names_released_migrations(self):
         data = json.loads((SCRIPT.parent / 'check_migrations_baseline.json').read_text())

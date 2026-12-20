@@ -490,9 +490,10 @@ class CatalogSeedHistoricalStateTests(TestCase):
     (or a reversal and re-advancement) breaks the moment the seed changes."""
 
     def test_seed_runs_against_its_historical_models(self):
-        from django.db.migrations.loader import MigrationLoader
+        from core.testing_migrations import OriginalsLoader
         from threat_exposure.catalog import seed as catalog_seed
-        state = MigrationLoader(None, ignore_no_migrations=True).project_state(('threat_exposure', '0013_catalog'))
+        # The original history, not the squashed migration a new database applies (51.158).
+        state = OriginalsLoader(None, ignore_no_migrations=True).project_state(('threat_exposure', '0013_catalog'))
         historical = state.apps
 
         class _Rollback(Exception):

@@ -663,8 +663,9 @@ class DoctorWithoutRenderingTests(TestCase):
     def test_table_names_match_the_rendered_models(self):
         from core.upgrade import doctor
         from django.db import connection
-        from django.db.migrations.loader import MigrationLoader
-        state = MigrationLoader(connection).project_state(('core', '0082_systemsetting_update_channel'))
+        from core.testing_migrations import OriginalsLoader
+        # A migration a squashed one replaces (51.158): the original history has it.
+        state = OriginalsLoader(connection).project_state(('core', '0082_systemsetting_update_channel'))
         for model in ('systemsetting',):
             rendered = state.apps.get_model('core', model)._meta.db_table
             self.assertEqual(doctor._table_of(state, 'core', model), rendered)

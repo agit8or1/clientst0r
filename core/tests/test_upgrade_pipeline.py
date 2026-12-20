@@ -808,8 +808,9 @@ class MigrationDoctorTests(TestCase):
     def test_missing_column_is_reported_missing(self):
         from django.db import connection, models
         from django.db.migrations import operations as ops
-        from django.db.migrations.loader import MigrationLoader
-        state = MigrationLoader(connection).project_state(('core', '0082_systemsetting_update_channel'))
+        from core.testing_migrations import OriginalsLoader
+        # A migration a squashed one replaces (51.158): the original history has it.
+        state = OriginalsLoader(connection).project_state(('core', '0082_systemsetting_update_channel'))
         op = ops.AddField('systemsetting', 'not_there_yet', models.CharField(max_length=3, default=''))
         tables = doctor._schema()
         desc, present = doctor._check_operation(op, 'core', state, tables)
