@@ -87,6 +87,8 @@ urlpatterns = [
     path('security/', views_dashboard.security_dashboard, name='security_dashboard'),
     path('security/reuse-check/', views_dashboard.reuse_check, name='security_reuse_check'),  # 151.20
     path('security/setup/', views_setup.security_setup, name='security_setup'),
+    path('security/setup/apply/', views_setup.security_setup_apply, name='security_setup_apply'),  # 151.22
+    path('security/setup/validate/', views_setup.security_setup_validate, name='security_setup_validate'),
     path('security/keys/', views_keys.key_rotation, name='key_rotation'),
     path('security/migration/', views_migration.migration, name='migration'),  # 151.18
     # Suspicious access detection: incidents and rules (151.13)

@@ -93,9 +93,16 @@ class SetupGuideTests(TestCase):
                          'disabled', 'disabled')
 
     def test_no_key_operation_offered_in_the_browser(self):
+        import re
         body = self.get('maximum').content.decode()
-        page = body[body.index('Vault security setup guide</h1>'):body.index('</ol>')]
-        self.assertNotIn('method="post"', page.lower())
+        page = body[body.index('Vault security setup guide</h1>'):]
+        # 151.22: the only forms are applying a profile, the validation run and the
+        # lockdown recovery code (each with its own step-up); no key operation.
+        allowed = {reverse('vault:security_setup_apply'), reverse('vault:security_setup_validate'),
+                   reverse('vault:lockdown_recovery_code')}
+        actions = set(re.findall(r'<form method="post" action="([^"]+)"', page))
+        self.assertTrue(actions <= allowed, actions)
+        self.assertEqual(page.lower().count('method="post"'), len(re.findall(r'<form method="post" action=', page)))
         self.assertIn('python manage.py vault_keys init', body)
 
     def test_profiles_compare_and_warn(self):

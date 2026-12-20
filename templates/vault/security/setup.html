@@ -6,7 +6,7 @@
 <div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
         <h1 class="ui-page-title h3 mb-0"><i class="fas fa-list-check"></i> Vault security setup guide</h1>
-        <p class="ui-page-sub text-muted mb-0">The optional vault security controls in a safe order: recovery first, then who may reveal what, then the automatic controls. This guide changes nothing itself; each step links to the page or console command that does, with its own confirmation, identity check and audit.</p>
+        <p class="ui-page-sub text-muted mb-0">The optional vault security controls in a safe order: recovery first, then who may reveal what, then the automatic controls. A profile can be applied here (exactly what changes is shown first); every other step links to the page or console command that makes it, with its own confirmation, identity check and audit.</p>
     </div>
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'vault:security_dashboard' %}"><i class="fas fa-shield-halved"></i> Dashboard</a>
 </div>
@@ -25,6 +25,52 @@
     {{ done }} of {{ steps|length }} steps done{% if profile != 'custom' %}; {{ gaps }} step{{ gaps|pluralize }} differ{{ gaps|pluralize:"s," }} from {{ profile_label }}{% endif %}.
     {% if not can_admin %}You can view this guide; the linked pages need the Vault security admin permission to change anything.{% endif %}
 </p>
+
+<section class="card mb-3" data-section="apply" aria-labelledby="apply-h">
+    <div class="card-header py-2"><h2 class="h6 mb-0" id="apply-h">Apply {{ profile_label }}</h2></div>
+    <div class="card-body small">
+    {% if profile == 'custom' %}
+        <form method="get" class="mb-2" aria-label="Custom values">
+            <input type="hidden" name="profile" value="custom">
+            <div class="row g-2">
+            {% for key, label, mode in enforceable %}
+                <div class="col-sm-6 col-lg-4"><label class="form-label mb-1" for="cm-{{ key }}">{{ label }}</label>
+                    <select class="form-select form-select-sm" id="cm-{{ key }}" name="mode-{{ key }}">
+                        <option value="">unchanged ({{ mode }})</option>
+                        <option value="monitor">monitor</option>
+                        <option value="enforce">enforce</option>
+                    </select></div>
+            {% endfor %}
+                <div class="col-sm-6 col-lg-4"><label class="form-label mb-1" for="cm-notify">Incident e-mail</label>
+                    <select class="form-select form-select-sm" id="cm-notify" name="notify_email"><option value="">unchanged ({% if notify_email %}on{% else %}off{% endif %})</option><option value="on">on</option><option value="off">off</option></select></div>
+                <div class="col-sm-6 col-lg-4"><label class="form-label mb-1" for="cm-hw">Hardware security key mode</label>
+                    <select class="form-select form-select-sm" id="cm-hw" name="hardware_mode"><option value="">unchanged ({{ hardware_mode }})</option>{% for m in hardware_modes %}<option value="{{ m }}">{{ m }}</option>{% endfor %}</select></div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-outline-secondary mt-2">Show what changes</button>
+        </form>
+    {% endif %}
+    {% if plan_error %}<p class="text-danger mb-0">{{ plan_error }}</p>
+    {% elif plan %}
+        {% if plan.changes %}
+        <p class="mb-1">Applying it changes exactly this (nothing else):</p>
+        <ul class="mb-2" data-plan-changes="{{ plan.changes|length }}">{% for c in plan.changes %}<li>{{ c.what }}: <strong>{{ c.before }}</strong> &rarr; <strong>{{ c.after }}</strong></li>{% endfor %}</ul>
+        {% else %}<p class="mb-2" data-plan-changes="0">Nothing to change: the install already matches.</p>{% endif %}
+        <p class="text-muted mb-2">Profiles never create or rotate keys, switch envelope encryption, classify entries or change classification policies: those stay on their own pages.</p>
+        {% if plan.gate_problems %}<div class="alert alert-warning py-1 px-2 mb-2" role="note"><strong>Recovery is not ready</strong>, so no profile can be applied yet: {{ plan.gate_problems|join:" " }}</div>{% endif %}
+        {% if can_admin and plan.changes and not plan.gate_problems %}
+        <form method="post" action="{% url 'vault:security_setup_apply' %}">
+            {% csrf_token %}
+            <input type="hidden" name="profile" value="{{ profile }}">
+            {% if profile == 'custom' %}{% for k, v in request.GET.items %}{% if k != 'profile' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}{% endif %}
+            <label class="form-label mb-1" for="ap-confirm_text">Type <code>{{ confirm_phrase }}</code></label>
+            <input type="text" class="form-control form-control-sm mb-2" id="ap-confirm_text" name="confirm_text" autocomplete="off">
+            {% include "vault/security/_stepup.html" with prefix="ap-" %}
+            <div class="ui-actions mt-2"><button type="submit" class="btn btn-sm btn-primary">Apply {{ profile_label }}</button></div>
+        </form>
+        {% endif %}
+    {% endif %}
+    </div>
+</section>
 
 <ol class="list-unstyled mb-0">
 {% for st in steps %}
@@ -45,6 +91,16 @@
             <p class="text-muted mb-1">{{ st.why }}</p>
             {% if profile != 'custom' %}{% for key, rec in st.recommend.items %}{% if key == profile %}<p class="mb-1">Recommended for {{ profile_label }}: <strong>{{ rec }}</strong></p>{% endif %}{% endfor %}{% endif %}
             {% if st.warning %}<div class="alert alert-warning py-1 px-2 mb-1" role="note"><strong>Compatibility:</strong> {{ st.warning }}</div>{% endif %}
+            {% if st.key == 'lockdown_code' and can_admin and not recovery_code_set %}
+            <form method="post" action="{% url 'vault:lockdown_recovery_code' %}" class="border rounded p-2 mb-1" data-recovery-code-step>
+                {% csrf_token %}
+                <p class="mb-1">Generate it here: it is shown once on the next page; keep it offline, away from this server.</p>
+                <label class="form-label mb-1" for="rc-confirm_text">Type <code>{{ recovery_code_confirm }}</code></label>
+                <input type="text" class="form-control form-control-sm mb-1" id="rc-confirm_text" name="confirm_text" autocomplete="off">
+                {% include "vault/security/_stepup.html" with prefix="rc-" %}
+                <div class="ui-actions mt-2"><button type="submit" class="btn btn-sm btn-outline-secondary">Generate recovery code</button></div>
+            </form>
+            {% endif %}
             {% if st.links or st.commands %}
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 {% for label, url in st.links %}<a class="btn btn-sm btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
@@ -55,5 +111,22 @@
     </li>
 {% endfor %}
 </ol>
+<section class="card mt-3" id="validation" data-section="validation" aria-labelledby="val-h">
+    <div class="card-header py-2"><h2 class="h6 mb-0" id="val-h">Security validation run</h2></div>
+    <div class="card-body small">
+        <p class="mb-2">Read-only checks of the controls: root key and recovery kit, the audit chain (verified now), the policy service refusing an unauthenticated request, detection rules, the lockdown recovery code and incident e-mail. The result is recorded in the audit log.</p>
+        {% if validation %}
+        <p class="mb-1">Last run {{ validation.0|date:"Y-m-d H:i" }} by {{ validation.1 }}:</p>
+        <ul class="mb-2">{% for r in validation.2 %}<li>{% if r.ok is True %}<span class="ui-badge ui-badge--done">pass</span>{% elif r.ok is False %}<span class="ui-badge ui-badge--danger">fail</span>{% else %}<span class="ui-badge ui-badge--warn">unknown</span>{% endif %} {{ r.check }}: {{ r.detail }}</li>{% endfor %}</ul>
+        {% else %}<p class="mb-2 text-muted">Never run.</p>{% endif %}
+        {% if can_admin %}
+        <form method="post" action="{% url 'vault:security_setup_validate' %}">
+            {% csrf_token %}
+            {% include "vault/security/_stepup.html" with prefix="vr-" %}
+            <div class="ui-actions mt-2"><button type="submit" class="btn btn-sm btn-outline-secondary">Run validation</button></div>
+        </form>
+        {% endif %}
+    </div>
+</section>
 <p class="small text-muted mt-2 mb-0">Console commands run on the server as the application user; the web interface never creates, shows or downloads key material. See docs/VAULT_SECURITY.md for the runbooks.</p>
 {% endblock %}
