@@ -34,6 +34,10 @@ Steps
                   migrated columns are refused on read (``VaultCryptoState.legacy_reads_off``), so a restored old row
                   or a substituted legacy ciphertext no longer opens. Reversible (``unfinalize``) while the kept legacy
                   copies exist; nothing is deleted. Rollback is refused while finalized.
+7. ``purge``      optional and irreversible, at least 7 days after finalize, with a passing complete verification
+                  and backup restore test from the last 24 hours: a dry run counts the kept legacy copies, then the
+                  administrator types ``PURGE <count>`` and every ``VaultLegacyCiphertext`` row is deleted in
+                  batches (audited before and after). Afterwards rollback has nothing to restore.
 
 Status functions for the Vault Security dashboard and setup wizard (151.20 / 151.22) -- read-only, no values:
     ``status()``            everything below in one dict (cheap enough for a page view)
@@ -892,6 +896,124 @@ def unfinalize(*, user=None, label='', request=None):
 
 
 # ---------------------------------------------------------------------------
+# 7. purge of the kept legacy copies (after finalize; irreversible)
+# ---------------------------------------------------------------------------
+
+PURGE_MIN_FINALIZED = timedelta(days=7)
+PURGE_DRY_RUN_MAX_AGE = timedelta(hours=1)
+PURGE_BATCH = 500
+
+
+def purge_confirmation_phrase(count) -> str:
+    return f'PURGE {int(count)}'
+
+
+def legacy_copy_counts():
+    """{'total': n, 'by_kind': {'vault.password/password': n, ...}} (no values)."""
+    from django.db.models import Count
+    Legacy = _models()[3]
+    rows = Legacy.objects.values('model_label', 'purpose').annotate(n=Count('id')).order_by('model_label', 'purpose')
+    by_kind = {f'{r["model_label"]}/{r["purpose"]}': r['n'] for r in rows}
+    return {'total': sum(by_kind.values()), 'by_kind': by_kind}
+
+
+def purge_problems(*, now=None):
+    """Reasons the purge is refused now (empty = allowed). The purge removes the
+    only way back to the legacy format, so it needs: finalized for at least
+    seven days, a passing complete verification and a passing backup restore
+    test from the last 24 hours, and no migration job running."""
+    from vault.crypto import jobs
+    now = now or timezone.now()
+    problems, _st = jobs.key_store_problems()
+    if not finalized():
+        problems.append('the migration is not finalized (finalize first; the kept copies are the way back)')
+    else:
+        fin = latest_run('finalize', ok=True)
+        if fin is None or not (fin.report or {}).get('legacy_reads_off') or now - fin.at < PURGE_MIN_FINALIZED:
+            problems.append('finalized less than 7 days ago: keep the legacy copies until the install has run '
+                            'on the root key for a week')
+    if active_migration_jobs():
+        problems.append('migration jobs are unfinished')
+    ver = latest_run('verify')
+    if ver is None or not ver.ok or not (ver.report or {}).get('complete'):
+        problems.append('no passing, complete verification (run the verification)')
+    elif now - ver.at > FINALIZE_VERIFY_MAX_AGE:
+        problems.append('the last verification is older than 24 hours; run it again')
+    restore = latest_run('restore_test', ok=True)
+    if restore is None or now - restore.at > RESTORE_TEST_MAX_AGE:
+        problems.append('no passing backup restore test in the last 24 hours (manage.py vault_migrate '
+                        'restore-test): the backup is what remains after the purge')
+    return list(dict.fromkeys(problems))
+
+
+def purge_dry_run(*, user=None, label='', request=None):
+    """Count what the purge would delete; writes only the run row and its audit
+    entry. The real purge needs a dry run from the last hour with the same
+    count, and the typed phrase PURGE <count>."""
+    problems = purge_problems()
+    c = legacy_copy_counts()
+    ok = not problems
+    detail = (f'{c["total"]} kept legacy cop(ies) would be deleted' if ok
+              else 'refused: ' + '; '.join(problems))
+    with transaction.atomic():
+        run = _new_run('purge', user=user, label=label, ok=ok, finished_at=timezone.now(),
+                       report={'dry_run': True, 'counts': c, 'problems': problems}, detail=detail[:300])
+        _audit('vault_migration_purge_dry_run', f'Vault legacy copy purge dry run #{run.pk}: {detail}',
+               {'run_id': run.pk, 'dry_run': True, 'counts': c, 'problems': problems, 'by': _who(user, label)},
+               user=user, request=request, success=ok)
+    return run
+
+
+def purge_legacy_copies(*, confirm='', user=None, label='', request=None):
+    """Delete every kept legacy copy (VaultLegacyCiphertext) after finalize.
+    Irreversible: afterwards rollback has nothing to restore and unfinalize only
+    re-allows reading legacy formats. Refused unless purge_problems() is empty,
+    a passing purge dry run from the last hour counted exactly what is there
+    now, and `confirm` is PURGE <that count>. Deletes in batches; audited before
+    (fail closed) and after."""
+    problems = purge_problems()
+    if problems:
+        _refuse('purge', problems, user=user, request=request, label=label)
+    c = legacy_copy_counts()
+    dry = (_models()[4].objects.filter(stage='purge', ok=True, report__dry_run=True,
+                                       at__gte=timezone.now() - PURGE_DRY_RUN_MAX_AGE)
+           .order_by('-at', '-id').first())
+    if dry is None or ((dry.report or {}).get('counts') or {}).get('total') != c['total']:
+        _refuse('purge', ['no purge dry run in the last hour that counted the copies there are now '
+                          '(run the purge dry run again)'], user=user, request=request, label=label)
+    if (confirm or '').strip() != purge_confirmation_phrase(c['total']):
+        _refuse('purge', [f'type {purge_confirmation_phrase(c["total"])} exactly to delete the kept legacy copies'],
+                user=user, request=request, label=label)
+    Legacy = _models()[3]
+    with transaction.atomic():
+        run = _new_run('purge', user=user, label=label, ok=None,
+                       report={'dry_run': False, 'counts': c, 'dry_run_id': dry.pk})
+        _audit('vault_migration_purge_started', f'Vault legacy copy purge #{run.pk} started ({c["total"]} cop(ies))',
+               {'run_id': run.pk, 'counts': c, 'dry_run_id': dry.pk, 'by': _who(user, label)},
+               user=user, request=request)
+    deleted = 0
+    while True:
+        ids = list(Legacy.objects.order_by('pk').values_list('pk', flat=True)[:PURGE_BATCH])
+        if not ids:
+            break
+        with transaction.atomic():
+            n, _ = Legacy.objects.filter(pk__in=ids).delete()
+        deleted += n
+    remaining = Legacy.objects.count()
+    ok = remaining == 0
+    detail = f'{deleted} kept legacy cop(ies) deleted' + ('' if ok else f'; {remaining} remain (run it again)')
+    Run = type(run)
+    Run.objects.filter(pk=run.pk).update(ok=ok, finished_at=timezone.now(), detail=detail[:300],
+                                         report={'dry_run': False, 'counts': c, 'dry_run_id': dry.pk,
+                                                 'deleted': deleted, 'remaining': remaining})
+    run.refresh_from_db()
+    _audit('vault_migration_purge_finished', f'Vault legacy copy purge #{run.pk}: {detail}',
+           {'run_id': run.pk, 'deleted': deleted, 'remaining': remaining, 'by': _who(user, label)},
+           user=user, request=request, success=ok)
+    return run
+
+
+# ---------------------------------------------------------------------------
 # status for the dashboard and setup wizard
 # ---------------------------------------------------------------------------
 
@@ -928,7 +1050,8 @@ def status():
     problems, st = jobs.key_store_problems()
     state = VaultCryptoState.objects.filter(pk=1).first()
     runs = {stage: refresh_run(latest_run(stage)) for stage in ('restore_test', 'preflight', 'dry_run', 'run',
-                                                                'verify', 'finalize', 'rollback', 'writes')}
+                                                                'verify', 'finalize', 'rollback', 'writes',
+                                                                'purge')}
     step, why = next_step()
     return {
         'key_store': {'mode': st.get('mode'), 'active_kid': st.get('active_kid'),
@@ -937,6 +1060,8 @@ def status():
         'field_writes': bool(state and state.field_writes),
         'legacy_reads_off': bool(state and state.legacy_reads_off),
         'finalize_problems': finalize_problems() if step in ('finalize', 'done') else [],
+        'legacy_copies': legacy_copy_counts(),
+        'purge_problems': purge_problems() if bool(state and state.legacy_reads_off) else [],
         'counts': counts(),
         'runs': runs,
         'active_jobs': active_migration_jobs(),

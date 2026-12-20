@@ -42,6 +42,44 @@
     </div>
 </div>
 
+<div class="card mb-3" data-section="fido-metadata">
+    <div class="card-header"><h2 class="h6 mb-0">FIDO metadata (imported from a file)</h2></div>
+    <div class="card-body small">
+        <p class="mb-2">Download the FIDO Metadata Service BLOB on any computer and upload it here with the metadata root certificate. This server makes no network request. The BLOB signature and its certificate chain are verified against the root you give; certificate revocation lists are not fetched. An older BLOB than the imported one is refused. Approved authenticators that the BLOB reports as revoked or compromised are disabled at once; nothing is approved by an import.</p>
+        {% if mds_blob %}
+        <p class="mb-2">Imported: BLOB no. <strong>{{ mds_blob.no }}</strong>, {{ mds_blob.entry_count }} authenticator models, {{ mds_blob.imported_at|date:"Y-m-d H:i" }}{% if mds_blob.imported_by %} by {{ mds_blob.imported_by.username }}{% endif %}{% if mds_blob.next_update %}; next update due {{ mds_blob.next_update|date:"Y-m-d" }}{% endif %}. Root <code class="small">{{ mds_blob.root_fingerprint|truncatechars:20 }}</code>.</p>
+        {% for w in mds_blob.warnings %}<div class="alert alert-warning py-1 px-2 mb-2" role="note">{{ w }}</div>{% endfor %}
+        {% if mds_compromised_approved %}<div class="alert alert-danger py-1 px-2 mb-2" role="alert">Reported compromised or revoked: {{ mds_compromised_approved|join:", " }}.</div>{% endif %}
+        <form method="get" class="d-flex gap-2 mb-2" role="search"><label class="visually-hidden" for="mds-q">Search the metadata</label>
+            <input class="form-control form-control-sm" id="mds-q" name="mds_q" value="{{ mds_q }}" placeholder="Name or AAGUID">
+            <button class="btn btn-sm btn-outline-secondary">Search</button></form>
+        {% if mds_rows %}
+        <div class="table-responsive"><table class="table table-sm align-middle mb-2">
+            <thead><tr><th>Model</th><th>AAGUID</th><th>Status</th><th>Roots</th>{% if can_admin and fresh_auth %}<th></th>{% endif %}</tr></thead>
+            <tbody>{% for r in mds_rows %}
+            <tr data-mds="{{ r.e.aaguid }}"><td>{{ r.e.description|default:"—" }}</td><td><code class="small">{{ r.e.aaguid }}</code></td>
+                <td>{% if r.e.compromised %}<span class="badge text-bg-danger">{{ r.e.status }}</span>{% else %}{{ r.e.status|default:"—" }}{% endif %}{% if r.e.status_date %} <span class="text-body-secondary">{{ r.e.status_date|date:"Y-m-d" }}</span>{% endif %}</td>
+                <td>{% if r.e.roots_pem %}yes{% else %}none{% endif %}</td>
+                {% if can_admin and fresh_auth %}<td>{% if r.e.roots_pem and not r.e.compromised %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="mds_use"><input type="hidden" name="aaguid" value="{{ r.e.aaguid }}"><button class="btn btn-sm btn-outline-primary">{% if r.approved %}Refresh roots{% else %}Approve with these roots{% endif %}</button></form>{% endif %}</td>{% endif %}
+            </tr>{% endfor %}</tbody>
+        </table></div>
+        {% elif mds_q %}<p class="text-body-secondary">No model matches.</p>{% endif %}
+        {% else %}<p class="text-body-secondary mb-2">No metadata imported.</p>{% endif %}
+        {% if can_admin and fresh_auth %}
+        <details><summary>Import a BLOB</summary>
+        <form method="post" enctype="multipart/form-data" class="row g-2 mt-1">
+            {% csrf_token %}<input type="hidden" name="action" value="mds_import">
+            <div class="col-12 col-md-6"><label class="form-label small" for="mds-blob">BLOB file (blob.jwt)</label>
+                <input class="form-control form-control-sm" type="file" id="mds-blob" name="blob" required></div>
+            <div class="col-12"><label class="form-label small" for="mds-root">Metadata root certificate, PEM</label>
+                <textarea class="form-control form-control-sm font-monospace" id="mds-root" name="root_pem" rows="5" required placeholder="-----BEGIN CERTIFICATE-----">{% if mds_blob %}{{ mds_blob.root_pem }}{% endif %}</textarea>
+                <div class="form-text">The root the FIDO Alliance publishes for the Metadata Service; check its fingerprint against the published one.</div></div>
+            <div class="col-12"><button class="btn btn-sm btn-primary">Verify and import</button></div>
+        </form></details>
+        {% endif %}
+    </div>
+</div>
+
 <div class="card mb-3">
     <div class="card-header"><h2 class="h6 mb-0">Approved authenticators</h2></div>
     <div class="card-body">

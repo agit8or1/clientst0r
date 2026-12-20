@@ -144,3 +144,15 @@ entry stay, so a rollback remains possible after reversing. Rollback is refused 
 
 Restoring a backup made **before** the migration onto a finalized install brings legacy rows back: they will be
 refused until you reverse the finalize step and run the migration again.
+
+## 9. Purging the kept legacy copies (151.18)
+
+Optional, administrator-started, never automatic. Once the install has been finalized for at least 7 days with legacy
+reads off, no key rotation or migration job is running, and a complete verification and a backup restore test each
+passed within 24 hours, `manage.py vault_migrate purge-legacy --dry-run` (or Vault → Vault Migration → Purge, dry run)
+counts the kept copies and is audited; within the hour, `purge-legacy --confirm "PURGE N"` (N = the dry run's count;
+refused when the count changed) deletes them in batches, audited when started and finished. After a purge the
+migration cannot be rolled back to the legacy format; keep the pre-migration backup and recovery kit until you are
+sure. The vault restore test reads back SQLite backups only: a **MariaDB/MySQL** dump is reported as not
+verifiable, so on such an install the purge's restore-test requirement cannot be met until that is built (only CI has
+a MariaDB server; it runs the general backup restore check, not the vault read-back).

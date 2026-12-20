@@ -40,6 +40,8 @@ TYPED_CONFIRMATION = {
     'rollback': 'ROLLBACK',
     'finalize': 'FINALIZE',
     'unfinalize': 'UNFINALIZE',
+    'purge_dry_run': None,
+    'purge': None,  # typed PURGE <count>, checked by migration_tools.purge_legacy_copies
 }
 
 
@@ -106,6 +108,12 @@ def _handle_post(request):
         elif action == 'unfinalize':
             run = mt.unfinalize(user=user, request=request)
             messages.success(request, f'Finalize reversed (#{run.pk}): legacy-format values are read again.')
+        elif action == 'purge_dry_run':
+            run = mt.purge_dry_run(user=user, request=request)
+            (messages.success if run.ok else messages.error)(request, f'Purge dry run #{run.pk}: {run.detail}.')
+        elif action == 'purge':
+            run = mt.purge_legacy_copies(confirm=request.POST.get('confirm_word', ''), user=user, request=request)
+            (messages.success if run.ok else messages.error)(request, f'Purge #{run.pk}: {run.detail}.')
         elif action in ('rollback', 'rollback_dry_run'):
             run = mt.rollback(user=user, request=request, dry_run=action == 'rollback_dry_run', **_scope(request))
             (messages.success if run.ok else messages.warning)(request, f'Rollback #{run.pk}: {run.detail}')
@@ -137,5 +145,8 @@ def migration(request):
         'columns': sorted(st['counts']['columns'].items()),
         'rows': rows,
         'scheduler_state': _scheduler_task_state(),
+        'legacy_copies': st['legacy_copies'],
+        'purge_problems': st['purge_problems'],
+        'purge_phrase': mt.purge_confirmation_phrase(st['legacy_copies']['total']),
     }
     return render(request, 'vault/security/migration.html', context)

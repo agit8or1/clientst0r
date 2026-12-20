@@ -348,8 +348,8 @@
   ]
  },
  "vault/": {
-  "sha256": "9067ebea1fb1071a5814a3d03ea9f93b640f3ebd65b95f689ab9a20574b78884",
-  "tokens": 603,
+  "sha256": "1bdd11ba89c80a3af3fb5c6545dedc6de686ccffce3e444f423c4f2ca4ab4f8b",
+  "tokens": 609,
   "headings": [
    "Password Vault",
    "Security Features",

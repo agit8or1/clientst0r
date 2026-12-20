@@ -18,12 +18,33 @@
             <dt class="col-sm-3">Activated</dt><dd class="col-sm-9">{{ lockdown.activated_at|date:"Y-m-d H:i:s" }} by {{ lockdown.activated_by.username|default:"server console" }}</dd>
             <dt class="col-sm-3">Reason</dt><dd class="col-sm-9 text-break">{{ lockdown.reason }}</dd>
             {% if lockdown.recovered_at %}<dt class="col-sm-3">Recovered</dt><dd class="col-sm-9">{{ lockdown.recovered_at|date:"Y-m-d H:i:s" }} ({{ lockdown.get_recovery_method_display|lower }})</dd>
-            {% else %}<dt class="col-sm-3">Recovery</dt><dd class="col-sm-9">Server console only: <code>python manage.py vault_lockdown recover --id {{ lockdown.pk }} --confirm-recovery</code> with the recovery code.</dd>{% endif %}
+            {% else %}<dt class="col-sm-3">Recovery</dt><dd class="col-sm-9">Server console: <code>python manage.py vault_lockdown recover --id {{ lockdown.pk }} --confirm-recovery</code> with the recovery code.{% if ui_recovery_on and ui_recovery_scope %} A second vault security administrator may also lift it below.{% endif %}</dd>{% endif %}
+            {% if lockdown.recovered_by %}<dt class="col-sm-3">Recovered by</dt><dd class="col-sm-9">{{ lockdown.recovered_by.username }}</dd>{% endif %}
             {% if lockdown.incident_id %}<dt class="col-sm-3">Incident</dt><dd class="col-sm-9">#{{ lockdown.incident_id }} (critical)</dd>{% endif %}
             {% if targets %}<dt class="col-sm-3">Credentials</dt><dd class="col-sm-9">{% for pk, title in targets %}{{ title }} (#{{ pk }}){% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
         </dl>
     </div>
 </div>
+
+{% if not lockdown.recovered_at and ui_recovery_on and ui_recovery_scope %}
+<div class="card mb-3">
+    <div class="card-header py-2"><span class="ui-section-title mb-0">Lift on the web</span></div>
+    {% if can_recover_ui %}
+    <form method="post" action="{% url 'vault:lockdown_recover_ui' lockdown.pk %}" class="card-body">
+        {% csrf_token %}
+        <p class="small mb-2">Lifting restores nothing: revoked extension tokens, cancelled approvals and ended sessions stay ended, and the affected users sign in again. The recovery is audited and security administrators are notified.</p>
+        <label class="form-label small mb-1" for="rv-reason">Reason (at least 10 characters)</label>
+        <input type="text" class="form-control form-control-sm mb-2" id="rv-reason" name="reason" maxlength="500" autocomplete="off" required>
+        <label class="form-label small mb-1" for="rv-confirm_text">Type <code>{{ recover_phrase }}</code></label>
+        <input type="text" class="form-control form-control-sm mb-2" id="rv-confirm_text" name="confirm_text" autocomplete="off" required>
+        {% include "vault/security/_stepup.html" with prefix="rv-" %}
+        <div class="ui-actions mt-3"><button type="submit" class="btn btn-outline-danger btn-sm">Lift lockdown {{ lockdown.pk }}</button></div>
+    </form>
+    {% else %}
+    <p class="card-body small text-muted mb-0">{{ ui_recovery_refusal }}</p>
+    {% endif %}
+</div>
+{% endif %}
 
 <div class="ui-table-wrap card mb-3">
     <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">

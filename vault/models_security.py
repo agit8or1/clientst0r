@@ -419,6 +419,14 @@ class VaultSecuritySettings(models.Model):
         default=False,
         help_text='One administrator: Critical credentials fall back from two-person approval to one '
                   'approval with a mandatory reason and administrator notification.')
+    # 151.14 (ARCHITECTURE §7.4): user and selected-credential lockdowns may
+    # also be lifted on the web by a second vault security administrator.
+    # Off by default: every lockdown is console-only until switched on.
+    ui_recovery_narrow = models.BooleanField(
+        default=False,
+        help_text='Let a vault security administrator other than the one who activated it lift a one-user or '
+                  'selected-credentials lockdown on the web (identity confirmation and typed confirmation). '
+                  'Whole-install, customer, classification and channel lockdowns stay console-only.')
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')

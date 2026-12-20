@@ -4,8 +4,10 @@ Roadmap 151.14. Design: [ARCHITECTURE.md §7](ARCHITECTURE.md#7-emergency-lockdo
 
 An emergency lockdown refuses matching vault access on every channel (web, portal, REST/GraphQL API, mobile,
 browser extension and server-side jobs) from the next request on every worker, and survives restarts: it is a row in
-the database, read through the vault policy generation. A lockdown is lifted **only on the server console** with the
-lockdown recovery code. There is no recovery button in the web interface.
+the database, read through the vault policy generation. A lockdown is lifted on the server console with the
+lockdown recovery code. Only when an installation administrator has switched on web recovery can a narrow lockdown
+(one user or selected entries) also be lifted on the web by a second administrator (below); every other scope stays
+console only.
 
 ## Before the first lockdown: the recovery code
 
@@ -45,7 +47,7 @@ vault); a critical security incident is opened. API keys and mobile sign-ins are
 functions, but every vault action through them is refused. After commit: security administrators are e-mailed
 (SMTP permitting) and the review list with rotation tasks is built.
 
-## Recovery (console only)
+## Recovery on the console
 
 ```
 python manage.py vault_lockdown status
@@ -58,6 +60,22 @@ web server. A wrong code is audited and refused. Recovery keeps the lockdown row
 session generations again, signs the affected users out of every web session, notes the incident, audits, notifies and
 refreshes the review list. **Nothing is restored**: revoked extension tokens, cancelled or expired approvals and ended
 sessions stay ended; users sign in again and re-pair extensions.
+
+## Web recovery of narrow scopes (optional, off by default)
+
+ARCHITECTURE §7.4. Switched on and off on the lockdown page by an installation administrator (identity confirmation,
+typed `ALLOW WEB RECOVERY` / `CONSOLE ONLY`; audited). While on, the page of an active **user** or **credentials**
+lockdown offers *Lift on the web*. It is refused (and the refusal audited) unless the person lifting it:
+
+- is not the one who activated it (a lockdown activated on the console, with no recorded activator, stays console
+  only), and is not the locked user;
+- for a user lockdown, is an installation administrator; for a credentials lockdown, holds Vault security: admin at
+  every customer the entries belong to;
+- confirmed their identity within the last minute, gives a reason (10 characters or more) and types `RECOVER N`.
+
+The lift then does exactly what the console recovery does (generations, sign-out, incident note, review list) and the
+audit entry names the method (`web` or `console`) and the person. Both methods call the lockdown_recovery detection
+hook (`report_emergency_access`), which opens the emergency access incident and notifies security administrators.
 
 ## Review list and rotation tasks
 
@@ -72,5 +90,5 @@ third-party passwords. Anything already disclosed, copied, synced to clients or 
   the few statements between the in-transaction re-read and the commit (not run here: no MySQL instance).
 - `/vault/hp/state/` answers `locked` / `unlocked` for host-proof pages; it is a stub until 151.16 (host-proof vault)
   adds per-credential state and the pages that poll it.
-- Recovery is console-only for every scope. The optional UI recovery of narrow scopes by a second administrator
-  (ARCHITECTURE §7.4) is not built.
+- Install, customer, classification and channel lockdowns are lifted on the console only; web recovery covers user
+  and credentials lockdowns only, when switched on.

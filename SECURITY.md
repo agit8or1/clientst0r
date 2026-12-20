@@ -226,11 +226,18 @@ the test that proves each point are in [docs/vault_security/AUDIT_2026-12-15.md]
   - **Audit and approvals:** the audit row is committed before disclosure. The hash chain detects deletion,
     modification and reordering, and external checkpoints can be exported. Two-person approval refuses
     self-approval at the decision layer.
-  - **Hardware keys:** WebAuthn enrolment and step-up are tested with a software authenticator. Physical keys have
-    not been tested.
+  - **Hardware keys:** WebAuthn enrolment and step-up are tested with a software authenticator. Attestation
+    (packed, FIDO U2F, TPM, Android key, Apple) and the FIDO metadata BLOB import are tested with objects built to
+    the specifications and a test CA. Physical keys, real TPM, Android and Apple devices and a real metadata BLOB
+    have not been tested.
+  - **Detection and lockdown:** monitors for privilege, policy and key changes and an identity confirmation for
+    unrecognised browser devices (when enforced) are tested. Lifting a narrow lockdown on the web is off by default,
+    needs a second administrator and is tested, including its refusals.
   - **Backup and migration:** backups carry an integrity manifest and a changed archive is refused. A restore test
     proves synthetic legacy, envelope and integration secrets decrypt after a clean restore. Legacy-to-envelope
-    migration is administrator-started, resumable and verified, with finalize and rollback.
+    migration is administrator-started, resumable and verified, with finalize and rollback; purging the kept
+    legacy copies afterwards needs a dry run and a typed count. The vault restore test reads back SQLite backups
+    only; it reports a MariaDB/MySQL dump as not verifiable (not built, no MySQL server here).
   - **High-security mode (optional):** entries are encrypted in the browser, so the server stores only ciphertext
     it cannot open. See the limits below.
 - **What the vault does not protect against.** A fully compromised server administrator holds the audit key, so

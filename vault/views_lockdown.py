@@ -20,9 +20,17 @@
   their keys when told ``locked``; it reflects lockdowns and ended vault
   session stamps.
 
-There is no recovery page: a lockdown is lifted only on the server console
-with the recovery code (manage.py vault_lockdown recover). Nothing here reads
-or shows a secret value.
+* ``lockdown_recover_ui`` - POST, lift a one-user or selected-credentials
+  lockdown on the web (151.14, ARCHITECTURE §7.4): only while the install
+  setting is on (off by default), only by a vault security administrator
+  other than the activator (never the locked user), with a confirmed
+  identity within 60 seconds, the typed ``RECOVER <id>`` and a reason.
+* ``lockdown_ui_recovery_setting`` - POST, switch that setting (install-wide
+  vault_security_admin, confirmed identity, typed confirmation, audited).
+
+Every other lockdown is lifted only on the server console with the recovery
+code (manage.py vault_lockdown recover). Nothing here reads or shows a secret
+value.
 """
 from __future__ import annotations
 
@@ -48,6 +56,8 @@ from .policy_state import can_admin_vault_security, can_view_vault_security
 
 STEP_UP_SECONDS = 60
 RECOVERY_CODE_CONFIRM = 'NEW CODE'
+UI_RECOVERY_ON_CONFIRM = 'ALLOW WEB RECOVERY'
+UI_RECOVERY_OFF_CONFIRM = 'CONSOLE ONLY'
 
 
 def _fresh_auth(request) -> str:
@@ -127,6 +137,8 @@ def _overview_context(request):
         'prefill_credentials': request.GET.get('credentials', '')[:500],
         'step_up_seconds': STEP_UP_SECONDS,
         'recovery_code_confirm': RECOVERY_CODE_CONFIRM,
+        'ui_recovery': ld.ui_recovery_enabled(),
+        'ui_recovery_confirm': UI_RECOVERY_OFF_CONFIRM if ld.ui_recovery_enabled() else UI_RECOVERY_ON_CONFIRM,
     }
 
 
@@ -222,7 +234,14 @@ def lockdown_detail(request, pk):
         target_titles = dict(Password.objects.filter(pk__in=ids).values_list('pk', 'title'))
         targets = [(i, target_titles.get(i, f'#{i} (deleted)')) for i in ids]
     User = get_user_model()
+    ui_refusal = ld.ui_recovery_refusal(lockdown, request.user) if lockdown.recovered_at is None else ''
     return render(request, 'vault/security/lockdown_detail.html', {
+        'ui_recovery_on': ld.ui_recovery_enabled(),
+        'ui_recovery_scope': lockdown.scope in ld.UI_RECOVERY_SCOPES,
+        'can_recover_ui': lockdown.recovered_at is None and not ui_refusal,
+        'ui_recovery_refusal': ui_refusal,
+        'recover_phrase': ld.recovery_confirmation_phrase(lockdown),
+        'step_up_seconds': STEP_UP_SECONDS,
         'lockdown': lockdown,
         'rows': rows,
         'targets': targets,
@@ -233,6 +252,83 @@ def lockdown_detail(request, pk):
         'assignees': (User.objects.filter(is_active=True).order_by('username').only('pk', 'username')
                       if can_admin else []),
     })
+
+
+@login_required
+@require_POST
+@never_cache
+@sensitive_post_parameters('confirm_password', 'confirm_otp')
+def lockdown_recover_ui(request, pk):
+    lockdown = get_object_or_404(VaultLockdown, pk=pk)
+    back = reverse('vault:lockdown_detail', args=[lockdown.pk])
+    if not _can_see(request.user, lockdown):
+        raise PermissionDenied("You don't have permission to recover this lockdown.")
+    refusal = ld.ui_recovery_refusal(lockdown, request.user)
+    if refusal:
+        # recover_in_ui audits the refusal; nothing is changed.
+        try:
+            ld.recover_in_ui(lockdown.pk, actor=request.user, request=request, reason=request.POST.get('reason', ''))
+        except ld.LockdownError as exc:
+            raise PermissionDenied(str(exc))
+    err = _fresh_auth(request)
+    phrase = ld.recovery_confirmation_phrase(lockdown)
+    if not err and request.POST.get('confirm_text', '').strip() != phrase:
+        err = f'Type "{phrase}" exactly to lift the lockdown.'
+    if err:
+        messages.error(request, err)
+        return redirect(back)
+    from audit.guard import AuditUnavailable
+    try:
+        ld.recover_in_ui(lockdown.pk, actor=request.user, request=request, reason=request.POST.get('reason', ''))
+    except ld.LockdownError as exc:
+        messages.error(request, str(exc))
+        return redirect(back)
+    except AuditUnavailable:
+        messages.error(request, 'The recovery could not be recorded in the audit log, so the lockdown stays active.')
+        return redirect(back)
+    messages.success(request, f'Lockdown {lockdown.pk} was lifted. Revoked tokens, approvals and sessions were not '
+                              'restored; the affected users sign in again.')
+    return redirect(back)
+
+
+@login_required
+@require_POST
+@never_cache
+@sensitive_post_parameters('confirm_password', 'confirm_otp')
+def lockdown_ui_recovery_setting(request):
+    back = reverse('vault:lockdown_overview')
+    if not can_admin_vault_security(request.user, None):
+        raise PermissionDenied('Only an install-wide vault security administrator can change how lockdowns are '
+                               'recovered.')
+    from .models_security import VaultSecuritySettings
+    sec = VaultSecuritySettings.get_solo()
+    turn_on = not sec.ui_recovery_narrow
+    phrase = UI_RECOVERY_ON_CONFIRM if turn_on else UI_RECOVERY_OFF_CONFIRM
+    err = _fresh_auth(request)
+    if not err and request.POST.get('confirm_text', '').strip() != phrase:
+        err = f'Type "{phrase}" exactly to change the setting.'
+    if err:
+        messages.error(request, err)
+        return redirect(back)
+    from audit.guard import AuditUnavailable
+    from audit.vault_fields import require_security_audit
+    try:
+        with transaction.atomic():
+            sec.ui_recovery_narrow = turn_on
+            sec.updated_by = request.user
+            sec.save()
+            require_security_audit(
+                'vault_lockdown_ui_recovery_setting', user=request.user, request=request,
+                object_type='vault_security_settings', object_id=1, object_repr='Vault security settings',
+                description=('Web recovery of user and selected-credential lockdowns by a second administrator '
+                             + ('allowed' if turn_on else 'switched off (console only)')),
+                extra={'ui_recovery_narrow': turn_on})
+    except AuditUnavailable:
+        messages.error(request, 'The change could not be recorded in the audit log, so nothing was changed.')
+        return redirect(back)
+    messages.success(request, 'Web recovery of narrow lockdowns is now '
+                              + ('allowed for a second administrator.' if turn_on else 'off: console only.'))
+    return redirect(back)
 
 
 @login_required

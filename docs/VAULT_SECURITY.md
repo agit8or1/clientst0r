@@ -60,15 +60,53 @@ The page shows counts, states, key id labels and dates only: never a credential 
 fingerprint. A figure that cannot be read shows **unknown**, never as fine. Each section links to the page where you
 change it. A user who holds the view permission at some customers sees those customers' figures only.
 
-Not on the dashboard yet: a 0–100 vault security score, password health (weak, reused, expired, stale entries) and
-filters by customer, technician and date (151.20, remaining).
+**Security score** (151.20). A score from 0 to 100 (higher is better) built only from the figures above and from
+password health. Every check is listed as passed, failed (with the points it deducts, why, and a link to the page that
+fixes it) or **unknown**. An unknown check deducts nothing and is never shown as passed; the score shows how many
+checks were known (its coverage), so a high score with low coverage is visible as such. A viewer limited to some
+customers sees only the customer checks; install-wide checks are marked out of scope.
+
+| Check | Deducts at most |
+|---|---|
+| Entries still on the legacy format | 15 × share of entries |
+| Root key not in use (legacy mode, or a key store problem) | 10 |
+| Recovery kit not current (root-key mode) | 10 |
+| Staff and superusers without multi-factor | 15 × share of those accounts |
+| Audit chain broken / never verified or older than two days | 15 / 5 |
+| Open high or critical incidents | 5 each, at most 10 |
+| No lockdown recovery code | 5 |
+| Detection rules switched off | 2 each, at most 6 |
+| Overdue checkouts | 3 |
+| Open post-lockdown rotation tasks | 1 each, at most 5 |
+| Failed key rotation jobs | 5 |
+| Weak / expired / stale passwords | 10 / 5 / 5 × share of entries |
+| Compromised passwords (breach check) | 10 × share of the checked entries |
+| Reused passwords (last reuse check) | 10 × share of the entries that check read |
+
+Shares are rounded to whole points, so one weak password among a thousand deducts nothing (the check is still listed
+as failed).
+
+**Password health** (151.20). Weak (strength score below 50 when saved), expired, stale (unchanged for a year) and
+compromised entries are counted from stored metadata without reading any password. High-security entries cannot be
+judged by the server and are shown as unknown. **Reused** passwords need the values, so they are never computed on a
+page view: a vault security administrator for every covered customer starts **Check for reuse**. It goes through the
+same server-use policy as any server-side read (lockdowns, classifications that forbid server use; host-proof entries
+are refused and counted), writes one audit entry before anything is decrypted, compares the passwords in memory as
+keyed hashes under a random key that exists only for that request, and stores only counts and groups of entry ids per
+customer. No password, hash or digest is stored, logged or shown. Reuse is compared within one customer only; a result
+older than 30 days is shown as unknown.
+
+**Filters and drill-down.** Filter the page by customer (only customers you may see) and classification. Each health
+count opens the list of entries behind it (title, customer, classification, age; never a value), at most 200 rows.
+The page is also linked from Customer 360 (Security section), Administration → Security (Vault security) and the
+customer security report list.
 
 ## The setup guide and the safe order
 
 **Vault Security → Setup guide** (`/vault/security/setup/`, the view permission for every customer). Twelve steps, each
 with its current state read from the database, why it matters, and a link to the page or the console command that
-makes the change. The guide itself changes nothing: it has no form that saves, performs no key operation, and every
-linked change keeps its own confirmation, identity check and audit entry.
+makes the change. Viewing it changes nothing. Key operations (root key, recovery kit, migration) stay on the
+console; every linked change keeps its own confirmation, identity check and audit entry.
 
 Choose a profile to compare your install with a recommendation; steps that differ are marked and their compatibility
 warnings shown:
@@ -83,6 +121,24 @@ warnings shown:
 | Detection rules | monitor | enforce the volume rules | enforce every enforceable rule |
 | Incident e-mail | on | on | on |
 | Hardware security keys | disabled or optional | optional | enforced by rules |
+
+**Applying a profile** (151.22, the admin permission for every customer). Under the comparison the guide lists exactly
+what applying the chosen profile would change: detection rule modes, rules switched back on, incident e-mail and the
+hardware-key mode, each with its current and new value. Only these settings are changed; classifications, approvals,
+keys and the migration are never changed by a profile. Choosing **Custom** lets you pick each rule's mode and the other
+settings yourself and shows the same list. Applying needs a confirmed identity (within the last minute) and the typed
+phrase (`APPLY ENHANCED`, `APPLY MAXIMUM`, ...), saves only the settings that differ in one transaction and writes one
+audit entry listing every change. It is refused until recovery is ready: a lockdown recovery code must be set, and in
+root-key mode a verified recovery kit must cover the current keys. Standard returns the enforceable rules to monitor
+mode but never lowers the hardware-key mode. Enforcing hardware keys keeps its own refusal when it would lock every
+administrator out.
+
+**Recovery code step.** While no lockdown recovery code is set, the guide's lockdown step offers to generate it on the
+page (identity confirmation and the typed phrase `NEW CODE`; the code is shown once).
+
+**Validation run.** After applying, **Run validation** checks that the key store opens, the audit chain verifies, the
+policy service refuses an unauthenticated request, the expected rules are on, the recovery code is set and incident
+e-mail is on. The result is audited and the last run is shown on the guide.
 
 The order is deliberate: **recovery first** (root key, kit, lockdown code), then who may reveal what, then the
 automatic controls that can block people, then verification. Host-proof protection and envelope encryption for new
@@ -113,14 +169,40 @@ break-glass. Every rule starts in **monitor** mode (records an incident and noti
 throttles that person's disclosures; it applies to scripts and integrations using the API, extension or mobile app too,
 so watch a rule in monitor mode for a while before enforcing it. Suspensions are lifted from the incident page.
 
+With **Unrecognised device** set to enforce, a person who already has known devices and opens the vault in the browser
+from a device it has not seen must confirm their identity again before a reveal ("This device is not recognised for
+your account"); the device is then recorded and the incident notes the confirmation. It applies to the web only: API
+tokens, the extension and the mobile app carry no browser device and are not stepped up.
+
+Further rules that only record and notify (they never suspend anyone):
+
+- **Rapid copying**: many copies to the clipboard from entry pages in a short time (reported by the page; counts only,
+  never the value).
+- **Privilege change**: a role granting a vault permission, a membership or superuser grant that gives someone vault
+  or vault security permissions.
+- **Policy change**: classification policies, access rules, detection rules and settings, vault security settings,
+  hardware-key settings, rules and approved authenticators; the incident names the fields that changed. Switching the
+  policy-change rule itself off is still reported.
+- **Key change**: root key status, envelope writes, field encryption, legacy reads switched off, a new lockdown
+  recovery code, a key rotation job started.
+
 **Emergency lockdown** (151.14). Vault → Emergency Lockdown. Refuses matching vault access on every channel at once,
-by install, customer, user, entries, classification or channel. Lifted only on the server console with the recovery
-code. See the [runbook](#runbook-emergency-lockdown) and [LOCKDOWN.md](vault_security/LOCKDOWN.md).
+by install, customer, user, entries, classification or channel. Lifted on the server console with the recovery
+code; optionally a narrow lockdown (one user, or selected entries) can also be lifted on the web (see the runbook). See the [runbook](#runbook-emergency-lockdown) and [LOCKDOWN.md](vault_security/LOCKDOWN.md).
 
 **Hardware security keys** (151.11). Administration → Security → Security keys. Off by default. Approve key models,
 let users register keys, then add rules requiring an approved key for some entries. Sign-in, passkeys and
 authenticator codes are unchanged. The page refuses a mode or rule that would lock every vault security administrator
 out; a lost key gets a short exemption approved by a second administrator.
+
+Attestation formats verified: `packed` (certificate chain), `fido-u2f`, `tpm`, `android-key` (keys generated in a TEE
+or StrongBox only) and `apple`; each must chain to a root certificate configured for that key model. `none`, self
+attestation and `android-safetynet` are recorded as unverified. **FIDO metadata**: download the FIDO Metadata Service
+BLOB on any computer and upload it on the same page with the metadata root certificate. The server makes no network
+request; it verifies the BLOB's signature and certificate chain against that root (revocation lists are not fetched)
+and refuses a BLOB older than the imported one. Approved key models that the BLOB reports as revoked or compromised are
+disabled at once; you can approve a model, or refresh its roots, from the BLOB's entries. An import never approves
+anything by itself.
 
 **Audit chain** (151.8). Administration → Users & Access → Audit integrity. Audit entries are sealed into a
 tamper-evident chain (with the root key's audit key once it exists) and verified daily by the scheduler; the page
@@ -241,9 +323,17 @@ misused.
    revealed in the 30 days before, with who and when, and create one rotation task per entry. Change those passwords
    at the source systems and mark each task rotated or not needed (with a reason). Clientst0r never changes
    third-party passwords itself.
-4. **Lift (console only):** `python manage.py vault_lockdown status`, then
+4. **Lift on the console:** `python manage.py vault_lockdown status`, then
    `python manage.py vault_lockdown recover --id N --confirm-recovery` (prompts for the code; or `--code-file`).
    Nothing is restored: users sign in again and re-pair extensions.
+5. **Lift on the web (optional, narrow scopes only):** off by default. An installation administrator switches on
+   **Web recovery of narrow lockdowns** on the lockdown page (identity confirmation, typed `ALLOW WEB RECOVERY`;
+   `CONSOLE ONLY` switches it off). Then a lockdown of one user or of selected entries can be lifted from its page by
+   a second person: not the one who activated it, not the locked user, an installation administrator for a user
+   lockdown or a vault security administrator at every affected customer for an entries lockdown, with identity
+   confirmation, a reason and the typed phrase `RECOVER N`. Install, customer, classification and channel lockdowns
+   stay console only. Refusals are audited; a lift on the web is reported like a console lift (audit entry naming the
+   method and the person, security administrators notified, emergency access report).
 
 Lost the code? Replace it on the console with `vault_lockdown recovery-code --replace-lost`, only while no lockdown
 is active.
@@ -271,6 +361,22 @@ Test a backup together with the kit before you need it: `python manage.py vault_
 --kit KIT_FILE` restores the backup into a temporary database with the root key opened from the kit and reads every
 vault value back, without touching the live install. What losing each key means, and the full disaster procedure:
 [vault_security/RECOVERY.md](vault_security/RECOVERY.md).
+
+## Runbook: purging the kept legacy copies
+
+When existing entries are migrated to envelope format (`python manage.py vault_migrate`), their legacy ciphertext is
+kept so that the migration can be rolled back. Once the migration is finalized and has run without problems, those
+copies can be removed (151.18):
+
+1. Requirements, checked again at each step: finalized at least 7 days ago with legacy reads off, no key rotation or
+   migration job running, a passing complete verification and a passing backup restore test, each within 24 hours.
+2. Dry run: Vault → Vault Migration → Purge (dry run), or `python manage.py vault_migrate purge-legacy --dry-run`. It
+   counts the copies, changes nothing and is audited.
+3. Purge within an hour of the dry run: choose Purge and type the phrase it shows (`PURGE N`, N = the dry run's count),
+   or `vault_migrate purge-legacy --confirm "PURGE N"`. It is refused if the count changed. Started and finished are
+   audited.
+4. After a purge the migration can no longer be rolled back to the legacy format: keep the recovery kit and backups
+   from before the migration until you are sure.
 
 ## Runbook: key rotation
 
@@ -305,9 +411,10 @@ values.
 - Standard entries are decrypted on the server. High-security entries (151.16) are not, but they do not protect against
   a compromised server serving modified page code, or a compromised browser; see
   [High-security entries](#high-security-client-side-encrypted-entries) for what is not built yet.
-- Envelope encryption for new entries and the migration of existing entries are not switchable from the product yet
-  (151.18); the format counts on the dashboard show where an install stands.
-- Not exercised here: MySQL locking, physical USB/NFC security keys, platform-authenticator attestation, Safari and
-  Firefox (151.23).
-- Detection does not yet step up unrecognised devices (it notifies) and has no rapid-copy or policy-change monitors.
+- Not exercised here: MySQL locking; the vault restore test (and therefore the purge) supports SQLite backups only, physical USB/NFC security keys and
+  real TPM, Android and Apple devices (the attestation formats are tested with objects built to the specification and
+  a test CA), a real FIDO metadata BLOB, Safari and Firefox (151.23).
+- Rapid copying is reported by the entry page; copies made another way (selecting the text, the extension) are not
+  counted.
+- The unrecognised-device step-up applies to the web only.
 - Anything already revealed, copied, synced or cached cannot be recalled by a lockdown.

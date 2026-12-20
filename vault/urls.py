@@ -9,6 +9,7 @@ from . import views_keys
 from . import views_migration
 from . import views_incidents
 from . import views_lockdown
+from . import views_copy_event
 from . import views_dashboard
 from . import views_setup
 from . import views_hostproof
@@ -39,6 +40,7 @@ urlpatterns = [
     path('<int:pk>/edit/', views.password_edit, name='password_edit'),
     path('<int:pk>/delete/', views.password_delete, name='password_delete'),
     path('<int:pk>/reveal/', views.password_reveal, name='password_reveal'),
+    path('<int:pk>/copied/', views_copy_event.copy_event, name='copy_event'),  # 151.13 rapid copy
     # Step-up re-authentication for entries whose access rule requires it (117.20).
     path('confirm-identity/', views.confirm_identity, name='confirm_identity'),
     # Phase 37 (v3.17.241) — Vault approval & break-glass workflow.
@@ -83,7 +85,10 @@ urlpatterns = [
          name='password_classification'),
     # Key rotation jobs (151.10)
     path('security/', views_dashboard.security_dashboard, name='security_dashboard'),
+    path('security/reuse-check/', views_dashboard.reuse_check, name='security_reuse_check'),  # 151.20
     path('security/setup/', views_setup.security_setup, name='security_setup'),
+    path('security/setup/apply/', views_setup.security_setup_apply, name='security_setup_apply'),  # 151.22
+    path('security/setup/validate/', views_setup.security_setup_validate, name='security_setup_validate'),
     path('security/keys/', views_keys.key_rotation, name='key_rotation'),
     path('security/migration/', views_migration.migration, name='migration'),  # 151.18
     # Suspicious access detection: incidents and rules (151.13)
@@ -98,6 +103,8 @@ urlpatterns = [
     path('lockdown/recovery-code/', views_lockdown.recovery_code, name='lockdown_recovery_code'),
     path('lockdown/<int:pk>/', views_lockdown.lockdown_detail, name='lockdown_detail'),
     path('lockdown/<int:pk>/review/', views_lockdown.lockdown_review_rebuild, name='lockdown_review_rebuild'),
+    path('lockdown/<int:pk>/recover/', views_lockdown.lockdown_recover_ui, name='lockdown_recover_ui'),
+    path('lockdown/web-recovery/', views_lockdown.lockdown_ui_recovery_setting, name='lockdown_ui_recovery_setting'),
     path('lockdown/tasks/<int:pk>/', views_lockdown.rotation_task_update, name='rotation_task_update'),
     # High-security (client-side encrypted) entries, 151.16 / 151.17 / 151.19. The unlock
     # state keeps its 151.14 name and lockdown answer.

@@ -8,6 +8,10 @@
                                             VAULT_KIT_PASSPHRASE), otherwise a copy of this server's key file is used
     finalize --yes | unfinalize --yes       after a passing complete verification: refuse legacy-format values on
                                             read (reversible; nothing is deleted)
+    purge-legacy --dry-run | --confirm "PURGE N"
+                                            at least 7 days after finalize, with a passing verification and restore
+                                            test from the last 24 h: count, then delete the kept legacy copies
+                                            (irreversible; rollback has nothing to restore afterwards)
     status [--json]                         counts, write switches, latest runs, jobs, next step
     preflight [--backup FILE]               root key + recovery kit + fresh backup + readability; records the result
     dry-run [--run-seconds N]               dry-run jobs for every customer / column (nothing written); with
@@ -82,6 +86,10 @@ class Command(BaseCommand):
         for name in ('finalize', 'unfinalize'):
             p = sub.add_parser(name)
             p.add_argument('--yes', action='store_true', help='Confirm (required)')
+        p = sub.add_parser('purge-legacy', help='Delete the kept legacy copies after finalize (irreversible)')
+        g = p.add_mutually_exclusive_group(required=True)
+        g.add_argument('--dry-run', action='store_true', help='Count what would be deleted (required first)')
+        g.add_argument('--confirm', help='The phrase PURGE <count> from the dry run')
 
     def handle(self, *args, **opts):
         self.label = f'console:{_os_user()}'
@@ -191,6 +199,23 @@ class Command(BaseCommand):
         run = mt.finalize(label=self.label)
         self.stdout.write(self.style.SUCCESS(f'Finalized (#{run.pk}): {run.detail}. Reverse with: '
                                              f'manage.py vault_migrate unfinalize --yes'))
+
+    def _purge_legacy(self, opts):
+        if opts.get('dry_run'):
+            run = mt.purge_dry_run(label=self.label)
+            if not run.ok:
+                raise CommandError(f'purge dry run #{run.pk}: {run.detail}')
+            total = (run.report or {}).get('counts', {}).get('total', 0)
+            self.stdout.write(f'Purge dry run #{run.pk}: {run.detail}.')
+            for kind, n in sorted(((run.report or {}).get('counts', {}).get('by_kind') or {}).items()):
+                self.stdout.write(f'  {kind}: {n}')
+            self.stdout.write(f'To delete them (irreversible) within the hour: manage.py vault_migrate purge-legacy '
+                              f'--confirm "{mt.purge_confirmation_phrase(total)}"')
+            return
+        run = mt.purge_legacy_copies(confirm=opts.get('confirm') or '', label=self.label)
+        if not run.ok:
+            raise CommandError(f'purge #{run.pk}: {run.detail}')
+        self.stdout.write(self.style.SUCCESS(f'Purge #{run.pk}: {run.detail}.'))
 
     def _unfinalize(self, opts):
         self._need_yes(opts, 'reversing the finalize step (legacy reads on)')

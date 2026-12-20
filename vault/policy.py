@@ -118,6 +118,7 @@ CODE_BREAK_GLASS_NOT_ALLOWED = 'break_glass_not_allowed'
 CODE_CHECKED_OUT = 'checked_out'  # 151.12: another user holds the credential
 CODE_CLIENT_SIDE_PROTECTED = 'client_side_protected'  # 151.16: high-security entry, browser-only
 
+NEW_DEVICE_PREFIX = 'This device is not recognised for your account. '
 POLICY_UNAVAILABLE_MESSAGE = 'Vault access policy is temporarily unavailable'
 REVEAL_PERMISSION_MESSAGE = 'Password reveal permission required'
 PERMISSION_MESSAGE = 'You do not have permission to do that with this vault entry.'
@@ -602,11 +603,18 @@ def _decide(req: AccessRequest) -> Decision:
 
     # 9. freshness / step-up
     policy_step_up = secret and policy.fresh_auth_seconds is not None and req.purpose == 'human'
-    if credential_bound and (rule_step_up or policy_step_up):
-        if not _step_up_satisfied(req, policy, rule_step_up):
+    # 151.13: an unrecognised device (detection rule new_device in enforce mode).
+    device_step_up = (credential_bound and secret and req.purpose == 'human'
+                      and policy_state.new_device_step_up_required(req))
+    if device_step_up:
+        context['new_device'] = True
+    if credential_bound and (rule_step_up or policy_step_up or device_step_up):
+        if not _step_up_satisfied(req, policy, rule_step_up or device_step_up):
             from . import disclosure
             message = (disclosure.step_up_denial_message(req.request) if req.request is not None
                        else disclosure.STEP_UP_SESSIONLESS_MESSAGE)
+            if device_step_up:
+                message = NEW_DEVICE_PREFIX + message
             return _deny(CODE_STEP_UP_REQUIRED, message, policy=policy, outcome=OUTCOME_STEP_UP,
                          requirements=('fresh_auth',), context=context)
 

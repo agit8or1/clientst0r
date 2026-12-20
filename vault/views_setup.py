@@ -7,27 +7,46 @@ automatic controls (detection, notifications, hardware keys), then
 verification. Every step shows its current state from the database and links
 to the existing page or console command that makes the change.
 
-This page never changes anything: it has no POST handler, performs no key
-operation and saves no setting. Each change keeps its own page's permission
-check, confirmation, step-up and audit trail. Key operations stay console-only
-(``manage.py vault_keys``), exactly as before.
+The guide itself performs no key operation. Three POST actions exist
+(151.22, vault.setup_profiles), each for an install-wide
+``vault_security_admin`` with a confirmed identity:
 
-The three profiles (Standard, Enhanced, Maximum Security) are recommendations:
-choosing one highlights the steps where the install differs from it and shows
-the compatibility warnings for those changes. Custom means "show the steps
-without a recommendation".
+* ``security_setup_apply`` applies a profile (Standard, Enhanced, Maximum
+  Security) or the custom values: the page shows exactly what changes first
+  (detection rule modes, rules switched on, incident e-mail, hardware-key
+  mode), the administrator types ``APPLY <PROFILE>``, only what differs is
+  saved, in one transaction with a durable audit row. Refused until recovery
+  is ready (lockdown recovery code set; in root-key mode a verified recovery
+  kit covering the current keys).
+* ``security_setup_validate`` runs the read-only validation checks and
+  records them in the audit log.
+* the lockdown recovery code step posts to the existing recovery-code form
+  (vault.views_lockdown.recovery_code: typed confirmation, step-up, shown
+  once).
+
+Everything else keeps its own page's permission check, confirmation, step-up
+and audit trail. Key operations stay console-only (``manage.py vault_keys``).
+
+Choosing a profile highlights the steps where the install differs from it
+and shows the compatibility warnings for those changes. Custom means "show
+the steps without a recommendation" and lets the administrator choose each
+value the profiles set.
 
 Who: ``vault_security_view`` or ``_admin`` install-wide (the controls are
 install-wide).
 """
 from __future__ import annotations
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_GET, require_POST
+
+from . import setup_profiles
 
 from .policy_state import can_admin_vault_security, can_view_vault_security
 from .security_summary import UNKNOWN, summary
@@ -316,12 +335,107 @@ def security_setup(request):
     except Exception:  # noqa: BLE001 - shown as unknown
         data['notify_email'] = None
     steps = build_steps(data, profile, user)
+    can_admin = can_admin_vault_security(user, None)
+    custom = _custom_values(request.GET) if profile == 'custom' else None
+    try:
+        the_plan = setup_profiles.plan(profile, custom)
+        plan_error = ''
+    except setup_profiles.ProfileError as exc:
+        the_plan, plan_error = None, str(exc)
+    except Exception:  # noqa: BLE001 - unknown plan: nothing can be applied
+        the_plan, plan_error = None, 'The current settings could not be read, so no profile can be applied.'
+    from . import detection
+    from accounts import hardware_keys
+    from .lockdown import recovery_code_configured
+    configs = detection.rule_configs()
     return render(request, 'vault/security/setup.html', {
+        'plan': the_plan,
+        'plan_error': plan_error,
+        'confirm_phrase': setup_profiles.confirmation_phrase(profile),
+        'enforceable': [(k, detection.RULES[k].label, configs[k].mode) for k in setup_profiles._enforceable_rules()],
+        'hardware_mode': hardware_keys.get_mode(),
+        'hardware_modes': list(setup_profiles.HW_RANK),
+        'notify_email': data.get('notify_email'),
+        'validation': setup_profiles.latest_validation(),
+        'recovery_code_set': recovery_code_configured(),
+        'recovery_code_confirm': 'NEW CODE',
+        'step_up_seconds': 60,
         'steps': steps,
         'profile': profile,
         'profiles': PROFILES,
         'profile_label': PROFILES[profile][0],
         'gaps': sum(1 for s in steps if s['gap']),
         'done': sum(1 for s in steps if s['status'] == DONE),
-        'can_admin': can_admin_vault_security(user, None),
+        'can_admin': can_admin,
     })
+
+
+def _custom_values(data):
+    modes = {}
+    for key in setup_profiles._enforceable_rules():
+        value = data.get(f'mode-{key}', '')
+        if value in ('monitor', 'enforce'):
+            modes[key] = value
+    notify = data.get('notify_email', '')
+    hw = data.get('hardware_mode', '')
+    return {'modes': modes, 'notify_email': {'on': True, 'off': False}.get(notify),
+            'hardware_mode': hw if hw in setup_profiles.HW_RANK else None}
+
+
+def _require_admin(request):
+    if not can_admin_vault_security(request.user, None):
+        raise PermissionDenied('Only an install-wide vault security administrator can change vault security '
+                               'settings.')
+
+
+@login_required
+@require_POST
+@never_cache
+@sensitive_post_parameters('confirm_password', 'confirm_otp')
+def security_setup_apply(request):
+    _require_admin(request)
+    profile = request.POST.get('profile', '')
+    back = reverse('vault:security_setup') + f'?profile={profile if profile in PROFILES else "custom"}'
+    if profile not in setup_profiles.PROFILE_KEYS:
+        messages.error(request, 'Choose a profile.')
+        return redirect(back)
+    from .views_lockdown import _fresh_auth
+    err = _fresh_auth(request)
+    if err:
+        messages.error(request, err)
+        return redirect(back)
+    custom = _custom_values(request.POST) if profile == 'custom' else None
+    from audit.guard import AuditUnavailable
+    try:
+        applied = setup_profiles.apply_profile(profile, user=request.user, request=request,
+                                               confirm=request.POST.get('confirm_text', ''), custom=custom)
+    except setup_profiles.ProfileError as exc:
+        messages.error(request, str(exc))
+        return redirect(back)
+    except AuditUnavailable:
+        messages.error(request, 'The change could not be recorded in the audit log, so nothing was changed.')
+        return redirect(back)
+    messages.success(request, f'{PROFILES[profile][0]} applied: ' + '; '.join(
+        f'{c.what}: {c.before} -> {c.after}' for c in applied.changes) + '.')
+    return redirect(back)
+
+
+@login_required
+@require_POST
+@never_cache
+@sensitive_post_parameters('confirm_password', 'confirm_otp')
+def security_setup_validate(request):
+    _require_admin(request)
+    back = reverse('vault:security_setup')
+    from .views_lockdown import _fresh_auth
+    err = _fresh_auth(request)
+    if err:
+        messages.error(request, err)
+        return redirect(back)
+    results = setup_profiles.validation_run(user=request.user, request=request)
+    failed = [n for n, ok, _d in results if ok is False]
+    unknown = [n for n, ok, _d in results if ok is None]
+    (messages.success if not failed else messages.warning)(
+        request, 'Validation run: ' + ('every check passed' if not failed and not unknown else
+                                       f'{len(failed)} failed, {len(unknown)} could not be checked') + '.')
+    return redirect(back + '#validation')

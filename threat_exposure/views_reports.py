@@ -145,8 +145,15 @@ def report_list(request, org_id):
         'technical_switch': access.feature_enabled(TECHNICAL_SWITCH),
         'can_publish': access.has_perm(request.user, org, PUBLISH),
         'area': 'reports', 'can_detail': access.has_perm(request.user, org, DETAILS),
+        'vault_security_url': _vault_security_url(request.user, org),
     }
     return render(request, 'threat_exposure/reports/list.html', ctx)
+
+
+def _vault_security_url(user, org):
+    """151.20: the customer's Vault Security dashboard, for viewers allowed there."""
+    from vault.security_summary import dashboard_link
+    return dashboard_link(user, org)
 
 
 def _parse_date(value, default):
