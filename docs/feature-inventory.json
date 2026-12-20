@@ -27404,55 +27404,86 @@
    "title": "Every hash lock audited, CI scanner environment included"
   },
   "117.113": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "bleach 6.4.0 is classified Development Status :: 7 - Inactive on PyPI; no replacement implemented.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "contracts/sanitize.py",
+    "psa/email_parsing.py",
+    "docs/models.py",
+    "requirements.txt",
+    "requirements-lock.txt"
+   ],
+   "implementation_note": "nh3 0.3.8 (MIT) replaces bleach 6.4.0 in all three sanitizers with the same allow-lists; bleach and tinycss2 removed; corpus of 65 inputs recorded with bleach before the switch (76 of 260 outputs differ, explained in docs/security/DEPENDENCY_AUDIT.md); pip-audit 2.10.1 of the lock: no known vulnerabilities (2026-12-20).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "readiness_gap": "Implemented and tested locally; the first security.yml / docker-image.yml run of this branch is its CI evidence.",
+   "reviewed": "2026-12-20 fin-deps",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_html_sanitizers.py::SanitizerCorpusTests",
+    "core/tests/test_html_sanitizers.py::ContractSanitizerTests",
+    "core/tests/test_html_sanitizers.py::EmailSanitizerTests",
+    "core/tests/test_html_sanitizers.py::DocumentSanitizerTests",
+    "core/tests/test_html_sanitizers.py::BleachIsGoneTests"
+   ],
+   "testing": "automated",
    "title": "Replace bleach (upstream inactive) with a maintained HTML sanitizer"
   },
   "117.114": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Vendored quill 2.0.3, last release 2024-11-30; GHSA-v3m3-f69x-jf25 accepted in the register until 2027-03-10; no change made.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/security-exceptions.toml",
+    "docs/security/SCANNER_EXCEPTIONS.md",
+    "api_mobile/views_kb.py",
+    "contracts/sanitize.py",
+    "docs/models.py"
+   ],
+   "implementation_note": "Owner decision 2026-12-20: keep Quill 2.0.3, harden around it. Advisory re-checked 2026-12-20 (npm latest 2.0.3, OSV affected 2.0.3, no fix); register exception renewed to 2027-06-20 with evidence. Every Quill-produced field proven sanitized server-side by tests; mobile KB API fallback escapes instead of returning the raw source as HTML.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 fin-deps",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "contracts/tests/test_quill_fields.py::QuillFieldSanitizingTests",
+    "contracts/tests/test_security.py::SanitizeAndPdfTests",
+    "docs/tests_quill_fields_117_114.py::RenderingPathTests",
+    "docs/tests_quill_fields_117_114.py::EditorRoundTripTests"
+   ],
+   "testing": "automated",
    "title": "Quill editor: unmaintained upstream, open advisory without a fix"
   },
   "117.115": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Overrides in scripts/ci/scanner-overrides.txt stay until a semgrep release accepts mcp>=1.30.0 and wcmatch>=11.2.",
+   "implementation_note": "Blocked upstream: checked 2026-12-20 with pip download --no-deps of semgrep 1.190.0 (newest): still declares mcp==1.29.0 and wcmatch~=8.3, so scripts/ci/scanner-overrides.txt stays.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "readiness_gap": "Blocked: needs a semgrep release that allows mcp>=1.30.0 and wcmatch>=11.2 (1.190.0 does not, 2026-12-20).",
+   "reviewed": "2026-12-20 fin-deps",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
    "title": "Drop the scanner security overrides when semgrep allows the fixed versions"
   },
   "117.116": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "requirements.txt keeps pip-audit==2.7.*; not changed here.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "requirements.txt",
+    "requirements-lock.txt",
+    "core/management/commands/scan_python_packages.py",
+    "templates/core/python_scan_detail.html"
+   ],
+   "implementation_note": "pip-audit==2.10.* (2.10.1) in requirements and lock; the scan command parses real 2.10.1 output, counts skip_reason packages as skipped, prefers the venv pip-audit; pip-audit of the lock clean (2026-12-20).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-16 audit-deps (pre-release)",
+   "readiness_gap": "Implemented and tested locally; the first security.yml / docker-image.yml run of this branch is its CI evidence. The in-app scan with 2.10.1 inside an installed venv runs after the next update installs it.",
+   "reviewed": "2026-12-20 fin-deps",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_scan_python_packages.py::PipAuditOutputTests",
+    "core/tests/test_scan_python_packages.py::PipAuditBinaryTests"
+   ],
+   "testing": "automated",
    "title": "In-app dependency scanner pip-audit 2.7 to 2.10"
   },
   "63.26": {
@@ -27720,18 +27751,24 @@
    "title": "About page: Security & Code Quality section"
   },
   "117.157": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "scripts/ci/lint-baseline.json"
+    "scripts/ci/lint-baseline.json",
+    "install.sh",
+    "scripts/bootstrap_ubuntu.sh",
+    "deploy/update_instructions.sh",
+    "deploy/setup-ai-gateway-user.sh"
    ],
-   "implementation_note": "49 -> 40 (2026-12-17): SC2337 x7, SC2115, SC2148 fixed; unquoted expansions in root-run scripts remain.",
+   "implementation_note": "40 -> 0 (2026-12-20, ShellCheck 0.12.0 --severity style over every tracked .sh): fixes in 17 scripts, 3 reasoned inline directives plus source=/dev/null for run-time-only files; baseline empty.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "40 findings remain in the baseline.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Implemented and tested locally; the first security.yml / docker-image.yml run of this branch is its CI evidence. install.sh, bootstrap_ubuntu.sh and the update script changes are not run end to end locally (no fresh host).",
+   "reviewed": "2026-12-20 fin-deps",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/ci/test_scan_gate.py::LintBaselineTests"
+   ],
+   "testing": "automated",
    "title": "Burn down the ShellCheck baseline debt"
   },
   "117.155": {
@@ -27796,16 +27833,22 @@
    "title": "Machine-readable audit report of every security run"
   },
   "117.158": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "6 findings in 2 Dockerfiles recorded in scripts/ci/lint-baseline.json (2026-12-17); none fixed yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "Dockerfile",
+    ".oss-scanner/Dockerfile",
+    "scripts/ci/lint-baseline.json"
+   ],
+   "implementation_note": "6 -> 0 (2026-12-20, Hadolint 2.16.1): exec-form HEALTHCHECK, numeric USER, DL3008 ignored inline with reason; baseline empty.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-17",
+   "readiness_gap": "Docker is not available locally: the image build and its checks run in docker-image.yml after the push.",
+   "reviewed": "2026-12-20 fin-deps",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/ci/test_scan_gate.py::LintBaselineTests"
+   ],
+   "testing": "automated",
    "title": "Burn down the Hadolint baseline debt"
   },
   "117.156": {
@@ -28066,16 +28109,25 @@
    }
   },
   "117.138": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No type checker configured; information-only mypy run recorded in the audit report.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/ci/mypy.ini",
+    "scripts/ci/typecheck-requirements.in",
+    "scripts/ci/typecheck-requirements.txt",
+    ".github/workflows/security.yml",
+    "scripts/ci/audit_report.py"
+   ],
+   "implementation_note": "Owner decision 2026-12-20: mypy 2.5.0, CI only, own hash lock; job type-check over 10 modules (0 errors locally with the locked mypy, installed --require-hashes --no-deps); list is a ratchet.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-16 code-quality audit",
+   "readiness_gap": "Implemented and tested locally; the first security.yml / docker-image.yml run of this branch is its CI evidence.",
+   "reviewed": "2026-12-20 fin-deps",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/ci/test_typecheck_config.py::TypecheckConfigTests",
+    "scripts/ci/test_audit_report.py::OutputTests"
+   ],
+   "testing": "automated",
    "title": "Type checking for recently changed modules"
   },
   "117.160": {

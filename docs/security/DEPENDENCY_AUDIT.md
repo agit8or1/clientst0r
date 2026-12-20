@@ -36,6 +36,66 @@ They are different things and are reported separately:
   `venv/bin/python scripts/verify_requirements.py requirements.txt` (and `venv/bin/pip freeze`); the release image's
   installed list and audit are the `dependencies-<commit>` artifacts of `docker-image.yml`.
 
+## Dependency decisions of 2026-12-20 (117.113, 117.114, 117.115, 117.116, 117.138)
+
+Owner decisions of 2026-12-20. Scanner: pip-audit 2.10.1 in a throwaway venv, `--require-hashes --disable-pip`
+per lock: `requirements-lock.txt` (before and after both changes below), `scripts/ci/typecheck-requirements.txt`:
+no known vulnerabilities.
+
+| Package | Change | Licence | Where | Why |
+|---|---|---|---|---|
+| nh3 0.3.8 | added (application, core lock) | MIT; no Python dependencies (a compiled extension of the Rust ammonia sanitizer, abi3 wheels for CPython 3.8+ on Linux x86_64/aarch64 and others; a platform without a wheel needs a Rust toolchain to build the sdist) | `requirements.txt` `nh3>=0.3.8,<0.4` | replaces bleach (117.113) |
+| bleach 6.4.0, tinycss2 1.5.1 | removed | — | — | bleach is *Inactive* upstream; tinycss2 was only bleach's CSS sanitizer |
+| pip-audit 2.7.3 → 2.10.1 | upgraded (application, the in-app dependency scanner) | Apache-2.0 | `requirements.txt` `pip-audit==2.10.*` | 117.116; brings platformdirs 4.16.0, tomli 2.5.0, tomli-w 1.2.0 (all MIT); drops toml, html5lib, webencodings |
+| mypy 2.5.0 | added, **CI only** | MIT (deps: librt, ast-serialize, mypy-extensions MIT; typing-extensions PSF-2.0; pathspec MPL-2.0) | `scripts/ci/typecheck-requirements.txt`, its own venv in security.yml (job type-check); never in an application requirements file | 117.138 |
+
+### bleach → nh3 (117.113)
+
+The three sanitizers keep their allow-lists: `contracts/sanitize.py` (contract text), `psa/email_parsing.py`
+(inbound email HTML) and `docs/models.py` (`Document.render_content`, every document and KB rendering path).
+Before the switch, a 65-input corpus (formatting, the HTML Quill writes, every link trick of the earlier tests,
+script / event handler / style / foreign-content vectors) was run through all four outputs (contracts, email,
+document HTML, document Markdown) with bleach 6.4.0; the same corpus was run after the switch. The corpus, the
+nh3 outputs and, where they differ, the bleach outputs are kept in `core/tests/html_sanitizer_corpus.json` and
+pinned by `core/tests/test_html_sanitizers.py`. 184 of the 260 outputs are identical; the 76 differences are of
+these kinds:
+
+| Difference | Where | Effect |
+|---|---|---|
+| Attribute order: `target="_blank" rel="noopener noreferrer"` instead of `rel=… target=…`; `class` before `id` | contracts, email, documents | none (same attributes) |
+| Serialization: `&nbsp;` instead of a literal U+00A0, `width:50%` instead of `width: 50%;`, `1 / 1` in a style value, no newline where a stripped block tag was | all | none (same rendering) |
+| The content of `script`, `style`, `template`, `noscript`, `svg`, `math`, `iframe`, `object`, `embed` is removed with the tag (bleach kept the text, e.g. `alert(1)`, as plain text) | email; contracts already removed it with a regex before bleach | safer; no visible text lost except script/style source |
+| A tag outside the allow-list is removed, keeping its text, where bleach (`strip=False`) showed it escaped as text (`&lt;form&gt;…`) | documents (HTML and Markdown) | a document or KB article that contains literal markup outside a code block, e.g. "use the `<input>` tag" written as raw HTML, now shows the text without the tag; markup in Markdown code spans and blocks is unaffected (Markdown escapes it before sanitizing) |
+| Bare `www.` and `http(s)://` addresses in email text are linked by a small linkifier on top of nh3 (`psa.email_parsing._linkify`; its output goes through nh3 again); bare domain names without `www.` (`example.org`) are no longer linked, while addresses on any top-level domain now are | email | links in inbound email: fewer false links from words such as `client.name`, no link for a bare domain |
+| A link whose `href` was removed keeps `target`/`rel` | contracts, email | none |
+| nh3's default global attributes (`lang`, `title`) are switched off explicitly for email, so nothing beyond the earlier allow-list passes | email | same as bleach |
+
+### Quill (117.114)
+
+Kept, hardened around: the register exception for GHSA-v3m3-f69x-jf25 was re-checked on 2026-12-20 (npm latest
+2.0.3 of 2024-11-30; OSV: 2.0.3 affected, no fixed version) and renewed to 2027-06-20. Every field the editor
+fills is sanitized on the server, proven by tests that send a hostile export through each path: contract clause
+and template section bodies on save (`contracts/tests/test_quill_fields.py`), contract section bodies on save
+(`contracts/tests/test_security.py::SanitizeAndPdfTests`), document bodies on every rendering path (document
+page, customer copy, version snapshots, HTML export, mobile API: `docs/tests_quill_fields_117_114.py`). The
+mobile KB API used to return the raw source as `body_html` when rendering raised; it now returns the escaped
+text.
+
+### Scanner overrides (117.115)
+
+Checked 2026-12-20 with `pip download --no-deps` of the newest semgrep, 1.190.0: it still declares
+`mcp==1.29.0` and `wcmatch~=8.3`, so `scripts/ci/scanner-overrides.txt` stays. Re-check at the next semgrep
+release.
+
+### Type checking (117.138)
+
+mypy runs in CI only (security.yml, job type-check) from its own hash lock over the `files` list in
+`scripts/ci/mypy.ini`: ten recently changed modules that check clean (five needed only annotations or, in portal_links, an `isinstance` narrowing in place of `getattr`:
+`core/authz_inventory/registry.py`, `core/management/commands/scan_python_packages.py`,
+`integrations/portal_links.py`, `integrations/status_strip.py`, `scripts/quality/quality_ratchet.py`). The list
+is a ratchet (`scripts/ci/test_typecheck_config.py`): modules join it once clean and leave it only with a
+reason.
+
 ## Audit of 2026-12-16 (v3.17.907 tree, 32260e775)
 
 Scanners: pip-audit 2.10.1 (PyPI and OSV services) per lock file, OSV-Scanner 2.7.1 over the lock files, `npm audit`
