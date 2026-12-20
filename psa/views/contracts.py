@@ -58,6 +58,211 @@ def _require_contract_writer(request, *orgs):
             raise PermissionDenied("Your role does not include 'billing_send_invoices' for this customer.")
 
 
+# 117.136: contract_form's steps, moved out of the view unchanged.
+
+def _contract_check_activation(request, item):
+    """Activation needs the customer's e-signature (psa.contract_terms)."""
+    if item.status == 'active' and (not item.pk or not Contract.objects.filter(pk=item.pk, status='active').exists()):
+        esign = item.esign_status()
+        if not esign['satisfied']:
+            messages.error(request, f'Not activated: {esign["message"]}')
+            item.status = (Contract.objects.filter(pk=item.pk).values_list('status', flat=True).first()
+                           if item.pk else 'draft') or 'draft'
+    elif item.status == 'active':
+        esign = item.esign_status(for_billing=True)
+        if not esign['satisfied']:
+            messages.warning(request, f'Recurring billing of this contract is held: {esign["message"]}')
+
+
+def _contract_apply_commercial(request, item, f, is_staff):
+    from decimal import Decimal
+    if is_staff:
+        item.total_hours = f.decimal('total_hours', item.total_hours, minimum=Decimal('0'))
+        item.hourly_rate = f.decimal('hourly_rate', item.hourly_rate, minimum=Decimal('0'))
+        item.overage_rate = f.decimal('overage_rate', item.overage_rate, minimum=Decimal('0'))
+        item.payment_terms_days = f.integer('payment_terms_days', item.payment_terms_days, blank=None,
+                                            minimum=0)
+        item.bill_bundle_items = f.flag('bill_bundle_items', item.bill_bundle_items, 'contract_flags')
+    elif any((request.POST.get(k) or '').strip() for k in _CONTRACT_COMMERCIAL_KEYS):
+        messages.warning(request, 'Hours, rates, payment terms and bundled services are set by your '
+                                  'service provider; those fields were not changed.')
+
+
+def _contract_apply_terms(item, f):
+    from decimal import Decimal
+    item.inclusions = f.text('inclusions', item.inclusions or '')
+    item.exclusions = f.text('exclusions', item.exclusions or '')
+    item.notes = f.text('notes', item.notes or '')
+
+    # Phase 1 contract-engine fields (rollover, auto-renew, role gates).
+    # rolled_over_minutes / rollover_expires_at / parent_contract are
+    # intentionally NOT exposed here — they're set by the renewal cron.
+    item.rollover_percent = f.decimal('rollover_percent', item.rollover_percent, minimum=Decimal('0'))
+    item.rollover_expiry_days = f.integer('rollover_expiry_days', item.rollover_expiry_days, minimum=0)
+    # Unticked checkboxes post nothing; `contract_flags` marks that the
+    # form rendered them, so their absence means "off" only then.
+    item.auto_renew = f.flag('auto_renew', item.auto_renew, 'contract_flags')
+    item.proration_enabled = f.flag('proration_enabled', item.proration_enabled, 'contract_flags')
+    item.bill_in_arrears = f.flag('bill_in_arrears', item.bill_in_arrears, 'contract_flags')
+    item.auto_renew_period_months = f.integer('auto_renew_period_months', item.auto_renew_period_months,
+                                              blank=12, minimum=1) or 12
+    # Phase 101: agreement precedence and prepaid-balance policy.
+    item.billing_priority = f.integer('billing_priority', item.billing_priority, blank=0, minimum=0)
+    item.allow_negative_balance = f.flag('allow_negative_balance', item.allow_negative_balance,
+                                         'contract_flags')
+    item.low_balance_threshold_hours = f.decimal('low_balance_threshold_hours',
+                                                 item.low_balance_threshold_hours, blank=None,
+                                                 minimum=Decimal('0'))
+    item.billable_role_codes = f.csv_list('billable_role_codes', item.billable_role_codes or [])
+    item.excluded_role_codes = f.csv_list('excluded_role_codes', item.excluded_role_codes or [])
+
+
+def _contract_sla_matrix(item, f):
+    # SLA matrix — POST keys are sla_<code>_response and sla_<code>_resolution.
+    # Blank = "use priority default" (drop the override); a key the POST
+    # does not carry, or a value that is not a number, keeps the saved one.
+    matrix = {code: dict(entry) for code, entry in (item.sla_matrix or {}).items()
+              if isinstance(entry, dict)}
+    for p in TicketPriority.objects.all():
+        entry = matrix.get(p.code, {})
+        for kind in ('response', 'resolution'):
+            key = f'{kind}_minutes'
+            value = f.integer(f'sla_{p.code}_{kind}', entry.get(key), blank=None, minimum=0)
+            if value is None:
+                entry.pop(key, None)
+            else:
+                entry[key] = value
+        if entry:
+            matrix[p.code] = entry
+        else:
+            matrix.pop(p.code, None)
+    return matrix
+
+
+def _contract_posted_coverage(request, item):
+    """93.1: the contract's working-hours calendar (MSP staff only; the
+    calendars are the MSP's set-up). A key the POST does not carry keeps
+    the saved value; blank clears it. Returns {priority pk: calendar pk|None}."""
+    coverage_posted = {}
+    from ..models import SLACalendar
+    cal_ids = set(SLACalendar.objects.values_list('pk', flat=True))
+
+    def _cal(raw):
+        raw = (raw or '').strip()
+        return int(raw) if raw.isdigit() and int(raw) in cal_ids else None
+    if 'sla_calendar' in request.POST:
+        item.sla_calendar_id = _cal(request.POST.get('sla_calendar'))
+    for p in TicketPriority.objects.all():
+        key = f'sla_{p.code}_calendar'
+        if key in request.POST:
+            coverage_posted[p.pk] = _cal(request.POST.get(key))
+    return coverage_posted
+
+
+def _contract_save_coverage(item, coverage_posted):
+    if coverage_posted:
+        # 93.5: priority-specific coverage schedules.
+        from ..models import ContractSLACoverage
+        for prio_id, cal_id in coverage_posted.items():
+            if cal_id is None:
+                ContractSLACoverage.objects.filter(contract=item, priority_id=prio_id).delete()
+            else:
+                ContractSLACoverage.objects.update_or_create(
+                    contract=item, priority_id=prio_id, defaults={'calendar_id': cal_id})
+
+
+def _bundle_row_decimal(row, key, current, f):
+    from decimal import Decimal, InvalidOperation
+    raw = row.get(key)
+    if raw is None or str(raw).strip() == '':
+        return current
+    try:
+        value = Decimal(str(raw).strip())
+    except (InvalidOperation, ValueError):
+        f.malformed.append(f'bundled service {key.replace("_", " ")}')
+        return current
+    if not value.is_finite() or value < 0:
+        f.malformed.append(f'bundled service {key.replace("_", " ")}')
+        return current
+    return value
+
+
+_BUNDLE_PERIODS = ('one_time', 'monthly', 'quarterly', 'yearly')
+
+
+def _contract_bundle_row(item, i, row, f, client_org):
+    """Save one submitted bundle row; returns the pk to keep, or None."""
+    from psa.models import ContractBundleItem
+    from decimal import Decimal
+    row_pk = row.get('pk') or ''
+    existing = None
+    if row_pk:
+        try:
+            existing = ContractBundleItem.objects.filter(
+                pk=int(row_pk), contract=item
+            ).first()
+        except (ValueError, TypeError):
+            existing = None
+    row_name = str(row.get('name') or '').strip()
+    if not row_name:
+        # A row that still names an existing line but carries no
+        # name is malformed, not a removal — removing a line drops
+        # it from the list. Keep it as saved.
+        return existing.pk if existing else None
+    qty = _bundle_row_decimal(row, 'quantity', existing.quantity if existing else Decimal('1'), f)
+    price = _bundle_row_decimal(row, 'unit_price', existing.unit_price if existing else Decimal('0'), f)
+    period = row.get('recurring_period')
+    if period not in _BUNDLE_PERIODS:
+        period = existing.recurring_period if existing else 'monthly'
+    unit_label = row.get('unit_label')
+    if unit_label is None:
+        unit_label = existing.unit_label if existing else ''
+
+    target = existing or ContractBundleItem(contract=item)
+    target.name = row_name[:200]
+    target.quantity = qty
+    target.unit_label = str(unit_label)[:40]
+    target.unit_price = price
+    target.recurring_period = period
+    target.sort_order = i
+    # 68.3: the price book item picked for the row ('price_book_item'
+    # in the row; absent = unchanged). An unchanged link keeps its
+    # snapshot; nothing re-prices a line.
+    if 'price_book_item' in row:
+        _bundle_row_link(item, target, row, f, client_org)
+    target.save()
+    return target.pk
+
+
+def _bundle_row_link(item, target, row, f, client_org):
+    from pricing import catalog as _catalog
+    ref = str(row.get('price_book_item') or '').strip()
+    if not ref:
+        if target.price_book_item_id:
+            _catalog.clear_link(target)
+    elif str(target.price_book_item_id or '') != ref:
+        pbi = _catalog.item_for_client(ref, client_org)
+        if pbi is None:
+            f.malformed.append('bundled service price book item')
+        else:
+            _catalog.link_line(target, pbi, client_org, contract=item)
+
+
+def _contract_reconcile_bundle(item, bundle_rows, f, client_org):
+    """Reconcile by pk: update existing rows, create new ones, delete those
+    no longer in the submitted list."""
+    seen_pks = set()
+    for i, row in enumerate(bundle_rows):
+        if not isinstance(row, dict):
+            continue
+        kept = _contract_bundle_row(item, i, row, f, client_org)
+        if kept is not None:
+            seen_pks.add(kept)
+
+    # Delete rows the user removed (pks in DB but not in submitted JSON)
+    item.bundle_items.exclude(pk__in=seen_pks).delete()
+
+
 @login_required
 @require_form_write(*_CONTRACT_FORM_PERMS)  # 117.42
 @require_psa_enabled
@@ -141,7 +346,6 @@ def contract_form(request, pk=None):
             item.name = name
         # A field the POST does not carry keeps the saved value; only a
         # field posted blank is a clear (see psa/form_fields.py).
-        from decimal import Decimal
         from ..form_fields import PostedFields
         f = PostedFields(request.POST)
         item.contract_type = f.choice('contract_type', item.contract_type or 'block_hours',
@@ -161,101 +365,17 @@ def contract_form(request, pk=None):
             return _render(selected_org_id=item_org.pk)
         item.term_type, item.term_months = _norm_term(term, months)
         item.notice_period_days = f.integer('notice_period_days', item.notice_period_days, blank=None, minimum=0)
-        if item.status == 'active' and (not item.pk or not Contract.objects.filter(pk=item.pk, status='active').exists()):
-            esign = item.esign_status()
-            if not esign['satisfied']:
-                messages.error(request, f'Not activated: {esign["message"]}')
-                item.status = (Contract.objects.filter(pk=item.pk).values_list('status', flat=True).first()
-                               if item.pk else 'draft') or 'draft'
-        elif item.status == 'active':
-            esign = item.esign_status(for_billing=True)
-            if not esign['satisfied']:
-                messages.warning(request, f'Recurring billing of this contract is held: {esign["message"]}')
+        _contract_check_activation(request, item)
         # 75.5: hours, rates, payment terms and bundle billing are the MSP's
         # commercial terms; a customer user's edit keeps the saved values.
         is_staff = _is_msp_staff(request)
-        if is_staff:
-            item.total_hours = f.decimal('total_hours', item.total_hours, minimum=Decimal('0'))
-            item.hourly_rate = f.decimal('hourly_rate', item.hourly_rate, minimum=Decimal('0'))
-            item.overage_rate = f.decimal('overage_rate', item.overage_rate, minimum=Decimal('0'))
-            item.payment_terms_days = f.integer('payment_terms_days', item.payment_terms_days, blank=None,
-                                                minimum=0)
-            item.bill_bundle_items = f.flag('bill_bundle_items', item.bill_bundle_items, 'contract_flags')
-        elif any((request.POST.get(k) or '').strip() for k in _CONTRACT_COMMERCIAL_KEYS):
-            messages.warning(request, 'Hours, rates, payment terms and bundled services are set by your '
-                                      'service provider; those fields were not changed.')
-        item.inclusions = f.text('inclusions', item.inclusions or '')
-        item.exclusions = f.text('exclusions', item.exclusions or '')
-        item.notes = f.text('notes', item.notes or '')
+        _contract_apply_commercial(request, item, f, is_staff)
+        _contract_apply_terms(item, f)
 
-        # Phase 1 contract-engine fields (rollover, auto-renew, role gates).
-        # rolled_over_minutes / rollover_expires_at / parent_contract are
-        # intentionally NOT exposed here — they're set by the renewal cron.
-        item.rollover_percent = f.decimal('rollover_percent', item.rollover_percent, minimum=Decimal('0'))
-        item.rollover_expiry_days = f.integer('rollover_expiry_days', item.rollover_expiry_days, minimum=0)
-        # Unticked checkboxes post nothing; `contract_flags` marks that the
-        # form rendered them, so their absence means "off" only then.
-        item.auto_renew = f.flag('auto_renew', item.auto_renew, 'contract_flags')
-        item.proration_enabled = f.flag('proration_enabled', item.proration_enabled, 'contract_flags')
-        item.bill_in_arrears = f.flag('bill_in_arrears', item.bill_in_arrears, 'contract_flags')
-        item.auto_renew_period_months = f.integer('auto_renew_period_months', item.auto_renew_period_months,
-                                                  blank=12, minimum=1) or 12
-        # Phase 101: agreement precedence and prepaid-balance policy.
-        item.billing_priority = f.integer('billing_priority', item.billing_priority, blank=0, minimum=0)
-        item.allow_negative_balance = f.flag('allow_negative_balance', item.allow_negative_balance,
-                                             'contract_flags')
-        item.low_balance_threshold_hours = f.decimal('low_balance_threshold_hours',
-                                                     item.low_balance_threshold_hours, blank=None,
-                                                     minimum=Decimal('0'))
-        item.billable_role_codes = f.csv_list('billable_role_codes', item.billable_role_codes or [])
-        item.excluded_role_codes = f.csv_list('excluded_role_codes', item.excluded_role_codes or [])
-
-        # SLA matrix — POST keys are sla_<code>_response and sla_<code>_resolution.
-        # Blank = "use priority default" (drop the override); a key the POST
-        # does not carry, or a value that is not a number, keeps the saved one.
-        matrix = {code: dict(entry) for code, entry in (item.sla_matrix or {}).items()
-                  if isinstance(entry, dict)}
-        for p in TicketPriority.objects.all():
-            entry = matrix.get(p.code, {})
-            for kind in ('response', 'resolution'):
-                key = f'{kind}_minutes'
-                value = f.integer(f'sla_{p.code}_{kind}', entry.get(key), blank=None, minimum=0)
-                if value is None:
-                    entry.pop(key, None)
-                else:
-                    entry[key] = value
-            if entry:
-                matrix[p.code] = entry
-            else:
-                matrix.pop(p.code, None)
-        item.sla_matrix = matrix
-        # 93.1: the contract's working-hours calendar (MSP staff only; the
-        # calendars are the MSP's set-up). A key the POST does not carry keeps
-        # the saved value; blank clears it.
-        coverage_posted = {}
-        if is_staff:
-            from ..models import SLACalendar
-            cal_ids = set(SLACalendar.objects.values_list('pk', flat=True))
-
-            def _cal(raw):
-                raw = (raw or '').strip()
-                return int(raw) if raw.isdigit() and int(raw) in cal_ids else None
-            if 'sla_calendar' in request.POST:
-                item.sla_calendar_id = _cal(request.POST.get('sla_calendar'))
-            for p in TicketPriority.objects.all():
-                key = f'sla_{p.code}_calendar'
-                if key in request.POST:
-                    coverage_posted[p.pk] = _cal(request.POST.get(key))
+        item.sla_matrix = _contract_sla_matrix(item, f)
+        coverage_posted = _contract_posted_coverage(request, item) if is_staff else {}
         item.save()
-        if coverage_posted:
-            # 93.5: priority-specific coverage schedules.
-            from ..models import ContractSLACoverage
-            for prio_id, cal_id in coverage_posted.items():
-                if cal_id is None:
-                    ContractSLACoverage.objects.filter(contract=item, priority_id=prio_id).delete()
-                else:
-                    ContractSLACoverage.objects.update_or_create(
-                        contract=item, priority_id=prio_id, defaults={'calendar_id': cal_id})
+        _contract_save_coverage(item, coverage_posted)
         # Window, client and role gates all decide which time entries count
         # against the allowance, and any of them may have just changed.
         item.recompute_hours_used()
@@ -287,81 +407,7 @@ def contract_form(request, pk=None):
                 f.malformed.append('bundled services')
 
         if isinstance(bundle_rows, list) and is_staff:
-            from psa.models import ContractBundleItem
-            from pricing import catalog as _catalog
-            from decimal import Decimal, InvalidOperation
-
-            def _row_decimal(row, key, current):
-                raw = row.get(key)
-                if raw is None or str(raw).strip() == '':
-                    return current
-                try:
-                    value = Decimal(str(raw).strip())
-                except (InvalidOperation, ValueError):
-                    f.malformed.append(f'bundled service {key.replace("_", " ")}')
-                    return current
-                if not value.is_finite() or value < 0:
-                    f.malformed.append(f'bundled service {key.replace("_", " ")}')
-                    return current
-                return value
-
-            periods = ('one_time', 'monthly', 'quarterly', 'yearly')
-            seen_pks = set()
-            for i, row in enumerate(bundle_rows):
-                if not isinstance(row, dict):
-                    continue
-                row_pk = row.get('pk') or ''
-                existing = None
-                if row_pk:
-                    try:
-                        existing = ContractBundleItem.objects.filter(
-                            pk=int(row_pk), contract=item
-                        ).first()
-                    except (ValueError, TypeError):
-                        existing = None
-                row_name = str(row.get('name') or '').strip()
-                if not row_name:
-                    # A row that still names an existing line but carries no
-                    # name is malformed, not a removal — removing a line drops
-                    # it from the list. Keep it as saved.
-                    if existing:
-                        seen_pks.add(existing.pk)
-                    continue
-                qty = _row_decimal(row, 'quantity', existing.quantity if existing else Decimal('1'))
-                price = _row_decimal(row, 'unit_price', existing.unit_price if existing else Decimal('0'))
-                period = row.get('recurring_period')
-                if period not in periods:
-                    period = existing.recurring_period if existing else 'monthly'
-                unit_label = row.get('unit_label')
-                if unit_label is None:
-                    unit_label = existing.unit_label if existing else ''
-
-                target = existing or ContractBundleItem(contract=item)
-                target.name = row_name[:200]
-                target.quantity = qty
-                target.unit_label = str(unit_label)[:40]
-                target.unit_price = price
-                target.recurring_period = period
-                target.sort_order = i
-                # 68.3: the price book item picked for the row ('price_book_item'
-                # in the row; absent = unchanged). An unchanged link keeps its
-                # snapshot; nothing re-prices a line.
-                if 'price_book_item' in row:
-                    ref = str(row.get('price_book_item') or '').strip()
-                    if not ref:
-                        if target.price_book_item_id:
-                            _catalog.clear_link(target)
-                    elif str(target.price_book_item_id or '') != ref:
-                        pbi = _catalog.item_for_client(ref, client_org)
-                        if pbi is None:
-                            f.malformed.append('bundled service price book item')
-                        else:
-                            _catalog.link_line(target, pbi, client_org, contract=item)
-                target.save()
-                seen_pks.add(target.pk)
-
-            # Delete rows the user removed (pks in DB but not in submitted JSON)
-            item.bundle_items.exclude(pk__in=seen_pks).delete()
+            _contract_reconcile_bundle(item, bundle_rows, f, client_org)
 
         AuditLog.log(
             user=request.user, action='update' if pk else 'create',
