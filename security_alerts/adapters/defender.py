@@ -27,6 +27,9 @@ class DefenderForEndpoint(SecurityProvider):
     # A stub: it must never be treated as a working API integration (the
     # connection test, the sync button and the scheduled poller check this).
     supports_polling = False
+    # 119.4: a stub stores nothing, so alerts are only planned.
+    capabilities = {'security_alerts': 'planned'}
+    capability_note = 'Reference stub: no Microsoft Graph call is made; alerts arrive only through the signed webhook.'
 
     def test_connection(self, connection):
         # TODO: actual Microsoft Graph token + GET /alerts. Until then the

@@ -56,6 +56,9 @@ FEATURE_SWITCHES = (
     ('intel_portal_visibility_enabled', 'Customer portal visibility (also needs Customer-facing risk visibility)',
      False),
     ('intel_watchlists_enabled', 'Watchlists and briefings', False),
+    # 119.24: the ti_inventory task reads the security part of each Microsoft 365 connection once a day
+    # with its existing app registration (outbound to Microsoft Graph; inventory.m365_refresh).
+    ('intel_m365_refresh_enabled', 'Scheduled Microsoft 365 security refresh (reads Microsoft Graph daily)', False),
 )
 AI_SWITCHES = frozenset({'ai_assistance_enabled', 'ai_generated_assessment_enabled',
                          'intel_ai_enabled', 'intel_public_ai_enabled'})
@@ -116,6 +119,8 @@ class ThreatExposureSettings(models.Model):
     intel_portal_visibility_enabled = models.BooleanField(
         default=False, help_text='Customer portal visibility (also needs Customer-facing risk visibility)')
     intel_watchlists_enabled = models.BooleanField(default=False, help_text='Watchlists and briefings')
+    intel_m365_refresh_enabled = models.BooleanField(
+        default=False, help_text='Scheduled Microsoft 365 security refresh (reads Microsoft Graph daily)')
     ai_adjustment_mode = models.CharField(
         max_length=12, default='off', choices=vocab.AI_ADJUSTMENT_MODES,
         help_text='OPTIONAL AI score adjustment; needs psa_ai_enabled and AI assistance. A customer may override it.')

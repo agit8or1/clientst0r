@@ -95,6 +95,13 @@ autoescaped text; diagnostic output is shown in <pre>, never as HTML.
             <button type="button" class="btn btn-sm btn-outline-secondary" disabled data-rmm-action="remote_control" title="{{ a.remote_control.reason }}">Control session</button>
             {% endif %}
         </div>
+        {% if t.rem0te_r3 %}
+        <form method="post" action="{% url 'ticket_rmm:computer_summary' ticket.ticket_number %}" class="d-inline mb-1">
+            {% csrf_token %}<input type="hidden" name="device" value="{{ dev.pk }}">
+            <button class="btn btn-sm btn-outline-secondary mb-1" data-rmm-action="computer_summary" title="Reads connectivity, agent, last boot, open alerts and patch evidence from Rem0te now; nothing is stored.">
+                <i class="fas fa-heart-pulse me-1" aria-hidden="true"></i>Computer summary</button>
+        </form>
+        {% endif %}
         {% if a.diagnostic.ok %}
         <form method="post" action="{% url 'ticket_rmm:diagnostic' ticket.ticket_number %}" class="d-flex gap-1 mb-1">
             {% csrf_token %}<input type="hidden" name="device" value="{{ dev.pk }}">
@@ -125,9 +132,11 @@ autoescaped text; diagnostic output is shown in <pre>, never as HTML.
                 <div class="d-flex gap-1">
                     <select name="action" class="form-select form-select-sm" aria-label="Catalog action" data-rmm-catalog>
                         {% for c in t.catalog %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}
+                        {% if t.rem0te_r3 %}<option value="" data-rmm-referral>No catalog action: a note for a Rem0te technician</option>{% endif %}
                     </select>
                     <button class="btn btn-sm btn-outline-primary text-nowrap" data-rmm-action="fix">Propose</button>
                 </div>
+                {% if t.rem0te_r3 %}<p class="small text-muted mb-0 mt-1">Without a catalog action, Rem0te records the fix as a staff note for a technician on this computer; nothing runs from it.</p>{% endif %}
                 <p class="small text-muted mb-0 mt-1">Rem0te checks your access to this computer and shows the proposal on its approval page; its approvers approve it there, by passkey. Clientst0r never runs or approves it, and nothing Rem0te reports closes this ticket or replies to the customer.</p>
                 {% else %}
                 <div class="d-flex gap-1">

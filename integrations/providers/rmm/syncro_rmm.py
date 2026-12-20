@@ -143,9 +143,18 @@ class SyncroRMMProvider(BaseRMMProvider):
 
     @staticmethod
     def _agent_info(raw: Dict[str, Any]) -> Dict[str, Any]:
+        """The agent's data: `properties.kabuto_information` where the agent
+        writes it, else the RMM store's `general` object. The OpenAPI
+        reference (checked 2026-12-20) documents `properties` as the asset's
+        custom fields and `rmm_store.general` as an object without listing
+        either one's keys, so every key read from here is optional."""
         props = raw.get('properties') if isinstance(raw.get('properties'), dict) else {}
         info = props.get('kabuto_information')
-        return info if isinstance(info, dict) else {}
+        if isinstance(info, dict) and info:
+            return info
+        store = raw.get('rmm_store') if isinstance(raw.get('rmm_store'), dict) else {}
+        general = store.get('general')
+        return {'general': general} if isinstance(general, dict) and general else {}
 
     @classmethod
     def is_agent_asset(cls, raw: Dict[str, Any]) -> bool:

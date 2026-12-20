@@ -276,7 +276,10 @@ def panel(user, ticket) -> dict:
             actions[action] = {'ok': ok, 'reason': reason, 'grant': grant, 'label': ACTION_LABEL[action]}
         rows.append({'device': t.device, 'connection': t.connection, 'actions': actions,
                      'diagnostics': diagnostics_for(t) if actions['diagnostic']['ok'] else [],
-                     'catalog': _catalog(t)})
+                     'catalog': _catalog(t),
+                     # Revision 3 (P4/P10, 51.113): a fix without a catalog action is a referral
+                     # (a staff note in Rem0te); the computer summary is read on request.
+                     'rem0te_r3': t.connection.provider_type == 'rem0te' and _r3_on()})
     from psa.affected import ticket_assets
     assets = ticket_assets(ticket)
     no_target_reason = ''
@@ -431,8 +434,9 @@ def send(req):
     received: a handoff shows Sent only after the signed receipt event."""
     from psa_ai.models import RMMRequest
     if req.connection.provider_type == 'rem0te':
-        if req.kind in (RMMRequest.KIND_HANDOFF, RMMRequest.KIND_DIAGNOSTIC) and _r3_on():
-            return _r3().send(req)  # revision-3 routes (51.113)
+        if (req.kind in (RMMRequest.KIND_HANDOFF, RMMRequest.KIND_DIAGNOSTIC)
+                or (req.payload or {}).get('rem0te_body')) and _r3_on():
+            return _r3().send(req)  # revision-3 routes (51.113), fix referrals included
         from integrations.rem0te import actions as rem0te_actions
         return rem0te_actions.send(req)
     try:
@@ -520,13 +524,19 @@ def refer_fix(user, ticket, device_pk, key, risk='low', title='', description=''
     from rmm_permissions import can
     target = find_target(ticket, device_pk)
     rem0te_action = None
+    rem0te_referral = False
     if target.connection.provider_type == 'rem0te':
-        # Rem0te takes catalog actions only; the risk is the action's own.
+        # Rem0te takes catalog actions as proposals; the risk is the action's own.
         rem0te_action = next((a for a in _catalog(target) if a['key'] == action_key), None)
-        if rem0te_action is None:
+        if rem0te_action is None and not action_key and _r3_on():
+            # Revision 3 (P4, 51.113): no catalog action, so a referral that
+            # Rem0te records as a staff note for a technician (never a command).
+            rem0te_referral = True
+        elif rem0te_action is None:
             raise ActionRefused(f'Choose one of the actions {target.connection.name} offers.', 400)
-        risk = rem0te_action.get('risk', 'high')
-        title = title or rem0te_action['label']
+        else:
+            risk = rem0te_action.get('risk', 'high')
+            title = title or rem0te_action['label']
     risk = 'high' if risk == 'high' else 'low'
     _usable_or_refuse(user, ticket, target, 'fix_high' if risk == 'high' else 'fix_low', request)
     source = {'type': 'technician'}
@@ -563,6 +573,11 @@ def refer_fix(user, ticket, device_pk, key, risk='low', title='', description=''
             raise ActionRefused(f'This device cannot take a Rem0te action proposal: {e}', 400)
         digest_parts['action'] = rem0te_action['key']
     extra = {'fix_title': title[:200], 'fix_risk': risk}
+    if rem0te_referral:
+        origin = 'ai_suggestion' if (suggestion_ref or ai_suggested) else 'technician'
+        extra.update(_rem0te_body(target, user, key, fill, lambda **kw: _r3().fix_referral_body(
+            title=title, description=description, risk=risk, origin=origin, **kw), ticket))
+        digest_parts['referral'] = True
     if rem0te_action is not None:
         _refuse_duplicate_proposal(user, target, fill['rem0te_proposal'], key)
         extra['open_proposal_lock'] = proposal_lock(target, fill['rem0te_proposal'])
@@ -629,6 +644,37 @@ def _release_stale_lock(lock):
     from psa_ai.models import RMMRequest
     (RMMRequest.objects.filter(open_proposal_lock=lock).exclude(status__in=OPEN_PROPOSAL_STATUSES)
      .update(open_proposal_lock=None))
+
+
+# --- computer summary (Rem0te revision 3, P10) --------------------------------
+
+def computer_summary(user, ticket, device_pk, request=None) -> dict:
+    """Rem0te's health summary of the ticket's computer, read now (51.113).
+    The same permission as a read-only diagnostic, allowed without a second
+    person (a read that changes nothing); never while a page renders, never
+    stored. Raises ActionRefused."""
+    from audit.models import AuditLog
+    from rmm_permissions import audit_denial
+    target = find_target(ticket, device_pk)
+    if target.connection.provider_type != 'rem0te' or not _r3_on():
+        raise ActionRefused(f"{target.connection.name} doesn't offer a computer summary.", 400)
+    d = _decision(user, ticket, 'diagnostic', target)
+    if not d.permitted_now:
+        reason = d.reason or 'You may not read this computer through the RMM.'
+        audit_denial(user, ticket.organization, RMM_ACTION['diagnostic'], reason, device=target.device,
+                     request=request)
+        raise ActionRefused(reason)
+    try:
+        data = _r3().computer_summary(target.connection, user, target.device.external_id)
+    except _r3().Refused as e:
+        raise ActionRefused(e.message, e.status)
+    AuditLog.log(user=user, action='read', organization=ticket.organization, object_type='psa_ai.ComputerSummary',
+                 object_repr=f'Computer summary on {ticket.ticket_number}'[:255],
+                 description=f'Rem0te computer summary of {target.device.device_name} read for '
+                             f'{ticket.ticket_number}'[:1000],
+                 path=request.path if request is not None else '',
+                 extra_data={'device': target.device.pk, 'connection': target.connection.pk})
+    return {'device': target.device, 'connection': target.connection, 'summary': data}
 
 
 # --- remote launch -----------------------------------------------------------

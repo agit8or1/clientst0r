@@ -466,6 +466,63 @@ class MDMWriter(Writer):
         return out
 
 
+class M365DevicesWriter(Writer):
+    """119.24: Entra ID devices of the customer's Microsoft 365 connections
+    (the operating system and version Entra records per device), from the
+    data the full sync or the scheduled security refresh stored. Read-only;
+    a disconnected or failed connection is held (its facts age into stale)."""
+    key, label = 'm365_devices', 'Microsoft 365 / Entra ID devices'
+    fresh_days = 7
+    MAX_DEVICES = 5000
+
+    def stamps(self, now):
+        from integrations.models import M365Connection
+        out = {}
+        for c in M365Connection.objects.filter(organization__isnull=False).only(
+                'pk', 'organization_id', 'is_active', 'last_sync_at', 'last_sync_status', 'cached_data'):
+            meta = (c.cached_data or {}).get('security_refresh') or {}
+            out.setdefault(c.organization_id, []).append(
+                (c.pk, c.is_active, c.last_sync_status, str(c.last_sync_at),
+                 str(meta.get('at') if isinstance(meta, dict) else ''),
+                 len((c.cached_data or {}).get('devices') or [])))
+        return {k: tuple(sorted(map(str, v))) for k, v in out.items()}
+
+    def collect(self, org, ctx):
+        from integrations.models import M365Connection
+
+        from .m365_refresh import security_synced_at
+        out = Collected()
+        now = ctx['now']
+        ct = ctx['ct']('integrations', 'M365Connection')
+        for c in M365Connection.objects.filter(organization=org).order_by('pk'):
+            synced = security_synced_at(c)
+            failed = (not c.is_active) or (c.last_sync_status or '').lower() in FAILED_STATUSES
+            stale = failed or synced is None or synced < now - timedelta(days=self.fresh_days)
+            note = ('connection disabled' if not c.is_active else 'last synchronization failed' if failed else
+                    'never synchronized' if synced is None else
+                    f'no successful synchronization for more than {self.fresh_days} days' if stale else '')
+            out.health.append({'name': f'Microsoft 365 · {c.name}', 'at': _iso(synced), 'connected': not failed,
+                               'stale': stale, 'note': note})
+            if failed or synced is None:
+                out.hold.add((ct, c.pk))
+                continue
+            devices = [d for d in ((c.cached_data or {}).get('devices') or []) if isinstance(d, dict)]
+            for d in devices[:self.MAX_DEVICES]:
+                name = str(d.get('displayName') or '').strip()[:200]
+                os_name = str(d.get('operatingSystem') or '').strip()[:200]
+                if not name or not os_name:
+                    continue
+                rec = f'm365-device:{c.pk}:{name.casefold()}'[:200]
+                out.items.append(Item(
+                    organization_id=org.pk, source_record_id=rec, kind='os', fingerprint='os', product=os_name,
+                    version=str(d.get('operatingSystemVersion') or '').strip()[:120], subject_label=name,
+                    source='integration', observed_at=synced, last_sync_at=synced,
+                    fresh_until=_fresh_until(synced, synced, self.fresh_days), confidence=60,
+                    evidence_reference=_path('integrations:m365_detail', c.pk), source_content_type_id=ct,
+                    source_object_id=c.pk, source_label=f'Microsoft 365 · {c.name}'))
+        return out
+
+
 NETWORK_SOURCES = {'unifi': ('integrations', 'UnifiConnection', 'UniFi'),
                    'omada': ('integrations', 'OmadaConnection', 'Omada'),
                    'grandstream': ('integrations', 'GrandstreamConnection', 'Grandstream')}
@@ -744,7 +801,7 @@ class BackupSystemsWriter(Writer):
 
 WRITERS = (AssetsWriter(), ExternalServicesWriter(), BusinessAppsWriter(), CloudServicesWriter(), RMMWriter(),
            MDMWriter(), NetworkControllersWriter(), NetconfigWriter(), EndpointProtectionWriter(),
-           BackupSystemsWriter())
+           BackupSystemsWriter(), M365DevicesWriter())
 BY_KEY = {w.key: w for w in WRITERS}
 IDENTITY_WRITERS = tuple(w.key for w in WRITERS if w.identity)
 

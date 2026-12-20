@@ -140,8 +140,9 @@ class FakeRem0te:
     From revision 3 it also answers handoffs, diagnostic requests (and their
     events, from `diag_events`) and remote launch the way Rem0te 0.158+ does
     (51.113); below revision 3 those routes are 404 like any unknown route.
-    The revision-3 routes Clientst0r does not call (fixes, computer summary)
-    always answer 404, so a test notices if Clientst0r starts calling them."""
+    It also answers fix referrals (P4, `fixes`; events from `fix_events`,
+    `fix_event()`) and the computer summary (P10, from `summaries`, keyed by
+    endpoint id; an unknown computer is 404)."""
 
     def __init__(self, revision=None):
         self.calls = []
@@ -162,6 +163,9 @@ class FakeRem0te:
         self.diagnostics = {}   # idempotency key -> diagnostic view
         self.diag_events = {}   # request id -> [signed diagnostic events]
         self.launch_host = 'rem0te.example.com'
+        self.fixes = {}         # idempotency key -> fix view (P4)
+        self.fix_events = {}    # request id -> [signed fix events] (P5)
+        self.summaries = {}     # endpoint id -> computer summary (P10)
 
     @property
     def revision(self) -> int:
@@ -387,6 +391,46 @@ class FakeRem0te:
             evs = [e for e in self.diag_events.get(rid, []) if e['event']['sequence'] > after][:100]
             last = max([e['event']['sequence'] for e in self.diag_events.get(rid, [])] or [0])
             return self._respond(200, {'request_id': rid, 'last_event_sequence': last, 'events': evs})
+        if method == 'POST' and route == '/fixes':
+            bad = need('actions:propose')
+            if bad:
+                return bad
+            errs = schema.errors('fix-request', body)
+            if errs:
+                return self._err(400, 'INVALID_REQUEST', errs[0])
+            key = body['idempotency_key']
+            if key in self.fixes:
+                return self._respond(200, self.fixes[key], {'idempotent-replayed': 'true'})
+            now = _iso_now()
+            # Without a catalog action Rem0te records a staff note (kind referral).
+            view = {'contract': protocol.CONTRACT, 'request_id': body['request_id'], 'idempotency_key': key,
+                    'status': 'received', 'kind': 'referral', 'organization_id': body['organization_id'],
+                    'technician_id': body['technician_id'], 'ticket': body['ticket'],
+                    'rem0te_endpoint_id': body['rem0te_endpoint_id'], 'action': None,
+                    'stated_risk': body['fix']['risk'], 'risk': None, 'job_id': None, 'approval_url': None,
+                    'plan_digest': None, 'approvals_required': None, 'note_id': 'cmnote' + uuid.uuid4().hex[:18],
+                    'verification': None, 'error': None, 'created_at': now, 'updated_at': now,
+                    'last_event_sequence': 1}
+            self.fixes[key] = view
+            return self._respond(201, view)
+        if method == 'GET' and route.startswith('/fixes/') and route.endswith('/events'):
+            bad = need('actions:read')
+            if bad:
+                return bad
+            rid = route.split('/')[2]
+            after = int(q.get('after', 0))
+            evs = [e for e in self.fix_events.get(rid, []) if e['event']['sequence'] > after][:100]
+            last = max([e['event']['sequence'] for e in self.fix_events.get(rid, [])] or [0])
+            return self._respond(200, {'request_id': rid, 'last_event_sequence': last, 'events': evs})
+        if method == 'GET' and route.startswith('/computers/') and route.endswith('/summary'):
+            bad = need('computers:read')
+            if bad:
+                return bad
+            endpoint = route.split('/')[2]
+            summary = self.summaries.get(endpoint)
+            if summary is None or summary.get('organization_id') != q.get('organization_id'):
+                return self._err(404, 'NOT_FOUND', 'no such computer for this organization')
+            return self._respond(200, summary)
         if method == 'POST' and route == '/remote/launch':
             bad = need('remote:launch')
             if bad:
@@ -417,6 +461,30 @@ class FakeRem0te:
         signed = {'event': event, 'signature': sign_event(event, key=key)}
         self.diag_events.setdefault(view['request_id'], []).append(signed)
         return signed
+
+    def fix_event(self, view, seq, status, key=None, **over):
+        """A signed revision-3 fix event (P5) for a stored fix view, queued for
+        GET .../events and returned for a push."""
+        snap = dict(view, status=status, last_event_sequence=seq, updated_at=_iso_now(), **over)
+        event = {'contract': protocol.CONTRACT, 'event_id': str(uuid.uuid4()), 'sequence': seq,
+                 'occurred_at': _iso_now(), 'peer_id': PEER_ID, 'organization_id': view['organization_id'],
+                 'request_id': view['request_id'], 'type': f'fix.{status}', 'fix': snap}
+        signed = {'event': event, 'signature': sign_event(event, key=key)}
+        self.fix_events.setdefault(view['request_id'], []).append(signed)
+        return signed
+
+    def computer_summary(self, org_id, endpoint, alerts=True):
+        """Store a P10 summary for `endpoint` in Rem0te's shape."""
+        now = _iso_now()
+        self.summaries[endpoint] = {
+            'contract': protocol.CONTRACT, 'organization_id': org_id, 'rem0te_endpoint_id': endpoint,
+            'observed_at': now, 'platform': 'Windows',
+            'connectivity': {'state': 'online', 'last_seen_at': now, 'observed_at': now},
+            'agent': {'type': 'signed', 'version': '0.158.0', 'observed_at': now},
+            'boot': {'last_boot_at': now, 'observed_at': now},
+            'alerts': {'open': 3, 'critical': 1, 'warning': 2, 'info': 0, 'observed_at': now} if alerts else None,
+            'patch_summary': None}
+        return self.summaries[endpoint]
 
     # -- helpers for tests -------------------------------------------------
     def job_event(self, job_doc, seq, etype, status, result=None, runs_status=None):

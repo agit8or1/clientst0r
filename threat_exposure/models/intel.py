@@ -95,6 +95,8 @@ MATCH_BASES = (
     ('ai_suggested', 'AI suggestion (OPTIONAL AI; never confirms)'),
     # 119.10: non-CVE threats correlated by the customer's industry or region (never a product match).
     ('industry', 'Customer industry'), ('region', 'Customer region'),
+    # 119.23: an open vulnerability scanner finding naming the CVE (potentially affected at most).
+    ('scanner', 'Vulnerability scanner finding'),
 )
 NON_CONFIRMING_BASES = frozenset({'fuzzy', 'ai_suggested'})
 EVIDENCE_STATES = (('sufficient', 'Sufficient evidence'), ('insufficient', 'Insufficient evidence'),

@@ -34,7 +34,7 @@ NEW_SWITCHES = ('intel_vuln_feeds_enabled', 'intel_news_enabled', 'intel_impact_
                 'intel_auto_reassess_enabled', 'intel_score_contribution_enabled', 'intel_auto_tickets_enabled',
                 'intel_campaigns_enabled', 'intel_emergency_notifications_enabled', 'intel_ai_enabled',
                 'intel_public_ai_enabled', 'intel_customer_reports_enabled', 'intel_portal_visibility_enabled',
-                'intel_watchlists_enabled')
+                'intel_watchlists_enabled', 'intel_m365_refresh_enabled')
 
 
 def settings_on(**values):

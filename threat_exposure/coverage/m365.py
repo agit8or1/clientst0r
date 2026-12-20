@@ -71,8 +71,9 @@ def tenants(org, now=None):
                          for r in roles if str(r.get('displayName') or '').lower().endswith(PRIVILEGED_SUFFIX)
                          for m in _dicts(r.get('members')) if m.get('userPrincipalName')})
         score = data.get('secure_score') if isinstance(data.get('secure_score'), dict) else {}
+        from ..inventory.m365_refresh import security_synced_at
         out.append(TenantData(
-            connection=c, name=c.name, synced_at=c.last_sync_at,
+            connection=c, name=c.name, synced_at=security_synced_at(c),
             connected=bool(c.is_active and not failed and c.last_sync_at is not None),
             users=users, members=members, guests=guests, admins=admins, roles=roles,
             policies=_dicts(data.get('conditional_access_policies')), devices=_dicts(data.get('devices')),

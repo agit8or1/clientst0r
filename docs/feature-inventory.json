@@ -5242,11 +5242,11 @@
     ".github/workflows/docker-image.yml",
     "requirements-build-lock.txt"
    ],
-   "implementation_note": "Production refuses placeholder (.env.example), short, low-entropy or reused SECRET_KEY / API_KEY_SECRET and a placeholder APP_MASTER_KEY; the update scripts load the new settings before migrating and roll back with the reason. Privileged temporary files (sudoers draft, Node.js setup script, update progress) moved from fixed /tmp names to private files. Reviewed: release and pre-release tags are SSH-signature verified before install; off-host backups use AES-256-GCM streaming with HKDF; pre-upgrade snapshots are 0700/0600; .env written 0600 by install.sh; superuser package upgrades limited to installed packages and newer versions. Not done: signed images / preview-channel verification (117.56), systemd sandboxing of the web service (117.57). v3.17.903: published images signed and verified (117.56), preview commits signature-checked with an opt-in requirement, systemd sandboxing of the shipped units (117.57), build dependencies of source builds hash-checked (117.16).",
+   "implementation_note": "Production refuses placeholder (.env.example), short, low-entropy or reused SECRET_KEY / API_KEY_SECRET and a placeholder APP_MASTER_KEY; the update scripts load the new settings before migrating and roll back with the reason. Privileged temporary files (sudoers draft, Node.js setup script, update progress) moved from fixed /tmp names to private files. Reviewed: release and pre-release tags are SSH-signature verified before install; off-host backups use AES-256-GCM streaming with HKDF; pre-upgrade snapshots are 0700/0600; .env written 0600 by install.sh; superuser package upgrades limited to installed packages and newer versions. Not done: signed images / preview-channel verification (117.56), systemd sandboxing of the web service (117.57). v3.17.903: published images signed and verified (117.56), preview commits signature-checked with an opt-in requirement, systemd sandboxing of the shipped units (117.57), build dependencies of source builds hash-checked (117.16). 2026-12-20: refused-configuration rollback rehearsed by the real update script in a throwaway repository (RefusedConfigurationRollbackRehearsalTests).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "The rollback on a refused configuration has not been rehearsed on a real install; signed preview builds cannot be required by default until commits on main are signed (owner decision, 117.56); the sandboxed units are not verified on a running install.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "readiness_gap": "The rollback is rehearsed in a throwaway repository but not on a real install; signed preview builds cannot be required by default until commits on main are signed (owner decision, 117.56); the sandboxed units are not verified on a running install.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_production_secrets.py::ProductionSecretTests",
@@ -5256,7 +5256,8 @@
     "core/tests/test_update_progress.py::ProgressLocationTests",
     "core/tests/test_snyk_remediation_limits.py::PipUpgradeRefusalTests",
     "core/tests/test_systemd_sandboxing.py::SystemdSandboxTests",
-    "core/tests/test_upgrade_git_path.py::PreviewCommitSignatureTests"
+    "core/tests/test_upgrade_git_path.py::PreviewCommitSignatureTests",
+    "core/tests/test_production_secrets.py::RefusedConfigurationRollbackRehearsalTests"
    ],
    "testing": "automated",
    "title": "Deployment, update, backup and release-artifact security; production fails safe without required secrets"
@@ -25561,7 +25562,7 @@
    "title": "Normalized technology catalog and version comparison"
   },
   "119.4": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/safe_http.py",
     "threat_exposure/http.py",
@@ -25579,13 +25580,15 @@
     "threat_exposure/urls_sources.py",
     "templates/threat_exposure/sources/list.html",
     "templates/threat_exposure/sources/detail.html",
-    "templates/threat_exposure/sources/capabilities.html"
+    "templates/threat_exposure/sources/capabilities.html",
+    "integrations/sdk/base.py",
+    "security_alerts/adapters/defender.py"
    ],
-   "implementation_note": "substantial — guarded streamed download (SSRF per hop, caps, decompression bomb, token bucket, retries) and the intelligence HTTP wrapper; connector SDK, fetcher/sink registry and fetch-run lifecycle; capability registry as data with honest statuses and manual live-test records; per-adapter switches; built-in source definitions (disabled, no SANS ISC); source and capability pages. Customer and asset mapping and per-connection sync are 119.5; IntegrationProvider capability attribute not added.",
+   "implementation_note": "substantial — guarded streamed download (SSRF per hop, caps, decompression bomb, token bucket, retries) and the intelligence HTTP wrapper; connector SDK, fetcher/sink registry and fetch-run lifecycle; capability registry as data with honest statuses and manual live-test records; per-adapter switches; built-in source definitions (disabled, no SANS ISC); source and capability pages. Customer and asset mapping and per-connection sync are 119.5; IntegrationProvider capability attribute not added. 2026-12-20: IntegrationProvider carries capabilities / capability_key / capability_tests / capability_note, read by sources/capabilities.sdk_declarations() (static declarations win; unknown capabilities, statuses and live_tested claims dropped); scanner and generic imports declared implemented with tests.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Customer / asset mapping interface (119.5) and fetchers (119.6-119.8) pending; not verified by hand in a browser; nothing live tested.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Nothing live tested; not verified by hand in a browser.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_sources.py::SSRFTests",
@@ -25596,7 +25599,9 @@
     "threat_exposure/tests/test_ti_sources.py::CapabilityTests",
     "threat_exposure/tests/test_ti_sources.py::BuiltinSourceTests",
     "threat_exposure/tests/test_ti_sources.py::SourcePageTests",
-    "core/tests/test_page_budgets.py::ThreatIntelSourcesBudgetTests"
+    "core/tests/test_page_budgets.py::ThreatIntelSourcesBudgetTests",
+    "threat_exposure/tests/test_ti_finish.py::ProviderCapabilityTests",
+    "threat_exposure/tests/test_ti_finish.py::ProviderCapabilitySyncTests"
    ],
    "testing": "automated",
    "title": "Capability registry, connector interface and safe outbound client"
@@ -25642,7 +25647,7 @@
    "title": "Unified technology inventory from internal records and existing integrations"
   },
   "119.6": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/feeds/registry.py",
     "threat_exposure/feeds/kev.py",
@@ -25660,13 +25665,15 @@
     "threat_exposure/models/intel.py",
     "threat_exposure/migrations/0019_tea_gaps_fields.py",
     "threat_exposure/views_ti.py",
-    "templates/threat_exposure/ti/threat.html"
+    "templates/threat_exposure/ti/threat.html",
+    "threat_exposure/feeds/cvelist_baseline.py",
+    "threat_exposure/management/commands/threat_intel_cvelist_baseline.py"
    ],
-   "implementation_note": "substantial — KEV, NVD API 2.0 (backfill + 120-day incremental windows, apiKey header, documented pacing), EPSS (daily file, known threats only), Vulnrichment (CISA ADP) and CVE List (delta log queue) fetchers registered with the 119.4 SDK and ingesting through intel.store.ingest; ti_feeds_vuln runner (run now, due, continuation); custom mirror sources, run now, trust/priority/category settings and the NVD notice on the source pages. No CVE List baseline import. SSVC automatable / technical impact and CWE ids stored as signals and merged onto Threat (v3.17.905), shown with the NVD notice on the threat page.",
+   "implementation_note": "substantial — KEV, NVD API 2.0 (backfill + 120-day incremental windows, apiKey header, documented pacing), EPSS (daily file, known threats only), Vulnrichment (CISA ADP) and CVE List (delta log queue) fetchers registered with the 119.4 SDK and ingesting through intel.store.ingest; ti_feeds_vuln runner (run now, due, continuation); custom mirror sources, run now, trust/priority/category settings and the NVD notice on the source pages. No CVE List baseline import. SSVC automatable / technical impact and CWE ids stored as signals and merged onto Threat (v3.17.905), shown with the NVD notice on the threat page. 2026-12-20: CVE List baseline archive import (administrator-supplied file, read in place, nested cves.zip via a private temp file, path / name / encryption / size / ratio / record caps, one backfill fetch run, audited, checkpoint untouched, dry run).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Fixture tested only (no live verification of any feed); no CVE List baseline archive import; not verified by hand in a browser.",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "readiness_gap": "Fixture tested only (no live verification of any feed; the baseline import tested with synthetic archives, not the real CVE List release); not verified by hand in a browser.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_core_feeds.py::KevFeedTests",
@@ -25676,7 +25683,9 @@
     "threat_exposure/tests/test_ti_core_feeds.py::VulnrichmentFeedTests",
     "threat_exposure/tests/test_ti_core_feeds.py::FeedJobTests",
     "threat_exposure/tests/test_ti_core_feeds.py::FeedPageTests",
-    "threat_exposure/tests/test_tea_gaps.py::SsvcCweTests"
+    "threat_exposure/tests/test_tea_gaps.py::SsvcCweTests",
+    "threat_exposure/tests/test_ti_cvelist_baseline.py::CveListBaselineTests",
+    "threat_exposure/tests/test_ti_cvelist_baseline.py::CveListBaselineCommandTests"
    ],
    "testing": "automated",
    "title": "Intelligence source registry and core vulnerability feeds"
@@ -25697,11 +25706,11 @@
     "threat_exposure/sources/runner.py",
     "threat_exposure/views_sources.py"
    ],
-   "implementation_note": "substantial — OSV (bulk zip + incremental), GHSA REST, MSRC CSAF + CVRF supersedence, generic CSAF/VEX (Red Hat, Siemens, custom), CERT-EU / CISA / FortiGuard RSS (metadata), CERT/CC notes, endoflife.date lifecycle into the catalog without overwriting administrator dates; defensive parsing (defusedxml, JSON caps). CSAF checksum verification (ROLIE hash links, .sha256 / .sha512; mismatch rejects) and vendor prioritisation by customer inventory added v3.17.905. Not done: OpenPGP signatures (no OpenPGP library; owner decision), per-record OSV licence, more built-in vendor PSIRT definitions.",
+   "implementation_note": "substantial — OSV (bulk zip + incremental), GHSA REST, MSRC CSAF + CVRF supersedence, generic CSAF/VEX (Red Hat, Siemens, custom), CERT-EU / CISA / FortiGuard RSS (metadata), CERT/CC notes, endoflife.date lifecycle into the catalog without overwriting administrator dates; defensive parsing (defusedxml, JSON caps). CSAF checksum verification (ROLIE hash links, .sha256 / .sha512; mismatch rejects) and vendor prioritisation by customer inventory added v3.17.905. Not done: OpenPGP signatures (no OpenPGP library; owner decision), per-record OSV licence, more built-in vendor PSIRT definitions. 2026-12-20: OpenPGP still not built: a new dependency is not authorized.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Fixture tests only (no feed live tested); OpenPGP signature checks need an owner decision on a new dependency.",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "readiness_gap": "Fixture tests only (no feed live tested); OpenPGP signature checks need a new dependency, not authorized (owner decision).",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_feeds_ecosystem.py::ParseHelperTests",
@@ -25720,7 +25729,7 @@
    "title": "Ecosystem and vendor advisory feeds"
   },
   "119.8": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/feeds/rss.py",
     "threat_exposure/feeds/taxii.py",
@@ -25728,11 +25737,11 @@
     "threat_exposure/intel/sanitize.py",
     "threat_exposure/sources/builtin.py"
    ],
-   "implementation_note": "substantial — RSS 2.0 / RSS 1.0 / Atom news ingestion (defusedxml, ETag / Last-Modified, feed ttl honoured, item and size caps) into NewsItem as metadata only (headline, feed excerpt as sanitized text of at most 500 characters, dates, link without tracking parameters, categories); an allowlist HTML sanitizer (no scripts, styles, frames or images, http(s) links only); dedup per (source, guid) with update on change; story clustering by CVE, canonical link and headline similarity; CVE linking to existing threats (late linking through the material-change hook); deterministic threat categories; corroborated non-CVE news clusters and TAXII 2.1 / STIX 2.1 campaigns, intrusion sets, threat actors, malware families, reports and named indicators as TI- threats through the 119.9 store (kind, industries and regions from targets relationships, name merge); TAXII paging with added_after and next cursor, page and object caps, TLP AMBER / RED skipped; 14 built-in news sources (disabled) plus custom news_rss and taxii fetchers. Custom news (RSS / Atom) and TAXII sources offered by the 119.6 add-source form (v3.17.905); the newsfeed page is 119.13. Not built: cross-page STIX relationships.",
+   "implementation_note": "substantial — RSS 2.0 / RSS 1.0 / Atom news ingestion (defusedxml, ETag / Last-Modified, feed ttl honoured, item and size caps) into NewsItem as metadata only (headline, feed excerpt as sanitized text of at most 500 characters, dates, link without tracking parameters, categories); an allowlist HTML sanitizer (no scripts, styles, frames or images, http(s) links only); dedup per (source, guid) with update on change; story clustering by CVE, canonical link and headline similarity; CVE linking to existing threats (late linking through the material-change hook); deterministic threat categories; corroborated non-CVE news clusters and TAXII 2.1 / STIX 2.1 campaigns, intrusion sets, threat actors, malware families, reports and named indicators as TI- threats through the 119.9 store (kind, industries and regions from targets relationships, name merge); TAXII paging with added_after and next cursor, page and object caps, TLP AMBER / RED skipped; 14 built-in news sources (disabled) plus custom news_rss and taxii fetchers. Custom news (RSS / Atom) and TAXII sources offered by the 119.6 add-source form (v3.17.905); the newsfeed page is 119.13. Not built: cross-page STIX relationships. 2026-12-20: STIX relationships resolved across pages and runs (bounded StixContext in the checkpoint; late facts via the threat_facts record kind and sink).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Fixture tests only, no feed live tested; STIX relationships are resolved within one page only; non-CVE correlation with customers is 119.10.",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "readiness_gap": "Fixture tests only, no feed live tested; non-CVE correlation with customers is 119.10.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_news.py::SanitizeTests",
@@ -25741,7 +25750,8 @@
     "threat_exposure/tests/test_ti_news.py::NewsStoreTests",
     "threat_exposure/tests/test_ti_news.py::TaxiiTests",
     "threat_exposure/tests/test_ti_news.py::RegistrationTests",
-    "threat_exposure/tests/test_tea_gaps.py::CustomNewsSourceTests"
+    "threat_exposure/tests/test_tea_gaps.py::CustomNewsSourceTests",
+    "threat_exposure/tests/test_ti_stix_pages.py::StixCrossPageTests"
    ],
    "testing": "automated",
    "title": "Security newsfeed and non-CVE threat records"
@@ -26094,7 +26104,7 @@
    "title": "Generic import builder"
   },
   "119.21": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "templates/threat_exposure/connectors_rest/credentials.html",
     "templates/threat_exposure/connectors_rest/form.html",
@@ -26106,13 +26116,16 @@
     "threat_exposure/connectors/webhook.py",
     "threat_exposure/migrations/0015_connectors_rest.py",
     "threat_exposure/urls_connectors_rest.py",
-    "threat_exposure/views_connectors_rest.py"
+    "threat_exposure/views_connectors_rest.py",
+    "threat_exposure/connectors/rss_pull.py",
+    "threat_exposure/connectors/alerts_source.py",
+    "threat_exposure/migrations/0024_ti_finish.py"
    ],
-   "implementation_note": "substantial — REST pull connectors (endpoint, write-only encrypted credential in headers, static parameters with credential names refused, page / offset / cursor / next-link pagination, fixed JSON path syntax, max pages / records, every hop on the allowed host through threat_exposure.http and the 119.4 safe client, POST connection test rate-limited and audited); scheduled synchronization (ti_connectors runner, backoff, run requests, rate-limit hold, claim); signed webhook receivers (hashed URL token, encrypted secret shown once, HMAC-SHA256 over timestamp and body with constant-time compare, required timestamp, replay window via api_access.webhook_guard, size cap, events.ingest_limits rate limit after authentication, ImportRun audit trail and refusal counters, no payload logged); delivery to the technology inventory with explicit customer rules and same-customer asset matching. v3.17.905: records map through the 119.20 engine (mapping.map_record: fixed JSON paths plus the fixed transforms) and deliver through the 119.22 adapter SDK: inventory through the real 119.5 writer, advisory / news / threat targets into the advisory store, news store and non-CVE threat records under the connector's own intelligence source (MSP-wide connectors only). Existing SIEM and security vendor webhooks as connector sources and RSS / Atom as a connector kind are not built.",
+   "implementation_note": "substantial — REST pull connectors (endpoint, write-only encrypted credential in headers, static parameters with credential names refused, page / offset / cursor / next-link pagination, fixed JSON path syntax, max pages / records, every hop on the allowed host through threat_exposure.http and the 119.4 safe client, POST connection test rate-limited and audited); scheduled synchronization (ti_connectors runner, backoff, run requests, rate-limit hold, claim); signed webhook receivers (hashed URL token, encrypted secret shown once, HMAC-SHA256 over timestamp and body with constant-time compare, required timestamp, replay window via api_access.webhook_guard, size cap, events.ingest_limits rate limit after authentication, ImportRun audit trail and refusal counters, no payload logged); delivery to the technology inventory with explicit customer rules and same-customer asset matching. v3.17.905: records map through the 119.20 engine (mapping.map_record: fixed JSON paths plus the fixed transforms) and deliver through the 119.22 adapter SDK: inventory through the real 119.5 writer, advisory / news / threat targets into the advisory store, news store and non-CVE threat records under the connector's own intelligence source (MSP-wide connectors only). Existing SIEM and security vendor webhooks as connector sources and RSS / Atom as a connector kind are not built. 2026-12-20: RSS / Atom pull connector kind (install-wide; news / advisory / threat) and the \"Existing security alert receivers\" kind (stored SIEM webhook and security vendor alerts into the inventory, nothing fetched, customer-limited, incremental).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Existing SIEM and security vendor webhooks as sources and RSS / Atom as a connector kind not built; not verified by hand; nothing live tested.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "Not verified by hand; nothing live tested.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_page_budgets.py::ThreatConnectorsRestBudgetTests",
@@ -26125,7 +26138,10 @@
     "threat_exposure/tests/test_ti_connectors_rest.py::WebhookTests",
     "threat_exposure/tests/test_ti_connectors_rest.py::WriterAdapterTests",
     "threat_exposure/tests/test_ti_ingest.py::ConnectorTargetTests",
-    "threat_exposure/tests/test_ti_ingest.py::MapRecordTests"
+    "threat_exposure/tests/test_ti_ingest.py::MapRecordTests",
+    "threat_exposure/tests/test_ti_connector_kinds.py::RssConnectorTests",
+    "threat_exposure/tests/test_ti_connector_kinds.py::AlertsConnectorTests",
+    "threat_exposure/tests/test_ti_connector_kinds.py::ConnectorKindPageTests"
    ],
    "testing": "automated",
    "title": "Generic read-only REST and webhook connectors"
@@ -26158,7 +26174,7 @@
    "title": "Versioned ingestion API and adapter SDK"
   },
   "119.23": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "threat_exposure/connectors/scanners.py",
     "threat_exposure/connectors/sdk.py",
@@ -26166,36 +26182,43 @@
     "threat_exposure/views_connectors.py",
     "threat_exposure/models/connectors.py",
     "threat_exposure/migrations/0019_ti_ingest_api.py",
-    "templates/threat_exposure/connectors/findings.html"
+    "templates/threat_exposure/connectors/findings.html",
+    "threat_exposure/ti_impact.py"
    ],
-   "implementation_note": "partial v3.17.905 — file import: Nessus v2 and Greenbone XML readers, CSV templates (Nessus / Tenable, Qualys, Rapid7), ScannerFinding per customer and source with no-longer-reported lifecycle, scanner OS into the inventory via the 119.5 writer, findings page. Not built: findings as 119.10 correlation evidence; native scanner APIs (blocked 2026-12-15: need vendor credentials).",
+   "implementation_note": "partial v3.17.905 — file import: Nessus v2 and Greenbone XML readers, CSV templates (Nessus / Tenable, Qualys, Rapid7), ScannerFinding per customer and source with no-longer-reported lifecycle, scanner OS into the inventory via the 119.5 writer, findings page. Not built: findings as 119.10 correlation evidence; native scanner APIs (blocked 2026-12-15: need vendor credentials). 2026-12-20: open findings naming a CVE are 119.10 correlation evidence (evidence line, unknown statuses raised to potentially affected, scanner-basis matches; never confirmed alone; reassessment queued on import).",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Findings do not feed correlation yet; native APIs blocked on vendor credentials; formats tested with synthetic files only (no real export); not verified by hand.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "Native scanner APIs blocked on vendor credentials; formats tested with synthetic files only (no real export); not verified by hand.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ingest.py::ScannerParserTests",
     "threat_exposure/tests/test_ti_ingest.py::ScannerImportTests",
-    "threat_exposure/tests/test_ti_ingest.py::ImportTargetPageTests"
+    "threat_exposure/tests/test_ti_ingest.py::ImportTargetPageTests",
+    "threat_exposure/tests/test_ti_connector_kinds.py::ScannerEvidenceTests"
    ],
    "testing": "automated",
    "title": "Vulnerability scanner imports"
   },
   "119.24": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
-    "threat_exposure/inventory/collectors.py"
+    "threat_exposure/inventory/collectors.py",
+    "threat_exposure/inventory/m365_refresh.py",
+    "threat_exposure/workflows/gaps.py",
+    "threat_exposure/coverage/m365.py",
+    "threat_exposure/models/config.py"
    ],
-   "implementation_note": "partial — endpoint_protection writer (security products per endpoint from the 118.8 protection states, disconnected sources held stale) and backup_systems writer (backup product of confirmed protected systems; no versions reported) through the 119.5 inventory writer. Native EDR / identity / Defender / Intune / Google Workspace / backup APIs and the scheduled Microsoft 365 security refresh are not built.",
+   "implementation_note": "partial — endpoint_protection writer (security products per endpoint from the 118.8 protection states, disconnected sources held stale) and backup_systems writer (backup product of confirmed protected systems; no versions reported) through the 119.5 inventory writer. Native EDR / identity / Defender / Intune / Google Workspace / backup APIs and the scheduled Microsoft 365 security refresh are not built. 2026-12-20: opt-in scheduled Microsoft 365 security refresh (intel_m365_refresh_enabled, ti_inventory task, existing app registration, security keys only, failures keep stored data) and the m365_devices inventory writer.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Blocked 2026-12-15: native EDR, identity, device management and backup APIs need verified documentation and credentials (Phase 84); scheduled M365 security refresh not built; fixture tested only.",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "readiness_gap": "Blocked: native EDR, identity, device management and backup APIs need verified documentation and credentials (Phase 84); the Microsoft 365 refresh is tested with a fake Graph only, not against a live tenant.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_tea_gaps.py::InventoryEnrichmentTests",
-    "threat_exposure/tests/test_ti_inventory.py::RunnerTests"
+    "threat_exposure/tests/test_ti_inventory.py::RunnerTests",
+    "threat_exposure/tests/test_ti_finish.py::M365SecurityRefreshTests"
    ],
    "testing": "automated",
    "title": "Endpoint, identity, device management and backup enrichment"
@@ -26205,11 +26228,11 @@
    "implementation_evidence": [
     "threat_exposure/inventory/collectors.py"
    ],
-   "implementation_note": "partial — RMM-reported network appliances (network device class or a firewall vendor) give firmware observations (NinjaOne + Fortinet and Datto RMM + SonicWall fixtures); configuration backup, UniFi / Omada controllers and documented firewall assets were already written by 119.5. Firewall management APIs are not built.",
+   "implementation_note": "partial — RMM-reported network appliances (network device class or a firewall vendor) give firmware observations (NinjaOne + Fortinet and Datto RMM + SonicWall fixtures); configuration backup, UniFi / Omada controllers and documented firewall assets were already written by 119.5. Firewall management APIs are not built. 2026-12-20: unchanged; firewall management APIs still blocked on credentials.",
    "phase": "119",
    "readiness": "not_ready",
    "readiness_gap": "Blocked 2026-12-15: firewall management APIs (FortiManager, Panorama, SonicWall NSM, Meraki, OPNsense, pfSense and others) need verified documentation and device credentials; fixture tested only.",
-   "reviewed": "2026-12-15 v3.17.903 wave D3",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_tea_gaps.py::InventoryEnrichmentTests",
@@ -26221,34 +26244,36 @@
   "119.26": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "planned — Phase 119 requested 2026-12-12 (docs/threat_intel/REQUIREMENTS.md, PROGRAM.md).",
+   "implementation_note": "blocked 2026-12-20 — no Agit8or Connect capability for Rem0te security findings, OPNMGR or m0nitor data is agreed; proposal (threat_inventory_v1; security_findings_v1 conditions) recorded in INTEGRATION_COORDINATION.md section 17. Rem0te inventory and alerts already read through the existing pairing (119.5). Nothing built for the new capabilities.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Not started. Rem0te security findings, OPNMGR and m0nitor need an agreed Agit8or Connect capability (contract coordination); never required.",
-   "reviewed": "2026-12-12 v3.17.898",
+   "readiness_gap": "Blocked: needs an agreed Agit8or Connect capability (contract coordination with the peers); never required.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
    "title": "Optional Agit8or peers: Rem0te, OPNMGR and m0nitor"
   },
   "119.27": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/ai/intel_assists.py",
     "threat_exposure/views_ti_ops.py",
     "threat_exposure/urls_ti_ops.py",
     "templates/threat_exposure/ti_ops/ai.html",
     "threat_exposure/models/wizard.py",
-    "threat_exposure/migrations/0019_ti_ops.py"
+    "threat_exposure/migrations/0019_ti_ops.py",
+    "templates/threat_exposure/ti_ops/org_ai.html"
    ],
-   "implementation_note": "partial — five OPTIONAL AI draft assists per threat and customer: summary and explanations and a remediation and verification checklist (public advisory text only, intel_public_ai_enabled), customer impact summary, missing information and customer notification draft (one customer's matches, intel_ai_enabled); gated by psa_ai_enabled and AI assistance, existing AI policy layer, citations checked, POST only, audited, drafts only. Product mapping and category suggestions, executive summaries, weekly briefings and related advisories remain.",
+   "implementation_note": "partial — five OPTIONAL AI draft assists per threat and customer: summary and explanations and a remediation and verification checklist (public advisory text only, intel_public_ai_enabled), customer impact summary, missing information and customer notification draft (one customer's matches, intel_ai_enabled); gated by psa_ai_enabled and AI assistance, existing AI policy layer, citations checked, POST only, audited, drafts only. Product mapping and category suggestions, executive summaries, weekly briefings and related advisories remain. 2026-12-20: related advisories and product mapping / category suggestions (public text), customer-wide executive summaries and weekly briefings (one customer, intel_ai_enabled); drafts only, audited, fake-provider tested.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Product mapping and category suggestions, executive summaries, weekly briefings and related advisories not built; not verified against a live AI provider or by hand in a browser.",
-   "reviewed": "2026-12-15 v3.17.905",
+   "readiness_gap": "Not verified against a live AI provider or by hand in a browser.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
-    "threat_exposure/tests/test_ti_ops.py::AIAssistTests"
+    "threat_exposure/tests/test_ti_ops.py::AIAssistTests",
+    "threat_exposure/tests/test_ti_finish.py::MoreAIAssistTests"
    ],
    "testing": "automated",
    "title": "OPTIONAL AI threat intelligence assists"
@@ -26322,7 +26347,7 @@
    "title": "Intelligence health, retention and performance"
   },
   "119.30": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "threat_exposure/demo_intel.py",
     "threat_exposure/management/commands/seed_threat_intel_demo.py",
@@ -26335,13 +26360,17 @@
     "docs/images/guides/guide-ti-explorer.png",
     "docs/images/guides/guide-ti-threat.png",
     "docs/images/guides/guide-ti-health.png",
-    "docs/images/guides/guide-ti-campaign.png"
+    "docs/images/guides/guide-ti-campaign.png",
+    "docs/threat_intel/ADMIN_GUIDE.md",
+    "docs/threat_intel/INTEGRATION_SETUP.md",
+    "docs/threat_intel/INGESTION_API.md",
+    "README.md"
    ],
-   "implementation_note": "substantial — synthetic demo (seven mixed-source customers, CVE-2099-0001) through the real pipeline, end-to-end mixed-vendor acceptance test, the Threat Intelligence chapter of the guide and (v3.17.906) annotated screenshots of overview, newsfeed, explorer, threat page, health and a campaign from the seeded demo. Separate admin/API/integration guides and the README highlight remain.",
+   "implementation_note": "substantial — synthetic demo (seven mixed-source customers, CVE-2099-0001) through the real pipeline, end-to-end mixed-vendor acceptance test, the Threat Intelligence chapter of the guide and (v3.17.906) annotated screenshots of overview, newsfeed, explorer, threat page, health and a campaign from the seeded demo. Separate admin/API/integration guides and the README highlight remain. 2026-12-20: administrator and integration setup guides, the ingestion API guide as the API guide, README highlight.",
    "phase": "119",
    "readiness": "not_ready",
-   "readiness_gap": "Administrator, API and integration setup guides and the README highlight not written; fixture testing only, no live integration; the screenshot pass rendered the pages but did not exercise their actions.",
-   "reviewed": "2026-12-15 v3.17.906",
+   "readiness_gap": "Fixture testing only, no live integration; the screenshot pass rendered the pages but did not exercise their actions; the new guides are not reviewed by the owner.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_ti_ops.py::MixedVendorAcceptanceTests"
@@ -26424,7 +26453,7 @@
    "title": "Cross-peer matrix: revision-2 baseline, revision-3 latest, Rem0te main"
   },
   "51.113": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "integrations/rem0te/routes_r3.py",
     "integrations/rem0te/pairing.py",
@@ -26432,18 +26461,26 @@
     "psa_ai/integration_api.py",
     "integrations/rem0te/reconcile.py",
     "integrations/rem0te/identity.py",
-    "rmm_permissions/catalog.py"
+    "rmm_permissions/catalog.py",
+    "integrations/rem0te/testing.py",
+    "psa_ai/rmm_views.py",
+    "templates/psa/_ticket_rmm_panel.html",
+    "templates/psa/rmm_computer_summary.html",
+    "integrations/rem0te/actions.py",
+    "scripts/e2e/cross_peer/revision3_routes.py",
+    "scripts/e2e/cross_peer/run.py"
    ],
-   "implementation_note": "Handoffs (P7), read-only diagnostics with signed events (P2/P3) and remote control launch (P6) to revision-3 Rem0te when listed in its capabilities, behind the install setting (Rem0te setup, off by default, audit-logged; off = earlier behaviour; 2026-12-15: stays off until the cross-peer test passes); fix referrals (/fixes, P4/P5) and the computer summary (P10) not built; no cross-peer scenario against a real Rem0te yet.",
+   "implementation_note": "Handoffs (P7), read-only diagnostics with signed events (P2/P3) and remote control launch (P6) to revision-3 Rem0te when listed in its capabilities, behind the install setting (Rem0te setup, off by default, audit-logged; off = earlier behaviour; 2026-12-15: stays off until the cross-peer test passes);  2026-12-20: fix referrals without a catalog action (/fixes, P4) with signed events (P5) and the computer summary (P10, on request, never stored) built behind the same setting; cross-peer scenario s14 covers all revision-3 routes (not run yet).",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Fix referrals (P4/P5) and computer summary (P10) not built; the built routes are tested only against the in-process Rem0te, not in the cross-peer suite, so the setting stays off until that test passes.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "readiness_gap": "Tested only against the in-process Rem0te; cross-peer scenario s14 not run against a real Rem0te yet, so the setting stays off until it passes.",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rem0te_51.py::Revision3RouteTests",
     "psa_ai/tests_rem0te_51.py::Revision3RoutesOffTests",
-    "psa_ai/tests_rem0te_rev3.py::CapabilityNegotiationTests"
+    "psa_ai/tests_rem0te_rev3.py::CapabilityNegotiationTests",
+    "psa_ai/tests_rem0te_51.py::Revision3FixReferralAndSummaryTests"
    ],
    "testing": "automated",
    "title": "Use Rem0te's revision-3 routes from the ticket panel"
@@ -27631,11 +27668,11 @@
     "integrations/provider_catalog.py",
     "integrations/rmm_fields.py"
    ],
-   "implementation_note": "SyncroRMMProvider (registered as syncro_rmm) per https://api-docs.syncromsp.com/swagger.json: GET /api/v1/me (test), /customer_assets paged (agent assets only: rmm_store or agent data), /customer_assets/{id}, /customer_assets/{id}/installed_applications, /rmm_alerts (active in full + resolved since last sync; device only when asset_id is a known agent asset with the same customer_id), /customers. Bearer token from the encrypted credentials via the shared syncro_api_key helper; the Syncro PSA and RMM forms share syncro_base_url_error. Substantial, not complete: OS/manufacturer/model/IP/MAC live in properties.kabuto_information, which the OpenAPI does not describe; they are read only when present under the names of https://docs.syncrosecure.com/agents-alerts-automations/stored-syncro-agent-data. Alerts have no severity field (stored as warning). No console link (no documented asset URL).",
+   "implementation_note": "SyncroRMMProvider (registered as syncro_rmm) per https://api-docs.syncromsp.com/swagger.json: GET /api/v1/me (test), /customer_assets paged (agent assets only: rmm_store or agent data), /customer_assets/{id}, /customer_assets/{id}/installed_applications, /rmm_alerts (active in full + resolved since last sync; device only when asset_id is a known agent asset with the same customer_id), /customers. Bearer token from the encrypted credentials via the shared syncro_api_key helper; the Syncro PSA and RMM forms share syncro_base_url_error. Substantial, not complete: OS/manufacturer/model/IP/MAC live in properties.kabuto_information, which the OpenAPI does not describe; they are read only when present under the names of https://docs.syncrosecure.com/agents-alerts-automations/stored-syncro-agent-data. Alerts have no severity field (stored as warning). No console link (no documented asset URL). 2026-12-20: field names re-checked against the public swagger (all read paths and fields documented except agent data); agent data also read from rmm_store.general.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not verified against a live Syncro tenant; agent-data field names under properties.kabuto_information unconfirmed.",
-   "reviewed": "2026-12-16 v3.17.908",
+   "readiness_gap": "Not verified against a live Syncro tenant; agent-data keys are not in the API reference (read only when present).",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_rmm_syncro_rmm.py::SyncroRMMProviderTests",

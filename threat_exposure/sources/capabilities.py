@@ -27,7 +27,10 @@ Migration 0013_sources imports this module: keep `DECLARATIONS` and
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
+
+log = logging.getLogger(__name__)
 
 FULL, PARTIAL, IMPORT, GENERIC, PLANNED = 'fully_implemented', 'partial', 'import', 'generic', 'planned'
 UNSUPPORTED, LICENSING = 'unsupported', 'requires_licensing'
@@ -154,17 +157,27 @@ PROVIDERS = (
        note='Optional peer over Agit8or Connect; contract capability not agreed.', owner='119.26'),
     # --- security ----------------------------------------------------------------------------------
     _p('security_vendor_webhook', 'Security vendor connections (signed webhook: EDR, firewall, MDR)', 'security',
-       ('security_alerts',), status=GENERIC, code='security_alerts/models.py',
-       tests=('security_alerts/tests.py::WebhookReceiverTests',),
-       note='Alerts in Clientst0r\'s own JSON format; vendors without an API adapter are labelled webhook only.'),
+       ('security_alerts', 'device_inventory'), status=GENERIC, code='security_alerts/models.py',
+       tests=('security_alerts/tests.py::WebhookReceiverTests',
+              'threat_exposure/tests/test_ti_connector_kinds.py::AlertsConnectorTests'),
+       note='Alerts in Clientst0r\'s own JSON format; vendors without an API adapter are labelled webhook only. '
+            'Stored alerts feed the technology inventory through an "alerts" connector (119.21).'),
     _p('siem_webhook', 'SIEM and SOC webhook endpoints (CEF, JSON, syslog)', 'security',
-       ('security_alerts', 'active_incidents'), status=GENERIC, code='security_alerts/models.py',
-       tests=('security_alerts/tests.py::SIEMParserTests',)),
+       ('security_alerts', 'active_incidents', 'device_inventory', 'software_versions', 'firmware_versions'),
+       status=GENERIC, code='security_alerts/models.py',
+       tests=('security_alerts/tests.py::SIEMParserTests',
+              'threat_exposure/tests/test_ti_connector_kinds.py::AlertsConnectorTests'),
+       note='CEF names the reporting product and version; an "alerts" connector (119.21) writes them to the '
+            'technology inventory per customer.'),
     # --- vulnerability management ------------------------------------------------------------------
     _p('assets_vulnerability', 'Recorded vulnerabilities (assets)', 'vulnerability', ('vulnerability_findings',),
        code='assets/models.py', note='Manual records, copied into the advisory store by 118.25.'),
     _p('scanner_imports', 'Scanner exports (Tenable, Qualys, Rapid7, Greenbone)', 'vulnerability',
-       ('vulnerability_findings',), status=PLANNED, note='File import of scanner exports.', owner='119.23'),
+       ('vulnerability_findings',), status=IMPORT, code='threat_exposure/connectors/scanners.py',
+       tests=('threat_exposure/tests/test_ti_ingest.py::ScannerImportTests',
+              'threat_exposure/tests/test_ti_connector_kinds.py::ScannerEvidenceTests'),
+       note='File import of scanner exports (synthetic files only); open findings are correlation evidence. '
+            'Native scanner APIs need vendor credentials.', owner='119.23'),
     # --- monitoring --------------------------------------------------------------------------------
     _p('clientst0r_monitors', 'Clientst0r website and certificate monitors', 'monitoring', ('certificate_inventory',),
        status=FULL, code='monitoring/models.py'),
@@ -175,9 +188,11 @@ PROVIDERS = (
        note='Product lifecycle dates through the catalog.', owner='119.7'),
     # --- generic -----------------------------------------------------------------------------------
     _p('generic_import', 'Generic file import and REST connector', 'generic',
-       ('device_inventory', 'installed_software', 'software_versions', 'vulnerability_findings'), status=PLANNED,
-       note='Any vendor without a native connector, through the import builder and REST connectors.',
-       owner='119.20 / 119.21'),
+       ('device_inventory', 'installed_software', 'software_versions', 'vulnerability_findings'), status=GENERIC,
+       code='threat_exposure/connectors/',
+       tests=('threat_exposure/tests/test_ti_imports.py', 'threat_exposure/tests/test_ti_connectors_rest.py'),
+       note='Any vendor without a native connector, through the import builder, REST, RSS / Atom and webhook '
+            'connectors and the ingestion API.', owner='119.20 / 119.21'),
 )
 
 
@@ -196,8 +211,47 @@ def adapter_declarations():
     return out
 
 
+def sdk_declarations(providers=None):
+    """One declaration per `integrations.sdk` provider that carries a
+    `capabilities` attribute (119.4). A key already declared in PROVIDERS
+    keeps that declaration (the static row is the reviewed one); a capability
+    or status outside the vocabulary, or a "live tested" claim, is dropped."""
+    from ..models.sources import CAPABILITIES, CAPABILITY_STATUSES
+    if providers is None:
+        try:
+            import security_alerts.adapters  # noqa: F401 - registers the vendor adapters
+            from integrations.sdk import all_providers
+            providers = all_providers()
+        except Exception:   # noqa: BLE001 - a broken optional provider never hides the registry
+            log.exception('integration SDK providers could not be loaded for the capability registry')
+            return []
+    caps_ok = {c for c, _l in CAPABILITIES}
+    status_ok = {s for s, _l in CAPABILITY_STATUSES} - {'live_tested'}
+    static = {d.key for d in PROVIDERS}
+    out = []
+    for slug, prov in sorted(providers.items()):
+        declared = getattr(prov, 'capabilities', None) or {}
+        if not isinstance(declared, dict) or not declared:
+            continue
+        key = str(getattr(prov, 'capability_key', None) or slug)[:60]
+        if key in static:
+            continue
+        caps = {c: st for c, st in declared.items() if c in caps_ok and st in status_ok}
+        if len(caps) != len(declared):
+            log.warning('provider %s declares unknown capabilities or statuses; they are ignored', slug)
+        if not caps:
+            continue
+        family = {'security_edr': 'security', 'security_av': 'security', 'security_firewall': 'security',
+                  'rmm': 'rmm', 'network': 'network', 'backup': 'backup'}.get(getattr(prov, 'category', ''), 'other')
+        out.append(ProviderDeclaration(key, str(getattr(prov, 'label', '') or slug)[:160], family, caps,
+                                       code=type(prov).__module__.replace('.', '/') + '.py',
+                                       tests=tuple(getattr(prov, 'capability_tests', ()) or ()),
+                                       note=str(getattr(prov, 'capability_note', '') or '')[:500]))
+    return out
+
+
 def declarations():
-    return list(PROVIDERS) + adapter_declarations()
+    return list(PROVIDERS) + adapter_declarations() + sdk_declarations()
 
 
 DECLARATIONS = PROVIDERS   # the static part (the migration seeds it; adapters are added at runtime)

@@ -318,14 +318,19 @@ accepting a risk is a recorded business decision that never hides the technical 
   risk reduction per hour and respects dependencies between remediations.
 - Threat intelligence from free sources (CISA KEV, NVD, EPSS, CSAF vendor advisories, OSV and more, all optional)
   correlated with each customer's own inventory, including SSVC decision points and CWE weaknesses.
+  Matching runs locally: no customer inventory is sent to an intelligence source, unknown is never shown as "not
+  affected", and a stale source never reads as safe. Inventory comes from documentation, RMM integrations,
+  device management, imports, scanner exports and connectors (REST, RSS / Atom, webhooks, an ingestion API).
 - Customer-facing and technical reports, an MSP-wide dashboard and a portal summary behind its own switch.
 - Optional AI drafting and score adjustment (**OPTIONAL AI**, off unless AI is enabled), bounded and always shown
   next to the engine score.
 
 </details>
 
-Guide: **[docs/THREAT_EXPOSURE.md](docs/THREAT_EXPOSURE.md)**. The module is off by default; turn it on in
-Settings when you are ready.
+Guide: **[docs/THREAT_EXPOSURE.md](docs/THREAT_EXPOSURE.md)**; threat intelligence setup:
+[administrator](docs/threat_intel/ADMIN_GUIDE.md), [integrations](docs/threat_intel/INTEGRATION_SETUP.md) and
+[ingestion API](docs/threat_intel/INGESTION_API.md). The module is off by default; turn it on in Settings when
+you are ready.
 
 ## Physical infrastructure: from the rack to the workstation
 
@@ -726,7 +731,7 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.0%** | 1263 complete, 23 substantial, 11 partial, 0 early, 15 not started (credit 100/75/50/25/0) |
+| **Development completion** | **98.2%** | 1269 complete, 21 substantial, 7 partial, 0 early, 15 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **98.2%** | 1288 of 1312 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **75.6%** | 992 of 1312 features implemented, tested and without a known gap |
 
@@ -739,8 +744,8 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 184 | 100.0% | 100.0% | 87.5% |
-| Security | 429 | 95.7% | 96.7% | 64.6% |
-| Integrations | 126 | 96.2% | 98.4% | 55.6% |
+| Security | 429 | 96.3% | 96.7% | 64.6% |
+| Integrations | 126 | 98.0% | 98.4% | 55.6% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 181 | 95.7% | 96.1% | 66.9% |
 

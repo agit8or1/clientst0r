@@ -159,6 +159,10 @@ class AIDraft(CustomerScoped):
         ('ti_customer_impact', 'Customer impact summary'),
         ('ti_missing_info', 'Missing information'),
         ('ti_customer_message', 'Customer notification draft'),
+        ('ti_related', 'Related advisories'),
+        ('ti_mapping', 'Product mapping and category suggestions'),
+        ('ti_executive', 'Threat intelligence executive summary'),
+        ('ti_weekly', 'Weekly threat intelligence briefing'),
     )
     STATUSES = (('ok', 'Draft'), ('blocked', 'Blocked by the output filter'), ('failed', 'Rejected output'),
                 ('discarded', 'Discarded'))

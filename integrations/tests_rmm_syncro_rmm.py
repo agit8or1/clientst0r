@@ -163,6 +163,16 @@ class SyncroRMMProviderTests(_Base):
         self.assertFalse(by_id['2']['is_online'])
         self.assertEqual(by_id['2']['os_type'], '', 'no agent data: OS stays blank, never guessed')
 
+    def test_agent_data_from_the_rmm_store_general_object(self):
+        # 63.26: the OpenAPI reference documents rmm_store.general as an object
+        # (keys not listed); read it when properties carry no agent data.
+        raw = asset(5, 10, 'Acme Ltd')
+        raw['rmm_store']['general'] = {'manufacturer': 'HP', 'model': 'EliteDesk 800', 'form_factor': 'Desktop'}
+        p, _ = self.provider({'/api/v1/customer_assets': paged('assets', [[raw]])})
+        d = p.list_devices()[0]
+        self.assertEqual((d['manufacturer'], d['model'], d['device_type']), ('HP', 'EliteDesk 800', 'workstation'))
+        self.assertEqual(d['os_type'], '', 'no OS in the agent data: never guessed')
+
     def test_paging_without_meta_stops_on_a_short_page(self):
         pages = [[asset(i, 1, 'Acme') for i in range(1, 26)], [asset(30, 1, 'Acme')]]
         p, vendor = self.provider({'/api/v1/customer_assets': paged('assets', pages, meta=False)})

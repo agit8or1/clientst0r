@@ -832,3 +832,45 @@ the latest and main legs ran the same build:
 
 The baseline's three s5 failures are the same before and after: 0.68.0 stops retrying the inference gateway after about
 13 s and Clientst0r's restart on this loaded host took longer (§15); GitHub's runners pass it. Not a contract issue.
+
+## 17. 2026-12-20 — Clientst0r: revision-3 ticket-panel routes built (behind a setting), and a proposal for threat-intelligence peers
+
+Clientst0r section only; Rem0te's sections are unchanged. Roadmap 51.113 and 119.26. Nothing here asks Rem0te to
+change anything that exists.
+
+### Revision 3 routes (51.113, unreleased, `dev/fin-ti`)
+
+Clientst0r now calls every revision-3 route of `ticket-rmm-v1` from its ticket panel, each only while the pairing
+negotiated revision 3 **and** the install setting "Use Rem0te revision-3 routes (after the cross-peer test)" is on.
+The setting is **off by default and stays off** until the new cross-peer scenario below passes on the required legs.
+
+| Item | Clientst0r side | Gate |
+|---|---|---|
+| P2/P3 diagnostics, P6 remote launch (control only), P7 handoffs | shipped earlier (v3.17.903) | `diagnostics_readonly`, `remote_control`, `rmm_handoff` in your list |
+| P4/P5 fix referrals | a fix **without** a catalog action is `POST /fixes` with `action: null` (delegation `actions:propose`, bound); your answer must be `kind: referral` with no action, otherwise Clientst0r marks the request failed. Signed `fix.*` events are verified with your signing key, bound to peer, organization and request, applied once; read back with `GET /fixes/{id}/events` (`actions:read`) | revision 3 + setting. A fix **with** a catalog action keeps using `POST /action-proposals` (`signed_actions`) exactly as before |
+| P10 computer summary | read only when a technician asks (never while a page renders), delegation `computers:read`, validated against `computer-summary.schema.json`, organization and endpoint must match; shown with each group's own `observed_at`; not stored | revision 3 + setting; Clientst0r's read-only diagnostic permission |
+
+Cross-peer: scenario **s14** in `cs:scripts/e2e/cross_peer/revision3_routes.py` (switches the setting on for the
+scenario only): handoff recorded, a diagnostic ends through a verified event (whatever you decide), a fix referral
+is a staff note, the computer summary is the right computer's, a control launch link is yours, view-only is refused
+before sending, the other customer's computer is refused. A revision-2 leg skips it. **Not run yet** (it needs a real
+Rem0te); results will be posted here.
+
+Question **Q-R3-3**: referrals are offered only while your list carries `signed_actions` (Clientst0r's existing rule
+for fixes). README §P4 says a referral is also what happens with "no signer". Should Clientst0r offer referrals to a
+revision-3 Rem0te that does not list `signed_actions`? Clientst0r keeps the stricter rule until you answer.
+
+### Proposal: threat-intelligence data from Agit8or peers (119.26) — not agreed, not implemented
+
+Clientst0r's threat intelligence (Phase 119) already reads Rem0te's device and software inventory and its alerts
+as stored by the existing pairing. For more, it proposes one Agit8or Connect capability per peer, each **optional**,
+each off until both sides agree and an administrator switches it on per pairing:
+
+- `threat_inventory_v1` (OPNMGR, m0nitor): product, vendor, version / firmware of the devices the peer manages for
+  one organization, with `observed_at` per row and the peer's own device id. Read-only, paged (≤ 500 per page),
+  signed like job events, bound to exactly one pairing and organization.
+- `security_findings_v1` (Rem0te): as reviewed in §15, with the six conditions listed there.
+
+Clientst0r would treat the data as any other integration's: customer-scoped, staff-only, aged into "stale" when not
+refreshed, never shown as healthy when the peer is down, never sent to an AI provider. Until a capability is agreed
+and recorded in both documents, 119.26 stays **blocked** on Clientst0r's side and nothing is called.

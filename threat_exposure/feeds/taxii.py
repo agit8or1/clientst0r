@@ -39,6 +39,20 @@ Mapping (only metadata; no indicator pattern is executed or matched):
                     as a threat of its own
     revoked objects advisory status "withdrawn"
 
+Relationships across pages and runs (StixContext, kept bounded in the
+checkpoint under `stix_ctx`): identity, location, marking-definition and
+indicator objects are remembered (REFS_MAX), so a `targets` or `indicates`
+relationship, or an object marking, can name an object of an earlier page;
+a relationship whose threat object has not been seen yet waits in
+`pending` (PENDING_MAX) until the object arrives; and a `targets`
+relationship to a threat already stored by an earlier run (`seen`,
+SEEN_MAX) becomes a `threat_facts` record that adds its industries and
+regions to that threat (union only; nothing is removed). Within one run
+every page's records stay in memory until the store, so a late
+relationship is applied to the record itself. The oldest entries are dropped
+first when a bound is reached; an `indicates` relationship to a threat of an
+earlier run is not counted (its description is not rewritten).
+
     TaxiiConnector                 fetcher key "taxii"
     parse_objects(objects) -> (records, skipped)
     ensure_advisory_sink()         advisory records reach intel.store.ingest,
@@ -59,6 +73,9 @@ PAGE_LIMIT = 1000
 PAGE_MAX_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 20
 MAX_RELATIONSHIPS = 5000
+REFS_MAX = 2000
+PENDING_MAX = 2000
+SEEN_MAX = 5000
 OVERLAP = timedelta(hours=1)
 TAXII_ACCEPT = 'application/taxii+json;version=2.1'
 TAXII_TYPES = frozenset({'application/taxii+json', 'application/stix+json', 'application/vnd.oasis.stix+json',
@@ -127,27 +144,147 @@ def _refs(obj):
     return [u for u in dict.fromkeys(urls) if u][:50]
 
 
-def parse_objects(objects):
-    """STIX objects (one page or bundle) -> ([advisory FeedRecord], skipped)."""
+class StixContext:
+    """Bounded memory of STIX objects and relationships across the pages
+    of one collection (see the module docstring). `facts` collects
+    {threat id: {'industries': [...], 'regions': [...]}} for threats stored
+    by an earlier run; `records` the records of this run by STIX id."""
+
+    def __init__(self, data=None):
+        data = _dict(data)
+        self.refs = {k: v for k, v in _dict(data.get('refs')).items() if isinstance(k, str) and isinstance(v, dict)}
+        self.pending = [r for r in _list(data.get('pending'), PENDING_MAX)
+                        if isinstance(r, list) and len(r) == 3 and all(isinstance(x, str) for x in r)]
+        self.seen = [i for i in _list(data.get('seen'), SEEN_MAX) if isinstance(i, str)]
+        self._seen_set = set(self.seen)
+        self.records = {}
+        self.facts = {}
+
+    def as_checkpoint(self):
+        refs = dict(list(self.refs.items())[-REFS_MAX:])
+        return {'refs': refs, 'pending': self.pending[-PENDING_MAX:], 'seen': self.seen[-SEEN_MAX:]}
+
+    def remember(self, obj):
+        ref = ref_of(obj)
+        if ref is not None:
+            oid = obj['id'][:200]
+            self.refs.pop(oid, None)
+            self.refs[oid] = ref
+
+    def mark_seen(self, oid):
+        if oid not in self._seen_set:
+            self.seen.append(oid)
+            self._seen_set.add(oid)
+        if len(self.seen) > SEEN_MAX:
+            for old in self.seen[:-SEEN_MAX]:
+                self._seen_set.discard(old)
+            self.seen = self.seen[-SEEN_MAX:]
+
+    def markings(self):
+        return {k: v.get('name', '') for k, v in self.refs.items() if v.get('t') == 'marking'}
+
+
+def ref_of(obj):
+    """The compact facts kept of an identity, location, marking-definition
+    or indicator object; None for other types."""
+    otype = obj.get('type')
+    if otype == 'identity':
+        return {'t': 'identity', 'sectors': [_s(v, 60) for v in _list(obj.get('sectors'), 20) if _s(v, 60)]}
+    if otype == 'location':
+        return {'t': 'location', 'region': _s(obj.get('region'), 60), 'country': _s(obj.get('country'), 60)}
+    if otype == 'marking-definition':
+        return {'t': 'marking',
+                'name': _s(obj.get('name'), 60) or ('TLP:' + _s(_dict(obj.get('definition')).get('tlp'), 20).upper())}
+    if otype == 'indicator':
+        return {'t': 'indicator', 'pattern_type': _s(obj.get('pattern_type'), 30)}
+    return None
+
+
+def _target_facts(ref):
+    if ref.get('t') == 'identity':
+        return [v for v in ref.get('sectors') or () if v], []
+    if ref.get('t') == 'location':
+        return [], [v for v in (ref.get('region'), ref.get('country')) if v]
+    return [], []
+
+
+def _add_facts(payload, industries, regions):
+    payload['industries'] = list(dict.fromkeys(list(payload.get('industries') or []) + industries))[:20]
+    payload['regions'] = list(dict.fromkeys(list(payload.get('regions') or []) + regions))[:20]
+
+
+def _indicator_note(payload, description, kids):
+    types = sorted({k for k in kids if k})
+    payload['description'] = (description + f' ({len(kids)} indicator(s) in the feed'
+                              + (f': {", ".join(types)}' if types else '') + ').').strip()[:4000]
+
+
+def _resolve_late(ctx, rels):
+    """Relationships whose threat object is not on the current page: applied
+    to a record of this run, turned into facts for a threat of an earlier
+    run, or kept pending (bounded)."""
+    keep = []
+    for src, rtype, dst in rels:
+        if rtype == 'targets':
+            ref = ctx.refs.get(dst)
+            if ref is None:
+                keep.append([src, rtype, dst])
+                continue
+            industries, regions = _target_facts(ref)
+            rec = ctx.records.get(src)
+            if rec is not None:
+                if rec.payload.get('threat_kind'):
+                    _add_facts(rec.payload, industries, regions)
+            elif src in ctx._seen_set:
+                if industries or regions:
+                    f = ctx.facts.setdefault(src, {'industries': [], 'regions': []})
+                    f['industries'] = list(dict.fromkeys(f['industries'] + industries))[:20]
+                    f['regions'] = list(dict.fromkeys(f['regions'] + regions))[:20]
+            else:
+                keep.append([src, rtype, dst])
+        elif rtype == 'indicates':
+            rec = ctx.records.get(dst)
+            ref = ctx.refs.get(src)
+            if rec is None and dst in ctx._seen_set:
+                continue        # a threat of an earlier run: not counted (see the module docstring)
+            if rec is None or ref is None:
+                keep.append([src, rtype, dst])
+                continue
+            if rec.payload.get('threat_kind') and ref.get('t') == 'indicator':
+                kids = rec.payload.setdefault('_indicators', [])
+                kids.append(ref.get('pattern_type') or '')
+                _indicator_note(rec.payload, rec.payload.get('_description', rec.payload.get('description', '')),
+                                kids)
+    ctx.pending = keep[-PENDING_MAX:]
+
+
+def parse_objects(objects, ctx=None):
+    """STIX objects (one page or bundle) -> ([advisory FeedRecord], skipped).
+    `ctx` (StixContext) carries objects and relationships between pages."""
     from ..intel.threats_noncve import classify
+    ctx = ctx if ctx is not None else StixContext()
     objects = [o for o in _list(objects, PAGE_LIMIT) if isinstance(o, dict) and isinstance(o.get('id'), str)]
     by_id = {o['id'][:200]: o for o in objects}
-    markings = {}
     for o in objects:
-        if o.get('type') == 'marking-definition':
-            name = _s(o.get('name'), 60) or ('TLP:' + _s(_dict(o.get('definition')).get('tlp'), 20).upper())
-            markings[o['id']] = name
-    targets, indicated = {}, {}
+        ctx.remember(o)
+    markings = ctx.markings()
+    targets, indicated, late = {}, {}, list(ctx.pending)
     rels = [o for o in objects if o.get('type') == 'relationship'][:MAX_RELATIONSHIPS]
     for r in rels:
         src, dst, rtype = r.get('source_ref'), r.get('target_ref'), r.get('relationship_type')
-        if not isinstance(src, str) or not isinstance(dst, str):
+        if not isinstance(src, str) or not isinstance(dst, str) or rtype not in ('targets', 'indicates'):
             continue
-        if rtype == 'targets' and dst in by_id:
+        if _restricted(r, markings):
+            continue
+        src, dst = src[:200], dst[:200]
+        if rtype == 'targets' and src in by_id and dst in by_id:
             targets.setdefault(src, []).append(by_id[dst])
         elif rtype == 'indicates' and src in by_id and dst in by_id and by_id[src].get('type') == 'indicator':
             indicated.setdefault(dst, []).append(by_id[src])
+        else:
+            late.append([src, rtype, dst])
     indicator_parents = {i['id'] for kids in indicated.values() for i in kids}
+    indicator_parents |= {s for s, t, _d in late if t == 'indicates' and ctx.refs.get(s, {}).get('t') == 'indicator'}
 
     records, skipped = [], 0
     for o in objects:
@@ -186,21 +323,35 @@ def parse_objects(objects):
                 tags = ['ransomware'] + [t for t in tags if t != 'ransomware']
             industries, regions = list(cls.industries), list(cls.regions)
             for t in targets.get(o['id'], ()):
-                if t.get('type') == 'identity':
-                    industries += [_s(v, 60) for v in _list(t.get('sectors'), 20) if _s(v, 60)]
-                elif t.get('type') == 'location':
-                    regions += [_s(t.get(k), 60) for k in ('region', 'country') if _s(t.get(k), 60)]
-            kids = indicated.get(o['id'], ())
+                i, r = _target_facts(ref_of(t) or {})
+                industries += i
+                regions += r
+            kids = [_s(k.get('pattern_type'), 30) for k in indicated.get(o['id'], ())]
             if kids:
-                types = sorted({_s(k.get('pattern_type'), 30) for k in kids if _s(k.get('pattern_type'), 30)})
-                payload['description'] = (description + f' ({len(kids)} indicator(s) in the feed'
-                                          + (f': {", ".join(types)}' if types else '') + ').').strip()[:4000]
+                payload['_indicators'] = kids
+                _indicator_note(payload, description, kids)
+            payload['_description'] = description
             payload.update({'threat_kind': kind, 'threat_name': name, 'stix_type': otype,
                             'industries': list(dict.fromkeys(industries))[:20],
                             'regions': list(dict.fromkeys(regions))[:20], 'tags': tags[:12]})
         raw_ref = payload['references'][0] if payload['references'] else ''
-        records.append(FeedRecord('advisory', o['id'][:200], payload, raw_ref=raw_ref))
+        rec = FeedRecord('advisory', o['id'][:200], payload, raw_ref=raw_ref)
+        records.append(rec)
+        ctx.records[rec.source_record_id] = rec
+    _resolve_late(ctx, late)
     return records, skipped
+
+
+def finish_records(records):
+    """Drop the parser's working keys before the store."""
+    for rec in records:
+        rec.payload.pop('_indicators', None)
+        rec.payload.pop('_description', None)
+    return records
+
+
+def facts_records(ctx):
+    return [FeedRecord('threat_facts', sid, dict(facts)) for sid, facts in ctx.facts.items()]
 
 
 def _envelope(body):
@@ -234,9 +385,10 @@ class TaxiiConnector(FeedConnector):
     label = 'TAXII 2.1 collection'
     kinds = ('taxii', 'custom')
     custom_ok = True   # 119.8: offered by the "Add a source" form (119.6)
-    supplies = ('advisory',)
+    supplies = ('advisory', 'threat_facts')
     default_interval_minutes = 60
     max_pages = MAX_PAGES
+    _ctx = None
 
     def download(self, source, url, **kw):
         kw.setdefault('allowed_types', TAXII_TYPES)
@@ -262,7 +414,7 @@ class TaxiiConnector(FeedConnector):
         if data is None:
             return Page(not_modified=True, http_status=res.status_code)
         objects, more, nxt = _envelope(data)
-        records, skipped = parse_objects(objects)
+        records, skipped = parse_objects(objects, self._ctx)
         page = Page(records=records, next_cursor=nxt if more else None, http_status=res.status_code, checkpoint=cp)
         if skipped:
             cp['last_skipped'] = skipped   # restricted (TLP) or unusable objects of the last page
@@ -274,7 +426,18 @@ class TaxiiConnector(FeedConnector):
         return page
 
     def fetch(self, source, checkpoint):
-        result = super().fetch(source, checkpoint)
+        self._ctx = StixContext((checkpoint or {}).get('stix_ctx'))
+        try:
+            result = super().fetch(source, checkpoint)
+            ctx = self._ctx
+        finally:
+            self._ctx = None
+        finish_records(result.records)
+        for rec in ctx.records.values():
+            if rec.payload.get('threat_kind'):
+                ctx.mark_seen(rec.source_record_id)
+        result.records.extend(facts_records(ctx))
+        result.checkpoint['stix_ctx'] = ctx.as_checkpoint()
         result.checkpoint = {k: v for k, v in result.checkpoint.items() if v is not None}
         return result
 

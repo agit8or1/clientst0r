@@ -67,3 +67,61 @@ class GunicornFixMigrationTests(SimpleTestCase):
         run.assert_not_called()
         chmod.assert_not_called()
         self.assertNotIn('subprocess', Path(mod.__file__).read_text())
+
+
+from core.tests import test_dependency_lock as _dl  # noqa: E402
+
+
+class RefusedConfigurationRollbackRehearsalTests(_dl.UpdateScriptRehearsalTests):
+    """117.15: the refused-configuration rollback rehearsed end to end. deploy/update_instructions.sh runs for
+    real in a throwaway git repository (CLIENTST0R_UPDATE_SANDBOX=1, a fake pip, the test interpreter as the
+    venv python) whose target revision loads settings that apply the real config/secret_checks.py: a
+    placeholder secret stops the update before the database is touched, the previous code is put back, the
+    journal says rolled_back, and the value is never printed. Not a real install: no service, database or
+    root helper is involved (those steps are after the check or skipped in the sandbox)."""
+
+    # The inherited dependency-lock rehearsals run in their own module.
+    test_missing_lock_stops_before_any_install_and_rolls_back = None
+    test_hash_mismatch_stops_the_update_and_rolls_back = None
+    test_good_lock_is_installed_with_hashes = None
+
+    PLACEHOLDER = 'django-insecure-replace-me-with-a-real-secret-0123456789'
+
+    def _settings(self, secret_key):
+        import shutil
+        shutil.copy(ROOT / 'config' / 'secret_checks.py', self.base / 'config' / 'secret_checks.py')
+        (self.base / 'config' / '__init__.py').write_text('')
+        (self.base / 'config' / 'settings.py').write_text(
+            'from config.secret_checks import check_production_secrets\n'
+            f'SECRET_KEY = {secret_key!r}\n'
+            f'API_KEY_SECRET = {good()!r}\n'
+            f'APP_MASTER_KEY = {good()!r}\n'
+            'DEBUG = False\n'
+            'INSTALLED_APPS = []\n'
+            'check_production_secrets(SECRET_KEY, API_KEY_SECRET, APP_MASTER_KEY, debug=DEBUG)\n')
+
+    def test_placeholder_secret_rolls_back_before_migrating(self):
+        import json
+        self._version('1.0.1')
+        self._settings(self.PLACEHOLDER)
+        target = self.commit('target whose configuration production refuses')
+        r, head, _pip = self.run_update(target)
+        out = r.stdout + r.stderr
+        self.assertEqual(r.returncode, 1, out[-3000:])
+        self.assertIn('the new release cannot start with this configuration', out)
+        self.assertIn('SECRET_KEY is still a placeholder value', out)
+        self.assertNotIn(self.PLACEHOLDER, out)
+        self.assertIn('Rolling the code back', out)
+        self.assertEqual(head, self.prev)
+        self.assertNotIn('Step 3/5: Running database migrations', out)
+        self.assertNotIn('Taking and verifying a pre-upgrade backup', out)
+        state = json.loads((self.tmp / 'journal.json').read_text())
+        self.assertEqual(state.get('status'), 'rolled_back')
+        self.assertIn('cannot start with this configuration', state.get('error', ''))
+
+    def test_good_secrets_pass_the_configuration_check(self):
+        self._version('1.0.1')
+        self._settings(good())
+        target = self.commit('target with a sound configuration')
+        r, _head, _pip = self.run_update(target)
+        self.assertNotIn('cannot start with this configuration', r.stdout + r.stderr)

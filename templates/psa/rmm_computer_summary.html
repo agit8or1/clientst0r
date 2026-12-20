@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Service Desk — {{ ticket.ticket_number }} — Computer summary{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_list' %}">Service Desk</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_detail' ticket.ticket_number %}">{{ ticket.ticket_number }}</a></li>
+        <li class="breadcrumb-item active">Computer summary</li>
+    </ol>
+</nav>
+{% with s=summary %}
+<div class="card" id="rmm-computer-summary">
+    <div class="card-header"><strong>{{ device.device_name }}</strong> — as {{ connection.name }} reported it</div>
+    <div class="card-body small">
+        <p class="text-muted">Read from Rem0te just now and not stored. Each line shows when Rem0te last observed it; old observations may no longer be true.</p>
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Platform</dt><dd class="col-sm-9">{{ s.platform|default:"unknown" }}</dd>
+            <dt class="col-sm-3">Connectivity</dt><dd class="col-sm-9">{{ s.connectivity.state|default:"unknown" }}{% if s.connectivity.last_seen_at %} · last seen {{ s.connectivity.last_seen_at }}{% endif %} <span class="text-muted">(observed {{ s.connectivity.observed_at|default:"unknown" }})</span></dd>
+            <dt class="col-sm-3">Agent</dt><dd class="col-sm-9">{% if s.agent %}{{ s.agent.type|default:"unknown" }} {{ s.agent.version|default:"" }} <span class="text-muted">(observed {{ s.agent.observed_at|default:"unknown" }})</span>{% else %}unknown{% endif %}</dd>
+            <dt class="col-sm-3">Last boot</dt><dd class="col-sm-9">{% if s.boot %}{{ s.boot.last_boot_at|default:"unknown" }} <span class="text-muted">(observed {{ s.boot.observed_at|default:"unknown" }})</span>{% else %}unknown{% endif %}</dd>
+            <dt class="col-sm-3">Open alerts</dt><dd class="col-sm-9">{% if s.alerts %}{{ s.alerts.open }} ({{ s.alerts.critical }} critical, {{ s.alerts.warning }} warning, {{ s.alerts.info }} info) <span class="text-muted">(observed {{ s.alerts.observed_at|default:"unknown" }})</span>{% else %}<span class="text-muted">Not shown: Rem0te does not let your mapped technician read monitoring alerts.</span>{% endif %}</dd>
+            <dt class="col-sm-3">Patches</dt><dd class="col-sm-9">{% if s.patch_summary %}{{ s.patch_summary.pending_count }} pending{% if s.patch_summary.reboot_required %}, reboot required{% endif %} · evidence {{ s.patch_summary.freshness|default:"unknown" }} ({{ s.patch_summary.evidence_at|default:"unknown" }}){% else %}<span class="text-muted">No patch evidence.</span>{% endif %}</dd>
+        </dl>
+        <a class="btn btn-sm btn-outline-secondary mt-2" href="{% url 'psa:ticket_detail' ticket.ticket_number %}#ticket-rmm-panel">Back to the ticket</a>
+    </div>
+</div>
+{% endwith %}
+{% endblock %}

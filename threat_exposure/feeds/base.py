@@ -23,7 +23,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Protocol, runtime_checkable
 
-RECORD_KINDS = ('advisory', 'threat_signal', 'news', 'lifecycle', 'supersedence')
+RECORD_KINDS = ('advisory', 'threat_signal', 'news', 'lifecycle', 'supersedence', 'threat_facts')
 
 
 @dataclass
@@ -33,7 +33,10 @@ class FeedRecord:
     threat_signal KEV / EPSS facts for a CVE (payload: cve, kev_*, epss_*)
     news          payload keys follow models.NewsItem
     lifecycle     product lifecycle dates (catalog, 119.3)
-    supersedence  KB / update supersedence (catalog, 119.3)"""
+    supersedence  KB / update supersedence (catalog, 119.3)
+    threat_facts  additive industries / regions for a non-CVE threat stored
+                  by an earlier run of the same source (STIX relationships
+                  that arrive on a later page, 119.8)"""
     kind: str
     source_record_id: str
     payload: dict[str, Any] = field(default_factory=dict)

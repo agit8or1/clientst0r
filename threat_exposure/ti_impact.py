@@ -42,6 +42,14 @@ Matching (spec 10.19-10.21)
                     *could* use the affected product: potentially affected;
     * ``fuzzy``     name containment for a product the catalog cannot identify:
                     potentially affected at most, never confirmed (audit B7);
+    * ``scanner``   an open finding of a vulnerability scanner import (119.23)
+                    naming the CVE: evidence added to the inventory match of
+                    the same asset, else a match of its own for that host:
+                    potentially affected on a finding seen within
+                    SCANNER_FRESH_DAYS, requires verification when older (a
+                    scanner result is strong evidence but never confirms by
+                    itself: plugins have false positives); findings no longer
+                    reported are not evidence;
     * ``industry`` / ``region``  non-CVE threats targeting the customer's
                     industry or region: requires verification, never implies a
                     compromise (spec 11.25).
@@ -98,6 +106,8 @@ from .vocab import INTEL_WITHDRAWN
 
 CHUNK = 500
 NONCVE_WINDOW_DAYS = 180
+SCANNER_FRESH_DAYS = 30
+MAX_SCANNER_FINDINGS = 20000
 MAX_EXPLANATION_LINES = 40
 STATUS_ORDER = (C.INTEL_CONFIRMED_AFFECTED, C.INTEL_POTENTIALLY_AFFECTED, C.INTEL_REQUIRES_VERIFICATION,
                 C.INTEL_VERSION_UNKNOWN, C.INTEL_PATCH_STATUS_UNKNOWN, C.INTEL_MITIGATED, C.INTEL_REMEDIATED,
@@ -991,7 +1001,122 @@ def correlate_customer(org, *, threat_ids=None, now=None):
         out = Outcome(C.INTEL_REQUIRES_VERIFICATION, 'low', basis, 'insufficient', text, lines, V.UNKNOWN)
         wanted[(t.pk, key)] = dict(advisory=adv, item=it, out=out, exposure='unknown',
                                    safeguards=customer_safeguards[:20], explanation=lines[:MAX_EXPLANATION_LINES])
+    _add_scanner_evidence(org, wanted, threat_ids, now, asset_service, services)
     return _write(org, wanted, threat_ids, now)
+
+
+def _scanner_findings(org, threat_ids):
+    """{threat: [ScannerFinding]} of the customer's open findings naming a
+    CVE threat (two queries; bounded)."""
+    from .models import ScannerFinding, Threat
+    rows = list(ScannerFinding.objects.filter(organization=org, state='open').exclude(cve_ids=[])
+                .order_by('pk')[:MAX_SCANNER_FINDINGS])
+    by_cve = {}
+    for f in rows:
+        for cve in f.cve_ids or ():
+            if isinstance(cve, str):
+                by_cve.setdefault(cve.upper(), []).append(f)
+    if not by_cve:
+        return {}
+    out = {}
+    keys = list(by_cve)
+    for i in range(0, len(keys), CHUNK):
+        qs = Threat.objects.filter(canonical_key__in=keys[i:i + CHUNK], kind='vulnerability', merged_into__isnull=True)
+        if threat_ids is not None:
+            qs = qs.filter(pk__in=list(threat_ids))
+        for t in qs:
+            out[t] = by_cve[t.canonical_key]
+    return out
+
+
+def _primary_advisories(threats):
+    from .models import Advisory
+    out = {}
+    for adv in (Advisory.objects.filter(threat__in=list(threats)).exclude(status__in=('rejected', 'withdrawn'))
+                .select_related('intel_source', 'threat').order_by('intel_source__priority', 'pk')):
+        out.setdefault(adv.threat_id, adv)
+    return out
+
+
+def _finding_line(f, now):
+    where = f.host + (f' port {f.port}' if f.port else '')
+    return {'kind': 'evidence', 'text': (f'Vulnerability scanner ({f.scanner or "import"}) reported "{f.title}" '
+                                         f'(check {f.check_id}) on {where}, last seen {_ago(now, f.last_seen_at)}.')
+            [:500], 'url': _url('threat_exposure:ti_import_findings')}
+
+
+def _add_scanner_evidence(org, wanted, threat_ids, now, asset_service, services):
+    """119.23: open scanner findings as correlation evidence (see the module
+    docstring). Changes `wanted` in place."""
+    found = _scanner_findings(org, threat_ids)
+    if not found:
+        return
+    advs = _primary_advisories(found)
+    fresh_after = now - timedelta(days=SCANNER_FRESH_DAYS)
+    by_asset = {}
+    for key, w in wanted.items():
+        if w['item'].asset_id:
+            by_asset.setdefault((key[0], w['item'].asset_id), []).append(key)
+    for threat, findings in found.items():
+        adv = advs.get(threat.pk)
+        if adv is None:
+            continue
+        own = {}
+        for f in findings:
+            keys = by_asset.get((threat.pk, f.asset_id)) if f.asset_id else None
+            if keys:
+                for k in keys:
+                    w = wanted[k]
+                    w['explanation'] = ([w['explanation'][0]] if w['explanation'] else []) + [_finding_line(f, now)] \
+                        + w['explanation'][1:]
+                    w['explanation'] = w['explanation'][:MAX_EXPLANATION_LINES]
+                    out = w['out']
+                    if f.last_seen_at >= fresh_after and out.status in (
+                            C.INTEL_VERSION_UNKNOWN, C.INTEL_PATCH_STATUS_UNKNOWN, C.INTEL_REQUIRES_VERIFICATION,
+                            C.INTEL_NOT_AFFECTED):
+                        # The scanner contradicts or completes the inventory: never "not affected" now.
+                        out.status, out.confidence, out.evidence_state = C.INTEL_POTENTIALLY_AFFECTED, 'medium', \
+                            'conflicting' if out.status == C.INTEL_NOT_AFFECTED else 'sufficient'
+                        out.evidence = (f'{out.evidence} A vulnerability scanner reports this CVE on the asset.'
+                                        ).strip()[:2000]
+                continue
+            host_key = f'scanner:{f.asset_id}' if f.asset_id else 'scanner:' + FPS.fingerprint('scanner-host', f.host)
+            own.setdefault(host_key, []).append(f)
+        for host_key, rows in own.items():
+            rows.sort(key=lambda r: r.last_seen_at, reverse=True)
+            f = rows[0]
+            if f.asset_id:
+                scope, category, sid = _scope_for_asset(f.asset_id, asset_service)
+            else:
+                scope, category, sid = None, C.ENDPOINT, None
+            it = Item(key=host_key, kind='asset' if f.asset_id else 'inventory', label=f'{f.host} (scanner)'[:300],
+                      vendor='', product=f.title[:300], version='', source='integration',
+                      source_label=f'Scanner import ({f.scanner or "file"})', synced_at=f.last_seen_at,
+                      scope=scope, category=category, service_id=sid, asset_id=f.asset_id,
+                      url=_url('threat_exposure:ti_import_findings'))
+            fresh = f.last_seen_at >= fresh_after
+            status = C.INTEL_POTENTIALLY_AFFECTED if fresh else C.INTEL_REQUIRES_VERIFICATION
+            evidence = (f'A vulnerability scanner reports {threat.canonical_key} on {f.host}.' if fresh else
+                        f'A vulnerability scanner reported {threat.canonical_key} on {f.host} more than '
+                        f'{SCANNER_FRESH_DAYS} days ago.')
+            lines = [_finding_line(r, now) for r in rows[:5]]
+            lines.append({'kind': 'context', 'text': 'A scanner result is strong evidence but not a confirmation: '
+                          'verify the installed version on the host.', 'url': ''})
+            lines += _threat_lines(threat, adv)
+            svc = services.get(sid) if sid else None
+            exposure = 'unknown'
+            if svc is not None:
+                exposure, _sg, ctx_lines = _service_context(svc, [], now)
+                lines += ctx_lines
+            if f.solution:
+                lines.append({'kind': 'verify', 'text': f'Scanner solution: {f.solution}'[:500], 'url': ''})
+            lines.append({'kind': 'verify', 'text': 'Confirm the finding on the host and apply the vendor fix, or '
+                          'record a technician decision.', 'url': ''})
+            lines.append(_source_line(adv))
+            out = Outcome(status, 'medium' if fresh else 'low', 'scanner', 'sufficient' if fresh else 'stale',
+                          evidence, lines, V.UNKNOWN)
+            wanted[(threat.pk, host_key)] = dict(advisory=adv, item=it, out=out, exposure=exposure, safeguards=[],
+                                                 explanation=lines[:MAX_EXPLANATION_LINES])
 
 
 def _write(org, wanted, threat_ids, now):
@@ -1148,6 +1273,14 @@ def candidate_customer_ids(threat_ids):
         for i in range(0, len(fam), CHUNK):
             out |= set(InventoryObservation.objects.filter(is_current=True, product_id__in=fam[i:i + CHUNK])
                        .values_list('organization_id', flat=True).distinct())
+    # 119.23: customers with an open scanner finding naming one of the CVEs (bounded scan of the open findings).
+    cves = set(Threat.objects.filter(pk__in=threat_ids, kind='vulnerability').values_list('canonical_key', flat=True))
+    if cves:
+        from .models import ScannerFinding
+        for org_id, ids in (ScannerFinding.objects.filter(state='open').exclude(cve_ids=[])
+                            .values_list('organization_id', 'cve_ids')[:MAX_SCANNER_FINDINGS]):
+            if org_id not in out and any(isinstance(c, str) and c.upper() in cves for c in ids or ()):
+                out.add(org_id)
     # Products named only by text (unresolved, or local advisories): every customer whose inventory is not
     # identified for them may still match by name; customers without inventory observations use the 118.25 reads.
     by_name = AdvisoryAffected.objects.filter(advisory__threat_id__in=threat_ids, product__isnull=True).exists()

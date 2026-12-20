@@ -464,10 +464,16 @@ def task_action(task, user, action, result=''):
 
 
 def run_with_inventory(write=print, **options):
-    """The ti_inventory task (jobs.TI_RUNNERS): the 119.5 inventory refresh,
+    """The ti_inventory task (jobs.TI_RUNNERS): the opt-in Microsoft 365
+    security refresh (119.24), the 119.5 inventory refresh,
     then gap detection for every customer (119.16), so gaps follow the
     inventory they are derived from."""
-    from ..inventory import runner
+    from ..inventory import m365_refresh, runner
+    try:
+        m365_refresh.refresh_due(write)       # 119.24: opt-in, off by default
+    except Exception as exc:  # noqa: BLE001 - the inventory run never depends on Microsoft answering
+        import logging
+        logging.getLogger(__name__).warning('Microsoft 365 security refresh failed: %s', type(exc).__name__)
     first = runner.run(write, **options)
     try:
         second = detect_all(write, org_ids=options.get('org_ids'))

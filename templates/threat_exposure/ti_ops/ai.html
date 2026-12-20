@@ -6,6 +6,7 @@
 <nav aria-label="Breadcrumb" class="mb-2"><ol class="breadcrumb mb-0 small"><li class="breadcrumb-item"><a href="{% url 'threat_exposure:ti_threat' t.pk %}?tab=impact">{{ t.canonical_key }}</a></li><li class="breadcrumb-item active" aria-current="page">AI drafts for {{ org.name }}</li></ol></nav>
 {% page_header title="AI drafts (optional AI)" icon="fas fa-wand-magic-sparkles" %}
 {% ph_subtitle %}{{ t.canonical_key }}: {{ t.title|truncatechars:120 }} · {{ org.name }} · {{ matches }} current matched item{{ matches|pluralize }}. Drafts are suggestions for review: they are never sent and never confirm, dismiss or close anything.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_org_ai' org.pk %}">Customer-wide drafts</a>
 {% endpage_header %}
 <section class="card mb-3" aria-labelledby="ai-gen-h"><div class="card-body">
   <h2 class="h6" id="ai-gen-h">Generate a draft</h2>

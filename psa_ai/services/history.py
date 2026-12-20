@@ -367,7 +367,8 @@ def _rmm_requests(ticket, cutoff):
         rem0te = getattr(req.connection, 'provider_type', '') == 'rem0te'
         title = RMM_TITLES.get(req.kind, 'RMM request')
         if req.kind == RMMRequest.KIND_FIX and rem0te:
-            title = 'Rem0te action proposal'
+            title = ('Rem0te fix referral (staff note)' if (req.payload or {}).get('rem0te_body')
+                     else 'Rem0te action proposal')
         detail = req.diagnostic_label or req.fix_title
         e = _entry(req.created_at, 'rmm_request', f'{title}{": " + detail if detail else ""}',
                    actor=_who(req.actor), icon='fa-server')
