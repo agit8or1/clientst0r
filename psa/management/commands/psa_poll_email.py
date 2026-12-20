@@ -107,7 +107,7 @@ def _extract_bodies(msg) -> tuple[str, str]:
             text_body = decoded
 
     if not text_body and html_body:
-        text_body = re.sub(r'<[^>]+>', '', html_body)  # Phase 10.2 → bleach
+        text_body = re.sub(r'<[^>]+>', '', html_body)  # Phase 10.2 → psa.email_parsing.sanitize_html (nh3)
     return text_body, html_body
 
 

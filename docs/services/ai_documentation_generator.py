@@ -416,7 +416,7 @@ Return ONLY the HTML content starting with a <div> tag."""
 
     # Sentinel that separates the reformatted document from the gap analysis in
     # review_imported_document's single-call output. An HTML comment so that if
-    # it ever leaks into the body, bleach strips it on render.
+    # it ever leaks into the body, the document sanitizer strips it on render.
     REVIEW_GAP_MARKER = '<!--GAP-ANALYSIS-->'
 
     # Documentation standards the user can target on import. Each maps to extra

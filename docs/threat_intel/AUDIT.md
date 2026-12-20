@@ -342,7 +342,7 @@ All of these exist and are reused:
 - **Encrypted credentials:** `vault/secret_fields.py` (`EncryptedTextField`, `EncryptedJSONField`,
   `SealedTextField`; AES-GCM `enc2$`).
 - **Webhook replay protection:** `api_access/webhook_guard.py`.
-- **HTML sanitising:** bleach (`contracts/sanitize.clean_html`).
+- **HTML sanitising:** nh3 (`contracts/sanitize.clean_html`; bleach until 117.113).
 - **CSV formula safety:** `core/csv_safe.py`.
 - **Uploads:** `files/upload_rules.check_file`.
 - **Audit:** `audit.guard.require_audit` / `audited_export`, plus the audit chain seal.
@@ -507,7 +507,7 @@ TASK_TYPES AlterField regenerated.
 | Credentials | `vault/secret_fields.EncryptedTextField` / `SealedTextField` | plaintext JSON |
 | Files | `imports/services/tabular.read_tabular`, `files/upload_rules.check_file`, encrypted `staging_storage`, defusedxml | new upload path |
 | Webhooks | `api_access/webhook_guard` + `security_alerts` receiver chain + `events/ingest_limits` | new HMAC code |
-| HTML | bleach `contracts/sanitize.clean_html` (or a stricter text-only variant) | regex stripping |
+| HTML | nh3 `contracts/sanitize.clean_html` (or a stricter text-only variant) | regex stripping |
 | CSV | `core/csv_safe` | `csv.writer` on user data |
 | Notifications | `events.OperationalEvent`, `accounts.digests.hold_for_digest`, `core/webhook_sender`, `core/notifications`, `psa/routing` `OnCallShift` / `AlertMaintenanceWindow` | a parallel mailer |
 | Tickets | `remediation.create_ticket` (+ `psa/routing` rules), SLA via `Ticket.save` | `Vulnerability.create_remediation_ticket` |

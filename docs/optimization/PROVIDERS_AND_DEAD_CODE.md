@@ -116,7 +116,7 @@ removable package. 117.112 (505858a35) had removed requests-oauthlib, oauthlib, 
 graphene-django-optimizer.
 
 Needed although never imported: gunicorn (server command), pip-audit (scanner command), whitenoise and
-django-cors-headers (settings strings), tinycss2 (bleach CSS sanitizer), and the security floors sqlparse, anyio,
+django-cors-headers (settings strings), tinycss2 (bleach CSS sanitizer; removed together with bleach in 117.113), and the security floors sqlparse, anyio,
 msgpack, filelock and pyasn1. Imported packages also used by name: argon2-cffi (Argon2 hasher and the vault
 recovery kit), mysqlclient (database engine), django-two-factor-auth (its `[phonenumbers]` extra is needed by its own
 migrations 0003/0004 even though no project code uses phone numbers).
