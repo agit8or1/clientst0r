@@ -15,7 +15,7 @@ different business, rather than filing that business's computers here.
 """
 import logging
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import Any
 from urllib.parse import quote
 
 from ..rmm_base import BaseRMMProvider, ProviderError, AuthenticationError
@@ -60,7 +60,7 @@ class Rem0teProvider(BaseRMMProvider):
         super().__init__(connection)
         self.base_url = site_root(self.base_url) + API_PATH
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         api_key = self.connection.get_credentials().get('api_key')
         if not api_key:
             raise AuthenticationError('Rem0te API key not configured')
@@ -69,7 +69,7 @@ class Rem0teProvider(BaseRMMProvider):
             'Accept': 'application/json',
         }
 
-    def whoami(self) -> Dict[str, Any]:
+    def whoami(self) -> dict[str, Any]:
         """The key's business and scopes. No `data` wrapper on this route."""
         data = self._make_request('GET', '/whoami').json()
         if not isinstance(data, dict) or not data.get('businessId'):
@@ -115,7 +115,7 @@ class Rem0teProvider(BaseRMMProvider):
             self.connection.save(update_fields=['field_mappings'])
         return business_id
 
-    def list_devices(self, page_size: int = 100, updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    def list_devices(self, page_size: int = 100, updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """Every computer in the key's business. Only this route paginates."""
         business_id = self._check_business()
         devices = []
@@ -142,14 +142,14 @@ class Rem0teProvider(BaseRMMProvider):
         logger.info(f"Rem0te: Retrieved {len(devices)} computers")
         return devices
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         body = self._make_request('GET', f"/computers/{quote(str(device_id), safe='')}").json()
         return self.normalize_device((body or {}).get('data') or {})
 
-    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> List[Dict]:
+    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> list[dict]:
         return []
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Rem0te computer structure (GET /computers):
         {

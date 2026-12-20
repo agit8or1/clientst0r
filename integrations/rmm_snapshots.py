@@ -17,7 +17,6 @@ client already returns, for the Device Workspace.
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import List, Optional
 
 from django.utils import timezone
 
@@ -30,7 +29,7 @@ MAX_ITEMS = 500
 SERVICE_FIELDS = ('name', 'display_name', 'status', 'start_type')
 
 
-def normalize_services(raw_list) -> List[dict]:
+def normalize_services(raw_list) -> list[dict]:
     out = []
     for s in raw_list or []:
         if not isinstance(s, dict):
@@ -98,7 +97,7 @@ def forget_device(device, org=None):
     return qs.delete()[0]
 
 
-def take_from_raw(raw: dict, kind='services') -> Optional[list]:
+def take_from_raw(raw: dict, kind='services') -> list | None:
     """Remove a list from a raw payload (it is never kept in raw_data) and
     return it, or None when the payload didn't carry one."""
     if not isinstance(raw, dict) or kind not in raw:

@@ -6,7 +6,7 @@ Authentication: Username + Password (Basic Auth) or API Token
 """
 import logging
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import Any
 import base64
 from ..rmm_base import standard_os_type, BaseRMMProvider, ProviderError, AuthenticationError
 
@@ -35,7 +35,7 @@ class ConnectWiseAutomateProvider(BaseRMMProvider):
         '3': 'network',      # Network Device
     }
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         """
         ConnectWise Automate uses Basic Authentication or API Token.
 
@@ -107,7 +107,7 @@ class ConnectWiseAutomateProvider(BaseRMMProvider):
             logger.warning(f"ConnectWise Automate: client/location names unavailable: {e}")
         return clients, locations
 
-    def list_devices(self, page_size: int = 100, updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    def list_devices(self, page_size: int = 100, updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """
         List all computers (GET /cwa/api/v1/Computers). Every sync reads the
         full list: a "changed since" condition would miss computers moved to
@@ -129,7 +129,7 @@ class ConnectWiseAutomateProvider(BaseRMMProvider):
             logger.error(f"Error listing ConnectWise Automate devices: {e}")
             raise ProviderError(f"Failed to list devices: {e}")
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         """
         Get single computer by ID.
 
@@ -148,11 +148,11 @@ class ConnectWiseAutomateProvider(BaseRMMProvider):
 
     def list_alerts(
         self,
-        device_id: Optional[str] = None,
-        status: Optional[str] = None,
-        updated_since: Optional[datetime] = None,
+        device_id: str | None = None,
+        status: str | None = None,
+        updated_since: datetime | None = None,
         page_size: int = 100
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         List alerts (GET /cwa/api/v1/Alerts, or one computer's
         /Computers/{id}/Alerts). Each alert names its computer in
@@ -172,7 +172,7 @@ class ConnectWiseAutomateProvider(BaseRMMProvider):
             logger.error(f"Error listing ConnectWise Automate alerts: {e}")
             raise ProviderError(f"Failed to list alerts: {e}")
 
-    def list_software(self, device_id: str) -> List[Dict[str, Any]]:
+    def list_software(self, device_id: str) -> list[dict[str, Any]]:
         """
         List software installed on a computer.
 
@@ -220,7 +220,7 @@ class ConnectWiseAutomateProvider(BaseRMMProvider):
             # instead of reading the failure as "nothing installed".
             raise ProviderError(f"Failed to list software: {e}")
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize an Automate computer (REST API v1):
 
@@ -275,7 +275,7 @@ class ConnectWiseAutomateProvider(BaseRMMProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_alert(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_alert(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize an Automate alert: `AlertId`, `AlertDate`, `Severity`,
         `Message`, `Source`, `Computer {Id, Name}`.
@@ -307,7 +307,7 @@ class ConnectWiseAutomateProvider(BaseRMMProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_software(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_software(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize ConnectWise Automate software data to standard format.
 

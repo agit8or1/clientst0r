@@ -16,7 +16,6 @@ documented route for this is requested from Rem0te (R3).
 """
 from __future__ import annotations
 
-from typing import Dict, List
 
 from django.utils import timezone
 
@@ -26,7 +25,7 @@ PROBE_JOB = '00000000-0000-4000-8000-000000000000'
 OK, WARN, FAIL, UNKNOWN, NA = 'ok', 'warn', 'fail', 'unknown', 'n/a'
 
 
-def technician_probe(connection, user) -> Dict:
+def technician_probe(connection, user) -> dict:
     """Is `user` mapped (and allowed) in Rem0te for this organization?"""
     tech = pairing.technician_id(user)
     out = {'technician_id': tech, 'status': UNKNOWN, 'message': '', 'at': timezone.now().isoformat()}
@@ -61,7 +60,7 @@ def technician_probe(connection, user) -> Dict:
     return out
 
 
-def test_connection(connection, user) -> Dict:
+def test_connection(connection, user) -> dict:
     doc = pairing.check(connection)
     connection.refresh_from_db()
     probe = None
@@ -76,7 +75,7 @@ def _item(key, label, status, detail='', action=''):
     return {'key': key, 'label': label, 'status': status, 'detail': detail, 'action': action}
 
 
-def checklist(connection) -> List[Dict]:
+def checklist(connection) -> list[dict]:
     """What is in place and what is missing, in setup order."""
     ident = identity.get(create=False)
     s = pairing.settings(connection)

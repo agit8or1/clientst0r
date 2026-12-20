@@ -29,7 +29,7 @@ import logging
 import re
 import time
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import requests
 
@@ -63,7 +63,7 @@ for _name in ('urllib3.connectionpool', 'urllib3.util.retry', 'requests'):
         logging.getLogger(_name).addFilter(_MASK)
 
 
-def _element_dict(element) -> Dict[str, str]:
+def _element_dict(element) -> dict[str, str]:
     """Child elements with plain text, as a dict (nested containers skipped)."""
     out = {}
     for child in list(element):
@@ -89,7 +89,7 @@ class NableNsightProvider(BaseRMMProvider):
 
     _last_call = 0.0
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         # Never used for the key: the vendor reads it from the query string only.
         return {'Accept': 'application/xml, text/xml'}
 
@@ -202,7 +202,7 @@ class NableNsightProvider(BaseRMMProvider):
             logger.error(f'N-sight connection test failed: {type(e).__name__}: {self._scrub(e)}')
             return False
 
-    def list_devices(self, page_size: int = 100, updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    def list_devices(self, page_size: int = 100, updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """Servers and workstations of every site of every client
         (list_clients → list_sites → list_servers + list_workstations).
         The API has no paging or "changed since" filter."""
@@ -226,7 +226,7 @@ class NableNsightProvider(BaseRMMProvider):
         logger.info(f'N-sight: retrieved {len(devices)} devices')
         return devices
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         """Re-read one device from its site's server or workstation list
         (the API has no single-device route with these fields). The site
         comes from the stored record of this connection."""
@@ -243,7 +243,7 @@ class NableNsightProvider(BaseRMMProvider):
                 return self.normalize_device(row)
         raise ProviderError('N-sight no longer lists this device at its site')
 
-    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> List[Dict[str, Any]]:
+    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> list[dict[str, Any]]:
         """Failing checks and offline/overdue/unreachable devices, per client
         (list_failing_checks with clientid, as N-able advises for large
         accounts). Only current failures are listed: no resolved alerts."""
@@ -311,7 +311,7 @@ class NableNsightProvider(BaseRMMProvider):
                 return parsed
         return None
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """A server or workstation element as a dict::
 
             {"serverid": "1201", "name": "DC01", "wins_name": "DC01", "os": "Windows Server 2022",
@@ -358,7 +358,7 @@ class NableNsightProvider(BaseRMMProvider):
             'raw_data': dict(raw_data),
         }
 
-    def normalize_alert(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_alert(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """A failed check (checkid, description, date, time, formatted_output,
         dsc_247: 1 = 24x7, 2 = Daily Safety Check, 3 = scheduled task) or a
         device state (offline, overdue, unreachable: description, startdate,

@@ -6,7 +6,7 @@ Credentials: client_id + client_secret.
 """
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 from .base import BaseWarrantyProvider, latest_date, result
 
@@ -16,7 +16,7 @@ class HPWarrantyProvider(BaseWarrantyProvider):
     provider_name = 'HP Inc. Warranty'
     DEFAULT_BASE_URL = 'https://warranty.api.hp.com'
 
-    def lookup_warranty(self, serial_number: str) -> Dict[str, Any]:
+    def lookup_warranty(self, serial_number: str) -> dict[str, Any]:
         creds = self.credentials
         if not (creds.get('client_id') and creds.get('client_secret')):
             return result(error='HP client ID / secret missing')

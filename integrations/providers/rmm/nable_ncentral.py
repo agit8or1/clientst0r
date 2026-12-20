@@ -30,8 +30,8 @@ provider instance. No remote control, scripts, patching or other actions are cal
 """
 import logging
 import time
-from datetime import datetime, timedelta, timezone as dt_timezone
-from typing import Any, Dict, List, Optional
+from datetime import datetime, timedelta, UTC
+from typing import Any
 
 import requests
 
@@ -77,7 +77,7 @@ class NableNcentralProvider(BaseRMMProvider):
     # Authentication
     # ------------------------------------------------------------------
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         return {
             'Authorization': f'Bearer {self._token()}',
             'Accept': 'application/json',
@@ -201,7 +201,7 @@ class NableNcentralProvider(BaseRMMProvider):
             logger.error(f'N-central connection test failed: {type(e).__name__}: {e}')
             return False
 
-    def list_devices(self, page_size: int = 100, updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    def list_devices(self, page_size: int = 100, updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """Every device from GET /api/devices. There is no "changed since"
         filter, so each sync reads the full list."""
         devices = []
@@ -218,7 +218,7 @@ class NableNcentralProvider(BaseRMMProvider):
         logger.info(f'N-central: retrieved {len(devices)} devices')
         return devices
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         """GET /api/devices/{id}, plus its asset record for serial, make,
         model and network details (no assets for probes: 404, ignored)."""
         data = self._get_json(f'/api/devices/{device_id}')
@@ -245,7 +245,7 @@ class NableNcentralProvider(BaseRMMProvider):
                     ids.append(str(value))
         return ids
 
-    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> List[Dict[str, Any]]:
+    def list_alerts(self, device_id=None, status=None, updated_since=None, page_size=100) -> list[dict[str, Any]]:
         """Active issues of every customer and site. The route lists current
         issues only, so a request for resolved alerts returns none."""
         if status in ('resolved', 'closed'):
@@ -314,7 +314,7 @@ class NableNcentralProvider(BaseRMMProvider):
             return value[0] if value and isinstance(value[0], dict) else {}
         return value if isinstance(value, dict) else {}
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """A device from GET /api/devices (schema ``Device``)::
 
             {"deviceId": 1299930810, "longName": "WS_01", "discoveredName": "ws01.corp.local",
@@ -339,7 +339,7 @@ class NableNcentralProvider(BaseRMMProvider):
         os_name = (raw_data.get('supportedOsLabel') or raw_data.get('supportedOs')
                    or os_asset.get('reportedos') or '')
         last_seen = self._parse_datetime(raw_data.get('lastApplianceCheckinTime'))
-        is_online = bool(last_seen and datetime.now(dt_timezone.utc) - last_seen <= self.ONLINE_WINDOW)
+        is_online = bool(last_seen and datetime.now(UTC) - last_seen <= self.ONLINE_WINDOW)
         hostname = (raw_data.get('discoveredName') or system.get('netbiosname')
                     or raw_data.get('longName') or '')
         customer_id = raw_data.get('customerId')
@@ -369,7 +369,7 @@ class NableNcentralProvider(BaseRMMProvider):
             'raw_data': {k: v for k, v in raw_data.items()},
         }
 
-    def normalize_alert(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_alert(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """An active issue::
 
             {"orgUnitId": 102, "deviceId": 576589254, "notificationState": 5,

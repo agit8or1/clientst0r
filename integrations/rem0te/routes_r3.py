@@ -28,7 +28,6 @@ import json
 import logging
 import uuid
 from datetime import timedelta
-from typing import Tuple
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -223,7 +222,7 @@ def apply_view(req, view) -> bool:
     return True
 
 
-def apply_signed_diagnostic_event(connection, signed: dict) -> Tuple[int, str]:
+def apply_signed_diagnostic_event(connection, signed: dict) -> tuple[int, str]:
     """Verify and apply one signed diagnostic event {event, signature} (P3)."""
     from psa_ai.models import RMMRequest, RMMRequestEvent
     from psa_ai.services import rmm_actions
@@ -312,7 +311,7 @@ def poll_open(connection=None, limit=100) -> int:
     return n
 
 
-def launch(connection, user, ticket, endpoint_id) -> Tuple[str, dict]:
+def launch(connection, user, ticket, endpoint_id) -> tuple[str, dict]:
     """P6: a launch link to Rem0te's own device page for the mapped
     technician (control only). Returns (url, audit facts). Raises Refused."""
     from integrations.providers.rmm.console import host_of, validated_console_url

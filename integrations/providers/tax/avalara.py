@@ -16,7 +16,6 @@ API reference: https://developer.avalara.com/api-reference/avatax/rest/v2/
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Tuple
 from urllib.parse import quote as urlquote
 
 from .base import BaseTaxProvider, TaxRequest, TaxResult, money
@@ -57,7 +56,7 @@ class AvalaraProvider(BaseTaxProvider):
             return f'Avalara {err.get("code") or status}: {err.get("message") or ""} {detail}'.strip()
         return f'Avalara returned HTTP {status}'
 
-    def test_connection(self) -> Tuple[bool, str]:
+    def test_connection(self) -> tuple[bool, str]:
         missing = self.missing_credentials()
         if missing:
             return False, missing
@@ -130,7 +129,7 @@ class AvalaraProvider(BaseTaxProvider):
                          jurisdictions=juris, transaction_code=str(body.get('code') or ''),
                          committed=bool(req.commit) and body.get('status') in ('Committed', None))
 
-    def void(self, transaction_code: str) -> Tuple[bool, str]:
+    def void(self, transaction_code: str) -> tuple[bool, str]:
         missing = self.missing_credentials()
         if missing:
             return False, missing

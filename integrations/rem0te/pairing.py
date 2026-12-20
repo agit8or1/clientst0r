@@ -56,9 +56,9 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from functools import lru_cache
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 import logging
 
@@ -116,7 +116,7 @@ def tested_versions() -> list:
 
 
 def _now():
-    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    return datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
 def is_rem0te(connection) -> bool:
@@ -131,12 +131,12 @@ def technician_id(user) -> str:
     return f'tech-{user.pk}'
 
 
-def signing_keys(connection) -> List[dict]:
+def signing_keys(connection) -> list[dict]:
     keys = (connection.field_mappings or {}).get(SIGNING_KEYS) or []
     return [k for k in keys if isinstance(k, dict)] if isinstance(keys, list) else []
 
 
-def parse_signing_keys(text: str) -> List[dict]:
+def parse_signing_keys(text: str) -> list[dict]:
     """Rem0te's public keys as pasted: `kid` lines each followed by a PEM
     block, or JSON — a list of {kid, public_key_pem} or a capabilities
     document's signing_keys. Raises ValueError with a reason."""
@@ -207,7 +207,7 @@ def keyring(connection):
     return protocol.keyring(signing_keys(connection))
 
 
-def settings(connection) -> Dict[str, Any]:
+def settings(connection) -> dict[str, Any]:
     from integrations.ticket_rmm import ENABLED, LOCATION, URL, contract_site
     m = connection.field_mappings or {}
     site = contract_site(connection)
@@ -315,7 +315,7 @@ def revision3_routes_enabled() -> bool:
     return enabled()
 
 
-def diagnostics(connection) -> List[dict]:
+def diagnostics(connection) -> list[dict]:
     """Rem0te's read-only diagnostic catalog from its last compatible
     revision-3 check, when it offers diagnostics_readonly (51.113)."""
     if 'diagnostics_readonly' not in advertised(connection):
@@ -323,12 +323,12 @@ def diagnostics(connection) -> List[dict]:
     return [dict(d) for d in (last_check(connection).get('peer_diagnostics') or []) if isinstance(d, dict)]
 
 
-def proposable_actions(connection) -> List[dict]:
+def proposable_actions(connection) -> list[dict]:
     feats = last_check(connection).get('features') or {}
     return [dict(KNOWN_ACTIONS[a], key=a) for a in (feats.get('actions') or []) if a in KNOWN_ACTIONS]
 
 
-def offered_profiles(connection) -> List[str]:
+def offered_profiles(connection) -> list[str]:
     return [p for p in (last_check(connection).get('model_profiles') or []) if isinstance(p, str)]
 
 
@@ -338,7 +338,7 @@ def profile_slug(profile) -> str:
     return f'cs-profile-{profile.pk}'
 
 
-def version_tuple(v) -> Tuple[int, int, int] | None:
+def version_tuple(v) -> tuple[int, int, int] | None:
     m = _VERSION_RE.match(str(v or ''))
     return tuple(int(x) for x in m.groups()) if m else None
 
@@ -416,7 +416,7 @@ def _bind_business(connection, organizations, doc, pins, warnings) -> str:
     return ''
 
 
-def _classify(r: client.Result, ctx: dict) -> Tuple[str, str]:
+def _classify(r: client.Result, ctx: dict) -> tuple[str, str]:
     if r.transport in ('unreachable', 'timeout', 'read'):
         return 'UNREACHABLE', r.message
     if r.transport == 'blocked':
@@ -452,11 +452,11 @@ def _text(code, ctx, detail='') -> str:
         **{k: v for k, v in ctx.items() if k != 'skew'})
 
 
-def validate_capabilities(doc, connection, ident, meta=None) -> Tuple[str, str, List[str]]:
+def validate_capabilities(doc, connection, ident, meta=None) -> tuple[str, str, list[str]]:
     """(failure code or '', detail, warnings) for a capabilities response.
     `meta` (a dict) receives the revision Rem0te reports and the unknown
     field paths that were tolerated."""
-    warnings: List[str] = []
+    warnings: list[str] = []
     meta = meta if meta is not None else {}
     if not isinstance(doc, dict):
         return 'INVALID_RESPONSE', 'The capabilities response is not a JSON object.', warnings
@@ -541,7 +541,7 @@ def check(connection) -> dict:
            'fp': (identity.public_view(ident) or {}).get('request', {}).get('fingerprint', '—') if ident else '—',
            'status': '', 'code': ''}
     previous = last_check(connection)
-    doc: Dict[str, Any] = {'protocol': 'ed25519', 'checked_at': _now(), 'ok': False, 'compatible': False,
+    doc: dict[str, Any] = {'protocol': 'ed25519', 'checked_at': _now(), 'ok': False, 'compatible': False,
                            'code': '', 'error': '', 'warnings': [],
                            'tested_against': {'contract': pin()['contract'], 'rem0te_version': pin()['rem0te_version'],
                                               'rem0te_sha': pin()['rem0te_sha']}}
@@ -589,7 +589,7 @@ def check(connection) -> dict:
         ctx['status'] = r.status
         ctx['code'] = f' ({r.code})' if r.code and not r.code.startswith('HTTP_') else ''
         return done(code, detail)
-    meta: Dict[str, Any] = {}
+    meta: dict[str, Any] = {}
     code, detail, warnings = validate_capabilities(r.data, connection, ident, meta)
     doc['warnings'] = warnings
     doc.update(meta)
@@ -655,7 +655,7 @@ def check(connection) -> dict:
     return done()
 
 
-def usable_profile_slugs(connection) -> List[str]:
+def usable_profile_slugs(connection) -> list[str]:
     try:
         from psa_ai.models import AIBusinessPolicy
         policy = AIBusinessPolicy.objects.filter(organization_id=connection.organization_id).first()
@@ -666,7 +666,7 @@ def usable_profile_slugs(connection) -> List[str]:
         return []
 
 
-def status(connection) -> Dict[str, Any]:
+def status(connection) -> dict[str, Any]:
     """Plain-words pairing state and the to-do list for the connection page."""
     s = settings(connection)
     doc = last_check(connection)

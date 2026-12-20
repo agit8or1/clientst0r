@@ -7,7 +7,7 @@ Authentication: Bearer Token (API Key)
 import logging
 import json
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import Any
 from ..rmm_base import BaseRMMProvider, ProviderError, AuthenticationError
 
 logger = logging.getLogger('integrations')
@@ -39,7 +39,7 @@ class TacticalRMMProvider(BaseRMMProvider):
         'laptop': 'laptop',
     }
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         """
         API Key authentication.
 
@@ -106,7 +106,7 @@ class TacticalRMMProvider(BaseRMMProvider):
             logger.error(f"Tactical RMM connection test failed: {e}")
             return False
 
-    def list_devices(self, page_size: int = 100, updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    def list_devices(self, page_size: int = 100, updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """
         List all agents (devices).
 
@@ -191,7 +191,7 @@ class TacticalRMMProvider(BaseRMMProvider):
                     sites[(cname, sname)] = str(site['id'])
         return clients, sites
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         """
         Get single agent by ID.
 
@@ -226,11 +226,11 @@ class TacticalRMMProvider(BaseRMMProvider):
 
     def list_alerts(
         self,
-        device_id: Optional[str] = None,
-        status: Optional[str] = None,
-        updated_since: Optional[datetime] = None,
+        device_id: str | None = None,
+        status: str | None = None,
+        updated_since: datetime | None = None,
         page_size: int = 100
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         List alerts.
 
@@ -278,7 +278,7 @@ class TacticalRMMProvider(BaseRMMProvider):
             logger.error(f"Error listing Tactical RMM alerts: {e}")
             raise ProviderError(f"Failed to list alerts: {e}")
 
-    def list_software(self, device_id: str, uuid: str = '') -> List[Dict[str, Any]]:
+    def list_software(self, device_id: str, uuid: str = '') -> list[dict[str, Any]]:
         """
         List software installed on an agent.
 
@@ -341,7 +341,7 @@ class TacticalRMMProvider(BaseRMMProvider):
         # reading the failure as "nothing installed".
         raise ProviderError(f"Failed to list software: {last_error or 'no software route answered'}")
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize Tactical RMM agent data to standard format.
 
@@ -573,7 +573,7 @@ class TacticalRMMProvider(BaseRMMProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_alert(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_alert(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize Tactical RMM alert data to standard format.
 
@@ -642,7 +642,7 @@ class TacticalRMMProvider(BaseRMMProvider):
             return ''
         return f"{base}/agents/{quote(device.external_id, safe='')}"
 
-    def normalize_software(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_software(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize Tactical RMM software data to standard format.
 

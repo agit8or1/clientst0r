@@ -36,9 +36,9 @@ from __future__ import annotations
 
 import json
 import re
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
-from typing import Any, List, Optional, Tuple
+from typing import Any
 from urllib.parse import urlsplit
 
 CONTRACT_DIR = Path(__file__).resolve().parent / 'contract'
@@ -67,12 +67,12 @@ CONTROL = re.compile('[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]')
 
 
 class SchemaError(ValueError):
-    def __init__(self, errors: List[str]):
+    def __init__(self, errors: list[str]):
         super().__init__('; '.join(errors[:5]))
         self.errors = errors
 
 
-@lru_cache(maxsize=None)
+@cache
 def load(name: str, revision: int = IMPLEMENTED_REVISION) -> dict:
     """A vendored schema by its file stem, e.g. 'job-request', as it was in
     `revision`: the oldest kept copy at or above that revision (rev1/,
@@ -111,7 +111,7 @@ def _type_ok(value, t) -> bool:
     return False
 
 
-def _errors(value: Any, schema: dict, path: str, out: List[str], unknown: Optional[List[str]] = None):
+def _errors(value: Any, schema: dict, path: str, out: list[str], unknown: list[str] | None = None):
     if schema is True or schema == {}:
         return
     if schema is False:
@@ -119,7 +119,7 @@ def _errors(value: Any, schema: dict, path: str, out: List[str], unknown: Option
         return
     if 'anyOf' in schema:
         for sub in schema['anyOf']:
-            trial: List[str] = []
+            trial: list[str] = []
             _errors(value, sub, path, trial, unknown)
             if not trial:
                 break
@@ -188,11 +188,11 @@ def _errors(value: Any, schema: dict, path: str, out: List[str], unknown: Option
                     _errors(v, extra, p, out, unknown)
 
 
-def errors(name: str, value: Any, revision: int = IMPLEMENTED_REVISION, unknown: Optional[List[str]] = None
-           ) -> List[str]:
+def errors(name: str, value: Any, revision: int = IMPLEMENTED_REVISION, unknown: list[str] | None = None
+           ) -> list[str]:
     """Schema errors (empty = valid). Pass a list as `unknown` to tolerate
     fields the schema does not know (collected there instead)."""
-    out: List[str] = []
+    out: list[str] = []
     _errors(value, load(name, revision), '', out, unknown)
     out.extend(refinements(name, value))
     return out
@@ -209,7 +209,7 @@ def negotiated(peer_rev) -> int:
     return min(peer_revision(peer_rev), IMPLEMENTED_REVISION)
 
 
-def errors_from_peer(name: str, value: Any, peer_rev: int) -> Tuple[List[str], List[str], int]:
+def errors_from_peer(name: str, value: Any, peer_rev: int) -> tuple[list[str], list[str], int]:
     """Validate a document Rem0te sent. (errors, unknown field paths, the
     revision it validated against.) Tried first against the revision the
     peer reports (capped at IMPLEMENTED_REVISION), then every other revision
@@ -232,7 +232,7 @@ def errors_from_peer(name: str, value: Any, peer_rev: int) -> Tuple[List[str], L
             return [], [], rev
         first = first if first is not None else errs
     if peer_rev > IMPLEMENTED_REVISION:
-        unknown: List[str] = []
+        unknown: list[str] = []
         errs = errors(name, value, IMPLEMENTED_REVISION, unknown)
         if not errs:
             return [], sorted(set(unknown)), IMPLEMENTED_REVISION
@@ -266,9 +266,9 @@ def _texts(value, paths):
                 yield path, c
 
 
-def refinements(name: str, value: Any) -> List[str]:
+def refinements(name: str, value: Any) -> list[str]:
     """Rem0te's zod `.refine()` rules that the JSON Schema leaves out."""
-    out: List[str] = []
+    out: list[str] = []
     if not isinstance(value, dict):
         return out
     if name == 'job-request':

@@ -6,7 +6,7 @@ Authentication: OAuth 2.0 (client credentials or refresh token grant) -> Bearer 
 """
 import logging
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import Any
 from ..rmm_base import BaseRMMProvider, ProviderError, AuthenticationError
 
 logger = logging.getLogger('integrations')
@@ -58,7 +58,7 @@ class NinjaOneProvider(BaseRMMProvider):
     _access_token = None
     _token_expires_at = 0.0
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         """
         OAuth 2.0 Bearer token for the API, exchanged from the stored client
         ID and secret (client credentials grant, or the refresh token grant
@@ -186,7 +186,7 @@ class NinjaOneProvider(BaseRMMProvider):
             logger.warning(f"NinjaOne: organization/location names unavailable: {e}")
         return orgs, locations
 
-    def list_devices(self, page_size: int = 1000, updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    def list_devices(self, page_size: int = 1000, updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """
         List all devices from /v2/devices-detailed, which (unlike /v2/devices)
         carries the system and OS details. NinjaOne documents no "changed
@@ -206,7 +206,7 @@ class NinjaOneProvider(BaseRMMProvider):
             logger.error(f"Error listing NinjaOne devices: {e}")
             raise ProviderError(f"Failed to list devices: {e}")
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         """
         Get single device by ID.
 
@@ -225,11 +225,11 @@ class NinjaOneProvider(BaseRMMProvider):
 
     def list_alerts(
         self,
-        device_id: Optional[str] = None,
-        status: Optional[str] = None,
-        updated_since: Optional[datetime] = None,
+        device_id: str | None = None,
+        status: str | None = None,
+        updated_since: datetime | None = None,
         page_size: int = 100
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         List the currently triggered alerts. /v2/alerts takes no paging or
         status parameters; every alert it returns is open, and each names its
@@ -253,7 +253,7 @@ class NinjaOneProvider(BaseRMMProvider):
             logger.error(f"Error listing NinjaOne alerts: {e}")
             raise ProviderError(f"Failed to list alerts: {e}")
 
-    def list_software(self, device_id: str) -> List[Dict[str, Any]]:
+    def list_software(self, device_id: str) -> list[dict[str, Any]]:
         """
         List software installed on a device.
 
@@ -288,7 +288,7 @@ class NinjaOneProvider(BaseRMMProvider):
             # instead of reading the failure as "nothing installed".
             raise ProviderError(f"Failed to list software: {e}")
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize a NinjaOne device (v2 OpenAPI spec, /v2/devices-detailed).
 
@@ -362,7 +362,7 @@ class NinjaOneProvider(BaseRMMProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_alert(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_alert(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize a NinjaOne alert (v2 spec): `uid`, `deviceId`, `sourceType`,
         `subject`, `message`, `severity`, `createTime` (epoch seconds). Alerts
@@ -407,7 +407,7 @@ class NinjaOneProvider(BaseRMMProvider):
         data = self._make_request('GET', f'/v2/device/{device.external_id}/dashboard-url').json()
         return (data or {}).get('url', '') if isinstance(data, dict) else ''
 
-    def normalize_software(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_software(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize NinjaOne software data to standard format.
 

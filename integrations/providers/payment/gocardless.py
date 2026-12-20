@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from typing import Any, Dict, Optional
+from typing import Any
 
 from .base import BasePaymentProvider, PaymentProviderError
 from .stripe import from_minor, to_minor
@@ -58,8 +58,8 @@ class GoCardlessProvider(BasePaymentProvider):
             connection.base_url = SANDBOX_URL
 
     # --- transport -------------------------------------------------------
-    def _request(self, method: str, path: str, data: Optional[dict] = None, *,
-                 idempotency_key: str = '') -> Dict[str, Any]:
+    def _request(self, method: str, path: str, data: dict | None = None, *,
+                 idempotency_key: str = '') -> dict[str, Any]:
         import requests
         token = self.credentials.get('access_token')
         if not token:
@@ -104,7 +104,7 @@ class GoCardlessProvider(BasePaymentProvider):
 
     # --- mandate setup -------------------------------------------------------
     def create_mandate_flow(self, *, currency: str, metadata: dict, redirect_uri: str, exit_uri: str,
-                            customer_id: str = '', idempotency_key: str = '') -> Dict[str, Any]:
+                            customer_id: str = '', idempotency_key: str = '') -> dict[str, Any]:
         """Billing request with a mandate request, plus its hosted flow.
         Returns {billing_request_id, url}."""
         br = {'mandate_request': {'currency': currency.upper()},
@@ -120,19 +120,19 @@ class GoCardlessProvider(BasePaymentProvider):
         return {'billing_request_id': br_id,
                 'url': flow['billing_request_flows']['authorisation_url']}
 
-    def retrieve_billing_request(self, br_id: str) -> Dict[str, Any]:
+    def retrieve_billing_request(self, br_id: str) -> dict[str, Any]:
         return self._request('GET', f'/billing_requests/{br_id}')['billing_requests']
 
-    def retrieve_mandate(self, mandate_id: str) -> Dict[str, Any]:
+    def retrieve_mandate(self, mandate_id: str) -> dict[str, Any]:
         return self._request('GET', f'/mandates/{mandate_id}')['mandates']
 
-    def retrieve_bank_account(self, account_id: str) -> Dict[str, Any]:
+    def retrieve_bank_account(self, account_id: str) -> dict[str, Any]:
         return self._request('GET', f'/customer_bank_accounts/{account_id}')['customer_bank_accounts']
 
-    def cancel_mandate(self, mandate_id: str) -> Dict[str, Any]:
+    def cancel_mandate(self, mandate_id: str) -> dict[str, Any]:
         return self._request('POST', f'/mandates/{mandate_id}/actions/cancel', {'data': {}})
 
-    def mandate_details(self, mandate_id: str) -> Dict[str, Any]:
+    def mandate_details(self, mandate_id: str) -> dict[str, Any]:
         """Display details of a mandate's bank account (no account number)."""
         mandate = self.retrieve_mandate(mandate_id)
         out = {'method_type': 'direct_debit', 'brand': mandate.get('scheme') or '', 'last4': '',
@@ -151,7 +151,7 @@ class GoCardlessProvider(BasePaymentProvider):
 
     # --- payments ------------------------------------------------------------
     def create_payment(self, *, mandate_id: str, amount, currency: str, description: str, metadata: dict,
-                       idempotency_key: str) -> Dict[str, Any]:
+                       idempotency_key: str) -> dict[str, Any]:
         body = self._request('POST', '/payments', {'payments': {
             'amount': to_minor(amount, currency),
             'currency': currency.upper(),
@@ -163,10 +163,10 @@ class GoCardlessProvider(BasePaymentProvider):
             return self.retrieve_payment(body['_conflicting_resource_id'])
         return body['payments']
 
-    def retrieve_payment(self, payment_id: str) -> Dict[str, Any]:
+    def retrieve_payment(self, payment_id: str) -> dict[str, Any]:
         return self._request('GET', f'/payments/{payment_id}')['payments']
 
-    def charge(self, payment_intent: Dict[str, Any]) -> Dict[str, Any]:
+    def charge(self, payment_intent: dict[str, Any]) -> dict[str, Any]:
         """Back-compatible single call: payment against a mandate.
         payment_intent: {amount, currency, mandate, description, idempotency_key}."""
         if not self.credentials.get('access_token'):
@@ -183,7 +183,7 @@ class GoCardlessProvider(BasePaymentProvider):
 
     # --- refunds -------------------------------------------------------------
     def create_refund(self, *, payment_object_id: str, amount, currency: str, metadata: dict,
-                      idempotency_key: str, total_refunded_after=None) -> Dict[str, Any]:
+                      idempotency_key: str, total_refunded_after=None) -> dict[str, Any]:
         """Refunds must be enabled on the GoCardless account.
         `total_amount_confirmation` is the total refunded on the payment
         after this refund, as GoCardless requires."""
@@ -197,7 +197,7 @@ class GoCardlessProvider(BasePaymentProvider):
         rid = body.get('_conflicting_resource_id') or body['refunds']['id']
         return {'id': rid, 'status': 'pending'}
 
-    def retrieve_refund(self, refund_id: str) -> Dict[str, Any]:
+    def retrieve_refund(self, refund_id: str) -> dict[str, Any]:
         return self._request('GET', f'/refunds/{refund_id}')['refunds']
 
     @staticmethod

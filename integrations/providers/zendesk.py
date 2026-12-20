@@ -4,7 +4,6 @@ Implements full integration with Zendesk Support API.
 """
 import base64
 import logging
-from typing import List, Dict, Optional
 from datetime import datetime
 from .base import BaseProvider, ProviderError, AuthenticationError
 
@@ -50,7 +49,7 @@ class ZendeskProvider(BaseProvider):
             logger.error(f"Zendesk connection test failed: {e}")
             return False
 
-    def list_companies(self, page_size=100, updated_since=None) -> List[Dict]:
+    def list_companies(self, page_size=100, updated_since=None) -> list[dict]:
         """List organizations from Zendesk."""
         companies = []
         url = '/api/v2/organizations.json'
@@ -84,7 +83,7 @@ class ZendeskProvider(BaseProvider):
 
         return companies
 
-    def get_company(self, company_id: str) -> Dict:
+    def get_company(self, company_id: str) -> dict:
         """Get single organization from Zendesk."""
         try:
             response = self._make_request('GET', f'/api/v2/organizations/{company_id}.json')
@@ -94,7 +93,7 @@ class ZendeskProvider(BaseProvider):
             logger.error(f"Error fetching Zendesk organization {company_id}: {e}")
             raise ProviderError(f"Failed to fetch organization: {e}")
 
-    def list_contacts(self, company_id: Optional[str] = None, page_size=100, updated_since=None) -> List[Dict]:
+    def list_contacts(self, company_id: str | None = None, page_size=100, updated_since=None) -> list[dict]:
         """List users from Zendesk."""
         contacts = []
 
@@ -134,8 +133,8 @@ class ZendeskProvider(BaseProvider):
 
         return contacts
 
-    def list_tickets(self, company_id: Optional[str] = None, status: Optional[str] = None,
-                     updated_since: Optional[datetime] = None, page_size=100) -> List[Dict]:
+    def list_tickets(self, company_id: str | None = None, status: str | None = None,
+                     updated_since: datetime | None = None, page_size=100) -> list[dict]:
         """List tickets from Zendesk."""
         tickets = []
 
@@ -181,7 +180,7 @@ class ZendeskProvider(BaseProvider):
 
         return tickets
 
-    def get_ticket(self, ticket_id: str) -> Dict:
+    def get_ticket(self, ticket_id: str) -> dict:
         """Get single ticket from Zendesk."""
         try:
             response = self._make_request('GET', f'/api/v2/tickets/{ticket_id}.json')
@@ -213,7 +212,7 @@ class ZendeskProvider(BaseProvider):
         }
         return priority_map.get(priority_str, 'medium')
 
-    def normalize_company(self, raw_data: Dict) -> Dict:
+    def normalize_company(self, raw_data: dict) -> dict:
         """Normalize Zendesk organization data to common format."""
         return {
             'external_id': str(raw_data.get('id', '')),
@@ -236,7 +235,7 @@ class ZendeskProvider(BaseProvider):
             }
         }
 
-    def normalize_contact(self, raw_data: Dict) -> Dict:
+    def normalize_contact(self, raw_data: dict) -> dict:
         """Normalize Zendesk user data to common format."""
         # Split name into first/last
         name = raw_data.get('name', '')
@@ -264,7 +263,7 @@ class ZendeskProvider(BaseProvider):
             }
         }
 
-    def normalize_ticket(self, raw_data: Dict) -> Dict:
+    def normalize_ticket(self, raw_data: dict) -> dict:
         """Normalize Zendesk ticket data to common format."""
         return {
             'external_id': str(raw_data.get('id', '')),

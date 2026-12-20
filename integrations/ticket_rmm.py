@@ -53,8 +53,8 @@ provider.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
-from typing import Any, Dict, List
+from datetime import datetime, UTC
+from typing import Any
 
 ENABLED = 'ticket_rmm_enabled'
 KEY_ID = 'ticket_rmm_key_id'
@@ -88,7 +88,7 @@ MAX_DIAGNOSTICS = 50
 
 
 def _now():
-    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    return datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
 def contract_site(connection) -> str:
@@ -122,7 +122,7 @@ def pairable(connection) -> bool:
     return single_customer(connection) or multi_customer(connection)
 
 
-def confirmed_tenants(connection) -> Dict[str, str]:
+def confirmed_tenants(connection) -> dict[str, str]:
     """{tenant id: name} the RMM listed in its last successful signed check."""
     out = {}
     for t in (check(connection).get('tenants') or []):
@@ -179,7 +179,7 @@ def serves(connection, organization) -> bool:
     return bool(is_processor(connection) and tenant_for(connection, organization))
 
 
-def secrets(connection) -> Dict[str, str]:
+def secrets(connection) -> dict[str, str]:
     creds = connection.get_credentials() or {}
     return {'outbound': creds.get(OUTBOUND) or '', 'inbound': creds.get(INBOUND) or ''}
 
@@ -191,7 +191,7 @@ def is_ed25519(connection) -> bool:
     return getattr(connection, 'provider_type', '') == 'rem0te'
 
 
-def settings(connection) -> Dict[str, Any]:
+def settings(connection) -> dict[str, Any]:
     """The pairing as configured. `enabled` means approved, switched on and
     complete; whether the RMM has answered yet is `is_processor()`."""
     if is_ed25519(connection):
@@ -218,7 +218,7 @@ def settings(connection) -> Dict[str, Any]:
     }
 
 
-def check(connection) -> Dict[str, Any]:
+def check(connection) -> dict[str, Any]:
     doc = (connection.field_mappings or {}).get(CAPS) or {}
     return doc if isinstance(doc, dict) else {}
 
@@ -246,7 +246,7 @@ def advertised(connection) -> set:
     return {c for c in (caps or []) if isinstance(c, str)}
 
 
-def diagnostics(connection) -> List[Dict[str, Any]]:
+def diagnostics(connection) -> list[dict[str, Any]]:
     """The read-only diagnostics the RMM advertised, already cleaned."""
     if is_ed25519(connection):
         from integrations.rem0te import pairing
@@ -305,7 +305,7 @@ def launch_hosts(connection) -> set:
     return {h for h in hosts if h}
 
 
-def _clean_diagnostics(raw) -> List[Dict[str, Any]]:
+def _clean_diagnostics(raw) -> list[dict[str, Any]]:
     out, seen = [], set()
     for d in (raw or [])[:MAX_DIAGNOSTICS * 2]:
         if not isinstance(d, dict):
@@ -362,7 +362,7 @@ def record_failure(connection, error: str):
     _save(connection, mappings)
 
 
-def record_capabilities(connection, document: Dict[str, Any]) -> Dict[str, Any]:
+def record_capabilities(connection, document: dict[str, Any]) -> dict[str, Any]:
     """Store a signed capabilities response and pin the tenant. Returns the
     stored check. A response for a different tenant than the pin (or, for
     rem0te, than the business its inventory key answers for) is recorded as
@@ -418,7 +418,7 @@ def record_capabilities(connection, document: Dict[str, Any]) -> Dict[str, Any]:
     return doc
 
 
-def status(connection) -> Dict[str, Any]:
+def status(connection) -> dict[str, Any]:
     """Plain-words pairing state for the connection page."""
     if is_ed25519(connection):
         from integrations.rem0te import pairing

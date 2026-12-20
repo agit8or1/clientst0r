@@ -6,7 +6,7 @@ Authentication: API Key (X-API-KEY header)
 """
 import logging
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import Any
 from ..rmm_base import BaseRMMProvider, ProviderError, AuthenticationError
 
 logger = logging.getLogger('integrations')
@@ -33,7 +33,7 @@ class AteraProvider(BaseRMMProvider):
         'laptop': 'laptop',
     }
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         """
         Atera uses API Key authentication in X-API-KEY header.
 
@@ -65,7 +65,7 @@ class AteraProvider(BaseRMMProvider):
             logger.error(f"Atera connection test failed: {e}")
             return False
 
-    def list_devices(self, page_size: int = 50, updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    def list_devices(self, page_size: int = 50, updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """
         List all agents (devices).
 
@@ -122,7 +122,7 @@ class AteraProvider(BaseRMMProvider):
             logger.error(f"Error listing Atera devices: {e}")
             raise ProviderError(f"Failed to list devices: {e}")
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         """
         Get single agent by ID.
 
@@ -162,11 +162,11 @@ class AteraProvider(BaseRMMProvider):
 
     def list_alerts(
         self,
-        device_id: Optional[str] = None,
-        status: Optional[str] = None,
-        updated_since: Optional[datetime] = None,
+        device_id: str | None = None,
+        status: str | None = None,
+        updated_since: datetime | None = None,
         page_size: int = 50
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         List alerts (GET /v3/alerts). An alert names its machine by
         `DeviceGuid`; it is tied to an agent only when that GUID belongs to an
@@ -212,7 +212,7 @@ class AteraProvider(BaseRMMProvider):
             logger.error(f"Error listing Atera alerts: {e}")
             raise ProviderError(f"Failed to list alerts: {e}")
 
-    def list_software(self, device_id: str) -> List[Dict[str, Any]]:
+    def list_software(self, device_id: str) -> list[dict[str, Any]]:
         """
         List software installed on a device.
 
@@ -246,7 +246,7 @@ class AteraProvider(BaseRMMProvider):
             # instead of reading the failure as "nothing installed".
             raise ProviderError(f"Failed to list software: {e}")
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize an Atera agent (/v3/agents):
 
@@ -298,7 +298,7 @@ class AteraProvider(BaseRMMProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_alert(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_alert(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize an Atera alert: `AlertID`, `DeviceGuid`, `CustomerID`,
         `Severity` (Information / Warning / Critical), `Title`, `Created`,
@@ -333,7 +333,7 @@ class AteraProvider(BaseRMMProvider):
     def device_console_url(cls, connection, device):
         return (device.raw_data or {}).get('AppViewUrl') or ''
 
-    def normalize_software(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_software(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize Atera software data to standard format.
 

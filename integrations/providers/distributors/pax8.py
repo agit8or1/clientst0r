@@ -27,7 +27,7 @@ import hmac
 import json
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import requests
 
@@ -80,7 +80,7 @@ class Pax8Provider(BaseDistributorProvider):
         self._token_expires_at = time.time() + TOKEN_TTL_SECONDS
         return self._token
 
-    def _auth_headers(self) -> Dict[str, str]:
+    def _auth_headers(self) -> dict[str, str]:
         return {
             'Authorization': f'Bearer {self._get_token()}',
             'Accept': 'application/json',
@@ -96,8 +96,8 @@ class Pax8Provider(BaseDistributorProvider):
             logger.warning('Pax8 test_connection failed: %s', exc)
             return False
 
-    def list_products(self, *, search: Optional[str] = None,
-                      page_size: int = 50, **kwargs) -> List[Dict[str, Any]]:
+    def list_products(self, *, search: str | None = None,
+                      page_size: int = 50, **kwargs) -> list[dict[str, Any]]:
         params = {'size': min(page_size, 200)}
         if search:
             params['name'] = search
@@ -124,11 +124,11 @@ class Pax8Provider(BaseDistributorProvider):
             })
         return rows
 
-    def _get_pages(self, path: str, params: Optional[Dict[str, Any]] = None,
-                   max_pages: int = 200) -> List[Dict[str, Any]]:
+    def _get_pages(self, path: str, params: dict[str, Any] | None = None,
+                   max_pages: int = 200) -> list[dict[str, Any]]:
         """Walk a paged Pax8 list endpoint ({page: {totalPages}, content: [...]}).
         Raises ProviderError on any failure (callers record it)."""
-        rows: List[Dict[str, Any]] = []
+        rows: list[dict[str, Any]] = []
         page = 0
         while page < max_pages:
             q = dict(params or {})
@@ -151,13 +151,13 @@ class Pax8Provider(BaseDistributorProvider):
                 break
         return rows
 
-    def list_subscriptions(self) -> List[Dict[str, Any]]:
+    def list_subscriptions(self) -> list[dict[str, Any]]:
         """GET /v1/subscriptions: every subscription the partner has (raw rows:
         id, companyId, productId, quantity, status, billingTerm, price,
         partnerCost, startDate, endDate, ...)."""
         return self._get_pages('/v1/subscriptions')
 
-    def get_product(self, product_id: str) -> Dict[str, Any]:
+    def get_product(self, product_id: str) -> dict[str, Any]:
         """GET /v1/products/{id}: name and vendor of one product, {} when
         it cannot be read (callers fall back to a generic name)."""
         try:
@@ -167,12 +167,12 @@ class Pax8Provider(BaseDistributorProvider):
         except (requests.RequestException, ValueError):
             return {}
 
-    def list_companies(self) -> List[Dict[str, Any]]:
+    def list_companies(self) -> list[dict[str, Any]]:
         """GET /v1/companies: the partner's customer companies (id, name)."""
         return self._get_pages('/v1/companies')
 
     def get_pricing(self, sku: str, *, qty: int = 1,
-                    customer_id: Optional[str] = None) -> Dict[str, Any]:
+                    customer_id: str | None = None) -> dict[str, Any]:
         try:
             r = self.session.get(
                 f'{self.base_url}/v1/products/{sku}',
@@ -200,17 +200,17 @@ class Pax8Provider(BaseDistributorProvider):
         }
 
     def check_stock(self, sku: str, *,
-                    location: Optional[str] = None) -> Dict[str, Any]:
+                    location: str | None = None) -> dict[str, Any]:
         # Pax8 is SaaS — products are unlimited unless deactivated.
         out = self.get_pricing(sku, qty=1)
         if 'error' in out:
             return {'error': out['error']}
         return {'sku': sku, 'total_qty': out['available_qty']}
 
-    def place_order(self, *, items: List[Dict[str, Any]],
-                    ship_to: Dict[str, Any],
-                    purchase_order: Optional[str] = None,
-                    customer_id: Optional[str] = None) -> Dict[str, Any]:
+    def place_order(self, *, items: list[dict[str, Any]],
+                    ship_to: dict[str, Any],
+                    purchase_order: str | None = None,
+                    customer_id: str | None = None) -> dict[str, Any]:
         if not self.connection.sync_enabled:
             return {'error': 'Distributor connection is disabled — enable sync_enabled first'}
         if not customer_id:
@@ -245,7 +245,7 @@ class Pax8Provider(BaseDistributorProvider):
         }
 
     def get_order_status(self, order_id: str, *,
-                         customer_id: Optional[str] = None) -> Dict[str, Any]:
+                         customer_id: str | None = None) -> dict[str, Any]:
         if not order_id:
             return {'error': 'No distributor order number recorded'}
         try:
@@ -269,7 +269,7 @@ class Pax8Provider(BaseDistributorProvider):
 
     # ---- webhook -----------------------------------------------------------
 
-    def handle_webhook(self, *, headers: Dict[str, str], raw_body: bytes) -> Dict[str, Any]:
+    def handle_webhook(self, *, headers: dict[str, str], raw_body: bytes) -> dict[str, Any]:
         secret = self.connection.get_webhook_secret()
         sig_header = (
             headers.get('X-Pax8-Signature')

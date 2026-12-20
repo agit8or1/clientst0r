@@ -22,7 +22,7 @@ import hashlib
 import os
 import shutil
 import tempfile
-from datetime import datetime, timezone as dt_tz
+from datetime import datetime, UTC
 
 CRED_CERT = 'rem0te_client_cert_pem'
 CRED_KEY = 'rem0te_client_key_pem'
@@ -61,7 +61,7 @@ def describe(cert_pem: str) -> dict:
     from cryptography import x509
     cert = x509.load_pem_x509_certificate(cert_pem.encode('ascii'))
     der = cert.public_bytes(serialization.Encoding.DER)
-    not_after = getattr(cert, 'not_valid_after_utc', None) or cert.not_valid_after.replace(tzinfo=dt_tz.utc)
+    not_after = getattr(cert, 'not_valid_after_utc', None) or cert.not_valid_after.replace(tzinfo=UTC)
     return {'sha256': hashlib.sha256(der).hexdigest(), 'not_after': not_after.isoformat(),
             'subject': cert.subject.rfc4514_string()[:200]}
 
@@ -78,14 +78,14 @@ def set_certificate(connection, cert_pem: str, key_pem: str, user=None) -> dict:
     cert_pem, key_pem = (cert_pem or '').strip() + '\n', (key_pem or '').strip() + '\n'
     _load(cert_pem, key_pem)
     facts = describe(cert_pem)
-    if datetime.fromisoformat(facts['not_after']) <= datetime.now(dt_tz.utc):
+    if datetime.fromisoformat(facts['not_after']) <= datetime.now(UTC):
         raise ClientCertError('The certificate has expired.')
     creds = connection.get_credentials() or {}
     previous = status(connection).get('sha256', '')
     creds[CRED_CERT], creds[CRED_KEY] = cert_pem, key_pem
     connection.set_credentials(creds)
     m = dict(connection.field_mappings or {})
-    m[META] = {**facts, 'set_at': datetime.now(dt_tz.utc).isoformat(), 'previous_sha256': previous}
+    m[META] = {**facts, 'set_at': datetime.now(UTC).isoformat(), 'previous_sha256': previous}
     connection.field_mappings = m
     connection.save(update_fields=['encrypted_credentials', 'field_mappings'])
     _audit(connection, user, f'Rem0te client certificate {"rotated" if previous else "set"} '

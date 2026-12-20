@@ -4,7 +4,6 @@ Implements full integration with Freshservice ITSM API.
 """
 import base64
 import logging
-from typing import List, Dict, Optional
 from datetime import datetime
 from .base import BaseProvider, ProviderError, AuthenticationError
 
@@ -49,7 +48,7 @@ class FreshserviceProvider(BaseProvider):
             logger.error(f"Freshservice connection test failed: {e}")
             return False
 
-    def list_companies(self, page_size=100, updated_since=None) -> List[Dict]:
+    def list_companies(self, page_size=100, updated_since=None) -> list[dict]:
         """List companies (departments) from Freshservice."""
         companies = []
         page = 1
@@ -91,7 +90,7 @@ class FreshserviceProvider(BaseProvider):
 
         return companies
 
-    def get_company(self, company_id: str) -> Dict:
+    def get_company(self, company_id: str) -> dict:
         """Get single department from Freshservice."""
         try:
             response = self._make_request('GET', f'/api/v2/departments/{company_id}')
@@ -101,7 +100,7 @@ class FreshserviceProvider(BaseProvider):
             logger.error(f"Error fetching Freshservice department {company_id}: {e}")
             raise ProviderError(f"Failed to fetch department: {e}")
 
-    def list_contacts(self, company_id: Optional[str] = None, page_size=100, updated_since=None) -> List[Dict]:
+    def list_contacts(self, company_id: str | None = None, page_size=100, updated_since=None) -> list[dict]:
         """List requesters (end users) from Freshservice."""
         contacts = []
         page = 1
@@ -141,8 +140,8 @@ class FreshserviceProvider(BaseProvider):
 
         return contacts
 
-    def list_tickets(self, company_id: Optional[str] = None, status: Optional[str] = None,
-                     updated_since: Optional[datetime] = None, page_size=100) -> List[Dict]:
+    def list_tickets(self, company_id: str | None = None, status: str | None = None,
+                     updated_since: datetime | None = None, page_size=100) -> list[dict]:
         """List tickets from Freshservice."""
         tickets = []
         page = 1
@@ -198,7 +197,7 @@ class FreshserviceProvider(BaseProvider):
 
         return tickets
 
-    def get_ticket(self, ticket_id: str) -> Dict:
+    def get_ticket(self, ticket_id: str) -> dict:
         """Get single ticket from Freshservice."""
         try:
             response = self._make_request('GET', f'/api/v2/tickets/{ticket_id}')
@@ -229,7 +228,7 @@ class FreshserviceProvider(BaseProvider):
         }
         return priority_map.get(priority_code, 'medium')
 
-    def normalize_company(self, raw_data: Dict) -> Dict:
+    def normalize_company(self, raw_data: dict) -> dict:
         """Normalize Freshservice department data to common format."""
         return {
             'external_id': str(raw_data.get('id', '')),
@@ -251,7 +250,7 @@ class FreshserviceProvider(BaseProvider):
             }
         }
 
-    def normalize_contact(self, raw_data: Dict) -> Dict:
+    def normalize_contact(self, raw_data: dict) -> dict:
         """Normalize Freshservice requester data to common format."""
         # Extract department_id (first one if multiple)
         department_ids = raw_data.get('department_ids', [])
@@ -276,7 +275,7 @@ class FreshserviceProvider(BaseProvider):
             }
         }
 
-    def normalize_ticket(self, raw_data: Dict) -> Dict:
+    def normalize_ticket(self, raw_data: dict) -> dict:
         """Normalize Freshservice ticket data to common format."""
         return {
             'external_id': str(raw_data.get('id', '')),

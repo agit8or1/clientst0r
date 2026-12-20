@@ -66,8 +66,8 @@ Sources (checked 2026-11):
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone as dt_timezone
-from typing import Any, Dict, List, Optional
+from datetime import datetime, timedelta, UTC
+from typing import Any
 
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -76,7 +76,7 @@ FACTS = ('agent_version', 'last_boot', 'logged_in', 'reboot', 'last_patched', 'd
          'public_ip')
 
 # provider_type -> fact -> why it isn't available. Shown on the page.
-UNSUPPORTED: Dict[str, Dict[str, str]] = {
+UNSUPPORTED: dict[str, dict[str, str]] = {
     'tactical_rmm': {
         'nics': "Tactical RMM lists adapters only for Windows agents (wmi_detail.network_config); "
                 "Linux and macOS agents report IP addresses only.",
@@ -222,7 +222,7 @@ def _text(value, limit=200) -> str:
     return str(value if value is not None else '').strip()[:limit]
 
 
-def as_dt(value, *, millis: Optional[bool] = None) -> Optional[datetime]:
+def as_dt(value, *, millis: bool | None = None) -> datetime | None:
     """ISO text, or Unix seconds / milliseconds. `millis` forces the unit
     when the provider documents it; otherwise large numbers are taken as ms."""
     if value in (None, '') or isinstance(value, bool):
@@ -232,16 +232,16 @@ def as_dt(value, *, millis: Optional[bool] = None) -> Optional[datetime]:
     if isinstance(value, (int, float)):
         ms = millis if millis is not None else value > 10 ** 11
         try:
-            return datetime.fromtimestamp(float(value) / (1000.0 if ms else 1.0), tz=dt_timezone.utc)
+            return datetime.fromtimestamp(float(value) / (1000.0 if ms else 1.0), tz=UTC)
         except (OverflowError, OSError, ValueError):
             return None
     dt = parse_datetime(str(value)[:40])
     if dt is not None and timezone.is_naive(dt):
-        dt = timezone.make_aware(dt, dt_timezone.utc)
+        dt = timezone.make_aware(dt, UTC)
     return dt
 
 
-def as_bool(value) -> Optional[bool]:
+def as_bool(value) -> bool | None:
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)):
@@ -272,7 +272,7 @@ def _size(value, unit_bytes: int) -> str:
     return ''
 
 
-def _pct_used(total, free) -> Optional[float]:
+def _pct_used(total, free) -> float | None:
     try:
         t, f = float(total), float(free)
     except (TypeError, ValueError):
@@ -280,7 +280,7 @@ def _pct_used(total, free) -> Optional[float]:
     return round((t - f) / t * 100, 1) if t > 0 else None
 
 
-def _ip_list(value) -> List[str]:
+def _ip_list(value) -> list[str]:
     if isinstance(value, str):
         items = value.replace(';', ',').split(',')
     elif isinstance(value, list):
@@ -552,7 +552,7 @@ def unsupported_reason(provider_type: str, fact: str) -> str:
     return UNSUPPORTED.get(provider_type, {}).get(fact, '')
 
 
-def facts(device) -> Dict[str, Any]:
+def facts(device) -> dict[str, Any]:
     """The facts for one device from its stored raw data, by its provider's
     field map. Unknown providers give nothing (and say so)."""
     ptype = device.connection.provider_type
@@ -574,7 +574,7 @@ def facts(device) -> Dict[str, Any]:
 # and why Clientst0r doesn't have it. Only Tactical RMM's services come
 # with a route Clientst0r's client already calls (integrations/rmm_snapshots.py);
 # the others would need new calls, listed here instead of added.
-LIST_GAPS: Dict[str, Dict[str, str]] = {
+LIST_GAPS: dict[str, dict[str, str]] = {
     'tactical_rmm': {
         'processes': "Tactical RMM reads processes live from the agent (GET /agents/{agent_id}/processes/), "
                      "which Clientst0r's Tactical RMM client doesn't call.",

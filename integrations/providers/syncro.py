@@ -3,7 +3,6 @@ Syncro Provider
 Implements full integration with Syncro RMM & PSA API.
 """
 import logging
-from typing import List, Dict, Optional
 from datetime import datetime
 from .base import BaseProvider, ProviderError, AuthenticationError
 
@@ -76,7 +75,7 @@ class SyncroProvider(BaseProvider):
             logger.error(f"Syncro connection test failed: {e}")
             return False
 
-    def list_companies(self, page_size=100, updated_since=None) -> List[Dict]:
+    def list_companies(self, page_size=100, updated_since=None) -> list[dict]:
         """List customers from Syncro."""
         companies = []
         page = 1
@@ -119,7 +118,7 @@ class SyncroProvider(BaseProvider):
 
         return companies
 
-    def get_company(self, company_id: str) -> Dict:
+    def get_company(self, company_id: str) -> dict:
         """Get single customer from Syncro."""
         try:
             response = self._make_request('GET', f'/api/v1/customers/{company_id}')
@@ -129,7 +128,7 @@ class SyncroProvider(BaseProvider):
             logger.error(f"Error fetching Syncro customer {company_id}: {e}")
             raise ProviderError(f"Failed to fetch customer: {e}")
 
-    def list_contacts(self, company_id: Optional[str] = None, page_size=100, updated_since=None) -> List[Dict]:
+    def list_contacts(self, company_id: str | None = None, page_size=100, updated_since=None) -> list[dict]:
         """List contacts from Syncro."""
         contacts = []
         page = 1
@@ -166,8 +165,8 @@ class SyncroProvider(BaseProvider):
 
         return contacts
 
-    def list_tickets(self, company_id: Optional[str] = None, status: Optional[str] = None,
-                     updated_since: Optional[datetime] = None, page_size=100) -> List[Dict]:
+    def list_tickets(self, company_id: str | None = None, status: str | None = None,
+                     updated_since: datetime | None = None, page_size=100) -> list[dict]:
         """List tickets from Syncro."""
         tickets = []
         page = 1
@@ -215,7 +214,7 @@ class SyncroProvider(BaseProvider):
 
         return tickets
 
-    def get_ticket(self, ticket_id: str) -> Dict:
+    def get_ticket(self, ticket_id: str) -> dict:
         """Get single ticket from Syncro."""
         try:
             response = self._make_request('GET', f'/api/v1/tickets/{ticket_id}')
@@ -225,7 +224,7 @@ class SyncroProvider(BaseProvider):
             logger.error(f"Error fetching Syncro ticket {ticket_id}: {e}")
             raise ProviderError(f"Failed to fetch ticket: {e}")
 
-    def normalize_company(self, raw_data: Dict) -> Dict:
+    def normalize_company(self, raw_data: dict) -> dict:
         """Normalize Syncro customer data to common format."""
         return {
             'external_id': str(raw_data.get('id', '')),
@@ -247,7 +246,7 @@ class SyncroProvider(BaseProvider):
             }
         }
 
-    def normalize_contact(self, raw_data: Dict) -> Dict:
+    def normalize_contact(self, raw_data: dict) -> dict:
         """Normalize Syncro contact data to common format."""
         return {
             'external_id': str(raw_data.get('id', '')),
@@ -263,7 +262,7 @@ class SyncroProvider(BaseProvider):
             'updated_at': raw_data.get('updated_at'),
         }
 
-    def normalize_ticket(self, raw_data: Dict) -> Dict:
+    def normalize_ticket(self, raw_data: dict) -> dict:
         """Normalize Syncro ticket data to common format."""
         status_map = {
             'New': 'open',

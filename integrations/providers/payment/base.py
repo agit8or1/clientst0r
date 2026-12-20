@@ -5,7 +5,7 @@ processor adapters.
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict
+from typing import Any
 
 
 logger = logging.getLogger('integrations.payment')
@@ -42,7 +42,7 @@ class BasePaymentProvider:
             connection.base_url = self.DEFAULT_BASE_URL
 
     @property
-    def credentials(self) -> Dict[str, Any]:
+    def credentials(self) -> dict[str, Any]:
         return self.connection.get_credentials()
 
     def test_connection(self) -> bool:
@@ -51,7 +51,7 @@ class BasePaymentProvider:
         creds = self.credentials
         return bool(creds.get('api_key') or creds.get('access_token'))
 
-    def charge(self, payment_intent: Dict[str, Any]) -> Dict[str, Any]:
+    def charge(self, payment_intent: dict[str, Any]) -> dict[str, Any]:
         """Submit a charge. Returns
         {success: bool, charge_id: str|None, error: str|None}.
         Stub raises NotImplementedError so callers don't silently

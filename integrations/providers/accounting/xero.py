@@ -15,7 +15,7 @@ Docs:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any
 from urllib.parse import urlencode
 
 import requests
@@ -28,6 +28,7 @@ from .base import (
     BaseAccountingProvider,
     log_accounting_call,
 )
+from datetime import UTC
 
 
 logger = logging.getLogger('integrations.accounting.xero')
@@ -62,7 +63,7 @@ class XeroProvider(BaseAccountingProvider):
         return f'{self.AUTHORIZE_URL}?{urlencode(params)}'
 
     def handle_callback(self, *, code: str, redirect_uri: str,
-                        realm_id: Optional[str] = None) -> None:
+                        realm_id: str | None = None) -> None:
         creds = self.credentials
         client_id = creds.get('client_id') or ''
         client_secret = creds.get('client_secret') or ''
@@ -167,9 +168,9 @@ class XeroProvider(BaseAccountingProvider):
         return self._request_with_retry(send, method=method,
                                         on_auth_failure=force_refresh)
 
-    def customer_payload(self, client_org) -> Dict[str, Any]:
+    def customer_payload(self, client_org) -> dict[str, Any]:
         """Xero Contact body. Same intent as the QBO one: send what we know."""
-        body: Dict[str, Any] = {'Name': client_org.name[:255]}
+        body: dict[str, Any] = {'Name': client_org.name[:255]}
         if client_org.email:
             body['EmailAddress'] = client_org.email
         if client_org.primary_contact_name:
@@ -244,7 +245,7 @@ class XeroProvider(BaseAccountingProvider):
         ref = f'{invoice.invoice_number} ({key})' if invoice.invoice_number else key
         return ref[:255]
 
-    def push_invoice(self, invoice, *, idempotency_key=None, request_id=None) -> Dict[str, Any]:
+    def push_invoice(self, invoice, *, idempotency_key=None, request_id=None) -> dict[str, Any]:
         """Create the invoice in Xero. Same return shape as the QBO adapter:
         `ambiguous` means it may exist in Xero without our knowing its id."""
         from django.utils import timezone
@@ -421,7 +422,7 @@ class XeroProvider(BaseAccountingProvider):
             return None, 'HTTP 404: no invoice in the Xero response'
         return rows[0], ''
 
-    def update_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+    def update_invoice(self, invoice, *, request_id=None) -> dict[str, Any]:
         """Replace the lines and dates of an invoice already in Xero. A voided
         or deleted Xero invoice is never revived."""
         if not invoice.accounting_external_id:
@@ -454,7 +455,7 @@ class XeroProvider(BaseAccountingProvider):
             summary=f'update invoice={invoice.invoice_number} id={invoice.accounting_external_id}')
         return result
 
-    def void_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+    def void_invoice(self, invoice, *, request_id=None) -> dict[str, Any]:
         """VOIDED for an approved invoice, DELETED for a draft one (Xero allows
         only that). Already voided or deleted counts as done."""
         if not invoice.accounting_external_id:
@@ -481,7 +482,7 @@ class XeroProvider(BaseAccountingProvider):
             summary=f'{target.lower()} invoice={invoice.invoice_number} id={invoice.accounting_external_id}')
         return result
 
-    def push_credit_memo(self, memo, *, idempotency_key, request_id) -> Dict[str, Any]:
+    def push_credit_memo(self, memo, *, idempotency_key, request_id) -> dict[str, Any]:
         """An ACCRECCREDIT credit note, allocated to the invoice it credits
         when that invoice is in Xero and still has an amount due."""
         if memo.accounting_external_id:
@@ -548,7 +549,7 @@ class XeroProvider(BaseAccountingProvider):
             return f'allocated {amount} to {source.invoice_number}'
         return f'credit created but not allocated to {source.invoice_number}: {result.get("error")}'
 
-    def find_credit_memo_by_key(self, memo, key: str) -> Dict[str, Any]:
+    def find_credit_memo_by_key(self, memo, key: str) -> dict[str, Any]:
         from urllib.parse import quote
         safe = key.replace('"', '')
         where = quote(f'Type=="ACCRECCREDIT"&&Reference!=null&&Reference.Contains("{safe}")')
@@ -569,7 +570,7 @@ class XeroProvider(BaseAccountingProvider):
         return {'status': 'absent', 'external_id': '', 'data': {}, 'error': ''}
 
     def record_refund(self, payment, *, idempotency_key, request_id,
-                      state=None) -> Dict[str, Any]:
+                      state=None) -> dict[str, Any]:
         """Money returned to the customer: an ACCRECCREDIT credit note for the
         amount, then a refund payment against it from the payment bank
         account. Two writes; the credit note id is returned in `state` so a
@@ -625,7 +626,7 @@ class XeroProvider(BaseAccountingProvider):
         result['state'] = state
         return result
 
-    def find_invoice_by_key(self, invoice, key: str) -> Dict[str, Any]:
+    def find_invoice_by_key(self, invoice, key: str) -> dict[str, Any]:
         """Look for a live Xero sales invoice whose Reference holds our key."""
         from urllib.parse import quote
         safe = key.replace('"', '')
@@ -650,7 +651,7 @@ class XeroProvider(BaseAccountingProvider):
                          data=row)
         return _done('absent')
 
-    def record_payment(self, payment, *, request_id=None) -> Dict[str, Any]:
+    def record_payment(self, payment, *, request_id=None) -> dict[str, Any]:
         invoice = payment.invoice
         if not invoice.accounting_external_id:
             return {'skipped': True, 'reason': 'invoice not yet pushed'}
@@ -727,11 +728,11 @@ class XeroProvider(BaseAccountingProvider):
         'accounting.transactions scope). Payment import is paused until then.')
 
     @staticmethod
-    def _xero_date(row: Dict[str, Any], key: str = 'Date'):
+    def _xero_date(row: dict[str, Any], key: str = 'Date'):
         """Xero JSON dates arrive as '/Date(1518652800000+0000)/' and, on most
         documents, also as an ISO `<key>String`. Returns 'YYYY-MM-DD' or None."""
         import re
-        from datetime import datetime, timezone as _tz
+        from datetime import datetime
         iso = row.get(f'{key}String')
         if isinstance(iso, str) and len(iso) >= 10:
             return iso[:10]
@@ -740,12 +741,12 @@ class XeroProvider(BaseAccountingProvider):
             m = re.match(r'/Date\((-?\d+)([+-]\d{4})?\)/', raw)
             if m:
                 return datetime.fromtimestamp(int(m.group(1)) / 1000,
-                                              tz=_tz.utc).date().isoformat()
+                                              tz=UTC).date().isoformat()
             if len(raw) >= 10 and raw[4] == '-':
                 return raw[:10]
         return None
 
-    def fetch_payments(self, since=None, limit: int = 500) -> Dict[str, Any]:
+    def fetch_payments(self, since=None, limit: int = 500) -> dict[str, Any]:
         """Read Xero Payment records against sales invoices.
 
         GET /Payments, paged (100 per page), with If-Modified-Since so an edit
@@ -765,8 +766,7 @@ class XeroProvider(BaseAccountingProvider):
 
         headers = {}
         if since is not None:
-            from datetime import timezone as _tz
-            stamp = since.astimezone(_tz.utc) if since.tzinfo else since
+            stamp = since.astimezone(UTC) if since.tzinfo else since
             headers['If-Modified-Since'] = stamp.strftime('%Y-%m-%dT%H:%M:%S')
 
         payments, page_no, page_size = [], 1, 100
@@ -816,7 +816,7 @@ class XeroProvider(BaseAccountingProvider):
 
         return {'success': True, 'payments': payments[:limit], 'error': None}
 
-    def fetch_invoice(self, external_id: str) -> Dict[str, Any]:
+    def fetch_invoice(self, external_id: str) -> dict[str, Any]:
         """The whole Xero invoice, in the shape sync_invoice_state reads."""
         from decimal import Decimal as _D
         resp = self._api('GET', f'/Invoices/{external_id}')
@@ -846,7 +846,7 @@ class XeroProvider(BaseAccountingProvider):
             },
         }
 
-    def pull_customers(self, limit: int = 500) -> Dict[str, Any]:
+    def pull_customers(self, limit: int = 500) -> dict[str, Any]:
         """Link Xero customer contacts to organizations by exact name.
 
         Same rules as the QBO pull: never creates an organization; a contact

@@ -38,7 +38,7 @@ encrypted credentials and travel only in the Authorization header.
 import base64
 import logging
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 from urllib.parse import urlsplit
 
 from ..rmm_base import BaseRMMProvider, AuthenticationError, ProviderError, RateLimitError
@@ -85,17 +85,17 @@ class PulsewayProvider(BaseRMMProvider):
             return f'{url}/api/v3'
         return url
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         token_id = (self.credentials or {}).get('token_id', '')
         token_secret = (self.credentials or {}).get('token_secret', '')
         if not token_id or not token_secret:
             raise AuthenticationError('Pulseway token ID and token secret are not configured')
-        pair = base64.b64encode(f'{token_id}:{token_secret}'.encode('utf-8')).decode('ascii')
+        pair = base64.b64encode(f'{token_id}:{token_secret}'.encode()).decode('ascii')
         return {'Authorization': f'Basic {pair}', 'Accept': 'application/json'}
 
     # -- HTTP helpers -----------------------------------------------------------
 
-    def _get_json(self, endpoint: str, params: Optional[dict] = None) -> Dict[str, Any]:
+    def _get_json(self, endpoint: str, params: dict | None = None) -> dict[str, Any]:
         response = self._make_request('GET', endpoint, params=params or {})
         try:
             data = response.json()
@@ -105,7 +105,7 @@ class PulsewayProvider(BaseRMMProvider):
             raise ProviderError(f'Pulseway returned an unexpected response shape for {endpoint}')
         return data
 
-    def _pages(self, endpoint: str, params: Optional[dict] = None, top: int = PAGE_SIZE):
+    def _pages(self, endpoint: str, params: dict | None = None, top: int = PAGE_SIZE):
         """Yield the Data items of an OData list ($top / $skip)."""
         skip = 0
         for _ in range(MAX_PAGES):
@@ -133,7 +133,7 @@ class PulsewayProvider(BaseRMMProvider):
             logger.error(f'Pulseway connection test failed: {type(e).__name__}: {e}')
             return False
 
-    def list_organizations(self) -> List[Dict[str, Any]]:
+    def list_organizations(self) -> list[dict[str, Any]]:
         """Pulseway organizations as {external_id, name} for organization mapping."""
         return [{'external_id': str(o['Id']), 'name': o.get('Name') or '', 'raw_data': o}
                 for o in self._pages('organizations') if o.get('Id') is not None]
@@ -141,7 +141,7 @@ class PulsewayProvider(BaseRMMProvider):
     # -- devices -----------------------------------------------------------------
 
     def list_devices(self, page_size: int = PAGE_SIZE,
-                     updated_since: Optional[datetime] = None) -> List[Dict[str, Any]]:
+                     updated_since: datetime | None = None) -> list[dict[str, Any]]:
         """Every device, read in full (the API has no updated-since filter).
         A failure on either list fails the read, so a sync never overwrites
         a device's hardware facts with blanks."""
@@ -175,7 +175,7 @@ class PulsewayProvider(BaseRMMProvider):
         logger.info(f'Pulseway: retrieved {len(devices)} devices')
         return devices
 
-    def get_device(self, device_id: str) -> Dict[str, Any]:
+    def get_device(self, device_id: str) -> dict[str, Any]:
         ident = self._ident(device_id)
         row = self._get_json(f'devices/{ident}').get('Data')
         if not isinstance(row, dict):
@@ -197,7 +197,7 @@ class PulsewayProvider(BaseRMMProvider):
         return ident
 
     @staticmethod
-    def _asset_info(asset: Dict[str, Any], category: str) -> Dict[str, Any]:
+    def _asset_info(asset: dict[str, Any], category: str) -> dict[str, Any]:
         for entry in asset.get('AssetInfo') or []:
             if isinstance(entry, dict) and str(entry.get('CategoryName') or '').lower() == category.lower():
                 data = entry.get('CategoryData')
@@ -205,7 +205,7 @@ class PulsewayProvider(BaseRMMProvider):
         return {}
 
     @staticmethod
-    def _addresses(asset: Dict[str, Any], row: Dict[str, Any]):
+    def _addresses(asset: dict[str, Any], row: dict[str, Any]):
         """(first IPv4, first MAC) from LocalIpAddresses, else IpAddresses."""
         for adapter in (asset.get('LocalIpAddresses') or row.get('LocalIpAddresses') or []):
             if isinstance(adapter, dict) and adapter.get('IpV4'):
@@ -225,7 +225,7 @@ class PulsewayProvider(BaseRMMProvider):
             return ':'.join(mac[i:i + 2] for i in range(0, 12, 2)).upper()
         return ''
 
-    def normalize_device(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_device(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         A /devices row with its /assets row under "Asset":
 
@@ -276,7 +276,7 @@ class PulsewayProvider(BaseRMMProvider):
         }
 
     @staticmethod
-    def _device_type(kind: str, description: str, system: Dict[str, Any]) -> str:
+    def _device_type(kind: str, description: str, system: dict[str, Any]) -> str:
         text = f'{kind} {description}'.lower()
         if 'server' in text:
             return 'server'
@@ -306,7 +306,7 @@ class PulsewayProvider(BaseRMMProvider):
 
     # -- alerts ------------------------------------------------------------------
 
-    def _known_device_ids(self) -> List[str]:
+    def _known_device_ids(self) -> list[str]:
         if self._device_ids is None:
             self._device_ids = [str(r.get('Identifier')) for r in self._pages('devices') if r.get('Identifier')]
         return self._device_ids
@@ -347,7 +347,7 @@ class PulsewayProvider(BaseRMMProvider):
         logger.info(f'Pulseway: retrieved {len(alerts)} device notifications')
         return alerts
 
-    def normalize_alert(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_alert(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """A notification: Id, Message, DateTime (ISO or epoch seconds), Priority
         (low / normal / elevated / critical)."""
         priority = str(raw_data.get('Priority') or '').lower()
@@ -365,7 +365,7 @@ class PulsewayProvider(BaseRMMProvider):
 
     # -- software ----------------------------------------------------------------
 
-    def list_software(self, device_id: str) -> List[Dict[str, Any]]:
+    def list_software(self, device_id: str) -> list[dict[str, Any]]:
         try:
             data = self._get_json(f'assets/{self._ident(device_id)}', {'include': 'InstalledSoftware'}).get('Data')
         except ProviderError:
@@ -379,7 +379,7 @@ class PulsewayProvider(BaseRMMProvider):
         items = data.get('InstalledSoftware') or []
         return [self.normalize_software(i) for i in items if isinstance(i, dict) and i.get('Name')]
 
-    def normalize_software(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_software(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         return {
             'external_id': '',
             'name': raw_data.get('Name') or '',

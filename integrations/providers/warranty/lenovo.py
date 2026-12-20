@@ -6,7 +6,7 @@ Credentials: the ClientID token Lenovo issues to partners (stored as
 """
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 from .base import BaseWarrantyProvider, latest_date, result
 
@@ -16,7 +16,7 @@ class LenovoWarrantyProvider(BaseWarrantyProvider):
     provider_name = 'Lenovo Support'
     DEFAULT_BASE_URL = 'https://supportapi.lenovo.com'
 
-    def lookup_warranty(self, serial_number: str) -> Dict[str, Any]:
+    def lookup_warranty(self, serial_number: str) -> dict[str, Any]:
         creds = self.credentials
         client = creds.get('client_id') or creds.get('api_key')
         if not client:

@@ -10,7 +10,7 @@ Default hosted: https://algapsa.com
 from ..base import BaseProvider, ProviderError, AuthenticationError
 import logging
 import json
-from typing import List, Dict, Any, Optional
+from typing import Any
 
 logger = logging.getLogger('integrations')
 
@@ -40,7 +40,7 @@ class AlgaPSAProvider(BaseProvider):
         self.base_url = connection.base_url.rstrip('/')
         # Keep BaseProvider's session: it routes through the SSRF guard.
 
-    def _get_auth_headers(self) -> Dict[str, str]:
+    def _get_auth_headers(self) -> dict[str, str]:
         """
         Get authentication headers for Alga PSA API.
 
@@ -135,7 +135,7 @@ class AlgaPSAProvider(BaseProvider):
             logger.error(f"Alga PSA connection test failed: {e}")
             return False
 
-    def list_companies(self, updated_since: Optional[Any] = None) -> List[Dict[str, Any]]:
+    def list_companies(self, updated_since: Any | None = None) -> list[dict[str, Any]]:
         """
         List all companies/clients from Alga PSA.
 
@@ -199,7 +199,7 @@ class AlgaPSAProvider(BaseProvider):
 
         return companies
 
-    def get_company(self, company_id: str) -> Dict[str, Any]:
+    def get_company(self, company_id: str) -> dict[str, Any]:
         """
         Get single company/client details.
 
@@ -229,7 +229,7 @@ class AlgaPSAProvider(BaseProvider):
             logger.error(f"Error fetching Alga PSA client {company_id}: {e}")
             raise ProviderError(f"Failed to fetch company: {e}")
 
-    def list_contacts(self, company_id: Optional[str] = None, updated_since: Optional[Any] = None) -> List[Dict[str, Any]]:
+    def list_contacts(self, company_id: str | None = None, updated_since: Any | None = None) -> list[dict[str, Any]]:
         """
         List contacts from Alga PSA.
 
@@ -300,7 +300,7 @@ class AlgaPSAProvider(BaseProvider):
 
         return contacts
 
-    def list_tickets(self, company_id: Optional[str] = None, status: Optional[str] = None, updated_since: Optional[Any] = None) -> List[Dict[str, Any]]:
+    def list_tickets(self, company_id: str | None = None, status: str | None = None, updated_since: Any | None = None) -> list[dict[str, Any]]:
         """
         List tickets from Alga PSA.
 
@@ -371,7 +371,7 @@ class AlgaPSAProvider(BaseProvider):
 
         return tickets
 
-    def normalize_company(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_company(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize Alga PSA client to standard company format.
 
@@ -412,7 +412,7 @@ class AlgaPSAProvider(BaseProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_contact(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_contact(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize Alga PSA contact to standard format.
 
@@ -439,7 +439,7 @@ class AlgaPSAProvider(BaseProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_ticket(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize_ticket(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """
         Normalize Alga PSA ticket to standard format.
 
@@ -487,7 +487,7 @@ class AlgaPSAProvider(BaseProvider):
             'raw_data': raw_data,
         }
 
-    def _parse_datetime(self, date_string: Optional[str]) -> Optional[Any]:
+    def _parse_datetime(self, date_string: str | None) -> Any | None:
         """
         Parse Alga PSA datetime string to Python datetime.
 

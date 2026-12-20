@@ -19,7 +19,7 @@ import hashlib
 import hmac
 import time
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Any, Dict, Optional
+from typing import Any
 
 from .base import BasePaymentProvider, PaymentProviderError
 
@@ -35,7 +35,7 @@ def to_minor(amount, currency: str) -> int:
     return int((amount * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
 
-def from_minor(value, currency: str) -> Optional[Decimal]:
+def from_minor(value, currency: str) -> Decimal | None:
     if value is None:
         return None
     if (currency or '').lower() in ZERO_DECIMAL:
@@ -63,7 +63,7 @@ def _flatten(data, prefix=''):
 
 
 def verify_signature(payload: bytes, header: str, secret: str, *, tolerance: int = SIGNATURE_TOLERANCE,
-                     now: Optional[float] = None) -> bool:
+                     now: float | None = None) -> bool:
     """Stripe-Signature: `t=<unix>,v1=<hex hmac>[,v1=...]`. HMAC-SHA256 of
     `<t>.<raw body>` with the endpoint's signing secret; reject timestamps
     more than `tolerance` seconds away from now (replay protection)."""
@@ -107,8 +107,8 @@ class StripeProvider(BasePaymentProvider):
     TIMEOUT = 30
 
     # --- transport -------------------------------------------------------
-    def _request(self, method: str, path: str, data: Optional[dict] = None, *,
-                 idempotency_key: str = '', params=None) -> Dict[str, Any]:
+    def _request(self, method: str, path: str, data: dict | None = None, *,
+                 idempotency_key: str = '', params=None) -> dict[str, Any]:
         import requests
         key = self.credentials.get('api_key')
         if not key:
@@ -154,7 +154,7 @@ class StripeProvider(BasePaymentProvider):
     # --- checkout --------------------------------------------------------------
     def create_checkout_payment(self, *, customer_id: str, amount, currency: str, description: str,
                                 reference: str, metadata: dict, success_url: str, cancel_url: str,
-                                save_for_future: bool, idempotency_key: str) -> Dict[str, Any]:
+                                save_for_future: bool, idempotency_key: str) -> dict[str, Any]:
         """Checkout Session, mode=payment, for one Clientst0r invoice balance.
         `price_data` is an inline, one-off line — no Product / Price objects
         are created and no Stripe invoice is generated."""
@@ -182,7 +182,7 @@ class StripeProvider(BasePaymentProvider):
                 'payment_intent': body.get('payment_intent') or ''}
 
     def create_checkout_setup(self, *, customer_id: str, currency: str, reference: str, metadata: dict,
-                              success_url: str, cancel_url: str, idempotency_key: str) -> Dict[str, Any]:
+                              success_url: str, cancel_url: str, idempotency_key: str) -> dict[str, Any]:
         body = self._request('POST', '/v1/checkout/sessions', {
             'mode': 'setup',
             'customer': customer_id,
@@ -195,17 +195,17 @@ class StripeProvider(BasePaymentProvider):
         }, idempotency_key=idempotency_key)
         return {'session_id': body['id'], 'url': body.get('url', '')}
 
-    def retrieve_checkout_session(self, session_id: str) -> Dict[str, Any]:
+    def retrieve_checkout_session(self, session_id: str) -> dict[str, Any]:
         return self._request('GET', f'/v1/checkout/sessions/{session_id}')
 
     # --- payment intents ---------------------------------------------------------
-    def retrieve_payment_intent(self, pi_id: str) -> Dict[str, Any]:
+    def retrieve_payment_intent(self, pi_id: str) -> dict[str, Any]:
         """With the latest charge and its balance transaction (for the fee)."""
         return self._request('GET', f'/v1/payment_intents/{pi_id}',
                              params=[('expand[]', 'latest_charge.balance_transaction')])
 
     def charge_off_session(self, *, customer_id: str, payment_method_id: str, amount, currency: str,
-                           description: str, metadata: dict, idempotency_key: str) -> Dict[str, Any]:
+                           description: str, metadata: dict, idempotency_key: str) -> dict[str, Any]:
         """Autopay: confirm a PaymentIntent off-session against a saved
         method. Returns the PaymentIntent; a card decline comes back as a
         StripeError carrying the failed PaymentIntent in `body`."""
@@ -220,7 +220,7 @@ class StripeProvider(BasePaymentProvider):
             'metadata': metadata,
         }, idempotency_key=idempotency_key)
 
-    def charge(self, payment_intent: Dict[str, Any]) -> Dict[str, Any]:
+    def charge(self, payment_intent: dict[str, Any]) -> dict[str, Any]:
         """Back-compatible single call: off-session charge.
         payment_intent: {amount, currency, customer_token, payment_method,
         description, idempotency_key}."""
@@ -239,18 +239,18 @@ class StripeProvider(BasePaymentProvider):
                 'status': pi.get('status'), 'error': None}
 
     # --- methods -----------------------------------------------------------------
-    def retrieve_setup_intent(self, si_id: str) -> Dict[str, Any]:
+    def retrieve_setup_intent(self, si_id: str) -> dict[str, Any]:
         return self._request('GET', f'/v1/setup_intents/{si_id}', params=[('expand[]', 'payment_method')])
 
-    def retrieve_payment_method(self, pm_id: str) -> Dict[str, Any]:
+    def retrieve_payment_method(self, pm_id: str) -> dict[str, Any]:
         return self._request('GET', f'/v1/payment_methods/{pm_id}')
 
-    def detach_payment_method(self, pm_id: str) -> Dict[str, Any]:
+    def detach_payment_method(self, pm_id: str) -> dict[str, Any]:
         return self._request('POST', f'/v1/payment_methods/{pm_id}/detach')
 
     # --- refunds -----------------------------------------------------------------
     def create_refund(self, *, payment_object_id: str, amount, currency: str, metadata: dict,
-                      idempotency_key: str) -> Dict[str, Any]:
+                      idempotency_key: str) -> dict[str, Any]:
         body = self._request('POST', '/v1/refunds', {
             'payment_intent': payment_object_id,
             'amount': to_minor(amount, currency),
@@ -268,7 +268,7 @@ class StripeProvider(BasePaymentProvider):
 
     # --- helpers -----------------------------------------------------------------
     @staticmethod
-    def fee_details(pi: Dict[str, Any]):
+    def fee_details(pi: dict[str, Any]):
         """(amount_received, fee, net) as Decimals from an expanded PaymentIntent."""
         currency = pi.get('currency', 'usd')
         received = from_minor(pi.get('amount_received') or pi.get('amount'), currency)
@@ -283,7 +283,7 @@ class StripeProvider(BasePaymentProvider):
         return received, fee, net
 
     @staticmethod
-    def method_details(pm: Dict[str, Any]) -> Dict[str, Any]:
+    def method_details(pm: dict[str, Any]) -> dict[str, Any]:
         """Display details only — Stripe never returns a full card number."""
         ptype = pm.get('type', 'card')
         out = {'method_type': ptype if ptype in ('card', 'us_bank_account', 'sepa_debit', 'bacs_debit') else 'other',

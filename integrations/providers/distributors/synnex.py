@@ -23,7 +23,7 @@ import hmac
 import json
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import requests
 
@@ -75,7 +75,7 @@ class TDSynnexProvider(BaseDistributorProvider):
         self._token_expires_at = time.time() + TOKEN_TTL_SECONDS
         return self._token
 
-    def _auth_headers(self, customer_id: Optional[str] = None) -> Dict[str, str]:
+    def _auth_headers(self, customer_id: str | None = None) -> dict[str, str]:
         creds = self.credentials
         h = {
             'Authorization': f'Bearer {self._get_token()}',
@@ -95,8 +95,8 @@ class TDSynnexProvider(BaseDistributorProvider):
             logger.warning('TD Synnex test_connection failed: %s', exc)
             return False
 
-    def list_products(self, *, search: Optional[str] = None,
-                      page_size: int = 50, **kwargs) -> List[Dict[str, Any]]:
+    def list_products(self, *, search: str | None = None,
+                      page_size: int = 50, **kwargs) -> list[dict[str, Any]]:
         # TD Synnex catalog uses price-availability with manufacturer filter.
         # Without an SKU list there's no public-catalog enumeration, so this
         # returns the cached recent searches if any. Recommend price/stock
@@ -104,7 +104,7 @@ class TDSynnexProvider(BaseDistributorProvider):
         return []
 
     def get_pricing(self, sku: str, *, qty: int = 1,
-                    customer_id: Optional[str] = None) -> Dict[str, Any]:
+                    customer_id: str | None = None) -> dict[str, Any]:
         body = {
             'priceAvailability': [
                 {
@@ -140,16 +140,16 @@ class TDSynnexProvider(BaseDistributorProvider):
         }
 
     def check_stock(self, sku: str, *,
-                    location: Optional[str] = None) -> Dict[str, Any]:
+                    location: str | None = None) -> dict[str, Any]:
         out = self.get_pricing(sku, qty=1)
         if 'error' in out:
             return {'error': out['error']}
         return {'sku': sku, 'total_qty': out['available_qty']}
 
-    def place_order(self, *, items: List[Dict[str, Any]],
-                    ship_to: Dict[str, Any],
-                    purchase_order: Optional[str] = None,
-                    customer_id: Optional[str] = None) -> Dict[str, Any]:
+    def place_order(self, *, items: list[dict[str, Any]],
+                    ship_to: dict[str, Any],
+                    purchase_order: str | None = None,
+                    customer_id: str | None = None) -> dict[str, Any]:
         if not self.connection.sync_enabled:
             return {'error': 'Distributor connection is disabled — enable sync_enabled first'}
         body = {
@@ -182,7 +182,7 @@ class TDSynnexProvider(BaseDistributorProvider):
         }
 
     def get_order_status(self, order_id: str, *,
-                         customer_id: Optional[str] = None) -> Dict[str, Any]:
+                         customer_id: str | None = None) -> dict[str, Any]:
         if not order_id:
             return {'error': 'No distributor order number recorded'}
         try:
@@ -207,7 +207,7 @@ class TDSynnexProvider(BaseDistributorProvider):
 
     # ---- webhook -----------------------------------------------------------
 
-    def handle_webhook(self, *, headers: Dict[str, str], raw_body: bytes) -> Dict[str, Any]:
+    def handle_webhook(self, *, headers: dict[str, str], raw_body: bytes) -> dict[str, Any]:
         secret = self.connection.get_webhook_secret()
         sig_header = (
             headers.get('X-TDS-Signature')

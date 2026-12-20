@@ -4,8 +4,7 @@ ITFlow is an open-source IT documentation platform.
 API Documentation: https://docs.itflow.org/api
 """
 import logging
-from typing import Dict, List
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from .base import BaseProvider, AuthenticationError, ProviderError
 import json
 
@@ -153,7 +152,7 @@ class ITFlowProvider(BaseProvider):
             logger.error(f"ITFlow connection test failed: {e}")
             return False
 
-    def list_companies(self, page_size=100, updated_since=None) -> List[Dict]:
+    def list_companies(self, page_size=100, updated_since=None) -> list[dict]:
         """List clients from ITFlow."""
         companies = []
 
@@ -172,7 +171,7 @@ class ITFlowProvider(BaseProvider):
                     if updated_at:
                         try:
                             client_updated = datetime.fromisoformat(updated_at.replace('Z', '+00:00'))
-                            since = updated_since.replace(tzinfo=timezone.utc) if updated_since.tzinfo is None else updated_since
+                            since = updated_since.replace(tzinfo=UTC) if updated_since.tzinfo is None else updated_since
                             if client_updated < since:
                                 continue
                         except (ValueError, AttributeError):
@@ -186,7 +185,7 @@ class ITFlowProvider(BaseProvider):
 
         return companies
 
-    def get_company(self, company_id: str) -> Dict:
+    def get_company(self, company_id: str) -> dict:
         """Get single client from ITFlow."""
         try:
             response = self._make_request('GET', f'/clients/read.php?client_id={company_id}')
@@ -196,7 +195,7 @@ class ITFlowProvider(BaseProvider):
             logger.error(f"Error fetching ITFlow client {company_id}: {e}")
             raise ProviderError(f"Failed to fetch client: {e}")
 
-    def list_contacts(self, company_id=None, page_size=100, updated_since=None) -> List[Dict]:
+    def list_contacts(self, company_id=None, page_size=100, updated_since=None) -> list[dict]:
         """List contacts from ITFlow."""
         contacts = []
 
@@ -217,7 +216,7 @@ class ITFlowProvider(BaseProvider):
                     if updated_at:
                         try:
                             contact_updated = datetime.fromisoformat(updated_at.replace('Z', '+00:00'))
-                            since = updated_since.replace(tzinfo=timezone.utc) if updated_since.tzinfo is None else updated_since
+                            since = updated_since.replace(tzinfo=UTC) if updated_since.tzinfo is None else updated_since
                             if contact_updated < since:
                                 continue
                         except (ValueError, AttributeError):
@@ -231,7 +230,7 @@ class ITFlowProvider(BaseProvider):
 
         return contacts
 
-    def get_contact(self, contact_id: str) -> Dict:
+    def get_contact(self, contact_id: str) -> dict:
         """Get single contact from ITFlow."""
         try:
             response = self._make_request('GET', f'/contacts/read.php?contact_id={contact_id}')
@@ -241,7 +240,7 @@ class ITFlowProvider(BaseProvider):
             logger.error(f"Error fetching ITFlow contact {contact_id}: {e}")
             raise ProviderError(f"Failed to fetch contact: {e}")
 
-    def list_tickets(self, company_id=None, page_size=100, updated_since=None) -> List[Dict]:
+    def list_tickets(self, company_id=None, page_size=100, updated_since=None) -> list[dict]:
         """List tickets from ITFlow."""
         tickets = []
 
@@ -262,7 +261,7 @@ class ITFlowProvider(BaseProvider):
                     if updated_at:
                         try:
                             ticket_updated = datetime.fromisoformat(updated_at.replace('Z', '+00:00'))
-                            since = updated_since.replace(tzinfo=timezone.utc) if updated_since.tzinfo is None else updated_since
+                            since = updated_since.replace(tzinfo=UTC) if updated_since.tzinfo is None else updated_since
                             if ticket_updated < since:
                                 continue
                         except (ValueError, AttributeError):
@@ -276,7 +275,7 @@ class ITFlowProvider(BaseProvider):
 
         return tickets
 
-    def get_ticket(self, ticket_id: str) -> Dict:
+    def get_ticket(self, ticket_id: str) -> dict:
         """Get single ticket from ITFlow."""
         try:
             response = self._make_request('GET', f'/tickets/read.php?ticket_id={ticket_id}')
@@ -288,7 +287,7 @@ class ITFlowProvider(BaseProvider):
 
     # Normalization methods
 
-    def normalize_company(self, raw_data: Dict) -> Dict:
+    def normalize_company(self, raw_data: dict) -> dict:
         """Normalize ITFlow client to standard company format."""
         return {
             'external_id': str(raw_data.get('client_id', '')),
@@ -307,7 +306,7 @@ class ITFlowProvider(BaseProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_contact(self, raw_data: Dict) -> Dict:
+    def normalize_contact(self, raw_data: dict) -> dict:
         """Normalize ITFlow contact to standard format."""
         return {
             'external_id': str(raw_data.get('contact_id', '')),
@@ -326,7 +325,7 @@ class ITFlowProvider(BaseProvider):
             'raw_data': raw_data,
         }
 
-    def normalize_ticket(self, raw_data: Dict) -> Dict:
+    def normalize_ticket(self, raw_data: dict) -> dict:
         """Normalize ITFlow ticket to standard format."""
         # Map ITFlow status to standard status
         status_map = {

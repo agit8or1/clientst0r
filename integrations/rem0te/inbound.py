@@ -24,7 +24,6 @@ from __future__ import annotations
 import logging
 import time
 from datetime import timedelta
-from typing import List, Tuple
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -47,7 +46,7 @@ def is_rem0te_request(request) -> bool:
     return any(request.headers.get(h) for h in (protocol.H_KEY_ID, protocol.H_SIGNATURE))
 
 
-def authenticate(request) -> Tuple[List, str, str]:
+def authenticate(request) -> tuple[list, str, str]:
     """(connections whose Rem0te key verified the request, kid, nonce)."""
     from integrations.models import RMMConnection, Rem0teReplayGuard
     body = request.body or b''
