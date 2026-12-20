@@ -24,6 +24,21 @@ def documentation(request):
     })
 
 
+# Raw HTML the roadmap uses on purpose: phase anchors and folded history.
+# Every other tag in the prose ("<style> blocks", "<customer>") is text: as
+# raw HTML a <style> turned the rest of the page into stylesheet text.
+_ROADMAP_TAGS = ('a', 'details', 'summary')
+
+
+def escape_raw_html(text):
+    """Escape '<' that starts a tag other than _ROADMAP_TAGS or a comment,
+    outside code (Markdown escapes code itself)."""
+    import re
+    tag = re.compile(r'<(?!!--|/?(?:%s)\b)(?=/?[A-Za-z])' % '|'.join(_ROADMAP_TAGS))
+    parts = re.split(r'(```.*?```|`[^`\n]*`)', text, flags=re.S)
+    return ''.join(p if i % 2 else tag.sub('&lt;', p) for i, p in enumerate(parts))
+
+
 @login_required
 def roadmap(request):
     """
@@ -48,7 +63,7 @@ def roadmap(request):
         raw = path.read_text(encoding='utf-8')
     except OSError:
         raw = '# Roadmap\n\nThe roadmap file could not be loaded.'
-    html = markdown(raw, extensions=['extra', 'tables', 'sane_lists', 'toc'])
+    html = markdown(escape_raw_html(raw), extensions=['extra', 'tables', 'sane_lists', 'toc'])
     # Remote badge images (the GitHub release badge) are shown as their text:
     # the page loads nothing from other hosts, and the Content Security
     # Policy allows images from this server only (117.74).

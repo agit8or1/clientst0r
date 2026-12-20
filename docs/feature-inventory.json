@@ -6317,7 +6317,8 @@
     "core/tests/test_inline_styles.py::InlineStyleRatchetTests",
     "core/tests/test_inline_styles.py::StyleElementPolicyTests",
     "core/tests/test_web_followup_117.py::CspPolicyTests",
-    "core/tests/test_web_followup_117.py::RoadmapPageImageTests"
+    "core/tests/test_web_followup_117.py::RoadmapPageImageTests",
+    "core/tests/test_roadmap_page_html.py::RoadmapRawHtmlTests"
    ],
    "testing": "automated",
    "title": "Content Security Policy without inline styles, with a narrowed image source list and report-to",
