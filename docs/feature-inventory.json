@@ -27497,11 +27497,11 @@
     "integrations/provider_catalog.py",
     "integrations/rmm_fields.py"
    ],
-   "implementation_note": "SyncroRMMProvider (registered as syncro_rmm) per https://api-docs.syncromsp.com/swagger.json: GET /api/v1/me (test), /customer_assets paged (agent assets only: rmm_store or agent data), /customer_assets/{id}, /customer_assets/{id}/installed_applications, /rmm_alerts (active in full + resolved since last sync; device only when asset_id is a known agent asset with the same customer_id), /customers. Bearer token from the encrypted credentials via the shared syncro_api_key helper; the Syncro PSA and RMM forms share syncro_base_url_error. Substantial, not complete: OS/manufacturer/model/IP/MAC live in properties.kabuto_information, which the OpenAPI does not describe; they are read only when present under the names of https://docs.syncrosecure.com/agents-alerts-automations/stored-syncro-agent-data. Alerts have no severity field (stored as warning). No console link (no documented asset URL).",
+   "implementation_note": "SyncroRMMProvider (registered as syncro_rmm) per https://api-docs.syncromsp.com/swagger.json: GET /api/v1/me (test), /customer_assets paged (agent assets only: rmm_store or agent data), /customer_assets/{id}, /customer_assets/{id}/installed_applications, /rmm_alerts (active in full + resolved since last sync; device only when asset_id is a known agent asset with the same customer_id), /customers. Bearer token from the encrypted credentials via the shared syncro_api_key helper; the Syncro PSA and RMM forms share syncro_base_url_error. Substantial, not complete: OS/manufacturer/model/IP/MAC live in properties.kabuto_information, which the OpenAPI does not describe; they are read only when present under the names of https://docs.syncrosecure.com/agents-alerts-automations/stored-syncro-agent-data. Alerts have no severity field (stored as warning). No console link (no documented asset URL). 2026-12-20: field names re-checked against the public swagger (all read paths and fields documented except agent data); agent data also read from rmm_store.general.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not verified against a live Syncro tenant; agent-data field names under properties.kabuto_information unconfirmed.",
-   "reviewed": "2026-12-16 v3.17.908",
+   "readiness_gap": "Not verified against a live Syncro tenant; agent-data keys are not in the API reference (read only when present).",
+   "reviewed": "2026-12-20 dev/fin-ti",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_rmm_syncro_rmm.py::SyncroRMMProviderTests",
