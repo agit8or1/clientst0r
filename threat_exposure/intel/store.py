@@ -444,30 +444,42 @@ def _stored_alias_threats(no_cve_new, alias_threat):
 
 def _resolve_no_cve_threats(recs, existing):
     """Sets r.values['_threat'] (a threat pk) on every new record without a CVE."""
-    from ..models import Threat
     # No-CVE advisories: an alias naming another stored advisory joins its threat (dedup across sources).
     no_cve_new = [r for sid, r in recs.items() if not r.cves and sid not in existing]
     alias_threat = {}
     if no_cve_new:
         _stored_alias_threats(no_cve_new, alias_threat)
-        fresh = []
-        for r in no_cve_new:
-            tid = next((alias_threat[i.upper()] for i in r.ids if i.upper() in alias_threat), None)
-            if tid is None:
-                t = Threat(canonical_key=f'TI-{uuid.uuid4()}', kind='vulnerability')
-                fresh.append(t)
-                tid = t
-            for i in r.ids:  # later records of the same batch naming it join it too
-                alias_threat.setdefault(i.upper(), tid)
-            r.values['_threat'] = tid
+        fresh = _join_alias_threats(no_cve_new, alias_threat)
         if fresh:
-            Threat.objects.bulk_create(fresh, batch_size=500)
-            keyed = {t.canonical_key: t.pk for t in
-                     Threat.objects.filter(canonical_key__in=[t.canonical_key for t in fresh])}
-            for r in no_cve_new:
-                t = r.values['_threat']
-                if isinstance(t, Threat):
-                    r.values['_threat'] = keyed[t.canonical_key]
+            _save_fresh_threats(no_cve_new, fresh)
+
+
+def _join_alias_threats(no_cve_new, alias_threat):
+    """Each record joins the threat one of its ids names, or a new unsaved threat (returned)."""
+    from ..models import Threat
+    fresh = []
+    for r in no_cve_new:
+        tid = next((alias_threat[i.upper()] for i in r.ids if i.upper() in alias_threat), None)
+        if tid is None:
+            t = Threat(canonical_key=f'TI-{uuid.uuid4()}', kind='vulnerability')
+            fresh.append(t)
+            tid = t
+        for i in r.ids:  # later records of the same batch naming it join it too
+            alias_threat.setdefault(i.upper(), tid)
+        r.values['_threat'] = tid
+    return fresh
+
+
+def _save_fresh_threats(no_cve_new, fresh):
+    """Creates the batch's new threats and replaces the unsaved objects in r.values['_threat'] by their pks."""
+    from ..models import Threat
+    Threat.objects.bulk_create(fresh, batch_size=500)
+    keyed = {t.canonical_key: t.pk for t in
+             Threat.objects.filter(canonical_key__in=[t.canonical_key for t in fresh])}
+    for r in no_cve_new:
+        t = r.values['_threat']
+        if isinstance(t, Threat):
+            r.values['_threat'] = keyed[t.canonical_key]
 
 
 def _wanted_threats(threats, r, adv=None):

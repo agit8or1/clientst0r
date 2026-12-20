@@ -194,15 +194,7 @@ def _contract_bundle_row(item, i, row, f, client_org):
     """Save one submitted bundle row; returns the pk to keep, or None."""
     from psa.models import ContractBundleItem
     from decimal import Decimal
-    row_pk = row.get('pk') or ''
-    existing = None
-    if row_pk:
-        try:
-            existing = ContractBundleItem.objects.filter(
-                pk=int(row_pk), contract=item
-            ).first()
-        except (ValueError, TypeError):
-            existing = None
+    existing = _bundle_row_existing(item, row)
     row_name = str(row.get('name') or '').strip()
     if not row_name:
         # A row that still names an existing line but carries no
@@ -211,12 +203,7 @@ def _contract_bundle_row(item, i, row, f, client_org):
         return existing.pk if existing else None
     qty = _bundle_row_decimal(row, 'quantity', existing.quantity if existing else Decimal('1'), f)
     price = _bundle_row_decimal(row, 'unit_price', existing.unit_price if existing else Decimal('0'), f)
-    period = row.get('recurring_period')
-    if period not in _BUNDLE_PERIODS:
-        period = existing.recurring_period if existing else 'monthly'
-    unit_label = row.get('unit_label')
-    if unit_label is None:
-        unit_label = existing.unit_label if existing else ''
+    period, unit_label = _bundle_row_period_and_label(row, existing)
 
     target = existing or ContractBundleItem(contract=item)
     target.name = row_name[:200]
@@ -232,6 +219,31 @@ def _contract_bundle_row(item, i, row, f, client_org):
         _bundle_row_link(item, target, row, f, client_org)
     target.save()
     return target.pk
+
+
+def _bundle_row_period_and_label(row, existing):
+    period = row.get('recurring_period')
+    if period not in _BUNDLE_PERIODS:
+        period = existing.recurring_period if existing else 'monthly'
+    unit_label = row.get('unit_label')
+    if unit_label is None:
+        unit_label = existing.unit_label if existing else ''
+    return period, unit_label
+
+
+def _bundle_row_existing(item, row):
+    """The saved bundle line the row names (its 'pk', on this contract), or None."""
+    from psa.models import ContractBundleItem
+    row_pk = row.get('pk') or ''
+    existing = None
+    if row_pk:
+        try:
+            existing = ContractBundleItem.objects.filter(
+                pk=int(row_pk), contract=item
+            ).first()
+        except (ValueError, TypeError):
+            existing = None
+    return existing
 
 
 def _bundle_row_link(item, target, row, f, client_org):

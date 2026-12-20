@@ -110,7 +110,6 @@ def _quote_apply_status(request, item, status_before):
 def _quote_posted_rows(request, f):
     """The posted line rows [(description, quantity, unit price, item ref,
     line id)], or None to leave the lines alone."""
-    from decimal import Decimal
     line_descs = request.POST.getlist('li_description')
     line_qtys = request.POST.getlist('li_quantity')
     line_prices = request.POST.getlist('li_unit_price')
@@ -124,46 +123,53 @@ def _quote_posted_rows(request, f):
                 or (line_ids and len(line_ids) != len(line_descs))):
             f.malformed.append('line items')
         else:
-            rows = []
             n = len(line_descs)
-            refs = line_items_ref or [''] * n
-            ids = line_ids or [''] * n
-            for d, q, p, ref, lid in zip(line_descs, line_qtys, line_prices, refs, ids):
-                if not (d or '').strip():
-                    continue
-                bad = []
-                qd = _parse_line_decimal(q, Decimal('1'), bad, 'line quantity')
-                pd = _parse_line_decimal(p, Decimal('0'), bad, 'line unit price')
-                if bad:
-                    f.malformed.extend(bad)
-                    rows = None
-                    break
-                rows.append((d.strip()[:300], qd, pd, (ref or '').strip(), (lid or '').strip()))
+            rows = _quote_parse_rows(line_descs, line_qtys, line_prices, line_items_ref or [''] * n,
+                                     line_ids or [''] * n, f)
+    return rows
+
+
+def _quote_parse_rows(line_descs, line_qtys, line_prices, refs, ids, f):
+    from decimal import Decimal
+    rows = []
+    for d, q, p, ref, lid in zip(line_descs, line_qtys, line_prices, refs, ids):
+        if not (d or '').strip():
+            continue
+        bad = []
+        qd = _parse_line_decimal(q, Decimal('1'), bad, 'line quantity')
+        pd = _parse_line_decimal(p, Decimal('0'), bad, 'line unit price')
+        if bad:
+            f.malformed.extend(bad)
+            return None
+        rows.append((d.strip()[:300], qd, pd, (ref or '').strip(), (lid or '').strip()))
     return rows
 
 
 def _quote_replace_lines(request, item, rows, f, client_org):
-    from pricing import catalog as _catalog
     old_lines = {str(li.pk): li for li in item.line_items.all()}
     new_lines = []
     for i, (d, qd, pd, ref, lid) in enumerate(rows):
         li = QuoteLineItem(quote=item, sort_order=i, description=d, quantity=qd, unit_price=pd)
         if ref:
-            pbi = _catalog.item_for_client(ref, client_org)
-            prior = old_lines.get(lid)
-            if pbi is None:
-                f.malformed.append('price book item')
-            elif prior is not None and prior.price_book_item_id == pbi.pk:
-                _catalog.copy_snapshot(prior, li)   # never re-priced
-            else:
-                res = _catalog.link_line(li, pbi, client_org)
-                if res.below_minimum or (res.minimum_price is not None and pd < res.minimum_price):
-                    messages.warning(request, f'{pbi.sku}: the price {pd} is below the item minimum '
-                                              f'{res.minimum_price}; it needs discount approval.')
+            _quote_link_line(request, li, ref, old_lines.get(lid), pd, f, client_org)
         new_lines.append(li)
     item.line_items.all().delete()
     for li in new_lines:
         li.save()
+
+
+def _quote_link_line(request, li, ref, prior, pd, f, client_org):
+    from pricing import catalog as _catalog
+    pbi = _catalog.item_for_client(ref, client_org)
+    if pbi is None:
+        f.malformed.append('price book item')
+    elif prior is not None and prior.price_book_item_id == pbi.pk:
+        _catalog.copy_snapshot(prior, li)   # never re-priced
+    else:
+        res = _catalog.link_line(li, pbi, client_org)
+        if res.below_minimum or (res.minimum_price is not None and pd < res.minimum_price):
+            messages.warning(request, f'{pbi.sku}: the price {pd} is below the item minimum '
+                                      f'{res.minimum_price}; it needs discount approval.')
 
 
 def _quote_send(request, item, gate_send):
