@@ -228,6 +228,29 @@ def enrol(request, data):
     return keypair
 
 
+def _apply_rewrap_changes(keypair, data):
+    """Apply a new passphrase wrap and/or recovery opt-in / opt-out to ``keypair`` (unsaved); what changed."""
+    changed = []
+    if data.get('wrapped_private_key'):
+        keypair.kdf_iterations = validate_kdf(data)
+        keypair.kdf_salt, keypair.wrap_iv = data['kdf_salt'], data['wrap_iv']
+        keypair.wrapped_private_key = data['wrapped_private_key']
+        keypair.must_change_passphrase = False
+        changed.append('passphrase')
+    if data.get('recovery_wrapped_private_key'):
+        _apply_recovery_wrap(keypair, data)
+        changed.append('recovery_opt_in')
+    elif data.get('recovery_opt_out') is True:
+        keypair.recovery_wrapped_private_key, keypair.recovery_key = '', None
+        changed.append('recovery_opt_out')
+    return changed
+
+
+def _require_kit_sets_passphrase(keypair, changed):
+    if 'passphrase' not in changed or not keypair.kit_id:
+        raise HostProofError('A recovery kit sets a new passphrase.', code='kit_requires_passphrase')
+
+
 def rewrap(request, data):
     """Change the passphrase wrap of the active key pair (same key pair), and/or
     add or remove the recovery opt-in. A recovery reset is finished here.
@@ -247,24 +270,11 @@ def rewrap(request, data):
             raise HostProofError('You have no high-security vault key yet.', status=404, code='not_enrolled')
         if int(data.get('version') or 0) != keypair.version:
             raise HostProofError('Key version mismatch; reload the page.', status=409, code='version_mismatch')
-        changed = []
-        if data.get('wrapped_private_key'):
-            keypair.kdf_iterations = validate_kdf(data)
-            keypair.kdf_salt, keypair.wrap_iv = data['kdf_salt'], data['wrap_iv']
-            keypair.wrapped_private_key = data['wrapped_private_key']
-            keypair.must_change_passphrase = False
-            changed.append('passphrase')
-        if data.get('recovery_wrapped_private_key'):
-            _apply_recovery_wrap(keypair, data)
-            changed.append('recovery_opt_in')
-        elif data.get('recovery_opt_out') is True:
-            keypair.recovery_wrapped_private_key, keypair.recovery_key = '', None
-            changed.append('recovery_opt_out')
+        changed = _apply_rewrap_changes(keypair, data)
         if not changed:
             raise HostProofError('Nothing to change.')
         if via_kit:
-            if 'passphrase' not in changed or not keypair.kit_id:
-                raise HostProofError('A recovery kit sets a new passphrase.', code='kit_requires_passphrase')
+            _require_kit_sets_passphrase(keypair, changed)
             changed.append('via_recovery_kit')
         keypair.save()
         _audit('vault_hp_kit_used' if via_kit else 'vault_hp_rewrap', request, user=user,
@@ -691,6 +701,14 @@ def _require_recovery_admin(request):
         raise HostProofError('Confirm your identity first.', status=403, code='step_up_required')
 
 
+def _require_recovery_acknowledged(data, split):
+    if split:
+        if data.get('custodians_informed') is not True:
+            raise HostProofError('Confirm that every custodian knows they hold a share.', code='acknowledge')
+    elif data.get('stored_offline') is not True:
+        raise HostProofError('Confirm that the recovery key file is stored offline.', code='acknowledge')
+
+
 def create_recovery_key(request, data):
     """A new install recovery key (public half). ``mode='split'`` (151.19): its
     private half was split in the browser into Shamir shares sealed to
@@ -700,11 +718,7 @@ def create_recovery_key(request, data):
     _require_recovery_admin(request)
     fp = validate_public_key(data.get('public_key'), data.get('fingerprint'))
     split = data.get('mode') == 'split'
-    if split:
-        if data.get('custodians_informed') is not True:
-            raise HostProofError('Confirm that every custodian knows they hold a share.', code='acknowledge')
-    elif data.get('stored_offline') is not True:
-        raise HostProofError('Confirm that the recovery key file is stored offline.', code='acknowledge')
+    _require_recovery_acknowledged(data, split)
     with transaction.atomic():
         latest = VaultRecoveryKey.objects.select_for_update().order_by('-version').first()
         version = (latest.version + 1) if latest else 1

@@ -917,6 +917,23 @@ def legacy_copy_counts():
     return {'total': sum(by_kind.values()), 'by_kind': by_kind}
 
 
+def _purge_finalize_age_problems(now):
+    fin = latest_run('finalize', ok=True)
+    if fin is None or not (fin.report or {}).get('legacy_reads_off') or now - fin.at < PURGE_MIN_FINALIZED:
+        return ['finalized less than 7 days ago: keep the legacy copies until the install has run '
+                'on the root key for a week']
+    return []
+
+
+def _purge_verify_problems(now):
+    ver = latest_run('verify')
+    if ver is None or not ver.ok or not (ver.report or {}).get('complete'):
+        return ['no passing, complete verification (run the verification)']
+    if now - ver.at > FINALIZE_VERIFY_MAX_AGE:
+        return ['the last verification is older than 24 hours; run it again']
+    return []
+
+
 def purge_problems(*, now=None):
     """Reasons the purge is refused now (empty = allowed). The purge removes the
     only way back to the legacy format, so it needs: finalized for at least
@@ -928,17 +945,10 @@ def purge_problems(*, now=None):
     if not finalized():
         problems.append('the migration is not finalized (finalize first; the kept copies are the way back)')
     else:
-        fin = latest_run('finalize', ok=True)
-        if fin is None or not (fin.report or {}).get('legacy_reads_off') or now - fin.at < PURGE_MIN_FINALIZED:
-            problems.append('finalized less than 7 days ago: keep the legacy copies until the install has run '
-                            'on the root key for a week')
+        problems.extend(_purge_finalize_age_problems(now))
     if active_migration_jobs():
         problems.append('migration jobs are unfinished')
-    ver = latest_run('verify')
-    if ver is None or not ver.ok or not (ver.report or {}).get('complete'):
-        problems.append('no passing, complete verification (run the verification)')
-    elif now - ver.at > FINALIZE_VERIFY_MAX_AGE:
-        problems.append('the last verification is older than 24 hours; run it again')
+    problems.extend(_purge_verify_problems(now))
     restore = latest_run('restore_test', ok=True)
     if restore is None or now - restore.at > RESTORE_TEST_MAX_AGE:
         problems.append('no passing backup restore test in the last 24 hours (manage.py vault_migrate '
@@ -962,6 +972,19 @@ def purge_dry_run(*, user=None, label='', request=None):
                {'run_id': run.pk, 'dry_run': True, 'counts': c, 'problems': problems, 'by': _who(user, label)},
                user=user, request=request, success=ok)
     return run
+
+
+def _delete_in_batches(Legacy):
+    """Delete every row of `Legacy`, PURGE_BATCH per transaction; how many were deleted."""
+    deleted = 0
+    while True:
+        ids = list(Legacy.objects.order_by('pk').values_list('pk', flat=True)[:PURGE_BATCH])
+        if not ids:
+            break
+        with transaction.atomic():
+            n, _ = Legacy.objects.filter(pk__in=ids).delete()
+        deleted += n
+    return deleted
 
 
 def purge_legacy_copies(*, confirm='', user=None, label='', request=None):
@@ -991,14 +1014,7 @@ def purge_legacy_copies(*, confirm='', user=None, label='', request=None):
         _audit('vault_migration_purge_started', f'Vault legacy copy purge #{run.pk} started ({c["total"]} cop(ies))',
                {'run_id': run.pk, 'counts': c, 'dry_run_id': dry.pk, 'by': _who(user, label)},
                user=user, request=request)
-    deleted = 0
-    while True:
-        ids = list(Legacy.objects.order_by('pk').values_list('pk', flat=True)[:PURGE_BATCH])
-        if not ids:
-            break
-        with transaction.atomic():
-            n, _ = Legacy.objects.filter(pk__in=ids).delete()
-        deleted += n
+    deleted = _delete_in_batches(Legacy)
     remaining = Legacy.objects.count()
     ok = remaining == 0
     detail = f'{deleted} kept legacy cop(ies) deleted' + ('' if ok else f'; {remaining} remain (run it again)')

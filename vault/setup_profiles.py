@@ -86,26 +86,31 @@ def target_values(profile, custom=None):
     """{'modes': {rule: mode}, 'enabled': bool, 'notify_email': bool, 'hardware_mode': str|None}."""
     custom = custom or {}
     rules = _enforceable_rules()
-    if profile == 'standard':
-        modes = {k: 'monitor' for k in rules}
-        hw = None
-    elif profile == 'enhanced':
-        modes = {k: ('enforce' if k in VOLUME_RULES else 'monitor') for k in rules}
-        hw = 'optional'
-    elif profile == 'maximum':
-        modes = {k: 'enforce' for k in rules}
-        hw = 'enforced_by_rules'
-    elif profile == 'custom':
-        modes = {k: custom.get('modes', {}).get(k) for k in rules if custom.get('modes', {}).get(k)}
-        hw = custom.get('hardware_mode') or None
-        bad = [m for m in modes.values() if m not in ('monitor', 'enforce')]
-        if bad or (hw is not None and hw not in HW_RANK):
-            raise ProfileError('Choose monitor or enforce for each rule and a valid security key mode.')
-        return {'modes': modes, 'enabled': None, 'notify_email': custom.get('notify_email'), 'hardware_mode': hw,
-                'hardware_exact': True}
-    else:
-        raise ProfileError('Choose a profile.')
+    if profile == 'custom':
+        return _custom_target_values(rules, custom)
+    modes, hw = _fixed_profile_modes(profile, rules)
     return {'modes': modes, 'enabled': True, 'notify_email': True, 'hardware_mode': hw, 'hardware_exact': False}
+
+
+def _fixed_profile_modes(profile, rules):
+    """(rule modes, hardware key mode) of a predefined profile; ProfileError for an unknown one."""
+    if profile == 'standard':
+        return {k: 'monitor' for k in rules}, None
+    if profile == 'enhanced':
+        return {k: ('enforce' if k in VOLUME_RULES else 'monitor') for k in rules}, 'optional'
+    if profile == 'maximum':
+        return {k: 'enforce' for k in rules}, 'enforced_by_rules'
+    raise ProfileError('Choose a profile.')
+
+
+def _custom_target_values(rules, custom):
+    modes = {k: custom.get('modes', {}).get(k) for k in rules if custom.get('modes', {}).get(k)}
+    hw = custom.get('hardware_mode') or None
+    bad = [m for m in modes.values() if m not in ('monitor', 'enforce')]
+    if bad or (hw is not None and hw not in HW_RANK):
+        raise ProfileError('Choose monitor or enforce for each rule and a valid security key mode.')
+    return {'modes': modes, 'enabled': None, 'notify_email': custom.get('notify_email'), 'hardware_mode': hw,
+            'hardware_exact': True}
 
 
 def gate_problems():
@@ -161,15 +166,46 @@ def plan(profile, custom=None) -> Plan:
     return out
 
 
+def _apply_rule_change(ch, configs, user):
+    from .models_detection import VaultDetectionRule
+    _r, key, attr = ch.key.split(':')
+    c = configs[key]
+    row, _created = VaultDetectionRule.objects.get_or_create(
+        key=key, defaults={'enabled': c.enabled, 'mode': c.mode, 'threshold': c.threshold,
+                           'window_seconds': c.window_seconds, 'suspend_seconds': c.suspend_seconds,
+                           'severity': c.severity})
+    if attr == 'mode':
+        row.mode = ch.after
+    else:
+        row.enabled = True
+    row.updated_by = user
+    row.save()
+
+
+def _apply_change(ch, configs, user, request):
+    """Write one planned change (inside apply_profile's transaction)."""
+    from accounts import hardware_keys
+
+    from .models_security import VaultSecuritySettings
+    if ch.key.startswith('rule:'):
+        _apply_rule_change(ch, configs, user)
+    elif ch.key == 'notify_email':
+        sec = VaultSecuritySettings.get_solo()
+        sec.notify_email = ch.after == 'on'
+        sec.updated_by = user
+        sec.save()
+    elif ch.key == 'hardware_mode':
+        try:
+            hardware_keys.set_mode(ch.after, by=user, request=request)
+        except hardware_keys.HardwareKeyError as exc:
+            raise ProfileError(str(exc)) from None
+
+
 def apply_profile(profile, *, user, request=None, confirm='', custom=None) -> Plan:
     """Apply the plan. The caller checked install-wide vault_security_admin
     and a confirmed identity. Raises ProfileError (nothing changed) or
     audit.guard.AuditUnavailable (nothing changed)."""
-    from accounts import hardware_keys
     from audit.vault_fields import require_security_audit
-
-    from .models_detection import VaultDetectionRule
-    from .models_security import VaultSecuritySettings
     if (confirm or '').strip() != confirmation_phrase(profile):
         raise ProfileError(f'Type "{confirmation_phrase(profile)}" exactly to apply the profile.')
     p = plan(profile, custom)
@@ -181,29 +217,7 @@ def apply_profile(profile, *, user, request=None, confirm='', custom=None) -> Pl
     configs = detection.rule_configs()
     with transaction.atomic():
         for ch in p.changes:
-            if ch.key.startswith('rule:'):
-                _r, key, attr = ch.key.split(':')
-                c = configs[key]
-                row, _created = VaultDetectionRule.objects.get_or_create(
-                    key=key, defaults={'enabled': c.enabled, 'mode': c.mode, 'threshold': c.threshold,
-                                       'window_seconds': c.window_seconds, 'suspend_seconds': c.suspend_seconds,
-                                       'severity': c.severity})
-                if attr == 'mode':
-                    row.mode = ch.after
-                else:
-                    row.enabled = True
-                row.updated_by = user
-                row.save()
-            elif ch.key == 'notify_email':
-                sec = VaultSecuritySettings.get_solo()
-                sec.notify_email = ch.after == 'on'
-                sec.updated_by = user
-                sec.save()
-            elif ch.key == 'hardware_mode':
-                try:
-                    hardware_keys.set_mode(ch.after, by=user, request=request)
-                except hardware_keys.HardwareKeyError as exc:
-                    raise ProfileError(str(exc)) from None
+            _apply_change(ch, configs, user, request)
         require_security_audit(
             'vault_security_profile_applied', user=user, request=request, object_type='vault_security_settings',
             object_id=1, object_repr='Vault security profile',

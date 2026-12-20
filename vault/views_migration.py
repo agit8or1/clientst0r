@@ -78,47 +78,84 @@ def _handle_post(request):
         messages.error(request, f'Type {word} to confirm this step.')
         return
     user = request.user
+    handler = _POST_ACTIONS.get(action)
     try:
-        if action == 'preflight':
-            run = mt.preflight(user=user, request=request)
-            (messages.success if run.ok else messages.error)(
-                request, f'Preflight #{run.pk} {"passed" if run.ok else "failed"}.')
-        elif action == 'dry_run':
-            run = mt.start_dry_run(user=user, request=request)
-            messages.success(request, f'Dry run #{run.pk} started; nothing is written. The scheduler runs it; '
-                                      f'reload this page to see the result.' if run.ok is None
-                             else f'Dry run #{run.pk} finished.')
-        elif action == 'writes_on':
-            mt.enable_writes(user=user, request=request, **_scope(request))
-            messages.success(request, 'New writes now use the vault root key.')
-        elif action == 'run':
-            run = mt.start_migration(user=user, request=request, **_scope(request))
-            messages.success(request, f'Migration #{run.pk} started; the scheduler advances it every minute.')
-        elif action in ('pause', 'resume', 'cancel'):
-            job_id = _job_id(request)
-            fn = {'pause': mt.pause, 'resume': mt.resume, 'cancel': mt.cancel}[action]
-            done = fn(job_id=job_id, user=user, request=request)
-            messages.success(request, f'{len(done)} job(s): {action} done.')
-        elif action == 'verify':
-            run = mt.verify(user=user, request=request)
-            (messages.success if run.ok else messages.error)(request, f'Verification #{run.pk}: {run.detail}')
-        elif action == 'finalize':
-            run = mt.finalize(user=user, request=request)
-            messages.success(request, f'Finalized (#{run.pk}): legacy-format values are refused from now on.')
-        elif action == 'unfinalize':
-            run = mt.unfinalize(user=user, request=request)
-            messages.success(request, f'Finalize reversed (#{run.pk}): legacy-format values are read again.')
-        elif action == 'purge_dry_run':
-            run = mt.purge_dry_run(user=user, request=request)
-            (messages.success if run.ok else messages.error)(request, f'Purge dry run #{run.pk}: {run.detail}.')
-        elif action == 'purge':
-            run = mt.purge_legacy_copies(confirm=request.POST.get('confirm_word', ''), user=user, request=request)
-            (messages.success if run.ok else messages.error)(request, f'Purge #{run.pk}: {run.detail}.')
-        elif action in ('rollback', 'rollback_dry_run'):
-            run = mt.rollback(user=user, request=request, dry_run=action == 'rollback_dry_run', **_scope(request))
-            (messages.success if run.ok else messages.warning)(request, f'Rollback #{run.pk}: {run.detail}')
+        if handler is not None:
+            handler(request, user, action)
     except (mt.MigrationRefused, jobs.RotationError) as e:
         messages.error(request, f'Refused: {e}')
+
+
+# --- one handler per migration step (_handle_post dispatches; it already checked the action is known,
+# the fresh identity confirmation and the typed word). mt.* refusals propagate to _handle_post.
+
+def _post_preflight(request, user, action):
+    run = mt.preflight(user=user, request=request)
+    (messages.success if run.ok else messages.error)(
+        request, f'Preflight #{run.pk} {"passed" if run.ok else "failed"}.')
+
+
+def _post_dry_run(request, user, action):
+    run = mt.start_dry_run(user=user, request=request)
+    messages.success(request, f'Dry run #{run.pk} started; nothing is written. The scheduler runs it; '
+                              f'reload this page to see the result.' if run.ok is None
+                     else f'Dry run #{run.pk} finished.')
+
+
+def _post_writes_on(request, user, action):
+    mt.enable_writes(user=user, request=request, **_scope(request))
+    messages.success(request, 'New writes now use the vault root key.')
+
+
+def _post_run(request, user, action):
+    run = mt.start_migration(user=user, request=request, **_scope(request))
+    messages.success(request, f'Migration #{run.pk} started; the scheduler advances it every minute.')
+
+
+def _post_job_control(request, user, action):
+    job_id = _job_id(request)
+    fn = {'pause': mt.pause, 'resume': mt.resume, 'cancel': mt.cancel}[action]
+    done = fn(job_id=job_id, user=user, request=request)
+    messages.success(request, f'{len(done)} job(s): {action} done.')
+
+
+def _post_verify(request, user, action):
+    run = mt.verify(user=user, request=request)
+    (messages.success if run.ok else messages.error)(request, f'Verification #{run.pk}: {run.detail}')
+
+
+def _post_finalize(request, user, action):
+    run = mt.finalize(user=user, request=request)
+    messages.success(request, f'Finalized (#{run.pk}): legacy-format values are refused from now on.')
+
+
+def _post_unfinalize(request, user, action):
+    run = mt.unfinalize(user=user, request=request)
+    messages.success(request, f'Finalize reversed (#{run.pk}): legacy-format values are read again.')
+
+
+def _post_purge_dry_run(request, user, action):
+    run = mt.purge_dry_run(user=user, request=request)
+    (messages.success if run.ok else messages.error)(request, f'Purge dry run #{run.pk}: {run.detail}.')
+
+
+def _post_purge(request, user, action):
+    run = mt.purge_legacy_copies(confirm=request.POST.get('confirm_word', ''), user=user, request=request)
+    (messages.success if run.ok else messages.error)(request, f'Purge #{run.pk}: {run.detail}.')
+
+
+def _post_rollback(request, user, action):
+    run = mt.rollback(user=user, request=request, dry_run=action == 'rollback_dry_run', **_scope(request))
+    (messages.success if run.ok else messages.warning)(request, f'Rollback #{run.pk}: {run.detail}')
+
+
+_POST_ACTIONS = {
+    'preflight': _post_preflight, 'dry_run': _post_dry_run, 'writes_on': _post_writes_on, 'run': _post_run,
+    'pause': _post_job_control, 'resume': _post_job_control, 'cancel': _post_job_control,
+    'verify': _post_verify, 'finalize': _post_finalize, 'unfinalize': _post_unfinalize,
+    'purge_dry_run': _post_purge_dry_run, 'purge': _post_purge,
+    'rollback': _post_rollback, 'rollback_dry_run': _post_rollback,
+}
 
 
 @login_required

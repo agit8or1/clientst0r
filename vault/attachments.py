@@ -40,6 +40,27 @@ def _refusal(request, decision, entry):
     }, status=decision.status)
 
 
+def _refused_download(request, access, decision, entry):
+    """Audit a refused download; reach refusals look like a missing file (Http404), as before."""
+    from .disclosure import no_store
+    from .policy import CODE_PERMISSION_DENIED, CODE_REVEAL_DENIED, audit_denial
+    audit_denial(access, decision)
+    if decision.status == 403 and decision.code in (CODE_PERMISSION_DENIED, CODE_REVEAL_DENIED) \
+            and 'rule_reason' not in decision.context:
+        raise Http404('File not found')  # reach refusals look like a missing file, as before
+    return no_store(_refusal(request, decision, entry))
+
+
+def _denied_in_transaction(request, access, denial, entry):
+    """Response for a RevealDenied raised by decide() inside the disclosure transaction."""
+    from .disclosure import no_store
+    from .policy import audit_denial
+    if denial.decision is not None:
+        audit_denial(access, denial.decision)
+        return no_store(_refusal(request, denial.decision, entry))
+    return no_store(HttpResponse(denial.detail, status=denial.status, content_type='text/plain'))
+
+
 def serve(request, att, stored_name, download_name=None):
     """The response for downloading vault attachment `att` (decided, audited,
     no-store). Raises Http404 where the file or the entry is not reachable."""
@@ -48,7 +69,7 @@ def serve(request, att, stored_name, download_name=None):
                              no_store)
     from .models import Password
     from .permissions import RevealDenied
-    from .policy import CODE_PERMISSION_DENIED, CODE_REVEAL_DENIED, AccessRequest, audit_denial, decide
+    from .policy import AccessRequest, decide
     from .reveal_context import prompt_kwargs
 
     entry = Password.objects.filter(pk=att.entity_id, organization_id=att.organization_id).first()
@@ -58,11 +79,7 @@ def serve(request, att, stored_name, download_name=None):
                            credential=entry, **prompt_kwargs(request, entry))
     decision = decide(access)
     if not decision.allowed:
-        audit_denial(access, decision)
-        if decision.status == 403 and decision.code in (CODE_PERMISSION_DENIED, CODE_REVEAL_DENIED) \
-                and 'rule_reason' not in decision.context:
-            raise Http404('File not found')  # reach refusals look like a missing file, as before
-        return no_store(_refusal(request, decision, entry))
+        return _refused_download(request, access, decision, entry)
     full = resolve_under_media_root(stored_name)
     name = (download_name or att.original_filename or '')[:255]
     try:
@@ -73,10 +90,7 @@ def serve(request, att, stored_name, download_name=None):
             reveal=lambda: stream_file(request, full, stored_name, download_name),
             access=access)
     except RevealDenied as denial:  # decide() refused inside the transaction
-        if denial.decision is not None:
-            audit_denial(access, denial.decision)
-            return no_store(_refusal(request, denial.decision, entry))
-        return no_store(HttpResponse(denial.detail, status=denial.status, content_type='text/plain'))
+        return _denied_in_transaction(request, access, denial, entry)
     except ApprovalAlreadyUsedError as exc:
         return no_store(HttpResponse(str(exc), status=exc.status, content_type='text/plain'))
     except DisclosureAuditError as exc:

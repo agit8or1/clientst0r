@@ -486,6 +486,15 @@ def recover(lockdown_id, code, *, operator_label='', via='console'):
     return _apply_recovery(lockdown, method='console', operator_label=operator_label, via=via)
 
 
+def _note_recovery(lockdown, author, where, signed_out, reason):
+    from .models_security import VaultIncidentNote
+    VaultIncidentNote.objects.create(
+        incident_id=lockdown.incident_id, author=author,
+        body=f'Lockdown {lockdown.pk} recovered {where}. Revoked tokens, approvals and '
+             f'sessions were not restored; {signed_out} user(s) must sign in again.'
+             + (f' Reason: {reason[:500]}' if reason else ''))
+
+
 def _apply_recovery(lockdown, *, method, operator_label='', via='console', actor=None, request=None,
                     reason=''):
     """Lift `lockdown` (console or web recovery, already authorised). One
@@ -497,9 +506,10 @@ def _apply_recovery(lockdown, *, method, operator_label='', via='console', actor
     from .generation import bump_policy_generation
     now = timezone.now()
     where = 'on the server console' if method == 'console' else 'on the web by a second administrator'
+    actor_row = actor if getattr(actor, 'pk', None) else None
     with transaction.atomic():
         updated = VaultLockdown.objects.filter(pk=lockdown.pk, recovered_at__isnull=True).update(
-            recovered_at=now, recovery_method=method, recovered_by=actor if getattr(actor, 'pk', None) else None)
+            recovered_at=now, recovery_method=method, recovered_by=actor_row)
         if not updated:
             raise LockdownError(f'Lockdown {lockdown.pk} was already recovered.')
         lockdown.refresh_from_db()
@@ -509,14 +519,9 @@ def _apply_recovery(lockdown, *, method, operator_label='', via='console', actor
         from accounts import session_epoch
         signed_out = session_epoch.bump_many(user_ids, when=now) if user_ids else 0
         if lockdown.incident_id:
-            from .models_security import VaultIncidentNote
-            VaultIncidentNote.objects.create(
-                incident_id=lockdown.incident_id, author=actor if getattr(actor, 'pk', None) else None,
-                body=f'Lockdown {lockdown.pk} recovered {where}. Revoked tokens, approvals and '
-                     f'sessions were not restored; {signed_out} user(s) must sign in again.'
-                     + (f' Reason: {reason[:500]}' if reason else ''))
+            _note_recovery(lockdown, actor_row, where, signed_out, reason)
         require_security_audit(
-            'vault_lockdown_recovered', user=actor if getattr(actor, 'pk', None) else None, request=request,
+            'vault_lockdown_recovered', user=actor_row, request=request,
             object_type='vault_lockdown', object_id=lockdown.pk,
             object_repr=f'lockdown {lockdown.pk}',
             organization=lockdown.organization if lockdown.scope == 'customer' else None, action='update',
@@ -544,6 +549,11 @@ def ui_recovery_enabled() -> bool:
 
 def ui_recovery_refusal(lockdown, actor) -> str:
     """'' when `actor` may lift `lockdown` on the web, else why not."""
+    return _ui_recovery_precondition(lockdown, actor) or _ui_recovery_permission(lockdown, actor)
+
+
+def _ui_recovery_precondition(lockdown, actor) -> str:
+    """Setting, state, scope and second-administrator rules of ``ui_recovery_refusal``."""
     if not ui_recovery_enabled():
         return 'Web recovery is off: lockdowns are recovered on the server console with the recovery code.'
     if lockdown.recovered_at is not None:
@@ -558,6 +568,11 @@ def ui_recovery_refusal(lockdown, actor) -> str:
                 'activated it (console activations: console recovery only).')
     if lockdown.scope == 'user' and lockdown.target_user_id == actor.pk:
         return 'You cannot lift a lockdown of your own account.'
+    return ''
+
+
+def _ui_recovery_permission(lockdown, actor) -> str:
+    """Permission rule of ``ui_recovery_refusal``: install-wide, or at every customer of the credentials."""
     from .policy_state import can_admin_vault_security
     if lockdown.scope == 'user':
         if not can_admin_vault_security(actor, None):
