@@ -93,8 +93,13 @@ def _within(a, b):
     return set(a) & set(b)
 
 
-def map_scope(request):
-    """Scope for this request, or None when the map is not available."""
+def map_scope(request, view=None):
+    """Scope for this request, or None when the map is not available.
+
+    `view` None follows the dashboard (the selected customer, or Global View
+    when none is selected); the location pages' older endpoints (152.30) ask
+    for 'org' (the selected customer only) or 'global' (every customer in
+    reach, also while a customer is selected) and get the same checks."""
     user = request.user
     if not user.is_authenticated:
         return None
@@ -104,11 +109,17 @@ def map_scope(request):
     dw = _dw()
     if not dw.path_ok(request, _url('locations:location_list') or '/locations/'):
         return None
-    org = dw.current_org(request)
+    org = None if view == 'global' else dw.current_org(request)
     staff = _staff(request)
     if org is None:
-        from core.dashboard_global import gate_global
-        if not (gate_global(request) and s.global_locations_map_enabled):
+        if view == 'org':
+            return None
+        if view == 'global':
+            allowed = staff
+        else:
+            from core.dashboard_global import gate_global
+            allowed = gate_global(request)
+        if not (allowed and s.global_locations_map_enabled):
             return None
         orgs = _perm_orgs(request, None, 'assets_view')
         if orgs is not ss.ALL and not orgs:
@@ -117,6 +128,16 @@ def map_scope(request):
     if not dw.org_perm(request, 'assets_view'):
         return None
     return Scope(org, {org.pk}, staff, f'org:{org.pk}')
+
+
+def _mask_owner(scope, r):
+    """A shared site reached through an associated customer: never name (or
+    link to) an owner the viewer does not reach."""
+    if scope.org is not None:
+        if r['organization_id'] != scope.org.pk:
+            r['organization_id'], r['organization__name'] = scope.org.pk, scope.org.name
+    elif scope.orgs is not ss.ALL and r['organization_id'] not in scope.orgs:
+        r['organization_id'], r['organization__name'] = None, ''
 
 
 def _locations(scope):
@@ -145,7 +166,10 @@ def _access(request, scope):
         rmm = rs.q('', within)
     from backup_monitoring.access import VIEW
     backups = _within(scope.orgs, _perm_orgs(request, org, VIEW))
-    return ss.Access(wan=scope.orgs, tickets=_norm(tickets), rmm=rmm, backups=_norm(backups))
+    # 152.31: website monitors linked to a site, where monitoring_view holds.
+    monitors = _within(scope.orgs, _perm_orgs(request, org, 'monitoring_view'))
+    return ss.Access(wan=scope.orgs, tickets=_norm(tickets), rmm=rmm, backups=_norm(backups),
+                     monitors=_norm(monitors))
 
 
 def _norm(ids):
@@ -284,13 +308,7 @@ def map_data(request):
     rows = rows[:MAX_SITES]
     last = (rows[-1]['organization__name'], rows[-1]['name']) if rows else None
     for r in rows:
-        # A shared site reached through an associated customer: never name
-        # (or link to) an owner the viewer does not reach.
-        if scope.org is not None:
-            if r['organization_id'] != scope.org.pk:
-                r['organization_id'], r['organization__name'] = scope.org.pk, scope.org.name
-        elif scope.orgs is not ss.ALL and r['organization_id'] not in scope.orgs:
-            r['organization_id'], r['organization__name'] = None, ''
+        _mask_owner(scope, r)
     access = _access(request, scope)
     templates = action_templates()
     now = timezone.now()
@@ -327,6 +345,7 @@ def map_data(request):
     if v is not None:
         view = {'lat': float(v.latitude), 'lng': float(v.longitude), 'zoom': v.zoom}
     sources = [n for n, on in (('WAN monitoring', access.wan is not None),
+                               ('website monitors', access.monitors is not None),
                                ('tickets', access.tickets is not None),
                                ('RMM devices and alerts', access.rmm is not None),
                                ('backup alerts', access.backups is not None)) if on]
@@ -343,18 +362,60 @@ def map_data(request):
     # changed the answer is a 304 (the page sends the last ETag itself, the
     # request is not cached), so the browser neither downloads nor redraws
     # thousands of sites again. The ETag covers this user's own answer only.
-    body = json.dumps(payload, separators=(',', ':'), sort_keys=True, default=str)
-    etag = '"dm-' + hashlib.sha256(body.encode()).hexdigest()[:32] + '"'
+    # 152.78: the ETag is the hash of everything but the sites plus each
+    # site's own signature (which covers every field of the site), so an
+    # unchanged map answers 304 without encoding thousands of sites.
+    head = dict(payload, sites=None)
+    digest = hashlib.sha256(json.dumps(head, separators=(',', ':'), sort_keys=True, default=str).encode())
+    digest.update(','.join(r['sig'] for r in sites).encode())
+    etag = '"dm-' + digest.hexdigest()[:32] + '"'
     if etag in [t.strip() for t in request.headers.get('If-None-Match', '').split(',')]:
         resp = HttpResponse(status=304)
     else:
-        # The body already encoded for the ETag, with the time it was made
-        # added (encoding thousands of sites twice cost a tenth of the time).
+        body = json.dumps(payload, separators=(',', ':'), sort_keys=True, default=str)
         resp = HttpResponse(body[:-1] + ',"generated_at":' + json.dumps(now.isoformat()) + '}',
                             content_type='application/json')
     resp['ETag'] = etag
     resp['Cache-Control'] = 'no-store'
     return resp
+
+
+def location_geojson(request, view):
+    """152.30: the location pages' older map endpoints
+    (locations:location_map_data, view 'org'; locations:global_location_map_data,
+    view 'global') on the dashboard map's scope (map_scope, _locations): the
+    same switches, assets_view per customer, active customers only, closed
+    sites left out, shared sites without an unreached owner's name, at most
+    MAX_SITES sites. Their GeoJSON shape is unchanged."""
+    scope = map_scope(request, view)
+    if scope is None:
+        if view == 'org' and _dw().current_org(request) is None:
+            return JsonResponse({'error': 'No organization selected'}, status=400)
+        return JsonResponse({'error': 'Permission denied'}, status=403)
+    rows = list(_locations(scope).filter(latitude__isnull=False, longitude__isnull=False)
+                .order_by('organization__name', 'name').values(
+                    'id', 'name', 'street_address', 'city', 'state', 'postal_code', 'latitude',
+                    'longitude', 'location_type', 'status', 'is_primary', 'organization_id',
+                    'organization__name')[:MAX_SITES + 1])
+    truncated = len(rows) > MAX_SITES
+    detail = _url('locations:location_detail', _SITE)
+    features = []
+    for r in rows[:MAX_SITES]:
+        _mask_owner(scope, r)
+        props = {
+            'id': r['id'], 'name': r['name'],
+            'address': f"{r['street_address']}, {r['city']}, {r['state']} {r['postal_code']}",
+            'location_type': r['location_type'], 'status': r['status'], 'is_primary': r['is_primary'],
+            'url': detail.replace(str(_SITE), str(r['id'])) if detail else '',
+        }
+        if view == 'global':
+            props['organization_id'] = r['organization_id']
+            props['organization_name'] = r['organization__name'] or ''
+        features.append({'type': 'Feature',
+                         'geometry': {'type': 'Point',
+                                      'coordinates': [float(r['longitude']), float(r['latitude'])]},
+                         'properties': props})
+    return JsonResponse({'type': 'FeatureCollection', 'features': features, 'truncated': truncated})
 
 
 def _dec(value, lo, hi):

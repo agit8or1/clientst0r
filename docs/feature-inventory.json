@@ -27016,16 +27016,28 @@
    }
   },
   "152.31": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "monitoring/models.py",
+    "monitoring/migrations/0017_websitemonitor_site.py",
+    "monitoring/forms.py",
+    "locations/site_status.py",
+    "locations/dashboard_map.py",
+    "locations/views.py",
+    "templates/locations/location_detail.html",
+    "static/js/dashboard_map.js"
+   ],
+   "implementation_note": "WebsiteMonitor.site (optional, SET_NULL); form limited to the customer's own and associated sites; site_status._monitors source (down critical, failed check / warning warning, stale or never checked stale, never healthy) under monitoring_view; monitor count in the map popup; location page lists the site's monitors (50 max) for the viewer's customers.",
    "phase": "152",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 D2",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "locations/tests_site_monitors.py::SiteMonitorStatusTests",
+    "locations/tests_site_monitors.py::SiteMonitorPagesTests"
+   ],
+   "testing": "automated",
    "title": "Site-linked website and service monitors"
   },
   "152.16": {
@@ -27207,16 +27219,21 @@
    "title": "Dashboard wording found in the documentation pass"
   },
   "152.30": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; no code. The older dashboard dialog that used locations:global_location_map_data was removed in the dev/dash-int merge; the location pages still call both endpoints.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "locations/dashboard_map.py",
+    "locations/views.py"
+   ],
+   "implementation_note": "locations:location_map_data (view org) and locations:global_location_map_data (view global) are GET-only and delegate to locations.dashboard_map.location_geojson, built on map_scope and _locations like the dashboard map: inactive customers and closed sites excluded, assets_view per customer, owner masking, MAX_SITES cap.",
    "phase": "152",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 integration (dev/dash-int)",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "locations/tests_dashboard_map.py::OlderMapEndpointScopeTests"
+   ],
+   "testing": "automated",
    "title": "Align the older location map endpoints with the scoped map"
   },
   "152.14": {

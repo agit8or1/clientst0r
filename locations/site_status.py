@@ -4,17 +4,20 @@ A site (locations.Location) gets one of four states, each with the reasons
 that produced it:
 
     critical   an active outage at the site: a monitored WAN link that is
+               down, a website or service monitor at the site that is
                down, an open site-outage incident (several devices at the
                site offline together, psa.routing AlertIncident) whose ticket
                is about the site, a critical RMM alert or a critical backup
                alert on a device placed at the site, a P1 / critical ticket
                about the site, or every monitored device at the site offline
     warning    something needs attention: a WAN under maintenance or whose
-               last check errored, an offline server or network device,
+               last check errored, a website monitor at the site in warning
+               (slow, redirected, certificate expiring), an offline server or network device,
                an RMM error / warning alert, an open backup alert, a P2 /
                high-priority ticket about the site
     healthy    no problem above AND current monitoring data for the site: a
-               monitored WAN link checked recently, or RMM devices placed at
+               monitored WAN link or website monitor at the site checked
+               recently, or RMM devices placed at
                the site whose data the RMM returned recently
     unknown    no problem above and no current monitoring data: nothing
                monitors the site, or what does is stale
@@ -24,6 +27,7 @@ not used: it is not site availability.
 
 What links a record to a site (nothing here guesses one):
     WAN                     WAN.location
+    website monitors        monitoring.WebsiteMonitor.site (152.31)
     tickets, appointments   Ticket.site, TicketAppointment.site
     site-outage incidents   AlertIncident.ticket.site
     devices                 the site's assets as customer360.sites reads them:
@@ -77,6 +81,7 @@ class Access:
     tickets: object = None
     rmm: Q | None = None
     backups: object = None
+    monitors: object = None
 
 
 @dataclass
@@ -93,6 +98,7 @@ class SiteStatus:
     offline: int | None = None
     next_visit: object = None
     wans: int = 0
+    monitors: int = 0
     last_update: object = None
 
     def flag(self, level, text):
@@ -121,7 +127,7 @@ class SiteStatus:
             'status': self.status, 'label': LABELS[self.status], 'reason': reason,
             'problems': problems[:8],
             'open_tickets': self.open_tickets, 'urgent_tickets': self.urgent_tickets,
-            'wans': self.wans,
+            'wans': self.wans, 'monitors': self.monitors,
             'critical_alerts': self.critical_alerts, 'endpoints': self.endpoints, 'offline': self.offline,
             'next_visit': self.next_visit.isoformat() if self.next_visit else None,
             'last_update': self.last_update.isoformat() if self.last_update else None,
@@ -168,6 +174,8 @@ def compute(location_ids: Iterable[int], access: Access, now=None, within=None) 
     sel = ids if within is None else within
     if _on(access.wan):
         _wan(out, sel, access.wan, now)
+    if _on(access.monitors):
+        _monitors(out, sel, access.monitors, now)
     if _on(access.tickets):
         _tickets(out, sel, access.tickets, now)
     assets = None
@@ -215,6 +223,47 @@ def _wan(out, ids, orgs, now):
                 s.flag(WARNING, f'WAN {name} check failed')
             else:
                 s.evidence.append(f'WAN {name} up (checked {_ago(now, checked)})')
+
+
+# A website check older than this many check intervals (and at least the
+# floor) is stale; the scheduler checks monitors due once a minute.
+MONITOR_STALE_FACTOR, MONITOR_STALE_FLOOR = 3, timedelta(minutes=30)
+
+
+def _monitors(out, ids, orgs, now):
+    """152.31: enabled website and service monitors linked to the site."""
+    from monitoring.models import WebsiteMonitor
+    rows = _org_filter(WebsiteMonitor.objects.filter(site_id__in=ids, is_enabled=True), orgs).values(
+        'site_id', 'name', 'status', 'alert_state', 'check_interval_minutes', 'last_checked_at')
+    for r in rows:
+        s, name = out.get(r['site_id']), r['name']
+        if s is None:
+            continue
+        s.monitors += 1
+        checked = r['last_checked_at']
+        if r['alert_state'] == 'down':
+            # Declared down (monitoring.down_notifications): an outage until
+            # a check recovers it, stale or not.
+            s.flag(CRITICAL, f'Website {name} is down')
+            s.seen(checked)
+            continue
+        limit = max(MONITOR_STALE_FLOOR,
+                    timedelta(minutes=(r['check_interval_minutes'] or 60) * MONITOR_STALE_FACTOR))
+        if checked is None:
+            s.stale.append(f'Website {name} has never been checked')
+            continue
+        if now - checked > limit:
+            s.stale.append(f'Website {name} last checked {_ago(now, checked)}')
+            continue
+        s.seen(checked)
+        if r['status'] == 'down':
+            s.flag(WARNING, f'Website {name} failed its last check')
+        elif r['status'] == 'warning':
+            s.flag(WARNING, f'Website {name} needs attention')
+        elif r['status'] == 'active':
+            s.evidence.append(f'Website {name} up (checked {_ago(now, checked)})')
+        else:
+            s.idle.append(f'Website {name} status unknown')
 
 
 def _tickets(out, ids, orgs, now):
@@ -303,9 +352,20 @@ def _rmm(out, assets, scope_q, now):
         by_asset[d['linked_asset_id']].append(d)
     alerts = defaultdict(lambda: defaultdict(int))
     if devs:
-        for r in (RMMAlert.objects.filter(device_id__in=[d['id'] for d in devs], status='active')
+        dev_ids = {d['id'] for d in devs}
+        if len(dev_ids) <= BIND_LIMIT:
+            sel = RMMAlert.objects.filter(device_id__in=dev_ids)
+        else:
+            # 152.78: past BIND_LIMIT devices, the active alerts of the devices
+            # in the viewer's RMM scope (a subquery, nothing bound), those of
+            # devices not at a drawn site left out below: the same counts
+            # without binding thousands of device ids (subqueries over the
+            # placements measured slower than binding).
+            sel = RMMAlert.objects.filter(device__in=RMMDevice.objects.filter(scope_q).values('id'))
+        for r in (sel.filter(status='active')
                   .values('device_id', 'severity').annotate(n=Count('id')).order_by()):
-            alerts[r['device_id']][r['severity']] += r['n']
+            if r['device_id'] in dev_ids:
+                alerts[r['device_id']][r['severity']] += r['n']
     for loc, aset in assets.items():
         s = out.get(loc)
         if s is None:
@@ -351,6 +411,8 @@ def _rmm(out, assets, scope_q, now):
 # alerts with an asset instead of binding every asset id twice (152.78; Django
 # prepares each bound value one by one).
 BACKUP_BIND_LIMIT = 1000
+# The same limit for the RMM source (152.78).
+BIND_LIMIT = BACKUP_BIND_LIMIT
 
 
 def _backups(out, assets, orgs):

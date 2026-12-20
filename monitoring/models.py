@@ -28,6 +28,12 @@ class WebsiteMonitor(BaseModel):
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='website_monitors')
     name = models.CharField(max_length=255)
     url = models.URLField(max_length=500)
+    # 152.31: the client site this website or service is at (optional). A
+    # monitor with a site counts for that site on the dashboard's locations
+    # map and is listed on the site's page.
+    site = models.ForeignKey(
+        'locations.Location', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='website_monitors', help_text='Client site this website or service is at')
 
     # Monitoring configuration
     check_interval_minutes = models.PositiveIntegerField(default=60, help_text="How often to check")
