@@ -81,6 +81,19 @@ def _intel_everywhere(user):
     return access.org_ids(user, 'threat_view_intel') is None
 
 
+def _plural(n, word):
+    return f'{n} {word}{"" if n == 1 else "s"}'
+
+
+def _first(rules, default):
+    """The (state, status) of the first rule whose condition holds; rules are
+    (condition, state, status) in order of precedence."""
+    for cond, state, status in rules:
+        if cond:
+            return state, status
+    return default
+
+
 def _sanitize(text):
     from .status_strip import sanitize_error
     return sanitize_error(None, text or '')
@@ -97,6 +110,17 @@ def entry(id_, name, provider, state, *, status, last_success_at=None, last_atte
 # Readers: (ctx) -> [entry]. ctx = {'now', 'settings', 'user'}
 # ---------------------------------------------------------------------------
 
+def _office_state(inst, now):
+    at = inst.last_check_at
+    passed = inst.health_status == 'ok' and at is not None
+    return _first((
+        (inst.health_status == 'down', 'failing', 'Latest health check failed'),
+        (inst.health_status == 'degraded', 'partial', 'Latest health check: degraded'),
+        (passed and now - at > STALE_OFFICE, 'stale', 'Stale: no health check for ' + _age(at, now)),
+        (passed, 'ok', 'Latest health check passed'),
+    ), ('configured', 'Configured, not checked yet'))
+
+
 def _office(ctx):
     from office.models import EditorInstance
     now = ctx['now']
@@ -105,17 +129,7 @@ def _office(ctx):
         version = f' {inst.detected_version}' if inst.detected_version else ''
         provider = (inst.get_provider_display() or 'Office editor') + version
         at = inst.last_check_at
-        if inst.health_status == 'down':
-            state, status = 'failing', 'Latest health check failed'
-        elif inst.health_status == 'degraded':
-            state, status = 'partial', 'Latest health check: degraded'
-        elif inst.health_status == 'ok' and at is not None:
-            if now - at > STALE_OFFICE:
-                state, status = 'stale', 'Stale: no health check for ' + _age(at, now)
-            else:
-                state, status = 'ok', 'Latest health check passed'
-        else:
-            state, status = 'configured', 'Configured, not checked yet'
+        state, status = _office_state(inst, now)
         out.append(entry(inst.pk, inst.name, provider, state, status=status,
                          last_success_at=at if inst.health_status == 'ok' else None, last_attempt_at=at,
                          error=inst.health_detail if state in ('failing', 'partial') else '',
@@ -127,9 +141,27 @@ def _ai_provider(ctx):
     """OPTIONAL AI: only while psa_ai_enabled is on, and only with a provider
     configured (the install-wide model key, or an enabled gateway profile with
     a key or an approved local endpoint)."""
-    s = ctx['settings']
-    if not getattr(s, 'psa_ai_enabled', False):
+    if not getattr(ctx['settings'], 'psa_ai_enabled', False):
         return []
+    names = _ai_provider_names()
+    if not names:
+        return []
+    from psa_ai.models import AnalysisRun
+    last = (AnalysisRun.objects.filter(status__in=('succeeded', 'failed'), finished_at__isnull=False)
+            .order_by('-finished_at').only('status', 'finished_at', 'error').first())
+    if last is None:
+        return [entry(0, 'AI provider', ', '.join(names), 'configured', status='Configured, no recorded use yet',
+                      detail='OPTIONAL AI', href=_url('core:settings_ai'))]
+    ok = last.status == 'succeeded'
+    return [entry(0, 'AI provider', ', '.join(names), 'ok' if ok else 'failing',
+                  status='Last recorded use succeeded' if ok else 'Latest recorded use failed',
+                  last_success_at=last.finished_at if ok else None, last_attempt_at=last.finished_at,
+                  error='' if ok else last.error, detail='OPTIONAL AI', href=_url('core:settings_ai'))]
+
+
+def _ai_provider_names():
+    """The configured providers: the install-wide model, then the number of
+    enabled gateway profiles with a key or an approved local endpoint."""
     names = []
     try:
         from docs.services.llm_providers import is_llm_configured
@@ -138,26 +170,13 @@ def _ai_provider(ctx):
             names.append(name)
     except Exception:
         logger.debug('AI provider status unavailable', exc_info=True)
-    from psa_ai.models import AIModelProfile, AnalysisRun
+    from psa_ai.models import AIModelProfile
     profiles = [p for p in AIModelProfile.objects.filter(enabled=True).only(
         'pk', 'name', 'provider', 'sealed_api_key', 'base_url')[:MAX_ROWS]
         if p.has_api_key or (p.provider == 'ollama' and p.base_url)]
     if profiles:
-        names.append(f'{len(profiles)} model profile{"s" if len(profiles) != 1 else ""}')
-    if not names:
-        return []
-    last = (AnalysisRun.objects.filter(status__in=('succeeded', 'failed'), finished_at__isnull=False)
-            .order_by('-finished_at').only('status', 'finished_at', 'error').first())
-    if last is None:
-        state, status, success = 'configured', 'Configured, no recorded use yet', None
-    elif last.status == 'succeeded':
-        state, status, success = 'ok', 'Last recorded use succeeded', last.finished_at
-    else:
-        state, status, success = 'failing', 'Latest recorded use failed', None
-    return [entry(0, 'AI provider', ', '.join(names), state, status=status, last_success_at=success,
-                  last_attempt_at=last.finished_at if last else None,
-                  error=last.error if last is not None and state == 'failing' else '',
-                  detail='OPTIONAL AI', href=_url('core:settings_ai'))]
+        names.append(_plural(len(profiles), 'model profile'))
+    return names
 
 
 def _smtp(ctx):
@@ -240,21 +259,17 @@ def _monitors(ctx):
     now = ctx['now']
     latest = agg['latest']
     stale_after = timedelta(minutes=max(60, 3 * int(agg['interval'] or 60)))
-    detail = f'{total} monitor{"s" if total != 1 else ""}'
-    if agg['down']:
-        detail += f', {agg["down"]} down'
-        state, status = 'failing', f'{agg["down"]} of {total} down'
-    elif latest is None:
-        state, status = 'never', 'Never checked'
-    elif now - latest > stale_after:
-        state, status = 'stale', 'Stale: no check for ' + _age(latest, now)
-    elif agg['warning']:
-        detail += f', {agg["warning"]} warning'
-        state, status = 'partial', f'{agg["warning"]} of {total} with a warning'
-    elif agg['never']:
-        state, status = 'partial', f'{agg["never"]} of {total} not checked yet'
-    else:
-        state, status = 'ok', f'All {total} up at the last check'
+    stale = latest is not None and now - latest > stale_after
+    state, status = _first((
+        (agg['down'], 'failing', f'{agg["down"]} of {total} down'),
+        (latest is None, 'never', 'Never checked'),
+        (stale, 'stale', 'Stale: no check for ' + _age(latest, now)),
+        (agg['warning'], 'partial', f'{agg["warning"]} of {total} with a warning'),
+        (agg['never'], 'partial', f'{agg["never"]} of {total} not checked yet'),
+    ), ('ok', f'All {total} up at the last check'))
+    detail = _plural(total, 'monitor') + {
+        'failing': f', {agg["down"]} down', 'partial': f', {agg["warning"]} warning' if agg['warning'] else '',
+    }.get(state, '')
     return [entry(0, 'Website monitors', 'Monitoring', state, status=status,
                   last_success_at=latest if state == 'ok' else None, last_attempt_at=latest, detail=detail,
                   href=_url('monitoring:website_monitor_list'))]
@@ -272,22 +287,19 @@ def _webhooks(ctx):
     recent = WebhookDelivery.objects.filter(webhook__is_active=True)
     last = recent.order_by('-delivered_at').only('status', 'delivered_at', 'error_message').first()
     failed_24h = recent.filter(delivered_at__gte=since).aggregate(n=Count('id', filter=Q(status='failed')))['n']
-    detail = f'{total} endpoint{"s" if total != 1 else ""}'
-    if failed_24h:
-        detail += f', {failed_24h} failed in 24 h'
+    detail = _plural(total, 'endpoint') + (f', {failed_24h} failed in 24 h' if failed_24h else '')
     if last is None:
-        state, status = 'configured', 'Configured, nothing delivered yet'
-    elif last.status == 'failed':
-        state, status = 'failing', 'Latest delivery failed'
-    elif last.status == 'success':
-        state, status = ('partial', 'Latest delivery succeeded; some failed in 24 h') if failed_24h else \
-            ('ok', 'Latest delivery succeeded')
-    else:
-        state, status = 'configured', 'Latest delivery pending'
+        return [entry(0, 'Outbound webhooks', 'Webhooks', 'configured', status='Configured, nothing delivered yet',
+                      detail=detail, href=_url('core:webhook_list'))]
+    state, status = _first((
+        (last.status == 'failed', 'failing', 'Latest delivery failed'),
+        (last.status == 'success' and failed_24h, 'partial', 'Latest delivery succeeded; some failed in 24 h'),
+        (last.status == 'success', 'ok', 'Latest delivery succeeded'),
+    ), ('configured', 'Latest delivery pending'))
     return [entry(0, 'Outbound webhooks', 'Webhooks', state, status=status,
-                  last_success_at=last.delivered_at if last is not None and last.status == 'success' else None,
-                  last_attempt_at=last.delivered_at if last is not None else None,
-                  error=last.error_message if last is not None and last.status == 'failed' else '',
+                  last_success_at=last.delivered_at if last.status == 'success' else None,
+                  last_attempt_at=last.delivered_at,
+                  error=last.error_message if last.status == 'failed' else '',
                   detail=detail, href=_url('core:webhook_list'))]
 
 
@@ -298,29 +310,23 @@ def _intel_feeds(ctx):
     rows = list(IntelSource.objects.filter(enabled=True)[:MAX_ROWS])
     if not rows:
         return []
-    states = [H.source_health(s, now, has_fetcher=registry.fetcher_for(s) is not None).state for s in rows]
+    from collections import Counter
+    counts = Counter(H.source_health(s, now, has_fetcher=registry.fetcher_for(s) is not None).state for s in rows)
     n = len(rows)
-    bad = sum(1 for st in states if st in (H.FAILING, H.NO_FETCHER))
-    limited = sum(1 for st in states if st == H.RATE_LIMITED)
-    stale = sum(1 for st in states if st == H.STALE)
-    never = sum(1 for st in states if st == H.NEVER)
-    latest = max((s.last_success_at for s in rows if s.last_success_at), default=None)
-    attempt = max((s.last_attempt_at for s in rows if s.last_attempt_at), default=None)
-    if bad:
-        state, status = 'failing', f'{bad} of {n} feeds failing'
-    elif stale:
-        state, status = 'stale', f'{stale} of {n} feeds stale'
-    elif limited:
-        state, status = 'partial', f'{limited} of {n} feeds rate limited'
-    elif never == n:
-        state, status = 'never', 'Never fetched'
-    elif never:
-        state, status = 'partial', f'{never} of {n} feeds not fetched yet'
-    else:
-        state, status = 'ok', f'All {n} feeds current'
+    bad = counts[H.FAILING] + counts[H.NO_FETCHER]
+    never = counts[H.NEVER]
+    latest = max(filter(None, (s.last_success_at for s in rows)), default=None)
+    attempt = max(filter(None, (s.last_attempt_at for s in rows)), default=None)
+    state, status = _first((
+        (bad, 'failing', f'{bad} of {n} feeds failing'),
+        (counts[H.STALE], 'stale', f'{counts[H.STALE]} of {n} feeds stale'),
+        (counts[H.RATE_LIMITED], 'partial', f'{counts[H.RATE_LIMITED]} of {n} feeds rate limited'),
+        (never == n, 'never', 'Never fetched'),
+        (never, 'partial', f'{never} of {n} feeds not fetched yet'),
+    ), ('ok', f'All {n} feeds current'))
     return [entry(0, 'Threat intel feeds', 'Threat intelligence', state, status=status,
                   last_success_at=latest if state == 'ok' else None, last_attempt_at=attempt,
-                  detail=f'{n} enabled feed{"s" if n != 1 else ""}', href=_url('threat_exposure:ti_health'))]
+                  detail=_plural(n, 'enabled feed'), href=_url('threat_exposure:ti_health'))]
 
 
 def _intel_connectors(ctx):
@@ -411,7 +417,11 @@ def _snyk(ctx):
 
 
 def _age(when, now):
+    """'3 days' for a stored time; '' for none (the rule tables build every
+    status text before choosing one)."""
     from django.utils.timesince import timesince
+    if when is None:
+        return ''
     return timesince(when, now).split(',')[0]
 
 

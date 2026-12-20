@@ -13,7 +13,7 @@ from unittest import mock
 from django.core.cache import cache
 from django.db import connection
 from django.template.loader import render_to_string
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
@@ -349,3 +349,20 @@ class QueryBudgetTests(Base):
         with CaptureQueriesContext(connection) as q:
             dm.items(req(self.superuser))
         self.assertLessEqual(len(q.captured_queries), 8)
+
+
+class RuleTableNoneTimesTests(SimpleTestCase):
+    """The status rule tables build every status text before choosing one:
+    a reader with no stored check time must still produce its tile."""
+
+    def test_age_of_nothing_is_empty(self):
+        from django.utils import timezone
+        from integrations import dashboard_more
+        self.assertEqual(dashboard_more._age(None, timezone.now()), '')
+
+    def test_office_state_never_checked(self):
+        from types import SimpleNamespace
+        from django.utils import timezone
+        from integrations import dashboard_more
+        inst = SimpleNamespace(health_status='', last_check_at=None)
+        self.assertEqual(dashboard_more._office_state(inst, timezone.now())[0], 'configured')

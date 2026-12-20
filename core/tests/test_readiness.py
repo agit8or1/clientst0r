@@ -320,3 +320,44 @@ class ReadinessDismissTests(TestCase):
         page = c.get(reverse('core:settings_home')).content.decode()
         self.assertIn('<details class="card-body py-2 readiness-card">', page)
         self.assertIn('1 dismissed', page)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class StaleStoredOffhostTests(TestCase):
+    """Release check 2026-12-20 on a copy of production: a statement recorded
+    before v3.17.913 left the stored list warning after the upgrade. The list
+    re-runs the off-host check once when its settings changed later."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser('st-root', 'st@example.com', 'pw-Root-1234!')
+
+    def test_statement_recorded_after_the_stored_list_is_shown(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from core.models import OffhostBackupConfig
+        _stored([_item('mail'), _item('offhost_backup', detail='No off-host backup destination is configured.')])
+        ReadinessResult.objects.filter(key='install').update(checked_at=timezone.now() - timedelta(days=1))
+        cfg = OffhostBackupConfig.get()
+        cfg.external_backup_note, cfg.external_backup_acknowledged_at = 'Nightly VM Backups', timezone.now()
+        cfg.external_backup_acknowledged_by = self.admin
+        cfg.save()
+        health = {'state': 'not_configured', 'detail': 'No off-host backup destination is configured.'}
+        with mock.patch('core.offhost_backup.service.health', return_value=health) as h:
+            checks, _at = readiness.latest()
+            off = next(c for c in checks if c['id'] == 'offhost_backup')
+            self.assertTrue(off['ok'])
+            self.assertIn('Nightly VM Backups', off['detail'])
+            # Once refreshed, later reads do not re-run it.
+            readiness.latest()
+            readiness.latest()
+            self.assertEqual(h.call_count, 1)
+            page = _client(self.admin).get(reverse('core:settings_home'))
+            self.assertNotContains(page, 'No off-host backup destination is configured.')
+
+    def test_unchanged_settings_do_not_rerun(self):
+        from core.models import OffhostBackupConfig
+        OffhostBackupConfig.get()
+        _stored([_item('offhost_backup')])
+        with mock.patch('core.offhost_backup.service.health') as h:
+            readiness.latest()
+        self.assertEqual(h.call_count, 0)
