@@ -55,9 +55,10 @@ def _device_label(request) -> str:
     return label[:120]
 
 
-def _issue_token(user, request) -> str:
-    """A new token for this sign-in. Returned once; only its hash is stored."""
-    raw, _row = MobileAuthToken.issue(user, device_label=_device_label(request))
+def _issue_token(user, request, *, mfa_verified=False) -> str:
+    """A new token for this sign-in. Returned once; only its hash is stored.
+    `mfa_verified` (151.7): the second factor was checked for this sign-in."""
+    raw, _row = MobileAuthToken.issue(user, device_label=_device_label(request), mfa_verified=mfa_verified)
     return raw
 
 
@@ -210,8 +211,8 @@ def mfa_view(request):
             status=status.HTTP_401_UNAUTHORIZED,
         )
 
-    token = _issue_token(user, request)
-    _audit(user, 'login', request, {'channel': 'mobile', 'stage': 'token_issued_after_mfa'})
+    token = _issue_token(user, request, mfa_verified=True)
+    _audit(user, 'login', request, {'channel': 'mobile', 'stage': 'token_issued_after_mfa', 'mfa_verified': True})
     return Response({'token': token, 'user': _user_payload(user)})
 
 
@@ -245,7 +246,9 @@ def refresh_view(request):
     user = request.user
     old = request.auth if isinstance(request.auth, MobileAuthToken) else None
     raw, _row = MobileAuthToken.issue(
-        user, device_label=(old.device_label if old else _device_label(request)))
+        user, device_label=(old.device_label if old else _device_label(request)),
+        # 151.7: a refresh keeps (never gains) the second-factor flag of the token it replaces.
+        mfa_verified=bool(old is not None and old.mfa_verified))
     if old is not None:
         old.revoke()
     _audit(user, 'api_call', request, {'channel': 'mobile', 'op': 'token_refresh'})

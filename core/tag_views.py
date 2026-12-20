@@ -22,9 +22,15 @@ def tag_list(request):
         messages.error(request, 'Organization context required.')
         return redirect('accounts:organization_list')
 
+    # 151.9 (G-31): the vault count is scoped like the vault list — entries of
+    # this customer only, and no other user's personal (My Vault) entries.
+    from django.db.models import Q
+    own_personal = Q(passwords__is_personal=True, passwords__personal_owner_id=request.user.pk)
     tags = Tag.objects.filter(organization=org).annotate(
         asset_count=Count('assets', distinct=True),
-        password_count=Count('passwords', distinct=True)
+        password_count=Count('passwords', distinct=True,
+                             filter=Q(passwords__organization_id=org.pk)
+                             & (Q(passwords__is_personal=False) | own_personal)),
     ).order_by('name')
 
     return render(request, 'core/tag_list.html', {

@@ -1002,9 +1002,17 @@ def vault_list(request):
     # action='list') — the entry's own sharing rule (visible_to_portal_user),
     # plus identity, lockdown and suspension. A lockdown or suspension hides the
     # list and says why.
+    from django.contrib.auth import get_user_model
+    from django.db.models import Prefetch
     from vault.policy import AccessRequest, decide
+    User = get_user_model()
     visible = []
     refusal = None
+    # Bounded queries (151.4): the grant of this user only is prefetched and the
+    # membership is memoized per request by vault.policy, so deciding every row
+    # costs no query per row.
+    qs = qs.prefetch_related(Prefetch('client_allowed_users',
+                                      queryset=User.objects.filter(pk=request.user.pk).only('pk')))
     for p in qs.order_by('title')[:1000]:
         decision = decide(AccessRequest(user=request.user, request=request, channel='portal', action='list',
                                         credential=p))
@@ -1112,12 +1120,29 @@ def org_admin_vault(request):
     have access. Click a row to manage individual users.
     """
     from vault.models import Password
+    from vault.policy import AccessRequest, decide
     m = request.portal_membership
-    items = (Password.objects
-             .filter(organization=m.organization, is_personal=False,
-                     client_visible=True, client_access_mode='org_admin_managed')
-             .prefetch_related('client_allowed_users')
-             .order_by('title'))
+    qs = (Password.objects
+          .filter(organization=m.organization, is_personal=False,
+                  client_visible=True, client_access_mode='org_admin_managed')
+          .prefetch_related('client_allowed_users')
+          .order_by('title'))
+    # 151.4: each entry through vault.policy.decide(channel='portal',
+    # action='share') — the customer administrator of the entry's own customer,
+    # lockdown, suspension and the entry's classification (portal use allowed,
+    # second factor). Bounded: membership memoized per request, grants prefetched.
+    items = []
+    refusal = None
+    for pwd in qs[:1000]:
+        decision = decide(AccessRequest(user=request.user, request=request, channel='portal', action='share',
+                                        credential=pwd))
+        if decision.allowed:
+            items.append(pwd)
+        elif decision.status != 403 and refusal is None:
+            refusal = decision
+    if refusal is not None:
+        items = []
+        messages.warning(request, refusal.reason)
     return render(request, 'portal/org_admin_vault.html', {
         'items': items,
         'organization': m.organization,
@@ -1136,6 +1161,19 @@ def org_admin_vault_item(request, pk):
         is_personal=False, client_visible=True,
         client_access_mode='org_admin_managed',
     )
+    # 151.4: vault.policy.decide(channel='portal', action='share') for the page
+    # and for every change (identity, customer administrator of the entry's own
+    # customer, lockdown, suspension, classification). A refusal is audited;
+    # a reach refusal stays the 404 it always was.
+    from vault.policy import AccessRequest, audit_denial, decide
+    access = AccessRequest(user=request.user, request=request, channel='portal', action='share', credential=pwd)
+    decision = decide(access)
+    if not decision.allowed:
+        audit_denial(access, decision)
+        if decision.status == 403 and decision.code == 'permission_denied':
+            raise Http404()
+        messages.error(request, decision.reason)
+        return redirect('portal:org_admin_vault')
     if request.method == 'POST':
         # Replace allowed_users with the posted set (only members of the org).
         org_member_ids = set(Membership.objects.filter(

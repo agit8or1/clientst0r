@@ -29,7 +29,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.debug import sensitive_post_parameters
 
-from audit.guard import audited_change, require_audit
+from audit.guard import audited_change
+from audit.vault_fields import require_security_audit
 from core.models import Organization
 
 from . import classification as vc
@@ -134,11 +135,12 @@ def classification_policy(request):
                     row.single_admin_mode = enable
                     row.updated_by = request.user
                     row.save()
-                    require_audit('vault_classification_policy_change', request=request, user=request.user,
-                                  action='update', object_type='vault_security_settings', object_id=1,
-                                  object_repr='Vault security settings',
-                                  description=f'Single-administrator mode turned {"on" if enable else "off"}',
-                                  extra_data={'single_admin_mode': enable})
+                    require_security_audit('vault_classification_policy_change', request=request,
+                                           user=request.user, action='update',
+                                           object_type='vault_security_settings', object_id=1,
+                                           object_repr='Vault security settings',
+                                           description=f'Single-administrator mode turned {"on" if enable else "off"}',
+                                           extra={'single_admin_mode': enable})
             messages.success(request, f'Single-administrator mode is {"on" if enable else "off"}.')
             return redirect(back)
 
@@ -187,14 +189,14 @@ def classification_policy(request):
                 row.mandatory_fields = kept_m + mandatory if org is None else list(row.mandatory_fields or [])
                 row.updated_by = request.user
                 row.save()
-            require_audit('vault_classification_policy_change', request=request, user=request.user,
+            require_security_audit('vault_classification_policy_change', request=request, user=request.user,
                           action='update', organization=org, object_type='vault_classification_policy',
                           object_id=row.pk if row and row.pk else None,
                           object_repr=f'{vc.classification_label(edit)} policy',
                           description=(f'{vc.classification_label(edit)} classification policy changed '
                                        f'({"customer " + org.name if org else "install-wide"})'),
-                          extra_data={'classification': edit, 'scope': 'customer' if org else 'global',
-                                      'before': before, 'after': settings, 'mandatory': mandatory})
+                          extra={'classification': edit, 'scope': 'customer' if org else 'global',
+                                 'before': before, 'after': settings, 'mandatory': mandatory})
         messages.success(request, f'{vc.classification_label(edit)} policy saved. It applies from the next request.')
         return redirect(back)
 
@@ -321,15 +323,15 @@ def password_classification(request, pk):
         with transaction.atomic():
             Password.objects.filter(pk=password.pk).update(classification=new_class,
                                                            policy_overrides=new_overrides)
-            require_audit('vault_classification_change', request=request, user=request.user, action='update',
+            require_security_audit('vault_classification_change', request=request, user=request.user, action='update',
                           organization=password.organization, object_type='password', object_id=password.pk,
                           object_repr=(password.title or '')[:255],
                           description=(f"Classification of '{password.title}' changed from "
                                        f'{vc.classification_label(old_class)} to '
                                        f'{vc.classification_label(new_class)}'),
-                          extra_data={'channel': 'web', 'from': old_class, 'to': new_class,
-                                      'overrides_before': old_overrides, 'overrides_after': new_overrides,
-                                      'lowered': lowering, 'relaxed': relaxed})
+                          extra={'channel': 'web', 'from': old_class, 'to': new_class,
+                                 'overrides_before': old_overrides, 'overrides_after': new_overrides,
+                                 'lowered': lowering, 'relaxed': relaxed})
         messages.success(request, 'Classification saved. It applies from the next request.')
         return redirect('vault:password_classification', pk=password.pk)
 

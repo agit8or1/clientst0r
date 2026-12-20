@@ -50,11 +50,12 @@ GRANT_CHANNELS = ('web', 'mobile', 'extension', 'api')
 CHANNEL_LABELS = {'web': 'Web', 'mobile': 'Mobile app', 'extension': 'Browser extension', 'api': 'REST API',
                   'portal': 'Customer portal', 'any': 'Any channel'}
 REQUEST_ACTIONS = ('reveal_password', 'reveal_license_key', 'reveal_secure_notes', 'totp_code', 'totp_seed',
-                   'edit_secret', 'hp_fetch')
+                   'edit_secret', 'hp_fetch', 'reveal_attachment')
 ACTION_LABELS = {'reveal_password': 'Reveal password', 'reveal_license_key': 'Reveal license key',
                  'reveal_secure_notes': 'Reveal secure notes', 'totp_code': 'One-time code',
                  'totp_seed': 'One-time code QR', 'edit_secret': 'Change secret',
-                 'hp_fetch': 'Open high-security entry', 'any': 'Any reveal'}
+                 'hp_fetch': 'Open high-security entry', 'reveal_attachment': 'Download attached file',
+                 'any': 'Any reveal'}
 ANY = 'any'
 # 151.16 / 151.19: a high-security (client-side encrypted) entry is only ever
 # opened by the browser fetching its ciphertext (`hp_fetch`, web channel);

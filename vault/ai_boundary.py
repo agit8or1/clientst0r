@@ -24,6 +24,25 @@ time, without ever decrypting or matching stored vault values:
   tokens). The decision depends only on the payload itself, never on stored
   values, so it is not an oracle for guessing secrets.
 
+* Integration and service credentials (151.15, least privilege): the sealed
+  credential columns of integrations, connected applications, device
+  management, backup monitoring and license sync (``SealedTextField`` in
+  ``INTEGRATION_CREDENTIAL_APPS``) cannot be opened inside a boundary scope
+  either. No AI prompt builder or provider call needs them: AI providers
+  authenticate with the AI gateway's own sealed key (psa_ai.gateway_keys),
+  which is a separate key and is not affected. Transparently decrypted
+  settings columns (``EncryptedTextField`` on settings rows, e.g. SMTP) are
+  not covered: they are decrypted when such a row is loaded at all, so
+  refusing them would break unrelated reads; they never enter a prompt
+  because the builders are allowlists and check_outbound refuses ciphertext.
+
+* Legacy vault ciphertext without a prefix (151.15): AES-GCM v2 password,
+  TOTP and Personal-vault values are plain base64 of ``0x02 || nonce(12) ||
+  ciphertext+tag(16+)``. check_outbound recognises that structure (version
+  byte 2, at least 29 bytes, canonical base64) as well, not only the field
+  name. A random base64 blob of that length starts with byte 2 one time in
+  256; such a payload is refused (a false refusal, never a leak).
+
 Free-text secrets a user typed into a ticket or document are a separate,
 secondary net: ``psa_ai.services.secret_scrub`` pattern redaction and the
 documentation AI credential refusal. Neither looks at the vault.
@@ -64,6 +83,13 @@ VAULT_SENSITIVE_FIELDS = {
 }
 
 _CIPHERTEXT = re.compile(r'cs0r3\$|enc2\$[A-Za-z0-9+/=]{8,}|\bgAAAAA[A-Za-z0-9_-]{40,}')
+# Legacy AES-GCM v2 vault values (vault.encryption_v2): base64 whose first byte
+# is the version 2 -> the text starts with "A" and one of g..v.
+_V2_CANDIDATE = re.compile(r'(?<![A-Za-z0-9+/])A[g-v][A-Za-z0-9+/]{36,}={0,2}(?![A-Za-z0-9+/=])')
+_V2_MIN_BYTES = 1 + 12 + 16
+
+# Apps whose sealed columns hold integration / service credentials.
+INTEGRATION_CREDENTIAL_APPS = frozenset({'integrations', 'connect', 'mdm', 'backup_monitoring', 'licensing'})
 _MAX_DEPTH = 40
 
 _SCOPE: contextvars.ContextVar[str] = contextvars.ContextVar('vault_ai_boundary', default='')
@@ -111,6 +137,34 @@ def assert_decrypt_allowed(purpose: str = '') -> None:
         raise VaultBoundaryViolation('decrypt_in_boundary', where)
 
 
+def assert_integration_decrypt_allowed(purpose: str = '') -> None:
+    """Called when a sealed integration / service credential is opened
+    (vault.secret_fields.SealedTextField). Raises inside a boundary scope."""
+    where = _SCOPE.get()
+    if where:
+        logger.warning('Integration credential decryption refused inside the AI boundary (%s, %s)',
+                       where, purpose or 'field')
+        raise VaultBoundaryViolation('integration_credential_in_boundary', where)
+
+
+def looks_like_v2_ciphertext(text: str) -> bool:
+    """True when `text` holds a legacy v2 vault value (structure only: version
+    byte 2, length, canonical base64). Never decrypts, never reads the vault."""
+    import base64
+    import binascii
+    for m in _V2_CANDIDATE.finditer(text):
+        token = m.group(0)
+        if len(token) % 4:
+            continue
+        try:
+            raw = base64.b64decode(token, validate=True)
+        except (binascii.Error, ValueError):
+            continue
+        if len(raw) >= _V2_MIN_BYTES and raw[0] == 2:
+            return True
+    return False
+
+
 def _violation(reason, where):
     logger.warning('Outbound payload refused at the vault boundary (%s, %s)', where or 'outbound', reason)
     return VaultBoundaryViolation(reason, where)
@@ -122,7 +176,7 @@ def _walk(value, where, depth):
     if value is None or isinstance(value, (bool, int, float)):
         return
     if isinstance(value, str):
-        if _CIPHERTEXT.search(value):
+        if _CIPHERTEXT.search(value) or looks_like_v2_ciphertext(value):
             raise _violation('vault_ciphertext', where)
         return
     if isinstance(value, (bytes, bytearray, memoryview)):

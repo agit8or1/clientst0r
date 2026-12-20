@@ -158,8 +158,13 @@ FRESH_AUTH_CHOICES = ((None, 'Not required'), (900, '15 minutes'), (300, '5 minu
 # approvals requested for policy-required approval and two-person approval
 # (WP-08), approved hardware keys (WP-07).
 FACTOR_AVAILABLE = {
-    'reason': False,
-    'ticket': False,
+    # 151.7: the web vault prompts for both on every reveal path (password,
+    # license key, secure notes, TOTP code, QR code, attachments) and sends
+    # them with the retry (vault.reveal_context). Channels without a prompt
+    # (portal, mobile, extension, REST) refuse with reason_required /
+    # ticket_required, so such an entry stays openable in the web vault.
+    'reason': True,
+    'ticket': True,
     'policy_approval': True,       # 151.12: vault.approvals (request for any approval-required policy)
     'two_person_approval': True,   # 151.12: VaultApprovalDecision counting
     'hardware_key': True,          # 151.11 (WP-07): accounts.hardware_keys
@@ -259,7 +264,19 @@ def row_snapshot(request=None, *, using=None) -> _RowSnapshot:
     cached = _snapshots.get(alias)
     if cached is not None and cached.generation == generation:
         return cached
+    # 151.4: one load per request and generation even when the process-wide
+    # cache cannot be used (inside a transaction), so a decided list page
+    # costs no query per row. Keyed by generation: a change committed during
+    # the request (re-read fresh inside a disclosure) loads the rows again.
+    memo = getattr(request, '_vault_row_snapshot', None) if request is not None else None
+    if memo is not None and memo[0] == alias and memo[1].generation == generation:
+        return memo[1]
     snap = _load_rows(generation, alias)
+    if request is not None:
+        try:
+            request._vault_row_snapshot = (alias, snap)
+        except AttributeError:
+            pass
     from django.db import connections
     if connections[alias].in_atomic_block:
         # Rows read inside a transaction may be uncommitted (and the bump that

@@ -52,6 +52,10 @@ def serve_attachment(request, pk):
                 if r.model == 'files.Attachment' and r.field == 'file')
     if not attachment.file or not rule.authorize(request.user, attachment):
         raise Http404("File not found")
+    from vault.attachments import is_vault_attachment, serve as serve_vault_attachment
+    if is_vault_attachment(attachment):
+        # 151.9: decided like a reveal and audited per file before it is opened.
+        return serve_vault_attachment(request, attachment, attachment.file.name, attachment.original_filename)
     full_path = resolve_under_media_root(attachment.file.name)
     return stream_file(request, full_path, attachment.file.name,
                        attachment.original_filename)

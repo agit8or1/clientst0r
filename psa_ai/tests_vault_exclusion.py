@@ -187,7 +187,11 @@ class BoundaryUnitTests(TestCase):
             pv.get_content()
         self.assertEqual(pv.get_content(), 'PersonalUnit-9931')
 
-    def test_integration_credentials_still_work_inside_the_boundary(self):
+    def test_integration_credentials_refused_inside_the_boundary(self):
+        """151.15 least privilege (v3.17.NEXT): no prompt builder or provider
+        call needs an integration credential (AI providers use the gateway's
+        own sealed key), so they cannot be opened inside the boundary either.
+        Loading the row is fine; opening its credentials is refused."""
         from integrations.models import RMMConnection
         conn = RMMConnection.objects.create(organization=self.org, provider_type='tactical_rmm', name='RMM',
                                             base_url='https://rmm.example.com')
@@ -195,7 +199,9 @@ class BoundaryUnitTests(TestCase):
         conn.save()
         with no_vault_decrypt('unit'):
             fresh = RMMConnection.objects.get(pk=conn.pk)
-            self.assertEqual(fresh.get_credentials().get('api_key'), 'rk_unit_9931')
+            with self.assertRaises(VaultBoundaryViolation):
+                fresh.get_credentials()
+        self.assertEqual(fresh.get_credentials().get('api_key'), 'rk_unit_9931')
 
     def test_scope_nests_and_resets(self):
         @vault_free('outer')

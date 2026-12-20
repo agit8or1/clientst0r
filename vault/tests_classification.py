@@ -291,7 +291,8 @@ class LockoutTests(_Base):
         critical = vc.assignable('critical', self.entry)
         # 151.12: two-person approval exists; it needs enough approvers in the customer.
         self.assertTrue(any('approval from 2 people' in p for p in critical))
-        self.assertTrue(any('access reason' in p for p in critical))
+        # 151.7: the web vault prompts for the reason, so it no longer blocks Critical.
+        self.assertFalse(any('access reason' in p for p in critical))
         user = self.member('wp06-lock-mfa', self.a, self.full)
         _otp_device(user)
         self.assertEqual(vc.assignable('sensitive', self.entry), [])

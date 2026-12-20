@@ -171,9 +171,20 @@ def password_list_datatables(request):
     # Apply pagination
     passwords = passwords[start:start + length]
 
-    # Build data array
+    # Build data array. 151.4: every row on the page is decided by
+    # vault.policy.decide(action='list') against the entry's own customer
+    # (identity, lockdown — install, customer, credential, classification or
+    # channel scope — reach and suspension). A refused row keeps its place
+    # (the counts stay the filtered ones) but shows nothing of the entry.
+    # Bounded: permissions are memoized per request and lockdowns are a
+    # per-generation snapshot, so this costs no query per row.
     data = []
     for password in passwords:
+        list_decision = decide(_web_access(request, 'list', password))
+        if not list_decision.allowed:
+            data.append([f'<span class="text-muted">Withheld: {escape(list_decision.reason)}</span>',
+                         '—', '—', '—', '—', '—', ''])
+            continue
         # Get tags HTML. Every value written into this HTML is escaped:
         # titles, usernames, URLs and tag names are typed by anyone with
         # vault_create, and DataTables inserts the cells as HTML.
@@ -386,7 +397,10 @@ def password_reveal(request, pk):
     # (Phase 37 approval, v3.17.163 VaultAccessRule, 117.20 step-up) and adds
     # lockdown, suspension and classification policy. The answers clients
     # branch on are unchanged.
-    access, decision = _decide_web(request, REVEAL_ACTIONS[reveal_field], password)
+    # 151.7: the access reason / ticket typed for this reveal (classification policy).
+    from .reveal_context import prompt_kwargs
+    access, decision = _decide_web(request, REVEAL_ACTIONS[reveal_field], password,
+                                   **prompt_kwargs(request, password))
     rule_evaluated = 'rule_reason' in decision.context
     rule_denied = (not decision.allowed and decision.code == CODE_REVEAL_DENIED and rule_evaluated)
     if rule_evaluated:
@@ -1071,7 +1085,8 @@ CHANGE_ACTIONS = {'vault_edit': 'edit', 'vault_delete': 'delete', 'vault_view': 
 # Form fields that set or clear a stored secret: a change to any of them is an
 # `edit_secret` (classification MFA applies), not a metadata `edit`.
 SECRET_FORM_FIELDS = frozenset({'plaintext_password', 'plaintext_otp_secret', 'generate_new_secret',
-                                'plaintext_secure_notes', 'clear_secure_notes', 'license_key'})
+                                'plaintext_secure_notes', 'clear_secure_notes', 'license_key',
+                                'clear_license_key'})
 
 
 class VaultChangeRefused(Exception):
@@ -1337,9 +1352,11 @@ def generate_otp_api(request, pk):
     # requirement, and VaultAccessRule. Before this the web TOTP code and QR
     # (the seed itself) skipped the approval requirement. 151.4: decided by
     # vault.policy.decide(action='totp_code'), re-checked inside disclose().
-    access = _web_access(request, 'totp_code', password)
+    from .reveal_context import prompt_kwargs
+    prompt = prompt_kwargs(request, password)  # 151.7: access reason / ticket
+    access = _web_access(request, 'totp_code', password, **prompt)
     try:
-        gate_reveal(request, password, channel='web', action='totp_code')
+        gate_reveal(request, password, channel='web', action='totp_code', **prompt)
     except RevealDenied as denial:
         if denial.decision is not None:
             audit_denial(access, denial.decision)
@@ -1405,9 +1422,11 @@ def password_qrcode(request, pk):
     # requirement, and VaultAccessRule. Before this the web TOTP code and QR
     # (the seed itself) skipped the approval requirement. 151.4: decided by
     # vault.policy.decide(action='totp_seed'), re-checked inside disclose().
-    access = _web_access(request, 'totp_seed', password)
+    from .reveal_context import prompt_kwargs
+    prompt = prompt_kwargs(request, password)  # 151.7: access reason / ticket
+    access = _web_access(request, 'totp_seed', password, **prompt)
     try:
-        gate_reveal(request, password, channel='web', action='totp_seed')
+        gate_reveal(request, password, channel='web', action='totp_seed', **prompt)
     except RevealDenied as denial:
         if denial.decision is not None:
             audit_denial(access, denial.decision)
@@ -1476,8 +1495,20 @@ def personal_vault_list(request):
     """List user's personal vault items."""
     from .models import PersonalVault
     
-    items = PersonalVault.objects.filter(user=request.user).order_by('-is_favorite', '-updated_at')
-    
+    qs = PersonalVault.objects.filter(user=request.user).order_by('-is_favorite', '-updated_at')
+    # 151.4: each item decided (action='list': owner, lockdown, suspension); a
+    # lockdown or suspension hides the list and says why. No query per row.
+    items, refusal = [], None
+    for item in qs:
+        decision = decide(_web_access(request, 'list', item))
+        if decision.allowed:
+            items.append(item)
+        elif refusal is None:
+            refusal = decision
+    if refusal is not None and refusal.status != 403:
+        items = []
+        messages.warning(request, refusal.reason)
+
     return render(request, 'vault/personal_vault_list.html', {
         'items': items,
     })

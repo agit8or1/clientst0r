@@ -8,6 +8,8 @@
     restore-kit FILE                      recreate the key file on a rebuilt host
     rotate-root [--apply]                 add a new active root key (dry run unless --apply); with --apply
                                           also creates the (not yet started) job that re-wraps customer keys
+    rotate-audit-key [--apply]            add a new active audit-chain key (dry run unless --apply); earlier
+                                          audit keys stay decrypt-only so sealed entries still verify (151.8)
     rotate-customer --org ID|--user NAME [--apply]   new customer key version + re-wrap job (151.10)
     rotate-credential UUID [--apply]      new record key for one entry + re-encryption job (151.10)
     run-job ID [--max-seconds N]          start (or resume) a job and run it here, with progress
@@ -101,6 +103,9 @@ class Command(BaseCommand):
         p = sub.add_parser('rotate-root', help='Add a new active root key; old keys stay decrypt-only')
         p.add_argument('--apply', action='store_true', help='Write the change (default: dry run)')
 
+        p = sub.add_parser('rotate-audit-key', help='Add a new active audit-chain key; old ones stay verify-only')
+        p.add_argument('--apply', action='store_true', help='Write the change (default: dry run)')
+
         # Rotation jobs (151.10, vault.crypto.jobs)
         p = sub.add_parser('rotate-customer', help='Rotate one customer key (or one user\'s Personal vault key)')
         g = p.add_mutually_exclusive_group(required=True)
@@ -141,7 +146,7 @@ class Command(BaseCommand):
             'init': self._init, 'status': self._status,
             'export-recovery-kit': self._export, 'export-kit': self._export,
             'verify-recovery-kit': self._verify, 'verify-kit': self._verify,
-            'restore-kit': self._restore, 'rotate-root': self._rotate,
+            'restore-kit': self._restore, 'rotate-root': self._rotate, 'rotate-audit-key': self._rotate_audit,
             'rotate-customer': self._rotate_customer, 'rotate-credential': self._rotate_credential,
             'run-job': self._run_job, 'pause-job': self._pause_job, 'jobs': self._jobs, 'retire': self._retire,
         }[op]
@@ -397,6 +402,44 @@ class Command(BaseCommand):
                 f'Created re-wrap job #{job.pk} for {job.total} customer key(s); it is not started. A job writes '
                 f'under the new key only after a verified recovery kit covers it, so: export and verify the new '
                 f'kit, then run: manage.py vault_keys run-job {job.pk}'))
+
+    def _rotate_audit(self, opts):
+        """151.8: a new audit-chain key. Entries written from now on are sealed
+        with it (chain_kid root:aN); entries sealed before keep their key, which
+        stays in the file as decrypt_only, so the whole chain still verifies.
+        The change's audit row is written (sealed with the old key) in the same
+        transaction before the file is replaced; when it cannot be written
+        nothing changes."""
+        path = keystore.key_path()
+        current = keystore.load()
+        planned = keystore.plan_audit_rotation(current)
+        new = planned.audit_keys[-1]
+        self.stdout.write(f'Key file: {path}')
+        self.stdout.write('Current audit keys:')
+        for a in current.audit_keys:
+            self.stdout.write(f'  {a["kid"]:<5} {a["status"]}')
+        if not current.audit_keys:
+            self.stdout.write('  (none: the audit chain uses the APP_MASTER_KEY-derived key)')
+        self.stdout.write('After rotation:')
+        for a in planned.audit_keys:
+            self.stdout.write(f'  {a["kid"]:<5} {a["status"]}' + ('  (new)' if a is new else ''))
+        self.stdout.write('No key is removed: earlier audit keys stay in the file so the entries they sealed '
+                          'still verify.')
+        if not opts['apply']:
+            self.stdout.write(self.style.WARNING('Dry run: nothing written. Re-run with --apply to rotate.'))
+            return
+        if keystore.container_mode():
+            raise CommandError('the key file is a read-only container secret; rotate by generating a new secret '
+                               'outside the container')
+        with transaction.atomic():
+            _audit_required(f'Rotated the audit chain key: new active audit key {new["kid"]}',
+                            {'event': 'vault_audit_key_rotate', 'audit_kids': [a['kid'] for a in planned.audit_keys],
+                             'audit_fingerprints': planned.audit_fingerprints(), 'new_kid': new['kid']})
+            keystore.replace_file(path, planned)
+        self.stdout.write(self.style.SUCCESS(f'Rotated: {new["kid"]} seals new audit entries '
+                                             f'(fingerprint {keystore.fingerprint(new["key"])}).'))
+        self.stdout.write(self.style.WARNING('Your existing recovery kit does not hold the new audit key. Export '
+                                             'and verify a new kit now, then run: manage.py audit_chain verify'))
 
     # ------------------------------------------------------------------
     # rotation jobs (151.10)

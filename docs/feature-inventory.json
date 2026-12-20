@@ -24646,17 +24646,19 @@
    "title": "Root key store and encrypted recovery kit"
   },
   "151.4": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "vault/views.py",
     "portal/views.py",
-    "templates/vault/access_denied.html"
+    "templates/vault/access_denied.html",
+    "vault/policy.py",
+    "vault/models.py"
    ],
-   "implementation_note": "substantial v3.17.902 — every web entry view, the breach check, approvals, break-glass, My Vault and the portal list/reveal go through vault.policy.decide() (and disclose(access=) for plaintext). Not yet: portal org-admin sharing page (no portal 'share' action in the policy), list pages still filter with filter_by_org_perm.",
+   "implementation_note": "substantial v3.17.902 — every web entry view, the breach check, approvals, break-glass, My Vault and the portal list/reveal go through vault.policy.decide() (and disclose(access=) for plaintext). v3.17.NEXT: portal 'share' action (active customer admin of the entry's customer, org_admin_managed entries only) routes the org-admin sharing list and item page (GET and POST, refusals audited); every list page decides each row (web datatables withholds refused rows, My Vault, portal list, portal sharing list) with bounded queries (portal membership memoized per request in vault.policy, client_allowed_users prefetched; query count independent of row count, tested).",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Portal org-admin sharing page not routed through decide(); lists not per-row decided; lockdown/suspension management UI arrives with 151.13/151.14.",
-   "reviewed": "2026-12-13 v3.17.895",
+   "readiness_gap": "Not run on MySQL/MariaDB (CI only); lockdown/suspension management UI belongs to 151.13/151.14.",
+   "reviewed": "2026-12-20 dev/fin-vault-a",
    "scope": "current",
    "test_evidence": [
     "vault/tests_paths_web.py::WebRefusalMatrixTests",
@@ -24664,7 +24666,9 @@
     "vault/tests_paths_web.py::BreachCheckTests",
     "vault/tests_paths_web.py::LockdownSuspensionWordingTests",
     "vault/tests_paths_web.py::PersonalVaultPathTests",
-    "portal/tests_vault_policy.py::PortalVaultPolicyTests"
+    "portal/tests_vault_policy.py::PortalVaultPolicyTests",
+    "portal/tests_vault_policy.py::PortalSharingPolicyTests",
+    "vault/tests_fin_151.py::WebListDecisionTests"
    ],
    "testing": "automated",
    "title": "Web, personal vault and portal paths through the policy"
@@ -24714,7 +24718,7 @@
    "title": "REST, GraphQL, mobile and browser extension paths through the policy"
   },
   "151.6": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "vault/crypto/__init__.py",
     "vault/crypto/envelope.py",
@@ -24722,26 +24726,30 @@
     "vault/models_envelope.py",
     "vault/models.py",
     "vault/encryption_v2.py",
-    "vault/migrations/0021_envelope_v3.py"
+    "vault/migrations/0021_envelope_v3.py",
+    "vault/forms.py",
+    "templates/vault/password_form.html"
    ],
-   "implementation_note": "Format v3 (cs0r3$ + base64url(0x03|dek_version|nonce|AES-256-GCM)), field keys HKDF-SHA256(DEK, cs0r-field-v1|purpose), AAD cs0r3|scope|record_uuid|purpose|dek_version; customer KEK wrapped under the root key, record DEK under the KEK (AAD binds scope, versions, kid); record_uuid assigned in __init__ and immutable; crypto_version 2/3 per record; v3 writes only for new records while VaultCryptoState.envelope_writes is on (off by default, enable requires ready keys + verified kit, disable refused while v3 records exist); legacy readers unchanged for v2 records; legacy value in a v3 record raises EncryptionDowngradeError with audit row and system warning; Password.reencrypt_for_organization for moves. Remaining: license-key reveal call sites (vault/views.py, api) still read the attribute and must use get_license_key() (WP-02a/02b); existing records are converted by legacy_to_v3 jobs (151.10 engine) once the 151.18 tooling starts them. Audit 2026-12-15 (S2): substitution tests for Personal entries across users, Personal into a credential and ciphertext + record id copied to another customer.",
+   "implementation_note": "Format v3 (cs0r3$ + base64url(0x03|dek_version|nonce|AES-256-GCM)), field keys HKDF-SHA256(DEK, cs0r-field-v1|purpose), AAD cs0r3|scope|record_uuid|purpose|dek_version; customer KEK wrapped under the root key, record DEK under the KEK (AAD binds scope, versions, kid); record_uuid assigned in __init__ and immutable; crypto_version 2/3 per record; v3 writes only for new records while VaultCryptoState.envelope_writes is on (off by default, enable requires ready keys + verified kit, disable refused while v3 records exist); legacy readers unchanged for v2 records; legacy value in a v3 record raises EncryptionDowngradeError with audit row and system warning; Password.reencrypt_for_organization for moves. License-key reveal paths (web, REST) use get_license_key(); v3.17.NEXT: the edit form no longer renders the stored license key (was an unaudited clear-text reveal on legacy records and showed v3 ciphertext) and writes through set_license_key() (blank keeps, checkbox clears); existing records are converted by legacy_to_v3 jobs (151.10 engine) once the 151.18 tooling starts them. Audit 2026-12-15 (S2): substitution tests for Personal entries across users, Personal into a credential and ciphertext + record id copied to another customer.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Envelope writes are off until the migration tooling (151.18) switches them on; license-key reveal paths not yet on get_license_key(); no record conversion until 151.10; not run on MySQL.",
-   "reviewed": "2026-12-15 v3.17.904 (audit S2)",
+   "readiness_gap": "Envelope writes are off until the 151.18 migration tooling switches them on (its MySQL restore test and legacy purge are pending); existing records convert only through 151.10 jobs once on; not run on MySQL/MariaDB (CI only).",
+   "reviewed": "2026-12-20 dev/fin-vault-a",
    "scope": "current",
    "test_evidence": [
     "vault/tests_envelope.py::FormatTests",
     "vault/tests_envelope.py::EnvelopeRecordTests",
     "vault/tests_envelope.py::FailClosedTests",
     "vault/tests_envelope.py::WritesOffTests",
-    "vault/tests_s2_verify.py::EnvelopeSubstitutionExtraTests"
+    "vault/tests_s2_verify.py::EnvelopeSubstitutionExtraTests",
+    "vault/tests_fin_151.py::LicenseKeyFormTests",
+    "vault/tests_fin_151.py::LicenseKeyFormV3Tests"
    ],
    "testing": "automated",
    "title": "Envelope encryption with per-customer and per-credential keys"
   },
   "151.7": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "vault/classification.py",
     "vault/models_classification.py",
@@ -24751,26 +24759,33 @@
     "vault/disclosure.py",
     "vault/forms.py",
     "templates/vault/classification/policy.html",
-    "templates/vault/classification/password.html"
+    "templates/vault/classification/password.html",
+    "vault/reveal_context.py",
+    "templates/vault/password_detail.html",
+    "api_mobile/models.py",
+    "api_mobile/views_auth.py",
+    "api_mobile/migrations/0003_mobileauthtoken_mfa_verified.py"
    ],
-   "implementation_note": "partial v3.17.902 — classification fields and policy rows, §4.2 defaults with Critical floors, global/customer/credential resolution (mandatory fields, stricter-only overrides), generation-keyed row cache, single-administrator fallback, lockout check, policy and per-entry pages with step-up for lowering; enforced (MFA, fresh auth, channel limits) through decide() and disclose(). Critical is not assignable until reason prompts and two-person approval exist; notification/export/hardware/host-proof fields are resolved for later packages.",
+   "implementation_note": "partial v3.17.902 — classification fields and policy rows, §4.2 defaults with Critical floors, global/customer/credential resolution (mandatory fields, stricter-only overrides), generation-keyed row cache, single-administrator fallback, lockout check, policy and per-entry pages with step-up for lowering; enforced (MFA, fresh auth, channel limits) through decide() and disclose(). v3.17.NEXT: reason and ticket prompts on every web reveal path (password, license key, secure notes, TOTP code, QR, attachment) via X-Vault-Reason / X-Vault-Ticket headers or POST fields (vault/reveal_context.py; ticket by number or id in the entry's customer), FACTOR_AVAILABLE reason/ticket True, so Critical is assignable; mobile tokens record mfa_verified (set only by auth/mfa/, kept on refresh), extension tokens already did; REST API keys cannot carry MFA (long-lived, not issued from a verified session) so MFA-classified entries stay refused on the API channel; notification/export/hardware/host-proof fields are resolved for later packages.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Critical cannot be assigned yet: reason and ticket prompts on the reveal paths (151.4/151.5) are missing (two-person approval 151.12 and hardware keys 151.11 are available, audit 2026-12-15); bearer channels refuse MFA-classified entries until tokens record MFA (151.5); notification/export/host-proof fields enforced by 151.13-151.16; review wizard 151.22 partial.",
-   "reviewed": "2026-12-15 v3.17.902",
+   "readiness_gap": "Channels without a prompt (portal, mobile, extension, REST) refuse reason/ticket-classified entries by design; notification/export/host-proof fields are enforced by 151.13-151.16; review wizard 151.22; not run on MySQL/MariaDB (CI only).",
+   "reviewed": "2026-12-20 dev/fin-vault-a",
    "scope": "current",
    "test_evidence": [
     "vault/tests_classification.py::DefaultTableTests",
     "vault/tests_classification.py::ResolutionTests",
     "vault/tests_classification.py::RefusalCodeTests",
     "vault/tests_classification.py::LockoutTests",
-    "vault/tests_classification.py::ViewTests"
+    "vault/tests_classification.py::ViewTests",
+    "vault/tests_fin_151.py::ReasonTicketPromptTests",
+    "vault/tests_fin_151.py::MobileTokenMfaTests"
    ],
    "testing": "automated",
    "title": "Security classifications"
   },
   "151.8": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "audit/chain.py",
     "audit/retention.py",
@@ -24783,13 +24798,15 @@
     "vault/management/commands/vault_keys.py",
     "core/system_warnings.py",
     "audit/management/commands/audit_chain.py",
-    "docs/vault_security/THREAT_MODEL.md"
+    "docs/vault_security/THREAT_MODEL.md",
+    "vault/views_classification.py",
+    "vault/keystore.py"
    ],
-   "implementation_note": "substantial v3.17.902 — root-file audit key (chain_kid root:aN, HMAC-derived, separate from encryption keys; legacy kids verify; no fallback once used), first_broken_seq and per-key summary on AuditChainState, §10.2 fields on disclosure and denial rows, integrity page (vault_security_view/admin install-wide), key-unavailable and stale-check warnings, AuditRetentionPolicy capping prune_before, durable root key changes. Daily verification is the existing audit_chain scheduled task (no separate core task). Lockdown/policy/approval security events switch to require_security_audit when 151.14/151.7/151.12 land. Audit 2026-12-15 (S2): external checkpoints (chain.checkpoint / verify_checkpoint, audit_chain checkpoint / verify-checkpoint), reordering tests, audit-row and log scan after every reveal flow, documented limits against a compromised administrator.",
+   "implementation_note": "substantial v3.17.902 — root-file audit key (chain_kid root:aN, HMAC-derived, separate from encryption keys; legacy kids verify; no fallback once used), first_broken_seq and per-key summary on AuditChainState, §10.2 fields on disclosure and denial rows, integrity page (vault_security_view/admin install-wide), key-unavailable and stale-check warnings, AuditRetentionPolicy capping prune_before, durable root key changes. Daily verification is the existing audit_chain scheduled task (no separate core task). Lockdown and approval events use require_security_audit (151.14/151.12); v3.17.NEXT: classification policy, single-admin mode and per-entry classification changes too; vault_keys rotate-audit-key (dry run unless --apply; keystore.plan_audit_rotation keeps earlier audit keys decrypt_only; durable row before the file is replaced; kit marked stale). Audit 2026-12-15 (S2): external checkpoints (chain.checkpoint / verify_checkpoint, audit_chain checkpoint / verify-checkpoint), reordering tests, audit-row and log scan after every reveal flow, documented limits against a compromised administrator.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Lockdown, classification-policy and approval events are not yet routed through require_security_audit (their packages are unbuilt); no audit-key rotation command (a new aN key is added by hand-edited file or a later vault_keys subcommand); not run on MySQL.",
-   "reviewed": "2026-12-15 v3.17.904 (audit S2)",
+   "readiness_gap": "Not run on MySQL/MariaDB (CI only).",
+   "reviewed": "2026-12-20 dev/fin-vault-a",
    "scope": "current",
    "test_evidence": [
     "audit/tests_vault_audit.py::ChainKeySwitchTests",
@@ -24800,13 +24817,15 @@
     "audit/tests_vault_audit.py::IntegrityPageTests",
     "audit/tests_s2_audit.py::ReorderTests",
     "audit/tests_s2_audit.py::CheckpointTests",
-    "vault/tests_s2_verify.py::NoSecretsInAuditOrLogsTests"
+    "vault/tests_s2_verify.py::NoSecretsInAuditOrLogsTests",
+    "audit/tests_audit_key_rotation.py::AuditKeyRotationCommandTests",
+    "audit/tests_audit_key_rotation.py::ClassificationSecurityAuditTests"
    ],
    "testing": "automated",
    "title": "Audit chain key, vault audit fields, integrity page and retention"
   },
   "151.9": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "vault/server_use.py",
     "vault/management/commands/check_password_breaches.py",
@@ -24817,13 +24836,16 @@
     "files/views.py",
     "vault/disclosure.py",
     "vault/tests_no_direct_decrypt.py",
-    "core/secrets_management.py"
+    "core/secrets_management.py",
+    "vault/attachments.py",
+    "core/tag_views.py",
+    "vault/approvals.py"
    ],
-   "implementation_note": "substantial v3.17.902 — breach scan and netconfig collector through vault.server_use (one durable audit row per job, lockdown/classification/host-proof refusals audited and visible); export decided per entry; admin hardened (G-19); attachments need reveal reach (G-20 partial); disclose() requires access=; guard test; isolation matrix. Not yet: per-file attachment audit/approval, tag counts (G-31 remainder). Audit 2026-12-15 (S2): the guard also flags stored ciphertext columns passed to decrypt/unseal calls; dead vault rotation loop removed from core/secrets_management.py.",
+   "implementation_note": "substantial v3.17.902 — breach scan and netconfig collector through vault.server_use (one durable audit row per job, lockdown/classification/host-proof refusals audited and visible); export decided per entry; admin hardened (G-19); attachments need reveal reach (G-20 partial); disclose() requires access=; guard test; isolation matrix. v3.17.NEXT: every vault attachment download (files.views.serve_attachment, core.media_views.serve_media) decided by decide(action='reveal_attachment') (approval bound to that action or any, spent like a reveal; access rules, MFA, step-up, hardware key, reason/ticket, checkout, lockdown, suspension) and audited per file before it is opened (vault/attachments.py, no-store); tag list counts scoped to the customer and the viewer's own personal entries. Audit 2026-12-15 (S2): the guard also flags stored ciphertext columns passed to decrypt/unseal calls; dead vault rotation loop removed from core/secrets_management.py.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Attachment downloads not audited per file and not approval/access-rule gated; files unencrypted at rest; tag counts unscoped (superuser only).",
-   "reviewed": "2026-12-15 v3.17.904 (audit S2)",
+   "readiness_gap": "Attachment files are not encrypted at rest: blocked on 151.18 (an in-place rewrite of existing media needs its dry run / backup / rollback discipline, and per-customer keys exist only once envelope writes are on; gallery, Office and backup paths read the raw files); not run on MySQL/MariaDB (CI only).",
+   "reviewed": "2026-12-20 dev/fin-vault-a",
    "scope": "current",
    "test_evidence": [
     "vault/tests_server_use.py::BreachScanServerUseTests",
@@ -24836,7 +24858,9 @@
     "vault/tests_no_direct_decrypt.py::NoDirectDecryptTests",
     "core/tests/test_vault_tenant_isolation.py::CrossCustomerMatrixTests",
     "core/tests/test_vault_tenant_isolation.py::RevocationTakesEffectNextRequestTests",
-    "vault/tests_s2_verify.py::AuditFailureNoSecretTests"
+    "vault/tests_s2_verify.py::AuditFailureNoSecretTests",
+    "vault/tests_fin_151.py::AttachmentDownloadTests",
+    "vault/tests_fin_151.py::TagCountScopeTests"
    ],
    "testing": "automated",
    "title": "Background, server-use and export paths; tenant isolation matrix"
@@ -25034,13 +25058,14 @@
     "docs/services/ai_guard.py",
     "customer360/intelligence.py",
     "locations/services/ai_floor_plan_generator.py",
-    "core/views/operations.py"
+    "core/views/operations.py",
+    "vault/secret_fields.py"
    ],
-   "implementation_note": "partial v3.17.902 (WP-16) — vault.ai_boundary: no_vault_decrypt/vault_free scope (open_field, decrypt_v2 password/TOTP/personal contexts and vault enc2$ columns raise inside it) around prompt builders, the AI scrub and provider calls; check_outbound refuses vault model instances, storage keys and vault ciphertext (cs0r3$, enc2$, Fernet) in prompts, evidence, troubleshoot observations, queued AnalysisJob evidence at execution and bug-report payloads; never reads stored values. Builders were already allowlist-based (51.145). Integration/service credential least privilege is 151.21.",
+   "implementation_note": "partial v3.17.902 (WP-16) — vault.ai_boundary: no_vault_decrypt/vault_free scope (open_field, decrypt_v2 password/TOTP/personal contexts and vault enc2$ columns raise inside it) around prompt builders, the AI scrub and provider calls; check_outbound refuses vault model instances, storage keys and vault ciphertext (cs0r3$, enc2$, Fernet) in prompts, evidence, troubleshoot observations, queued AnalysisJob evidence at execution and bug-report payloads; never reads stored values. Builders were already allowlist-based (51.145). v3.17.NEXT: SealedTextField columns of integrations, connect, mdm, backup_monitoring and licensing refuse to open inside a boundary scope (assert_integration_decrypt_allowed); check_outbound recognises legacy v2 vault ciphertext by structure (looks_like_v2_ciphertext). Not covered: transparently decrypted EncryptedTextField settings columns; no least-privilege policy for Password.usage=service entries.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Integration and service credentials are not yet separated with least privilege (151.21); legacy v2 password ciphertext is plain base64 and is caught only by field name or object type, not by a marker; no embeddings or vector store exist to cover; not run on MySQL.",
-   "reviewed": "2026-12-14 v3.17.902",
+   "readiness_gap": "Vault entries marked usage=service have no separate least-privilege policy (which job may use which entry needs an owner decision); transparently decrypted settings columns (EncryptedTextField) are not refused inside the boundary (they decrypt on row load); no embeddings or vector store exist to cover; not run on MySQL/MariaDB (CI only). Owner decision 2026-12-20: vault entries marked as service credentials get an explicit per-entry allowlist of the background jobs that may use them, default deny; jobs using an entry today are bound to it automatically at upgrade so nothing stops working (planned).",
+   "reviewed": "2026-12-20 dev/fin-vault-a",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_vault_exclusion.py::BoundaryUnitTests",
@@ -25055,7 +25080,8 @@
     "psa_ai/tests_vault_exclusion.py::AdvisorNarrativeTests",
     "psa_ai/tests_vault_exclusion.py::DocumentationAITests",
     "psa_ai/tests_vault_exclusion.py::FloorPlanTests",
-    "psa_ai/tests_vault_exclusion.py::SupportPayloadTests"
+    "psa_ai/tests_vault_exclusion.py::SupportPayloadTests",
+    "vault/tests_fin_151.py::AiBoundaryFinTests"
    ],
    "testing": "automated",
    "title": "AI and integration boundary"
