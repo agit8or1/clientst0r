@@ -814,6 +814,47 @@ main:has(.breadcrumb:not(.app-trail__list)) .app-trail { display: none; }
     --appnav-selected-text: var(--cs-color-action-primary-text, #ffffff);
 }
 
+/* 152.60: the dark shell palette (design tokens 1.2.0, theme.dark.color.nav:
+   sidebar #0D131D, panel #171D28, border #303B4A, primary #1683F8). In dark
+   mode the sidebar reads the nav tokens instead of the navy :root values
+   above; the light themes keep the navy sidebar. Set on body, not :root: the
+   tokens are resolved on :root (tokens.css), so nothing here refers back to
+   itself. */
+[data-cs-theme="dark"] body {
+    --appnav-bg: var(--cs-color-nav-bg);
+    --appnav-bg-raised: var(--cs-color-nav-bg-raised);
+    --appnav-border: var(--cs-color-nav-border);
+    --appnav-text: var(--cs-color-nav-text);
+    --appnav-muted: var(--cs-color-nav-text-muted);
+    --appnav-strong: var(--cs-color-nav-text-strong);
+    --appnav-hover: var(--cs-color-nav-hover);
+    --appnav-accent: var(--cs-color-nav-active-indicator);
+    --appnav-active-bg: var(--cs-color-nav-active-bg);
+    --appnav-focus: var(--cs-color-nav-focus);
+}
+[data-cs-theme="dark"] .app-nav {
+    --appnav-selected-bg: var(--cs-color-nav-selected-bg);
+    --appnav-selected-text: var(--cs-color-nav-selected-text);
+}
+@media (prefers-color-scheme: dark) {
+    [data-cs-theme="system"] body {
+        --appnav-bg: var(--cs-color-nav-bg);
+        --appnav-bg-raised: var(--cs-color-nav-bg-raised);
+        --appnav-border: var(--cs-color-nav-border);
+        --appnav-text: var(--cs-color-nav-text);
+        --appnav-muted: var(--cs-color-nav-text-muted);
+        --appnav-strong: var(--cs-color-nav-text-strong);
+        --appnav-hover: var(--cs-color-nav-hover);
+        --appnav-accent: var(--cs-color-nav-active-indicator);
+        --appnav-active-bg: var(--cs-color-nav-active-bg);
+        --appnav-focus: var(--cs-color-nav-focus);
+    }
+    [data-cs-theme="system"] .app-nav {
+        --appnav-selected-bg: var(--cs-color-nav-selected-bg);
+        --appnav-selected-text: var(--cs-color-nav-selected-text);
+    }
+}
+
 /* -- brand row ------------------------------------------------------------ */
 .app-nav__brandrow {
     display: flex;

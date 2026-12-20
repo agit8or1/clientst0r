@@ -3,8 +3,8 @@
   "$description": "MSP shared design system tokens. Clientst0r is the reference implementation. Development-time specification: each application bundles its own generated CSS.",
   "meta": {
     "name": "MSP shared design system",
-    "version": "1.1.0",
-    "date": "2026-12-12",
+    "version": "1.2.0",
+    "date": "2026-12-20",
     "owner": "Clientst0r",
     "cssPrefix": "--cs-",
     "themes": [
@@ -905,6 +905,16 @@
             "$value": "#7DD3FC",
             "$type": "color",
             "$description": "Focus ring inside the sidebar."
+          },
+          "selected-bg": {
+            "$value": "{primitive.color.blue.600}",
+            "$type": "color",
+            "$description": "Selected page fill (the primary action colour). 1.2.0."
+          },
+          "selected-text": {
+            "$value": "{primitive.color.neutral.white}",
+            "$type": "color",
+            "$description": "Text and icon on selected-bg. 1.2.0."
           }
         },
         "chart": {
@@ -1529,29 +1539,31 @@
           }
         },
         "nav": {
-          "$description": "Sidebar, icon rail and flyouts. Navy in both themes (program navigation colour).",
+          "$description": "Sidebar, icon rail and flyouts. Navy in the light theme; the owner's near-black shell palette in the dark theme (1.2.0, 152.60).",
           "bg": {
-            "$value": "{primitive.color.navy.800}",
+            "$value": "#0D131D",
             "$type": "color",
-            "$description": "Program navigation colour."
+            "$description": "Sidebar. Owner dark shell palette 2026-12-15 (152.60)."
           },
           "bg-raised": {
-            "$value": "{primitive.color.navy.750}",
+            "$value": "#171D28",
             "$type": "color",
-            "$description": "Filter input, flyout panel."
+            "$description": "Panel: filter input, flyout panel. Owner dark shell palette 2026-12-15 (152.60)."
           },
           "hover": {
-            "$value": "{primitive.color.navy.750}",
-            "$type": "color"
+            "$value": "#171D28",
+            "$type": "color",
+            "$description": "Panel colour. Owner dark shell palette 2026-12-15 (152.60)."
           },
           "active-bg": {
-            "$value": "#133A44",
+            "$value": "#0F1B2E",
             "$type": "color",
-            "$description": "Active item background (teal tint on navy)."
+            "$description": "Active item background (blue tint on the sidebar; active-text keeps 4.5:1)."
           },
           "border": {
-            "$value": "{primitive.color.navy.700}",
-            "$type": "color"
+            "$value": "#303B4A",
+            "$type": "color",
+            "$description": "Dividers. Owner dark shell palette 2026-12-15 (152.60)."
           },
           "text": {
             "$value": "#CBD5E1",
@@ -1569,19 +1581,29 @@
             "$description": "Hovered / active label."
           },
           "active-text": {
-            "$value": "{primitive.color.teal.300}",
+            "$value": "#1683F8",
             "$type": "color",
-            "$description": "Active item label and icon."
+            "$description": "Active item label and icon: the owner's primary. Owner dark shell palette 2026-12-15 (152.60)."
           },
           "active-indicator": {
-            "$value": "{primitive.color.teal.400}",
+            "$value": "#1683F8",
             "$type": "color",
-            "$description": "3px bar on the active item (3:1)."
+            "$description": "3px bar on the active item (3:1): the owner's primary. Owner dark shell palette 2026-12-15 (152.60)."
           },
           "focus": {
             "$value": "#7DD3FC",
             "$type": "color",
             "$description": "Focus ring inside the sidebar."
+          },
+          "selected-bg": {
+            "$value": "#1683F8",
+            "$type": "color",
+            "$description": "Selected page fill: the owner's primary. Owner dark shell palette 2026-12-15 (152.60)."
+          },
+          "selected-text": {
+            "$value": "#0D131D",
+            "$type": "color",
+            "$description": "Text and icon on selected-bg: white on #1683F8 is 3.7:1 (below 4.5), the sidebar colour is 5.0:1. 1.2.0."
           }
         },
         "chart": {
@@ -4514,6 +4536,34 @@
         "bg": "bg.page",
         "min": 4.5,
         "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "nav.selected-text",
+        "bg": "nav.selected-bg",
+        "min": 4.5,
+        "use": "text"
+      },
+      {
+        "theme": "light",
+        "fg": "nav.selected-bg",
+        "bg": "nav.bg",
+        "min": 3.0,
+        "use": "ui-component"
+      },
+      {
+        "theme": "dark",
+        "fg": "nav.selected-text",
+        "bg": "nav.selected-bg",
+        "min": 4.5,
+        "use": "text"
+      },
+      {
+        "theme": "dark",
+        "fg": "nav.selected-bg",
+        "bg": "nav.bg",
+        "min": 3.0,
+        "use": "ui-component"
       }
     ]
   },

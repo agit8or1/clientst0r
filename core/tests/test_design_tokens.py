@@ -243,3 +243,50 @@ class LegacyThemeTokenTests(SimpleTestCase):
         # tokens.css: :root[data-cs-theme="system"] (0,2,0) under the media query. The theme blocks
         # use :root[data-theme="x"] (0,2,0) and themes.css loads later, so the theme wins.
         self.assertNotIn('\n[data-theme=', _region(self.themes_text))
+
+
+class ShellDarkPaletteTests(SimpleTestCase):
+    """152.60: the owner's dark shell palette as tokens (spec 1.2.0), applied to the sidebar in
+    dark mode only, with the selected page's fill and text checked for contrast."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.doc = json.loads(TOKENS.read_text())
+
+    def nav(self, theme, key):
+        return cdt.resolve(self.doc, self.doc['theme'][theme]['color']['nav'][key]).upper()
+
+    def test_owner_values_in_the_dark_theme(self):
+        self.assertEqual(tuple(int(x) for x in self.doc['meta']['version'].split('.')[:2]) >= (1, 2), True)
+        for key, value in (('bg', '#0D131D'), ('bg-raised', '#171D28'), ('border', '#303B4A'),
+                           ('active-indicator', '#1683F8'), ('selected-bg', '#1683F8')):
+            self.assertEqual(self.nav('dark', key), value, key)
+        # The light theme keeps the navy sidebar.
+        self.assertEqual(self.nav('light', 'bg'), '#14243A')
+
+    def test_selected_pairs_checked_in_both_themes(self):
+        pairs = {(p['theme'], p['fg'], p['bg']) for p in self.doc['contrast-pairs']['pairs']}
+        for theme in ('light', 'dark'):
+            self.assertIn((theme, 'nav.selected-text', 'nav.selected-bg'), pairs)
+            self.assertIn((theme, 'nav.selected-bg', 'nav.bg'), pairs)
+        self.assertGreaterEqual(cdt.contrast(self.nav('dark', 'selected-text'), self.nav('dark', 'selected-bg')), 4.5)
+
+    def test_dark_themes_do_not_override_the_shell_tokens(self):
+        region = _region(THEMES_CSS.read_text())
+        for name, mode, body in re.findall(r':root\[data-theme="([\w-]+)"\] \{ /\* (light|dark) \*/\n(.*?)^\}',
+                                           region, re.S | re.M):
+            with self.subTest(theme=name):
+                if mode == 'dark':
+                    self.assertNotIn('--cs-color-nav-', body)
+                else:
+                    self.assertIn('--cs-color-nav-bg: var(--appnav-bg);', body)
+
+    def test_sidebar_reads_the_tokens_in_dark_mode(self):
+        css = NAV_CSS.read_text()
+        block = css.split('[data-cs-theme="dark"] body {', 1)[1].split('}', 1)[0]
+        for var, token in (('appnav-bg', 'nav-bg'), ('appnav-bg-raised', 'nav-bg-raised'),
+                           ('appnav-border', 'nav-border'), ('appnav-accent', 'nav-active-indicator')):
+            self.assertIn(f'--{var}: var(--cs-color-{token});', block)
+        self.assertIn('[data-cs-theme="system"] body', css)
+        self.assertIn('--appnav-selected-bg: var(--cs-color-nav-selected-bg);', css)

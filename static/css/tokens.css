@@ -3,7 +3,7 @@
  * core.tests.test_design_tokens fails when this file is out of date.
  * The legacy colour themes set the semantic --cs-color-* tokens from their own
  * palettes in static/css/themes.css ("Semantic design tokens" section). */
-/* Generated from docs/ux/design-tokens.json v1.1.0 — do not edit. */
+/* Generated from docs/ux/design-tokens.json v1.2.0 — do not edit. */
 :root {
   --cs-space-0: 0px;
   --cs-space-1: 4px;
@@ -170,6 +170,8 @@
   --cs-color-nav-active-text: #5eead4;
   --cs-color-nav-active-indicator: #2dd4bf;
   --cs-color-nav-focus: #7dd3fc;
+  --cs-color-nav-selected-bg: #2563eb;
+  --cs-color-nav-selected-text: #ffffff;
   --cs-color-chart-1: #2563eb;
   --cs-color-chart-2: #0d9488;
   --cs-color-chart-3: #b45309;
@@ -288,17 +290,19 @@
   --cs-color-status-neutral-graphic: #94a3b8;
   --cs-color-status-neutral-subtle: #1b2f4b;
   --cs-color-status-neutral-border: #2b3a55;
-  --cs-color-nav-bg: #14243a;
-  --cs-color-nav-bg-raised: #1b2f4b;
-  --cs-color-nav-hover: #1b2f4b;
-  --cs-color-nav-active-bg: #133a44;
-  --cs-color-nav-border: #24395a;
+  --cs-color-nav-bg: #0d131d;
+  --cs-color-nav-bg-raised: #171d28;
+  --cs-color-nav-hover: #171d28;
+  --cs-color-nav-active-bg: #0f1b2e;
+  --cs-color-nav-border: #303b4a;
   --cs-color-nav-text: #cbd5e1;
   --cs-color-nav-text-muted: #94a3b8;
   --cs-color-nav-text-strong: #f8fafc;
-  --cs-color-nav-active-text: #5eead4;
-  --cs-color-nav-active-indicator: #2dd4bf;
+  --cs-color-nav-active-text: #1683f8;
+  --cs-color-nav-active-indicator: #1683f8;
   --cs-color-nav-focus: #7dd3fc;
+  --cs-color-nav-selected-bg: #1683f8;
+  --cs-color-nav-selected-text: #0d131d;
   --cs-color-chart-1: #60a5fa;
   --cs-color-chart-2: #2dd4bf;
   --cs-color-chart-3: #fbbf24;
@@ -442,17 +446,19 @@
     --cs-color-status-neutral-graphic: #94a3b8;
     --cs-color-status-neutral-subtle: #1b2f4b;
     --cs-color-status-neutral-border: #2b3a55;
-    --cs-color-nav-bg: #14243a;
-    --cs-color-nav-bg-raised: #1b2f4b;
-    --cs-color-nav-hover: #1b2f4b;
-    --cs-color-nav-active-bg: #133a44;
-    --cs-color-nav-border: #24395a;
+    --cs-color-nav-bg: #0d131d;
+    --cs-color-nav-bg-raised: #171d28;
+    --cs-color-nav-hover: #171d28;
+    --cs-color-nav-active-bg: #0f1b2e;
+    --cs-color-nav-border: #303b4a;
     --cs-color-nav-text: #cbd5e1;
     --cs-color-nav-text-muted: #94a3b8;
     --cs-color-nav-text-strong: #f8fafc;
-    --cs-color-nav-active-text: #5eead4;
-    --cs-color-nav-active-indicator: #2dd4bf;
+    --cs-color-nav-active-text: #1683f8;
+    --cs-color-nav-active-indicator: #1683f8;
     --cs-color-nav-focus: #7dd3fc;
+    --cs-color-nav-selected-bg: #1683f8;
+    --cs-color-nav-selected-text: #0d131d;
     --cs-color-chart-1: #60a5fa;
     --cs-color-chart-2: #2dd4bf;
     --cs-color-chart-3: #fbbf24;

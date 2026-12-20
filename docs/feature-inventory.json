@@ -26834,16 +26834,25 @@
    }
   },
   "152.60": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; the sidebar and top bar use the existing nav and action-primary tokens.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/ux/design-tokens.json",
+    "scripts/ux/build_token_css.py",
+    "static/css/tokens.css",
+    "static/css/themes.css",
+    "static/css/navigation.css",
+    "docs/ux/REM0TE_HANDOFF.md"
+   ],
+   "implementation_note": "Tokens 1.2.0: dark nav palette and nav.selected-* for both themes, 4 contrast pairs, generator keeps spec nav values in dark themes, sidebar selected state reads the tokens; check_design_tokens.py passes (316 pairs).",
    "phase": "152",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-15 D5",
+   "readiness_gap": "Dark sidebar and top bar not checked in a browser.",
+   "reviewed": "2026-12-20 dev/fin-dash",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_design_tokens.py::ShellDarkPaletteTests"
+   ],
+   "testing": "automated",
    "title": "Shell dark palette tokens"
   },
   "152.50": {
