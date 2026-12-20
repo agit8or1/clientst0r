@@ -4627,7 +4627,7 @@
   "116.32": {
    "implementation": "complete",
    "implementation_evidence": [
-    "locations/views.py",
+    "locations/services/geocoding.py",
     "templates/locations/location_detail.html",
     "customer360/sites.py"
    ],
@@ -5430,7 +5430,7 @@
     "docs/services/ai_guard.py",
     "docs/services/ai_documentation_generator.py",
     "locations/services/property_url_importer.py",
-    "locations/views.py",
+    "locations/services/geocoding.py",
     "integrations/rem0te/jobs.py",
     "customer360/intelligence.py",
     "core/ai_abuse_control.py"
@@ -5801,7 +5801,7 @@
     "docs/views/documents.py",
     "docs/views/diagrams.py",
     "docs/views/export.py",
-    "locations/views.py",
+    "locations/services/geocoding.py",
     "locations/wan_views.py",
     "monitoring/views.py",
     "processes/views.py",
@@ -6124,7 +6124,7 @@
   "117.66": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa_ai/views.py",
+    "psa_ai/services/context_builder.py",
     "psa_ai/services/action_applier.py",
     "psa_ai/models.py",
     "psa_ai/profile_views.py",
@@ -13973,7 +13973,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/safe_http.py",
-    "locations/views.py"
+    "locations/services/geocoding.py"
    ],
    "implementation_note": "SSRF guard on property URL import.",
    "phase": "49",
@@ -14393,7 +14393,7 @@
   "51.101": {
    "implementation": "complete",
    "implementation_evidence": [
-    "locations/views.py"
+    "locations/services/geocoding.py"
    ],
    "implementation_note": "_floor_plan_diagram_org resolves the owner (or the selected customer for a shared location, with the same flags checked); _save_floor_plan_diagram reuses the floor plan diagram, snapshots the replaced drawing as a DiagramVersion and never overwrites an unrelated slug.",
    "phase": "51",
@@ -26375,13 +26375,16 @@
    "implementation_evidence": [
     ".github/workflows/security.yml",
     "config/settings.py",
-    "integrations/providers/rmm_base.py"
+    "integrations/providers/rmm_base.py",
+    "agit8or_connect/pairing.py",
+    "psa_ai/services/context_builder.py",
+    "locations/services/geocoding.py"
    ],
-   "implementation_note": "v3.17.903: F401 (459) and F841 (87) cleared from production code with ruff 0.17.7 and blocked in CI; re-exports kept as explicit aliases or reasoned noqa; makemigrations clean; authorization inventory unchanged except one AI-caller record that listed an unused import as a scoping helper. C901, PERF and UP suggestions remain (app by app, to avoid conflicts with open branches).",
+   "implementation_note": "v3.17.903: F401 (459) and F841 (87) cleared from production code with ruff 0.17.7 and blocked in CI; re-exports kept as explicit aliases or reasoned noqa; makemigrations clean; authorization inventory unchanged except one AI-caller record that listed an unused import as a scoping helper. C901, PERF and UP suggestions remain (app by app, to avoid conflicts with open branches). 2026-12-20: UP and PERF101 safe fixes (ruff 0.17.7) in integrations, psa_ai, locations and agit8or_connect (target 3.10 there) production code, skipping files other open branches edit; typing imports they left unused removed. C901, PERF and UP remain in the other apps; C901 in 117.136.",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "C901, PERF and UP suggestions remain.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "readiness_gap": "C901, PERF and UP suggestions remain outside integrations, psa_ai, locations and agit8or_connect.",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
@@ -28309,50 +28312,68 @@
    "title": "Map refresh answers 304 when nothing changed"
   },
   "117.130": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/upgrade/apply.py",
     "core/tests/test_media_serving.py",
     "core/tests/test_image_safety.py",
-    "integrations/ticket_rmm.py"
+    "integrations/ticket_rmm.py",
+    "core/detached.py",
+    "core/testing_runner.py"
    ],
-   "implementation_note": "Project-caused DeprecationWarning/ResourceWarning locations from the full suite fixed; detached rehearsal Popen (by design), msal response_mode notice (117.139) and test-environment static_collected UserWarning remain.",
+   "implementation_note": "Project-caused DeprecationWarning/ResourceWarning locations from the full suite fixed. 2026-12-20: detached children (upgrade rehearsal, mobile build) kept by core.detached until they exit, so no \"still running\" ResourceWarning; the test runner creates the missing STATIC_ROOT, so no WhiteNoise UserWarning. The msal response_mode notice is 117.139.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Remaining warnings listed in the roadmap note (117.139 open).",
-   "reviewed": "2026-12-16 code-quality audit",
+   "readiness_gap": "Not re-measured on a full-suite run with PYTHONWARNINGS=default after the 2026-12-20 changes (full suite not run on this branch).",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_quality_audit_117.py::ClosedHandleTests",
-    "core/tests/test_quality_audit_117.py::AwareUtcTimestampTests"
+    "core/tests/test_quality_audit_117.py::AwareUtcTimestampTests",
+    "core/tests/test_quality_audit_117.py::DetachedChildTests",
+    "core/tests/test_quality_audit_117.py::TestStaticRootTests"
    ],
    "testing": "automated",
    "title": "Full test suite runs without the project's own deprecation and resource warnings"
   },
   "117.147": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Only RestoreLatestSchemaTests and test_conditional_unique cover failed-migration cleanup.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/test_failed_migration_cleanup.py"
+   ],
+   "implementation_note": "core/tests/test_failed_migration_cleanup.py: a three-step migration failing forward at its last step leaves no table and no record with transactional DDL and applies once fixed; on MariaDB/MySQL (simulated: non-atomic schema editor) the partial schema and missing record are what the schema rebuild and pre-upgrade snapshot recover from; failing backward after a schema step keeps the record; an irreversible step refuses before any change; every project migration mixing schema operations with RunPython/RunSQL is atomic and reversible (60 today). The MariaDB branch is simulated on SQLite, not run on MariaDB.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-17 audit Phase 8",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_failed_migration_cleanup.py::FailedMultiStepMigrationTests",
+    "core/tests/test_failed_migration_cleanup.py::ProjectMultiStepMigrationTests"
+   ],
+   "testing": "automated",
    "title": "Failed-migration cleanup tested beyond the conditional-unique rules"
   },
   "117.136": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "19 functions over McCabe 25 in recently changed modules (ruff C901); not started.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/m365_document.py",
+    "integrations/views/m365.py",
+    "psa/views/contracts.py",
+    "psa/views/dispatch.py",
+    "psa/views/quotes.py",
+    "threat_exposure/intel/store.py"
+   ],
+   "implementation_note": "2026-12-20: steps moved into helpers unchanged (ruff C901): integrations.views.m365_sync 60 -> 7 (section builders in integrations/m365_document.py, document pinned byte-identical by SHA-256 values recorded from the old code), psa contract_form 51 -> 16, threat_exposure intel store _process_batch 40 -> 18, dispatch_board 38 -> 10, quote_form 32 -> 16. Production functions over 25: 66 -> 61. The other 14 of the audit's 19 are not done (several are in files other open branches edit).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-16 code-quality audit",
+   "readiness_gap": "14 of the 19 functions over McCabe 25 named by the audit remain.",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_m365_document.py::M365DocumentCharacterizationTests"
+   ],
+   "testing": "automated",
    "title": "Reduce the most complex request handlers"
   },
   "152.73": {
@@ -28724,21 +28745,26 @@
    "title": "One shared line-total calculation"
   },
   "153.31": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa/tests/test_financial_characterization.py"
    ],
-   "implementation_note": "Line totals, document totals and tax, payments, credit memos, contract bundles and recurring amounts, procurement, rounding helpers, Stripe minor units, price resolution, QuickBooks/Xero push amounts, reconciliation, form input (2026-12-17 W4).",
+   "implementation_note": "Line totals, document totals and tax, payments, credit memos, contract bundles and recurring amounts, procurement, rounding helpers, Stripe minor units, price resolution, QuickBooks/Xero push amounts, reconciliation, form input (2026-12-17 W4). 2026-12-20: refund and dispute amounts (payments.services: banker's quantize, InvalidOperation on text, lost dispute takes the first recorded amount), distributor price parsing (float answers of Pax8, TD Synnex and Ingram, _price and the stored cost) and report figures (revenue, margins, cost of time, MRR/ARR, agreement overage, contract profitability estimate) pinned; FIN-08, FIN-12 and FIN-13 stay open defects in docs/optimization/FINANCIAL.md, now characterized.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Refunds and disputes (payments.services), distributor price parsing and report figures are not pinned (docs/optimization/FINANCIAL.md FIN-08, FIN-12, FIN-13).",
-   "reviewed": "2026-12-17 W4",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_financial_characterization.py::LineTotalTests",
     "psa/tests/test_financial_characterization.py::InvoiceTotalsTests",
     "psa/tests/test_financial_characterization.py::ContractBundleTests",
-    "psa/tests/test_financial_characterization.py::AccountingAmountTests"
+    "psa/tests/test_financial_characterization.py::AccountingAmountTests",
+    "psa/tests/test_financial_characterization.py::RefundDisputeAmountTests",
+    "psa/tests/test_financial_characterization.py::DistributorPriceParsingTests",
+    "psa/tests/test_financial_characterization.py::ReportFigureHelperTests",
+    "psa/tests/test_financial_characterization.py::ReportRevenueFigureTests",
+    "psa/tests/test_financial_characterization.py::ReportPageFigureTests"
    ],
    "testing": "automated",
    "title": "Financial characterization tests"
@@ -28988,16 +29014,20 @@
     "accounts/views/__init__.py",
     "assets/views/__init__.py",
     "core/tests/test_module_decomposition.py",
-    "docs/optimization/DECOMPOSITION_MODULES.md"
+    "docs/optimization/DECOMPOSITION_MODULES.md",
+    "core/models/__init__.py",
+    "integrations/models/__init__.py"
    ],
-   "implementation_note": "Seven view modules split into packages (reports, integrations, core settings, docs, core, accounts and assets views; largest submodule 1,111 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths and recorded file-level detector facts; scanner register entries follow their findings; quality baseline re-recorded (modules over 2,000 lines 8).",
+   "implementation_note": "Seven view modules split into packages (reports, integrations, core settings, docs, core, accounts and assets views; largest submodule 1,111 lines); statements moved verbatim (verified against the old files), every old name re-exported; patch targets moved to the submodules; authorization inventory identical apart from view paths and recorded file-level detector facts; scanner register entries follow their findings; quality baseline re-recorded (modules over 2,000 lines 8). 2026-12-20 (dev/fin-debt): core/models.py (8 submodules, largest 1,143 lines) and integrations/models.py (6, largest 862) are packages; makemigrations --check --dry-run empty, ModelState of 200 models and registration order identical before/after apart from printed class paths of non-migration objects; authorization inventory unchanged apart from one path in a reviewed note.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not split: psa/models.py, core/models.py, integrations/models.py, assets/models.py (no schema-change proof yet), core/dashboard_widgets.py and core/navigation.py (registry module state), vault/views.py (module-wide test spy); psa/views.py is 153.70. On branch dev/opt-modules; not yet merged or released.",
-   "reviewed": "2026-12-18",
+   "readiness_gap": "Not split: psa/models.py and assets/models.py (other open branches have uncommitted edits to them), core/dashboard_widgets.py and core/navigation.py (registry module state; edited in parallel), vault/views.py (module-wide test spy; edited in parallel); psa/views.py is 153.70.",
+   "reviewed": "2026-12-20 dev/fin-debt",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_module_decomposition.py::SplitPackageSurfaceTests"
+    "core/tests/test_module_decomposition.py::SplitPackageSurfaceTests",
+    "core/tests/test_module_decomposition.py::SplitModelPackageTests",
+    "core/tests/test_module_decomposition.py::SplitModelMigrationStateTests"
    ],
    "testing": "automated",
    "title": "Decompose other modules above 2,000 lines"
