@@ -63,7 +63,9 @@ def _serialize_kb(doc, *, detail=False, user=None):
         try:
             out['body_html'] = body_html_for(user, doc) if user is not None else doc.render_content()
         except Exception:
-            out['body_html'] = out['body']
+            # Never the unsanitized source as HTML (117.114): the body as escaped text.
+            from django.utils.html import escape
+            out['body_html'] = escape(out['body'] or '')
     return out
 
 
