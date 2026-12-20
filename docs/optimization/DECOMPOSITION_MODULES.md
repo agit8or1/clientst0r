@@ -73,11 +73,13 @@ split (the package attribute is patched, the view in `overview.py` is not); with
 
 ## Modules above 2,000 lines left, and why
 
+After `dev/fin-debt` (2026-12-20) split `core/models.py` and `integrations/models.py` (below), these remain. That branch
+also left the last three alone because other open branches edit them in parallel:
+
 | Module | Lines | Why not split here |
 |---|---|---|
 | `psa/views.py` | 13,393 | Roadmap 153.70, another workstream. |
 | `psa/models.py` | 9,504 | Models: the proof method is in place (see `core/models.py` below). Not split on `dev/fin-debt` (2026-12-20): `dev/fin-authz` and `dev/fin-dash` have uncommitted edits to it, and a split moves every line those edits touch; split once they are merged. |
-| `integrations/models.py` | 2,325 | Same; not attempted in this pass. |
 | `assets/models.py` | 2,147 | A dry run splits it cleanly (5 submodules, largest 895 lines, no cycle once `AssetBaseline` sits with `Asset`). Not split on `dev/fin-debt`: `dev/fin-authz` has uncommitted edits to it; split once merged. |
 | `core/dashboard_widgets.py` | 2,710 | The widget registry is module state rebuilt with `global WIDGETS, BY_KEY, KEYS, …` in `_register` (import time and tests), read by about 25 modules and tests as `dw.<name>` and patched with `patch.object(dw, …)` (`_STRIP`, `build_kpi_monitors`, `visible_tickets`) and `patch('core.dashboard_widgets.…')`. Submodules holding their own bindings of that state would stop seeing re-registrations and patches; splitting needs a registry object first (a behaviour-level refactor, not a move). The split tool refuses it (`global` assignment). |
 | `core/navigation.py` | 2,657 | Mostly the navigation registry as data (`SECTIONS` alone is 748 lines, `PRIMARY` 161), read as `navigation.<name>` by about 40 modules and tests and patched with `patch.object(navigation, 'destinations_for', …, create=True)`. Splitting the data from the functions that read it is a candidate for a later pass; not attempted here. |
@@ -88,9 +90,10 @@ split (the package attribute is patched, the view in `overview.py` is not); with
 The same tool and rules, with three extra proofs because Django reads models by import:
 
 - **Migration state.** `makemigrations --check --dry-run` for the app finds nothing
-  (`core/tests/test_module_decomposition.py::SplitModelMigrationStateTests`), and the state of every model of the app
-  (`ModelState.from_model`: fields, options, bases, managers, table) was dumped before and after and compared: identical
-  apart from the class path Django prints for the auto-created many-to-many through models (not part of migrations).
+  (`core/tests/test_module_decomposition.py::SplitModelMigrationStateTests`), and the state of every model of the
+  core, integrations, assets and psa apps (`ModelState.from_model`: fields, options, bases, managers, table; 200
+  models) was dumped before and after and compared: identical apart from class paths Django prints for objects that
+  are not part of migrations (listed per package below).
 - **Registration order.** The parts are listed in the old module's order and import only earlier parts, so Django
   registers the models in the same order as before (checked on the dump, and by
   `::SplitModelPackageTests`).
@@ -111,13 +114,37 @@ The same tool and rules, with three extra proofs because Django reads models by 
 | `package_scans.py` | 148 | SystemPackageScan, PythonPackageScan, SystemWarningNotification (3408–3550) |
 | `user_state.py` | 503 | recent clients / devices / pages, page favorites, saved views, dashboard role defaults and mappings, readiness results, off-host backups, training progress, offline devices, custom menu links (3551–4044) |
 
-- verify: 39 statements in the old module, 39 in the submodules, none missing or added.
+- verify: 39 statements in the old module, 39 in the submodules, none missing or added; 51 old top-level names
+  (imports included), none missing from the package.
+- Migration state: identical apart from the printed path of `SecureNote` in the auto-created through models of
+  `SecureNote.recipients` and `.read_by`.
 - Hand fix: `SystemSetting` has the class attribute `BACKGROUND_PRESET_CHOICES = BACKGROUND_PRESET_CHOICES`; the
   symbol table treats the right-hand name as class-local, so the tool did not import it into `settings.py`; added to
   that file's `core.backgrounds` import (ruff F821 caught it).
 - References: `docs/security/authz-object-review.json` (secure note link check) names `core/models/base.py`;
   `docs/feature-inventory.json` evidence naming `core/models.py` (26 entries) names the submodule(s) holding the
   model each feature uses.
+
+### integrations/models.py → integrations/models/
+
+| Submodule | Lines | Contents (old lines) |
+|---|---|---|
+| `__init__.py` | 42 | old docstring and import block; re-exports |
+| `connections.py` | 313 | ConnectionOwnership, PSAConnection, ExternalObjectMap, PSACompany, PSAContact, PSATicket (18–319) |
+| `rmm.py` | 436 | RMM connections, devices, alerts, software, device snapshots (320–745) |
+| `network.py` | 203 | UniFi, Omada, Grandstream connections (746–938) |
+| `microsoft365.py` | 343 | M365 connections, document grants, allowed locations, linked cloud documents, edit sessions (939–1271) |
+| `commerce.py` | 862 | distributor, accounting, payment, warranty and tax connections, accounting audit log, customer links, item mappings, invoice push attempts, sync jobs, webhook events (1272–2117) |
+| `sync_health.py` | 224 | IntegrationSyncHealth, NetworkAssetLink, Rem0te identities and replay guard, strip preferences (2118–2329) |
+
+- verify: 37 statements in the old module, 37 in the submodules, none missing or added; 52 old top-level names
+  (imports included), none missing from the package.
+- `NetworkAssetLink` stays with the sync health models (its old position) rather than with the network
+  connections, so the registration order is unchanged.
+- Migration state: identical apart from the printed path of the plain mixin `ConnectionOwnership` in the bases of
+  the eleven connection models (not a model, absent from every migration; `makemigrations` writes nothing).
+- References: `docs/feature-inventory.json` evidence naming `integrations/models.py` (14 entries) names the
+  submodule(s) holding the model each feature uses. Authorization inventory: unchanged.
 
 ## reports/views.py → reports/views/
 

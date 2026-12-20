@@ -30,11 +30,13 @@ SPLIT_PACKAGES = {
     'assets.views': ['asset_pages', 'contacts', 'ai_profile', 'catalog', 'network_scan', 'rma'],
     'core.models': ['organization', 'base', 'settings', 'scheduling', 'security', 'webhooks', 'package_scans',
                     'user_state'],
+    'integrations.models': ['connections', 'rmm', 'network', 'microsoft365', 'commerce', 'sync_health'],
 }
 
 # Model packages: the migration state must not change (app label, tables, registration order).
 SPLIT_MODEL_PACKAGES = {
     'core.models': 'core',
+    'integrations.models': 'integrations',
 }
 
 

@@ -6296,7 +6296,7 @@
     "core/admin.py",
     "accounts/views/organizations.py",
     "templates/accounts/organization_confirm_delete.html",
-    "integrations/models.py",
+    "integrations/models/commerce.py",
     "integrations/management/commands/cleanup_imported_orgs.py",
     "imports/rollback.py",
     "audit/models.py",
@@ -6341,7 +6341,8 @@
   "117.77": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py",
+    "integrations/models/connections.py",
+    "integrations/models/rmm.py",
     "templates/integrations/rmm_confirm_delete.html",
     "templates/integrations/integration_confirm_delete.html",
     "integrations/management/commands/cleanup_imported_orgs.py"
@@ -6362,7 +6363,7 @@
   "117.78": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py",
+    "integrations/models/commerce.py",
     "integrations/signals.py",
     "integrations/migrations/0049_accounting_history_kept.py",
     "psa_ai/models.py",
@@ -10444,7 +10445,7 @@
   "27.10": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -10462,7 +10463,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/views/financial_reports.py",
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -10480,7 +10481,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "reports/views/financial_reports.py",
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "27",
@@ -13345,7 +13346,7 @@
   "44.1": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "Accounting customer mapping model and view exist.",
    "phase": "44",
@@ -13362,7 +13363,7 @@
   "44.2": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py",
+    "integrations/models/commerce.py",
     "integrations/providers/accounting"
    ],
    "implementation_note": "Invoice and payment pull actions exist in accounting providers.",
@@ -13402,7 +13403,7 @@
   "44.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "Retry, backoff and audit logging implemented.",
    "phase": "44",
@@ -19936,7 +19937,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "integrations/services/invoice_push.py",
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "InvoicePushAttempt, idempotency keys and row lock implemented.",
    "phase": "71",
@@ -19956,7 +19957,7 @@
    "implementation_evidence": [
     "integrations/services/accounting_queue.py",
     "integrations/services/invoice_push.py",
-    "integrations/models.py",
+    "integrations/models/commerce.py",
     "psa/models.py"
    ],
    "implementation_note": "Per-period uniqueness, idempotency keys and ambiguous-submission reconcile exist; no durable queue or reconciliation report. 2026-12-08: Unique billing-event keys with refused-duplicate counting, request ids kept across retries, credit memos reconciled by push key before retrying a create, and integrity_report (unknown-outcome pushes, shared provider ids, multiply-created invoices, doubled payments) on the queue page.",
@@ -20097,7 +20098,7 @@
    "implementation_evidence": [
     "integrations/services/accounting_webhooks.py",
     "integrations/views/accounting.py",
-    "integrations/models.py"
+    "integrations/models/commerce.py"
    ],
    "implementation_note": "No accounting-provider webhook endpoints; payment webhooks only cover Stripe and GoCardless. 2026-12-08: Receiver /integrations/accounting/webhooks/<provider>/<id>/ verifies QBO intuit-signature and Xero x-xero-signature (HMAC-SHA256, base64, constant-time) with the encrypted per-connection webhook key; Xero intent-to-receive; realm/tenant check; replay guard; AccountingWebhookEvent rows; webhook_refresh jobs re-read invoices and payments in the worker. Firewall/API-access routing updated.",
    "phase": "71",
@@ -20115,7 +20116,7 @@
   "71.8": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py",
+    "integrations/models/commerce.py",
     "integrations/services/accounting_queue.py",
     "integrations/views/accounting.py",
     "templates/integrations/accounting_queue.html"
@@ -26749,7 +26750,7 @@
     "templates/integrations/_status_strip_body.html",
     "static/js/dashboard_integrations.js",
     "static/css/dashboard_integrations.css",
-    "integrations/models.py"
+    "integrations/models/sync_health.py"
    ],
    "implementation_note": "gate_strip/build_strip read stored health only (health_overview.collect without counts); colour mapping, problems first, +N, tooltip, popover with stats/error/retry/settings, sanitised errors, per-user IntegrationStripPreference, 60 s JSON refresh. Included by the dashboard header (core/dashboard/_header.html via core.dashboard_widgets.header_strip).",
    "phase": "152",
