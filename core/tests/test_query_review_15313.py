@@ -6,8 +6,7 @@ previous code and an answer check that the page shows the same as before:
 * OPT-011  a scoped technician's client scope and a membership the user does
   not hold are read once per request (core.middleware carries the context-free
   memo entries; core.decorators.get_user_membership memoizes the lookup);
-* OPT-012  the mobile dashboard counts its four ticket tiles in one query and
-  reads the user's customers once;
+* OPT-012  the mobile dashboard reads the user's customers once;
 * OPT-008  Client 360's overview counts open and unassigned tickets in one
   query and the open invoices with their balances;
 * wallboards / dashboards / displays: widgets with the same source and
@@ -114,7 +113,9 @@ class ScopedTechnicianReadsOnceTests(R681Base):
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class MobileDashboardCountsTests(R681Base):
-    """OPT-012: four COUNTs over the open tickets and three reads of the user's customers."""
+    """OPT-012: the user's customers were read three times. (The four ticket
+    counts stay four: one conditional aggregate measured slower at 1,000,000
+    tickets, docs/optimization/DATABASE.md DB-019.)"""
 
     @classmethod
     def setUpTestData(cls):
@@ -131,7 +132,7 @@ class MobileDashboardCountsTests(R681Base):
                                   ticket_type_id=base['ticket_type_id'], queue_id=base['queue_id'],
                                   assigned_to=cls.cust_admin if i == 2 else None)
 
-    def test_tiles_in_one_query_with_the_same_numbers(self):
+    def test_customers_read_once_and_the_same_numbers(self):
         from api_mobile.models import MobileAuthToken
         from psa.models import Ticket
         from psa.visibility import customer_visible_tickets
@@ -144,9 +145,6 @@ class MobileDashboardCountsTests(R681Base):
             r = c.get(url, HTTP_AUTHORIZATION=f'Token {token}')
         self.assertEqual(r.status_code, 200, r.content[:300])
         data = r.json()
-        ticket_counts = [q for q in ctx.captured_queries
-                         if 'psa_native_tickets' in q['sql'] and 'COUNT(' in q['sql']]
-        self.assertEqual(len(ticket_counts), 1, [q['sql'][:120] for q in ticket_counts])
         self.assertEqual(_repeats(ctx.captured_queries, 'memberships'), {})
         open_qs = customer_visible_tickets(Ticket.objects.filter(
             organization_id__in=[self.a.pk], status__is_terminal=False), user)

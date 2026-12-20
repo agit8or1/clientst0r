@@ -65,19 +65,17 @@ def dashboard_view(request):
         open_qs = customer_visible_tickets(Ticket.objects.filter(
             organization_id__in=org_ids, status__is_terminal=False,
         ), request.user)
-        # One pass over the open tickets for the four tiles (153.13, OPT-012:
-        # four counts read every open ticket four times). v3.17.477 — "Open
-        # (New)" counts tickets sitting in the 'new' status (un-triaged) so
+        # Four counts, not one conditional aggregate: measured at 1,000,000
+        # tickets (153.13, OPT-012) the aggregate took 923 ms against 696 ms,
+        # because each count is answered by its own index and the aggregate
+        # reads every open ticket's row.
+        open_tickets = open_qs.count()
+        critical_tickets = open_qs.filter(priority__code='P1').count()
+        my_open_tickets = open_qs.filter(assigned_to=request.user).count()
+        # v3.17.477 — "Open (New)" tile on the mobile dashboard. Counts
+        # tickets currently sitting in the 'new' status (un-triaged) so
         # techs can see backlog separately from total open.
-        from django.db.models import Count
-        counts = open_qs.aggregate(
-            open=Count('pk'),
-            p1=Count('pk', filter=Q(priority__code='P1')),
-            mine=Count('pk', filter=Q(assigned_to=request.user)),
-            new=Count('pk', filter=Q(status__slug='new')),
-        )
-        open_tickets, critical_tickets = counts['open'], counts['p1']
-        my_open_tickets, new_tickets = counts['mine'], counts['new']
+        new_tickets = open_qs.filter(status__slug='new').count()
         for t in (open_qs
                   .select_related('status', 'priority', 'organization', 'assigned_to')
                   .order_by('-updated_at')[:5]):
