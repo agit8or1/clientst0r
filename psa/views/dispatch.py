@@ -180,36 +180,10 @@ def dispatch_travel(request, ticket_number):
                          'without_position': len(missing)})
 
 
-@login_required
-@require_psa_enabled
-def dispatch_board(request):
-    """
-    Dispatch console (Phase 114): technicians against a date range in Day, Work
-    week, Week, Two weeks, Month or Agenda view, appointments as blocks, due
-    dates as markers, and a ticket queue on the right (unassigned, assigned
-    but unscheduled, overdue, due today, upcoming, SLA at risk, scheduled
-    outside the range). Data: psa.dispatch_board.build; changes go through
-    psa.dispatch (scheduling) and psa:dispatch_assign (assignment only).
+# 117.136: steps of dispatch_board, moved out of the view unchanged.
 
-    Technicians only: it lists every ticket of the customers the viewer holds
-    tickets_view for (internal ones too) and the technicians' workload.
-    Context kept from the earlier board: rows (tech, is_tech), overdue,
-    sla_burn, unassigned_by_day (one lane: the unassigned queue),
-    unassigned_open_count, skill_rankings, nearest_by_ticket, geo_enabled.
-    """
-    _staff_or_403(request)
-    from datetime import timedelta
-    from django.db.models import Q
-    from core.models import Organization
-    from .. import dispatch_board as db
-    from .. import ticket_workspace as tw
-    from ..my_work import open_q
-
-    org = get_request_organization(request)
-    can_assign = _can_assign(request, org)
-    prefs = db.params_from_request(request)
-    board = db.build(request, prefs, can_assign=can_assign, org=org)
-    rows = board['rows']
+def _dispatch_queue_tickets(db, board):
+    """The queue's tickets once each, tagged with their tabs and next appointment."""
     queue = board['queue']
     queue_tickets = []
     seen = set()
@@ -223,77 +197,73 @@ def dispatch_board(request):
     for t in queue_tickets:
         t.queue_tabs = ' '.join(tabs_of[t.pk])
         t.next_appointment = board['next_appt'].get(t.pk)
+    return queue_tickets
 
-    # Geo-aware dispatch (opt-in per technician, off unless switched on).
-    nearest_by_ticket, geo_enabled = {}, False
-    if can_assign:
-        nearest_by_ticket, geo_enabled = _dispatch_geo(rows, [t for t in queue['unassigned']])
 
-    # Phase 2.3 — skill ranking for the queue's cards (advisory).
-    skill_rankings = {}
-    if can_assign and queue_tickets:
-        try:
-            from resourcing.views import RankingFacts, rank_techs_for_ticket
-            facts = RankingFacts(pool=board.get('technician_pool'))
-            skill_rankings = {t.pk: rank_techs_for_ticket(t, facts=facts)[:5] for t in queue_tickets[:200]}
-        except Exception:  # noqa: BLE001 — advisory
-            skill_rankings = {}
+def _dispatch_skill_rankings(board, queue_tickets):
+    try:
+        from resourcing.views import RankingFacts, rank_techs_for_ticket
+        facts = RankingFacts(pool=board.get('technician_pool'))
+        skill_rankings = {t.pk: rank_techs_for_ticket(t, facts=facts)[:5] for t in queue_tickets[:200]}
+    except Exception:  # noqa: BLE001 — advisory
+        skill_rankings = {}
+    return skill_rankings
 
-    technicians = tw.decorate_assign(request, queue['unassigned']) if can_assign else []
-    unassigned_qs = _scoped_ticket_qs(request).filter(open_q(), assigned_to__isnull=True)
-    unassigned_url = reverse('psa:ticket_list') + '?view=unassigned'
-    if org is not None:
-        unassigned_qs = unassigned_qs.filter(organization=org)
-        unassigned_url += f'&client={org.pk}'
 
-    rng = board['range']
-    axis = board['axis']
-    if rng.view == 'day':
-        for r in rows:
-            for c in r['cells']:
-                c.blocks = []
-                for a in c.appointments:
-                    pos = db.place_in_axis(a.start, a.end, c.day, axis)
-                    if pos:
-                        c.blocks.append({'a': a, 'left': pos[0], 'width': pos[1]})
-                c.free = []
-                for w0, w1 in c.windows:
-                    pos = db.place_in_axis(w0, w1, c.day, axis)
-                    if pos:
-                        c.free.append({'left': pos[0], 'width': pos[1]})
-                c.break_blocks = []
-                for (b0, b1), label in zip(c.breaks, c.break_labels):
-                    pos = db.place_in_axis(b0, b1, c.day, axis)
-                    if pos:
-                        c.break_blocks.append({'left': pos[0], 'width': pos[1], 'label': label})
+def _dispatch_place_day_blocks(db, rows, axis):
+    for r in rows:
+        for c in r['cells']:
+            c.blocks = []
+            for a in c.appointments:
+                pos = db.place_in_axis(a.start, a.end, c.day, axis)
+                if pos:
+                    c.blocks.append({'a': a, 'left': pos[0], 'width': pos[1]})
+            c.free = []
+            for w0, w1 in c.windows:
+                pos = db.place_in_axis(w0, w1, c.day, axis)
+                if pos:
+                    c.free.append({'left': pos[0], 'width': pos[1]})
+            c.break_blocks = []
+            for (b0, b1), label in zip(c.breaks, c.break_labels):
+                pos = db.place_in_axis(b0, b1, c.day, axis)
+                if pos:
+                    c.break_blocks.append({'left': pos[0], 'width': pos[1], 'label': label})
+
+
+def _dispatch_month_weeks(board, rng, prefs):
+    from datetime import timedelta
     month_weeks = []
-    if rng.view == 'month':
-        by_day = {}
-        for a in board['appointments']:
-            by_day.setdefault(timezone.localtime(a.start).date(), []).append(a)
-        start = rng.start - timedelta(days=rng.start.weekday())
-        d = start
-        while d <= rng.end or d.weekday() != 0:
-            if d.weekday() == 0:
-                month_weeks.append([])
-            if prefs['weekends'] or d.weekday() < 5:
-                month_weeks[-1].append({'day': d, 'in_month': d.month == rng.start.month,
-                                        'appointments': by_day.get(d, [])})
-            d += timedelta(days=1)
-    agenda = []
-    if rng.view == 'agenda':
-        by_day = {}
-        for a in board['appointments']:
-            by_day.setdefault(timezone.localtime(a.start).date(), []).append(a)
-        due_by_day = {}
-        for r in rows:
-            for c in r['cells']:
-                for t in c.due:
-                    due_by_day.setdefault(c.day, []).append(t)
-        agenda = [{'day': d, 'appointments': by_day.get(d, []), 'due': due_by_day.get(d, [])}
-                  for d in rng.days]
+    by_day = {}
+    for a in board['appointments']:
+        by_day.setdefault(timezone.localtime(a.start).date(), []).append(a)
+    start = rng.start - timedelta(days=rng.start.weekday())
+    d = start
+    while d <= rng.end or d.weekday() != 0:
+        if d.weekday() == 0:
+            month_weeks.append([])
+        if prefs['weekends'] or d.weekday() < 5:
+            month_weeks[-1].append({'day': d, 'in_month': d.month == rng.start.month,
+                                    'appointments': by_day.get(d, [])})
+        d += timedelta(days=1)
+    return month_weeks
 
-    # Data for the scheduling dialog and the quick-view drawer.
+
+def _dispatch_agenda(board, rows, rng):
+    by_day = {}
+    for a in board['appointments']:
+        by_day.setdefault(timezone.localtime(a.start).date(), []).append(a)
+    due_by_day = {}
+    for r in rows:
+        for c in r['cells']:
+            for t in c.due:
+                due_by_day.setdefault(c.day, []).append(t)
+    agenda = [{'day': d, 'appointments': by_day.get(d, []), 'due': due_by_day.get(d, [])}
+              for d in rng.days]
+    return agenda
+
+
+def _dispatch_tickets_json(queue_tickets, board, skill_rankings, nearest_by_ticket, can_assign):
+    """Data for the scheduling dialog and the quick-view drawer."""
     tickets_json = {}
     for t in queue_tickets + [a.ticket for a in board['appointments']]:
         if t.ticket_number in tickets_json:
@@ -313,6 +283,77 @@ def dispatch_board(request):
                         for r in skill_rankings.get(t.pk, [])] if can_assign else [],
             'nearest': nearest_by_ticket.get(t.pk, ''),
         }
+    return tickets_json
+
+
+def _dispatch_sites(queue_tickets, board):
+    from django.db.models import Q
+    sites = {}
+    org_ids = {t.organization_id for t in queue_tickets} | {a.organization_id for a in board['appointments']}
+    if org_ids:
+        from locations.models import Location
+        for loc in (Location.objects.filter(Q(organization_id__in=org_ids) | Q(organization__isnull=True))
+                    .only('id', 'name', 'organization_id').order_by('name')[:1000]):
+            sites.setdefault(loc.organization_id or 0, []).append({'id': loc.pk, 'name': loc.name})
+    return sites
+
+
+@login_required
+@require_psa_enabled
+def dispatch_board(request):
+    """
+    Dispatch console (Phase 114): technicians against a date range in Day, Work
+    week, Week, Two weeks, Month or Agenda view, appointments as blocks, due
+    dates as markers, and a ticket queue on the right (unassigned, assigned
+    but unscheduled, overdue, due today, upcoming, SLA at risk, scheduled
+    outside the range). Data: psa.dispatch_board.build; changes go through
+    psa.dispatch (scheduling) and psa:dispatch_assign (assignment only).
+
+    Technicians only: it lists every ticket of the customers the viewer holds
+    tickets_view for (internal ones too) and the technicians' workload.
+    Context kept from the earlier board: rows (tech, is_tech), overdue,
+    sla_burn, unassigned_by_day (one lane: the unassigned queue),
+    unassigned_open_count, skill_rankings, nearest_by_ticket, geo_enabled.
+    """
+    _staff_or_403(request)
+    from datetime import timedelta
+    from core.models import Organization
+    from .. import dispatch_board as db
+    from .. import ticket_workspace as tw
+    from ..my_work import open_q
+
+    org = get_request_organization(request)
+    can_assign = _can_assign(request, org)
+    prefs = db.params_from_request(request)
+    board = db.build(request, prefs, can_assign=can_assign, org=org)
+    rows = board['rows']
+    queue = board['queue']
+    queue_tickets = _dispatch_queue_tickets(db, board)
+
+    # Geo-aware dispatch (opt-in per technician, off unless switched on).
+    nearest_by_ticket, geo_enabled = {}, False
+    if can_assign:
+        nearest_by_ticket, geo_enabled = _dispatch_geo(rows, [t for t in queue['unassigned']])
+
+    # Phase 2.3 — skill ranking for the queue's cards (advisory).
+    skill_rankings = _dispatch_skill_rankings(board, queue_tickets) if can_assign and queue_tickets else {}
+
+    technicians = tw.decorate_assign(request, queue['unassigned']) if can_assign else []
+    unassigned_qs = _scoped_ticket_qs(request).filter(open_q(), assigned_to__isnull=True)
+    unassigned_url = reverse('psa:ticket_list') + '?view=unassigned'
+    if org is not None:
+        unassigned_qs = unassigned_qs.filter(organization=org)
+        unassigned_url += f'&client={org.pk}'
+
+    rng = board['range']
+    axis = board['axis']
+    if rng.view == 'day':
+        _dispatch_place_day_blocks(db, rows, axis)
+    month_weeks = _dispatch_month_weeks(board, rng, prefs) if rng.view == 'month' else []
+    agenda = _dispatch_agenda(board, rows, rng) if rng.view == 'agenda' else []
+
+    # Data for the scheduling dialog and the quick-view drawer.
+    tickets_json = _dispatch_tickets_json(queue_tickets, board, skill_rankings, nearest_by_ticket, can_assign)
     appts_json = {a.pk: {'id': a.pk, 'ticket': a.ticket.ticket_number, 'technician': a.technician_id or 0,
                          'start': timezone.localtime(a.start).isoformat(),
                          'end': timezone.localtime(a.end).isoformat(), 'mode': a.mode, 'site': a.site_id or 0,
@@ -321,13 +362,7 @@ def dispatch_board(request):
                          'steps': [getattr(a, 'si_steps_done', 0), getattr(a, 'si_steps_total', 0)],
                          'prep': getattr(a, 'si_prep_id', None) or 0}
                   for a in board['appointments']}
-    sites = {}
-    org_ids = {t.organization_id for t in queue_tickets} | {a.organization_id for a in board['appointments']}
-    if org_ids:
-        from locations.models import Location
-        for loc in (Location.objects.filter(Q(organization_id__in=org_ids) | Q(organization__isnull=True))
-                    .only('id', 'name', 'organization_id').order_by('name')[:1000]):
-            sites.setdefault(loc.organization_id or 0, []).append({'id': loc.pk, 'name': loc.name})
+    sites = _dispatch_sites(queue_tickets, board)
     # Filter choices, and the quick view's status and priority lists (114.6).
     # Closing goes through the ticket page's close-out (summary, checklist).
     from ..models import TicketPriority, TicketStatus
