@@ -497,6 +497,19 @@ def plan_rotation(current: RootKeyFile) -> RootKeyFile:
                        path=current.path)
 
 
+def plan_audit_rotation(current: RootKeyFile) -> RootKeyFile:
+    """New RootKeyFile with a fresh active audit key (151.8): new audit-log
+    entries are sealed with it; every earlier audit key stays in the file as
+    decrypt_only so the entries it sealed still verify. Root keys unchanged.
+    Pure: writes nothing."""
+    now = _now_iso()
+    audit = [dict(a, status='decrypt_only') for a in current.audit_keys]
+    audit.append({'kid': _next_kid(current.audit_keys, 'a'), 'key': os.urandom(KEY_BYTES), 'created': now,
+                  'status': 'active'})
+    return RootKeyFile(current.install_id, current.created, [dict(k) for k in current.keys], audit,
+                       path=current.path)
+
+
 # ---------------------------------------------------------------------------
 # database references (VaultRootKeyRef) and status
 # ---------------------------------------------------------------------------
