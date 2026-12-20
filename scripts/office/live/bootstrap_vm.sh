@@ -66,6 +66,7 @@ fi
 
 # 1. the machine
 problems=()
+# shellcheck source=/dev/null  # the machine's own os-release
 . /etc/os-release 2>/dev/null || true
 [ "${ID:-}" = ubuntu ] && [ "${VERSION_ID:-}" = 24.04 ] || problems+=("OS is ${PRETTY_NAME:-unknown}, expected Ubuntu 24.04")
 [ "$(nproc)" -ge 4 ] || problems+=("$(nproc) vCPU, expected >= 4")

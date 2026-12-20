@@ -82,6 +82,24 @@ new rule. The burn-down is planned as 117.157 (ShellCheck) and 117.158 (Hadolint
 fix (`python scripts/ci/scan_gate.py baseline --tool shellcheck --report shellcheck.json` prints current
 counts).
 
+Burn-down (2026-12-20, same pinned tools): 40 → 0 ShellCheck and 6 → 0 Hadolint findings; both baselines in
+`scripts/ci/lint-baseline.json` are empty and `scripts/ci/test_scan_gate.py` keeps them empty, so any finding
+blocks. Fixed in the code: quoting (SC2086/SC2046) in `install.sh`, `scripts/bootstrap_ubuntu.sh` and the update
+script's pre-compile step (an array instead of an unquoted list), `read -r` (SC2162), exit codes tested directly
+instead of through `$?` (SC2181), single-unit loops written as one check (SC2043), unused variables (SC2034),
+`pgrep` instead of `ps | grep` (SC2009), `mkdir -p` then `chmod 700` (SC2174), and in
+`deploy/setup-ai-gateway-user.sh` the master-key check of the worker's environment now reads
+`/proc/<pid>/environ` through `sudo cat` (SC2024: the redirect ran as the web user, which cannot read another
+user's environ, so run the documented way the check could not fire). Two behaviour changes follow from SC2181 under `set -e`: the
+manual database fallback of `install.sh` and the removal of an invalid sudoers file in
+`scripts/install_auto_update.sh` were unreachable before (the failing command ended the script) and now run.
+Inline directives with a reason: `# shellcheck source=/dev/null` for the venv `activate` and `/etc/os-release`
+(SC1091, files that exist only at run time), SC2024 in `scripts/fix_gunicorn_env.sh` (the redirect reads the
+user's own temp file) and SC2016 in `scripts/verify_image_signature.sh` (regex characters, not an expansion).
+Hadolint: exec-form `HEALTHCHECK` (`/bin/sh -c`, the same command), numeric `USER` (uid 1000 and 10001, the
+users created above them), and `# hadolint ignore=DL3008` with the reason (Debian drops superseded package
+versions from its mirrors, so pinned apt versions would break the build).
+
 ## Code metrics, duplication and the quality ratchet (153.1, 153.2, 153.5)
 
 **How it is measured.** `scripts/quality/code_metrics.py` (standard library only) reads every git-tracked file and

@@ -112,6 +112,7 @@ fi
 info "Checking virtual environment activation..."
 if [ -z "$VIRTUAL_ENV" ]; then
     warning "Virtual environment not activated. Activating now..."
+    # shellcheck source=/dev/null  # the install's own venv
     source "$VENV_DIR/bin/activate" || error_exit "Failed to activate virtual environment"
     success "Virtual environment activated"
 else
@@ -333,13 +334,10 @@ if [ "$RESTART_SERVICE" = true ]; then
 
     # Auto-detect service name
     SERVICE_NAME=""
-    for svc in clientst0r-gunicorn.service; do
-        if systemctl list-units --type=service --all | grep -q "$svc"; then
-            SERVICE_NAME="$svc"
-            info "Found service: $svc"
-            break
-        fi
-    done
+    if systemctl list-units --type=service --all | grep -q "clientst0r-gunicorn.service"; then
+        SERVICE_NAME=clientst0r-gunicorn.service
+        info "Found service: $SERVICE_NAME"
+    fi
     if [ -z "$SERVICE_NAME" ]; then
         warning "Could not find gunicorn service. Trying clientst0r-gunicorn.service..."
         SERVICE_NAME="clientst0r-gunicorn.service"

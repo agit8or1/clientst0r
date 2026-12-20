@@ -20,6 +20,7 @@ echo ""
 
 echo "3. COMPILED VERSION:"
 echo "   Python reports:"
+# shellcheck source=/dev/null  # the install's own venv
 source venv/bin/activate
 python -c "from config.version import VERSION; print(f'   VERSION = {VERSION}')"
 echo ""
@@ -31,7 +32,7 @@ echo ""
 
 echo "5. GUNICORN WORKERS:"
 echo "   Running processes:"
-ps aux | grep gunicorn | grep -v grep | grep -v "diagnose" | head -5
+pgrep -af gunicorn | grep -v "diagnose" | head -5
 echo ""
 echo "   Service status:"
 sudo systemctl status clientst0r-gunicorn.service | grep -E "(Active|Main PID)" | head -2
@@ -56,7 +57,7 @@ echo ""
 
 echo "9. MULTIPLE INSTALLATIONS CHECK:"
 echo "   Searching for version.py files:"
-find /home -name "version.py" -path "*/config/version.py" 2>/dev/null | while read file; do
+find /home -name "version.py" -path "*/config/version.py" 2>/dev/null | while read -r file; do
     version=$(grep "VERSION = " "$file" | cut -d"'" -f2)
     echo "   $file: $version"
 done

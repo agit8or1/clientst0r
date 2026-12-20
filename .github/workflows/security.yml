@@ -38,10 +38,9 @@ name: security
 #   on main.
 # * SBOM (CycloneDX) of the fully resolved dependency set: generation must succeed.
 # * ShellCheck (every tracked *.sh: installers, deploy and maintenance scripts that
-#   run as root) and Hadolint (Dockerfiles), every run: no new findings. The
-#   findings that existed when the check came in are listed per file and rule in
-#   scripts/ci/lint-baseline.json as debt (burn-down planned, roadmap 117.157/
-#   117.158); one more of a rule in a file blocks (roadmap 117.156).
+#   run as root) and Hadolint (Dockerfiles), every run: no findings. The debt
+#   recorded in scripts/ci/lint-baseline.json when the check came in (117.156) was
+#   paid off in 117.157/117.158, so the baseline is empty and any finding blocks.
 # * Code quality ratchet (scripts/quality/quality_ratchet.py, every run): exact and structural
 #   duplication, cyclomatic complexity, functions over 150 lines, modules over 2,000 lines
 #   and import cycles may not grow beyond scripts/quality/quality-baseline.json without an

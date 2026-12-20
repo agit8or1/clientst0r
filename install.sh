@@ -182,7 +182,7 @@ if [ "$EXISTING_INSTALL" = true ]; then
     echo "  3) Clean Install (remove everything and reinstall)"
     echo "  4) Exit"
     echo ""
-    read -p "Enter choice [1-4]: " choice
+    read -r -p "Enter choice [1-4]: " choice
 
     case $choice in
         1)
@@ -240,6 +240,7 @@ if [ "$EXISTING_INSTALL" = true ]; then
                 NEW_VENV=1
             fi
 
+            # shellcheck source=/dev/null  # created by this script
             source venv/bin/activate
             if [ "${NEW_VENV:-0}" = "1" ]; then
                 install_locked_requirements
@@ -390,7 +391,7 @@ SVCEOF
 
             # Check Python
             if [ -f "$INSTALL_DIR/venv/bin/python3" ]; then
-                PYTHON_VERSION=$($INSTALL_DIR/venv/bin/python3 --version 2>&1)
+                PYTHON_VERSION=$("$INSTALL_DIR/venv/bin/python3" --version 2>&1)
                 print_status "Python: $PYTHON_VERSION"
             else
                 print_error "Python virtual environment not found"
@@ -447,7 +448,7 @@ SVCEOF
             ;;
         3)
             print_warning "This will DELETE all data and reinstall from scratch!"
-            read -p "Are you sure? Type 'yes' to confirm: " confirm
+            read -r -p "Are you sure? Type 'yes' to confirm: " confirm
             if [ "$confirm" != "yes" ]; then
                 echo "Aborted."
                 exit 0
@@ -655,6 +656,7 @@ print_status "Virtual environment created with Python ${PYTHON_VERSION}"
 
 # Step 3: Activate virtual environment and install dependencies
 print_info "Step 3/11: Installing Python dependencies (this may take 2-3 minutes)..."
+# shellcheck source=/dev/null  # created by this script
 source venv/bin/activate
 if [ -z "$VIRTUAL_ENV" ]; then
     print_error "Failed to activate virtual environment"
@@ -802,16 +804,16 @@ print_info "Creating database and user with secure random password..."
 print_warning "You may be prompted for the MySQL root password."
 echo ""
 
-# Create database and user with the generated password
-sudo mysql << EOSQL
+# Create database and user with the generated password. Tested directly: under
+# set -e a failure used to end the script before the manual fallback below.
+if sudo mysql << EOSQL
 CREATE DATABASE IF NOT EXISTS clientst0r CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'clientst0r'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
 GRANT ALL PRIVILEGES ON clientst0r.* TO 'clientst0r'@'localhost';
 GRANT ALL PRIVILEGES ON clientst0r_verify.* TO 'clientst0r'@'localhost';
 FLUSH PRIVILEGES;
 EOSQL
-
-if [ $? -eq 0 ]; then
+then
     print_status "Database created successfully"
     print_info "  Database: clientst0r"
     print_info "  User: clientst0r"
@@ -836,13 +838,13 @@ else
     echo "  GRANT ALL PRIVILEGES ON clientst0r_verify.* TO 'clientst0r'@'localhost';  -- backup restore test"
     echo "  FLUSH PRIVILEGES;"
     echo ""
-    read -p "Press Enter once you've created the database manually..."
+    read -r -p "Press Enter once you've created the database manually..."
 fi
 
 # Step 7: Create log directory
 print_info "Step 7/10: Creating log directory..."
 sudo mkdir -p /var/log/itdocs
-sudo chown $USER:$USER /var/log/itdocs
+sudo chown "$USER:$USER" /var/log/itdocs
 sudo chmod 755 /var/log/itdocs
 print_status "Log directory created"
 
@@ -1133,7 +1135,7 @@ install_ai_gateway_worker() {
     print_info "Setting up the AI gateway worker as its own user (clientst0r-ai)..."
     if bash "$INSTALL_DIR/deploy/setup-ai-gateway-user.sh" "$INSTALL_DIR"; then
         sudo systemctl restart clientst0r-gunicorn.service
-        for i in $(seq 1 30); do
+        for _ in $(seq 1 30); do
             curl -fsS http://127.0.0.1:8000/health/ >/dev/null 2>&1 && break
             sleep 2
         done

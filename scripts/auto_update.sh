@@ -87,12 +87,9 @@ log "Update instructions downloaded and validated"
 
 # Auto-detect gunicorn service name
 GUNICORN_SERVICE=""
-for svc in clientst0r-gunicorn.service; do
-    if systemctl list-unit-files 2>/dev/null | grep -q "^$svc"; then
-        GUNICORN_SERVICE="$svc"
-        break
-    fi
-done
+if systemctl list-unit-files 2>/dev/null | grep -q "^clientst0r-gunicorn.service"; then
+    GUNICORN_SERVICE=clientst0r-gunicorn.service
+fi
 
 # Execute the update instructions
 export CLIENTST0R_BASE_DIR="$PROJECT_DIR"

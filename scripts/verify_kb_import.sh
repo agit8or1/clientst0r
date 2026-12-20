@@ -47,8 +47,7 @@ grep "'title':" "$SEED_FILE" | grep -v "article_data" | sed "s/.*'title': '/   -
 echo ""
 
 echo "4. Testing Seed Command Syntax..."
-python3 -m py_compile "$SEED_FILE" 2>&1
-if [ $? -eq 0 ]; then
+if python3 -m py_compile "$SEED_FILE" 2>&1; then
     echo "   Syntax check: PASSED"
 else
     echo "   Syntax check: FAILED"

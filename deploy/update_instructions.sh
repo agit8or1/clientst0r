@@ -181,13 +181,8 @@ rollback_code() {
 }
 
 # --- Service detection (if not provided by caller) ---
-if [ -z "$SERVICE" ]; then
-    for svc in clientst0r-gunicorn.service; do
-        if /usr/bin/systemctl is-active "$svc" >/dev/null 2>&1; then
-            SERVICE="$svc"
-            break
-        fi
-    done
+if [ -z "$SERVICE" ] && /usr/bin/systemctl is-active clientst0r-gunicorn.service >/dev/null 2>&1; then
+    SERVICE=clientst0r-gunicorn.service
 fi
 
 # =====================================================================
@@ -576,15 +571,15 @@ if [ -n "$PKG_DIRS" ]; then
 
     # 51.157: one process pool for every package (scripts/precompile_bytecode.py);
     # `compileall -j 0 DIR...` started a new pool per directory, ~6-9 s of
-    # pool start-up for ~1 s of compiling. Unquoted on purpose: the package
-    # dirs are separate args.
+    # pool start-up for ~1 s of compiling. Each package dir is a separate arg.
+    mapfile -t PKG_DIR_LIST <<< "$PKG_DIRS"
     PRECOMPILE="$BASE_DIR/scripts/precompile_bytecode.py"
     if [ -f "$PRECOMPILE" ]; then
         PRECOMPILE_CMD=("$VENV_DIR/bin/python" "$PRECOMPILE")
     else
         PRECOMPILE_CMD=("$VENV_DIR/bin/python" -m compileall -q -j 0)
     fi
-    ( "${PRECOMPILE_CMD[@]}" $PKG_DIRS >/dev/null 2>&1 \
+    ( "${PRECOMPILE_CMD[@]}" "${PKG_DIR_LIST[@]}" >/dev/null 2>&1 \
         && log "Bytecode pre-compiled — reloaded workers boot warm" ) \
         || log "[WARN] Bytecode pre-compile failed (non-critical — workers compile on demand)"
 else

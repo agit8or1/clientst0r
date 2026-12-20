@@ -107,9 +107,9 @@ EOF
 
 sudo cp /tmp/clientst0r-auto-update-sudoers "$SUDOERS_FILE"
 sudo chmod 440 "$SUDOERS_FILE"
-sudo visudo -c -f "$SUDOERS_FILE"
-
-if [ $? -ne 0 ]; then
+# Tested directly: under set -e a failed check used to end the script before
+# the invalid file was removed.
+if ! sudo visudo -c -f "$SUDOERS_FILE"; then
     echo "Error: Sudoers file has syntax errors. Removing..."
     sudo rm "$SUDOERS_FILE"
     exit 1

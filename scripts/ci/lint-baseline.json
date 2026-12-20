@@ -1,80 +1,9 @@
 {
  "_comment": [
   "Existing ShellCheck and Hadolint findings when the gate was introduced (roadmap 117.156, measured 2026-12-17 with ShellCheck 0.12.0 and Hadolint 2.16.1). scripts/ci/scan_gate.py reports up to this many findings of a rule in a file as baseline debt and blocks anything above it.",
-  "Lower or remove an entry when the debt is paid (burn-down: roadmap 117.157 shell scripts, 117.158 Dockerfiles); never raise one to let a new finding through."
+  "Lower or remove an entry when the debt is paid (burn-down: roadmap 117.157 shell scripts, 117.158 Dockerfiles); never raise one to let a new finding through.",
+  "2026-12-20 (117.157, 117.158): both baselines paid off: every ShellCheck finding fixed (a few with a reasoned inline `# shellcheck` directive), the Hadolint findings fixed (exec-form HEALTHCHECK, numeric USER) or accepted inline (`# hadolint ignore=DL3008` with the reason above it). Any new finding now blocks."
  ],
- "shellcheck": {
-  "deploy/setup-ai-gateway-user.sh": {
-   "SC2024": 1
-  },
-  "deploy/update_instructions.sh": {
-   "SC2043": 1,
-   "SC2086": 1
-  },
-  "diagnose_gunicorn_fix.sh": {
-   "SC2034": 1
-  },
-  "install.sh": {
-   "SC1091": 2,
-   "SC2034": 1,
-   "SC2086": 3,
-   "SC2162": 3,
-   "SC2181": 1
-  },
-  "scripts/auto_update.sh": {
-   "SC2043": 1
-  },
-  "scripts/bootstrap_ubuntu.sh": {
-   "SC1091": 1,
-   "SC2046": 5,
-   "SC2086": 5
-  },
-  "scripts/diagnose_version.sh": {
-   "SC1091": 1,
-   "SC2009": 1,
-   "SC2162": 1
-  },
-  "scripts/fix_gunicorn_env.sh": {
-   "SC2024": 1
-  },
-  "scripts/fix_kb_import.sh": {
-   "SC2181": 1
-  },
-  "scripts/git-hooks/pre-push-roadmap.sh": {
-   "SC2034": 1
-  },
-  "scripts/install_auto_update.sh": {
-   "SC2181": 1
-  },
-  "scripts/office/install-managed-local.sh": {
-   "SC2174": 1
-  },
-  "scripts/office/live/bootstrap_vm.sh": {
-   "SC1091": 1
-  },
-  "scripts/upgrade_rehearsal/rehearse.sh": {
-   "SC2046": 1
-  },
-  "scripts/verify_image_signature.sh": {
-   "SC2016": 1
-  },
-  "scripts/verify_kb_import.sh": {
-   "SC2181": 1
-  },
-  "update.sh": {
-   "SC1091": 1,
-   "SC2043": 1
-  }
- },
- "hadolint": {
-  ".oss-scanner/Dockerfile": {
-   "DL3008": 1,
-   "DL3066": 1
-  },
-  "Dockerfile": {
-   "DL3008": 2,
-   "DL3025": 1,
-   "DL3066": 1
-  }
- }
+ "shellcheck": {},
+ "hadolint": {}
 }

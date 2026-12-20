@@ -417,7 +417,8 @@ fetch_and_verify_key() {
     # primary key and its fingerprint is the pinned one.
     TMPDIR_RUN="${TMPDIR_RUN:-$(mktemp -d)}"
     local raw="$TMPDIR_RUN/key.raw" bin="$TMPDIR_RUN/key.gpg" home="$TMPDIR_RUN/gnupg" colons pubs fpr
-    mkdir -m 700 -p "$home"
+    mkdir -p "$home"
+    chmod 700 "$home"
     say "Fetching Collabora's signing key from $CO_KEY_URL"
     curl -fsSL --proto '=https' --tlsv1.2 --max-time 60 -o "$raw" "$CO_KEY_URL" \
         || die "Could not download the signing key from $CO_KEY_URL"

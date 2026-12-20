@@ -63,7 +63,6 @@ else
         echo "✅ sudo systemctl works"
     else
         echo "❌ sudo systemctl needs password"
-        CURRENT_USER="$(whoami)"
         echo "   Install the root helper once (v3.17.597): Settings → Updates,"
         echo "   or: sudo bash $(pwd)/deploy/root-helper/install-root-helper.sh"
         exit 1
@@ -81,7 +80,6 @@ else
         echo ""
         echo "You need to configure sudo permissions first:"
         echo ""
-        CURRENT_USER="$(whoami)"
         # v3.17.597: this used to suggest granting bare systemd-run and tee onto
         # the unit file, either of which is root. Unit changes now go through
         # the root helper.
