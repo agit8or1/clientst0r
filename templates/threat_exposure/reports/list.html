@@ -10,6 +10,7 @@
 {% page_header title="Security & risk reports" icon="fas fa-file-lines" %}
 {% ph_subtitle %}{{ org.name }} · built from the stored assessment when generated; risk score 0-100, higher means more risk. Customer-facing reports show the final score only and reach the portal after staff review.{% end_ph_subtitle %}
 {% endpage_header %}
+{% if vault_security_url %}<p class="small mb-2"><a href="{{ vault_security_url }}"><i class="fas fa-shield-halved" aria-hidden="true"></i> Vault security of {{ org.name }}</a> (score, password health and the vault's controls for this customer).</p>{% endif %}
 {% if not audiences %}
 <div class="alert alert-info small" role="status">Both "Customer reports" and "Technical reports" are off in the module settings{% if technical_switch and not can_detail %}, or you lack the permission to view technical detail{% endif %}. Existing reports are kept.</div>
 {% endif %}

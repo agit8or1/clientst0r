@@ -1278,3 +1278,5 @@ from .models_lockdown import VaultLockdownRecoveryCode, VaultRotationTask  # noq
 from .models_hostproof import (  # noqa: E402,F401
     ProtectedSecret, ProtectedSecretKey, VaultRecoveryKey, VaultUserKeypair,
 )
+
+from .models_health import VaultPasswordHealthCheck  # noqa: E402,F401

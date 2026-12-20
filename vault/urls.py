@@ -85,6 +85,7 @@ urlpatterns = [
          name='password_classification'),
     # Key rotation jobs (151.10)
     path('security/', views_dashboard.security_dashboard, name='security_dashboard'),
+    path('security/reuse-check/', views_dashboard.reuse_check, name='security_reuse_check'),  # 151.20
     path('security/setup/', views_setup.security_setup, name='security_setup'),
     path('security/keys/', views_keys.key_rotation, name='key_rotation'),
     path('security/migration/', views_migration.migration, name='migration'),  # 151.18

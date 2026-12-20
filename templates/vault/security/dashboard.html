@@ -15,8 +15,86 @@
     </div>
 </div>
 
-{% if not install %}
+{% if customer %}
+<div class="alert alert-info small" role="status">Showing customer <strong>{{ customer.name }}</strong> only. Install-wide figures (keys, audit chain, hardware keys, rotation jobs, detection rules, multi-factor coverage) are left out. <a href="{% url 'vault:security_dashboard' %}">Show all</a></div>
+{% elif not install %}
 <div class="alert alert-info small" role="status">Showing the {{ s.customer_count }} customer{{ s.customer_count|pluralize }} where you hold the vault security permission. Install-wide figures (keys, audit chain, hardware keys, rotation jobs, detection rules, multi-factor coverage) need the permission for every customer.</div>
+{% endif %}
+
+<form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3" aria-label="Filters">
+    <div><label class="form-label small mb-1" for="f-customer">Customer</label>
+        <select class="form-select form-select-sm" id="f-customer" name="customer">
+            <option value="">All in view</option>
+            {% for o in customers %}<option value="{{ o.pk }}" {% if customer and customer.pk == o.pk %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
+        </select></div>
+    <div><label class="form-label small mb-1" for="f-class">Classification (password health)</label>
+        <select class="form-select form-select-sm" id="f-class" name="classification">
+            <option value="">All</option>
+            {% for k, label in classifications %}<option value="{{ k }}" {% if classification == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></div>
+    <div><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></div>
+</form>
+
+<div class="card mb-3" data-section="score">
+    <div class="card-body d-flex flex-wrap align-items-center gap-4">
+        <div class="text-center">
+            <div class="display-6 fw-semibold" data-score="{{ score.score }}">{{ score.score }}<span class="fs-6 text-muted">/100</span></div>
+            <div class="small text-muted">Vault security score (higher is better)</div>
+        </div>
+        <div class="small">
+            <div>{{ score.failed|length }} check{{ score.failed|length|pluralize }} deduct{{ score.failed|length|pluralize:"s," }} {{ score.deducted }} point{{ score.deducted|pluralize }}; {{ score.unknown|length }} unknown (no deduction, not counted as passed).</div>
+            <div>Coverage: {{ score.coverage }}% of the checks in view could be evaluated.</div>
+        </div>
+    </div>
+    <div class="ui-table-wrap">
+    <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th scope="col">Check</th><th scope="col">State</th><th scope="col" class="text-end">Deduction</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+        {% for c in score.checks %}{% if c.state != 'out_of_scope' %}
+            <tr data-check="{{ c.key }}" data-state="{{ c.state }}">
+                <td>{% if c.link %}<a href="{{ c.link }}">{{ c.label }}</a>{% else %}{{ c.label }}{% endif %}</td>
+                <td>{% if c.state == 'pass' %}<span class="ui-badge ui-badge--done">pass</span>{% elif c.state == 'fail' %}<span class="ui-badge ui-badge--danger">fail</span>{% else %}<span class="ui-badge ui-badge--warn">unknown</span>{% endif %}</td>
+                <td class="text-end">{% if c.state == 'fail' %}&minus;{{ c.deduction }}{% else %}&mdash;{% endif %}</td>
+                <td class="small">{{ c.explanation }}{% if c.drill %} <a href="?list={{ c.drill }}{% if customer %}&amp;customer={{ customer.pk }}{% endif %}{% if classification %}&amp;classification={{ classification }}{% endif %}#drill">List</a>{% endif %}</td>
+            </tr>
+        {% endif %}{% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<div class="card mb-3" data-section="password_health">
+    <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2"><span class="ui-section-title mb-0">Password health{% if classification %} ({{ classification }}){% endif %}</span>
+        {% if can_run_reuse %}<form method="post" action="{% url 'vault:security_reuse_check' %}">{% csrf_token %}{% if customer %}<input type="hidden" name="customer" value="{{ customer.pk }}">{% endif %}<button type="submit" class="btn btn-sm btn-outline-secondary">Run reuse check</button></form>{% endif %}</div>
+    <div class="card-body small">
+    {% if health.unknown %}<span class="ui-badge ui-badge--warn">unknown</span> Password health could not be read.
+    {% else %}
+        <p class="mb-2">Computed from what is stored about each entry, without reading any password: weak means a strength score below 50 when the password was saved, stale means not changed for {{ stale_days }} days, breached means the latest breach check found it. Reuse is compared only when an administrator runs the reuse check: the server compares the passwords in memory and stores which entries share one, never a password or a hash.</p>
+        <ul class="list-inline mb-0">
+            {% for key, label in lists.items %}
+            <li class="list-inline-item me-3"><a href="?list={{ key }}{% if customer %}&amp;customer={{ customer.pk }}{% endif %}{% if classification %}&amp;classification={{ classification }}{% endif %}#drill">{{ label }}</a>:
+                {% if key == 'weak' %}{{ health.weak }}{% elif key == 'expired' %}{{ health.expired }}{% elif key == 'stale' %}{{ health.stale }}{% elif key == 'compromised' %}{% if health.breach_checked %}{{ health.compromised }}{% else %}<span class="ui-badge ui-badge--warn">unknown</span>{% endif %}{% elif key == 'reused' %}{% if health.reuse.state == 'known' %}{{ health.reuse.reused }} <span class="text-muted">(checked {{ health.reuse.checked_at|date:"Y-m-d H:i" }})</span>{% else %}<span class="ui-badge ui-badge--warn">unknown</span>{% endif %}{% elif key == 'legacy' %}{{ s.encryption.entries_legacy|default:"0" }}{% elif key == 'host_proof' %}{{ health.host_proof }}{% endif %}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    </div>
+</div>
+
+{% if drill %}
+<div class="ui-table-wrap card mb-3" id="drill">
+    <div class="card-header py-2 d-flex justify-content-between"><span class="ui-section-title mb-0">{{ drill_label }}: {{ drill_total }}</span><a class="small" href="?{% if customer %}customer={{ customer.pk }}{% endif %}{% if classification %}&amp;classification={{ classification }}{% endif %}">Close</a></div>
+    {% if drill_rows %}
+    <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th scope="col">Entry</th><th scope="col">Customer</th><th scope="col">Classification</th><th scope="col">Changed</th><th scope="col">Expires</th></tr></thead>
+        <tbody>
+        {% for p in drill_rows %}
+            <tr><td><a href="{% url 'vault:password_detail' p.pk %}">{{ p.title }}</a> <span class="ui-meta">#{{ p.pk }}</span></td><td>{{ p.organization.name }}</td><td>{{ p.get_classification_display }}</td><td>{{ p.updated_at|date:"Y-m-d" }}</td><td>{{ p.expires_at|date:"Y-m-d"|default:"—" }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if drill_total > drill_limit %}<p class="card-body small text-muted mb-0">The first {{ drill_limit }} are listed.</p>{% endif %}
+    {% else %}<p class="card-body small text-muted mb-0">None.</p>{% endif %}
+</div>
 {% endif %}
 
 <div class="row g-3 mb-3">
