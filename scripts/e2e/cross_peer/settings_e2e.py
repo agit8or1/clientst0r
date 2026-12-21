@@ -42,7 +42,12 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': str(E2E_DIR / 'clientst0r.sqlite3'),
-        'OPTIONS': {'timeout': 60},
+        # As config/settings.py: every atomic() starts as BEGIN IMMEDIATE in WAL mode,
+        # so the harness and the server under test queue for the write lock instead
+        # of failing at once when a read transaction upgrades to a write
+        # ("database is locked" in s2/s12 on rel/914).
+        'OPTIONS': {'timeout': 60, 'transaction_mode': 'IMMEDIATE',
+                    'init_command': 'PRAGMA journal_mode=WAL;PRAGMA busy_timeout=60000'},
     }
 }
 MEDIA_ROOT = str(E2E_DIR / 'media')

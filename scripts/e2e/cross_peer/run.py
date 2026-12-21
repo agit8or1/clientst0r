@@ -54,13 +54,34 @@ def _project_frames(exc):
     own = [f for f in traceback.extract_tb(exc.__traceback__)
            if f.filename.startswith(root) and '/venv/' not in f.filename and 'site-packages' not in f.filename]
     lines = [f'  {os.path.relpath(f.filename, root)}:{f.lineno} in {f.name}: {f.line}' for f in own[-12:]]
-    return 'application frames:\n' + '\n'.join(lines) + f'\n{type(exc).__name__}: {exc}\n\n' if lines else ''
+    out = 'application frames:\n' + '\n'.join(lines) + f'\n{type(exc).__name__}: {exc}\n\n' if lines else ''
+    if 'locked' in str(exc):
+        out += _other_threads(root)
+    return out
+
+
+def _other_threads(root):
+    """A database lock held by this process comes from another of its threads:
+    each live thread's innermost application frames, to find the holder."""
+    import os
+    import sys
+    import threading
+    names = {t.ident: t.name for t in threading.enumerate()}
+    out = []
+    for ident, frame in sys._current_frames().items():
+        if ident == threading.get_ident():
+            continue
+        own = [f for f in traceback.extract_stack(frame)
+               if f.filename.startswith(root) and '/venv/' not in f.filename]
+        out.append(f'thread {names.get(ident, ident)}: ' + (' <- '.join(
+            f'{os.path.relpath(f.filename, root)}:{f.lineno} {f.name}' for f in reversed(own[-4:])) or 'no application frames'))
+    return 'other threads:\n  ' + '\n  '.join(out[:8]) + '\n'
 
 
 def _clip(detail):
     # Keep the end of a long detail: a traceback's error is its last line.
     d = str(detail)
-    return d if len(d) <= 2000 else d[:300] + '\n  …\n' + d[-1700:]
+    return d if len(d) <= 4000 else d[:300] + '\n  …\n' + d[-3700:]
 
 
 def check(cond, name, detail=''):
