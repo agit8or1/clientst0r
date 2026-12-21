@@ -318,6 +318,30 @@ def claim(row) -> bool:
         status=CustomerSentiment.RUNNING, started_at=timezone.now()) == 1
 
 
+def _ask(row, profile, text):
+    """One provider call: (result, error, transient, tokens in, tokens out).
+    Invalid output is an error, never a guessed result; only provider
+    outages (5xx, unreachable) are transient and retried."""
+    t_in = t_out = 0
+    try:
+        answer, t_in, t_out = gateway.call_provider(profile, _system_prompt(), wrap_user_content(text))
+        return parse(answer), None, False, t_in, t_out
+    except InvalidResult as e:
+        logger.warning('customer sentiment %s: invalid model output (%s)', row.pk, e)
+        return None, str(e), False, t_in, t_out
+    except gateway.GatewayRefusal as e:
+        return None, e.message, e.status >= 500, t_in, t_out
+    except gateway.BlockedDestinationError:
+        return None, 'The provider address is not an allowed destination.', False, t_in, t_out
+    except gateway_keys.GatewayKeyError as e:
+        return None, str(e), False, t_in, t_out
+    except requests.RequestException:
+        return None, 'Could not reach the provider.', True, t_in, t_out
+    except Exception:
+        logger.exception('customer sentiment %s failed', row.pk)
+        return None, 'The model run failed.', False, t_in, t_out
+
+
 def execute(row):
     """Analyse one claimed (running) row and store the validated result."""
     from psa_ai.models import CustomerSentiment
@@ -344,26 +368,7 @@ def execute(row):
         return _finish(row.pk, status=row.REFUSED, error=why[:500], profile=profile, analysed_at=timezone.now())
     _finish(row.pk, profile=profile, resolved_model=f'{profile.provider}/{profile.model}'[:150],
             prompt_version=prompt_version(PROMPT), reserved_cost=cost)
-    t_in = t_out = 0
-    result = error = None
-    transient = False
-    try:
-        answer, t_in, t_out = gateway.call_provider(profile, _system_prompt(), wrap_user_content(text))
-        result = parse(answer)
-    except InvalidResult as e:
-        error = str(e)
-        logger.warning('customer sentiment %s: invalid model output (%s)', row.pk, error)
-    except gateway.GatewayRefusal as e:
-        error, transient = e.message, e.status >= 500
-    except gateway.BlockedDestinationError:
-        error = 'The provider address is not an allowed destination.'
-    except gateway_keys.GatewayKeyError as e:
-        error = str(e)
-    except requests.RequestException:
-        error, transient = 'Could not reach the provider.', True
-    except Exception:
-        logger.exception('customer sentiment %s failed', row.pk)
-        error = 'The model run failed.'
+    result, error, transient, t_in, t_out = _ask(row, profile, text)
     actual = profiles.actual_cost(profile, t_in, t_out) if (t_in or t_out) else 0
     budget.settle(org, cost, actual)
     spent = {'input_tokens': row.input_tokens + t_in, 'output_tokens': row.output_tokens + t_out,

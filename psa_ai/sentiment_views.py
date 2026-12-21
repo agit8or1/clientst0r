@@ -92,6 +92,42 @@ def _unknown(v):
     return 'unknown' if v is None else v
 
 
+def _period(request):
+    """The report period in days: one of PERIODS, else the default."""
+    try:
+        days = int(request.GET.get('days') or DEFAULT_DAYS)
+    except ValueError:
+        return DEFAULT_DAYS
+    return days if days in PERIODS else DEFAULT_DAYS
+
+
+def _chosen_client(request, clients):
+    """The customer picked in the filter (None for all); one outside the
+    viewer's scope is refused, never silently widened."""
+    client_id = (request.GET.get('client') or '').strip()
+    if not client_id:
+        return None
+    client = clients.filter(pk=client_id).first() if client_id.isdigit() else None
+    if client is None:
+        raise PermissionDenied("You don't have access to that customer.")
+    return client
+
+
+def _report_csv(request, days, customers, flagged):
+    if (request.GET.get('tab') or '') == 'messages':
+        return _csv(f'customer-sentiment-messages-{days}d.csv',
+                    ['Customer', 'Ticket', 'Subject', 'Message at', 'Label', 'Score', 'Reason', 'Model'],
+                    [[r.organization.name, r.ticket.ticket_number, r.ticket.subject,
+                      timezone.localtime(r.message_at).isoformat(), r.label, r.score, r.reason,
+                      r.resolved_model] for r in flagged])
+    return _csv(f'customer-sentiment-{days}d.csv',
+                ['Customer', 'Messages', 'Analysed', 'Unknown (not analysed)', 'Positive', 'Neutral',
+                 'Frustrated', 'Angry', 'Average score', 'Previous period average', 'Trend'],
+                [[r['organization__name'], r['messages'], r['analysed'], r['unknown'], r['positive'],
+                  r['neutral'], r['frustrated'], r['angry'], _unknown(r['avg_score']),
+                  _unknown(r['previous_score']), r['trend'] or 'unknown'] for r in customers])
+
+
 @login_required
 @audited_export('report_export:customer_sentiment')
 def report(request):
@@ -102,18 +138,8 @@ def report(request):
     clients = Organization.objects.filter(is_active=True).order_by('name').only('id', 'name')
     if allowed is not None:
         clients = clients.filter(pk__in=allowed)
-    try:
-        days = int(request.GET.get('days') or DEFAULT_DAYS)
-    except ValueError:
-        days = DEFAULT_DAYS
-    if days not in PERIODS:
-        days = DEFAULT_DAYS
-    client = None
-    client_id = (request.GET.get('client') or '').strip()
-    if client_id:
-        client = clients.filter(pk=client_id).first() if client_id.isdigit() else None
-        if client is None:
-            raise PermissionDenied("You don't have access to that customer.")
+    days = _period(request)
+    client = _chosen_client(request, clients)
     now = timezone.now()
     since, before_since = now - timedelta(days=days), now - timedelta(days=2 * days)
     base = CustomerSentiment.objects.all()
@@ -131,18 +157,7 @@ def report(request):
     if (request.GET.get('format') or '').lower() == 'csv':
         if not may_export:
             raise PermissionDenied("Your role does not include the 'reports_export' permission.")
-        if (request.GET.get('tab') or '') == 'messages':
-            return _csv(f'customer-sentiment-messages-{days}d.csv',
-                        ['Customer', 'Ticket', 'Subject', 'Message at', 'Label', 'Score', 'Reason', 'Model'],
-                        [[r.organization.name, r.ticket.ticket_number, r.ticket.subject,
-                          timezone.localtime(r.message_at).isoformat(), r.label, r.score, r.reason,
-                          r.resolved_model] for r in flagged])
-        return _csv(f'customer-sentiment-{days}d.csv',
-                    ['Customer', 'Messages', 'Analysed', 'Unknown (not analysed)', 'Positive', 'Neutral',
-                     'Frustrated', 'Angry', 'Average score', 'Previous period average', 'Trend'],
-                    [[r['organization__name'], r['messages'], r['analysed'], r['unknown'], r['positive'],
-                      r['neutral'], r['frustrated'], r['angry'], _unknown(r['avg_score']),
-                      _unknown(r['previous_score']), r['trend'] or 'unknown'] for r in customers])
+        return _report_csv(request, days, customers, flagged)
     return render(request, 'psa_ai/sentiment_report.html', {
         'days': days, 'periods': PERIODS, 'clients': clients, 'client': client,
         'customers': customers, 'unhappy': [r for r in customers if r['negative']],
