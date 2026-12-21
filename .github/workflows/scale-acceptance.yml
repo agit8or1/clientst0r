@@ -65,6 +65,7 @@ jobs:
           BENCH_MYSQL_PASSWORD: ci-root
           BENCH_MYSQL_HOST: 127.0.0.1
           RUNS: ${{ inputs.runs }}
+          ITDOCS_LOG_DIR: ${{ runner.temp }}/logs
         run: |
           venv/bin/python scripts/bench/scale_acceptance.py --tier "${{ matrix.tier }}" --mysql --seed \
             --disposable-db --runs "${RUNS:-20}" --out-dir "$RUNNER_TEMP/scale"
