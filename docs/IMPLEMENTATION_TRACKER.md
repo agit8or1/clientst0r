@@ -52,23 +52,23 @@ Recorded only; this analysis did not change their entries. They are being finish
 | CP-6.1 | 6 | Vault rotation, password health, host-proof sharing | security | — | in progress on branch | 151.19, 151.20 |
 | CP-6.2 | 6 | Remaining record-scope and authorization review items | security | owner decisions INV B-4/B-5 | in progress on branch | 117.4, 117.49 |
 | CP-6.3 | 6 | Entra ID sign-in with `response_mode=form_post`; live run against Entra | security | Entra tenant | in progress on branch | 117.139 |
-| CP-6.4 | 6 | Mobile token lifetime from `.env` with a default expiry | security | — | new, planned | **8.22** |
-| CP-7.1 | 7 | Customer IT roadmap and budget (initiatives, multi-year budget from lifecycle, standards and risk findings) | documentation, reporting | 116.6, 118 (shipped) | new, planned | **116.43** |
+| CP-6.4 | 6 | Mobile token lifetime from `.env` with a default expiry | security | — | built on rel/915 (W1-A): 90-day default, 7-day grace for older tokens | **8.22** |
+| CP-7.1 | 7 | Customer IT roadmap and budget (initiatives, multi-year budget from lifecycle, standards and risk findings) | documentation, reporting | 116.6, 118 (shipped) | built on rel/915 (W2-A), extends the 116.19/116.20 roadmap items; browser check pending | **116.43** |
 | CP-7.2 | 7 | Customer-facing technology alignment assessments | documentation | 97.1 | future scope | 97.1–97.7 |
 | CP-7.3 | 7 | Customer review (QBR) reports and security posture scorecard | reporting | 110.1 | future scope | 89.1, 89.2 |
 | CP-8.1 | 8 | Live check of OPTIONAL AI features against Anthropic, OpenAI and a real Ollama host | integrations | provider keys, Ollama host | blocked (accounts) | 153.50, 117.94, 116.30 |
 | CP-8.2 | 8 | AI guardrails and operations analyst | security | 85 | future scope | 90.* |
-| CP-9.1 | 9 | Co-managed IT access for customer IT staff | security, psa | 64, 151.4 | new, planned | **77.10** |
+| CP-9.1 | 9 | Co-managed IT access for customer IT staff | security, psa | 64, 151.4 | built on rel/915 (W2-B): tickets, assets, documentation; per-customer switch off by default; status/priority changes and browser check pending | **77.10** |
 | CP-9.2 | 9 | Customer command center: unified dashboard, self-service, multi-location | psa | 72, 73, 74 | future scope | 77.1–77.3 |
 | CP-10.1 | 10 | Sandbox or live runs for every vendor integration (RMM, PSA mirrors, accounting, payments, tax, distributors, warranty, backup, MDM, M365) — see the register in PRODUCTION_READINESS.md | integrations | vendor accounts | blocked (vendor accounts) | 63.20, 63.27–63.32, 71.11, 72.1, 72.2, 72.5, 73.2, 73.5, 74.2, 106.1, 51.59 |
 | CP-10.2 | 10 | Microsoft 365 administration and Google Workspace inventory | integrations | 106 | future scope | 109.1–109.4 |
 | CP-10.3 | 10 | Security vendor connectors (EDR, identity, firewall) replacing the Defender reference stub | security | vendor documentation and credentials | future scope / blocked | 84.*, 119.24, 119.25 |
 | CP-10.4 | 10 | Reconcile the Collabora live-harness note (2026-11-13) with the inventory "never verified" entries | documentation | — | new (tracker only) | 62.3, 62.9, 62.15 |
-| CP-10.5 | 10 | Integration validation register in the product | integrations | — | new, planned | **59.14** |
-| CP-11.1 | 11 | PSA migration sources: ConnectWise PSA, Autotask, HaloPSA, Syncro; Atera, SuperOps; generic JSON | integrations | 95.1 (shipped), a real export or sandbox per source | planned / new | 95.3, **95.10**, **95.11** |
+| CP-10.5 | 10 | Integration validation register in the product | integrations | — | built on rel/915 (W2-D): register empty until runs are recorded | **59.14** |
+| CP-11.1 | 11 | PSA migration sources: ConnectWise PSA, Autotask, HaloPSA, Syncro; Atera, SuperOps; generic JSON | integrations | 95.1 (shipped), a real export or sandbox per source | 95.11 built on rel/915; 95.10 built from vendor docs, sandbox run pending (W2-C) | 95.3, **95.10**, **95.11** |
 | CP-11.2 | 11 | Run the IT Glue, Hudu and ITFlow importers on real exports | integrations | real exports | blocked (data) | 95.2, 61 |
 | CP-11.3 | 11 | Imported invoice history and whole-export runs | billing | owner decision (95.8) | future scope | 95.8, 95.9 |
-| CP-12.1 | 12 | Scale acceptance at 60/1,200, 250/5,000, 500/10,000 across the main pages on SQLite and MariaDB | usability | `scripts/bench/` | new, planned | **153.150** |
+| CP-12.1 | 12 | Scale acceptance at 60/1,200, 250/5,000, 500/10,000 across the main pages on SQLite and MariaDB | usability | `scripts/bench/` | partial on rel/915 (W2-E): all tiers measured on SQLite and MariaDB, query budgets enforced; findings 153.151–153.153 | **153.150** |
 | CP-12.2 | 12 | High-availability reference architecture with a recorded failover test | usability | MariaDB path (51.158) | new, planned | **59.12** |
 | CP-12.3 | 12 | Timed restore drill at 500/10,000 | usability | CP-12.1 dataset | new, planned | **59.13** |
 | CP-12.4 | 12 | Record the coverage ratchet baseline (run 50827398169 on v3.17.914: 84.01%, replacing the earlier proposal of 83.71% from run 50617779543) | usability | owner approved 2026-12-21 | done on dev/w1-coverage-baseline (mode enforce) | 117.154, 117.155 |
